@@ -258,10 +258,9 @@ export class AzureDevOpsSourceControlIntegration
   }
 
   async mergePr(input: PrMergeInput): Promise<SendResult> {
+    if ((await this.opts.api.getPullStatus(input.prNumber)) === 'completed') return { ok: true, alreadyMerged: true };
     const commit = this.mergeCommits.get(input.prNumber);
-    if (!commit) {
-      throw new Error(`no known merge commit for PR ${input.prNumber}; snapshot it before merging`);
-    }
+    if (!commit) throw new Error(`no known merge commit for PR ${input.prNumber}; snapshot it before merging`);
     const result = await this.opts.api.completePullRequest(input.prNumber, commit, input.method);
     const ok = result.status === 'completed' || result.status === 'queued';
     return { ok, ref: result.status };

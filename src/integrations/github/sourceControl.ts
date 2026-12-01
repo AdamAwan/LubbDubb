@@ -302,6 +302,7 @@ export class GitHubSourceControlIntegration
   }
 
   async mergePr(input: PrMergeInput): Promise<SendResult> {
+    if ((await this.opts.api.getPull(input.prNumber)).merged) return { ok: true, alreadyMerged: true };
     const result = await this.opts.api.mergePull(input.prNumber, input.method);
     return { ok: result.merged, ref: result.sha };
   }

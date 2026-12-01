@@ -313,6 +313,7 @@ function relationApi(
     createThreadReply: unused,
     updateThreadComment: unused,
     createThread: unused,
+    getPullStatus: unused,
     completePullRequest: unused,
     setPullLabel: unused,
     setWorkItemState: unused,

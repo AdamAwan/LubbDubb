@@ -208,6 +208,9 @@ export class FakeGitHubIntegration
   }
 
   async mergePr(input: PrMergeInput): Promise<SendResult> {
+    const { pullRequests, closedPullRequests } = this.world.read();
+    const known = [...pullRequests, ...closedPullRequests].find((p) => p.number === input.prNumber);
+    if (known?.merged === true) return { ok: true, alreadyMerged: true };
     this.world.mutate((world) => mutatePr(world, input.prNumber, (pr) => (pr.merged = true)));
     const ref = `fake-merge_${nanoid(6)}`;
     return { ok: true, ref };

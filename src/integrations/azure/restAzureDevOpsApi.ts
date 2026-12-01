@@ -286,6 +286,13 @@ export class RestAzureDevOpsApi implements AzureDevOpsApi {
     return this.threads.create(pullRequestId, content);
   }
 
+  async getPullStatus(pullRequestId: number): Promise<string> {
+    const data = await this.http.request<{ status?: string }>(
+      withApiVersion(`${this.repoUrl}/pullrequests/${pullRequestId}`),
+    );
+    return data.status ?? 'unknown';
+  }
+
   async completePullRequest(
     pullRequestId: number,
     lastMergeSourceCommit: string,

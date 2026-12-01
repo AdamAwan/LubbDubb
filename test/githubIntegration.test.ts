@@ -815,6 +815,14 @@ test('mergePr merges with the requested method and returns the merge sha', async
   store.close();
 });
 
+test('mergePr on a PR GitHub already merged reports it merged and merges nothing', async () => {
+  const { api, recorded } = fakeApi({ detail: { 7: { mergeable: null, mergeableState: null, merged: true } } });
+  const sc = new GitHubSourceControlIntegration({ api });
+  const res = await sc.mergePr({ prNumber: 7, method: 'squash' });
+  assert.deepEqual(res, { ok: true, alreadyMerged: true });
+  assert.deepEqual(recorded.merges, []);
+});
+
 test('snapshot maps the PR labels through (the exclusion-tag signal)', async () => {
   const { api } = fakeApi({ pulls: [pull({ number: 7, labels: ['lubbdubb-ignore', 'bug'] })] });
   const store = new Store(':memory:');
