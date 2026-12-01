@@ -43,7 +43,7 @@ export function readCard(props: CardProps) {
   const caveats = planCaveatsOf(decidable ?? undefined);
   const planDecidable = planDecidableOf(decidable, props);
   const [headline, prose] = splitPrompt(escalation.prompt);
-  const block = blockOf(context);
+  const block = context.blocked ?? null;
   return {
     kind: block ? 'Goal on hold' : KIND_LABEL[escalation.type],
     block,
@@ -57,7 +57,6 @@ export function readCard(props: CardProps) {
     resumed: resumedOf(props),
     expiring: escalation.agentId && stallExpiresAt ? stallExpiresAt : null,
     headline,
-    /* A block's prose restates `context.blocked`, which the card draws as labelled lines instead. */
     body: block ? '' : bodyOf(context, proposal, prose, caveats.length > 0),
     planId: planIdOf(props),
     /* A check set is a set, not a paragraph: it rides on the proposal as structure and is drawn as rows
@@ -81,12 +80,6 @@ const KIND_LABEL: Record<Escalation['type'], string> = {
   resolve_ambiguity: 'Needs a decision',
   review_reply: 'Review reply',
 };
-
-function blockOf(context: Context): { reason: string; note: string } | null {
-  const block = context.blocked;
-  if (typeof block !== 'object' || block === null || typeof block.reason !== 'string') return null;
-  return { reason: block.reason, note: typeof block.note === 'string' ? block.note : '' };
-}
 
 function decidableOf({ proposal, onDecide }: CardProps): Proposal | null {
   return proposal?.status === 'pending' && onDecide ? proposal : null;

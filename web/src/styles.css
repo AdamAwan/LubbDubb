@@ -1314,8 +1314,6 @@ select:disabled {
   background: var(--grey);
 }
 
-/* Neutral, not the accent: an ask is not a fault, and an orange frame and an orange
-   badge read as one. The kind is a small dot and a plain label in the head. */
 .escalation {
   border-color: var(--border);
 }
@@ -1341,7 +1339,6 @@ select:disabled {
 .esc-hold .esc-dot {
   background: var(--amber);
 }
-/* A block's reason and progress as labelled lines rather than two quoted walls. */
 .esc-facts {
   display: grid;
   grid-template-columns: 8.5em minmax(0, 1fr);
@@ -1423,10 +1420,7 @@ select:disabled {
    `ch` rather than a pixel width because it is a reading measure and not a
    layout: the card is as wide as the panel it sits in — 1130px on the stamp
    desk — and a line 150 characters long is one the eye loses its place in
-   returning from, whatever the type is doing.
-
-   `--text`, stated rather than inherited: the accent is this card's badge and
-   border, and a long body wearing it is unreadable however well it is set. */
+   returning from, whatever the type is doing. */
 .escalation-prompt {
   margin: 8px 0;
   max-width: 72ch;

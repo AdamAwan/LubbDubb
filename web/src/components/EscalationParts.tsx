@@ -118,7 +118,7 @@ function BlockFacts({
   block,
   refUrls,
 }: {
-  block: NonNullable<Card['block']>;
+  block: NonNullable<Escalation['context']['blocked']>;
   refUrls: Record<string, string>;
 }): JSX.Element {
   return (
