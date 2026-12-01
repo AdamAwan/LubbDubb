@@ -1325,50 +1325,29 @@ select:disabled {
   font-weight: 600;
   color: var(--blue);
 }
-.esc-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--blue);
-}
 .esc-kind-hold {
   color: var(--amber);
 }
-.esc-kind-hold .esc-dot,
-.esc-hold .esc-dot {
-  background: var(--amber);
-}
 .esc-facts {
-  display: grid;
   grid-template-columns: 8.5em minmax(0, 1fr);
   gap: 8px 12px;
   max-width: 72ch;
   margin: 10px 0;
   font-size: 13.5px;
 }
-.esc-facts dt {
-  color: var(--muted);
+.esc-facts > dt {
+  text-align: left;
   font-size: 12.5px;
-  padding-top: 1px;
-}
-.esc-facts dd {
-  margin: 0;
-}
-.esc-facts dd > :first-child {
-  margin-top: 0;
-}
-.esc-facts dd > :last-child {
-  margin-bottom: 0;
 }
 @media (max-width: 600px) {
   .esc-facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
-  .esc-facts dd {
-    margin-bottom: 8px;
-  }
+}
+.esc-kind .dot,
+.esc-hold .dot {
+  flex: none;
 }
 .esc-hold {
   display: flex;

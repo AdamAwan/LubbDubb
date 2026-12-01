@@ -30,7 +30,7 @@ export function CardHead({
   return (
     <div className="card-head">
       <span className={`esc-kind${card.block ? ' esc-kind-hold' : ''}`}>
-        <i className="esc-dot" />
+        <i className={`dot ${card.block ? 'amber' : 'blue'}`} />
         {card.kind}
       </span>
       {questions && (
@@ -123,7 +123,7 @@ function BlockFacts({
 }): JSX.Element {
   return (
     <>
-      <dl className="esc-facts">
+      <dl className="cd esc-facts">
         <dt>Why it stopped</dt>
         <dd>{renderMarkdown(block.reason, refUrls)}</dd>
         {block.note.trim() ? (
@@ -134,7 +134,7 @@ function BlockFacts({
         ) : null}
       </dl>
       <div className="esc-hold">
-        <i className="esc-dot" />
+        <i className="dot amber" />
         On hold: nothing is dispatched for this goal until you release it.
       </div>
     </>
