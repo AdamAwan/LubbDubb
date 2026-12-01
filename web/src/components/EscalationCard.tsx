@@ -194,7 +194,12 @@ function ReleaseAnswer({ props, text, setText }: AnswerProps): JSX.Element {
           <AsyncButton
             ghost
             usage={{ counted: 'escalation.reject' }}
-            title="Release the goal back to pickup; the next agent gets the reason above and nothing else"
+            disabled={!!note}
+            title={
+              note
+                ? 'You have written an instruction — use Release with note, or clear the box'
+                : 'Release the goal back to pickup; the next agent gets the reason above and nothing else'
+            }
             onClick={() => onDismiss(escalation.id)}
           >
             Release now

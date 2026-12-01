@@ -64,3 +64,17 @@ test('the agent’s recent output is folded, not open by default', () => {
   assert.ok(html.includes('What the agent was doing'));
   assert.ok(!/<details[^>]*open/.test(html), 'terminal output opens with the card');
 });
+
+test('a block card leads with the goal on hold, whatever its prompt says, and offers no Yes/No', () => {
+  const html = card(escalation({ prompt: 'An agent stopped on issue:412. Should it wait? In its words:' }));
+  assert.ok(html.includes('is on hold — release it'), 'the headline is not built from the block');
+  assert.ok(!html.includes('In its words:'), 'an old prompt still leads the card');
+  assert.ok(!/>Yes</.test(html), 'a ? in the prompt became a Yes/No chip');
+});
+
+test('a block with no note is still drawn, and a malformed one is not a block', () => {
+  const noNote = card(escalation({ context: { blocked: { originRef: 'issue:412', reason: 'x' } as never } }));
+  assert.ok(noNote.includes('Why it stopped') && !noNote.includes('Done so far'));
+  const malformed = card(escalation({ context: { blocked: { reason: 'x' } as never } }));
+  assert.ok(!malformed.includes('Goal on hold'));
+});
