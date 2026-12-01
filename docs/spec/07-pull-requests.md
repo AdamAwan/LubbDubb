@@ -571,15 +571,16 @@ fourth `ProposalStatus`, holds nothing, and leaves a pull request that comes bac
 the next cycle. It is not a verdict anybody gave, which is why the operator-response insight drops
 withdrawn rows rather than counting them as an ask nobody answered.
 
-**The merge itself asks the provider first.** The sweep is only as fresh as the last read, so an
-operator can accept the ask in the gap between the pull request merging and the next pulse — or
-answer the card the failed merge re-raised. `mergePr` therefore reads the pull request before it
-merges (`getPull` on GitHub, `getPullStatus` on Azure DevOps) and, finding it already merged, merges
-nothing and returns `alreadyMerged`. `sendAuthorized` records that as `executed` — _PR #12 had
-already merged, so there was nothing left to merge_ — and raises no merge-failed ask: the operator
-wanted the pull request merged, and it is. On Azure the check also comes before the snapshotted head
-commit is looked up, so a pull request completed while the harness was down no longer fails with
-_no known merge commit_.
+**A refused merge asks the provider whether it already happened.** The sweep is only as fresh as
+the last read, so an operator can accept the ask in the gap between the pull request merging and the
+next pulse — or answer the card the failed merge re-raised. When the merge call fails, `mergePr`
+reads the pull request (`getPull` on GitHub, `getPullStatus` on Azure DevOps) and, finding it
+already merged, returns `alreadyMerged` instead of the error. Reading only on failure keeps the
+ordinary merge to one call and covers a pull request that merges between any read and the merge.
+`sendAuthorized` records `alreadyMerged` as `executed` — _PR #12 had already merged, so there was
+nothing left to merge_ — and raises no merge-failed ask: the operator wanted the pull request merged,
+and it is. On Azure a missing snapshotted head commit counts as a failure too, so a pull request
+completed while the harness was down no longer fails with _no known merge commit_.
 
 ## Reaping a merged branch
 

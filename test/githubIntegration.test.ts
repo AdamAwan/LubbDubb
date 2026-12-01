@@ -253,6 +253,7 @@ function fakeApi(script: Script = {}): { api: GitHubApi; recorded: Recorded } {
       return { url: `https://github.com/o/r/issues/1#issuecomment-${commentId}`, id: commentId };
     },
     async mergePull(number, method): Promise<GhMergeResult> {
+      if (script.detail?.[number]?.merged === true) throw new Error('405 Pull Request is not mergeable');
       recorded.merges.push({ number, method });
       return { sha: 'mergedsha', merged: true };
     },

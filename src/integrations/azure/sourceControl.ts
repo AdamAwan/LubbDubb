@@ -53,6 +53,8 @@ import { azureRefUrl } from './refUrl.js';
 import { policyCheckMode, policyKindOf, type PolicyCheckModes } from './policyKinds.js';
 import { HydrationCache } from '../hydrationCache.js';
 import { hydrationMaxAgeMs, prReadRef, type ReadPlan } from '../../world/readPlan.js';
+import { mergeOrSettled } from '../mergeOrSettled.js';
+import { completePr } from './completePr.js';
 
 // → docs/spec/15-integrations.md
 
@@ -257,14 +259,11 @@ export class AzureDevOpsSourceControlIntegration
     return { ok: true, ref: input.commentId };
   }
 
-  async mergePr(input: PrMergeInput): Promise<SendResult> {
-    if ((await this.opts.api.getPullStatus(input.prNumber)) === 'completed') return { ok: true, alreadyMerged: true };
-    const commit = this.mergeCommits.get(input.prNumber);
-    if (!commit) throw new Error(`no known merge commit for PR ${input.prNumber}; snapshot it before merging`);
-    const result = await this.opts.api.completePullRequest(input.prNumber, commit, input.method);
-    const ok = result.status === 'completed' || result.status === 'queued';
-    return { ok, ref: result.status };
-  }
+  mergePr = ({ prNumber, method }: PrMergeInput): Promise<SendResult> =>
+    mergeOrSettled(
+      () => this.opts.api.getPullStatus(prNumber).then((status) => status === 'completed'),
+      () => completePr(this.opts.api, prNumber, this.mergeCommits.get(prNumber), method),
+    );
 
   async closePr(input: PrCloseInput): Promise<SendResult> {
     await this.opts.api.abandonPullRequest(input.prNumber);
