@@ -131,6 +131,7 @@ function CardAnswer(answer: AnswerProps): JSX.Element {
         </AsyncButton>
       </div>
     );
+  if (card.block) return <ReleaseAnswer {...answer} />;
   if (card.decidable) return <DecisionAnswer {...answer} decidable={card.decidable} />;
   if (card.questions)
     return (
@@ -158,6 +159,49 @@ function CardAnswer(answer: AnswerProps): JSX.Element {
         Send
       </SubmitButton>
     </form>
+  );
+}
+
+function ReleaseAnswer({ props, text, setText }: AnswerProps): JSX.Element {
+  const { escalation, onAnswer, onDismiss } = props;
+  const note = text.trim();
+  return (
+    <div className="esc-release">
+      <label htmlFor={`esc-release-${escalation.id}`}>Release with an instruction</label>
+      <textarea
+        id={`esc-release-${escalation.id}`}
+        placeholder="e.g. Rebase on the fix and carry on"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="muted small">What you write goes to the next agent, beside the reason above.</div>
+      <div className="esc-release-row">
+        <AsyncButton
+          tone="primary"
+          usage={{ counted: 'escalation.send' }}
+          disabled={!note}
+          title={
+            note ? 'Release the goal; your words go to the next agent' : 'Write an instruction, or use Release now'
+          }
+          onClick={async () => {
+            await onAnswer(note);
+            setText('');
+          }}
+        >
+          Release with note
+        </AsyncButton>
+        {onDismiss ? (
+          <AsyncButton
+            ghost
+            usage={{ counted: 'escalation.reject' }}
+            title="Release the goal back to pickup; the next agent gets the reason above and nothing else"
+            onClick={() => onDismiss(escalation.id)}
+          >
+            Release now
+          </AsyncButton>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
