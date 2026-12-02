@@ -15,7 +15,7 @@ import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';
 import { jobBranch } from '../src/jobs/naming.js';
 import { Store } from '../src/store/store.js';
 import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { buildApp } from '../src/server/app.js';
 import { mkdtempSync } from 'node:fs';

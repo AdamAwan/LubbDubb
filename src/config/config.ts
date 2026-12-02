@@ -24,6 +24,14 @@ import { validateEnvironments, validateOperatorTenants, type EnvironmentConfig }
 import { DEFAULT_READ_LANES } from '../world/readPlan.js';
 import type { IssueSequencing } from '../sequence/readiness.js';
 import { DEFAULT_SEQUENCE_MAX_CHILDREN } from '../sequence/sequence.js';
+import {
+  DEFAULT_DECIDER,
+  DEFAULT_SUPERVISOR,
+  validateDecider,
+  validateSupervisorPolicy,
+  type Decider,
+  type SupervisorPolicy,
+} from '../supervisor/policy.js';
 import { dropRetiredKeys, refuseRemovedKeys } from './retiredKeys.js';
 import {
   validateAgentMode,
@@ -39,6 +47,8 @@ import {
 // → docs/spec/02-configuration.md
 
 export interface Config {
+  decider: Decider;
+  supervisor: SupervisorPolicy;
   heartbeatIntervalMs: number;
   idleHeartbeatIntervalMs: number;
   hotReadMaxAgeMs: number;
@@ -219,6 +229,8 @@ export interface ReviewAreaRule {
 }
 
 const DEFAULTS: Config = {
+  decider: DEFAULT_DECIDER,
+  supervisor: DEFAULT_SUPERVISOR,
   heartbeatIntervalMs: 30 * 1000,
   idleHeartbeatIntervalMs: 5 * 60 * 1000,
   hotReadMaxAgeMs: DEFAULT_READ_LANES.hotMaxAgeMs,
@@ -324,7 +336,7 @@ const DEFAULTS: Config = {
   localRunRoot: '.lubbdubb/local-run',
   repoRoot: process.cwd(),
   defaultBranch: 'main',
-  dbPath: '.lubbdubb/lubbdubb.sqlite',
+  dbPath: '.lubbdubb/lubbdubb-v2.sqlite',
   port: 4300,
   host: '127.0.0.1',
   auth: { enabled: true, tokenFile: '.lubbdubb/cockpit-token' },
@@ -354,6 +366,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.planning = { ...DEFAULTS.planning, ...overrides.planning };
   merged.pets = { ...DEFAULTS.pets, ...overrides.pets };
   merged.listen = { ...DEFAULTS.listen, ...overrides.listen };
+  merged.supervisor = { ...DEFAULTS.supervisor, ...overrides.supervisor };
   merged.spendBurn = { ...DEFAULTS.spendBurn, ...overrides.spendBurn };
   merged.runway = { ...DEFAULTS.runway, ...overrides.runway };
   merged.selfUpdate = { ...DEFAULTS.selfUpdate, ...overrides.selfUpdate };
@@ -383,6 +396,7 @@ export const DEEP_MERGED_BLOCKS = [
   'planning',
   'pets',
   'listen',
+  'supervisor',
   'spendBurn',
   'runway',
   'selfUpdate',
@@ -467,6 +481,7 @@ function envLayer(): Partial<Config> {
   if (process.env.LUBBDUBB_HOST) fromEnv.host = process.env.LUBBDUBB_HOST;
   if (process.env.LUBBDUBB_DB) fromEnv.dbPath = process.env.LUBBDUBB_DB;
   if (process.env.LUBBDUBB_REPO_ROOT) fromEnv.repoRoot = process.env.LUBBDUBB_REPO_ROOT;
+  if (process.env.LUBBDUBB_DECIDER) fromEnv.decider = process.env.LUBBDUBB_DECIDER as Decider;
   return fromEnv;
 }
 
@@ -494,6 +509,9 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   const merged = mergeConfig(overrides);
 
   validateAgentMode(merged);
+
+  validateDecider(merged.decider);
+  validateSupervisorPolicy(merged.supervisor);
 
   validateCiPolicy(merged.ci);
 

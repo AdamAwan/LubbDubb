@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { buildSystem } from '../src/system/system.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { buildApp } from '../src/server/app.js';

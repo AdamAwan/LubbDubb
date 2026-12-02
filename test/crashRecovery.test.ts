@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
 import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig, type Config } from '../src/config/config.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import {
   isAgentlessCandidate,

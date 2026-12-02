@@ -8,7 +8,8 @@ import { renderPoolMarkdown } from '../src/pool/markdown.js';
 import { poolableThroughputMeasures, throughputMeasureLabel } from '../src/insights/throughputInsights.js';
 import type { PoolDigestDocument } from '../src/types.js';
 import { INTEGRATION_PROVIDERS, VIEWER_SCOPED, worldScope } from '../src/integrations/registry.js';
-import { loadConfig, type Config } from '../src/config/config.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 
 const SCOPED = { pullRequests: true, issues: true };
 

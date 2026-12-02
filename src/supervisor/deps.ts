@@ -1,0 +1,26 @@
+import type { Config } from '../config/config.js';
+import type { EscalationInbox } from '../escalation/escalationInbox.js';
+import type { Listener } from '../listen/listener.js';
+import type { Store } from '../store/store.js';
+import type { MenuItem } from '../types.js';
+import type { SupervisorEvents } from './events.js';
+import type { SupervisorFeed } from './feed.js';
+
+// → docs/spec/02-supervisor.md#tools
+
+export interface MenuReader {
+  menuFor(goal: number): MenuItem[];
+}
+
+export interface SupervisorDeps {
+  store: Store;
+  config: Config;
+  feed: SupervisorFeed;
+  events: SupervisorEvents;
+  now: () => Date;
+  menu: MenuReader;
+  triggerCycle: () => void;
+  escalations: EscalationInbox;
+  listener: Listener;
+  goalView: (goal: number) => unknown;
+}

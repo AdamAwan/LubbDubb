@@ -4,7 +4,10 @@ What a change must be shown to do once it is released depends on the product and
 supervisor writes a proof plan for its goal, has it run using the project's own skills, watches on
 timers it sets itself, and proposes a verdict only when there is evidence.
 
-> **Not yet built:** everything in this document. Paths in italics do not exist yet.
+> **Not yet built:** everything in this document except the tables `proof_plans`,
+> `supervisor_timers` and `goal_evidence`, and the worker tool `evidence_record`, which is registered
+> under `supervisor-run` with its final input schema and answers "not built yet". Paths in italics do
+> not exist yet.
 
 ## Invariants
 
@@ -19,15 +22,15 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 
 `proof_plan_write { items, doneWhen, reason }` proposes the plan. An item is:
 
-| Field         | Meaning                                                                       |
-| ------------- | ----------------------------------------------------------------------------- |
-| `id`          | A short slug, unique in the plan.                                             |
-| `kind`        | `test` (run once after release) or `watch` (read repeatedly).                 |
-| `what`        | What is being shown, in one sentence.                                         |
-| `how`         | The project skill or script that shows it ([07](07-project-knowledge.md)).    |
-| `passWhen`    | What counts as a pass.                                                        |
-| `seenWhen`    | What counts as the changed path having run. Required for a `watch`.           |
-| `environment` | Where, when the project has more than one.                                    |
+| Field         | Meaning                                                                    |
+| ------------- | -------------------------------------------------------------------------- |
+| `id`          | A short slug, unique in the plan.                                          |
+| `kind`        | `test` (run once after release) or `watch` (read repeatedly).              |
+| `what`        | What is being shown, in one sentence.                                      |
+| `how`         | The project skill or script that shows it ([07](07-project-knowledge.md)). |
+| `passWhen`    | What counts as a pass.                                                     |
+| `seenWhen`    | What counts as the changed path having run. Required for a `watch`.        |
+| `environment` | Where, when the project has more than one.                                 |
 
 Table `proof_plans`: goal, version, the items, `doneWhen`, a status (`proposed`, `accepted`,
 `sent_back`) and the operator's note.

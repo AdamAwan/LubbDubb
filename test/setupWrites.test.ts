@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { configField, envOverride } from '../src/config/configFields.js';
 import type { SetupProbes } from '../src/setup/probes.js';
 import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';

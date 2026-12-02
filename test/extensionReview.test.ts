@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { loadExtensions } from '../src/extensions/load.js';
 import { EXTENSION_SLOTS } from '../src/extensions/slots.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';

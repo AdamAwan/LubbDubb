@@ -10,6 +10,7 @@ import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
 import { PauseStore } from './pauses.js';
 import { HandledStore } from './handled.js';
+import { SupervisorStore } from './supervisor.js';
 import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
 import { PriorityStore } from './priority.js';
 import { ProfileOverrideStore } from './profileOverrides.js';
@@ -183,6 +184,7 @@ export class Store {
   readonly priority: PriorityStore;
   readonly pauses: PauseStore;
   readonly handled: HandledStore;
+  readonly supervisor: SupervisorStore;
   readonly ejections: EjectionStore;
   readonly profileOverrides: ProfileOverrideStore;
   readonly remedies: RemedyStore;
@@ -254,6 +256,7 @@ export class Store {
     this.priority = new PriorityStore(ctx);
     this.pauses = new PauseStore(ctx);
     this.handled = new HandledStore(ctx);
+    this.supervisor = new SupervisorStore(ctx);
     this.ejections = new EjectionStore(ctx);
     this.profileOverrides = new ProfileOverrideStore(ctx);
     this.pool = new PoolStore(ctx);

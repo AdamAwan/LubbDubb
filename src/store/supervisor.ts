@@ -1,0 +1,474 @@
+import type {
+  EvidenceVerdict,
+  FeedKind,
+  FeedRow,
+  GoalEvidence,
+  ProofItem,
+  ProofPlan,
+  ProofPlanStatus,
+  Supervisor,
+  SupervisorEvent,
+  SupervisorEventKind,
+  SupervisorPick,
+  SupervisorPickStatus,
+  SupervisorStatus,
+  SupervisorTimer,
+} from '../types.js';
+import type { StoreContext } from './context.js';
+
+// → docs/spec/02-supervisor.md, docs/spec/03-moves.md, docs/spec/04-post-merge.md, docs/spec/06-feed.md
+
+interface SupervisorRow {
+  goal: number;
+  session_id: string | null;
+  status: SupervisorStatus;
+  notes: string;
+  turns: number;
+  session_turns: number;
+  failed_wakes: number;
+  last_wake_at: string | null;
+  watch_started_at: string | null;
+  watch_limit_at: string | null;
+  created_at: string;
+}
+
+function supervisorFrom(r: SupervisorRow): Supervisor {
+  return {
+    goal: r.goal,
+    sessionId: r.session_id,
+    status: r.status,
+    notes: r.notes,
+    turns: r.turns,
+    sessionTurns: r.session_turns,
+    failedWakes: r.failed_wakes,
+    lastWakeAt: r.last_wake_at,
+    watchStartedAt: r.watch_started_at,
+    watchLimitAt: r.watch_limit_at,
+    createdAt: r.created_at,
+  };
+}
+
+interface EventRow {
+  id: number;
+  goal: number;
+  kind: SupervisorEventKind;
+  summary: string;
+  payload: string;
+  dedupe_key: string | null;
+  created_at: string;
+  wake_id: string | null;
+  delivered_at: string | null;
+}
+
+function eventFrom(r: EventRow): SupervisorEvent {
+  return {
+    id: r.id,
+    goal: r.goal,
+    kind: r.kind,
+    summary: r.summary,
+    payload: JSON.parse(r.payload) as Record<string, unknown>,
+    dedupeKey: r.dedupe_key,
+    createdAt: r.created_at,
+    wakeId: r.wake_id,
+    deliveredAt: r.delivered_at,
+  };
+}
+
+interface PickRow {
+  id: number;
+  goal: number;
+  menu_key: string | null;
+  action: string | null;
+  note: string | null;
+  reason: string;
+  status: SupervisorPickStatus;
+  detail: string | null;
+  created_at: string;
+  closed_at: string | null;
+}
+
+function pickFrom(r: PickRow): SupervisorPick {
+  return {
+    id: r.id,
+    goal: r.goal,
+    key: r.menu_key,
+    action: r.action === null ? null : (JSON.parse(r.action) as unknown),
+    note: r.note,
+    reason: r.reason,
+    status: r.status,
+    detail: r.detail,
+    createdAt: r.created_at,
+    closedAt: r.closed_at,
+  };
+}
+
+interface TimerRow {
+  id: number;
+  goal: number;
+  due_at: string;
+  note: string;
+  created_at: string;
+  fired_at: string | null;
+}
+
+function timerFrom(r: TimerRow): SupervisorTimer {
+  return { id: r.id, goal: r.goal, dueAt: r.due_at, note: r.note, createdAt: r.created_at, firedAt: r.fired_at };
+}
+
+interface FeedDbRow {
+  id: number;
+  at: string;
+  goal: number | null;
+  wake_id: string | null;
+  kind: FeedKind;
+  text: string;
+}
+
+function feedFrom(r: FeedDbRow): FeedRow {
+  return { id: r.id, at: r.at, goal: r.goal, wakeId: r.wake_id, kind: r.kind, text: r.text };
+}
+
+interface ProofPlanRow {
+  goal: number;
+  version: number;
+  items: string;
+  done_when: string;
+  status: ProofPlanStatus;
+  note: string | null;
+  created_at: string;
+}
+
+function proofPlanFrom(r: ProofPlanRow): ProofPlan {
+  return {
+    goal: r.goal,
+    version: r.version,
+    items: JSON.parse(r.items) as ProofItem[],
+    doneWhen: r.done_when,
+    status: r.status,
+    note: r.note,
+    createdAt: r.created_at,
+  };
+}
+
+interface EvidenceRow {
+  id: number;
+  goal: number;
+  item: string;
+  environment: string | null;
+  verdict: EvidenceVerdict;
+  seen: number;
+  summary: string;
+  detail: string;
+  capture: string | null;
+  by_agent: string | null;
+  created_at: string;
+}
+
+function evidenceFrom(r: EvidenceRow): GoalEvidence {
+  return {
+    id: r.id,
+    goal: r.goal,
+    item: r.item,
+    environment: r.environment,
+    verdict: r.verdict,
+    seen: r.seen,
+    summary: r.summary,
+    detail: r.detail,
+    capture: r.capture,
+    byAgent: r.by_agent,
+    createdAt: r.created_at,
+  };
+}
+
+export class SupervisorStore {
+  constructor(private readonly ctx: StoreContext) {}
+
+  get(goal: number): Supervisor | null {
+    const row = this.ctx.prep(`SELECT * FROM supervisors WHERE goal = ?`).get(goal) as SupervisorRow | undefined;
+    return row ? supervisorFrom(row) : null;
+  }
+
+  ensure(goal: number): { supervisor: Supervisor; created: boolean } {
+    const created =
+      this.ctx
+        .prep(`INSERT INTO supervisors (goal, created_at) VALUES (?, ?) ON CONFLICT(goal) DO NOTHING`)
+        .run(goal, this.ctx.now()).changes > 0;
+    return { supervisor: this.get(goal)!, created };
+  }
+
+  list(): Supervisor[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisors WHERE status != 'retired' ORDER BY goal ASC`)
+      .all() as SupervisorRow[];
+    return rows.map(supervisorFrom);
+  }
+
+  setStatus(goal: number, status: SupervisorStatus): void {
+    this.ctx.prep(`UPDATE supervisors SET status = ? WHERE goal = ?`).run(status, goal);
+  }
+
+  setSession(goal: number, sessionId: string | null): void {
+    this.ctx.prep(`UPDATE supervisors SET session_id = ?, session_turns = 0 WHERE goal = ?`).run(sessionId, goal);
+  }
+
+  bumpTurns(goal: number): void {
+    this.ctx
+      .prep(`UPDATE supervisors SET turns = turns + 1, session_turns = session_turns + 1 WHERE goal = ?`)
+      .run(goal);
+  }
+
+  setNotes(goal: number, notes: string): void {
+    this.ctx.prep(`UPDATE supervisors SET notes = ? WHERE goal = ?`).run(notes, goal);
+  }
+
+  recordWakeSuccess(goal: number): void {
+    this.ctx.prep(`UPDATE supervisors SET failed_wakes = 0 WHERE goal = ?`).run(goal);
+  }
+
+  /** The count of failed wakes in a row, this one included. */
+  recordWakeFailure(goal: number): number {
+    const row = this.ctx
+      .prep(`UPDATE supervisors SET failed_wakes = failed_wakes + 1 WHERE goal = ? RETURNING failed_wakes`)
+      .get(goal) as { failed_wakes: number } | undefined;
+    return row?.failed_wakes ?? 0;
+  }
+
+  setWatch(goal: number, startedAt: string, limitAt: string): void {
+    this.ctx
+      .prep(`UPDATE supervisors SET watch_started_at = ?, watch_limit_at = ? WHERE goal = ?`)
+      .run(startedAt, limitAt, goal);
+  }
+
+  retire(goal: number): void {
+    this.setStatus(goal, 'retired');
+  }
+
+  startWake(goal: number, wakeId: string): void {
+    const at = this.ctx.now();
+    this.ctx.prep(`INSERT INTO supervisor_wakes (wake_id, goal, started_at) VALUES (?, ?, ?)`).run(wakeId, goal, at);
+    this.ctx.prep(`UPDATE supervisors SET last_wake_at = ? WHERE goal = ?`).run(at, goal);
+  }
+
+  countWakesSince(goal: number, sinceIso: string): number {
+    const row = this.ctx
+      .prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE goal = ? AND started_at >= ?`)
+      .get(goal, sinceIso) as { n: number };
+    return row.n;
+  }
+
+  /** False, writing nothing, when an event with this dedupe key already exists. */
+  enqueueEvent(input: {
+    goal: number;
+    kind: SupervisorEventKind;
+    summary: string;
+    payload?: Record<string, unknown>;
+    dedupeKey?: string | null;
+  }): boolean {
+    return (
+      this.ctx
+        .prep(
+          `INSERT INTO supervisor_events (goal, kind, summary, payload, dedupe_key, created_at)
+           VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+        )
+        .run(
+          input.goal,
+          input.kind,
+          input.summary,
+          JSON.stringify(input.payload ?? {}),
+          input.dedupeKey ?? null,
+          this.ctx.now(),
+        ).changes > 0
+    );
+  }
+
+  undeliveredEvents(goal: number): SupervisorEvent[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisor_events WHERE goal = ? AND delivered_at IS NULL ORDER BY id ASC`)
+      .all(goal) as EventRow[];
+    return rows.map(eventFrom);
+  }
+
+  /** Goals holding an undelivered event no wake has claimed. */
+  goalsWithUndeliveredEvents(): number[] {
+    const rows = this.ctx
+      .prep(
+        `SELECT DISTINCT goal FROM supervisor_events WHERE delivered_at IS NULL AND wake_id IS NULL ORDER BY goal ASC`,
+      )
+      .all() as { goal: number }[];
+    return rows.map((r) => r.goal);
+  }
+
+  claimEvents(goal: number, wakeId: string): SupervisorEvent[] {
+    const rows = this.ctx
+      .prep(
+        `UPDATE supervisor_events SET wake_id = ? WHERE goal = ? AND delivered_at IS NULL AND wake_id IS NULL RETURNING *`,
+      )
+      .all(wakeId, goal) as EventRow[];
+    return rows.sort((a, b) => a.id - b.id).map(eventFrom);
+  }
+
+  acknowledgeEvents(wakeId: string): void {
+    this.ctx
+      .prep(`UPDATE supervisor_events SET delivered_at = ? WHERE wake_id = ? AND delivered_at IS NULL`)
+      .run(this.ctx.now(), wakeId);
+  }
+
+  releaseEvents(wakeId: string): void {
+    this.ctx.prep(`UPDATE supervisor_events SET wake_id = NULL WHERE wake_id = ? AND delivered_at IS NULL`).run(wakeId);
+  }
+
+  addPick(input: {
+    goal: number;
+    key: string | null;
+    action: unknown;
+    note: string | null;
+    reason: string;
+  }): SupervisorPick {
+    const row = this.ctx
+      .prep(
+        `INSERT INTO supervisor_picks (goal, menu_key, action, note, reason, created_at)
+         VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
+      )
+      .get(
+        input.goal,
+        input.key,
+        input.action === null || input.action === undefined ? null : JSON.stringify(input.action),
+        input.note,
+        input.reason,
+        this.ctx.now(),
+      ) as PickRow;
+    return pickFrom(row);
+  }
+
+  pendingPicks(goal?: number): SupervisorPick[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisor_picks WHERE status = 'pending' AND (? IS NULL OR goal = ?) ORDER BY id ASC`)
+      .all(goal ?? null, goal ?? null) as PickRow[];
+    return rows.map(pickFrom);
+  }
+
+  countPendingPicks(goal: number): number {
+    const row = this.ctx
+      .prep(`SELECT COUNT(*) AS n FROM supervisor_picks WHERE status = 'pending' AND goal = ?`)
+      .get(goal) as { n: number };
+    return row.n;
+  }
+
+  closePick(id: number, status: Exclude<SupervisorPickStatus, 'pending'>, detail: string | null): void {
+    this.ctx
+      .prep(`UPDATE supervisor_picks SET status = ?, detail = ?, closed_at = ? WHERE id = ? AND status = 'pending'`)
+      .run(status, detail, this.ctx.now(), id);
+  }
+
+  addTimer(input: { goal: number; dueAt: string; note: string }): SupervisorTimer {
+    const row = this.ctx
+      .prep(`INSERT INTO supervisor_timers (goal, due_at, note, created_at) VALUES (?, ?, ?, ?) RETURNING *`)
+      .get(input.goal, input.dueAt, input.note, this.ctx.now()) as TimerRow;
+    return timerFrom(row);
+  }
+
+  pendingTimers(goal: number): SupervisorTimer[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisor_timers WHERE goal = ? AND fired_at IS NULL ORDER BY due_at ASC, id ASC`)
+      .all(goal) as TimerRow[];
+    return rows.map(timerFrom);
+  }
+
+  dueTimers(nowIso: string): SupervisorTimer[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisor_timers WHERE fired_at IS NULL AND due_at <= ? ORDER BY due_at ASC, id ASC`)
+      .all(nowIso) as TimerRow[];
+    return rows.map(timerFrom);
+  }
+
+  markTimerFired(id: number): void {
+    this.ctx
+      .prep(`UPDATE supervisor_timers SET fired_at = ? WHERE id = ? AND fired_at IS NULL`)
+      .run(this.ctx.now(), id);
+  }
+
+  appendFeed(input: { goal: number | null; wakeId: string | null; kind: FeedKind; text: string }): FeedRow {
+    const row = this.ctx
+      .prep(`INSERT INTO supervisor_feed (at, goal, wake_id, kind, text) VALUES (?, ?, ?, ?, ?) RETURNING *`)
+      .get(this.ctx.now(), input.goal, input.wakeId, input.kind, input.text) as FeedDbRow;
+    return feedFrom(row);
+  }
+
+  /** Newest first. */
+  listFeed(query: { limit: number; goal?: number; before?: number }): FeedRow[] {
+    const rows = this.ctx
+      .prep(
+        `SELECT * FROM supervisor_feed WHERE (? IS NULL OR goal = ?) AND (? IS NULL OR id < ?) ORDER BY id DESC LIMIT ?`,
+      )
+      .all(
+        query.goal ?? null,
+        query.goal ?? null,
+        query.before ?? null,
+        query.before ?? null,
+        query.limit,
+      ) as FeedDbRow[];
+    return rows.map(feedFrom);
+  }
+
+  deleteFeedBefore(iso: string): number {
+    return this.ctx.prep(`DELETE FROM supervisor_feed WHERE at < ?`).run(iso).changes;
+  }
+
+  writeProofPlan(input: { goal: number; items: ProofItem[]; doneWhen: string }): ProofPlan {
+    const row = this.ctx
+      .prep(
+        `INSERT INTO proof_plans (goal, version, items, done_when, created_at)
+         VALUES (?, (SELECT COALESCE(MAX(version), 0) + 1 FROM proof_plans WHERE goal = ?), ?, ?, ?) RETURNING *`,
+      )
+      .get(input.goal, input.goal, JSON.stringify(input.items), input.doneWhen, this.ctx.now()) as ProofPlanRow;
+    return proofPlanFrom(row);
+  }
+
+  newestProofPlan(goal: number): ProofPlan | null {
+    const row = this.ctx.prep(`SELECT * FROM proof_plans WHERE goal = ? ORDER BY version DESC LIMIT 1`).get(goal) as
+      ProofPlanRow | undefined;
+    return row ? proofPlanFrom(row) : null;
+  }
+
+  setProofPlanStatus(goal: number, version: number, status: ProofPlanStatus, note: string | null): void {
+    this.ctx
+      .prep(`UPDATE proof_plans SET status = ?, note = ? WHERE goal = ? AND version = ?`)
+      .run(status, note, goal, version);
+  }
+
+  recordEvidence(input: {
+    goal: number;
+    item: string;
+    environment: string | null;
+    verdict: EvidenceVerdict;
+    seen: number;
+    summary: string;
+    detail: string;
+    capture: string | null;
+    byAgent: string | null;
+  }): GoalEvidence {
+    const row = this.ctx
+      .prep(
+        `INSERT INTO goal_evidence (goal, item, environment, verdict, seen, summary, detail, capture, by_agent, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+      )
+      .get(
+        input.goal,
+        input.item,
+        input.environment,
+        input.verdict,
+        input.seen,
+        input.summary,
+        input.detail,
+        input.capture,
+        input.byAgent,
+        this.ctx.now(),
+      ) as EvidenceRow;
+    return evidenceFrom(row);
+  }
+
+  listEvidence(goal: number): GoalEvidence[] {
+    const rows = this.ctx.prep(`SELECT * FROM goal_evidence WHERE goal = ? ORDER BY id ASC`).all(goal) as EvidenceRow[];
+    return rows.map(evidenceFrom);
+  }
+}

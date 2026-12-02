@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { buildSystem } from '../src/system/system.js';
 import { loadExtensions } from '../src/extensions/load.js';
 import { ExtensionHost } from '../src/extensions/host.js';

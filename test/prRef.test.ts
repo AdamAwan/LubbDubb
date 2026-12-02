@@ -8,7 +8,7 @@ import { currentPlanSummary, siblingContext } from '../src/plans/parts.js';
 import { renderPlanComment } from '../src/plans/planComment.js';
 import { buildTools } from '../src/mcp/tools.js';
 import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { ActionSink } from '../src/sink/actionSink.js';

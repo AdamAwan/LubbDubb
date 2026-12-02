@@ -4,7 +4,11 @@ A supervisor is a saved Claude Code conversation that owns one goal from the mom
 the moment it closes. It is not a running process: it is resumed for one short turn when there is
 news about its goal, and costs nothing while asleep.
 
-> **Not yet built:** everything in this document. Paths in italics do not exist yet.
+> **Not yet built:** the wake ([the wake](#the-wake), [the turn](#the-turn), [budget](#budget)), the
+> prompt, the supervisor's channel, and every tool but `goal_read`, `notes_write` and `hold` — the
+> other seven are registered with their final input schemas and refuse with "not built yet". No
+> source enqueues an event yet. Built: the tables, `SupervisorEvents`, and the tool registry. Paths
+> in italics do not exist yet.
 
 ## Invariants
 
@@ -17,40 +21,49 @@ news about its goal, and costs nothing while asleep.
 
 ## Life
 
-| Moment    | What happens                                                                                              |
-| --------- | --------------------------------------------------------------------------------------------------------- |
-| **Birth** | The first event for a watched issue with no supervisor creates its row and a `goal_opened` event.          |
-| **Wake**  | Undelivered events exist and no wake is running for the goal. One turn runs ([the wake](#the-wake)).       |
-| **Sleep** | The turn ends. Nothing runs until the next event.                                                          |
-| **Renew** | After `supervisor.turnsPerSession` turns the next wake starts a fresh session seeded from its notes.       |
+| Moment    | What happens                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| **Birth** | The first event for a watched issue with no supervisor creates its row and a `goal_opened` event.           |
+| **Wake**  | Undelivered events exist and no wake is running for the goal. One turn runs ([the wake](#the-wake)).        |
+| **Sleep** | The turn ends. Nothing runs until the next event.                                                           |
+| **Renew** | After `supervisor.turnsPerSession` turns the next wake starts a fresh session seeded from its notes.        |
 | **Death** | The goal's issue is closed and nothing is owed on it. A final feed row is written and the row is `retired`. |
 
-A supervisor row (_src/store/supervisor.ts_, table `supervisors`) holds the goal (issue number), the
-session id, the status (`idle`, `waking`, `retired`), the notes, the turn count and the last wake.
+A supervisor row (`src/store/supervisor.ts`, table `supervisors`) holds the goal (issue number), the
+session id, the status (`idle`, `waking`, `retired`), the notes, the turn count overall and in the
+current session, the failed wakes in a row, the last wake, and the start and limit of the goal's
+watch ([04](04-post-merge.md#the-maximum-watch)). Each wake started is a row in `supervisor_wakes`,
+which is what the hourly budget counts.
 
 ## Events
 
-Table `supervisor_events`: goal, kind, a JSON payload, a `dedupe_key` (unique, so a source that
-re-reads the same fact enqueues it once), when it was created, and the wake that delivered it.
+Table `supervisor_events`: goal, kind, a one-line summary, a JSON payload, a `dedupe_key` (unique,
+so a source that re-reads the same fact enqueues it once), when it was created, the wake that
+claimed it and when it was delivered. A wake claims a goal's unclaimed events, and either
+acknowledges them when its turn ends or releases them for the next wake.
 
-| Kind                | Raised when                                                                    |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `goal_opened`       | The supervisor is born. Carries the issue.                                     |
-| `menu_changed`      | The set of moves offered for the goal differs from the last set offered.       |
-| `world`             | A `WorldEvent` concerns the goal's issue or one of its pull requests.          |
-| `agent_finished`    | A worker on the goal ended: its task, how it ended, what it concluded.         |
-| `move_outcome`      | A move the supervisor chose was executed, rejected, skipped or dropped.        |
+| Kind                | Raised when                                                                      |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `goal_opened`       | The supervisor is born. Carries the issue.                                       |
+| `menu_changed`      | The set of moves offered for the goal differs from the last set offered.         |
+| `world`             | A `WorldEvent` concerns the goal's issue or one of its pull requests.            |
+| `agent_finished`    | A worker on the goal ended: its task, how it ended, what it concluded.           |
+| `move_outcome`      | A move the supervisor chose was executed, rejected, skipped or dropped.          |
 | `operator_answered` | The operator answered a card, settled a task, decided a proposal or left a note. |
-| `arrived`           | The goal's merged work reached an environment.                                 |
-| `evidence`          | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).     |
-| `timer`             | A timer the supervisor set came due.                                           |
-| `watch_limit`       | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).      |
+| `arrived`           | The goal's merged work reached an environment.                                   |
+| `evidence`          | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).       |
+| `timer`             | A timer the supervisor set came due.                                             |
+| `watch_limit`       | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).        |
 
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).
 
-Sources enqueue; they never wake. Enqueueing is a synchronous store write, so a source cannot fail
-because a supervisor is busy, limited or missing.
+Sources enqueue; they never wake. Enqueueing (`SupervisorEvents.enqueue`,
+`src/supervisor/events.ts`) is a synchronous store write that never throws to its caller, so a
+source cannot fail because a supervisor is busy, limited or missing; a failure is recorded in the
+error log. It creates the supervisor when there is none, with its `goal_opened` event first. It
+writes nothing for a retired supervisor, nothing when `decider` is `rules`, and nothing when the
+dedupe key is already taken, and it emits `enqueued` with the goal when it wrote.
 
 ## The wake
 
@@ -108,26 +121,29 @@ the role, the tools, and three rules of conduct:
 The supervisor's channel is its own (_src/mcp/supervisorChannel.ts_), separate from the worker and
 desktop channels. A token is minted per wake and bound to the goal; it is released when the turn ends.
 
-| Tool                 | Does                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| `goal_read`          | The goal as the harness holds it: issue, plan, pull requests, workers, evidence, feed. |
-| `menu_pick`          | Chooses an offered move, optionally with a note ([03](03-moves.md#picking)).           |
-| `run_agent`          | A free move: a worker with a brief of the supervisor's own ([03](03-moves.md#free-moves)). |
-| `ask_operator`       | A card ([05](05-reaching-the-operator.md#a-card)).                                     |
-| `open_conversation`  | A conversation ([05](05-reaching-the-operator.md#a-conversation)).                     |
-| `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                         |
-| `proof_plan_write`   | Proposes the goal's proof plan ([04](04-post-merge.md#the-proof-plan)).                |
-| `verdict_propose`    | Proposes the goal's verdict ([04](04-post-merge.md#the-verdict)).                      |
-| `notes_write`        | Replaces the goal's notes ([notes](#notes)).                                           |
-| `hold`               | Decides to do nothing now, and says why.                                               |
+| Tool                | Does                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `goal_read`         | The goal as the harness holds it: issue, plan, pull requests, workers, evidence, feed.     |
+| `menu_pick`         | Chooses an offered move, optionally with a note ([03](03-moves.md#picking)).               |
+| `run_agent`         | A free move: a worker with a brief of the supervisor's own ([03](03-moves.md#free-moves)). |
+| `ask_operator`      | A card ([05](05-reaching-the-operator.md#a-card)).                                         |
+| `open_conversation` | A conversation ([05](05-reaching-the-operator.md#a-conversation)).                         |
+| `timer_set`         | Wake me later ([04](04-post-merge.md#timers)).                                             |
+| `proof_plan_write`  | Proposes the goal's proof plan ([04](04-post-merge.md#the-proof-plan)).                    |
+| `verdict_propose`   | Proposes the goal's verdict ([04](04-post-merge.md#the-verdict)).                          |
+| `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                               |
+| `hold`              | Decides to do nothing now, and says why.                                                   |
 
 Every tool but `goal_read` requires `reason`. Each call writes a feed row ([06](06-feed.md)). A
-refused call answers with what was refused and why, and writes a `refused` row.
+refused call answers with what was refused and why, and writes a `refused` row; arguments that do
+not fit a tool's schema are refused the same way. The registry is `src/supervisor/tools.ts`, one
+file per tool under `src/supervisor/tools/`, each handed the goal and wake it was built for and the
+dependency bag `SupervisorDeps` (`src/supervisor/deps.ts`).
 
 ## Notes
 
 The notes are the supervisor's own memory of the goal, at most 4,000 characters, replaced whole by
-`notes_write`. They are what a renewed session starts from, so they hold what was decided and why,
+`notes_write`; a longer write is refused and changes nothing. They are what a renewed session starts from, so they hold what was decided and why,
 not a transcript.
 
 ## Budget

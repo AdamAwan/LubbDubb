@@ -4,7 +4,9 @@ Every wake writes a few plain lines: why it woke, what it read, what it chose an
 again. They stream to the cockpit as they are written. The feed is how an operator comes to trust a
 supervisor, and how a bad decision is traced.
 
-> **Not yet built:** everything in this document. Paths in italics do not exist yet.
+> **Not yet built:** [streaming](#streaming), [the cockpit](#in-the-cockpit) and retention. Built:
+> the table and `SupervisorFeed`, and the rows written by `goal_read`, `notes_write`, `hold` and
+> every refused call. Paths in italics do not exist yet.
 
 ## Invariants
 
@@ -18,18 +20,18 @@ supervisor, and how a bad decision is traced.
 Table `supervisor_feed`: an increasing id, when, the goal, the wake it belongs to, a kind and the
 text.
 
-| Kind      | Written when                                         | Text                                         |
-| --------- | ---------------------------------------------------- | -------------------------------------------- |
-| `woke`    | A wake starts                                        | The events, each in a few words              |
-| `read`    | `goal_read` is called                                | What was read                                |
-| `action`  | A move is picked or a free dispatch is made          | The move, then the reason                    |
-| `asked`   | A card is raised or a conversation is opened         | Which, then the reason                       |
-| `decided` | `hold`, a timer, a proof plan, a verdict, the notes  | The decision, then the reason                |
-| `refused` | The harness refused a call, or the budget held a wake | What was refused, and why                    |
-| `error`   | A wake failed or wakes are paused on a limit         | What failed                                  |
-| `slept`   | A wake ends                                          | The next timer, or that there is none        |
+| Kind      | Written when                                          | Text                                  |
+| --------- | ----------------------------------------------------- | ------------------------------------- |
+| `woke`    | A wake starts                                         | The events, each in a few words       |
+| `read`    | `goal_read` is called                                 | What was read                         |
+| `action`  | A move is picked or a free dispatch is made           | The move, then the reason             |
+| `asked`   | A card is raised or a conversation is opened          | Which, then the reason                |
+| `decided` | `hold`, a timer, a proof plan, a verdict, the notes   | The decision, then the reason         |
+| `refused` | The harness refused a call, or the budget held a wake | What was refused, and why             |
+| `error`   | A wake failed or wakes are paused on a limit          | What failed                           |
+| `slept`   | A wake ends                                           | The next timer, or that there is none |
 
-`SupervisorFeed` (_src/supervisor/feed.ts_) is the one writer. It emits `appended` with the row.
+`SupervisorFeed` (`src/supervisor/feed.ts`) is the one writer. It emits `appended` with the row.
 
 Rows older than `supervisor.feedRetentionDays` are removed by the retention desk.
 

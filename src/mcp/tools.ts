@@ -45,6 +45,7 @@ import { localValidationReport } from './tools/localValidationReport.js';
 import { watchPlan } from './tools/watchPlan.js';
 import { stateDeclare } from './tools/stateDeclare.js';
 import { worldRead } from './tools/worldRead.js';
+import { evidenceRecord } from './tools/evidenceRecord.js';
 
 // → docs/spec/11-mcp-tools.md
 
@@ -92,6 +93,7 @@ const TOOLS: Record<McpToolName, ToolFactory> = {
   description_review: descriptionReview,
   report_remedy: reportRemedy,
   lesson_conclude: lessonConclude,
+  evidence_record: evidenceRecord,
 };
 
 export function buildTools(deps: McpToolDeps, identity: McpIdentity): McpTool[] {
