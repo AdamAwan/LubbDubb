@@ -175,7 +175,7 @@ function build(dir: string, workers: FakeWorker[]): System {
     integrations: { sourceControl: 'fake', issues: 'fake', pool: 'fake' },
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
-    agentMode: 'stream',
+
     heartbeatIntervalMs: 999_999,
   });
   config.supervisor = { ...config.supervisor, model: flags.model!, effort: flags.effort! };
