@@ -48,6 +48,8 @@ still wraps rather than crops when it runs out of room on a narrower window.
 
 On Needs you ([11](11-needs-you.md#the-ask-in-front)) the ask in front reads as the one question on
 the page: its headline is 24px and wraps rather than cutting off, its body 14.5px.
+That holds in the card below the line and in an enlarged callout. On the line the callout keeps the
+ask card's own sizes, so it covers as few rows as it can.
 
 ## The goal page
 

@@ -12,6 +12,7 @@ test('the arrows and J/K step through the asks, and O folds the one in front', (
   assert.equal(press('ArrowRight'), 1);
   assert.equal(press('j'), 1);
   assert.equal(press('o'), 'fold');
+  assert.equal(press('Escape'), 'close', 'Esc shrinks or closes the callout');
 });
 
 test('a key with a modifier, or one the page does not use, is left alone', () => {

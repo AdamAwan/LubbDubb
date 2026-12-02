@@ -1,7 +1,7 @@
 # 11 — Needs you
 
 The cockpit's home page: every goal in flight drawn as a train on a line, a signal wherever one is
-stopped on the operator, and the one ask in front opened below it. It replaces the page
+stopped on the operator, and the one ask in front opened in a callout under its train. It replaces the page
 `docs/v1/44-needs-you.md` describes, and the overview as the place the cockpit opens. The pull
 requests that page drew beside the asks have [a tab of their own](#pull-requests).
 
@@ -13,9 +13,10 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
+- **The line is never capped in height, and opening an ask never moves it**: the ask in front floats over the rows under its train rather than pushing them down. → [§](#the-callout) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
 - **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
-- **No key answers an ask**: keys only move between asks and fold the one in front, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
+- **No key answers an ask**: keys only move between asks, fold the one in front and close its callout, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
 - **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 
@@ -58,9 +59,9 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
   origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull
   request's (`pr:<n>`), and on the goal's own train otherwise. Pressing the logo opens the agent.
 - **Asks not on the line** — those with no goal, or whose goal the tracker no longer returns — are
-  listed as chips under the ask in front, in the queue's order, each putting its ask in front.
-- The strip scrolls within itself once it is taller than about half the window, so the ask in front
-  stays on screen.
+  listed as chips in a card below the line, in the queue's order, each putting its ask in front.
+- The strip is as tall as its rows. It once scrolled within itself at about half the window so the
+  ask drawn below it stayed on screen; [the callout](#the-callout) made that cap unnecessary.
 
 ## Parts
 
@@ -83,8 +84,25 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
   it.
 - An ask that leaves the queue while in front gives way to the queue's first.
 - App errors that v1 listed under "Something's wrong" are listed under it.
-- The card takes the page's width; nothing stands beside it but [its own panel](#beside-the-ask).
-  The fleet's row of tiles stands below it.
+- An ask on the line opens in [the callout](#the-callout) under its train. An ask not on the line
+  opens in the card below the line instead, which takes the page's width with nothing beside it but
+  [its own panel](#beside-the-ask). The fleet's row of tiles stands below both.
+
+## The callout
+
+The ask in front, where a train holds it, floats just under that train with a pointer to its signal
+(`web/src/console/GoalLine.tsx`), so the operator reads it where they pressed it and the rows below
+stay where they were. It opens to the right of a train in the left half of the line and to the left
+of one in the right half, so it stays on the line. Stepping to an ask on another train moves it
+there and scrolls it into view.
+
+- Its header counts the asks, steps through them and carries two buttons: enlarge and close.
+- **Enlarge** centres the callout over a dimmed page, wider, for reading a long ask. Esc, the shrink
+  button or a press on the dimmed page puts it back on the line. Stepping keeps it enlarged.
+- **Close** hides it, and so does Esc or a press anywhere off it, except on a signal or a goal's name
+  (which pick an ask) or a menu the ask itself opened. Picking or stepping to an ask opens it again.
+- Whether it is closed or enlarged is the callout's own state, as a menu's open state is, and not on
+  [`Place`](#where-the-page-is): a reload opens the ask in front on the line.
 
 ## Beside the ask
 
@@ -140,6 +158,7 @@ reads and the listen loop's controls are as v1 says
 - ← or K steps to the previous ask, → or J to the next, wrapping as Previous and Next do; the two
   buttons show their key.
 - O folds or opens the ask in front.
+- Esc puts an enlarged callout back on the line, and closes one on the line.
 - A key with Ctrl, Alt or Meta held, or pressed in a field, an editable region or a dialog, is left
   alone. ↑ and ↓ still scroll.
 - No key answers an ask. Merging, approving and sending to Claude stay presses on the ask's own

@@ -116,10 +116,26 @@ test('the heading counts the asks, and one ask is in front', () => {
   const html = page(render(v));
   assert.ok(v.needsYou.length > 1, 'the fixture world has asks');
   assert.match(html, /<h2>Needs you<\/h2><span class="cn-ny-counts">\d+ asks?<\/span>/);
-  assert.ok(html.includes(`Signal 1 of ${v.needsYou.length}`), 'the queue’s first ask is the one in front');
+  assert.ok(html.includes(`Ask 1 of ${v.needsYou.length}`), 'the queue’s first ask is the one in front');
   assert.equal(html.split('class="cn-ny-item').length - 1, 1, 'and only that one is drawn as a card');
   assert.ok(html.includes('cn-ny-ask-open'), 'opened, with its controls');
   assert.ok(!html.includes('Handled for you'), 'v2 draws no way to the handled page');
+});
+
+test('an ask on the line opens in a callout on the line, and one off it in the card below', () => {
+  const v = view('needs');
+  const first = v.needsYou[0];
+  assert.ok(first?.goalRef != null, 'the queue’s first ask is on a goal');
+  const line = page(render(v)).split('class="cn-card cn-ny-fleet"')[0] ?? '';
+  const callout = line.slice(line.indexOf('class="cn-gl-callout'));
+  assert.ok(line.indexOf('class="cn-gl-callout') > line.indexOf('class="cn-card cn-gl"'), 'drawn inside the line');
+  assert.ok(callout.includes('cn-ny-ask-open') && callout.includes('cn-ny-front'), 'with the ask card in it');
+  assert.ok(callout.includes('aria-label="Enlarge"') && callout.includes('aria-label="Close"'));
+  const loose = v.needsYou.find((row) => row.goalRef == null);
+  assert.ok(loose !== undefined, 'the fixture world has an ask on no goal');
+  const off = page(render(view('needs', undefined, { needsAsk: loose.id })));
+  assert.ok(!off.includes('class="cn-gl-callout'), 'no callout for an ask the line does not hold');
+  assert.ok(/class="cn-card cn-ny-focus"[\s\S]*cn-ny-ask-open/.test(off), 'it opens in the card below the line');
 });
 
 test('the ask in front, its fold and the line’s folds are kept in the address', () => {
@@ -132,7 +148,7 @@ test('the ask in front, its fold and the line’s folds are kept in the address'
   const second = view('needs').needsYou[1];
   assert.ok(second !== undefined);
   const html = page(render(view('needs', undefined, { needsAsk: second.id, needsFolded: true })));
-  assert.ok(html.includes('Signal 2 of'), 'the ask the address names is the one in front');
+  assert.ok(html.includes('Ask 2 of'), 'the ask the address names is the one in front');
   assert.ok(!html.includes('cn-ny-ask-open'), 'folded, as the address says');
 });
 

@@ -1,4 +1,4 @@
-import { useMemo, type JSX } from 'react';
+import { useMemo, useState, type JSX, type ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
@@ -13,6 +13,7 @@ import { plural } from '../view/plural.js';
 import { tabUsage } from '../cockpit/usage.js';
 import { BareButton, Button } from '../components/button.js';
 import { Tag } from '../components/tag.js';
+import { Icon } from '../components/icons.js';
 import { Elapsed } from '../components/Elapsed.js';
 import { relTime } from '../components/util.js';
 import { agentLamp } from './fleetRows.js';
@@ -146,6 +147,66 @@ function lineToggle(view: CockpitView, ref: string, open: boolean): { needsOpen:
     : { needsOpen: others(view.needsOpen), needsShut: [...others(view.needsShut), ref] };
 }
 
+function Stepper({ count, step }: { count: number; step: (by: number) => void }): JSX.Element | null {
+  if (count < 2) return null;
+  return (
+    <span className="cn-ny-step">
+      <Button size="small" usage="escalation.expand" onClick={() => step(-1)} title="Previous ask (← or K)">
+        <Icon name="prev" />
+        <kbd className="cn-kbd">←</kbd>
+      </Button>
+      <Button size="small" usage="escalation.expand" onClick={() => step(1)} title="Next ask (→ or J)">
+        <Icon name="next" />
+        <kbd className="cn-kbd">→</kbd>
+      </Button>
+    </span>
+  );
+}
+
+// → docs/spec/11-needs-you.md#the-callout
+interface CalloutState {
+  closed: boolean;
+  enlarged: boolean;
+  open: () => void;
+  close: () => void;
+  setEnlarged: (enlarged: boolean) => void;
+}
+
+function useCallout(): CalloutState {
+  const [closed, setClosed] = useState(false);
+  const [enlarged, setEnlarged] = useState(false);
+  return {
+    closed,
+    enlarged,
+    open: () => setClosed(false),
+    close: () => {
+      setClosed(true);
+      setEnlarged(false);
+    },
+    setEnlarged,
+  };
+}
+
+function CalloutFrame({ callout }: { callout: CalloutState }): JSX.Element {
+  const { enlarged } = callout;
+  return (
+    <span className="cn-ny-step cn-gl-callout-frame">
+      <Button
+        size="small"
+        usage="escalation.expand"
+        onClick={() => callout.setEnlarged(!enlarged)}
+        title={enlarged ? 'Back onto the line (Esc)' : 'Enlarge — centre the ask and dim the rest'}
+        aria-label={enlarged ? 'Shrink' : 'Enlarge'}
+      >
+        <Icon name={enlarged ? 'shrink' : 'enlarge'} />
+      </Button>
+      <Button size="small" usage="escalation.expand" onClick={callout.close} title="Close" aria-label="Close">
+        <Icon name="close" />
+      </Button>
+    </span>
+  );
+}
+
 // → docs/spec/11-needs-you.md
 function Signals({
   view,
@@ -155,14 +216,15 @@ function Signals({
 }: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
   const asks = view.needsYou;
   const line = goalLine(view);
-  const pressed = linePressed(view.needsOpen, view.needsShut);
   const index = Math.max(
     0,
     asks.findIndex((row) => row.id === view.needsAsk),
   );
   const row = asks[index];
+  const callout = useCallout();
   const pick = (next: NeedRow | undefined): void => {
     if (next === undefined) return;
+    callout.open();
     actions.setNeeds({ needsAsk: next.id, needsFolded: false });
   };
   const step = (by: number): void => pick(asks[(index + by + asks.length) % asks.length]);
@@ -171,55 +233,86 @@ function Signals({
     if (row !== undefined) actions.setNeeds({ needsAsk: row.id, needsFolded: !folded });
   };
   const feed = useSupervisorFeed();
-  useNeedsKeys(step, fold);
+  useNeedsKeys(step, fold, () => (callout.enlarged ? callout.setEnlarged(false) : callout.close()));
+  const onLine = row !== undefined && !line.loose.some((r) => r.id === row.id);
+  const count = `${String(index + 1)} of ${String(asks.length)}`;
+  const focused = row !== undefined && (
+    <FocusedAsk
+      row={row}
+      context={askContext(view, line, row, feed)}
+      folded={folded}
+      onFold={fold}
+      view={view}
+      actions={actions}
+    />
+  );
   return (
     <>
       <GoalLineStrip
         line={line}
         selected={row?.id ?? null}
-        pressed={pressed}
+        pressed={linePressed(view.needsOpen, view.needsShut)}
         onPick={pick}
         onToggle={(goal, open) => actions.setNeeds(lineToggle(view, goal.ref, open))}
         onAgent={(id) => actions.select(id)}
+        control={{ enlarged: callout.enlarged, onClose: callout.close, onShrink: () => callout.setEnlarged(false) }}
+        callout={
+          onLine && !callout.closed ? (
+            <>
+              <h3 className="cn-gl-callout-head">
+                Ask {count}
+                <Stepper count={asks.length} step={step} />
+                <CalloutFrame callout={callout} />
+              </h3>
+              {focused}
+            </>
+          ) : null
+        }
       />
-      <section className="cn-card cn-ny-focus">
-        <h3>
-          {row === undefined ? 'Signals' : `Signal ${String(index + 1)} of ${String(asks.length)}`}
-          {asks.length > 1 && (
-            <span className="cn-ny-step">
-              <Button size="small" usage="escalation.expand" onClick={() => step(-1)} title="Previous ask (← or K)">
-                ‹ Previous<kbd className="cn-kbd">←</kbd>
-              </Button>
-              <Button size="small" usage="escalation.expand" onClick={() => step(1)} title="Next ask (→ or J)">
-                Next ›<kbd className="cn-kbd">→</kbd>
-              </Button>
-            </span>
-          )}
-        </h3>
-        <div>
-          {row === undefined ? (
-            <p className="cn-empty">Nothing is waiting on you.</p>
-          ) : (
-            <FocusedAsk
-              row={row}
-              context={askContext(view, line, row, feed)}
-              folded={folded}
-              onFold={fold}
-              view={view}
-              actions={actions}
-            />
-          )}
-          <LooseAndWrong
-            loose={line.loose}
-            selected={row?.id ?? null}
-            onPick={pick}
-            problems={problems}
-            onPressed={onPressed}
-            actions={actions}
-          />
-        </div>
-      </section>
+      <BelowLine
+        ask={onLine ? null : (row ?? null)}
+        heading={
+          <h3>
+            Signal {count}
+            <Stepper count={asks.length} step={step} />
+          </h3>
+        }
+        focused={focused}
+        loose={line.loose}
+        selected={row?.id ?? null}
+        onPick={pick}
+        problems={problems}
+        onPressed={onPressed}
+        actions={actions}
+      />
     </>
+  );
+}
+
+/** The card below the line: the ask in front where the line holds no train for it, the asks on no goal, and app errors. */
+function BelowLine({
+  ask,
+  heading,
+  focused,
+  ...rest
+}: {
+  ask: NeedRow | null;
+  heading: ReactNode;
+  focused: ReactNode;
+} & Parameters<typeof LooseAndWrong>[0]): JSX.Element | null {
+  const empty = rest.selected === null;
+  if (!empty && ask === null && rest.loose.length === 0 && rest.problems.length === 0) return null;
+  return (
+    <section className="cn-card cn-ny-focus">
+      {empty && <p className="cn-empty">Nothing is waiting on you.</p>}
+      {ask !== null && (
+        <>
+          {heading}
+          {focused}
+        </>
+      )}
+      <LooseAndWrong {...rest} />
+    </section>
   );
 }
 

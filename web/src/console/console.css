@@ -8539,8 +8539,58 @@ button.cn-grow {
 /* The line → docs/spec/11-needs-you.md#the-line */
 .cn-gl {
   padding: 12px 16px;
+}
+.cn-gl-callout {
+  position: absolute;
+  z-index: 3;
+  width: min(760px, 80vw);
+  padding: 12px 16px 14px;
+  border: 1px solid var(--cn-line-hi);
+  border-radius: var(--r-md);
+  background: var(--cn-panel);
+  box-shadow: 0 12px 32px var(--shadow);
+}
+.cn-gl-callout-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 48px 24px;
+  background: color-mix(in srgb, var(--cn-bg) 70%, transparent);
+}
+.cn-gl-callout.cn-gl-callout-big {
+  position: relative;
+  width: min(1100px, 100%);
+  max-height: 100%;
   overflow: auto;
-  max-height: 46vh;
+  padding: 18px 24px 22px;
+}
+.cn-gl-callout-frame {
+  margin-left: 6px;
+}
+.cn-gl-callout-tip {
+  position: absolute;
+  top: -7px;
+  left: 33px;
+  width: 12px;
+  height: 12px;
+  border-left: 1px solid var(--cn-line-hi);
+  border-top: 1px solid var(--cn-line-hi);
+  background: var(--cn-panel);
+  transform: rotate(45deg);
+}
+.cn-gl-callout-right .cn-gl-callout-tip {
+  left: auto;
+  right: 33px;
+}
+.cn-gl-callout-head {
+  display: flex;
+  align-items: center;
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--cn-fg-faint);
 }
 .cn-gl-grid {
   display: grid;
@@ -8843,7 +8893,8 @@ span.cn-gl-dot {
   font-size: 11px;
   color: var(--cn-amber-ink);
 }
-.cn-ny-focus > h3 {
+.cn-ny-focus > h3,
+.cn-gl-callout-head {
   display: flex;
   align-items: center;
 }
@@ -8865,20 +8916,20 @@ span.cn-gl-dot {
 }
 
 /* The ask in front reads as the one question on the page. → docs/spec/12-look.md#the-ask-in-front */
-.cn-ny-focus .cn-ny-about {
+:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-about {
   margin-top: 8px;
   font-size: 24px;
   line-height: 1.25;
   letter-spacing: -0.3px;
 }
-.cn-ny-focus .cn-ny-about > span:first-child {
+:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-about > span:first-child {
   white-space: normal;
 }
-.cn-ny-focus .cn-ny-body {
+:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-body {
   font-size: 14.5px;
   line-height: 1.6;
 }
-.cn-ny-focus .cn-ny-kind {
+:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-kind {
   padding: 3px 8px;
   border-radius: var(--r-sm);
   background: var(--cn-panel-2);

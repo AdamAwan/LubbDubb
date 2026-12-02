@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from 'react';
+import { useEffect, useRef, type CSSProperties, type JSX, type ReactNode } from 'react';
 import type { NeedRow } from '../view/needsYou.js';
 import {
   LINE_JOIN,
@@ -289,6 +289,77 @@ function Labels({
   );
 }
 
+/** Where the train holding the selected ask stands on the map, or null where no train holds it. */
+function anchorOf(rows: readonly Placed[], selected: string | null): { x: number; y: number } | null {
+  if (selected === null) return null;
+  const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
+  for (const row of rows) {
+    for (const { part, y } of row.parts) {
+      if (has(part)) return { x: part.state === 'done' ? JOIN - 2 * BEND : x(part.at), y };
+    }
+    if (has(row.goal)) return { x: x(row.goal.at), y: row.y };
+  }
+  return null;
+}
+
+/** Clicks that never shut the callout: on it, on a stop that picks an ask, or on a popup it opened. */
+const INSIDE = '.cn-gl-signal, .cn-gl-title, [role="menu"], [role="dialog"], dialog';
+
+export interface CalloutControl {
+  enlarged: boolean;
+  onClose: () => void;
+  onShrink: () => void;
+}
+
+/** The selected ask, floated under its train; the rows below stay where they are. Enlarged, it sits centred over a dimmed page. */
+function Callout({
+  at,
+  control,
+  children,
+}: {
+  at: { x: number; y: number };
+  control: CalloutControl;
+  children: ReactNode;
+}): JSX.Element {
+  const card = useRef<HTMLDivElement>(null);
+  const latest = useRef(control);
+  latest.current = control;
+  useEffect(() => {
+    if (!control.enlarged) card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [at.x, at.y, control.enlarged]);
+  useEffect(() => {
+    const onDown = (e: MouseEvent): void => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (target === null || card.current?.contains(target) === true || target.closest(INSIDE) !== null) return;
+      if (latest.current.enlarged) latest.current.onShrink();
+      else latest.current.onClose();
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, []);
+  if (control.enlarged) {
+    return (
+      <div className="cn-gl-callout-shade">
+        <div ref={card} className="cn-gl-callout cn-gl-callout-big" role="group">
+          {children}
+        </div>
+      </div>
+    );
+  }
+  const pct = at.x / 10;
+  const right = pct > 50;
+  const style = {
+    top: at.y + ROW / 2 + 4,
+    ...(right ? { right: `calc(${String(100 - pct)}% - 40px)` } : { left: `calc(${String(pct)}% - 40px)` }),
+  };
+  return (
+    <div ref={card} className={classes('cn-gl-callout', right && 'cn-gl-callout-right')} style={style} role="group">
+      <i className="cn-gl-callout-tip" aria-hidden="true" />
+      {children}
+    </div>
+  );
+}
+
 export function GoalLineStrip({
   line,
   selected,
@@ -296,6 +367,8 @@ export function GoalLineStrip({
   onPick,
   onToggle,
   onAgent,
+  callout,
+  control,
 }: {
   line: GoalLine;
   selected: string | null;
@@ -303,8 +376,12 @@ export function GoalLineStrip({
   onPick: (row: NeedRow) => void;
   onToggle: (goal: LineGoal, open: boolean) => void;
   onAgent: (id: string) => void;
+  /** The selected ask's card, floated under its train; null leaves the line bare. */
+  callout: ReactNode;
+  control: CalloutControl;
 }): JSX.Element {
   const { rows, height } = place(line.goals, pressed);
+  const anchor = callout === null ? null : anchorOf(rows, selected);
   const drawGoal = (row: Placed): boolean =>
     !row.open || row.goal.at === 0 || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
   return (
@@ -336,6 +413,11 @@ export function GoalLineStrip({
                 })}
               </span>
             ))}
+            {anchor !== null && (
+              <Callout at={anchor} control={control}>
+                {callout}
+              </Callout>
+            )}
           </div>
         </div>
       )}

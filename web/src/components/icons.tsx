@@ -60,6 +60,11 @@ const PATHS = {
   menu: ['M2.4 4.4h11.2M2.4 8h11.2M2.4 11.6h11.2'],
   refresh: ['M12.7 9.4a5.4 5.4 0 1 1-1.3-5.6L14.2 6.4', 'M14.2 2.8V6.4H10.6'],
   flask: ['M6.4 1.9v4L2.8 12a1.6 1.6 0 0 0 1.4 2.4h7.6A1.6 1.6 0 0 0 13.2 12L9.6 5.9v-4', 'M5.4 1.9h5.2M4.4 9.6h7.2'],
+  prev: ['M10 3.2 5.2 8l4.8 4.8'],
+  next: ['M6 3.2 10.8 8 6 12.8'],
+  close: ['M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4'],
+  enlarge: ['M9.6 2.4h4v4', 'M13.6 2.4 9.2 6.8', 'M6.4 13.6h-4v-4', 'M2.4 13.6l4.4-4.4'],
+  shrink: ['M13.6 2.4 9.6 6.4', 'M9.6 3v3.4H13', 'M2.4 13.6l4-4', 'M3 9.6h3.4V13'],
 } as const satisfies Record<string, readonly string[]>;
 
 export function Icon({ name, size = 13 }: { name: keyof typeof PATHS; size?: number }): JSX.Element {
