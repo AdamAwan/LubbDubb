@@ -84,12 +84,6 @@ test('the rail is absent on this tab and present on the overview', () => {
   assert.ok(!overview.includes('class="cn-ny"'));
 });
 
-test('the vivarium stays drawn on this tab, as on the cards overview', () => {
-  const v = view('needs');
-  if (v.state.pets === null) return;
-  assert.ok(render(v).includes('cn-viv'));
-});
-
 test('the bar keeps the fleet controls on this tab, and the fleet is a row of tiles above the columns', () => {
   const v = view('needs');
   const html = render(v);
@@ -123,7 +117,7 @@ test('the heading counts the asks and the pull requests, and the asks are groupe
     now,
     'every ask the fleet is stopped on says so on its card',
   );
-  assert.ok(html.includes('Handled for you'), 'the rail’s foot line is the column’s foot');
+  assert.ok(!html.includes('Handled for you'), 'v2 draws no way to the handled page');
 });
 
 test('askFamilies keeps the queue’s order inside a family and drops empty families', () => {

@@ -19,15 +19,6 @@ import { environmentsReading, menuEntries, usageReading } from './topBarReadings
 // → docs/spec/17-cockpit.md
 
 const TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'feed', 'tickets', 'insights'];
-const FEATURE_TABS: readonly ConsoleTab[] = [
-  'overview',
-  'needs',
-  'inflight',
-  'feed',
-  'tickets',
-  'features',
-  'insights',
-];
 
 const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
@@ -54,16 +45,9 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
     actions.openTab(tab);
   };
 
-  const { featureBoard, botPrs, appErrors } = view.state.config;
-  const tabs = (featureBoard ? FEATURE_TABS : TABS).flatMap((tab): ConsoleTab[] =>
-    tab === 'insights'
-      ? [...(appErrors ? (['errors'] as const) : []), ...(botPrs ? (['bots'] as const) : []), tab]
-      : [tab],
-  );
-
   return (
     <nav className="cn-nav">
-      {tabs.map((tab) => {
+      {TABS.map((tab) => {
         const badge = navBadge(tab, view);
         return (
           <BareButton

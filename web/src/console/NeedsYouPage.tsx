@@ -12,7 +12,6 @@ import { FoldToggle } from '../components/collapsible.js';
 import { Elapsed } from '../components/Elapsed.js';
 import { goalPrCards, PrCards } from './PrCards.js';
 import { agentLamp } from './fleetRows.js';
-import { HandledLine } from './QueueRail.js';
 import { AskCard } from './askCard.js';
 import { ClaudeButton, ListenerStatus, SentLine } from './listenControls.js';
 import { ErrorProblemItem } from '../components/ErrorProblem.js';
@@ -182,7 +181,6 @@ function AsksColumn({
             />
           ))
         )}
-        <HandledLine view={view} actions={actions} />
       </div>
     </section>
   );

@@ -13,6 +13,7 @@ supervisor, and how a bad decision is traced.
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **The section is shipped empty, never absent, when `decider` is `rules`.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
+- **The cockpit's navigation offers six tabs** — Overview, Needs you, Work, Feed, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
 - **The goal page's Supervisor tab is not an obligation**: no environment carries it, and it is drawn only where supervisors decide. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
 
 ## Rows
@@ -82,6 +83,17 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 - Streamed rows are held in `SupervisorFeedStore` (`web/src/cockpit/supervisorFeed.ts`), outside the
   root state, as agent output is: the snapshot's rows, the streamed ones and older pages are merged
   there by id, and only the components that draw rows subscribe.
+
+## Navigation
+
+This replaces the tab list and the rail's foot in `docs/v1/17-cockpit.md`.
+
+- The top bar offers Overview, Needs you, Work, Feed, Tickets and Insights. Features, Errors and Bot
+  PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
+- The rail and the Needs you page draw no "Handled for you" line, and the rail draws no pets strip.
+  The focus overview still draws the pets on its floor.
+- Only the ways in are removed. The pages (`?tab=features`, `errors`, `bots`, `handled`, `pets`,
+  `reviewers`) still open from a link, and cards that lead to one still do.
 
 Rows are drawn through the cockpit's own tokens and its reference component, like every other
 surface (`web/CLAUDE.md`). The demo world (`npm run demo`) carries three supervisors, their rows,

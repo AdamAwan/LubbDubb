@@ -223,16 +223,16 @@ test('the two ways out ride the readings, together, online and off', () => {
   }
 });
 
-test('Pets left the nav for the vivarium strip, which says so', () => {
+test('the bar offers the six v2 tabs and the shell draws no pets strip', () => {
   const html = render(view());
   const nav = html.split('</nav>')[0] ?? '';
-  assert.ok(!nav.includes('>Pets'), 'Pets is a nav destination again');
-
-  const strip = /<button[^>]*class="cn-viv-bar"[^>]*>([\s\S]*?)<\/button>/.exec(html)?.[1];
-  assert.ok(strip !== undefined, 'the vivarium drew no strip');
-  assert.ok(strip.includes('cn-viv-name'), 'the strip does not name where it goes');
-  assert.ok(strip.includes('>Pets<'), 'the strip is captioned rather than labelled with the nav’s own word');
-  assert.ok(strip.includes('cn-viv-chev'), 'nothing on the strip says it goes anywhere');
+  for (const label of ['Overview', 'Needs you', 'Work', 'Feed', 'Tickets', 'Insights']) {
+    assert.ok(nav.includes(`>${label}`), `${label} is missing from the bar`);
+  }
+  for (const label of ['Pets', 'Features', 'Errors', 'Bot PRs']) {
+    assert.ok(!nav.includes(`>${label}`), `${label} is a nav destination again`);
+  }
+  assert.ok(!html.includes('cn-viv-bar'), 'the pets strip is drawn again');
 });
 
 test('a dropped socket draws no gauge, no rail and no situation area', () => {
@@ -442,16 +442,6 @@ test('one part is held, not "1 parts" — the count and the noun agree', () => {
   assert.ok(!html.includes('holding 1 parts'));
 });
 
-test('the vivarium comes after the situation area, not inside the rail', () => {
-  const html = render(view());
-  const rail = html.indexOf('cn-rail');
-  const sit = html.indexOf('cn-sit');
-  const viv = html.indexOf('cn-viv');
-  assert.ok(viv > 0, 'the demo snapshot ships a vivarium');
-  assert.ok(rail < sit, 'the rail is drawn before the situation area');
-  assert.ok(sit < viv, 'the enclosure is the last thing in the body, not a strip in the middle of it');
-});
-
 /* The focus shape draws the creatures on its own card, so the shell must not draw
    the strip as well — both at once is the vivarium twice, on the one surface that
    argues for a single thing at full voice.
@@ -461,9 +451,6 @@ test('focus mode takes the vivarium strip with the rail', () => {
   assert.ok(!html.includes('cn-viv-bar'), 'the banner is drawn under a shape that draws its own pets');
   assert.ok(!html.includes('cn-viv-since'), 'the date the banner carried outlived it');
   assert.ok(html.includes('cn-ov-focus-pets'), 'the shape drew no creatures of its own either');
-
-  const cards = render(view({ overviewShape: 'cards' }));
-  assert.ok(cards.includes('cn-viv-bar'), 'the strip lost its home on the shape that has one');
 });
 
 test('an empty queue collapses the rail rather than removing it', () => {

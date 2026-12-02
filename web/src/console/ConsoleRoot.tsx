@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { runningAgents, type CockpitView } from '../view/viewModel.js';
+import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions, ConsoleTab } from '../cockpit/actions.js';
 import { tabUsage } from '../cockpit/usage.js';
 import type { PrPageView } from '../view/prPage.js';
@@ -22,7 +22,6 @@ import { isContainerType } from '../issueGroups.js';
 import { ConfigPage } from '../components/ConfigPage.js';
 import { PoolStatus } from '../components/PoolStatus.js';
 import { PetsPage } from '../components/PetsPage.js';
-import { Vivarium, openPets } from './Vivarium.js';
 import { InsightsPage } from '../components/InsightsPage.js';
 import { BotPrsPage } from '../components/BotPrsPage.js';
 import { ReviewersPage } from './ReviewersPage.js';
@@ -70,25 +69,6 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
           </aside>
         )}
         <main className="cn-sit">{situationOf(view, actions)}</main>
-        {/* Last in the body rather than inside the rail, because document order is
-            what decides where it lands when the shell collapses to one column: the
-            end of the page, scrolled to after the work, instead of a strip wedged
-            between the queue and the work. The wide arrangement is unchanged — the
-            sheet places it back on the rail's floor, below the rail's scrolling list,
-            so a long queue scrolls behind it. Absent entirely when the snapshot ships
-            no vivarium — the feature off, or on and hidden, and absent on the shape
-            that draws the creatures itself: the focus shape puts them on the floor
-            of its own card without the banner, and both at once is the vivarium
-            twice. → {@link PetFloor} */}
-        {view.state.pets !== null && !focusInFront(view) && (
-          <Vivarium
-            pets={view.state.pets}
-            runningAgents={runningAgents(view.state.agents)}
-            paused={view.state.control.paused}
-            onOpen={() => openPets(actions)}
-            onHatch={(id) => actions.hatchEgg(id)}
-          />
-        )}
       </div>
       {panel}
     </div>

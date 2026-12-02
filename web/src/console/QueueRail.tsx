@@ -515,21 +515,6 @@ export function QueueRail({ view, actions }: { view: CockpitView; actions: Cockp
           />
         )}
       </div>
-      <HandledLine view={view} actions={actions} />
     </>
-  );
-}
-
-// → docs/spec/43-handled-for-you.md#on-the-rail
-export function HandledLine({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const open = view.state.handledOpen;
-  const here = view.goalPage === null && view.tab === 'handled';
-  const go = tabDestination('handled', actions);
-  return (
-    <BareButton usage={go.usage} className={`cn-handled${here ? ' cn-on' : ''}`} onClick={go.go}>
-      <span className="cn-handled-mark">✓</span>
-      <span>Handled for you</span>
-      {open > 0 && <i className="cn-count">{open}</i>}
-    </BareButton>
   );
 }
