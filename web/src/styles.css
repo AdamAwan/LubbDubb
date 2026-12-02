@@ -1315,7 +1315,75 @@ select:disabled {
 }
 
 .escalation {
-  border-color: var(--accent-fill);
+  border-color: var(--border);
+}
+.esc-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--blue);
+}
+.esc-kind-hold {
+  color: var(--amber);
+}
+.cd.esc-facts {
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 14px 16px;
+  max-width: 72ch;
+  margin: 16px 0;
+  font-size: 13.5px;
+}
+.cd.esc-facts > dt {
+  text-align: left;
+  font-size: 12.5px;
+}
+@media (max-width: 600px) {
+  .cd.esc-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+.esc-kind .dot,
+.esc-hold .dot {
+  flex: none;
+}
+.esc-hold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 72ch;
+  margin: 16px 0;
+  padding: 10px 14px;
+  border-radius: 7px;
+  background: var(--well);
+  color: var(--muted);
+  font-size: 13px;
+}
+.esc-release {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  max-width: 72ch;
+}
+.esc-release label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.esc-release textarea {
+  width: 100%;
+  min-height: 60px;
+  resize: vertical;
+  margin-bottom: 4px;
+}
+.esc-release-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
 }
 .escalation .card-head {
   cursor: default;
@@ -1333,13 +1401,13 @@ select:disabled {
    `ch` rather than a pixel width because it is a reading measure and not a
    layout: the card is as wide as the panel it sits in — 1130px on the stamp
    desk — and a line 150 characters long is one the eye loses its place in
-   returning from, whatever the type is doing.
-
-   `--text`, stated rather than inherited: the accent is this card's badge and
-   border, and a long body wearing it is unreadable however well it is set. */
+   returning from, whatever the type is doing. */
 .escalation-prompt {
-  margin: 6px 0;
+  margin: 12px 0;
   max-width: 72ch;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
   color: var(--text);
 }
 /* The rest of the prompt: the same author, the same measure, and the paragraph

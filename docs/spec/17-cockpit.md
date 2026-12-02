@@ -1029,7 +1029,7 @@ within it.
 | Kind                | Tag              | Tone  | Glyph | Why that tone                                                        |
 | ------------------- | ---------------- | ----- | ----- | -------------------------------------------------------------------- |
 | `recovery`          | Recovery         | red   | `↺`   | A restart left runs orphaned. Something went wrong.                  |
-| `escalation`        | Escalation       | red   | `?`   | An agent hit a question it cannot get past.                          |
+| `escalation`        | Question         | blue  | `?`   | An agent is asking you something. A question is not a fault.         |
 | `permission`        | Permission       | amber | `⊘`   | A gate, not a fault — a command is waiting on a yes.                 |
 | `limit`             | Usage limit      | amber | `‖`   | Nothing broke; an allowance window has to turn over.                 |
 | `burn`              | Runaway          | amber | `▲`   | A heads-up on a run that carries on either way.                      |
@@ -2636,7 +2636,7 @@ placement kind's "Pick a parent": the kind spans both fields, and the verb names
 for.
 
 An escalation carrying a **block** — an agent concluded its goal `blocked` — is an ordinary
-`escalation` row titled `Blocked: <reason>`, and carries the `verb` **Release**: answering it and
+`escalation` row titled `On hold: <reason>`, and carries the `verb` **Release**: answering it and
 dismissing it both release the goal, and the press names the outcome rather than the mechanism
 ([06](06-issue-pickup.md#blocked-parks-the-goal-for-you)).
 
@@ -8707,7 +8707,24 @@ other.
   approval. Absent, the card names no role.
 - **The body is open and uncapped.** No `<details>`, no `max-height`. It is the thing you opened the
   band to read. Every block of prose is held to a ~72ch measure. `recentOutput` and `draft` keep their
-  `<pre>` and their 180px cap — they are evidence you glance at, not the thing you are deciding.
+  `<pre>` and their 180px cap — they are evidence you glance at, not the thing you are deciding — and
+  `recentOutput` is **folded by default**: a grey block of terminal lines open on every card made each
+  question read like an error log.
+- **An ask is not a fault, so the card wears no accent.** Its frame is the plain `--border`, and the
+  head names the kind in sentence case beside a small dot (`card.kind`: _Question_, _Approval_, _Needs
+  a decision_, _Review reply_, or _Goal on hold_ for a block) — never the type id in an orange badge,
+  which read as an alarm. The dot is blue, amber for a held goal. The headline is set larger than the
+  body, since it is the ask.
+- **A block is drawn from `context.blocked`, not from its prompt.** The headline is built from the
+  block's origin (`Issue #412 is on hold — release it when you're ready.`), so a block raised under an
+  older prompt reads the same; the prompt's prose restates the block, so the card drops it and draws
+  the reason and the note as two labelled lines, _Why it stopped_ and _Done so far_, then one line
+  saying nothing is dispatched until you release it. A `blocked` that is not an object with string
+  `originRef` and `reason` is not a block. Its answers name the outcome: **Release with note** (the
+  answer route, held until there are words) and **Release now** (the dismiss route, which releases
+  with the reason alone — [06](06-issue-pickup.md#blocked-parks-the-goal-for-you)), held while the box
+  has words so an instruction is never dropped unsent. It carries no separate Dismiss and no Yes/No
+  chips — a `?` in the agent's quoted reason is not a question to you.
 - **A plan approval reads as _what the plan does_, plus a way into the plan.** The quoted block is the
   planner's diagnosis and approach ([08](08-planning.md#requiring-approval)) — not the decomposition,
   which is a diagram in the plan panel and a poor flat list here. `Read the full plan` is one of the

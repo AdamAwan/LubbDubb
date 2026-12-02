@@ -29,9 +29,10 @@ export function CardHead({
   const { questions, decidable, permission, resumed, expiring, signal } = card;
   return (
     <div className="card-head">
-      <Tag tone="accent" fill>
-        {escalation.type.replace(/_/g, ' ')}
-      </Tag>
+      <span className={`esc-kind${card.block ? ' esc-kind-hold' : ''}`}>
+        <i className={`dot ${card.block ? 'amber' : 'blue'}`} />
+        {card.kind}
+      </span>
       {questions && (
         <Tag tone="blue" title="Answered together, in one reply">
           {questions.length} questions
@@ -100,13 +101,42 @@ export function CardProse({
         )
       ) : null}
 
+      {card.block ? <BlockFacts block={card.block} refUrls={refUrls} /> : null}
+
       {context.taskTitle ? <div className="muted small">re: {linkify(String(context.taskTitle), refUrls)}</div> : null}
 
       {context.recentOutput ? (
-        <Collapsible subject="escalation" className="esc-context" defaultOpen title="What the agent was doing">
+        <Collapsible subject="escalation" className="esc-context" title="What the agent was doing">
           <pre className="esc-output">{context.recentOutput}</pre>
         </Collapsible>
       ) : null}
+    </>
+  );
+}
+
+function BlockFacts({
+  block,
+  refUrls,
+}: {
+  block: NonNullable<Escalation['context']['blocked']>;
+  refUrls: Record<string, string>;
+}): JSX.Element {
+  return (
+    <>
+      <dl className="cd esc-facts">
+        <dt>Why it stopped</dt>
+        <dd>{renderMarkdown(block.reason, refUrls)}</dd>
+        {block.note.trim() ? (
+          <>
+            <dt>Done so far</dt>
+            <dd>{renderMarkdown(block.note, refUrls)}</dd>
+          </>
+        ) : null}
+      </dl>
+      <div className="esc-hold">
+        <i className="dot amber" />
+        On hold: nothing is dispatched for this goal until you release it.
+      </div>
     </>
   );
 }
@@ -273,7 +303,7 @@ export function DismissRow({
   text: string;
   onDismiss: CardProps['onDismiss'];
 }): JSX.Element | null {
-  if (!onDismiss || card.decidable) return null;
+  if (!onDismiss || card.decidable || card.block) return null;
   const { permission } = card;
   return (
     <div className="esc-dismiss">

@@ -69,7 +69,7 @@ function escalationSummary(
     }
   }
   if (context.permission) return oneLine(`${context.permission.toolName}: ${context.permission.summary}`);
-  if (context.blocked) return oneLine(`Blocked: ${context.blocked.reason}`);
+  if (context.blocked) return oneLine(`On hold: ${context.blocked.reason.replace(/`/g, '')}`);
   if (isShortfallAsk(originRef)) return 'Assessed as not delivered';
   const questions = Array.isArray(context.questions) ? context.questions.length : 0;
   if (questions > 0) return `${questions} questions from the agent`;

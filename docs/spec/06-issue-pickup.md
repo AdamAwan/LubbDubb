@@ -591,7 +591,9 @@ conclusion settles them.
 **Its exit is you, and only you.** The block is an **escalation**, raised by the harness rather than
 by the agent: `recordBlocked` (`src/agents/agentVerdicts.ts`) emits `blocked`, and `wireBlocks`
 (`src/escalation/blocked.ts`, threaded through the composition root) opens one escalation carrying the block in its context (`context.blocked`, a `GoalBlock`) and its
-prompt saying what the agent said. That escalation is the block's **only record**: the goal is held
+prompt saying what the agent said — its first paragraph a one-line headline naming the goal as on
+hold, since the cockpit draws the block's reason and note from `context.blocked` rather than from the
+prose ([17](17-cockpit.md#how-an-escalation-card-is-laid-out)). That escalation is the block's **only record**: the goal is held
 exactly while it is open, which `blockedGoals` reads off the open escalations for the pickup chip and
 for `eligibleIssues` alike. One record means the hold and the ask cannot drift apart — there is no
 block without an item in your queue, and no item whose answer leaves a block behind.
@@ -601,7 +603,7 @@ agent leaves the fleet ([05](05-dispatcher.md)), and an agent that concludes `bl
 moment later — so an ask that named it would be swept by the very finish it reported, releasing the
 goal with nothing read.
 
-In the queue it is an ordinary `escalation` row, titled `Blocked: <reason>` and pressed as
+In the queue it is an ordinary `escalation` row, titled `On hold: <reason>` (backticks dropped, since the row is plain text) and pressed as
 **Release** ([17](17-cockpit.md#the-queue-rail--needs-you)). **Answering releases it**, and so does
 **dismissing** it: either way the item is gone, and a hold whose item had gone would be a goal parked
 for ever with nothing in front of anybody. Releasing writes one **instruction** on the goal

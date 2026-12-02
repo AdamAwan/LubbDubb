@@ -38,8 +38,9 @@ export function blockedGoals(escalations: readonly Escalation[]): ReadonlyMap<st
 
 function blockPrompt(block: GoalBlock): string {
   return (
-    `An agent stopped on ${block.originRef} and concluded it blocked — something that is not this goal kept ` +
-    `it from finishing. In its words:\n\n> ${quoted(block.reason)}\n\nWhat it got as far as:\n\n> ` +
+    `${block.originRef} is on hold — release it when you're ready.\n\n` +
+    `An agent concluded it blocked: something that is not this goal kept it from finishing. In its words:` +
+    `\n\n> ${quoted(block.reason)}\n\nWhat it got as far as:\n\n> ` +
     `${quoted(block.note)}\n\nNothing is dispatched for the goal until you release it. Answer to release it ` +
     `back to pickup: what you write goes to the next agent as an instruction, beside the reason above. ` +
     `Dismissing releases it too, with the reason alone.`

@@ -92,7 +92,7 @@ test('a blocked goal parks for the operator, and their release returns it to pic
     assert.ok(row, 'the operator is asked');
     assert.equal(row.kind, 'escalation');
     assert.equal(row.verb, 'Release');
-    assert.match(row.title, /Blocked: the base branch fails to build/);
+    assert.match(row.title, /On hold: the base branch fails to build/);
     assert.equal(row.subject.type, 'escalation');
     const escalationId = row.subject.type === 'escalation' ? row.subject.escalationId : '';
     assert.equal(

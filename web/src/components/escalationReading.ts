@@ -43,18 +43,23 @@ export function readCard(props: CardProps) {
   const caveats = planCaveatsOf(decidable ?? undefined);
   const planDecidable = planDecidableOf(decidable, props);
   const [headline, prose] = splitPrompt(escalation.prompt);
+  const block = blockOf(context);
   return {
+    kind: block ? 'Goal on hold' : KIND_LABEL[escalation.type],
+    block,
     signal: describeSignal(context.originRef, context.prNumber),
     permission: permissionOf(props),
-    quick: agentOptions(context.options) ?? quickAnswers(escalation.prompt),
+    quick: block ? [] : (agentOptions(context.options) ?? quickAnswers(escalation.prompt)),
     questions: onAnswerQuestions ? questionnaire(context.questions) : null,
     decidable,
     caveats,
     planDecidable,
     resumed: resumedOf(props),
     expiring: escalation.agentId && stallExpiresAt ? stallExpiresAt : null,
-    headline,
-    body: bodyOf(context, proposal, prose, caveats.length > 0),
+    headline: block
+      ? `${describeSignal(block.originRef) ?? block.originRef} is on hold — release it when you’re ready.`
+      : headline,
+    body: block ? '' : bodyOf(context, proposal, prose, caveats.length > 0),
     planId: planIdOf(props),
     /* A check set is a set, not a paragraph: it rides on the proposal as structure and is drawn as rows
        rather than through `context.detail`'s markdown. → docs/spec/17-cockpit.md */
@@ -69,6 +74,21 @@ export function readCard(props: CardProps) {
     issueNumber: goalNumber(context),
     overrulable: overrulableOf(decidable, props),
   };
+}
+
+const KIND_LABEL: Record<Escalation['type'], string> = {
+  approve_change: 'Approval',
+  answer_question: 'Question',
+  resolve_ambiguity: 'Needs a decision',
+  review_reply: 'Review reply',
+};
+
+function blockOf(context: Context): NonNullable<Context['blocked']> | null {
+  const block: unknown = context.blocked;
+  if (typeof block !== 'object' || block === null) return null;
+  const { originRef, reason, note, agentId } = block as Record<string, unknown>;
+  if (typeof originRef !== 'string' || typeof reason !== 'string') return null;
+  return { originRef, reason, note: typeof note === 'string' ? note : '', agentId: String(agentId ?? '') };
 }
 
 function decidableOf({ proposal, onDecide }: CardProps): Proposal | null {

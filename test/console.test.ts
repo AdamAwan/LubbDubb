@@ -721,8 +721,8 @@ test("the group is drawn as weight within the kind's own hue", () => {
   ] as CockpitView['needsYou'];
 
   const html = render(view({ needsYou: rows }));
-  assert.ok(html.includes('class="cn-q cn-t-red cn-parked"'), 'a blocking row carries the parked weight');
-  assert.ok(html.includes('class="cn-q cn-t-red"'), 'and a row nothing is parked on carries the tone alone');
+  assert.ok(html.includes('class="cn-q cn-t-blue cn-parked"'), 'a blocking row carries the parked weight');
+  assert.ok(html.includes('class="cn-q cn-t-blue"'), 'and a row nothing is parked on carries the tone alone');
 });
 
 function goalRef(): string {
