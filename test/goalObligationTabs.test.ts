@@ -58,7 +58,7 @@ async function page(environments: EnvironmentConfig[]) {
 
 async function row(environments: EnvironmentConfig[]): Promise<{ tab: string; on: string[] }[]> {
   return buildGoalNav(await page(environments))
-    .filter((e) => e.tab !== 'supervisor')
+    .filter((e) => e.tab !== 'supervisor') // obligation tabs and the plan row only
     .map((e) => ({ tab: e.tab, on: e.on }));
 }
 

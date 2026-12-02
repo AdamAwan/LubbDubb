@@ -92,8 +92,9 @@ tripped from anywhere.
 ### The decider
 
 - **A rule proposes and never dispatches.** A rule's action for a goal reaches the executor only
-  once that goal's supervisor has picked it, so a test that drives the rule pipeline must also have
-  the supervisor pick (there is no `rules` mode to fall back on).
+  once that goal's supervisor has picked it. The test suite's `loadConfig` (`test/support/config.ts`)
+  passes every action type through, so a rule test there has not exercised the pick; a test of the
+  supervisor uses `loadSupervisedConfig`.
   → [03](docs/spec/03-moves.md#the-menu)
 
 ### Dispatch

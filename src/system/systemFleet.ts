@@ -249,7 +249,6 @@ function buildDispatch(
     validationPlanNote: validationPlanNote(config.environments),
   });
   const supervised = new SupervisedDispatcher({ rules, store, config, menus: supervisorMenus(store), errors });
-  const dispatcher: Dispatcher = supervised;
 
   const liveConfig = new LiveConfig({
     running: config,
@@ -260,5 +259,5 @@ function buildDispatch(
       if (message !== null) errors.record({ source: 'runtime', message });
     },
   });
-  return { issuePickup, dispatcher, supervised, liveConfig };
+  return { issuePickup, dispatcher: supervised as Dispatcher, supervised, liveConfig };
 }

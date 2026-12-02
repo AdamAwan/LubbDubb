@@ -6,24 +6,20 @@ import type { GoalStage } from './goalStages.js';
 
 /** What the goal page knows of its supervisor. */
 export interface GoalSupervision {
-  /** The deployment decides with supervisors, so the row carries a Supervisor tab. */
-  supervised: boolean;
   /** This goal's supervisor's line, where one has been born. */
   supervisor: SupervisorLine | null;
 }
 
 export function goalSupervision(state: AppState, ref: string): GoalSupervision {
   return {
-    supervised: state.supervisor != null,
-    supervisor: state.supervisor?.supervisors.find((s) => `issue:${s.goal}` === ref) ?? null,
+    supervisor: state.supervisor.supervisors.find((s) => `issue:${s.goal}` === ref) ?? null,
   };
 }
 
-/** Whether this deployment draws a pane: `watch` only where an environment watches, `discussion` and `supervisor` only where configured. */
+/** Whether this deployment draws a pane: `watch` only where an environment watches, `discussion` only where configured. */
 export function paneDrawn(page: GoalPageView, tab: GoalTab): boolean {
   if (tab === 'watch') return page.obligations.watch.length > 0;
   if (tab === 'discussion') return page.discussions;
-  if (tab === 'supervisor') return page.supervised;
   return true;
 }
 

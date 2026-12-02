@@ -18,8 +18,9 @@ form in `src/config/configFieldsSupervisor.ts`).
 
 There is no `decider` key any more. A goal's supervisor chooses every move ([03](03-moves.md)); the
 v1 `rules` mode, where the rule pipeline decided with no supervisors, is removed. A file that still
-sets `decider`, or a `LUBBDUBB_DECIDER` in the environment, is ignored ([old keys](#old-keys)). The
-test suite runs the same way as the product.
+sets `decider`, or a `LUBBDUBB_DECIDER` in the environment, is ignored ([old keys](#old-keys)). Tests build configs through `test/support/config.ts`: its `loadConfig` puts every action type in
+`supervisor.passThrough`, so a rule test dispatches without a pick, and `loadSupervisedConfig` keeps
+the product default for a test of the supervisor.
 
 ## supervisor
 
