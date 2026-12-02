@@ -197,6 +197,18 @@ test('no folded feature writes no parameter', () => {
   assert.deepEqual(readPlace('?collapsed=').collapsed, []);
 });
 
+test('a goal opened onto Needs you shuts the layer it was opened from; elsewhere it leaves it', () => {
+  const layered = { panel: 'upnext' as const, agent: 'a1', retro: 'issue:1', scratchpad: 'issue:2' };
+  const onNeeds = goalMove(at({ tab: 'needs', ...layered }), 'issue:988');
+  assert.deepEqual(
+    [onNeeds.panel, onNeeds.agent, onNeeds.retro, onNeeds.scratchpad],
+    [null, null, null, null],
+    'the page is drawn over Needs you, so nothing is left on top of it',
+  );
+  const onWork = goalMove(at({ tab: 'inflight', ...layered }), 'issue:988');
+  assert.equal(onWork.panel, undefined, 'on Work the goal page replaces the tab and the panel stays');
+});
+
 test('a hand-edited fold list drops what is not an issue number', () => {
   assert.deepEqual(readPlace('?collapsed=4,abc,-1,0,4,7.5,9').collapsed, [4, 9]);
 });

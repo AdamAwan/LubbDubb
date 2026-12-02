@@ -6,7 +6,7 @@ import type { PrPageView } from '../view/prPage.js';
 import { TAB_LABEL, TopBar } from './TopBar.js';
 import { GoalPage } from './GoalPage.js';
 import { PrPage } from './PrPage.js';
-import { renderPanel } from './ConsoleRootPanels.js';
+import { PanelShell, renderPanel } from './ConsoleRootPanels.js';
 
 import { Overview } from './Overview.js';
 import { NeedsYouPage } from './NeedsYouPage.js';
@@ -49,6 +49,7 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
   }
 
   const panel = renderPanel(view, actions);
+  const beside = opensBeside(view);
 
   return (
     <div className="cn">
@@ -57,10 +58,31 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
       {recoveryBand(view, actions)}
       {/* No queue rail: Needs you is the queue. → docs/spec/06-feed.md#navigation */}
       <div className="cn-body cn-body-railless">
-        <main className="cn-sit">{situationOf(view, actions)}</main>
+        <main className="cn-sit">{beside ? tabBody(view.tab, view, actions) : situationOf(view, actions)}</main>
       </div>
+      {beside && <SidePage view={view} actions={actions} />}
       {panel}
     </div>
+  );
+}
+
+/** A goal or pull request opened from Needs you is drawn over it. → docs/spec/11-needs-you.md#opening-in-place */
+function opensBeside(view: CockpitView): boolean {
+  return view.tab === 'needs' && (view.selectedGoal !== null || view.selectedPr !== null);
+}
+
+function SidePage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+  return (
+    <PanelShell
+      face="side"
+      heading={false}
+      title="Opened over Needs you"
+      closeLabel="Back to Needs you"
+      closeUsage="goal.close"
+      onClose={() => actions.selectGoal(null)}
+    >
+      <div className="cn-pbody">{situationOf(view, actions)}</div>
+    </PanelShell>
   );
 }
 

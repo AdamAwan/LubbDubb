@@ -3851,6 +3851,19 @@ button.cn-grow {
   margin-left: auto;
 }
 
+/* → docs/spec/11-needs-you.md#opening-in-place */
+.cn-side-backdrop {
+  place-items: stretch end;
+  padding: 0;
+}
+.cn-panel.cn-side {
+  width: min(1100px, 92vw);
+  max-height: none;
+  height: 100dvh;
+  border-radius: 0;
+  border-width: 0 0 0 1px;
+}
+
 /* The panel's body scrolls, not the panel: the head carries an exit, and a head
    that scrolled away would leave a covering surface with two of its three ways
    out reachable only by scrolling back. */
