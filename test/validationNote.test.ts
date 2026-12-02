@@ -11,7 +11,6 @@ import type { ValidationVerdict } from '../src/wire.js';
 (globalThis as { React?: typeof React }).React = React;
 
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
-const { ConsoleRoot } = await import('../web/src/console/ConsoleRoot.js');
 const { needBody } = await import('../web/src/console/NeedsBand.js');
 const { RefLinks } = await import('../web/src/components/refs.js');
 const { goalIssue } = await import('../web/src/view/goalRefs.js');
@@ -79,8 +78,6 @@ function closeOutAsk(v: CockpitView): string {
   assert.ok(row, 'the fixtures must carry an open close-out ask');
   return renderInRefs(v, needBody(row, v, actions));
 }
-
-const render = (v: CockpitView) => renderInRefs(v, createElement(ConsoleRoot, { view: v, actions }));
 
 const renderInRefs = (v: CockpitView, children: React.ReactNode) =>
   renderToStaticMarkup(
