@@ -77,13 +77,13 @@ function registerJobSubmit(app: FastifyInstance, ctx: RouteContext): void {
       if (!outcome.ok) return reply.code(outcome.reason === 'branch_busy' ? 409 : 502).send({ error: outcome.error });
       if (outcome.kind === 'ticket') {
         hub.broadcast({ type: 'world:changed' });
-        const report = await harness.runCycle('manual');
-        return { ok: true, ticketRef: outcome.ticketRef, report };
+        harness.startCycle('manual');
+        return { ok: true, ticketRef: outcome.ticketRef };
       }
       const job = outcome.job;
       hub.broadcast({ type: 'world:changed' });
-      const report = await harness.runCycle('manual');
-      return { ok: true, job, report };
+      harness.startCycle('manual');
+      return { ok: true, job };
     }),
   );
 }
@@ -96,8 +96,8 @@ function registerQueue(app: FastifyInstance, ctx: RouteContext): void {
     checked({ body: UpNextOrderBody }, async ({ body }) => {
       store.priority.setPriorityOverrides(body.origins);
       hub.broadcast({ type: 'world:changed' });
-      const report = await harness.runCycle('manual');
-      return { ok: true, report };
+      harness.startCycle('manual');
+      return { ok: true };
     }),
   );
 
@@ -115,8 +115,8 @@ function registerQueue(app: FastifyInstance, ctx: RouteContext): void {
         });
       store.profileOverrides.setProfileOverride(body.origin, wanted);
       hub.broadcast({ type: 'world:changed' });
-      const report = await harness.runCycle('manual');
-      return { ok: true, profile: wanted, report };
+      harness.startCycle('manual');
+      return { ok: true, profile: wanted };
     }),
   );
 

@@ -39,6 +39,7 @@ the money is still being spent — it acts on nothing and files a visible obliga
 - **Per-goal spend is derived, never stored; spend reaching no goal ships as `unattributedCostUsd`, and an unmeasured goal is `null`, never `$0`** so the per-goal figures stay a partition of fleet spend. → [§](#per-goal-spend) · `test/issueSpend.test.ts`
 - **An allowance fall contributes zero, and a rise in an interval with no fleet spend is attributed to nobody** — netting a reset against rises reports a fleet that spent almost nothing. → [§](#a-fall-is-a-reset-a-gap-is-not) · `test/allowance.test.ts`
 - **The burn watch compares a run with the median of its own rule-and-profile bucket, and a null is never a zero on any axis** — a mean raises its own threshold, and a null read as zero puts every unmeasured run infinitely over. → [§](#three-axes-because-money-alone-cannot-see-a-cheap-runaway) · `test/spendBurn.test.ts`
+- **`GET /api/health` carries the last cycle's step timings and the recent `/api/state` build times, held in memory and bounded — the last cycle only, and a ring of the last 50 builds.** A slow cockpit otherwise has no reading of whether the time went to a desk, the provider or the snapshot. → [§](#where-the-time-goes) · `test/runtimeHealth.test.ts`
 - **The burn watch files one note per run under one title for every axis, and kills nothing** — a title naming the axis files a second notice about one agent. → [§](#the-ceilings-and-why-the-runtime-one-is-on) · `test/spendBurn.test.ts`
 
 ## The error log
@@ -1376,12 +1377,37 @@ shaped like the `IntervalHistogram` members it reads) and `readClock` (the clock
 the watch takes a `clock` for its quiet period; and `tick()` is public, so a test closes a window by
 calling it rather than by waiting for one (`test/runtimeHealth.test.ts`).
 
+## Where the time goes
+
+The runtime watch says the loop was blocked; it cannot say by what. `TimingLedger`
+(`src/runtimeHealth.ts`) holds the two readings that answer the usual question — why the cockpit is
+slow — and `GET /api/health` ships them beside the event-loop window:
+
+- **`lastCycle`** — the last cycle that ran: its id, source, total, the provider read (`readMs`, null
+  for a [local cycle](04-harness-cycle.md#the-local-cycle), which reads nothing), and every step in
+  the order it ran, `{ phase, step, ms }` — each pulse pass under its phase, then `dispatch:decide` and
+  `dispatch:execute`. How the steps are marked is [04](04-harness-cycle.md#where-a-cycles-time-goes).
+- **`slowestSteps`** — the last cycle's five slowest steps, slowest first: the line an operator reads
+  first.
+- **`stateBuilds`** — `/api/state`'s build time over a ring of the last 50 requests, whole or
+  sectioned alike: `samples`, `lastMs`, `maxMs`, `p95Ms`. Null until the route has been asked. Only
+  the build is timed — the handler's call into `stateSnapshot.ts` — not serialisation or the socket.
+
+**In memory, bounded, and cheap.** One cycle and fifty numbers; nothing is written to the store, and a
+restart starts the readings over. It is a reading of now, not a history: retention of cycle timings
+would be a table and a retention policy, and nothing yet needs one.
+
+**Testing.** `buildSystem` takes `timingClock` (the clock steps and builds are timed on, `performance.now`
+otherwise), so a test reads exact durations off a clock it ticks (`test/runtimeHealth.test.ts`).
+
 ## The live tail
 
 `agent:tail` is a per-agent rolling last-non-empty-line, folded in `Hub.updateTail` with ANSI stripped.
+It is sent only when the line has changed, and at most once a second per agent — the trailing edge
+carries the latest line, so the last one always arrives ([16](16-http-api.md#the-tail)).
 
 It is a **liveness** signal, not a progress one, and it is **ephemeral**: it lives only in the `Hub`'s
-in-memory map and the cockpit's ref, so a reload or a cockpit opened mid-run shows nothing until the
+in-memory map and the cockpit's live feed, so a reload or a cockpit opened mid-run shows nothing until the
 next output. `note_progress` (see [11](11-mcp-tools.md)) is the durable, attributed counterpart, and
 the two sit side by side rather than one replacing the other.
 

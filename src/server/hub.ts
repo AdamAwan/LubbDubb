@@ -26,6 +26,31 @@ export type ServerEvent =
   | { type: 'dirty'; sections?: StateSection[] };
 
 const LOCAL_RUN_COALESCE_MS = 400;
+const TAIL_MIN_GAP_MS = 1_000;
+
+/** → docs/spec/16-http-api.md#the-tail */
+export interface HubClock {
+  now(): number;
+  /** Runs `fn` after `ms`; the returned function cancels it. */
+  after(ms: number, fn: () => void): () => void;
+}
+
+const realHubClock: HubClock = {
+  now: () => Date.now(),
+  after: (ms, fn) => {
+    const timer = setTimeout(fn, ms);
+    timer.unref?.();
+    return () => clearTimeout(timer);
+  },
+};
+
+interface Tail {
+  partial: string;
+  last: string;
+  sent: string;
+  sentAt: number;
+  cancel: (() => void) | null;
+}
 
 /** The sections whose every change can move the ask queue. → docs/spec/16-http-api.md#the-asks-section */
 const FEEDS_ASKS: ReadonlySet<StateSection> = new Set(['goals', 'plans', 'queue', 'inbox']);
@@ -41,11 +66,14 @@ function withAsks(event: ServerEvent): ServerEvent {
 export class Hub {
   private readonly sockets = new Set<WebSocket>();
   private readonly subscriptions = new Map<WebSocket, Set<string>>();
-  private readonly tails = new Map<string, { partial: string; last: string }>();
+  private readonly tails = new Map<string, Tail>();
 
-  private localRunPending: NodeJS.Timeout | null = null;
+  private localRunPending: (() => void) | null = null;
 
-  constructor(system: System) {
+  constructor(
+    system: System,
+    private readonly clock: HubClock = realHubClock,
+  ) {
     const { harness, agents, escalations, errors, localRun, localRunWatch } = system;
 
     errors.on('logged', (error) => {
@@ -90,7 +118,7 @@ export class Hub {
     agents.on('done', (e) => {
       this.broadcast({ type: 'agent:done', ...e });
       this.broadcast({ type: 'dirty' });
-      this.tails.delete(e.agentId);
+      this.endTail(e.agentId);
     });
 
     escalations.on('created', (escalation) => {
@@ -109,10 +137,10 @@ export class Hub {
 
     const refetchLocalRun = (): void => {
       if (this.localRunPending !== null) return;
-      this.localRunPending = setTimeout(() => {
+      this.localRunPending = this.clock.after(LOCAL_RUN_COALESCE_MS, () => {
         this.localRunPending = null;
         this.broadcast({ type: 'dirty', sections: ['harness'] });
-      }, LOCAL_RUN_COALESCE_MS);
+      });
     };
     localRun.on('changed', refetchLocalRun);
     localRunWatch.on('changed', refetchLocalRun);
@@ -129,6 +157,13 @@ export class Hub {
       this.sockets.delete(socket);
       this.subscriptions.delete(socket);
     });
+  }
+
+  close(): void {
+    this.localRunPending?.();
+    this.localRunPending = null;
+    for (const tail of this.tails.values()) tail.cancel?.();
+    this.tails.clear();
   }
 
   handleClientMessage(socket: WebSocket, raw: string): void {
@@ -160,12 +195,44 @@ export class Hub {
       if (socket.readyState !== socket.OPEN) continue;
       if (this.subscriptions.get(socket)?.has(agentId)) socket.send(payload);
     }
-    const line = this.updateTail(agentId, delta);
-    if (line) this.broadcast({ type: 'agent:tail', agentId, line });
+    const tail = this.updateTail(agentId, delta);
+    if (tail.cancel !== null || tailLine(tail) === tail.sent) return;
+    const wait = tail.sentAt + TAIL_MIN_GAP_MS - this.clock.now();
+    if (wait <= 0) this.sendTail(agentId, tail);
+    else
+      tail.cancel = this.clock.after(wait, () => {
+        tail.cancel = null;
+        this.sendTail(agentId, tail);
+      });
   }
 
-  private updateTail(agentId: string, delta: string): string {
-    const state = this.tails.get(agentId) ?? { partial: '', last: '' };
+  private sendTail(agentId: string, tail: Tail): void {
+    const line = tailLine(tail);
+    if (line === '' || line === tail.sent) return;
+    tail.sent = line;
+    tail.sentAt = this.clock.now();
+    this.broadcast({ type: 'agent:tail', agentId, line });
+  }
+
+  private endTail(agentId: string): void {
+    const tail = this.tails.get(agentId);
+    if (tail === undefined) return;
+    if (tail.cancel !== null) {
+      tail.cancel();
+      tail.cancel = null;
+      this.sendTail(agentId, tail);
+    }
+    this.tails.delete(agentId);
+  }
+
+  private updateTail(agentId: string, delta: string): Tail {
+    const state = this.tails.get(agentId) ?? {
+      partial: '',
+      last: '',
+      sent: '',
+      sentAt: Number.NEGATIVE_INFINITY,
+      cancel: null,
+    };
     const segments = stripAnsi(state.partial + delta).split(/\r?\n/);
     const partial = segments.pop() ?? '';
     for (const seg of segments) {
@@ -176,6 +243,10 @@ export class Hub {
     if (partialTrimmed) state.last = partialTrimmed;
     state.partial = partial.slice(-256);
     this.tails.set(agentId, state);
-    return state.last.slice(0, 200);
+    return state;
   }
+}
+
+function tailLine(tail: Tail): string {
+  return tail.last.slice(0, 200);
 }

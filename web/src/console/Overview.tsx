@@ -61,7 +61,7 @@ function Fleet({ view, actions }: { view: CockpitView; actions: CockpitActions }
 
   const out = [
     ...view.live.map((agent) => agentRow(agent, view, actions)),
-    ...readying.map((action) => readyingRow(action, view)),
+    ...readying.map((action) => readyingRow(action)),
     ...desk.map((run) => deskRow(run, view)),
     ...ejected.map((held) => ejectedRow(held, view, actions)),
     ...(showEnded ? ended.map((agent) => agentRow(agent, view, actions)) : []),

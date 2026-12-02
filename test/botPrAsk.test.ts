@@ -84,6 +84,7 @@ test('watching it hands it to the fleet, and the ask goes', async () => {
     assert.equal(rows.has('assigned:pr:7'), false, 'watched, the court is the fleet’s');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -103,6 +104,7 @@ test('stepping off takes you off it on the provider and the ask goes; a pull req
     assert.equal((await app.inject({ method: 'POST', url: '/api/bot-prs/8/unclaim' })).statusCode, 404);
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -118,6 +120,7 @@ test('abandoning it closes it and the ask goes', async () => {
     assert.equal((await asks(app)).has('bot_pr:pr:7'), false);
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });

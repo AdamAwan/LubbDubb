@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, UnauthorizedError } from '../api.js';
 import { connectWs } from '../apiSocket.js';
 import type { WsClient } from '../api.js';
 import type { AppState, GoalAgentsPayload, SetupPayload, StateSection } from '../types.js';
 import { useNow } from '../hooks.js';
-import { buildViewModel, type CockpitView } from '../view/viewModel.js';
+import { buildStateView, withClock, type CockpitView } from '../view/viewModel.js';
 import { useNavigation } from './useNavigation.js';
 import type { Place } from './place.js';
 import { logUsage, notePlace, placeReach } from './usage.js';
@@ -13,10 +13,14 @@ import { useCockpitActions } from './useCockpitActions.js';
 import { fireNotifications, loadNotifyPrefs, notifiableChanges, notifySnapshot } from './notify.js';
 import { reconnectWatch } from './reconnect.js';
 import { goalPrNumbers } from '../view/goalRefs.js';
+import { liveFeed } from './liveFeed.js';
+import { RefreshOrder } from './refreshOrder.js';
 
 // → docs/spec/17-cockpit.md#the-address-bar
 
 const REFRESH_COALESCE_MS = 200;
+/** How often the view's own clock moves; a value that must tick each second reads `useNow` itself. */
+const VIEW_CLOCK_MS = 10_000;
 
 type CockpitStatus =
   | { kind: 'loading' }
@@ -48,10 +52,13 @@ type SocketEvent = {
 function useStateFetch() {
   const [state, setState] = useState<AppState | null>(null);
   const [denied, setDenied] = useState<UnauthorizedError | null>(null);
+  const order = useRef(new RefreshOrder());
 
   const refresh = useCallback(async (sections: ReadonlySet<StateSection> | null) => {
+    const seq = order.current.begin();
     try {
       const patch = await api.getState(sections);
+      if (!order.current.accept(seq, sections)) return;
       setState((prev) => {
         if (prev === null || sections === null) return patch as AppState;
         return { ...prev, ...patch, refUrls: { ...prev.refUrls, ...patch.refUrls } };
@@ -105,28 +112,12 @@ function useCoalescedRefresh(refresh: (sections: ReadonlySet<StateSection> | nul
   return { scheduleRefresh, cancelRefresh };
 }
 
-function streamAgent(e: SocketEvent, liveOutput: Map<string, string>, tails: Map<string, string>): boolean {
-  if (e.type === 'agent:output' && e.agentId && e.delta) {
-    const cur = liveOutput.get(e.agentId) ?? '';
-    liveOutput.set(e.agentId, (cur + e.delta).slice(-1_000_000));
-    return true;
-  }
-  if (e.type === 'agent:tail' && e.agentId && e.line) {
-    tails.set(e.agentId, e.line);
-    return true;
-  }
-  return false;
-}
-
 function useLiveState() {
   const { state, setState, denied, refresh } = useStateFetch();
   const { scheduleRefresh, cancelRefresh } = useCoalescedRefresh(refresh);
   const [connected, setConnected] = useState(false);
-  const liveOutput = useRef<Map<string, string>>(new Map());
-  const tails = useRef<Map<string, string>>(new Map());
   const wsRef = useRef<WsClient | null>(null);
-  const [, forceRender] = useState(0);
-  const lastPulse = useRef<number>(Date.now());
+  const [lastPulseAt, setLastPulseAt] = useState<number>(() => Date.now());
   const rejoined = useRef(reconnectWatch());
 
   useEffect(() => {
@@ -140,11 +131,10 @@ function useLiveState() {
         } else if (e.type === 'dirty') scheduleRefresh(e.sections);
         else if (e.type === 'world:changed' || e.type === 'world:events') scheduleRefresh();
         else if (e.type === 'config:changed') window.dispatchEvent(new Event('lubbdubb:config-changed'));
-        else if (streamAgent(e, liveOutput.current, tails.current)) forceRender((n) => n + 1);
         else if (e.type === 'cycle:end') {
-          lastPulse.current = Date.now();
+          setLastPulseAt(Date.now());
           scheduleRefresh();
-        }
+        } else liveFeed.apply(e);
       },
       (isConnected) => {
         setConnected(isConnected);
@@ -161,7 +151,7 @@ function useLiveState() {
     };
   }, [refresh, scheduleRefresh, setState, cancelRefresh]);
 
-  return { state, denied, connected, refresh, liveOutput, tails, lastPulse, wsRef };
+  return { state, denied, connected, refresh, scheduleRefresh, lastPulseAt, wsRef };
 }
 
 function useNotifications(state: AppState | null): void {
@@ -228,76 +218,96 @@ export function useCockpit(): CockpitStatus {
   useSurfaceReach(place, arrival);
   const live = useLiveState();
   const setup = useSetup();
-  const now = useNow(1000);
+  const now = useNow(VIEW_CLOCK_MS);
   useNotifications(live.state);
   const goalAgents = useGoalAgents(live.state, place.goal);
   useAgentSubscription(live.wsRef, place.agent);
-  const { actions, appliedFixes } = useCockpitActions(live.refresh, go);
+  const { actions, appliedFixes } = useCockpitActions(live.refresh, live.scheduleRefresh, go);
+  const base = useStateView(live.state, place, {
+    connected: live.connected,
+    setup,
+    appliedFixes,
+    goalAgents,
+    lastPulseAt: live.lastPulseAt,
+  });
+  const view = useMemo(() => (base === null ? null : withClock(base, now)), [base, now]);
 
-  const { state, denied, connected } = live;
-  if (denied) return { kind: 'denied', error: denied };
-  if (!state) return { kind: 'loading' };
+  if (live.denied) return { kind: 'denied', error: live.denied };
+  if (view === null) return { kind: 'loading' };
+  return { kind: 'ready', actions, view };
+}
 
-  return {
-    kind: 'ready',
-    actions,
-    view: buildViewModel({
-      state,
-      now,
-      connected,
-      setup,
-      appliedFixes,
-      selected: place.agent,
-      liveOutput: live.liveOutput.current,
-      tails: live.tails.current,
-      lastPulseAt: live.lastPulse.current,
-      viewingPlan: place.plan,
-      regroupingPlan: place.planRegroup,
-      viewingRetro: place.retro,
-      hatching: place.hatch,
-      viewingScratchpad: place.scratchpad,
-      insightsView: place.insightsView,
-      insightsScope: place.insightsScope,
-      insightsWindow: place.insightsWindow,
-      poolProject: place.poolProject,
-      poolStep: place.poolStep,
-      sheetEnvironment: place.sheetEnvironment,
-      selectedGoal: place.goal,
-      selectedPr: place.pr,
-      goalAgents,
-      consolePanel: place.panel,
-      tab: place.tab,
-      collapsed: place.collapsed,
-      goalTab: place.goalTab,
-      goalOpen: place.goalOpen,
-      goalShut: place.goalShut,
-      discussionKind: place.discussionKind,
-      discussionState: place.discussionState,
-      configTab: place.configTab,
-      configGroup: place.configGroup,
-      ticketWatch: place.ticketWatch,
-      ticketTracking: place.ticketTracking,
-      ticketState: place.ticketState,
-      ticketFeature: place.ticketFeature,
-      ticketGroup: place.ticketGroup,
-      ticketOrder: place.ticketOrder,
-      ticketView: place.ticketView,
-      ticketColumns: place.ticketColumns,
-      featureCard: place.featureCard,
-      featureSort: place.featureSort,
-      featureDensity: place.featureDensity,
-      featureClosed: place.featureClosed,
-      petsBlended: place.petsBlended,
-      workRow: place.workRow,
-      workLater: place.workLater,
-      errorsBand: place.errorsBand,
-      errorsSteady: place.errorsSteady,
-      errorsSort: place.errorsSort,
-      errorsShow: place.errorsShow,
-      errorsText: place.errorsText,
-      overviewShape: place.overview,
-      featureMode: place.featureMode,
-      featurePrs: place.featurePrs,
-    }),
-  };
+interface Beside {
+  connected: boolean;
+  setup: SetupPayload | null;
+  appliedFixes: ReturnType<typeof useCockpitActions>['appliedFixes'];
+  goalAgents: GoalAgentsPayload | null;
+  lastPulseAt: number;
+}
+
+function useStateView(state: AppState | null, place: Place, beside: Beside) {
+  const { connected, setup, appliedFixes, goalAgents, lastPulseAt } = beside;
+  return useMemo(
+    () =>
+      state === null ? null : stateView(state, place, { connected, setup, appliedFixes, goalAgents, lastPulseAt }),
+    [state, place, connected, setup, appliedFixes, goalAgents, lastPulseAt],
+  );
+}
+
+function stateView(state: AppState, place: Place, beside: Beside) {
+  return buildStateView({
+    state,
+    connected: beside.connected,
+    setup: beside.setup,
+    appliedFixes: beside.appliedFixes,
+    selected: place.agent,
+    lastPulseAt: beside.lastPulseAt,
+    viewingPlan: place.plan,
+    regroupingPlan: place.planRegroup,
+    viewingRetro: place.retro,
+    hatching: place.hatch,
+    viewingScratchpad: place.scratchpad,
+    insightsView: place.insightsView,
+    insightsScope: place.insightsScope,
+    insightsWindow: place.insightsWindow,
+    poolProject: place.poolProject,
+    poolStep: place.poolStep,
+    sheetEnvironment: place.sheetEnvironment,
+    selectedGoal: place.goal,
+    selectedPr: place.pr,
+    goalAgents: beside.goalAgents,
+    consolePanel: place.panel,
+    tab: place.tab,
+    collapsed: place.collapsed,
+    goalTab: place.goalTab,
+    goalOpen: place.goalOpen,
+    goalShut: place.goalShut,
+    discussionKind: place.discussionKind,
+    discussionState: place.discussionState,
+    configTab: place.configTab,
+    configGroup: place.configGroup,
+    ticketWatch: place.ticketWatch,
+    ticketTracking: place.ticketTracking,
+    ticketState: place.ticketState,
+    ticketFeature: place.ticketFeature,
+    ticketGroup: place.ticketGroup,
+    ticketOrder: place.ticketOrder,
+    ticketView: place.ticketView,
+    ticketColumns: place.ticketColumns,
+    featureCard: place.featureCard,
+    featureSort: place.featureSort,
+    featureDensity: place.featureDensity,
+    featureClosed: place.featureClosed,
+    petsBlended: place.petsBlended,
+    workRow: place.workRow,
+    workLater: place.workLater,
+    errorsBand: place.errorsBand,
+    errorsSteady: place.errorsSteady,
+    errorsSort: place.errorsSort,
+    errorsShow: place.errorsShow,
+    errorsText: place.errorsText,
+    overviewShape: place.overview,
+    featureMode: place.featureMode,
+    featurePrs: place.featurePrs,
+  });
 }

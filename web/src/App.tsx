@@ -12,6 +12,7 @@ import { goalIssue, standsFor } from './view/goalRefs.js';
 import type { CockpitView } from './view/viewModel.js';
 import type { CockpitActions } from './cockpit/actions.js';
 import { isProposed } from './view/watchChecks.js';
+import { useAgentOutput } from './cockpit/liveFeed.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -142,13 +143,14 @@ function OpenAgent({
   actions: CockpitActions;
 }) {
   const state = view.state;
+  const live = useAgentOutput(agent.id);
   return (
     <AgentDrawer
       agent={agent}
       task={view.taskFor(agent)}
       originStandsFor={standsFor(state, view.taskFor(agent)?.originRef ?? null)}
       refUrls={state.refUrls}
-      live={view.selectedOutput}
+      live={live}
       flags={view.flagsByAgent.get(agent.id)}
       artifactUrls={state.artifactUrls ?? {}}
       limitParked={view.limitParked.has(agent.id)}

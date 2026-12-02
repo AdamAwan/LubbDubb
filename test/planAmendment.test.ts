@@ -333,6 +333,7 @@ async function build(): Promise<{
     app,
     close: async () => {
       await app.close();
+      await system.harness.idle();
       system.store.close();
     },
   };

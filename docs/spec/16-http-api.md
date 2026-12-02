@@ -253,6 +253,15 @@ Silently ignoring a field the caller clearly meant to set is the failure this is
 
 ## Routes
 
+### Routes reply before their cycle
+
+**A route that "runs a cycle" starts it with `harness.startCycle('manual')` and replies without
+waiting.** The reply carries the route's own write — never a cycle `report`, which nothing read — and
+what the cycle then decides reaches the cockpit as every cycle's does, on `cycle:end` and its `dirty`.
+Awaiting the cycle used to hold every click open for a provider read and every pulse pass. A
+background cycle that rejects is recorded on the error log, never left unhandled. `POST /api/pulse`
+is the exception, because a cycle is what it asks for. → [04](04-harness-cycle.md#a-route-starts-its-cycle-and-replies)
+
 ### `POST|GET /api/goals/:number/parts/:slug/description`
 
 Both live in `src/server/routes/prDescriptions.ts` and are always mounted.
@@ -350,8 +359,11 @@ caller is the Needs you page.
 
 `HealthPayload`: `{ ok: true, runtime }`, where `runtime` is the runtime watch's
 `RuntimeHealthReading` — the last closed event-loop window (`eventLoop`: mean, p50, p99 and max delay
-in ms, or `null` before the first window closes) and the statements that have crossed the slow-read
-threshold since boot (`slowReads`, most recent first). It reads in-memory numbers only, so a probe
+in ms, or `null` before the first window closes), the statements that have crossed the slow-read
+threshold since boot (`slowReads`, most recent first), the last cycle's step timings (`lastCycle`,
+null before one has run) with its five slowest steps (`slowestSteps`), and `/api/state`'s recent
+build times (`stateBuilds`: last, max and p95 over the last 50, null before the first)
+([18](18-observability.md#where-the-time-goes)). It reads in-memory numbers only, so a probe
 that times out is itself the reading: the loop it would have answered on is blocked.
 → [18](18-observability.md#the-runtime-watch)
 
@@ -447,7 +459,9 @@ The path served comes from the **stored row**, never from the request, and is re
 
 ### `POST /api/pulse`
 
-Runs a cycle. `{ ok: true, report }`.
+Runs a cycle and answers when it has: `{ ok: true, report }`. The one route that awaits its cycle —
+running one is the whole of what it was asked. Every other route that "runs a cycle" below starts it
+and replies without waiting ([Routes reply before their cycle](#routes-reply-before-their-cycle)).
 
 ### `GET /api/errors/reports`
 
@@ -593,9 +607,10 @@ whose write the provider took are folded onto the baseline.
 `store.patchWorldLabels` runs **before** the broadcast, and the ordering is the whole of why the
 toggle changes under the click. `GET /api/state` serves the baseline and never a live provider read
 (above), so a broadcast ahead of the fold only makes the cockpit redraw the state it already had.
-The cycle at the end of the route cannot supply it either: `runCycle` coalesces to nothing while
-another cycle is in flight ([04](04-harness-cycle.md#cycles)), which is most clicks on a busy fleet,
-and where it does run the operator waits a whole cycle for a button to change.
+The cycle the route starts cannot supply it either: it starts after the reply, `runCycle` coalesces
+to nothing while another cycle is in flight ([04](04-harness-cycle.md#coalescing)), which is most
+clicks on a busy fleet, and where it does run it reads the world only after the cockpit has already
+refetched.
 
 The fold is not optimism — it only ever runs for a write the provider confirmed, so it is observed
 fact arriving early, and the next pulse reads the same tag back off the tracker and writes the same
@@ -712,7 +727,7 @@ Idempotent both ways, and a second flag keeps the original timestamp — the row
 operator decided, and clicking a button that is already on decides nothing new. Broadcasts
 `world:changed` and runs a cycle, safe inline for `/api/upnext/order`'s reason: it re-orders and never
 un-holds. 400 on a non-integer issue number or a missing/non-boolean `priority`. Returns
-`{ok: true, priority, report}`.
+`{ok: true, priority}`.
 
 ### `POST /api/issues/:number/conclusion`
 
@@ -1655,7 +1670,7 @@ already the harness's own walk of the work subtree, so all a desk agent added wa
 ([13](13-jobs-and-tickets.md#filing-a-ticket)). The route claims the filing row first — `target_ref`
 is the primary key, so a double-click loses there rather than after a second ticket exists — renders
 the `work-item-ticket-body` template, files it, links the row, broadcasts and runs a cycle. Returns
-`{ ok: true, filing, report }` with the filing already `filed`. A tracker that refuses the create
+`{ ok: true, filing }` with the filing already `filed`. A tracker that refuses the create
 releases the claim and answers **502**, so the button comes back rather than the node sitting on a
 filing that will never complete. The node is parented to the new item by the **fold** on that cycle,
 not by the route — the recorder stays the graph's only writer ([14](14-persistence.md)).
@@ -1909,9 +1924,9 @@ four `claude` processes, and a double-click should not queue eight.
 
 Queue an operator job. See [13](13-jobs-and-tickets.md). 400 on a missing/empty prompt, a bad `kind`,
 a non-string `title` or `branch`; **409** when a code job names a branch a live task holds. Returns
-`{ ok: true, job, report }`. A **code** job with a tracker configured is a _brief_: the harness
+`{ ok: true, job }`. A **code** job with a tracker configured is a _brief_: the harness
 files it as a watched ticket that enters the planning funnel and queues **nothing**, returning
-`{ ok: true, ticketRef, report }` with no `job` at all ([13](13-jobs-and-tickets.md#filing-a-ticket));
+`{ ok: true, ticketRef }` with no `job` at all ([13](13-jobs-and-tickets.md#filing-a-ticket));
 a tracker that refuses the create answers **502**. The branch-collision 409 applies only to the
 direct-dispatch arm (a desk job, or a code job with no tracker).
 
@@ -1949,7 +1964,7 @@ Re-order the "Up next" queue (issue #128). Body `{origins: string[]}` — the op
 priority order of candidate origins. **400** when `origins` is not an array of strings, or contains a
 duplicate. Replaces the whole override set (ranked `0..n-1`), broadcasts `world:changed`, and runs a
 cycle so the new order takes effect immediately. It only re-orders — it never un-holds a held item,
-and `manual-job` items stay first regardless — so this is safe to run inline. Returns `{ ok: true, report }`.
+and `manual-job` items stay first regardless — so this is safe to run inline. Returns `{ ok: true }`.
 
 ### `POST /api/upnext/profile`
 
@@ -1969,7 +1984,7 @@ headroom cut, so like `/api/upnext/order` it is safe to broadcast `world:changed
 inline — which it does, so the queue redraws with the new price and a row that was about to dispatch
 takes it. The override is standing rather than one-shot, and is pruned by the same
 `upNextOverrideTtlMs` sweep once its origin stops being tracked
-([05](05-dispatcher.md#pricing-one-queued-row)). Returns `{ok: true, profile, report}`.
+([05](05-dispatcher.md#pricing-one-queued-row)). Returns `{ok: true, profile}`.
 
 #### `POST /api/jobs/:id/cancel`
 
@@ -2008,7 +2023,7 @@ Fire one now. **404** when absent. It ignores both gates the pulse applies on th
 a paused schedule still runs, and a previous firing still in flight does not hold it — because those
 exist to stop agents stacking up unattended, which a click is not. It does **not** move `nextRunAt`:
 running early is not a change of cadence. Broadcasts `world:changed` and runs a cycle, the launch
-route's reason. Returns `{ ok: true, job, report }`.
+route's reason. Returns `{ ok: true, job }`.
 
 #### `DELETE /api/schedules/:id`
 
@@ -2030,7 +2045,7 @@ write, so a second click cannot overwrite the first verdict. When the task backs
 is settled **first** and `Store.concludeHumanPart` second (a failed part write then leaves a settled
 task an operator can see, where the other order would leave a concluded part nothing accounts for),
 and a cycle is run so the dependents it releases are dispatchable immediately. Returns
-`{ ok: true, humanTask, part, report }`.
+`{ ok: true, humanTask, part }`.
 
 **A `close_out` task on a goal whose validation is flagged refuses without a note** (400, stating the
 counts), and the note lands on the row as its resolution. Only that kind, only while open, and only
@@ -2045,7 +2060,7 @@ Body `{note}`, **required and non-empty**: a planner shown only "declined" has n
 differently to the way it just decided. 409 when absent or already settled. **The backing part is
 deliberately not concluded** — that would release every dependent waiting on the thing that was
 refused. The next pulse's reconciler blocks it with its own account of why; see
-[08](08-planning.md#a-step-for-a-person). Returns `{ ok: true, humanTask, report }`.
+[08](08-planning.md#a-step-for-a-person). Returns `{ ok: true, humanTask }`.
 
 ### `POST /api/human-tasks/:id/close-ticket`
 
@@ -2053,7 +2068,7 @@ Body `{note?}`. The close-out row's own act: closes the tracker item the row nam
 `ActionSink.closeIssue` (reason `completed`) and settles the row `done` with it, worded as the act —
 `Closed #12 in the tracker from the cockpit.`, with the note appended where one was asked for.
 Broadcasts `world:changed` and runs a cycle, so the goal stops calling the item open without waiting
-for the heartbeat. Returns `{ ok: true, humanTask, report }`.
+for the heartbeat. Returns `{ ok: true, humanTask }`.
 
 Four refusals, and each is a different kind of no:
 
@@ -2352,8 +2367,8 @@ run to pick it up.
 a candidate), and **409 when the verdict cannot be applied** — a `restore` for work with no agent at all,
 or for an agent with no session id, no worktree, or on a runtime that cannot resume. A refusal is not a decision: the item stays
 pending, so `requeue` and `remove` are still available. Returns
-`{ ok: true, verdict, agentId, taskId, detail, job?, remaining, report? }`, where `job` is the job a
-`requeue` filed and `report` is the cycle run when `remaining` reaches 0.
+`{ ok: true, verdict, agentId, taskId, detail, job?, remaining }`, where `job` is the job a
+`requeue` filed; the route starts a cycle when `remaining` reaches 0.
 
 ### `POST /api/agents/:id/respond`
 
@@ -2930,7 +2945,7 @@ Clients may send `{type:'subscribe'|'unsubscribe', agentId}`. Malformed frames a
 | `world:changed`        | —                                 | broadcast by mutating routes                |
 | `control:changed`      | `cap`, `paused`                   | broadcast; **no refetch** — see below       |
 | `agent:output`         | `agentId`, `delta`                | **subscribers only**                        |
-| `agent:tail`           | `agentId`, `line`                 | broadcast                                   |
+| `agent:tail`           | `agentId`, `line`                 | broadcast, on change, ≤ 1 s per agent       |
 | `agent:flag`           | `flag`                            | broadcast (+ `dirty` `fleet`)               |
 | `agent:finding`        | `finding`                         | broadcast (+ `dirty` `fleet`)               |
 | `agent:status`         | `agentId`, `taskId`, `status`     | broadcast (+ `dirty`, unscoped)             |
@@ -2992,8 +3007,16 @@ time ([23](23-local-runs.md#saying-what-it-is-doing)).
 `Hub.updateTail` folds each output delta into a per-agent rolling state (`partial`, `last`). ANSI is
 stripped first, so a coloured transcript label never shows as a literal escape in the plain-text
 preview (escapes never contain newlines, so stripping before the line split is safe). The partial-line
-buffer is capped at 256 characters and the emitted line at 200. The state is dropped when the agent
-finishes.
+buffer is capped at 256 characters and the emitted line at 200.
+
+**A line goes out only when it has changed, and at most once a second per agent.** Output arrives a
+chunk at a time — many a second from a busy agent — and every `agent:tail` is a frame to every socket,
+so sending one per chunk, most of them repeating the line already shown, was the cockpit's largest
+source of traffic. The first change after a quiet second goes out at once; a change inside the second
+arms a single trailing timer for the rest of it, which sends whatever the line is _then_, so the last
+line always arrives. When the agent finishes, a line still held is sent at once and its timer
+cleared, and the state is dropped; `Hub.close()` (on the app's `onClose`) clears every timer left.
+The clock and timers are a `HubClock`, real unless a test injects one (`test/hub.test.ts`).
 
 The tail is **ephemeral and per-server**: it lives only in the `Hub`'s map, so a cockpit opened
 mid-run shows nothing until the agent's next output. That is precisely the gap `note_progress` fills —

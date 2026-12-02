@@ -528,5 +528,6 @@ test('the operator resolves or clears the findings over the route', async () => 
   });
   assert.equal(missing.statusCode, 404);
   await app.close();
+  await system.harness.idle();
   system.store.close?.();
 });

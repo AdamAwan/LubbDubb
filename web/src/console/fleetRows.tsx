@@ -4,7 +4,8 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, EjectionView, ReadyingAction, ReadyingStepTiming, ReadyingStep } from '../types.js';
 import { goalOfPr, standsFor } from '../view/goalRefs.js';
 import { AsyncButton } from '../components/AsyncButton.js';
-import { elapsed, fmtUsd, relTime, timeLeft } from '../components/util.js';
+import { fmtUsd, relTime, timeLeft } from '../components/util.js';
+import { Elapsed } from '../components/Elapsed.js';
 import { Ref, refLabel } from '../components/refs.js';
 import type { PanelRowModel } from './PanelRow.js';
 import { EjectionControls } from '../components/Ejection.js';
@@ -46,7 +47,7 @@ export function agentRow(agent: Agent, view: CockpitView, actions: CockpitAction
     facts: [
       { label: 'doing', value: limited ? 'Out of account limit' : (agent.note ?? agent.status), alarm: limited },
       ...(progress !== null ? [{ label: 'progress', value: progress }] : []),
-      { label: 'for', value: elapsed(agent.startedAt, agent.endedAt, view.now) },
+      { label: 'for', value: <Elapsed from={agent.startedAt} to={agent.endedAt} /> },
       ...(agent.costUsd !== null ? [{ label: 'cost', value: fmtUsd(agent.costUsd) }] : []),
     ],
     ...agentState(agent, view),
@@ -150,7 +151,7 @@ function readyingSpan(ms: number): string {
   return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1_000)}s`;
 }
 
-export function readyingRow(action: ReadyingAction, view: CockpitView): PanelRowModel {
+export function readyingRow(action: ReadyingAction): PanelRowModel {
   return {
     key: action.id,
     lamp: <i className="cn-lamp cn-readying-lamp" />,
@@ -158,8 +159,8 @@ export function readyingRow(action: ReadyingAction, view: CockpitView): PanelRow
     refs: action.originRef === null ? null : <Ref to={action.originRef} />,
     facts: [
       ...(action.branch === null ? [] : [{ label: 'branch', value: action.branch }]),
-      { label: 'for', value: elapsed(action.startedAt, null, view.now) },
-      { label: action.step, value: elapsed(action.stepStartedAt, null, view.now) },
+      { label: 'for', value: <Elapsed from={action.startedAt} to={null} /> },
+      { label: action.step, value: <Elapsed from={action.stepStartedAt} to={null} /> },
       ...(action.elapsed.length === 0 ? [] : [{ label: 'before that', value: readiedSoFar(action.elapsed) }]),
     ],
     whyLabel: READYING_STEP[action.step],
@@ -180,7 +181,7 @@ export function deskRow(run: DeskRun, view: CockpitView): PanelRowModel {
     facts: [
       { label: 'check', value: run.letter },
       { label: 'who', value: run.label },
-      { label: 'for', value: elapsed(run.claimedAt, null, view.now) },
+      { label: 'for', value: <Elapsed from={run.claimedAt} to={null} /> },
     ],
     whyLabel: 'at a keyboard',
     whyTone: 'quiet',

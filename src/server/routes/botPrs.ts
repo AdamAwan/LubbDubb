@@ -7,7 +7,7 @@ import type { RouteContext } from './context.js';
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   const rereadWorld = async (): Promise<void> => {
-    await system.harness.runCycle('manual');
+    system.harness.startCycle('manual');
     hub.broadcast({ type: 'world:changed' });
   };
 

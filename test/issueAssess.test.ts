@@ -570,6 +570,7 @@ test('the operator can park an issue and release it again', async () => {
   );
 
   await app.app.close();
+  await system.harness.idle();
   system.store.close?.();
 });
 
@@ -587,6 +588,7 @@ test('the route refuses a body it cannot act on', async () => {
   assert.equal(badNumber.statusCode, 400);
 
   await app.app.close();
+  await system.harness.idle();
   system.store.close?.();
 });
 

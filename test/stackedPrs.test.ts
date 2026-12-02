@@ -538,6 +538,7 @@ test('the plan graph reaches the cockpit, and replan sends it back to a planner'
 
   const replanned = await app.inject({ method: 'POST', url: `/api/plans/${stored.id}/replan` });
   assert.equal(replanned.statusCode, 200);
+  await system.harness.idle();
   assert.equal(system.store.plans.getPlanByOrigin('issue:12')?.status, 'planning');
   assert.deepEqual(
     system.store.plans.listPlanParts(stored.id).map((p) => p.slug),

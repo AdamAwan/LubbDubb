@@ -260,6 +260,7 @@ test('the route flags a goal, clears it, and is idempotent both ways', async () 
     assert.equal(bad.statusCode, 400, 'a body that names nothing asks for nothing');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });

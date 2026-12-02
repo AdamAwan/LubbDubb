@@ -60,7 +60,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
 
       const validation = localValidations.request({ originRef: origin, run });
       hub.broadcast({ type: 'dirty', sections: ['goals'] });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, validation };
     }),
   );

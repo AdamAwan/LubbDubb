@@ -597,6 +597,7 @@ test('the run route is the only one here that runs a cycle, and refuses 409 and 
     assert.equal(cycles, 1, 'and no other route here schedules anything');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -629,6 +630,7 @@ test('ruling on a query re-folds its row there and then, with no press', async (
     assert.notEqual(row()?.blockedReason, null);
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -678,6 +680,7 @@ test('waiving is not a route here: the sheet’s retire path is validation’s o
     );
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });

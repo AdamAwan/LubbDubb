@@ -327,6 +327,7 @@ test('the routes write, edit, run and end a schedule', async () => {
   assert.equal(gone.statusCode, 404);
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -354,5 +355,6 @@ test('the snapshot ships every schedule, paused ones included', async () => {
   );
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });

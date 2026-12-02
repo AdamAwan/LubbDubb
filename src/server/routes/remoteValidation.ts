@@ -108,7 +108,7 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
       const pressed = await system.remoteRuns.press(issueOrigin(params.number), params.environment);
       if (!pressed.ok) return reply.code(pressed.code).send({ error: pressed.error, live: pressed.live ?? null });
       hub.broadcast({ type: 'dirty', sections: ['goals'] });
-      await system.harness.runCycle('manual');
+      system.harness.startCycle('manual');
       return {
         ok: true,
         run: pressed.run,
@@ -200,7 +200,7 @@ function registerOkRoutes(app: FastifyInstance, { system, hub }: RouteContext): 
       const given = await system.remoteIntents.give(issueOrigin(params.number), params.environment);
       if (!given.ok) return reply.code(given.code).send({ error: given.error });
       hub.broadcast({ type: 'dirty', sections: ['goals'] });
-      await system.harness.runCycle('manual');
+      system.harness.startCycle('manual');
       return {
         ok: true,
         intent: system.store.remoteIntents.getIntent(given.intent.goalRef, given.intent.environment),

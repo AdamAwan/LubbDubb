@@ -424,8 +424,6 @@ test('the cockpit draws the park where the agent is, with a way out of it', asyn
     connected: true,
     setup: null,
     selected: null,
-    liveOutput: new Map(),
-    tails: new Map(),
     lastPulseAt: Date.now(),
     viewingPlan: null,
     viewingRetro: null,

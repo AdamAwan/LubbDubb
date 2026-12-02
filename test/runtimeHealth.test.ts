@@ -10,7 +10,14 @@ import { buildApp } from '../src/server/app.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { createPrepare } from '../src/store/context.js';
-import { RUNTIME_THRESHOLDS, RuntimeHealthWatch, SlowReadTally, type LoopDelaySampler } from '../src/runtimeHealth.js';
+import {
+  CycleStopwatch,
+  RUNTIME_THRESHOLDS,
+  RuntimeHealthWatch,
+  SlowReadTally,
+  TimingLedger,
+  type LoopDelaySampler,
+} from '../src/runtimeHealth.js';
 import type { ErrorRecorder } from '../src/errorLog.js';
 import type { ErrorLogInput } from '../src/types.js';
 import type { HealthPayload } from '../src/wire.js';
@@ -61,7 +68,13 @@ function watch(clock: { at: number }) {
   const sampler = new FakeSampler();
   const errors = capture();
   const reads = new SlowReadTally(() => 0);
-  const health = new RuntimeHealthWatch({ errors, reads, sampler, clock: () => clock.at });
+  const health = new RuntimeHealthWatch({
+    errors,
+    reads,
+    timings: new TimingLedger(() => 0),
+    sampler,
+    clock: () => clock.at,
+  });
   return { sampler, errors, reads, health };
 }
 
@@ -119,7 +132,13 @@ test('a slow store read is named by its whole statement, grouped per statement',
     const prep = createPrepare(db, reads);
     const errors = capture();
     const clock = { at: Date.parse('2026-11-12T10:00:00Z') };
-    const health = new RuntimeHealthWatch({ errors, reads, sampler: new FakeSampler(), clock: () => clock.at });
+    const health = new RuntimeHealthWatch({
+      errors,
+      reads,
+      timings: new TimingLedger(() => 0),
+      sampler: new FakeSampler(),
+      clock: () => clock.at,
+    });
 
     const slow = `\n  SELECT 1 AS one\n  WHERE 1 = 1`;
     assert.deepEqual(prep(slow).get(), { one: 1 }, 'a timed statement still answers');
@@ -203,4 +222,105 @@ test('start enables the sampler and stop disables it', () => {
   assert.equal(sampler.enabled, true);
   health.stop();
   assert.equal(sampler.enabled, false);
+});
+
+test("a cycle's steps are timed on the ledger clock, and the slowest are named", () => {
+  let t = 0;
+  const ledger = new TimingLedger(() => t);
+  const watch = new CycleStopwatch(ledger, 'cyc_1', 'manual');
+  t = 5;
+  watch.noteRead(5);
+  watch.mark('reconcile', 'updates');
+  t = 45;
+  watch.mark('reconcile', 'graph');
+  t = 47;
+  watch.mark('reconcile', null);
+  watch.mark('dispatch', 'decide');
+  t = 57;
+  watch.finish('2026-12-02T00:00:00.000Z');
+
+  const { lastCycle, slowestSteps } = ledger.reading();
+  assert.deepEqual(lastCycle, {
+    cycleId: 'cyc_1',
+    source: 'manual',
+    at: '2026-12-02T00:00:00.000Z',
+    totalMs: 57,
+    readMs: 5,
+    steps: [
+      { phase: 'reconcile', step: 'updates', ms: 40 },
+      { phase: 'reconcile', step: 'graph', ms: 2 },
+      { phase: 'dispatch', step: 'decide', ms: 10 },
+    ],
+  });
+  assert.deepEqual(
+    slowestSteps.map((s) => s.step),
+    ['updates', 'decide', 'graph'],
+  );
+});
+
+test('state builds are kept in a bounded ring, read as last, max and p95', () => {
+  let t = 0;
+  const ledger = new TimingLedger(() => t);
+  assert.equal(ledger.reading().stateBuilds, null, 'nothing to say before the first build');
+  const kept = RUNTIME_THRESHOLDS.keptStateBuilds;
+  for (let i = 1; i <= kept + 10; i++) {
+    ledger.timeStateBuild(() => {
+      t += i === 3 ? 1_000 : i;
+    });
+  }
+  const builds = ledger.reading().stateBuilds!;
+  assert.equal(builds.samples, kept, 'the ring holds no more than it keeps');
+  assert.equal(builds.lastMs, kept + 10);
+  assert.equal(builds.maxMs, kept + 10, 'the 1 s build has been pushed out of the ring');
+  assert.equal(builds.p95Ms, kept + 8);
+});
+
+test('/api/health names where the last cycle spent its time and how long /api/state takes', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-runtime-timings-'));
+  let t = 0;
+  const system = buildSystem(
+    loadConfig({
+      selfUpdate: { enabled: false } as never,
+      auth: { enabled: false } as never,
+      labelPrefix: '',
+      dbPath: ':memory:',
+      agentMode: 'raw',
+      deskRoot: join(dir, 'desk'),
+      worktreeRoot: join(dir, 'wt'),
+      heartbeatIntervalMs: 999_999,
+    }),
+    {
+      worktrees: new FakeWorktreeManager(),
+      backend: new FakePtyBackend(),
+      errorMirror: () => {},
+      timingClock: () => (t += 10),
+    },
+  );
+  const { app } = await buildApp(system);
+  try {
+    const before = (await app.inject({ method: 'GET', url: '/api/health' })).json<HealthPayload>();
+    assert.equal(before.runtime.lastCycle, null, 'no cycle has run');
+
+    const report = await system.harness.runCycle('manual');
+    await app.inject({ method: 'GET', url: '/api/state' });
+    await app.inject({ method: 'GET', url: '/api/state?sections=fleet' });
+
+    const body = (await app.inject({ method: 'GET', url: '/api/health' })).json<HealthPayload>();
+    const cycle = body.runtime.lastCycle!;
+    assert.equal(cycle.cycleId, report.cycleId);
+    assert.equal(cycle.readMs, 10, 'the provider read is one tick of the injected clock');
+    const names = cycle.steps.map((s) => `${s.phase}:${s.step}`);
+    assert.ok(names.includes('dispatch:decide') && names.includes('dispatch:execute'), names.join(', '));
+    assert.ok(
+      names.some((n) => n.startsWith('reconcile:')),
+      'the pulse passes are timed',
+    );
+    assert.ok(cycle.steps.every((s) => s.ms === 10));
+    assert.ok(cycle.totalMs > cycle.steps.length * 10, 'the total covers every step');
+    assert.ok(body.runtime.slowestSteps.length > 0 && body.runtime.slowestSteps.length <= 5);
+    assert.deepEqual(body.runtime.stateBuilds, { samples: 2, lastMs: 10, maxMs: 10, p95Ms: 10 });
+  } finally {
+    await app.close();
+    system.store.close();
+  }
 });

@@ -520,6 +520,7 @@ test('a replan asks again, and the superseded verdict can neither release nor ga
   const { app } = await buildApp(system);
   assert.equal((await app.inject({ method: 'POST', url: `/api/plans/${plan.id}/replan` })).statusCode, 200);
   assert.equal(system.store.plans.getPlan(plan.id)!.status, 'planning');
+  await system.harness.idle();
 
   submitPlan(system, 'issue:12', ['schema', 'api', 'docs']);
   await system.harness.runCycle('manual');
@@ -552,6 +553,7 @@ test('a replan withdraws the question it supersedes, so the amended plan is stil
     ['ready', 'ready'],
   );
 
+  await system.harness.idle();
   submitPlan(system, 'issue:12', ['schema', 'api']);
   await system.harness.runCycle('manual');
   assert.equal(system.store.escalations.listProposals().filter((p) => p.status === 'pending').length, 1);
@@ -1033,6 +1035,7 @@ test('the way out of a wedged plan is a replan, and the ask says so', async () =
   assert.equal((await app.inject({ method: 'POST', url: `/api/plans/${plan.id}/replan` })).statusCode, 200);
   assert.equal(system.store.plans.getPlan(plan.id)!.status, 'planning');
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 

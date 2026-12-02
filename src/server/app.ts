@@ -191,6 +191,7 @@ function installCaptureLinks(system: System, artifactKey: Buffer | null): void {
 export async function buildApp(system: System): Promise<BuiltApp> {
   const app = Fastify({ logger: false });
   const hub = new Hub(system);
+  app.addHook('onClose', async () => hub.close());
 
   const auth = system.config.auth.enabled ? resolveCockpitToken(system.config.auth.tokenFile) : null;
   if (auth) {

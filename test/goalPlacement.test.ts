@@ -411,6 +411,7 @@ test('a proposal reaches the cockpit only while it stands, and one click settles
     assert.deepEqual(after.world.issues.find((i) => i.number === 12)?.appraisal?.placement, []);
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -441,6 +442,7 @@ test('nothing is drawn where nothing can write it', async () => {
     assert.equal(refused.statusCode, 400);
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });

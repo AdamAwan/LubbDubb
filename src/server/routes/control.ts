@@ -51,7 +51,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
         store.prWatchSeeds.recordPrWatchSeed(prNumber, branch);
         store.world.patchWorldLabels({ pullRequests: [prNumber], label: watchLabel, present: watched });
         hub.broadcast({ type: 'world:changed' });
-        await harness.runCycle('manual');
+        harness.startCycle('manual');
         return { ok: true, ref: result.ref, watched };
       } catch (err) {
         return reply.code(400).send({ error: (err as Error).message });

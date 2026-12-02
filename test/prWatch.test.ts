@@ -166,6 +166,7 @@ test('POST /api/prs/:n/watch tags the PR, which the snapshot and harness both ho
   const res = await app.inject({ method: 'POST', url: '/api/prs/42/watch', payload: { watched: true } });
   assert.equal(res.statusCode, 200);
   assert.equal(res.json().watched, true);
+  await system.harness.idle();
 
   const state = await (await app.inject({ method: 'GET', url: '/api/state' })).json();
   const found = state.world.pullRequests.find((p: { number: number }) => p.number === 42);
@@ -191,12 +192,14 @@ test('un-watching through the route stops the seeding desk answering again', asy
   system.connector.inject({ kind: 'new_pr', number: 42, title: 'X', branch: 'issue/7', labels: ['lubbdubb-watch'] });
 
   await app.inject({ method: 'POST', url: '/api/prs/42/watch', payload: { watched: false } });
+  await system.harness.idle();
   await system.harness.runCycle('manual');
 
   const found = (await system.connector.getState()).pullRequests.find((p) => p.number === 42);
   assert.deepEqual(found?.labels, [], 'the operator’s answer outranks the seeder');
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -206,5 +209,6 @@ test('POST /api/prs/:n/watch rejects a non-boolean body with 400', async () => {
   const res = await app.inject({ method: 'POST', url: '/api/prs/42/watch', payload: { watched: 'yes' } });
   assert.equal(res.statusCode, 400);
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });

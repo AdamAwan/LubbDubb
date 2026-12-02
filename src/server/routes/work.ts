@@ -100,8 +100,8 @@ function registerFileRoute(app: FastifyInstance, ctx: RouteContext): void {
         }
         const filed = store.graph.linkWorkItemFiling(ref, ticketRef);
         hub.broadcast({ type: 'world:changed' });
-        const report = await harness.runCycle('manual');
-        return { ok: true, filing: filed ?? filing, report };
+        harness.startCycle('manual');
+        return { ok: true, filing: filed ?? filing };
       })(req, reply);
     }),
   );

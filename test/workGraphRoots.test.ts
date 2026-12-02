@@ -641,6 +641,7 @@ test('filing creates the work item there and then, and a second click is refused
   assert.deepEqual((listed.json() as { unrecorded: { ref: string }[] }).unrecorded, []);
   assert.equal(system.store.graph.listWorkNodes().find((n) => n.ref === ref)?.parentRef, filed.filing.ticketRef);
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -661,6 +662,7 @@ test('the route refuses an unknown ref, work that is already recorded, and a mis
   assert.equal(res.statusCode, 409);
   assert.match((res.json() as { error: string }).error, /no issue tracker is configured/);
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -689,6 +691,7 @@ test('ignoring a node clears it from the list, survives a re-read, and refuses a
   const after = await app.inject({ method: 'GET', url: '/api/work' });
   assert.equal((after.json() as { unrecorded: { ignored: boolean }[] }).unrecorded[0]?.ignored, false);
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -706,6 +709,7 @@ test('filing parents the work to its new item on the next pulse', async () => {
     'the fold writes the edge, not the route',
   );
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 

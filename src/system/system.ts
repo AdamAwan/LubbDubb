@@ -74,6 +74,7 @@ import {
   lateParts,
   buildAgentRuntime,
   buildPluginDesk,
+  foundationParts,
 } from './systemFoundation.js';
 import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
@@ -257,16 +258,6 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   return system;
 }
 
-function foundationParts({
-  worktrees,
-  cloneUpkeep,
-  retention,
-  discussions,
-  discussionPulls,
-}: Foundation): Pick<System, 'worktrees' | 'cloneUpkeep' | 'retention' | 'discussions' | 'discussionPulls'> {
-  return { worktrees, cloneUpkeep, retention, discussions, discussionPulls };
-}
-
 interface HarnessPhases {
   base: Foundation;
   channels: Channels;
@@ -409,6 +400,7 @@ function buildHarness(
     heartbeatIntervalMs: config.heartbeatIntervalMs,
     idleHeartbeatIntervalMs: config.idleHeartbeatIntervalMs,
     stuckCycleAfterMs: opts.stuckCycleAfterMs,
+    timings: base.timings,
     readLanes: { hotMaxAgeMs: config.hotReadMaxAgeMs, coldMaxAgeMs: config.coldReadMaxAgeMs },
     errors,
     runtime: runtimeControl,

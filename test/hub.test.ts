@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { Hub, type ServerEvent } from '../src/server/hub.js';
+import { Hub, type HubClock, type ServerEvent } from '../src/server/hub.js';
 import type { System } from '../src/system/system.js';
 import type { WebSocket } from 'ws';
 
@@ -34,6 +34,40 @@ function fakeSystem(): {
     listener: new EventEmitter(),
   } as unknown as System;
   return { system, agents, localRun, localRunWatch, errors, readying };
+}
+
+class FakeHubClock implements HubClock {
+  at = 0;
+  private timers: { due: number; fn: () => void }[] = [];
+
+  now(): number {
+    return this.at;
+  }
+
+  after(ms: number, fn: () => void): () => void {
+    const timer = { due: this.at + ms, fn };
+    this.timers.push(timer);
+    return () => {
+      this.timers = this.timers.filter((t) => t !== timer);
+    };
+  }
+
+  pending(): number {
+    return this.timers.length;
+  }
+
+  advance(ms: number): void {
+    this.at += ms;
+    const due = this.timers.filter((t) => t.due <= this.at);
+    this.timers = this.timers.filter((t) => t.due > this.at);
+    for (const t of due) t.fn();
+  }
+}
+
+function tailsOf(sent: ServerEvent[]): string[] {
+  return sent
+    .filter((e): e is Extract<ServerEvent, { type: 'agent:tail' }> => e.type === 'agent:tail')
+    .map((e) => e.line);
 }
 
 function fakeSocket(): { socket: WebSocket; sent: ServerEvent[] } {
@@ -81,25 +115,80 @@ test('unsubscribed socket gets agent:tail but not agent:output; subscribing unlo
 
 test('agent:tail carries the last non-empty line across delta boundaries and caps at 200 chars', () => {
   const { system, agents } = fakeSystem();
-  const hub = new Hub(system);
+  const clock = new FakeHubClock();
+  const hub = new Hub(system, clock);
   const { socket, sent } = fakeSocket();
   hub.add(socket);
   const agentId = 'agent_2';
 
   agents.emit('output', { agentId, delta: 'first line\nsecond ' });
+  clock.advance(1_000);
   agents.emit('output', { agentId, delta: 'half\n' });
-  const tails = sent.filter((e): e is Extract<ServerEvent, { type: 'agent:tail' }> => e.type === 'agent:tail');
-  assert.equal(tails.at(-1)!.line, 'second half');
-
-  sent.length = 0;
-  agents.emit('output', { agentId, delta: '\n' });
-  const afterBlank = sent.filter((e) => e.type === 'agent:tail');
-  assert.ok(afterBlank.length > 0, 'tail should still broadcast the retained last line');
+  clock.advance(1_000);
+  assert.equal(tailsOf(sent).at(-1), 'second half');
 
   sent.length = 0;
   agents.emit('output', { agentId, delta: 'x'.repeat(500) + '\n' });
-  const long = sent.filter((e): e is Extract<ServerEvent, { type: 'agent:tail' }> => e.type === 'agent:tail').at(-1)!;
-  assert.equal(long.line.length, 200);
+  assert.equal(tailsOf(sent).at(-1)!.length, 200);
+});
+
+test('agent:tail is not sent again for a line that has not changed', () => {
+  const { system, agents } = fakeSystem();
+  const clock = new FakeHubClock();
+  const hub = new Hub(system, clock);
+  const { socket, sent } = fakeSocket();
+  hub.add(socket);
+  const agentId = 'agent_same';
+
+  agents.emit('output', { agentId, delta: 'building\n' });
+  clock.advance(5_000);
+  agents.emit('output', { agentId, delta: '\n' });
+  agents.emit('output', { agentId, delta: '   \n' });
+  clock.advance(5_000);
+  assert.deepEqual(tailsOf(sent), ['building'], 'blank output leaves the line as it was, so nothing goes out');
+  assert.equal(clock.pending(), 0);
+});
+
+test('agent:tail goes out at most once a second per agent, and the last line always arrives', () => {
+  const { system, agents } = fakeSystem();
+  const clock = new FakeHubClock();
+  const hub = new Hub(system, clock);
+  const { socket, sent } = fakeSocket();
+  hub.add(socket);
+
+  for (let i = 1; i <= 30; i++) {
+    agents.emit('output', { agentId: 'a', delta: `step ${i}\n` });
+    agents.emit('output', { agentId: 'b', delta: `other ${i}\n` });
+    clock.advance(20);
+  }
+  assert.deepEqual(tailsOf(sent), ['step 1', 'other 1'], 'the first line of each goes out at once');
+
+  clock.advance(1_000);
+  assert.deepEqual(tailsOf(sent).slice(2), ['step 30', 'other 30'], 'the trailing edge carries the latest line');
+  assert.equal(clock.pending(), 0);
+});
+
+test('an agent finishing sends its held line and clears its timer; closing the hub clears the rest', () => {
+  const { system, agents } = fakeSystem();
+  const clock = new FakeHubClock();
+  const hub = new Hub(system, clock);
+  const { socket, sent } = fakeSocket();
+  hub.add(socket);
+
+  agents.emit('output', { agentId: 'a', delta: 'one\n' });
+  agents.emit('output', { agentId: 'a', delta: 'final\n' });
+  agents.emit('output', { agentId: 'b', delta: 'one\n' });
+  agents.emit('output', { agentId: 'b', delta: 'two\n' });
+  assert.equal(clock.pending(), 2);
+
+  agents.emit('done', { agentId: 'a', taskId: 't', status: 'done' });
+  assert.deepEqual(tailsOf(sent), ['one', 'one', 'final']);
+  assert.equal(clock.pending(), 1);
+
+  hub.close();
+  assert.equal(clock.pending(), 0, 'nothing is left armed once the hub is closed');
+  clock.advance(5_000);
+  assert.deepEqual(tailsOf(sent), ['one', 'one', 'final']);
 });
 
 test('agent:tail strips ANSI escape codes so the fleet-card preview stays clean', () => {

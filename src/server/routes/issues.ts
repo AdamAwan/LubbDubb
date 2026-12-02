@@ -58,7 +58,7 @@ function registerWatchAndState(app: FastifyInstance, { system, hub }: RouteConte
       if (targets.length > 0 && failed.length === targets.length) {
         return reply.code(400).send({ error: failed[0]?.message ?? 'no watch tag could be written' });
       }
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       if (failed.length > 0) {
         return reply.code(400).send({
           error:
@@ -101,7 +101,7 @@ function registerWatchAndState(app: FastifyInstance, { system, hub }: RouteConte
       store.world.patchWorldState({ number, state });
       store.tickets.patchTicketState({ number, state });
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, state };
     }),
   );
@@ -124,7 +124,7 @@ function registerPlacement(app: FastifyInstance, { system, hub }: RouteContext):
         return reply.code(400).send({ error: outcome.error });
       }
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, profile: outcome.profile, answered: outcome.answered };
     }),
   );
@@ -141,7 +141,7 @@ function registerPlacement(app: FastifyInstance, { system, hub }: RouteContext):
       });
       if (!outcome.ok) return reply.code(400).send({ error: outcome.error });
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, parent: body.parent ?? null, settled: outcome.settled };
     }),
   );
@@ -156,7 +156,7 @@ function registerPlacement(app: FastifyInstance, { system, hub }: RouteContext):
       });
       if (!outcome.ok) return reply.code(400).send({ error: outcome.error });
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, areaPath: body.areaPath ?? null, settled: outcome.settled };
     }),
   );
@@ -172,8 +172,8 @@ function registerSteering(app: FastifyInstance, { system, hub }: RouteContext): 
       const { priority } = body;
       store.priority.setGoalPriority(issueConclusionOrigin(issueNumber), priority);
       hub.broadcast({ type: 'world:changed' });
-      const report = await harness.runCycle('manual');
-      return { ok: true, priority, report };
+      harness.startCycle('manual');
+      return { ok: true, priority };
     }),
   );
 
@@ -201,7 +201,7 @@ function registerSteering(app: FastifyInstance, { system, hub }: RouteContext): 
         by: 'operator',
       });
       hub.broadcast({ type: 'world:changed' });
-      if (verdict === 'more_work') await harness.runCycle('manual');
+      if (verdict === 'more_work') harness.startCycle('manual');
       return { ok: true, conclusion };
     }),
   );
@@ -222,7 +222,7 @@ function registerSteering(app: FastifyInstance, { system, hub }: RouteContext): 
         body.text,
       );
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, instruction, conclusion, replanned };
     }),
   );
@@ -257,7 +257,7 @@ function registerInvestigation(app: FastifyInstance, { system, hub }: RouteConte
       if ('clear' in body) {
         store.investigations.clear(originRef);
         hub.broadcast({ type: 'world:changed' });
-        await harness.runCycle('manual');
+        harness.startCycle('manual');
         return { ok: true, investigation: null };
       }
       const recorded = store.investigations.get(originRef);
@@ -282,7 +282,7 @@ function registerInvestigation(app: FastifyInstance, { system, hub }: RouteConte
         });
       const investigation = store.investigations.resolve(originRef, body.resolution);
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, investigation };
     }),
   );
@@ -305,7 +305,7 @@ function registerVerdicts(app: FastifyInstance, { system, hub }: RouteContext): 
       if (verdict === null) {
         store.verdicts.clearAppraisal(originRef);
         hub.broadcast({ type: 'world:changed' });
-        await harness.runCycle('manual');
+        harness.startCycle('manual');
         return { ok: true, appraisal: null };
       }
       const issue = store.world.getWorldBaseline()?.issues.find((i) => i.number === issueNumber);
@@ -318,7 +318,7 @@ function registerVerdicts(app: FastifyInstance, { system, hub }: RouteContext): 
         by: 'operator',
       });
       hub.broadcast({ type: 'world:changed' });
-      if (verdict === 'workable') await harness.runCycle('manual');
+      if (verdict === 'workable') harness.startCycle('manual');
       return { ok: true, appraisal };
     }),
   );
@@ -336,7 +336,7 @@ function registerVerdicts(app: FastifyInstance, { system, hub }: RouteContext): 
       if (!delivered) {
         store.verdicts.clearDelivery(originRef);
         hub.broadcast({ type: 'world:changed' });
-        await harness.runCycle('manual');
+        harness.startCycle('manual');
         return { ok: true, delivered: false };
       }
       const delivery = store.verdicts.recordDelivery({
@@ -363,7 +363,7 @@ function registerDeliveryOutcome(app: FastifyInstance, { system, hub }: RouteCon
       }
       const release = store.environments.releaseEnvironmentGate(goalRef, body.note ?? '');
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, released: release };
     }),
   );
@@ -376,7 +376,7 @@ function registerDeliveryOutcome(app: FastifyInstance, { system, hub }: RouteCon
       if (body.cause === null) {
         store.verdicts.clearShortfall(originRef);
         hub.broadcast({ type: 'world:changed' });
-        await harness.runCycle('manual');
+        harness.startCycle('manual');
         return { ok: true, shortfall: null };
       }
       const shortfall = store.verdicts.recordShortfall({
@@ -405,7 +405,7 @@ function registerDeliveryOutcome(app: FastifyInstance, { system, hub }: RouteCon
       if (!outcome.ok) return reply.code(409).send({ error: outcome.error });
       const { delivery, instruction } = outcome;
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, delivery, instruction };
     }),
   );
@@ -465,8 +465,8 @@ function registerBugFiling(app: FastifyInstance, { system, hub }: RouteContext):
           originRef: issueConclusionOrigin(issueNumber),
         });
         hub.broadcast({ type: 'world:changed' });
-        const report = await harness.runCycle('manual');
-        return { ok: true, filing, job, report };
+        harness.startCycle('manual');
+        return { ok: true, filing, job };
       })(req, reply);
     }),
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
-import type { CockpitView } from '../view/viewModel.js';
+import { nextPulseIn, type CockpitView } from '../view/viewModel.js';
 import type { CockpitActions, ConsoleTab } from '../cockpit/actions.js';
 import { BareButton } from '../components/button.js';
 import { FleetControl } from '../components/FleetControl.js';
@@ -13,7 +13,7 @@ import { DesktopLink } from '../components/DesktopLink.js';
 import { questionPrompt } from '../cockpit/desktopLink.js';
 import { untriagedCount } from '../worldBuckets.js';
 import { tabUsage } from '../cockpit/usage.js';
-import { useThemeUnsaved } from '../hooks.js';
+import { useNow, useThemeUnsaved } from '../hooks.js';
 import { environmentsReading, menuEntries, usageReading } from './topBarReadings.js';
 
 // → docs/spec/17-cockpit.md
@@ -177,13 +177,15 @@ function Environments({ view, actions }: { view: CockpitView; actions: CockpitAc
 }
 
 function Scan({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+  const now = useNow(1000);
+  const next = nextPulseIn(view.state.config.heartbeatIntervalMs, view.lastPulseAt, now);
   const stopped = view.pulseHeld || view.state.control.paused;
-  const reading = view.pulseHeld ? 'held' : view.state.control.paused ? 'paused' : `${view.nextPulseIn}s`;
+  const reading = view.pulseHeld ? 'held' : view.state.control.paused ? 'paused' : `${next}s`;
   const title = view.pulseHeld
     ? 'Scan held: agents from the previous run need a recovery decision — press to try one anyway'
     : view.state.control.paused
       ? 'Scan paused — press to run one now'
-      : `Next scan in about ${view.nextPulseIn} seconds — press to run one now`;
+      : `Next scan in about ${next} seconds — press to run one now`;
   return (
     <BareButton
       usage="scan.create"

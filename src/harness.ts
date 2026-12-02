@@ -23,6 +23,7 @@ import type { UpcomingPlan } from './wire.js';
 import { isActiveTask } from './tasks.js';
 import type { GoalIntake } from './discussions/subject.js';
 import { dispatchView, type CycleReadings } from './harnessCycleReadings.js';
+import { CycleStopwatch, type TimingLedger } from './runtimeHealth.js';
 
 // → docs/spec/04-harness-cycle.md
 
@@ -42,6 +43,7 @@ interface HarnessDeps extends PulseDeps {
   heartbeatIntervalMs: number;
   idleHeartbeatIntervalMs: number;
   readLanes: ReadLanes;
+  timings: TimingLedger;
   /** Overrides the derived stuck-cycle threshold. Injected by tests; nothing else sets it. */
   stuckCycleAfterMs?: number;
   runtime: RuntimeControl;
@@ -100,8 +102,10 @@ export class Harness extends EventEmitter {
     startedMs: number;
     where: string;
     watchdog: NodeJS.Timeout | null;
+    watch: CycleStopwatch;
   } | null = null;
   private pendingManual = false;
+  private idleWaiters: (() => void)[] = [];
   private stopped = false;
   private prevWorld: WorldSnapshot | null = null;
   private lastPlan: UpcomingPlan | null = null;
@@ -142,7 +146,15 @@ export class Harness extends EventEmitter {
   }
 
   private markPass(phase: PulsePhase): (pass: string | null) => void {
-    return (pass) => this.at(pass === null ? `the ${phase} phase` : `pass "${pass}" of the ${phase} phase`);
+    return (pass) => {
+      this.at(pass === null ? `the ${phase} phase` : `pass "${pass}" of the ${phase} phase`);
+      this.inFlight?.watch.mark(phase, pass);
+    };
+  }
+
+  private step(where: string, step: string): void {
+    this.at(where);
+    this.inFlight?.watch.mark('dispatch', step);
   }
 
   constructor(private readonly deps: HarnessDeps) {
@@ -224,7 +236,14 @@ export class Harness extends EventEmitter {
     const readWorld = cached === null;
     this.cycleInFlight = true;
     const cycleId = `cyc_${nanoid(8)}`;
-    this.inFlight = { cycleId, source, startedMs: Date.now(), where: 'starting', watchdog: null };
+    this.inFlight = {
+      cycleId,
+      source,
+      startedMs: Date.now(),
+      where: 'starting',
+      watchdog: null,
+      watch: new CycleStopwatch(this.deps.timings, cycleId, source),
+    };
     this.armWatchdog();
     this.emit('cycle:start', { cycleId, source });
     try {
@@ -247,14 +266,53 @@ export class Harness extends EventEmitter {
       this.emit('cycle:end', report);
       return report;
     } finally {
-      if (this.inFlight?.watchdog) clearTimeout(this.inFlight.watchdog);
-      this.inFlight = null;
-      this.cycleInFlight = false;
-      if (this.pendingManual && !this.stopped) {
-        this.pendingManual = false;
-        void this.runCycle('manual');
-      }
+      this.endCycle();
     }
+  }
+
+  private endCycle(): void {
+    const flight = this.inFlight;
+    if (flight !== null) {
+      flight.watch.finish(new Date().toISOString());
+      if (flight.watchdog) clearTimeout(flight.watchdog);
+    }
+    this.inFlight = null;
+    this.cycleInFlight = false;
+    if (this.pendingManual && !this.stopped) {
+      this.pendingManual = false;
+      void this.runCycle('manual');
+    }
+    if (!this.cycleInFlight) this.settleIdle();
+  }
+
+  /**
+   * Starts a cycle and does not wait for it: what a route or tool that changed something calls, so
+   * its reply is not held for a whole cycle. → docs/spec/04-harness-cycle.md#what-triggers-a-cycle
+   */
+  startCycle(source: CycleSource = 'manual'): void {
+    this.runCycle(source).catch((err: unknown) => {
+      this.deps.errors.record({
+        source: 'cycle',
+        message: `A ${source} cycle started in the background failed: ${(err as Error).message}`,
+        detail: (err as Error).stack ?? null,
+      });
+    });
+  }
+
+  /**
+   * Settles once no cycle is in flight, including one a coalesced manual cycle queued behind it.
+   *
+   * @public — awaited by tests after a route that starts its cycle in the background.
+   */
+  idle(): Promise<void> {
+    if (!this.cycleInFlight) return Promise.resolve();
+    return new Promise((resolve) => this.idleWaiters.push(resolve));
+  }
+
+  private settleIdle(): void {
+    const waiters = this.idleWaiters;
+    this.idleWaiters = [];
+    for (const resolve of waiters) resolve();
   }
 
   private declined(source: CycleSource): CycleReport | null {
@@ -299,7 +357,9 @@ export class Harness extends EventEmitter {
         })
       : undefined;
     this.at('reading the world');
+    const readStarted = this.deps.timings.now();
     const observed = cached ?? (await this.deps.connector.getState(readPlan));
+    if (cached === null) this.inFlight?.watch.noteRead(this.deps.timings.now() - readStarted);
     const previousWorld = readWorld ? (this.prevWorld ?? store.world.getWorldBaseline()) : observed;
     if (readWorld) this.recordWorldChanges(store, observed, previousWorld);
     const world = applyThreadReopens(observed, store.threadReopens.prThreadReopens());
@@ -331,7 +391,7 @@ export class Harness extends EventEmitter {
       this.markPass('afterReviews'),
     );
 
-    this.at('the dispatch decision');
+    this.step('the dispatch decision', 'decide');
     const plan = await this.deps.dispatcher.decide(
       buildDispatchInputs(
         store,
@@ -362,6 +422,7 @@ export class Harness extends EventEmitter {
         this.deps.watched,
       ),
     );
+    this.inFlight?.watch.mark('dispatch', null);
 
     this.settlePlan(cycleId, plan, world, r);
     this.runRunway(world, r, issueRuns);
@@ -375,8 +436,9 @@ export class Harness extends EventEmitter {
       detail: `[${source}] ${caveat}${plan.rationale}`,
     });
 
-    this.at('executing the plan');
+    this.step('executing the plan', 'execute');
     const summary = await this.deps.executor.execute(cycleId, plan);
+    this.inFlight?.watch.mark('dispatch', null);
     await runPulse('afterExecute', this.deps, {}, readWorld, this.markPass('afterExecute'));
     const report: CycleReport = {
       cycleId,

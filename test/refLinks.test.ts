@@ -30,8 +30,6 @@ function view(over: Partial<CockpitView> = {}, selectedGoal: string | null = nul
       connected: true,
       setup: null,
       selected: null,
-      liveOutput: new Map(),
-      tails: new Map(),
       lastPulseAt: Date.now(),
       viewingPlan: null,
       viewingRetro: null,

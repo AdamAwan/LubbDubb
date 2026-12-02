@@ -211,6 +211,7 @@ async function build(): Promise<{
     worktrees,
     close: async () => {
       await app.close();
+      await system.harness.idle();
       system.store.close();
     },
   };
