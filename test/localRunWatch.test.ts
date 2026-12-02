@@ -3,7 +3,16 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createServer, type AddressInfo } from 'node:net';
 import { LocalRunWatch } from '../src/localRun/watch.js';
-import { descendants, owners, parseLsof, parsePs, parseSs, probePort, startedIn } from '../src/localRun/ports.js';
+import {
+  descendants,
+  owners,
+  parseLsof,
+  parseNetstat,
+  parsePs,
+  parseSs,
+  probePort,
+  startedIn,
+} from '../src/localRun/ports.js';
 import { FakePortLister } from '../src/localRun/fakePortLister.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { LocalRun } from '../src/types.js';
@@ -366,6 +375,26 @@ test('parseSs reads the port and every holding pid off a listening socket line',
 test('parseLsof pairs each socket line with the pid line above it', () => {
   const out = ['p123', 'n*:5173', 'n127.0.0.1:9229', 'p77', 'n[::1]:5432', ''].join('\n');
   assert.deepEqual(parseLsof(out), [
+    { port: 5173, pid: 123 },
+    { port: 9229, pid: 123 },
+    { port: 5432, pid: 77 },
+  ]);
+});
+
+test('parseNetstat keeps the listening sockets, told by their remote end rather than the translated state', () => {
+  const out = [
+    '',
+    'Active Connections',
+    '',
+    '  Proto  Local Address          Foreign Address        State           PID',
+    '  TCP    0.0.0.0:5173           0.0.0.0:0              LISTENING       123',
+    '  TCP    127.0.0.1:9229         0.0.0.0:0              ABHÖREN         123',
+    '  TCP    127.0.0.1:5173         127.0.0.1:61234        ESTABLISHED     123',
+    '  TCP    [::]:5432              [::]:0                 LISTENING       77',
+    '  UDP    0.0.0.0:5353           *:*                                    9',
+    '',
+  ].join('\r\n');
+  assert.deepEqual(parseNetstat(out), [
     { port: 5173, pid: 123 },
     { port: 9229, pid: 123 },
     { port: 5432, pid: 77 },

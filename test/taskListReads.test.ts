@@ -20,7 +20,7 @@ function seed(store: Store, originRef: string | null, status: Task['status'], br
   return store.tasks.createTask({ kind: 'code', title: originRef ?? 't', prompt: 'p', branch, originRef, status });
 }
 
-const FULL_READ = /FROM tasks ORDER BY created_at DESC/;
+const FULL_READ = /^SELECT .*FROM tasks ORDER BY created_at DESC/s;
 
 function countFullReads(): { reads: () => number; restore: () => void } {
   const probe = new Database(':memory:');

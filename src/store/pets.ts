@@ -146,11 +146,10 @@ export class PetStore {
   petActionsSinceHatch(since: string): Map<PetActionKind, number> {
     const rows = this.ctx
       .prep(
-        `SELECT kind, COUNT(*) AS n FROM pet_actions AS a
-          WHERE a.at >= @since
-            AND a.rowid > (SELECT COALESCE(MAX(b.rowid), 0)
-                             FROM pet_actions AS b
-                            WHERE b.pet_id IS NOT NULL AND b.kind = a.kind)
+        `WITH hatched AS (SELECT kind, MAX(rowid) AS last FROM pet_actions WHERE pet_id IS NOT NULL GROUP BY kind)
+         SELECT a.kind, COUNT(*) AS n FROM pet_actions AS a
+           LEFT JOIN hatched AS h ON h.kind = a.kind
+          WHERE a.at >= @since AND a.rowid > COALESCE(h.last, 0)
           GROUP BY a.kind`,
       )
       .all({ since }) as { kind: string; n: number }[];

@@ -83,10 +83,12 @@ export class DecisionStore {
       .prep(
         `SELECT * FROM decisions
          WHERE json_extract(action, '$.originRef') = ?
-            OR json_extract(action, '$.originRef') LIKE ?
+            OR (json_extract(action, '$.originRef') > ? AND json_extract(action, '$.originRef') < ?)
          ORDER BY created_at DESC LIMIT ?`,
       )
-      .all(goalRef, `${goalRef}:%`, limit) as DecisionRow[];
+      // The goal's own ref, then every `ref:…` under it: `;` is the character after `:`, so the range
+      // is the prefix, and unlike LIKE it can walk `idx_decisions_origin`.
+      .all(goalRef, `${goalRef}:`, `${goalRef};`, limit) as DecisionRow[];
     return rows.map(rowToDecision);
   }
 }

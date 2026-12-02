@@ -54,3 +54,43 @@ test('the open and per-agent reads use an index rather than scanning every escal
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a goal’s decisions are found through the origin index, its parts’ included', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'decision-reads-'));
+  try {
+    const path = join(dir, 'db.sqlite');
+    const store = new Store(path);
+    const decide = (originRef: string): void => {
+      store.decisions.recordDecision({
+        cycleId: 'c1',
+        action: { type: 'noop', originRef } as never,
+        outcome: 'executed',
+        detail: '',
+      });
+    };
+    decide('issue:7');
+    decide('issue:7:part:a');
+    decide('issue:70');
+    decide('issue:8');
+    const refs = store.decisions
+      .listDecisionsForGoal('issue:7')
+      .map((d) => (d.action as unknown as { originRef: string }).originRef);
+    assert.deepEqual(refs.sort(), ['issue:7', 'issue:7:part:a'], 'the goal and its parts, never issue:70');
+    store.close();
+    const db = new Database(path, { readonly: true });
+    const plan = (
+      db
+        .prepare(
+          `EXPLAIN QUERY PLAN SELECT * FROM decisions WHERE json_extract(action, '$.originRef') = ?
+             OR (json_extract(action, '$.originRef') > ? AND json_extract(action, '$.originRef') < ?)`,
+        )
+        .all('issue:7', 'issue:7:', 'issue:7;') as { detail: string }[]
+    )
+      .map((r) => r.detail)
+      .join(' | ');
+    assert.match(plan, /USING INDEX idx_decisions_origin/);
+    db.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

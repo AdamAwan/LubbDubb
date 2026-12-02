@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { ReadMemo } from './readMemo.js';
 
 // → docs/spec/14-persistence.md
 
@@ -14,14 +15,16 @@ export interface ReadObserver {
 
 export function createPrepare(db: Database.Database, reads?: ReadObserver): (sql: string) => Database.Statement {
   const cache = new Map<string, Database.Statement>();
+  const memo = new ReadMemo(db);
   return (sql) => {
     let statement = cache.get(sql);
     if (statement === undefined) {
-      statement = db.prepare(sql);
+      statement = memo.compile(sql);
       if (reads !== undefined) {
         timeRead(statement, 'get', sql, reads);
         timeRead(statement, 'all', sql, reads);
       }
+      memo.wrap(statement, sql);
       cache.set(sql, statement);
     }
     return statement;
@@ -31,6 +34,7 @@ export function createPrepare(db: Database.Database, reads?: ReadObserver): (sql
 function timeRead(statement: Database.Statement, method: 'get' | 'all', sql: string, reads: ReadObserver): void {
   const original = statement[method] as (...args: unknown[]) => unknown;
   Object.defineProperty(statement, method, {
+    configurable: true,
     value: (...args: unknown[]): unknown => {
       const start = reads.now();
       try {

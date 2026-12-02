@@ -10,6 +10,8 @@ import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
 import { FakeTenantKeeper } from '../src/validation/remote/fakeTenantKeeper.js';
 
 const COUNTED = ['all', 'get', 'run'] as const;
+/** The read memo's own statements: a plan read once per SQL, the schema's root pages, and `data_version`. */
+const MEMO_BOOKKEEPING = /^(EXPLAIN |PRAGMA data_version|SELECT rootpage, tbl_name FROM sqlite_schema)/;
 
 /**
  * Every statement one call executes, counted by its SQL. The prototype is shared by every open
@@ -24,7 +26,7 @@ function countStatements<T>(run: () => T): { result: T; counts: Map<string, numb
     const original = proto[method] as (this: unknown, ...args: unknown[]) => unknown;
     originals.set(method, original);
     proto[method] = function (this: { source: string }, ...args: unknown[]): unknown {
-      counts.set(this.source, (counts.get(this.source) ?? 0) + 1);
+      if (!MEMO_BOOKKEEPING.test(this.source)) counts.set(this.source, (counts.get(this.source) ?? 0) + 1);
       return original.apply(this, args);
     };
   }

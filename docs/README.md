@@ -34,6 +34,7 @@ Read in order; each builds on the ones before it.
 | [10 — Development](spec/10-development.md)                     | Where a change is specified, and what keeps the documents honest      |
 | [11 — Needs you](spec/11-needs-you.md)                         | The home page: the line of goals, their signals, and the ask in front |
 | [12 — The look](spec/12-look.md)                               | How the cockpit is drawn: rounded corners, the calm palette, spacing  |
+| [13 — Store reads](spec/13-store-reads.md)                     | The read memo, narrow reads on indexes, and the Windows port lister   |
 
 ## What v2 inherits: `v1/`
 
