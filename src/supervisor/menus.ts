@@ -26,8 +26,8 @@ export class SupervisorMenus implements MenuReader {
 }
 
 /** Up next with each goal's unpicked menu beside it, where a supervisor decides. → docs/spec/03-moves.md#the-arbiter */
-export function withOffered(plan: UpcomingPlan | null, store: Store, decider: string): UpcomingPlan | null {
-  if (plan === null || decider !== 'supervisor') return plan;
+export function withOffered(plan: UpcomingPlan | null, store: Store): UpcomingPlan | null {
+  if (plan === null) return plan;
   return { ...plan, offered: supervisorMenus(store).offered(store.supervisor.pendingPicks()) };
 }
 

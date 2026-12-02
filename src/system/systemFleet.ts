@@ -248,11 +248,8 @@ function buildDispatch(
     lessonsOn: config.lessons.minGoals > 0,
     validationPlanNote: validationPlanNote(config.environments),
   });
-  const supervised =
-    config.decider === 'supervisor'
-      ? new SupervisedDispatcher({ rules, store, config, menus: supervisorMenus(store), errors })
-      : null;
-  const dispatcher: Dispatcher = supervised ?? rules;
+  const supervised = new SupervisedDispatcher({ rules, store, config, menus: supervisorMenus(store), errors });
+  const dispatcher: Dispatcher = supervised;
 
   const liveConfig = new LiveConfig({
     running: config,

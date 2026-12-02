@@ -21,13 +21,12 @@ npm ci
 npm start
 ```
 
-Your existing `lubbdubb.config.json` is used as it is. Two keys matter on day one
+Your existing `lubbdubb.config.json` is used as it is. One key matters on day one
 ([09](spec/09-configuration.md)):
 
-| Key                | Default        | What it does                                                    |
-| ------------------ | -------------- | --------------------------------------------------------------- |
-| `decider`          | `"supervisor"` | `"rules"` gives you v1's behaviour back, with no supervisors.   |
-| `supervisor.model` | `"haiku"`      | The model each supervisor turn runs on. Uses your Claude login. |
+| Key                | Default   | What it does                                                    |
+| ------------------ | --------- | --------------------------------------------------------------- |
+| `supervisor.model` | `"haiku"` | The model each supervisor turn runs on. Uses your Claude login. |
 
 ## What to look at
 
@@ -107,4 +106,3 @@ A supervisor opens a conversation only when a Claude chat is running the listen 
   with no goal saying _wakes held_ means the fleet's hourly budget is spent and events are waiting.
 - **Its choices look poor:** set `supervisor.model` to `"sonnet"`. It judges better and costs roughly
   ten times the usage per wake.
-- **You want v1 behaviour now:** set `decider` to `"rules"` and restart.

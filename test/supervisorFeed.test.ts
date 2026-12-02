@@ -11,10 +11,10 @@ import { DAY_MS } from '../src/primitives.js';
 import { buildSystem, type System } from './support/system.js';
 import type { SupervisorFeedPage, SupervisorGoalPayload } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { loadConfig } from './support/config.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
 
-function build(decider: 'supervisor' | 'rules' = 'supervisor'): System {
-  return buildSystem(loadConfig({ decider, dbPath: ':memory:', auth: { enabled: false } as never }), {
+function build(): System {
+  return buildSystem(loadConfig({ dbPath: ':memory:', auth: { enabled: false } as never }), {
     worktrees: new FakeWorktreeManager(),
   });
 }
@@ -42,7 +42,6 @@ test('the supervisor section holds the newest 200 rows and a line per live super
   for (let i = 0; i < 205; i++) feed.append({ goal: 12, wakeId: 'w', kind: 'read', text: `row ${i}` });
 
   const { supervisor } = buildStateSnapshot(system);
-  assert.equal(supervisor.decider, 'supervisor');
   assert.equal(supervisor.feed.length, 200);
   assert.equal(supervisor.feed[0]?.text, 'row 204', 'newest first');
   assert.deepEqual(supervisor.supervisors, [
@@ -57,14 +56,6 @@ test('the supervisor section holds the newest 200 rows and a line per live super
     },
   ]);
   assert.deepEqual(Object.keys(buildStateSections(system, new Set(['supervisor']))).sort(), ['refUrls', 'supervisor']);
-  system.store.close();
-});
-
-test('in rules mode the section is shipped empty, never absent', () => {
-  const system = build('rules');
-  system.store.supervisor.ensure(5);
-  system.supervisor.feed.append({ goal: 5, wakeId: null, kind: 'read', text: 'x' });
-  assert.deepEqual(buildStateSnapshot(system).supervisor, { decider: 'rules', feed: [], supervisors: [] });
   system.store.close();
 });
 

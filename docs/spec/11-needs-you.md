@@ -111,7 +111,7 @@ on the line has nothing beside it.
 
 - **What the supervisor thinks.** Under the ask's headline, the newest `asked`, `decided` or
   `action` row the goal's supervisor wrote to the feed ([06](06-feed.md#rows)), with its age. Nothing
-  is drawn where no supervisor has written one, as on every goal when `decider` is `rules`.
+  is drawn where no supervisor has written one.
 - **If you say yes.** A panel beside the card, for the kinds whose yes the line can follow: a merge
   ("If you say merge") and a plan ("If you approve the plan"). A merge on a part says the part
   merges and either how many other parts the goal waits on or that it moves to Validate; a merge on

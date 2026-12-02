@@ -14,7 +14,7 @@ export interface GoalSupervision {
 
 export function goalSupervision(state: AppState, ref: string): GoalSupervision {
   return {
-    supervised: state.supervisor?.decider === 'supervisor',
+    supervised: state.supervisor != null,
     supervisor: state.supervisor?.supervisors.find((s) => `issue:${s.goal}` === ref) ?? null,
   };
 }

@@ -13,11 +13,10 @@ works out what is legal for each goal and the supervisor picks. A few are its ow
 - **Picked and free moves are ranked and cut to headroom together, by the harness**; no supervisor can jump the queue or exceed the fleet's cap. → [§](#the-arbiter) · `test/supervisorMoves.test.ts`
 - **A note from the supervisor is appended to the worker's prompt, never interpolated**, so an operator's template override cannot drop it. → [§](#picking) · `test/supervisorMoves.test.ts`
 - **Every move becomes an action in the existing vocabulary and is executed by the existing executor**, so authorization, admission and the decision log apply unchanged. → [§](#validation) · `test/supervisorMoves.test.ts`
-- **`decider: "rules"` runs the rule pipeline exactly as v1 did**: the supervised path is a gate handed to `RuleDispatcher.decide`, and rules mode hands none. → [§](#the-arbiter) · _no test_
 
 ## The menu
 
-In `decider: "supervisor"` the dispatcher is `SupervisedDispatcher`
+The dispatcher is always `SupervisedDispatcher`
 (`src/dispatcher/supervisedDispatcher.ts`, constructed in `src/system/systemFleet.ts`). Each cycle it
 runs the rule pipeline with a gate (`MoveSort`, `src/dispatcher/moveSort.ts`) that sees every action
 and candidate the stages produced, **before** ranking and the headroom cut, and sorts them:

@@ -38,14 +38,13 @@ LubbDubb is the orchestrator and the poker.
 
 ## Who decides
 
-`decider` ([09](09-configuration.md#decider)) is `supervisor` by default. In that mode the rule
+The supervisor always decides ([09](09-configuration.md#decider)). The rule
 pipeline still runs every cycle, but what it produces is a **menu** of legal moves per goal and not a
 plan to execute. A move is executed only once the goal's supervisor has picked it
 ([03](03-moves.md#the-menu)). The supervisor can also make moves no rule offers
 ([03](03-moves.md#free-moves)), which is how post-merge work is done.
 
-`decider: "rules"` is the v1 behaviour, unchanged, with no supervisors. It exists as a fallback while
-the supervisor earns trust, and the rule pipeline's _deciding_ role is deleted once it has.
+The v1 `rules` mode, where the pipeline decided with no supervisors, is removed.
 
 ## The fence
 

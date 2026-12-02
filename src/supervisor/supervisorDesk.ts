@@ -45,11 +45,10 @@ export class SupervisorDesk {
   constructor(private readonly d: DeskDeps) {}
 
   private get on(): boolean {
-    return this.d.deps.config.decider === 'supervisor' && !this.stopped && this.d.deps.store.open;
+    return !this.stopped && this.d.deps.store.open;
   }
 
   start(): void {
-    if (this.d.deps.config.decider !== 'supervisor') return;
     this.recover();
     this.d.deps.events.on('enqueued', () => this.schedule());
   }

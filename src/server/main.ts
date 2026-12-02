@@ -135,7 +135,7 @@ async function main(): Promise<void> {
 
   const desktopReady = await system.desktop.listen();
 
-  if (config.decider === 'supervisor') await system.supervisor.channel.listen();
+  await system.supervisor.channel.listen();
 
   const crashed = system.recovery.detect();
 

@@ -3,9 +3,6 @@
 
   "// ===== SUPERVISOR =====": "Who decides each goal's next move. See docs/spec/09-configuration.md.",
 
-  "// decider": "'supervisor' (the default): one supervisor per goal chooses every move from what the rules offer. 'rules': the v1 rule pipeline decides, and no supervisor is created or woken. Read once, at boot. Overridable via the LUBBDUBB_DECIDER env var.",
-  "decider": "supervisor",
-
   "// ===== DISPATCH =====": "The pulse, and how much of the fleet it may spend.",
 
   "// heartbeatIntervalMs": "How often (ms) the heartbeat fires a dispatch cycle WHILE THE FLEET IS BUSY — a live agent, a queued job, a candidate the fleet itself is holding, or a build in flight. Default 30000 (30s), where it was five minutes before a quiet pulse became cheap. See docs/v1/04-harness-cycle.md#the-adaptive-cadence.",

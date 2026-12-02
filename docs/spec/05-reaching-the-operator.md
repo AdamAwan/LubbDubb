@@ -11,7 +11,6 @@ it says nothing.
 - **A goal holds at most three open supervisor cards**; a fourth is refused. → [§](#a-card) · `test/supervisorReach.test.ts`
 - **A conversation decides nothing by itself**: the session it opens acts only on the operator's word. → [§](#a-conversation) · _no test_
 - **Only a supervisor sends a goal item**; the page's send route refuses one. → [§](#a-conversation) · `test/supervisorReach.test.ts`
-- **With `decider: "rules"` nothing the operator settles enqueues an event.** → [§](#the-answer) · `test/supervisorReach.test.ts`
 
 ## Which one
 
@@ -89,8 +88,7 @@ beside the page's button and sending by itself.
 ## The answer
 
 `wireOperatorAnswers` (`src/supervisor/answers.ts`), wired once in `src/system/system.ts`, turns each
-of these into an `operator_answered` event for the goal. Like every source it only enqueues, so with
-`decider: "rules"` it writes nothing.
+of these into an `operator_answered` event for the goal. Like every source it only enqueues.
 
 - **A card** — any escalation whose context carries the `supervisor` mark: `card`,
   `conversation_fallback`, a proof plan's `proof_plan`, the budget's `not_waking` — answered or

@@ -6,10 +6,10 @@ import { buildSupervisorTools, SUPERVISOR_TOOL_NAMES } from '../src/supervisor/t
 import { buildSystem, type System } from './support/system.js';
 import type { FeedRow } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { loadConfig } from './support/config.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
 
 function supervised(): System {
-  return buildSystem(loadConfig({ decider: 'supervisor', dbPath: ':memory:' }), {
+  return buildSystem(loadConfig({ dbPath: ':memory:' }), {
     worktrees: new FakeWorktreeManager(),
   });
 }
@@ -26,11 +26,7 @@ async function call(list: McpTool[], name: string, args: Record<string, unknown>
   return answer?.result as ToolCallResult;
 }
 
-test('the product decides with supervisors, and the suite with rules unless a test asks', () => {
-  assert.equal(loadProductConfig().decider, 'supervisor');
-  assert.equal(loadConfig().decider, 'rules');
-  assert.equal(loadConfig({ decider: 'supervisor' }).decider, 'supervisor');
-  assert.throws(() => loadProductConfig({ decider: 'committee' as 'rules' }), /decider is "committee"/);
+test('a supervisor policy that allows no wake refuses to start', () => {
   assert.throws(
     () => loadProductConfig({ supervisor: { ...loadProductConfig().supervisor, maxWakes: 0 } }),
     /maxWakes/,
@@ -62,18 +58,12 @@ test('the first event for a goal opens its supervisor, and a repeated key is enq
   assert.deepEqual(enqueued, [12]);
 });
 
-test('a retired supervisor, or the rules deciding, enqueues nothing', () => {
+test('a retired supervisor enqueues nothing', () => {
   const system = supervised();
   system.store.supervisor.ensure(12);
   system.store.supervisor.retire(12);
   assert.equal(system.supervisor.events.enqueue({ goal: 12, kind: 'world', summary: 'x' }), false);
   assert.deepEqual(system.store.supervisor.undeliveredEvents(12), []);
-
-  const rules = buildSystem(loadConfig({ dbPath: ':memory:' }), {
-    worktrees: new FakeWorktreeManager(),
-  });
-  assert.equal(rules.supervisor.events.enqueue({ goal: 12, kind: 'world', summary: 'x' }), false);
-  assert.equal(rules.store.supervisor.get(12), null, 'no supervisor is created in rules mode');
 });
 
 test('every supervisor tool but goal_read requires a reason', () => {

@@ -59,7 +59,7 @@ test('a streamed row goes to the feed store, never to root state or the agent ou
   unsubscribe();
 });
 
-test('the goal page’s Supervisor tab is drawn only where supervisors decide, and is no obligation', () => {
+test('the goal page’s Supervisor tab is drawn, and is no obligation', () => {
   const state = buildFixtureState();
   const page = buildGoalPage(state, 'issue:364', [])!;
   assert.ok(goalPanes(page).includes('supervisor'));
@@ -67,9 +67,6 @@ test('the goal page’s Supervisor tab is drawn only where supervisors decide, a
   assert.deepEqual(entry?.on, [], 'no environment carries it');
   assert.equal(entry?.reading, 'asleep');
   assert.ok(!('supervisor' in goalObligations(state.config.environments)));
-
-  const rules = { ...state, supervisor: { decider: 'rules' as const, feed: [], supervisors: [] } };
-  assert.ok(!goalPanes(buildGoalPage(rules, 'issue:364', [])!).includes('supervisor'));
 });
 
 test('the demo world’s goal payloads agree with its snapshot section', () => {

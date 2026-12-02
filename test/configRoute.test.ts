@@ -289,10 +289,9 @@ test('the raw arm writes the whole file, and the loader refuses one that would n
     const bad = await app.inject({
       method: 'POST',
       url: '/api/config/raw',
-      payload: { baseline: revision, text: '{ "autoSend": { "enabled": true } }' },
+      payload: { baseline: revision, text: '{ "supervisor": { "maxWakes": 0 } }' },
     });
     assert.equal(bad.statusCode, 400);
-    assert.match((bad.json() as { error: string }).error, /autoSend/, 'a removed key is refused by name');
 
     const good = await app.inject({
       method: 'POST',

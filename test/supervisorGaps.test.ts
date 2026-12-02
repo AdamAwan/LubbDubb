@@ -10,7 +10,7 @@ import { defaultConfigDir, defaultSocketPath } from '../src/mcp/server.js';
 import { buildSystem, type System } from '../src/system/system.js';
 import type { BuildOptions } from '../src/system/systemFoundation.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { loadConfig } from './support/config.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { FakeStreamSpawner } from './support/fakeStream.js';
 
 // Where the parts of the supervisor runtime meet the rest of the harness.
@@ -19,7 +19,6 @@ function supervised(opts: BuildOptions, overrides: Partial<Config> = {}): System
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-gaps-'));
   return buildSystem(
     loadConfig({
-      decider: 'supervisor',
       dbPath: ':memory:',
       repoRoot: dir,
       deskRoot: join(dir, 'desk'),

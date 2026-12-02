@@ -76,7 +76,7 @@ export function buildStateSections(
   if (want.has('queue')) Object.assign(out, queueSection(r));
   if (want.has('inbox')) Object.assign(out, inboxSection(r));
   if (want.has('activity')) Object.assign(out, activitySection(r));
-  if (want.has('supervisor')) out.supervisor = supervisorSection(system.store, system.config);
+  if (want.has('supervisor')) out.supervisor = supervisorSection(system.store);
   Object.assign(out, askSections(system, r, want, out, opts?.setup ?? null));
   return out;
 }
@@ -441,7 +441,7 @@ function queueSection(r: Reads): Pick<CockpitState, 'jobs' | 'schedules' | 'upco
   return {
     jobs: r.jobs(),
     schedules: store.schedules.listJobSchedules(),
-    upcoming: withOffered(system.harness.upcoming, store, config.decider),
+    upcoming: withOffered(system.harness.upcoming, store),
     runway: readRunway({
       policy: config.runway,
       issues: world.issues,
