@@ -160,6 +160,33 @@ test('a goal past its hourly budget keeps its events queued, with one refused ro
   assert.equal(feedKinds(system).filter((k) => k === 'refused').length, 1);
 });
 
+test('past the fleet’s hourly budget every goal’s events wait, with one refused row, until the hour rolls over', async () => {
+  const brain = new ScriptedBrain();
+  const system = supervised(brain, { fleetWakesPerHour: 2, maxWakes: 5 });
+  let now = Date.now();
+  system.supervisor.deps.now = () => new Date(now);
+  for (const goal of [1, 2, 3]) enqueue(system, 'news', goal);
+
+  await wake(system);
+  await wake(system);
+  assert.deepEqual(
+    brain.turns.map((t) => t.goal),
+    [1, 2],
+  );
+  assert.equal(system.store.supervisor.undeliveredEvents(3).length, 2, 'the third goal’s events stay queued');
+  const held = system.store.supervisor.listFeed({ limit: 50 }).filter((r) => r.kind === 'refused');
+  assert.equal(held.length, 1, 'one row says so, however often the desk runs');
+  assert.equal(held[0]!.goal, null);
+  assert.match(held[0]!.text, /the fleet has had its 2 supervisor wakes this hour/);
+
+  now += 61 * 60_000;
+  await wake(system);
+  assert.deepEqual(
+    brain.turns.map((t) => t.goal),
+    [1, 2, 3],
+  );
+});
+
 test('maxWakes bounds the turns that run at once across the fleet', async () => {
   let open: () => void = () => {};
   const gate = new Promise<void>((resolve) => (open = resolve));

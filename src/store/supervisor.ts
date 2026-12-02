@@ -280,10 +280,14 @@ export class SupervisorStore {
       );
   }
 
-  countWakesSince(goal: number, sinceIso: string): number {
-    const row = this.ctx
-      .prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE goal = ? AND started_at >= ?`)
-      .get(goal, sinceIso) as { n: number };
+  countWakesSince(goal: number | null, sinceIso: string): number {
+    const row = (
+      goal === null
+        ? this.ctx.prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE started_at >= ?`).get(sinceIso)
+        : this.ctx
+            .prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE goal = ? AND started_at >= ?`)
+            .get(goal, sinceIso)
+    ) as { n: number };
     return row.n;
   }
 

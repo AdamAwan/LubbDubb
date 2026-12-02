@@ -4,18 +4,13 @@ What a change must be shown to do once it is released depends on the product and
 supervisor writes a proof plan for its goal, has it run using the project's own skills, watches on
 timers it sets itself, and proposes a verdict only when there is evidence.
 
-> **Not yet built:** the `operator_answered` event an answered proof-plan card raises
-> ([05](05-reaching-the-operator.md#the-answer)), the prompt telling the supervisor when to write its
-> plan ([02](02-supervisor.md#the-prompt)), and the menu half of
-> [beside the v1 machinery](#beside-the-v1-machinery) ([03](03-moves.md#the-menu)).
-
 ## Invariants
 
 - **A verdict of `proven` is refused unless every item of the accepted proof plan has evidence that passed and saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
 - **A supervisor cannot record evidence**; evidence is recorded by a worker, with the raw output it rests on. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
 - **Evidence is append-only**; a later reading never overwrites an earlier one. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
 - **No timer is set past the goal's maximum watch**, and at the limit the supervisor must propose a verdict or ask. → [§](#the-maximum-watch) · `test/supervisorPostMerge.test.ts`
-- **A verdict closes nothing**; the operator signs it off and the ticket stays theirs to close. → [§](#the-verdict) · `test/supervisorPostMerge.test.ts`
+- **A verdict closes nothing**; the operator signs it off and the ticket stays theirs to close. → [§](#the-verdict) · `test/supervisorWalk.test.ts`
 - **An arrival is a supervisor event and never a `WorldEvent`**, which would un-park the goal. → [§](#arrival) · `test/supervisorPostMerge.test.ts`
 
 ## The proof plan

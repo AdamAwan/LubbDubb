@@ -3,9 +3,7 @@
 A move is one thing a supervisor can choose to have happen. Most are offered to it: the rule pipeline
 works out what is legal for each goal and the supervisor picks. A few are its own.
 
-> **Not yet built:** nothing here is woken yet — the menu, picks and outcomes are built and enqueue
-> their events, but no supervisor turn runs to read them ([02](02-supervisor.md#the-wake)). The
-> cockpit does not draw `offered`.
+> **Not yet built:** the cockpit does not draw `offered` ([the arbiter](#the-arbiter)).
 
 ## Invariants
 
@@ -32,8 +30,10 @@ and candidate the stages produced, **before** ranking and the headroom cut, and 
 - A candidate whose origin already has a worker in flight is neither offered nor admitted, as the
   ranking walk would skip it anyway.
 
-A menu item (`MenuItem`) has a `key`, the rule that offered it, the action's type, and a one-line
-summary — the action's title, or its reason, with `(held: <why>)` where the rule queued it held. The
+A menu item (`MenuItem`) has a `key`, the rule that offered it, the action's type, a one-line
+summary — the action's title, or its reason, with `(held: <why>)` where the rule queued it held —
+and `held`, the hold itself, where there is one. A held move can be picked; the pick waits until the
+hold lifts. The
 key is readable and stable across cycles: type, subject and rule joined by `|`, then whichever of
 `prNumber`, `commentId`, `planId`, `amendmentId`, `partId`, `number` and `escalationType` the action
 carries, e.g. `dispatch_code_agent|issue:12:part:api|plan-part|partId=p1` (`moveKey`).
@@ -102,7 +102,8 @@ it was closed.
 - A pending pick is offered to [the arbiter](#the-arbiter) every cycle.
 - When the executor's outcome for it is `executed`, `rejected` or `skipped`, the pick is closed
   (`executed`, or `dropped` with the outcome and its detail) and a `move_outcome` event tells the
-  supervisor. `deferred` leaves it pending and wakes nobody. The outcome is read when the cycle ends,
+  supervisor: its summary names the move and says `started` (a dispatch), `done` or `dropped`, and
+  its payload carries the executor's detail. `deferred` leaves it pending and wakes nobody. The outcome is read when the cycle ends,
   off the decision rows the executor wrote for that cycle, matched to the pick by the action's key;
   the executor itself is unchanged. A picked move the cut leaves waiting has no row and stays
   pending.

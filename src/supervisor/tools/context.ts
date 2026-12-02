@@ -23,7 +23,7 @@ export const reasonField = z
   .string()
   .trim()
   .min(1)
-  .describe('One line, written for the operator, saying why. It is what the feed shows for this call.');
+  .describe('Required. One line, written for the operator, saying why. It is what the feed shows for this call.');
 
 export function feedRow(ctx: SupervisorToolContext, kind: FeedKind, text: string): void {
   ctx.deps.feed.append({ goal: ctx.caller.goal, wakeId: ctx.caller.wakeId, kind, text });
@@ -38,6 +38,12 @@ export function done(payload: unknown): ToolCallResult {
   return toolJson(payload);
 }
 
+function issueText(issue: z.core.$ZodIssue): string {
+  const field = issue.path.join('.') || 'arguments';
+  if (issue.code === 'invalid_type' && /received undefined/.test(issue.message)) return `${field} is missing`;
+  return `${field}: ${issue.message}`;
+}
+
 export function parseArgs<T extends z.ZodType>(
   ctx: SupervisorToolContext,
   tool: SupervisorToolName,
@@ -46,6 +52,6 @@ export function parseArgs<T extends z.ZodType>(
 ): { ok: true; value: z.output<T> } | { ok: false; result: ToolCallResult } {
   const parsed = schema.safeParse(args);
   if (parsed.success) return { ok: true, value: parsed.data };
-  const why = parsed.error.issues.map((i) => `${i.path.join('.') || 'arguments'}: ${i.message}`).join('; ');
-  return { ok: false, result: refuse(ctx, tool, why) };
+  const why = parsed.error.issues.map(issueText).join('; ');
+  return { ok: false, result: refuse(ctx, tool, `${why}. Call ${tool} again with every required field`) };
 }

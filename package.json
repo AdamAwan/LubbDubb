@@ -21,6 +21,7 @@
     "test": "npm run --silent test:build && node --enable-source-maps --test .testbuild/test/*.test.js",
     "test:coverage": "npm run --silent test:build && node --max-old-space-size=6144 node_modules/c8/bin/c8.js --config .c8rc.json node --enable-source-maps --test .testbuild/test/*.test.js",
     "smoke": "node --import tsx scripts/smoke.ts",
+    "smoke:supervisor": "node --import tsx scripts/supervisorSmoke.ts",
     "web:dev": "vite --config web/vite.config.ts",
     "web:build": "vite --config web/vite.config.ts build",
     "demo": "node --import tsx scripts/demo.ts",

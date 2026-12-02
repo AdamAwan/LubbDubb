@@ -16,9 +16,40 @@ const VERDICT_WORD: Record<HumanTask['status'], string> = {
   open: 'reopened',
 };
 
-function escalationSettled(events: SupervisorEvents, escalation: Escalation, how: 'answered' | 'dismissed'): void {
+const PROMPT_MAX = 120;
+
+/** An ask on the goal that is not the supervisor's own — a plan to approve, a worker's question. */
+function goalAskSettled(
+  store: Store,
+  events: SupervisorEvents,
+  escalation: Escalation,
+  how: 'answered' | 'dismissed',
+): void {
+  const task = escalation.taskId === null ? null : store.tasks.getTask(escalation.taskId);
+  const goal = issueSubtreeNumber(escalation.context.originRef ?? task?.originRef ?? null);
+  if (goal === null) return;
+  const asked = oneLine(escalation.prompt).slice(0, PROMPT_MAX);
+  events.enqueue({
+    goal,
+    kind: 'operator_answered',
+    summary:
+      how === 'answered' ? `ask answered: "${asked}" — ${oneLine(escalation.response)}` : `ask dismissed: "${asked}"`,
+    payload: { kind: 'ask', type: escalation.type, escalation: escalation.id, response: escalation.response },
+    dedupeKey: `escalation:${escalation.id}:${how}`,
+  });
+}
+
+function escalationSettled(
+  store: Store,
+  events: SupervisorEvents,
+  escalation: Escalation,
+  how: 'answered' | 'dismissed',
+): void {
   const mark = supervisorMark(escalation.context);
-  if (mark === null) return;
+  if (mark === null) {
+    goalAskSettled(store, events, escalation, how);
+    return;
+  }
   events.enqueue({
     goal: mark.goal,
     kind: 'operator_answered',
@@ -56,9 +87,9 @@ function noteWritten(events: SupervisorEvents, instruction: IssueInstruction): v
 /** Turns what the operator settles — a card, a verdict, a note on a goal — into `operator_answered` events. */
 export function wireOperatorAnswers(store: Store, escalations: EscalationInbox, events: SupervisorEvents): void {
   escalations.on('answered', ({ escalation }: { escalation: Escalation }) =>
-    escalationSettled(events, escalation, 'answered'),
+    escalationSettled(store, events, escalation, 'answered'),
   );
-  escalations.on('dismissed', (escalation: Escalation) => escalationSettled(events, escalation, 'dismissed'));
+  escalations.on('dismissed', (escalation: Escalation) => escalationSettled(store, events, escalation, 'dismissed'));
   onHumanTaskSettled(store, (task) => outcomeSettled(events, task));
   onGoalInstruction(store, (instruction) => noteWritten(events, instruction));
 }

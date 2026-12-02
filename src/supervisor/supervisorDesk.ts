@@ -4,6 +4,7 @@ import type { Supervisor, SupervisorEvent } from '../types.js';
 import type { SupervisorBrain, TurnOutcome } from './brain.js';
 import type { SupervisorDeps } from './deps.js';
 import { buildSupervisorTools } from './tools.js';
+import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { retireIfDone } from './retire.js';
 
@@ -36,6 +37,7 @@ export class SupervisorDesk {
   private readonly waking = new Set<number>();
   private readonly inflight = new Set<Promise<void>>();
   private readonly budgetHeld = new Set<number>();
+  private fleetHeld = false;
   private pausedUntil: number | null = null;
   private timer: NodeJS.Timeout | null = null;
   private stopped = false;
@@ -75,6 +77,7 @@ export class SupervisorDesk {
       if (this.paused()) return;
       for (const goal of this.d.deps.store.supervisor.goalsWithUndeliveredEvents()) {
         if (this.waking.size >= this.d.deps.config.supervisor.maxWakes) return;
+        if (this.fleetSpent()) return;
         this.tryWake(goal);
       }
     } catch (err) {
@@ -124,6 +127,25 @@ export class SupervisorDesk {
       if (wake.again) this.run();
     });
     this.inflight.add(running);
+  }
+
+  private fleetSpent(): boolean {
+    const { store, config, now, feed } = this.d.deps;
+    const perHour = config.supervisor.fleetWakesPerHour;
+    const since = new Date(now().getTime() - HOUR_MS).toISOString();
+    if (store.supervisor.countWakesSince(null, since) < perHour) {
+      this.fleetHeld = false;
+      return false;
+    }
+    if (!this.fleetHeld)
+      feed.append({
+        goal: null,
+        wakeId: null,
+        kind: 'refused',
+        text: `wakes held: the fleet has had its ${perHour} supervisor wakes this hour; every goal's events wait in the queue`,
+      });
+    this.fleetHeld = true;
+    return true;
   }
 
   private holdForBudget(goal: number): void {
@@ -199,6 +221,7 @@ export class SupervisorDesk {
     const supervisor = store.supervisor.get(wake.goal);
     return renderWakeMessage({
       goal: wake.goal,
+      brief: goalBrief(store, wake.goal),
       events: wake.events,
       menu: menu.menuFor(wake.goal),
       picks: store.supervisor.pendingPicks(wake.goal),
@@ -229,7 +252,7 @@ export class SupervisorDesk {
       goal,
       wakeId: wake.wakeId,
       kind: 'slept',
-      text: next ? `next look at ${next.dueAt}: ${next.note}` : 'no timer set; the next event wakes it',
+      text: next ? `next look at ${next.dueAt}: ${briefNote(next.note)}` : 'no timer set; the next event wakes it',
     });
     if (store.supervisor.pendingPicks(goal).some((p) => !wake.picksBefore.has(p.id))) this.d.deps.triggerCycle();
     wake.again = store.supervisor.goalsWithUndeliveredEvents().length > 0;
@@ -285,4 +308,9 @@ function openCards(deps: SupervisorDeps, goal: number): { id: string; prompt: st
     .listOpenEscalations()
     .filter((e) => (e.context as { supervisor?: { goal?: unknown } }).supervisor?.goal === goal)
     .map((e) => ({ id: e.id, prompt: e.prompt }));
+}
+
+function briefNote(note: string): string {
+  const line = note.replace(/\s+/g, ' ').trim();
+  return line.length > 80 ? `${line.slice(0, 79)}…` : line;
 }
