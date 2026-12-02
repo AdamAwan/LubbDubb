@@ -240,7 +240,7 @@ at one file.
 `npm run start:server` skips the build and serves whatever `web/dist` already holds, and
 **`npm run serve`** runs the server under the supervisor that can replace it — which is what
 self-update needs, and the way to run it under systemd, NSSM or a long-lived terminal.
-→ [docs/spec/21](docs/spec/21-self-update.md#applying-it)
+→ [docs/v1/21](docs/v1/21-self-update.md#applying-it)
 
 Boot prints what it decided, and the link to open:
 
@@ -273,7 +273,7 @@ Until it is installed the cockpit shows a banner under the top bar; **Install it
 whose button runs `claude plugin marketplace add` and `claude plugin install` for you at user scope, and
 removes the hand-registered `lubbdubb` MCP server and the old `/lubbdubb` skill if you had them. Restart
 open Claude Code sessions to pick it up. Skip it and nothing breaks: every check simply falls to the fleet.
-→ [docs/spec/11](docs/spec/11-mcp-tools.md#the-plugin)
+→ [docs/v1/11](docs/v1/11-mcp-tools.md#the-plugin)
 
 Then: use **Inject event** to simulate the world moving (a CI failure, a review comment) and watch the
 harness react; click an agent to see its live transcript and type into it; answer items in **Needs
@@ -285,12 +285,12 @@ changed.
 **Needs you** also carries the configuration checks — one row per setting that can stop the fleet
 silently, each ending in a check against the real world rather than a sentence of advice. On a fresh
 install that rail is the shortest route from the mock loop to a working deployment.
-→ [docs/spec/26](docs/spec/26-setup.md)
+→ [docs/v1/26](docs/v1/26-setup.md)
 
 ## Configuration
 
 Every key is optional, and every key, its default and its precedence is in
-[`docs/spec/02-configuration.md`](docs/spec/02-configuration.md). These are the ones that decide
+[`docs/v1/02-configuration.md`](docs/v1/02-configuration.md). These are the ones that decide
 whether a deployment works at all:
 
 | Key                            | Default                     | Why it matters                                                                                                                                            |
@@ -335,7 +335,7 @@ CLI) for Azure DevOps, `LUBBDUBB_TOKEN` for the cockpit — all from the environ
 **Several switches no longer exist.** Planning, plan approval, the goal appraisal, the assessment, the
 retrospective, validation, the tool channel and the permission backstop are all unconditional. A
 config still naming one of them is warned about and ignored, and the warning says what replaced it.
-→ [docs/spec/02](docs/spec/02-configuration.md#retired-keys)
+→ [docs/v1/02](docs/v1/02-configuration.md#retired-keys)
 
 ### Sharing a config with your team
 
@@ -345,7 +345,7 @@ each person's own file wins over it key by key. So the CI routing, the environme
 branch and the tracker's state names are written once in the project, while who you are (`userId`),
 which models you dispatch on (`agentModels`) and how many agents your machine runs stay local. Every
 key is legal in it except `repoRoot` — the file is found _through_ `repoRoot`, so it cannot be the
-thing that sets it. → [docs/spec/02](docs/spec/02-configuration.md#the-project-layer)
+thing that sets it. → [docs/v1/02](docs/v1/02-configuration.md#the-project-layer)
 
 ## Development
 
@@ -360,7 +360,7 @@ npm run check      # format, lint, typecheck ×2, knip, test — concurrently, i
 `npm run check` is the gate CI enforces. It runs its stages in parallel and reports every failure
 rather than stopping at the first; a warm run costs about as long as the test suite alone.
 
-See [`docs/spec/19-development.md`](docs/spec/19-development.md) for the test seams, the coverage and
+See [`docs/v1/19-development.md`](docs/v1/19-development.md) for the test seams, the coverage and
 and security workflows.
 
 ## Documentation
@@ -379,25 +379,25 @@ and security workflows.
 
 [MIT](LICENSE). Copyright (c) 2026 Adam Awan.
 
-[s02]: docs/spec/02-configuration.md
-[s05]: docs/spec/05-dispatcher.md
-[s06]: docs/spec/06-issue-pickup.md
-[s07]: docs/spec/07-pull-requests.md
-[s08]: docs/spec/08-planning.md
-[s09]: docs/spec/09-execution.md
-[s10]: docs/spec/10-agent-runtimes.md
-[s11]: docs/spec/11-mcp-tools.md
-[s12]: docs/spec/12-artifacts-and-files.md
-[s13]: docs/spec/13-jobs-and-tickets.md
-[s15]: docs/spec/15-integrations.md
-[s17]: docs/spec/17-cockpit.md
-[s18]: docs/spec/18-observability.md
-[s20]: docs/spec/20-validation.md
-[s21]: docs/spec/21-self-update.md
-[s22]: docs/spec/22-pets.md
-[s23]: docs/spec/23-local-runs.md
-[s24]: docs/spec/24-environments.md
-[s25]: docs/spec/25-supply.md
-[s26]: docs/spec/26-setup.md
-[s28]: docs/spec/28-cross-fleet-pool.md
-[s29]: docs/spec/29-post-deploy-watch.md
+[s02]: docs/v1/02-configuration.md
+[s05]: docs/v1/05-dispatcher.md
+[s06]: docs/v1/06-issue-pickup.md
+[s07]: docs/v1/07-pull-requests.md
+[s08]: docs/v1/08-planning.md
+[s09]: docs/v1/09-execution.md
+[s10]: docs/v1/10-agent-runtimes.md
+[s11]: docs/v1/11-mcp-tools.md
+[s12]: docs/v1/12-artifacts-and-files.md
+[s13]: docs/v1/13-jobs-and-tickets.md
+[s15]: docs/v1/15-integrations.md
+[s17]: docs/v1/17-cockpit.md
+[s18]: docs/v1/18-observability.md
+[s20]: docs/v1/20-validation.md
+[s21]: docs/v1/21-self-update.md
+[s22]: docs/v1/22-pets.md
+[s23]: docs/v1/23-local-runs.md
+[s24]: docs/v1/24-environments.md
+[s25]: docs/v1/25-supply.md
+[s26]: docs/v1/26-setup.md
+[s28]: docs/v1/28-cross-fleet-pool.md
+[s29]: docs/v1/29-post-deploy-watch.md

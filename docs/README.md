@@ -1,41 +1,51 @@
 # LubbDubb documentation
 
-This folder is the **specification of the product LubbDubb is meant to be**. Every statement in
-`spec/` describes behaviour the application is supposed to have, in the present tense. If the code
-does something other than what a spec says, one of the two is wrong and the discrepancy must be
-resolved rather than tolerated — **unless the spec has marked that behaviour as not yet built**,
-which is the one honest reason for the two to differ.
-
-That marking is the whole discipline. A specification that may describe unbuilt work is worth more
-than one that may not — the design is argued with in the place it will be maintained, rather than in
-a proposal that ages out of the tree the moment the code moves — but it is worth that only while a
-reader can tell the two apart at a glance. So:
+`spec/` is the **specification of LubbDubb v2**. Every statement in it describes behaviour the
+application is supposed to have, in the present tense. If the code does something other than what a
+spec says, one of the two is wrong and the discrepancy must be resolved rather than tolerated —
+**unless the spec has marked that behaviour as not yet built**, which is the one honest reason for
+the two to differ.
 
 - **Unbuilt behaviour is marked where it is described**, at the top of the document or the section
-  that carries it, saying plainly what is outstanding. An unmarked statement is a claim about
-  running code, and being wrong about that is a bug.
-- **A path that does not exist yet is written in italics** — _src/thing/notYetWritten.ts_ — where a real
-  one is backticked. `test/docsReferences.test.ts` asserts that every backticked repo path exists,
-  so the two forms stay separated mechanically rather than by good intentions.
-- **A marker is removed by the change that makes it true**, in that change and not later. A spec
-  still marked unbuilt after its code has landed is the failure this convention has instead of the
-  one it replaced.
+  that carries it. An unmarked statement is a claim about running code.
+- **A path that does not exist yet is written in italics** — _src/thing/notYetWritten.ts_ — where a
+  real one is backticked. `test/docsReferences.test.ts` asserts that every backticked repo path
+  exists.
+- **A marker is removed by the change that makes it true**, in that change and not later.
+- **Every spec opens with `## Invariants`** — the few rules a change could break without noticing,
+  each linking the section that explains it and the test that fails if it breaks, or saying
+  `_no test_`.
 
-**Every spec opens with `## Invariants`** — the few rules a change could break without noticing, each
-linking the section that explains it and the test that fails if it breaks, or saying `_no test_`. Read
-that first; read on for the why. `test/docsReferences.test.ts` holds the shape
-([19](spec/19-development.md#what-holds-the-documentation-honest)).
+## The specification
 
-What the specs are still not: a roadmap or a wish list. "Not yet built" is not a licence to describe
-things nobody intends to do — a spec earns its place by being what the next change is written
-against, and behaviour that is off by default is still described as off by default, and what turning
-it on does.
+Read in order; each builds on the ones before it.
+
+| Document                                                        | What it specifies                                                    |
+| --------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [01 — Overview](spec/01-overview.md)                            | What v2 changes, the three parts, the fence, what is inherited       |
+| [02 — The supervisor](spec/02-supervisor.md)                    | One saved conversation per goal: its life, events, wakes and budget  |
+| [03 — Moves](spec/03-moves.md)                                  | The menu the rules offer, free moves, picks, and the arbiter         |
+| [04 — After the merge](spec/04-post-merge.md)                   | The proof plan, evidence, timers, the maximum watch, the verdict     |
+| [05 — Reaching the operator](spec/05-reaching-the-operator.md)  | A card or a conversation, chosen by the supervisor                   |
+| [06 — The feed](spec/06-feed.md)                                | The streaming record of every wake and decision                      |
+| [07 — Project knowledge](spec/07-project-knowledge.md)          | The skills and scripts a project supplies, with or without LubbDubb  |
+| [08 — The agent runtime](spec/08-runtime.md)                    | One stream-JSON runtime; the terminal runtime removed                |
+| [09 — Configuration](spec/09-configuration.md)                  | `decider`, the `supervisor.*` keys, the v2 database                  |
+| [10 — Development](spec/10-development.md)                      | Where a change is specified, and what keeps the documents honest     |
+
+## What v2 inherits: `v1/`
+
+[`v1/`](v1/README.md) is the complete v1 specification, **frozen**. Everything v2 does not respecify
+— the world model, providers, persistence, worktrees, worker agents, the tool channel, asks, the
+cockpit, validation, environments — behaves as it says. It is never edited; where it disagrees with
+`spec/` or the code, it is wrong.
 
 ## Layout
 
 | Path                  | What it holds                                                                                  |
 | --------------------- | ---------------------------------------------------------------------------------------------- |
-| `spec/`               | The specification, one document per subsystem. Numbered by the order they build on each other. |
+| `spec/`               | The v2 specification. Numbered by the order the documents build on each other.                 |
+| `v1/`                 | The v1 specification, frozen. What v2 inherits, and never edited.                              |
 | `mission.md`          | Why the harness exists: what moves off the engineer's desk, and what deliberately does not.    |
 | `workflow.md`         | The end-to-end workflow the harness is built to run, and where a different one slots in.       |
 | `operating.md`        | The operator's guide: what changes about the job, and the five decisions that stay yours.      |
@@ -52,7 +62,7 @@ work it argues for lands, the reasoning that is still load-bearing moves into th
 owns the behaviour and the proposal is **deleted by that change**, for the reason build plans are —
 two documents describing the application, and a reader cannot tell by looking which is true. A
 proposal that is declined is deleted too; the rest is in the git history. Two of them are
-follow-ups to the validation page an operator answers once ([36](spec/36-remote-validation.md#the-ok)):
+follow-ups to the validation page an operator answers once ([36](v1/36-remote-validation.md#the-ok)):
 [`proposals/watch-length.md`](proposals/watch-length.md) and
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
 [`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run.
@@ -61,7 +71,7 @@ A **build plan** — the staged order a spec still marked unbuilt gets built in 
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same
 reason: once the code has landed it is a second document describing the application, and a reader
 cannot tell by looking which of the two is true. None is open now; the last,
-building [41](spec/41-repo-lessons.md), was deleted when its pool section landed.
+building [41](v1/41-repo-lessons.md), was deleted when its pool section landed.
 
 ## `CLAUDE.md` and `spec/` — the division of labour
 
@@ -94,54 +104,54 @@ Prose about code cannot be typechecked, and its failure mode is confident wrongn
 notices, so it is acted on. `test/docsReferences.test.ts` closes the one class that is both common
 and mechanically decidable: a backticked repo-relative path that no longer names anything. What is
 deliberately left unchecked, and why, is in
-[19 — Development](spec/19-development.md#what-holds-the-documentation-honest).
+[19 — Development](v1/19-development.md#what-holds-the-documentation-honest).
 
 ## The specification
 
 | #                                    | Document                   | Covers                                                                                                                                                               |
 | ------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [01](spec/01-overview.md)            | System overview            | What the harness is, its components, the pulse, the seams, the standing invariants                                                                                   |
-| [02](spec/02-configuration.md)       | Configuration              | Every config key, its default, precedence, env overrides, path resolution                                                                                            |
-| [03](spec/03-world-model.md)         | World model                | Domain types, the world snapshot, the ref vocabulary, world diffing, closed PRs                                                                                      |
-| [04](spec/04-harness-cycle.md)       | The harness cycle          | Heartbeat, pulse ordering, coalescing, the world baseline, headroom, exclusion                                                                                       |
-| [05](spec/05-dispatcher.md)          | Dispatch                   | The dispatcher seam, the rule book, ranking, the Up next queue, cooldowns, actions                                                                                   |
-| [06](spec/06-issue-pickup.md)        | Issue pickup and labels    | The watch tag, priority, workflow states, the per-issue pickup verdict                                                                                               |
-| [07](spec/07-pull-requests.md)       | Pull requests              | Health predicates, conflicts, stacks, inherited CI, the merge gate                                                                                                   |
-| [08](spec/08-planning.md)            | The planning funnel        | Plans, parts, the plan document, reconciliation, replan                                                                                                              |
-| [09](spec/09-execution.md)           | Action execution           | The executor's gates, outbound authority, task materialisation, worktrees, git                                                                                       |
-| [10](spec/10-agent-runtimes.md)      | Agent runtimes             | Sessions, sentinels, PTY and stream runtimes, transcripts, resume, usage                                                                                             |
-| [11](spec/11-mcp-tools.md)           | The MCP tool channel       | The tools, identity, transport, launch flags, degradation, the operator's Claude Code plugin                                                                         |
-| [12](spec/12-artifacts-and-files.md) | Artifacts, files, overlaps | Flag sentinel, the file-events hook, artifact serving, file-overlap detection                                                                                        |
-| [13](spec/13-jobs-and-tickets.md)    | Jobs, tickets, human tasks | The operator job queue, schedules, filing a tracker item, and work only a person does                                                                                |
-| [14](spec/14-persistence.md)         | Persistence                | The SQLite schema, migrations, the Store API surface, durability rules                                                                                               |
-| [15](spec/15-integrations.md)        | Integrations               | The connector/sink seams, and the fake, GitHub and Azure DevOps providers                                                                                            |
-| [16](spec/16-http-api.md)            | HTTP and WebSocket API     | Every route, the state snapshot, the event stream                                                                                                                    |
-| [17](spec/17-cockpit.md)             | The cockpit                | The console: the queue rail, goal pages, the overview, the backlog, live updates                                                                                     |
-| [18](spec/18-observability.md)       | Observability              | The error log, decision log, activity feed, usage accounting, debug logging                                                                                          |
-| [19](spec/19-development.md)         | Development and quality    | The `check` gate, test seams, the smoke run, build outputs                                                                                                           |
-| [20](spec/20-validation.md)          | Validation                 | Test plans written after delivery, the plan's intent hint, resources, the verdict, and the close-out flag                                                            |
-| [21](spec/21-self-update.md)         | Self-update                | The harness's own build: the watch, the drain, the handoff, the supervisor                                                                                           |
-| [22](spec/22-pets.md)                | Pets                       | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the corner                                                                               |
-| [23](spec/23-local-runs.md)          | Local runs                 | The machine's one dev environment: which goal is in it, the process, the panel                                                                                       |
-| [24](spec/24-environments.md)        | Environments               | Where landed work has got to: merge attribution, the probe, the three verdicts, the lens                                                                             |
-| [25](spec/25-supply.md)              | Supply and the runway      | Whether there is work left for the fleet, and whether the reason there is not is you                                                                                 |
-| [26](spec/26-setup.md)               | Configuration health       | The checks that catch a silently-misconfigured harness, the fixes they carry, and the sheet that points it at a project                                              |
-| [28](spec/28-cross-fleet-pool.md)    | The cross-fleet pool       | One namespace per fleet, and the shared digest of what each one spent                                                                                                |
-| [29](spec/29-post-deploy-watch.md)   | The post-deploy watch      | Whether shipped work behaves: the hint, the checks, sources, the window, the verdicts and the outcome                                                                |
-| [32](spec/32-local-validation.md)    | Local validation           | The fleet driving that environment: the plan, the browser, the reading, and the fix it schedules                                                                     |
-| [33](spec/33-story-sequencing.md)    | Story sequencing           | The order the stories under a Feature are worked in, where it comes from, and the hold it puts on a story                                                            |
-| [34](spec/34-usage-metrics.md)       | Usage metrics              | What the harness asks of a person and what they do about it: the ledger, surface reach, the digest section                                                           |
-| [35](spec/35-ejection.md)            | Ejection                   | Taking a running agent's work into your own Claude Code: the claim, the held slot, the handoff, the three ways back                                                  |
-| [36](spec/36-remote-validation.md)   | Remote validation          | The sheet a goal's arrival assembles: its three row kinds, the gate, the runner contract, and what a `spec` reading is                                               |
-| [37](spec/37-bot-prs.md)             | Bot pull requests          | The separate read of a dependency bot's pull requests, how an update's size is read, and the tab that draws them                                                     |
-| [38](spec/38-bug-investigation.md)   | Bug investigation          | The investigate label, the read-only investigator, the hold on the planner, and the three ways its findings are resolved                                             |
-| [39](spec/39-app-errors.md)          | App errors                 | The errors nobody declared: the `errors` command, its contract, states, the key, linking, the tracker lock, the Errors tab — partly built                            |
-| [40](spec/40-discussions.md)         | Discussions                | Notes, ideas, decisions and open questions per story and feature, kept as Markdown in the operator's folder, talked through in Claude — partly built                 |
-| [41](spec/41-repo-lessons.md)        | Repo lessons               | A miss the fleet keeps repeating, drafted as a fix on the worked-on repository and ruled on as a pull request: the grouping, the draft, the ruling, the pool section |
-| [42](spec/42-extensions.md)          | Extensions                 | A project's own code loaded at boot to answer named slots: the file, loading and its refusals, calling a slot, adding one                                            |
-| [43](spec/43-handled-for-you.md)     | Handled for you            | The small asks the harness answers itself, the fixed list of them, the record, the undo, and the page the rail opens — partly built                                  |
-| [44](spec/44-needs-you.md)           | Needs you                  | The new tab: the asks and the pull requests waiting on the operator, and the listen loop that hands one to a Claude chat                                             |
-| [45](spec/45-ado-overlay.md)         | The Azure DevOps overlay   | Experiment: a bookmarklet that badges the Azure DevOps pull request list with the agents on each, through a hidden bridge page                                       |
+| [02](v1/02-configuration.md)       | Configuration              | Every config key, its default, precedence, env overrides, path resolution                                                                                            |
+| [03](v1/03-world-model.md)         | World model                | Domain types, the world snapshot, the ref vocabulary, world diffing, closed PRs                                                                                      |
+| [04](v1/04-harness-cycle.md)       | The harness cycle          | Heartbeat, pulse ordering, coalescing, the world baseline, headroom, exclusion                                                                                       |
+| [05](v1/05-dispatcher.md)          | Dispatch                   | The dispatcher seam, the rule book, ranking, the Up next queue, cooldowns, actions                                                                                   |
+| [06](v1/06-issue-pickup.md)        | Issue pickup and labels    | The watch tag, priority, workflow states, the per-issue pickup verdict                                                                                               |
+| [07](v1/07-pull-requests.md)       | Pull requests              | Health predicates, conflicts, stacks, inherited CI, the merge gate                                                                                                   |
+| [08](v1/08-planning.md)            | The planning funnel        | Plans, parts, the plan document, reconciliation, replan                                                                                                              |
+| [09](v1/09-execution.md)           | Action execution           | The executor's gates, outbound authority, task materialisation, worktrees, git                                                                                       |
+| [10](v1/10-agent-runtimes.md)      | Agent runtimes             | Sessions, sentinels, PTY and stream runtimes, transcripts, resume, usage                                                                                             |
+| [11](v1/11-mcp-tools.md)           | The MCP tool channel       | The tools, identity, transport, launch flags, degradation, the operator's Claude Code plugin                                                                         |
+| [12](v1/12-artifacts-and-files.md) | Artifacts, files, overlaps | Flag sentinel, the file-events hook, artifact serving, file-overlap detection                                                                                        |
+| [13](v1/13-jobs-and-tickets.md)    | Jobs, tickets, human tasks | The operator job queue, schedules, filing a tracker item, and work only a person does                                                                                |
+| [14](v1/14-persistence.md)         | Persistence                | The SQLite schema, migrations, the Store API surface, durability rules                                                                                               |
+| [15](v1/15-integrations.md)        | Integrations               | The connector/sink seams, and the fake, GitHub and Azure DevOps providers                                                                                            |
+| [16](v1/16-http-api.md)            | HTTP and WebSocket API     | Every route, the state snapshot, the event stream                                                                                                                    |
+| [17](v1/17-cockpit.md)             | The cockpit                | The console: the queue rail, goal pages, the overview, the backlog, live updates                                                                                     |
+| [18](v1/18-observability.md)       | Observability              | The error log, decision log, activity feed, usage accounting, debug logging                                                                                          |
+| [19](v1/19-development.md)         | Development and quality    | The `check` gate, test seams, the smoke run, build outputs                                                                                                           |
+| [20](v1/20-validation.md)          | Validation                 | Test plans written after delivery, the plan's intent hint, resources, the verdict, and the close-out flag                                                            |
+| [21](v1/21-self-update.md)         | Self-update                | The harness's own build: the watch, the drain, the handoff, the supervisor                                                                                           |
+| [22](v1/22-pets.md)                | Pets                       | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the corner                                                                               |
+| [23](v1/23-local-runs.md)          | Local runs                 | The machine's one dev environment: which goal is in it, the process, the panel                                                                                       |
+| [24](v1/24-environments.md)        | Environments               | Where landed work has got to: merge attribution, the probe, the three verdicts, the lens                                                                             |
+| [25](v1/25-supply.md)              | Supply and the runway      | Whether there is work left for the fleet, and whether the reason there is not is you                                                                                 |
+| [26](v1/26-setup.md)               | Configuration health       | The checks that catch a silently-misconfigured harness, the fixes they carry, and the sheet that points it at a project                                              |
+| [28](v1/28-cross-fleet-pool.md)    | The cross-fleet pool       | One namespace per fleet, and the shared digest of what each one spent                                                                                                |
+| [29](v1/29-post-deploy-watch.md)   | The post-deploy watch      | Whether shipped work behaves: the hint, the checks, sources, the window, the verdicts and the outcome                                                                |
+| [32](v1/32-local-validation.md)    | Local validation           | The fleet driving that environment: the plan, the browser, the reading, and the fix it schedules                                                                     |
+| [33](v1/33-story-sequencing.md)    | Story sequencing           | The order the stories under a Feature are worked in, where it comes from, and the hold it puts on a story                                                            |
+| [34](v1/34-usage-metrics.md)       | Usage metrics              | What the harness asks of a person and what they do about it: the ledger, surface reach, the digest section                                                           |
+| [35](v1/35-ejection.md)            | Ejection                   | Taking a running agent's work into your own Claude Code: the claim, the held slot, the handoff, the three ways back                                                  |
+| [36](v1/36-remote-validation.md)   | Remote validation          | The sheet a goal's arrival assembles: its three row kinds, the gate, the runner contract, and what a `spec` reading is                                               |
+| [37](v1/37-bot-prs.md)             | Bot pull requests          | The separate read of a dependency bot's pull requests, how an update's size is read, and the tab that draws them                                                     |
+| [38](v1/38-bug-investigation.md)   | Bug investigation          | The investigate label, the read-only investigator, the hold on the planner, and the three ways its findings are resolved                                             |
+| [39](v1/39-app-errors.md)          | App errors                 | The errors nobody declared: the `errors` command, its contract, states, the key, linking, the tracker lock, the Errors tab — partly built                            |
+| [40](v1/40-discussions.md)         | Discussions                | Notes, ideas, decisions and open questions per story and feature, kept as Markdown in the operator's folder, talked through in Claude — partly built                 |
+| [41](v1/41-repo-lessons.md)        | Repo lessons               | A miss the fleet keeps repeating, drafted as a fix on the worked-on repository and ruled on as a pull request: the grouping, the draft, the ruling, the pool section |
+| [42](v1/42-extensions.md)          | Extensions                 | A project's own code loaded at boot to answer named slots: the file, loading and its refusals, calling a slot, adding one                                            |
+| [43](v1/43-handled-for-you.md)     | Handled for you            | The small asks the harness answers itself, the fixed list of them, the record, the undo, and the page the rail opens — partly built                                  |
+| [44](v1/44-needs-you.md)           | Needs you                  | The new tab: the asks and the pull requests waiting on the operator, and the listen loop that hands one to a Claude chat                                             |
+| [45](v1/45-ado-overlay.md)         | The Azure DevOps overlay   | Experiment: a bookmarklet that badges the Azure DevOps pull request list with the agents on each, through a hidden bridge page                                       |
 
 ## Conventions used throughout
 

@@ -9,7 +9,7 @@ Almost, because one piece of the work between them was never overhead. Writing d
 does is not the report of having understood it, it is the instrument that produces the
 understanding — so a step removed there takes the understanding with it, and nothing announces the
 loss, because what is lost is a state of mind and nothing measures one. So the
-engineer [writes](spec/07-pull-requests.md#the-operator-writes-the-description) their pull requests' descriptions for that reason and no other.
+engineer [writes](v1/07-pull-requests.md#the-operator-writes-the-description) their pull requests' descriptions for that reason and no other.
 
 ## The two ends the engineer keeps
 
@@ -41,7 +41,7 @@ deserves is exactly the judgement not to take from its author. The fleet's own r
 first, as a party that did not write it, so what a person approves is a change something has already
 argued with. The reviewer still reads. They should read the two things that mattered, properly, instead
 of forty that did not, badly.
-→ [07 — The fleet review](spec/07-pull-requests.md#the-fleet-review)
+→ [07 — The fleet review](v1/07-pull-requests.md#the-fleet-review)
 
 ## What this is not
 
@@ -58,7 +58,7 @@ is permitted to do. What is trusted is that arrangement — never the agent's ow
 
 **Not a claim that the engineer is the slow part.** They are the constraint, and the harness measures
 that honestly: throughput is bounded by how fast the asks are answered, not by how many agents run.
-The answer to that is fewer and better asks, not more of them. → [25 — Supply and the runway](spec/25-supply.md)
+The answer to that is fewer and better asks, not more of them. → [25 — Supply and the runway](v1/25-supply.md)
 
 ## The test of it
 

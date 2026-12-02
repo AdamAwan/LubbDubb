@@ -1,7 +1,7 @@
 # Operating LubbDubb
 
 For a developer who is happy to use AI and now has to run a fleet of it. This is not a tour of the
-buttons — [17 — The cockpit](spec/17-cockpit.md) is that. It is the change of job.
+buttons — [17 — The cockpit](v1/17-cockpit.md) is that. It is the change of job.
 
 > **To skim rather than read**, open [`docs/operating.html`](operating.html) in a browser: the same
 > guide, segmented — the five moves, the six asks and the day as tables and cards. This file is the
@@ -283,9 +283,9 @@ you try to work around them:
 | For                                            | Read                                                            |
 | ---------------------------------------------- | --------------------------------------------------------------- |
 | The workflow in full, and where yours slots in | [workflow.md](workflow.md)                                      |
-| Every surface in the cockpit                   | [17 — The cockpit](spec/17-cockpit.md)                          |
-| What gets picked up, and why one didn't        | [06 — Issue pickup and labels](spec/06-issue-pickup.md)         |
-| Plans, parts and approval                      | [08 — The planning funnel](spec/08-planning.md)                 |
-| Jobs, findings, schedules and human tasks      | [13 — Jobs, findings, human tasks](spec/13-jobs-and-tickets.md) |
-| Spend, yield and the fault log                 | [18 — Observability](spec/18-observability.md)                  |
-| Every config key and its default               | [02 — Configuration](spec/02-configuration.md)                  |
+| Every surface in the cockpit                   | [17 — The cockpit](v1/17-cockpit.md)                          |
+| What gets picked up, and why one didn't        | [06 — Issue pickup and labels](v1/06-issue-pickup.md)         |
+| Plans, parts and approval                      | [08 — The planning funnel](v1/08-planning.md)                 |
+| Jobs, findings, schedules and human tasks      | [13 — Jobs, findings, human tasks](v1/13-jobs-and-tickets.md) |
+| Spend, yield and the fault log                 | [18 — Observability](v1/18-observability.md)                  |
+| Every config key and its default               | [02 — Configuration](v1/02-configuration.md)                  |
