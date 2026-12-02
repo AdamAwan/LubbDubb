@@ -252,7 +252,7 @@ export class SupervisorDesk {
       goal,
       wakeId: wake.wakeId,
       kind: 'slept',
-      text: next ? `next look at ${next.dueAt}: ${next.note}` : 'no timer set; the next event wakes it',
+      text: next ? `next look at ${next.dueAt}: ${briefNote(next.note)}` : 'no timer set; the next event wakes it',
     });
     if (store.supervisor.pendingPicks(goal).some((p) => !wake.picksBefore.has(p.id))) this.d.deps.triggerCycle();
     wake.again = store.supervisor.goalsWithUndeliveredEvents().length > 0;
@@ -308,4 +308,9 @@ function openCards(deps: SupervisorDeps, goal: number): { id: string; prompt: st
     .listOpenEscalations()
     .filter((e) => (e.context as { supervisor?: { goal?: unknown } }).supervisor?.goal === goal)
     .map((e) => ({ id: e.id, prompt: e.prompt }));
+}
+
+function briefNote(note: string): string {
+  const line = note.replace(/\s+/g, ' ').trim();
+  return line.length > 80 ? `${line.slice(0, 79)}…` : line;
 }
