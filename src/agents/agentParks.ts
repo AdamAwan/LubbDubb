@@ -134,7 +134,7 @@ export class AgentParks {
   private answeredWhileDown(agent: Agent): string | null {
     const down = agent.endedAt;
     if (down === null) return null;
-    const mine = this.store.escalations.listEscalations().filter((e) => e.agentId === agent.id);
+    const mine = this.store.escalations.escalationsOfAgent(agent.id);
     if (mine.some((e) => e.status === 'open')) return null;
     const answered = mine
       .filter((e) => e.status === 'answered' && e.response !== null && (e.answeredAt ?? '') >= down)

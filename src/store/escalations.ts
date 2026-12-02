@@ -76,6 +76,23 @@ export class EscalationStore {
     return rows.map(rowToEscalation);
   }
 
+  /** One agent's escalations, newest first. */
+  escalationsOfAgent(agentId: string): Escalation[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM escalations WHERE agent_id=? ORDER BY created_at DESC, rowid DESC`)
+      .all(agentId) as EscalationRow[];
+    return rows.map(rowToEscalation);
+  }
+
+  /** When each answered escalation was answered: two columns, so no prompt or context is read or parsed. */
+  answeredEscalationTimes(): { id: string; answeredAt: string }[] {
+    const rows = this.ctx.prep(`SELECT id, answered_at FROM escalations WHERE answered_at IS NOT NULL`).all() as {
+      id: string;
+      answered_at: string;
+    }[];
+    return rows.map((r) => ({ id: r.id, answeredAt: r.answered_at }));
+  }
+
   listEscalationSpans(): EscalationSpan[] {
     const rows = this.ctx
       .prep(

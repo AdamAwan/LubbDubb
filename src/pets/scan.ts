@@ -12,8 +12,8 @@ interface PetActionCandidate {
 export function collectActions(store: Store): PetActionCandidate[] {
   const out: PetActionCandidate[] = [];
 
-  for (const escalation of store.escalations.listEscalations()) {
-    if (escalation.answeredAt !== null) out.push({ kind: 'escalation', ref: escalation.id, at: escalation.answeredAt });
+  for (const { id, answeredAt } of store.escalations.answeredEscalationTimes()) {
+    out.push({ kind: 'escalation', ref: id, at: answeredAt });
   }
 
   for (const task of store.humanTasks.listHumanTasks(ALL)) {
