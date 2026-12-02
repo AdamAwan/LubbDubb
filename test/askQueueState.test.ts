@@ -138,6 +138,7 @@ test('a dirty that names a section feeding the queue names the queue too, and th
     ...fake,
     localValidations: new EventEmitter(),
     remoteRuns: new EventEmitter(),
+    supervisor: { feed: new EventEmitter(), events: new EventEmitter() },
   } as unknown as System);
   const sent: ServerEvent[] = [];
   hub.add({ OPEN: 1, readyState: 1, send: (raw: string) => sent.push(JSON.parse(raw)), on: () => {} } as never);

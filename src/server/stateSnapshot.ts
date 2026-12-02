@@ -37,6 +37,7 @@ import {
 import { localRunView, localRunRefFacts, localRunTargetViews } from './stateLocalRunViews.js';
 import { askSections, descriptionFeedback, inbox, undescribedParts } from './stateAsks.js';
 import { watchSourceDeclarations } from '../environments/watchSource.js';
+import { supervisorSection } from './stateSupervisor.js';
 
 // → docs/spec/16-http-api.md
 
@@ -51,6 +52,7 @@ export const STATE_SECTIONS: readonly StateSection[] = [
   'activity',
   'asks',
   'listener',
+  'supervisor',
 ];
 
 const ALL_SECTIONS: ReadonlySet<StateSection> = new Set(STATE_SECTIONS);
@@ -74,6 +76,7 @@ export function buildStateSections(
   if (want.has('queue')) Object.assign(out, queueSection(r));
   if (want.has('inbox')) Object.assign(out, inboxSection(r));
   if (want.has('activity')) Object.assign(out, activitySection(r));
+  if (want.has('supervisor')) out.supervisor = supervisorSection(system.store, system.config);
   Object.assign(out, askSections(system, r, want, out, opts?.setup ?? null));
   return out;
 }

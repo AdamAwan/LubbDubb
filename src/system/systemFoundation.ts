@@ -286,7 +286,12 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   const gitObserver = opts.gitObserver ?? new GitCliObserver(config.repoRoot, errors);
   const keeper = opts.cloneKeeper ?? (realClone(opts) ? new GitCloneKeeper(config.repoRoot) : undefined);
   const cloneUpkeep = keeper === undefined ? undefined : new CloneUpkeepDesk({ keeper, errors });
-  const retention = new HistoryRetentionDesk({ store, retentionDays: config.historyRetentionDays, errors });
+  const retention = new HistoryRetentionDesk({
+    store,
+    retentionDays: config.historyRetentionDays,
+    feedRetentionDays: config.supervisor.feedRetentionDays,
+    errors,
+  });
   const recordingRetention = new RecordingRetentionDesk({
     store,
     validationRoot: config.validationRoot,
