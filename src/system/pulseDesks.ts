@@ -91,6 +91,7 @@ export interface PulseDeps {
   localValidationTickets?: { run(): Promise<void> };
   tickets?: { run(): Promise<void> };
   supervisorTimers?: { run(): void };
+  supervisors?: { run(): void };
 }
 
 export type PulsePhase =
@@ -192,6 +193,7 @@ const ENTRIES = [
   ...phase('afterExecute', [
     { id: 'tickets', readWorld: true, run: (d) => d.tickets?.run() },
     { id: 'localValidationTickets', readWorld: false, run: (d) => d.localValidationTickets?.run() },
+    { id: 'supervisors', readWorld: false, run: (d) => d.supervisors?.run() },
   ]),
 ];
 

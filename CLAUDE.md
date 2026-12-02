@@ -133,6 +133,7 @@ Each holds the sharp edges for the code beside it. Read the one for a directory 
 - [`src/sequence/CLAUDE.md`](src/sequence/CLAUDE.md) — story sequencing
 - [`src/server/CLAUDE.md`](src/server/CLAUDE.md) — `main.ts` signal handlers, routes
 - [`src/store/CLAUDE.md`](src/store/CLAUDE.md) — migrations, partial indexes, backfills, issue verdicts
+- [`src/supervisor/CLAUDE.md`](src/supervisor/CLAUDE.md) — wake claims, the token's goal, session flags, the wake message
 - [`src/system/CLAUDE.md`](src/system/CLAUDE.md) — pulse desk order
 - [`src/validation/CLAUDE.md`](src/validation/CLAUDE.md) — check `area`, `fleetCanStart`, failed checks, tenants, the remote desk and sheets
 - [`src/worktree/CLAUDE.md`](src/worktree/CLAUDE.md) — the slot pool, the lease, the local-run checkout

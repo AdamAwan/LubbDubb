@@ -31,11 +31,16 @@ CREATE TABLE IF NOT EXISTS supervisor_events (
 CREATE UNIQUE INDEX IF NOT EXISTS supervisor_events_dedupe ON supervisor_events (dedupe_key) WHERE dedupe_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS supervisor_events_undelivered ON supervisor_events (goal, id) WHERE delivered_at IS NULL;
 
--- Each wake started, for the hourly budget.
+-- Each wake started, for the hourly budget, and how its turn ended and what it cost.
 CREATE TABLE IF NOT EXISTS supervisor_wakes (
-  wake_id    TEXT PRIMARY KEY,
-  goal       INTEGER NOT NULL,
-  started_at TEXT NOT NULL
+  wake_id       TEXT PRIMARY KEY,
+  goal          INTEGER NOT NULL,
+  started_at    TEXT NOT NULL,
+  ended_at      TEXT,
+  outcome       TEXT,
+  cost_usd      REAL,
+  input_tokens  INTEGER,
+  output_tokens INTEGER
 );
 CREATE INDEX IF NOT EXISTS supervisor_wakes_goal ON supervisor_wakes (goal, started_at);
 

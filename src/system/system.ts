@@ -33,7 +33,6 @@ import { RemoteRunDesk } from '../validation/remote/run.js';
 import { RemoteReadingDesk } from '../validation/remote/readings.js';
 import { RemoteListingDesk } from '../validation/remote/listing.js';
 import { stepCapabilities } from '../validation/steps.js';
-import { configuredRemoteRunBriefs } from '../validation/remote/briefing.js';
 import { UpdateDesk } from '../selfUpdate/updateDesk.js';
 import type { McpToolDeps } from '../mcp/tools/context.js';
 import { applyInvestigateLabel, issueWatchContext } from '../issueWatch.js';
@@ -48,8 +47,6 @@ import { loadReviewCharters } from '../review/charter.js';
 import { reviewModeNames } from '../review/prReview.js';
 import type { Dispatcher } from '../dispatcher/dispatcher.js';
 import type { IssuePickupPolicy } from '../dispatcher/issuePickup.js';
-import { featureRecords } from '../featureSummaries/featureRecord.js';
-import { standingMoves } from '../featureSummaries/featureSummary.js';
 import { orderedProfiles } from '../agents/modelPolicy.js';
 import { Harness, cycleRan } from '../harness.js';
 import { FleetStallWatch } from '../fleetStall.js';
@@ -77,9 +74,9 @@ import {
   foundationParts,
 } from './systemFoundation.js';
 import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
+import { harnessReads } from './systemHarnessReads.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
-import type { SupervisorParts } from './systemSupervisor.js';
-import { buildLinkedSupervisor } from './systemSupervisorLinks.js';
+import { buildSupervisor, type SupervisorParts, wireSupervisor } from './systemSupervisor.js';
 import type { buildExtensionHost } from '../extensions/host.js';
 import { watchHintRequired } from '../plans/planning.js';
 import {
@@ -202,10 +199,11 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     ...buildBenchDesks(config, opts, base, channels, fleet),
     graph: new WorkGraphRecorder({ store: base.store, errors: base.errors }),
   };
-  const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late });
+  const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime });
+  const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late, supervisor });
   const pulse = wirePulse(config, base, fleet, harness);
+  wireSupervisor(config, supervisor, base, { cycles: pulse.localCycles, harness, agents: fleet.agents, fleet });
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
-  const supervisor = buildLinkedSupervisor(config, base, fleet, listener, harness);
   const system: System = {
     config,
     setupReading: { latest: null },
@@ -273,6 +271,7 @@ interface HarnessPhases {
   lessons: LessonDesks;
   bench: BenchDesks & { graph: WorkGraphRecorder };
   late: LateBinding;
+  supervisor: SupervisorParts;
 }
 
 export type Channels = ReturnType<typeof buildChannels>;
@@ -346,7 +345,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
 function buildHarness(
   config: Config,
   opts: BuildOptions,
-  { base, fleet, intake, envs, lessons, bench, late }: HarnessPhases,
+  { base, fleet, intake, envs, lessons, bench, late, supervisor }: HarnessPhases,
 ): Harness {
   const { store, connector, areaPaths, errors, runtimeControl, watchLabel } = base;
   const reads = harnessReads(config, store, fleet.featureBoard);
@@ -418,32 +417,8 @@ function buildHarness(
         ? { labelPrefix: config.labelPrefix, models: config.agentModels }
         : undefined,
     upNextOverrideTtlMs: config.upNextOverrideTtlMs,
+    supervisors: supervisor.desk,
   });
-}
-
-function harnessReads(config: Config, store: Store, featureBoard: Fleet['featureBoard']) {
-  let lastStanding = new Map<number, { key: string; lines: string[] }>();
-  return {
-    featureStandings: (): { number: number; title: string; key: string; lines: string[] }[] => {
-      const facts = featureBoard();
-      if (!facts) return [];
-      const records = featureRecords(store, facts);
-      for (const f of records) {
-        const before = lastStanding.get(f.number);
-        if (before && before.key !== f.key) logStandingMove(f.number, before.lines, f.lines);
-      }
-      lastStanding = new Map(records.map((f) => [f.number, f]));
-      return records.map((f) => ({ number: f.number, title: f.title, key: f.key, lines: f.lines }));
-    },
-    // Computed here rather than in the rule: `src/validation/remote/` is a lens as far as the
-    // dispatcher is concerned, so what reaches it is a run row and a rendered string.
-    remoteRuns: () => configuredRemoteRunBriefs(config, store),
-  };
-}
-
-function logStandingMove(feature: number, before: string[], after: string[]): void {
-  const moves = standingMoves(before, after, { gone: '  - ', came: '  + ' });
-  console.log(`[lubbdubb] feature #${feature} standing moved\n${moves.join('\n')}`);
 }
 
 function wireAgentEvents({ store, errors, worktrees }: Foundation, { agents, escalations }: Fleet): void {

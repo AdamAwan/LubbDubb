@@ -1,0 +1,287 @@
+import { randomUUID } from 'node:crypto';
+import type { ErrorRecorder } from '../errorLog.js';
+import type { Supervisor, SupervisorEvent } from '../types.js';
+import type { SupervisorBrain, TurnOutcome } from './brain.js';
+import type { SupervisorDeps } from './deps.js';
+import { buildSupervisorTools } from './tools.js';
+import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
+import { retireIfDone } from './retire.js';
+
+// → docs/spec/02-supervisor.md#the-wake
+
+const DEBOUNCE_MS = 2_000;
+const HOUR_MS = 60 * 60_000;
+const UNKNOWN_RESET_PAUSE_MS = HOUR_MS;
+const FAILURES_BEFORE_CARD = 3;
+
+interface DeskDeps {
+  deps: SupervisorDeps;
+  brain: SupervisorBrain;
+  errors: ErrorRecorder;
+  newId?: () => string;
+}
+
+interface Wake {
+  goal: number;
+  wakeId: string;
+  sessionId: string;
+  resume: boolean;
+  renewed: boolean;
+  events: SupervisorEvent[];
+  picksBefore: Set<number>;
+  again: boolean;
+}
+
+export class SupervisorDesk {
+  private readonly waking = new Set<number>();
+  private readonly inflight = new Set<Promise<void>>();
+  private readonly budgetHeld = new Set<number>();
+  private pausedUntil: number | null = null;
+  private timer: NodeJS.Timeout | null = null;
+  private stopped = false;
+
+  constructor(private readonly d: DeskDeps) {}
+
+  private get on(): boolean {
+    return this.d.deps.config.decider === 'supervisor' && !this.stopped;
+  }
+
+  start(): void {
+    if (this.d.deps.config.decider !== 'supervisor') return;
+    this.recover();
+    this.d.deps.events.on('enqueued', () => this.schedule());
+  }
+
+  stop(): void {
+    this.stopped = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.d.brain.stop?.();
+  }
+
+  schedule(): void {
+    if (!this.on || this.timer) return;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.run();
+    }, DEBOUNCE_MS);
+    this.timer.unref();
+  }
+
+  run(): void {
+    if (!this.on) return;
+    try {
+      this.retireClosed();
+      if (this.paused()) return;
+      for (const goal of this.d.deps.store.supervisor.goalsWithUndeliveredEvents()) {
+        if (this.waking.size >= this.d.deps.config.supervisor.maxWakes) return;
+        this.tryWake(goal);
+      }
+    } catch (err) {
+      this.record('The supervisor desk could not start its wakes.', err);
+    }
+  }
+
+  async settled(): Promise<void> {
+    while (this.inflight.size > 0) await Promise.all([...this.inflight]);
+  }
+
+  private recover(): void {
+    const store = this.d.deps.store.supervisor;
+    for (const s of store.list()) if (s.status === 'waking') store.setStatus(s.goal, 'idle');
+    store.releaseAllClaims();
+  }
+
+  private paused(): boolean {
+    if (this.pausedUntil === null) return false;
+    if (this.d.deps.now().getTime() < this.pausedUntil) return true;
+    this.pausedUntil = null;
+    return false;
+  }
+
+  private retireClosed(): void {
+    const live = this.d.deps.store.supervisor.list().filter((s) => s.status === 'idle' && !this.waking.has(s.goal));
+    if (live.length === 0) return;
+    const world = this.d.deps.store.world.getWorldBaseline();
+    if (world === null) return;
+    for (const s of live) retireIfDone(this.d.deps, world, s.goal);
+  }
+
+  private tryWake(goal: number): void {
+    const { store, config, now } = this.d.deps;
+    const supervisor = store.supervisor.get(goal);
+    if (!supervisor || supervisor.status !== 'idle' || this.waking.has(goal)) return;
+    const since = new Date(now().getTime() - HOUR_MS).toISOString();
+    if (store.supervisor.countWakesSince(goal, since) >= config.supervisor.wakesPerHour) {
+      this.holdForBudget(goal);
+      return;
+    }
+    const wake = this.begin(supervisor);
+    if (wake === null) return;
+    const running = this.turn(wake).finally(() => {
+      this.waking.delete(goal);
+      this.inflight.delete(running);
+      if (wake.again) this.run();
+    });
+    this.inflight.add(running);
+  }
+
+  private holdForBudget(goal: number): void {
+    if (this.budgetHeld.has(goal)) return;
+    this.budgetHeld.add(goal);
+    const perHour = this.d.deps.config.supervisor.wakesPerHour;
+    this.d.deps.feed.append({
+      goal,
+      wakeId: null,
+      kind: 'refused',
+      text: `wake held: #${goal} has had its ${perHour} wakes this hour; its events wait in the queue`,
+    });
+  }
+
+  private begin(supervisor: Supervisor): Wake | null {
+    const { store, config } = this.d.deps;
+    const goal = supervisor.goal;
+    const newId = this.d.newId ?? randomUUID;
+    const wakeId = newId();
+    const fresh =
+      supervisor.sessionId === null ||
+      supervisor.sessionTurns === 0 ||
+      supervisor.sessionTurns >= config.supervisor.turnsPerSession;
+    const sessionId = fresh ? newId() : supervisor.sessionId!;
+    store.supervisor.setStatus(goal, 'waking');
+    const events = store.supervisor.claimEvents(goal, wakeId);
+    if (events.length === 0) {
+      store.supervisor.setStatus(goal, 'idle');
+      return null;
+    }
+    store.supervisor.startWake(goal, wakeId);
+    if (fresh) store.supervisor.setSession(goal, sessionId);
+    this.waking.add(goal);
+    this.budgetHeld.delete(goal);
+    this.d.deps.feed.append({ goal, wakeId, kind: 'woke', text: eventsInBrief(events) });
+    const picksBefore = new Set(store.supervisor.pendingPicks(goal).map((p) => p.id));
+    return {
+      goal,
+      wakeId,
+      sessionId,
+      resume: !fresh,
+      renewed: fresh && supervisor.turns > 0,
+      events,
+      picksBefore,
+      again: false,
+    };
+  }
+
+  private async turn(wake: Wake): Promise<void> {
+    let outcome: TurnOutcome;
+    try {
+      outcome = await this.d.brain.runTurn({
+        goal: wake.goal,
+        wakeId: wake.wakeId,
+        message: this.message(wake),
+        sessionId: wake.sessionId,
+        resume: wake.resume,
+        tools: buildSupervisorTools(this.d.deps, { goal: wake.goal, wakeId: wake.wakeId }),
+      });
+    } catch (err) {
+      outcome = { kind: 'failed', why: err instanceof Error ? err.message : String(err), usage: null };
+    }
+    try {
+      this.finish(wake, outcome);
+    } catch (err) {
+      this.record(`The wake of the supervisor for #${wake.goal} could not be closed.`, err);
+    }
+  }
+
+  private message(wake: Wake): string {
+    const { store, menu } = this.d.deps;
+    const supervisor = store.supervisor.get(wake.goal);
+    return renderWakeMessage({
+      goal: wake.goal,
+      events: wake.events,
+      menu: menu.menuFor(wake.goal),
+      picks: store.supervisor.pendingPicks(wake.goal),
+      cards: openCards(this.d.deps, wake.goal),
+      timers: store.supervisor.pendingTimers(wake.goal),
+      notes: supervisor?.notes ?? '',
+      renewed: wake.renewed,
+    });
+  }
+
+  private finish(wake: Wake, outcome: TurnOutcome): void {
+    const store = this.d.deps.store.supervisor;
+    store.endWake(wake.wakeId, outcome.kind, outcome.usage);
+    if (outcome.kind === 'ok') this.succeeded(wake);
+    else if (outcome.kind === 'limited') this.limited(wake, outcome.resetsAt);
+    else this.failed(wake, outcome.why);
+  }
+
+  private succeeded(wake: Wake): void {
+    const { store, feed } = this.d.deps;
+    const goal = wake.goal;
+    store.supervisor.acknowledgeEvents(wake.wakeId);
+    store.supervisor.recordWakeSuccess(goal);
+    store.supervisor.bumpTurns(goal);
+    store.supervisor.setStatus(goal, 'idle');
+    const next = store.supervisor.pendingTimers(goal)[0];
+    feed.append({
+      goal,
+      wakeId: wake.wakeId,
+      kind: 'slept',
+      text: next ? `next look at ${next.dueAt}: ${next.note}` : 'no timer set; the next event wakes it',
+    });
+    if (store.supervisor.pendingPicks(goal).some((p) => !wake.picksBefore.has(p.id))) this.d.deps.triggerCycle();
+    wake.again = store.supervisor.goalsWithUndeliveredEvents().length > 0;
+  }
+
+  private limited(wake: Wake, resetsAt: string | null): void {
+    const { store, feed, now } = this.d.deps;
+    store.supervisor.releaseEvents(wake.wakeId);
+    store.supervisor.setStatus(wake.goal, 'idle');
+    const reset = resetsAt === null ? null : Date.parse(resetsAt);
+    const until = reset !== null && Number.isFinite(reset) ? reset : now().getTime() + UNKNOWN_RESET_PAUSE_MS;
+    const already = this.pausedUntil !== null && this.pausedUntil >= until;
+    this.pausedUntil = Math.max(this.pausedUntil ?? 0, until);
+    if (already) return;
+    feed.append({
+      goal: wake.goal,
+      wakeId: wake.wakeId,
+      kind: 'error',
+      text: `usage limit reached: every supervisor's wakes are paused until ${new Date(this.pausedUntil).toISOString()}`,
+    });
+  }
+
+  private failed(wake: Wake, why: string): void {
+    const { store, feed } = this.d.deps;
+    const goal = wake.goal;
+    feed.append({ goal, wakeId: wake.wakeId, kind: 'error', text: `the wake failed: ${why}` });
+    store.supervisor.releaseEvents(wake.wakeId);
+    const inARow = store.supervisor.recordWakeFailure(goal);
+    store.supervisor.setStatus(goal, 'idle');
+    if (inARow === FAILURES_BEFORE_CARD) {
+      this.d.deps.escalations.create({
+        type: 'answer_question',
+        prompt: `The supervisor for #${goal} is not waking`,
+        context: {
+          supervisor: { goal, kind: 'not_waking' },
+          detail: `Its last ${FAILURES_BEFORE_CARD} wakes failed. The last said: ${why}`,
+        },
+      });
+    }
+  }
+
+  private record(message: string, err: unknown): void {
+    this.d.errors.record({
+      source: 'runtime',
+      message,
+      detail: err instanceof Error ? (err.stack ?? err.message) : String(err),
+    });
+  }
+}
+
+function openCards(deps: SupervisorDeps, goal: number): { id: string; prompt: string }[] {
+  return deps.store.escalations
+    .listOpenEscalations()
+    .filter((e) => (e.context as { supervisor?: { goal?: unknown } }).supervisor?.goal === goal)
+    .map((e) => ({ id: e.id, prompt: e.prompt }));
+}

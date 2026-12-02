@@ -22,7 +22,7 @@ import type { AreaPathTree } from '../intake/placement.js';
 
 // → docs/spec/11-mcp-tools.md
 
-const BRIDGE_PATH = fileURLToPath(new URL('./bridge.mjs', import.meta.url));
+export const BRIDGE_PATH = fileURLToPath(new URL('./bridge.mjs', import.meta.url));
 
 interface McpBridgeServerOptions {
   store: Store;

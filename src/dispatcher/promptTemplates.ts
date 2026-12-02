@@ -4,6 +4,7 @@ import { ISSUE_PROMPTS } from './issuePrompts.js';
 import { VALIDATION_PROMPTS } from './validationPrompts.js';
 import { PULL_REQUEST_PROMPTS } from './pullRequestPrompts.js';
 import { TICKET_PROMPTS } from './ticketPrompts.js';
+import { SUPERVISOR_PROMPTS } from './supervisorPrompts.js';
 
 // → docs/spec/05-dispatcher.md
 
@@ -66,7 +67,8 @@ type PromptId =
   | 'app-error-triage'
   | 'repo-lesson'
   | 'bot-pr-risk'
-  | 'pr-title';
+  | 'pr-title'
+  | 'supervisor';
 
 export interface TemplateDef {
   readonly placeholders: readonly string[];
@@ -80,6 +82,7 @@ const REGISTRY: Record<PromptId, TemplateDef> = {
   ...VALIDATION_PROMPTS,
   ...PULL_REQUEST_PROMPTS,
   ...TICKET_PROMPTS,
+  ...SUPERVISOR_PROMPTS,
 };
 
 const KNOWN_IDS = Object.keys(REGISTRY) as PromptId[];

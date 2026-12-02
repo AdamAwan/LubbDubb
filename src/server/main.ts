@@ -135,6 +135,8 @@ async function main(): Promise<void> {
 
   const desktopReady = await system.desktop.listen();
 
+  if (config.decider === 'supervisor') await system.supervisor.channel.listen();
+
   const crashed = system.recovery.detect();
 
   const { app, hub, cockpitUrl, tokenPath, apiUrl } = await buildApp(system);
@@ -165,6 +167,7 @@ async function main(): Promise<void> {
     );
     system.harness.stop();
     system.localCycles.stop();
+    system.supervisor.desk.stop();
     system.runtimeHealth.stop();
     stopConfigWatch();
     stopProjectConfigWatch();
@@ -173,6 +176,7 @@ async function main(): Promise<void> {
     system.localRun.stopFast('the harness shut down');
     await system.mcp.close();
     await system.desktop.close();
+    await system.supervisor.channel.close();
     await app.close();
     await drainCycle(system);
     system.store.close();
