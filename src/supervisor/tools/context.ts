@@ -34,10 +34,6 @@ export function refuse(ctx: SupervisorToolContext, tool: SupervisorToolName, why
   return toolError(`${tool} refused: ${why}`);
 }
 
-export function notBuilt(ctx: SupervisorToolContext, tool: SupervisorToolName): ToolCallResult {
-  return refuse(ctx, tool, 'not built yet');
-}
-
 export function done(payload: unknown): ToolCallResult {
   return toolJson(payload);
 }

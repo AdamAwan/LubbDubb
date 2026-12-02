@@ -43,7 +43,7 @@ export class SupervisorDesk {
   constructor(private readonly d: DeskDeps) {}
 
   private get on(): boolean {
-    return this.d.deps.config.decider === 'supervisor' && !this.stopped;
+    return this.d.deps.config.decider === 'supervisor' && !this.stopped && this.d.deps.store.open;
   }
 
   start(): void {
@@ -186,6 +186,7 @@ export class SupervisorDesk {
     } catch (err) {
       outcome = { kind: 'failed', why: err instanceof Error ? err.message : String(err), usage: null };
     }
+    if (!this.d.deps.store.open) return;
     try {
       this.finish(wake, outcome);
     } catch (err) {
