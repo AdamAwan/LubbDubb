@@ -70,13 +70,14 @@ export function Modal({
   );
 }
 
-type ModalFace = 'modal' | 'sheet' | 'drawer' | 'panel' | 'hatch' | 'prompt';
+type ModalFace = 'modal' | 'sheet' | 'drawer' | 'panel' | 'side' | 'hatch' | 'prompt';
 
 const FACES: Record<ModalFace, { backdrop: string; surface: string; element: 'div' | 'section' }> = {
   modal: { backdrop: 'plan-modal-backdrop', surface: 'plan-modal', element: 'div' },
   sheet: { backdrop: 'plan-modal-backdrop', surface: 'plan-sheet', element: 'div' },
   drawer: { backdrop: 'drawer-backdrop', surface: 'drawer', element: 'div' },
   panel: { backdrop: 'cn-backdrop', surface: 'cn-panel', element: 'section' },
+  side: { backdrop: 'cn-backdrop cn-side-backdrop', surface: 'cn-panel cn-side', element: 'section' },
   hatch: { backdrop: 'cn-backdrop', surface: 'cn-hatch', element: 'div' },
   prompt: { backdrop: 'prompt-backdrop', surface: 'prompt-modal', element: 'div' },
 };

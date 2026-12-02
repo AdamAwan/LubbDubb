@@ -21,6 +21,7 @@ export function useNeedsKeys(step: (by: number) => void, fold: () => void, close
   latest.current = { step, fold, close };
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      if (document.querySelector('[aria-modal="true"]') !== null) return;
       const meant = needsKey(e);
       if (meant === null) return;
       e.preventDefault();

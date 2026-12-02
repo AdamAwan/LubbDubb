@@ -18,6 +18,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
 - **No key answers an ask**: keys only move between asks, fold the one in front and close its callout, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
 - **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
+- **A goal or pull request page opened from Needs you is drawn over it, never in its place.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 
 ## Home
@@ -124,8 +125,6 @@ on the line has nothing beside it.
 
 ## Opening in place
 
-_Not yet built: drawing the goal and pull request pages as side panels over Needs you._
-
 Opening something from Needs you keeps the operator on Needs you wherever there is an ask to open.
 
 - A goal's name on the line, where the goal holds an ask (its own or a part's), puts that ask in
@@ -135,6 +134,12 @@ Opening something from Needs you keeps the operator on Needs you wherever there 
   as before.
 - The goal's and the pull request's own pages stay on their references (`<Ref/>`), never on the
   name.
+- A goal or pull request page opened while on Needs you is drawn as a side panel over the page
+  (`SidePage` in `web/src/console/ConsoleRoot.tsx`), not in its place, so closing it — its back
+  button, Escape or the scrim — leaves the operator on Needs you as they left it. The address still
+  names the goal or pull request (`?goal=` / `?pr=`), so reload and the back button keep the panel.
+  While it, or any other panel, is open, Needs you's own [keys](#keys) are off: Escape closes the
+  panel, not the callout.
 - Every ask already answers on the page: the one in front is opened with its body, and an ask
   opened from elsewhere in the cockpit opens in the ask panel ([06](06-feed.md#navigation)).
 

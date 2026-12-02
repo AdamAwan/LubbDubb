@@ -29,6 +29,8 @@ import { FeedPage } from '../components/FeedPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
 import { Ref } from '../components/refs.js';
 import { PluginBand } from './PluginBand.js';
+import { Modal } from '../components/Modal.js';
+import { Button } from '../components/button.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -57,10 +59,32 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
       {recoveryBand(view, actions)}
       {/* No queue rail: Needs you is the queue. → docs/spec/06-feed.md#navigation */}
       <div className="cn-body cn-body-railless">
-        <main className="cn-sit">{situationOf(view, actions)}</main>
+        <main className="cn-sit">
+          {opensBeside(view) ? tabBody(view.tab, view, actions) : situationOf(view, actions)}
+        </main>
       </div>
+      {opensBeside(view) && <SidePage view={view} actions={actions} />}
       {panel}
     </div>
+  );
+}
+
+/** A goal or pull request opened from Needs you is drawn over it. → docs/spec/11-needs-you.md#opening-in-place */
+export function opensBeside(view: CockpitView): boolean {
+  return view.tab === 'needs' && (view.selectedGoal !== null || view.selectedPr !== null);
+}
+
+function SidePage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+  const close = (): void => actions.selectGoal(null);
+  return (
+    <Modal face="side" label="Opened over Needs you" closeUsage="goal.close" onClose={close}>
+      <header className="cn-panel-head">
+        <Button usage="goal.close" onClick={close}>
+          Back to Needs you
+        </Button>
+      </header>
+      <div className="cn-pbody">{situationOf(view, actions)}</div>
+    </Modal>
   );
 }
 
