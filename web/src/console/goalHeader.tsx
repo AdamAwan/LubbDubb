@@ -9,7 +9,7 @@ import { InstructionModal } from '../components/InstructionModal.js';
 import { EndRunModal } from '../components/EndRunModal.js';
 import { issueTypeTone } from '../issueGroups.js';
 import { Tag } from '../components/tag.js';
-import { fmtUsd, relTime } from '../components/util.js';
+import { relTime } from '../components/util.js';
 import { TicketLink } from '../components/refs.js';
 import { askPrompt } from '../cockpit/desktopLink.js';
 import { DesktopLink } from '../components/DesktopLink.js';
@@ -25,7 +25,6 @@ import {
 import { watchBucket } from '../worldBuckets.js';
 import { StaleChip, StateChip } from './goalChips.js';
 import { LIVE_AGENT } from './goalRunners.js';
-import { investigationChip } from '../view/issueAsks.js';
 import { GoalProblems } from './goalProblems.js';
 
 // → docs/spec/17-cockpit.md
@@ -44,6 +43,7 @@ export function Header({
   const [raisingBug, setRaisingBug] = useState(false);
   const [instructing, setInstructing] = useState(false);
   const [endingRun, setEndingRun] = useState(false);
+  const [more, setMore] = useState(false);
   const owed = issue.validation !== null && issue.validation.state === 'flagged' ? issue.validation : null;
   const standing = issue.instructions.length;
   const live = page.agents.filter((a) => a.onPr === null && LIVE_AGENT.has(a.agent.status)).length;
@@ -53,18 +53,22 @@ export function Header({
     <div className="cn-gh">
       <GoalIdent page={page} view={view} />
       <GoalProblems goalRef={`issue:${issue.number}`} view={view} actions={actions} />
-      {/* Three captioned groups, drawn through the control kit
-          (`web/src/components/controls.tsx`) rather than as class strings: what
-          state the run is in, what steers the work, and what happens somewhere
-          other than this goal. The caption is the part that does the explaining —
-          it answers "how is this one different from that one" once, for a whole
-          group, so no control has to grow a defensive name of its own.
-          → docs/spec/17-cockpit.md#the-headers-controls */}
-      <ControlBar>
-        <RunStateGroup issue={issue} actions={actions} onEnd={() => setEndingRun(true)} />
-        <SteerGroup issue={issue} view={view} actions={actions} onInstruct={() => setInstructing(true)} />
-        <LeaveGroup issue={issue} config={config} onRaiseBug={() => setRaisingBug(true)} />
-      </ControlBar>
+      {/* One row of what an operator reaches for; the rest waits behind More.
+          → docs/spec/12-look.md#the-goal-page */}
+      <MainRow
+        issue={issue}
+        view={view}
+        more={more}
+        onMore={() => setMore((was) => !was)}
+        onInstruct={() => setInstructing(true)}
+      />
+      {more && (
+        <ControlBar>
+          <RunStateGroup issue={issue} actions={actions} onEnd={() => setEndingRun(true)} />
+          <SteerGroup issue={issue} view={view} actions={actions} />
+          {config.canFileTickets && <ReportGroup onRaiseBug={() => setRaisingBug(true)} />}
+        </ControlBar>
+      )}
       {instructing && (
         <InstructionModal
           issueNumber={issue.number}
@@ -100,7 +104,6 @@ export function Header({
 function GoalIdent({ page, view }: { page: GoalPageView; view: CockpitView }): JSX.Element {
   const { issue } = page;
   const { config } = view.state;
-  const investigation = investigationChip(issue);
   return (
     <div className="cn-ghid">
       <h1>
@@ -119,60 +122,6 @@ function GoalIdent({ page, view }: { page: GoalPageView; view: CockpitView }): J
           not the tracker's word: this is the chip that says so, and what the
           tracker says instead. */}
       {issue.stale !== undefined && <StaleChip stale={issue.stale} now={view.now} />}
-      {/* The verdicts share the identity's own row. They are judgements about
-          the goal as a whole, so they belong beside its name; and a second row
-          of small type here is a second row the navigation sits below. */}
-      <span className="cn-ghmeta">
-        {issue.appraisal !== null && (
-          <Tag tone={issue.appraisal.verdict === 'workable' ? 'green' : 'amber'} fill title={issue.appraisal.summary}>
-            <Icon name="scale" size={12} />
-            Appraisal · {issue.appraisal.verdict}
-          </Tag>
-        )}
-        {investigation !== null && (
-          <Tag
-            tone={investigation.tone}
-            fill
-            title={`${investigation.findings.confidence} confidence: ${investigation.findings.rootCause}`}
-          >
-            <Icon name="bug" size={12} />
-            Investigation · {investigation.text}
-          </Tag>
-        )}
-        {/* Prefixed with *whose* verdict it is, because the two words this chip
-          most often reads — "more work" — were also the name of a control an
-          operator presses. One is a judgement the goal already carries and the
-          other is a thing you do to it; a chip that could be read as either is
-          the header's oldest confusion. `by` is read rather than assumed: the
-          operator's own override says "Your verdict", and calling that one the
-          harness's would be the header telling somebody their own decision was
-          somebody else's. */}
-        {issue.conclusion.verdict !== 'undeclared' && (
-          <Tag title={issue.conclusion.note}>
-            <Icon name="robot" size={12} />
-            {issue.conclusion.by === 'operator' ? 'Your verdict' : 'Harness verdict'} ·{' '}
-            {issue.conclusion.verdict.replace(/_/g, ' ')}
-          </Tag>
-        )}
-        {/* The measurements, in one run at the end rather than as three more chips.
-          `parts merged` is deliberately not among them: it is the track's first
-          stage now, and stating it twice is how the header and the plan card
-          came to disagree. */}
-        <span className="cn-ghfacts">
-          {issue.run !== undefined && <>started {relTime(issue.run.startedAt, view.now)} · </>}
-          {/* Who those agents are, on the reading that counts them. It was a card
-              of its own on the Plan pane, which put a list of agents — almost
-              always none — between the plan and everything below it; the count
-              is the fact worth a line, and the names behind it are worth a
-              hover. Each agent keeps its own way in on the part it is working.
-              → docs/spec/17-cockpit.md#who-is-on-the-goal */}
-          <span className="cn-ghagents" title={agentsTitle(page, view.now)}>
-            <Icon name="robot" size={12} />
-            {page.agents.length} agent{page.agents.length === 1 ? '' : 's'}
-          </span>
-          {issue.spend !== null && <> · {fmtUsd(issue.spend.costUsd)}</>}
-        </span>
-      </span>
     </div>
   );
 }
@@ -183,7 +132,8 @@ function GoalIdent({ page, view }: { page: GoalPageView; view: CockpitView }): J
    names side by side; as segments of a run state they are obviously
    alternatives, and which one the goal is in is readable without pressing
    anything. Ending still wears the danger tone and still opens the modal. */
-function RunStateGroup({
+/** @public drawn behind More, so a test renders it directly */
+export function RunStateGroup({
   issue,
   actions,
   onEnd,
@@ -264,35 +214,15 @@ function SteerGroup({
   issue,
   view,
   actions,
-  onInstruct,
 }: {
   issue: Issue;
   view: CockpitView;
   actions: CockpitActions;
-  onInstruct: () => void;
 }): JSX.Element {
   const { config } = view.state;
   const watched = watchBucket(issue.labels, config.watchLabel);
-  const moreWork = issue.conclusion.verdict === 'more_work';
-  const standing = issue.instructions.length;
   return (
     <ControlGroup caption="Steer the work" icon="pen" divider>
-      {issue.state === 'open' && (
-        <ControlButton
-          icon="pen"
-          tone={moreWork ? 'on' : 'primary'}
-          count={standing}
-          usage="goal.expand"
-          onClick={onInstruct}
-          title={
-            standing === 0
-              ? 'Say what you want done next on this goal — your words go to the next agent, and the goal goes back in front of the harness: a "delivered" verdict is retracted, and a plan whose parts have all landed is sent back to a planner for you to approve again'
-              : `Add to the ${standing} instruction${standing === 1 ? '' : 's'} already standing on this goal`
-          }
-        >
-          Give instructions
-        </ControlButton>
-      )}
       {/* One label, both ways: un-watching takes the tag off and writes nothing
           in its place, which is why the goal lands back in Unwatched rather than
           in a bucket of its own. */}
@@ -345,54 +275,77 @@ function SteerGroup({
   );
 }
 
-/* The three controls whose effect is not on this goal: two destinations,
-   and the one that starts a second ticket about it. Grouping them is what
-   answers "how is filing a bug different from giving instructions" —
-   one steers the work here, one leaves. */
-function LeaveGroup({
+function MainRow({
   issue,
-  config,
-  onRaiseBug,
+  view,
+  more,
+  onMore,
+  onInstruct,
 }: {
   issue: Issue;
-  config: CockpitView['state']['config'];
-  onRaiseBug: () => void;
+  view: CockpitView;
+  more: boolean;
+  onMore: () => void;
+  onInstruct: () => void;
 }): JSX.Element {
+  const { config } = view.state;
+  const moreWork = issue.conclusion.verdict === 'more_work';
+  const standing = issue.instructions.length;
   return (
-    <ControlGroup caption="Leave this page" icon="ticket" divider>
-      {/* The one control up here that changes nothing. It opens the operator's
-          own Claude Code on this goal with `/lubbdubb:ask <n>` already in the
-          box, so a question about the work — what was done, which pull request,
-          is it on hallway yet — is a click from the goal rather than a cockpit
-          read joined to a repository read by hand. An anchor rather than a
-          button, as the other deep links are: a deep link is a destination.
-          Drawn through `DesktopLink`, which is what puts the command in the
-          title as well as the href — the standing rule for every one of these,
-          and the one this row would otherwise have to remember. */}
-      <DesktopLink
-        usage="goal.open"
-        folder={config.desktopFolder}
-        prompt={askPrompt(issue.number)}
-        ready="ready for your question"
-        explain="answered from what the harness actually recorded about this goal — the plan, the pull requests, what was escalated, what it cost, and where the work has reached."
-      />
-      {/* Which of the three keys resolves the ticket, and the inert `<span>`
-          drawn when none of them does, are `TicketLink`'s business rather than
-          this page's — both are judgements about how a ref resolves. */}
-      <TicketLink className={CONTROL_CLASS} number={issue.number} url={issue.url}>
-        <Icon name="ticket" />
-        Open ticket ↗
-      </TicketLink>
-      {config.canFileTickets && (
+    <div className="cn-ctlbar">
+      <span className="cn-ctlrow">
+        {issue.state === 'open' && (
+          <ControlButton
+            icon="pen"
+            tone={moreWork ? 'on' : 'primary'}
+            count={standing}
+            usage="goal.expand"
+            onClick={onInstruct}
+            title={
+              standing === 0
+                ? 'Say what you want done next on this goal — your words go to the next agent, and the goal goes back in front of the harness: a "delivered" verdict is retracted, and a plan whose parts have all landed is sent back to a planner for you to approve again'
+                : `Add to the ${standing} instruction${standing === 1 ? '' : 's'} already standing on this goal`
+            }
+          >
+            Give instructions
+          </ControlButton>
+        )}
+        <DesktopLink
+          usage="goal.open"
+          folder={config.desktopFolder}
+          prompt={askPrompt(issue.number)}
+          ready="ready for your question"
+          explain="answered from what the harness actually recorded about this goal — the plan, the pull requests, what was escalated, what it cost, and where the work has reached."
+        />
+        <TicketLink className={CONTROL_CLASS} number={issue.number} url={issue.url}>
+          <Icon name="ticket" />
+          Open ticket ↗
+        </TicketLink>
         <ControlButton
-          icon="bug"
-          usage="ticket.expand"
-          onClick={onRaiseBug}
-          title="Report that this does not work as you expect — an agent files it as a separate bug against this goal. It changes nothing about this goal's own verdict."
+          icon="menu"
+          usage="goal.expand"
+          tone={more ? 'on' : undefined}
+          onClick={onMore}
+          title="Working or done, watch, priority, profile, and filing a bug"
         >
-          File a new bug
+          {more ? 'Less' : 'More'}
         </ControlButton>
-      )}
+      </span>
+    </div>
+  );
+}
+
+function ReportGroup({ onRaiseBug }: { onRaiseBug: () => void }): JSX.Element {
+  return (
+    <ControlGroup caption="Report" icon="bug" divider>
+      <ControlButton
+        icon="bug"
+        usage="ticket.expand"
+        onClick={onRaiseBug}
+        title="Report that this does not work as you expect — an agent files it as a separate bug against this goal. It changes nothing about this goal's own verdict."
+      >
+        File a new bug
+      </ControlButton>
     </ControlGroup>
   );
 }
@@ -403,13 +356,3 @@ function outstanding(verdict: ValidationVerdict): string {
 
 /* The tooltip behind the header's agent count: one line per agent, in the words
    the drawer uses for the same facts. → docs/spec/17-cockpit.md#who-is-on-the-goal */
-function agentsTitle(page: GoalPageView, now: number): string {
-  if (page.agents.length === 0) return 'No agent is on this goal.';
-  return page.agents
-    .map(({ agent, onPr, title }) => {
-      const cost = agent.costUsd === null ? '' : ` · ${fmtUsd(agent.costUsd)}`;
-      const pr = onPr === null ? '' : ` · PR #${onPr}`;
-      return `${title ?? agent.id} — ${agent.status} · ${relTime(agent.startedAt, now)}${cost}${pr}`;
-    })
-    .join('\n');
-}

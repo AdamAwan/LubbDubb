@@ -539,19 +539,15 @@ test('a goal can still be sent back for more work, not only marked done', () => 
   assert.ok(standing.includes('Withdraw'), 'and there is a way to take it back');
 });
 
-test('the goal header captions its groups and draws the run state as one control', () => {
+test('the goal header is one row of main actions, with the rest behind More', () => {
   const html = render(goalView());
-
-  for (const caption of ['Run state', 'Steer the work', 'Leave this page']) {
-    assert.ok(html.includes(caption), `the group caption "${caption}" is what explains the controls under it`);
+  for (const label of ['Give instructions', 'Open ticket', '>More<']) {
+    assert.ok(html.includes(label), `the main row carries ${label}`);
   }
-
-  assert.match(html, /class="cn-ctlseg"/, 'the run states share one control');
-  for (const state of ['Working', 'Done']) {
-    assert.ok(html.includes(state), `${state} is a segment of the run state`);
+  for (const hidden of ['Run state', 'Prioritise', 'Leave this page']) {
+    assert.ok(!html.includes(hidden), `${hidden} waits behind More`);
   }
-
-  assert.ok(!html.includes('More work'), 'no control or chip carries the old ambiguous words');
+  assert.ok(!html.includes('Harness verdict'), 'the header carries no verdict chips');
 });
 
 test('an unanswered profile proposal reaches the rail, not only the goal page', () => {
@@ -1742,13 +1738,4 @@ test('a pull request no part carries is drawn as a part with nothing known about
   assert.ok(html.includes('Not in the plan'), 'the board carries a column for what the plan does not account for');
   assert.ok(html.includes('class="cn-part cn-loose"'), 'and each is a card on the board rather than a list below it');
   assert.ok(html.includes('no part of the plan names this'), 'which says why it is standing on its own');
-});
-
-test('the header counts the agents and carries who they are on its tooltip', () => {
-  const html = render(goalView(() => {}, 'issue:390'));
-  const at = html.indexOf('class="cn-ghagents"');
-  assert.notEqual(at, -1, 'the count is its own reading, with the glyph the cockpit says agent with');
-  const mark = html.slice(at - 120, at + 200);
-  assert.match(mark, /title="[^"]+"/, 'and a tooltip saying who they are');
-  assert.ok(!html.includes('>On this goal'), 'the card that listed them on the Plan pane is gone');
 });

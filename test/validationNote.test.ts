@@ -17,6 +17,7 @@ const { RefLinks } = await import('../web/src/components/refs.js');
 const { goalIssue } = await import('../web/src/view/goalRefs.js');
 const { hasPrPage } = await import('../web/src/view/prPage.js');
 const { api } = await import('../web/src/api.js');
+const { RunStateGroup } = await import('../web/src/console/goalHeader.js');
 
 const FLAGGED: ValidationVerdict = {
   state: 'flagged',
@@ -124,7 +125,10 @@ test('a close-out on a flagged goal asks for the note before posting, not after 
 
 test('ending the run is one destructive control that confirms on every goal', () => {
   for (const verdict of [FLAGGED, CLEAR, null]) {
-    const html = render(goalWith(verdict));
+    const v = goalWith(verdict);
+    const issue = v.goalPage?.issue;
+    assert.ok(issue, 'the goal page must be open');
+    const html = renderInRefs(v, createElement(RunStateGroup, { issue, actions, onEnd: () => {} }));
     assert.ok(html.includes('Abandon…'), 'the control always says it will ask first');
     assert.ok(!html.includes('>Abandon<'), 'and never posts on the click itself');
     assert.match(html, /cn-ctlsegb cn-danger/, 'it is drawn as the destructive control it is');

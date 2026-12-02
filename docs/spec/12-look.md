@@ -7,6 +7,7 @@ else there (tokens only, presets, the print sheet, links) still holds.
 ## Invariants
 
 - **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
+- **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
 
 ## Shape
@@ -39,3 +40,15 @@ Other presets keep their own colours and take the new shape.
 
 On Needs you ([11](11-needs-you.md#the-ask-in-front)) the ask in front reads as the one question on
 the page: its headline is 24px and wraps rather than cutting off, its body 14.5px.
+
+## The goal page
+
+The goal page is kept minimal. This replaces the header in `docs/v1/17-cockpit.md#the-headers-controls`
+and `#who-is-on-the-goal`.
+
+- The header is the goal's number and title, its type and state, and any problems on it. It draws
+  no verdict, appraisal or investigation chips, and no agent count or cost.
+- Under it, one row: Give instructions, Open in Claude Code, Open ticket, and More.
+- More shows the rest: the run state (working, done, abandon), watch, prioritise, the profile pin,
+  and filing a bug.
+- The asks, the stage tabs and their panes are unchanged.
