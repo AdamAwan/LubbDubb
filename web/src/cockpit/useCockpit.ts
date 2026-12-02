@@ -326,5 +326,9 @@ function stateView(
     featureMode: place.featureMode,
     featurePrs: place.featurePrs,
     feedGoal: place.feedGoal,
+    needsAsk: place.needsAsk,
+    needsFolded: place.needsFolded,
+    needsOpen: place.needsOpen,
+    needsShut: place.needsShut,
   });
 }

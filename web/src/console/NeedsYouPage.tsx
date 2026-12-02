@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX, type ReactNode } from 'react';
+import { useMemo, type JSX, type ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
@@ -137,6 +137,18 @@ function SignalsWithErrors(props: SignalsProps): JSX.Element {
   return <Signals {...props} problems={problems} onPressed={reload} />;
 }
 
+/** The operator's own opens and folds on the line, read off the address. */
+function linePressed(open: readonly string[], shut: readonly string[]): ReadonlyMap<string, boolean> {
+  return new Map([...shut.map((ref) => [ref, false] as const), ...open.map((ref) => [ref, true] as const)]);
+}
+
+function lineToggle(view: CockpitView, ref: string, open: boolean): { needsOpen: string[]; needsShut: string[] } {
+  const others = (refs: readonly string[]): string[] => refs.filter((r) => r !== ref);
+  return open
+    ? { needsOpen: [...others(view.needsOpen), ref], needsShut: others(view.needsShut) }
+    : { needsOpen: others(view.needsOpen), needsShut: [...others(view.needsShut), ref] };
+}
+
 // → docs/spec/11-needs-you.md
 function Signals({
   view,
@@ -147,18 +159,15 @@ function Signals({
 }: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
   const asks = view.needsYou;
   const line = goalLine(view);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [folded, setFolded] = useState(false);
-  const [pressed, setPressed] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const pressed = linePressed(view.needsOpen, view.needsShut);
   const index = Math.max(
     0,
-    asks.findIndex((row) => row.id === picked),
+    asks.findIndex((row) => row.id === view.needsAsk),
   );
   const row = asks[index];
   const pick = (next: NeedRow | undefined): void => {
     if (next === undefined) return;
-    setPicked(next.id);
-    setFolded(false);
+    actions.setNeeds({ needsAsk: next.id, needsFolded: false });
   };
   const step = (by: number): void => pick(asks[(index + by + asks.length) % asks.length]);
   return (
@@ -168,7 +177,7 @@ function Signals({
         selected={row?.id ?? null}
         pressed={pressed}
         onPick={pick}
-        onToggle={(goal, open) => setPressed((was) => new Map(was).set(goal.ref, open))}
+        onToggle={(goal, open) => actions.setNeeds(lineToggle(view, goal.ref, open))}
       />
       <div className="cn-ny-cols">
         <section className="cn-card cn-ny-col cn-ny-focus">
@@ -191,8 +200,8 @@ function Signals({
             ) : (
               <FocusedAsk
                 row={row}
-                folded={folded}
-                onFold={() => setFolded((was) => !was)}
+                folded={view.needsFolded}
+                onFold={() => actions.setNeeds({ needsFolded: !view.needsFolded })}
                 view={view}
                 actions={actions}
               />

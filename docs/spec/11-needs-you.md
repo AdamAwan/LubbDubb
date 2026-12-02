@@ -10,6 +10,7 @@ stopped on the operator, and the one ask in front opened below it. It replaces t
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
+- **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
 
 ## Home
 
@@ -49,8 +50,7 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
 - An ask belongs to a part when it names that part's pull request; every other ask of the goal is on
   the goal's own train.
 - The tree is open where any train of the goal is stopped, and folded otherwise. The control beside
-  the goal's name folds or opens it, and the operator's choice then stands for that goal while the
-  page is open. Folded, the row says how many parts it has, and the goal's own train carries its
+  the goal's name folds or opens it, and the operator's choice then stands for that goal. Folded, the row says how many parts it has, and the goal's own train carries its
   parts' asks, so a stop on a branch still shows as a signal.
 
 ## The ask in front
@@ -64,6 +64,13 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
 - App errors that v1 listed under "Something's wrong" are listed under it.
 - The pull request columns are unchanged and stand beside it. The fleet's row of tiles stands below
   both.
+
+## Where the page is
+
+The page's picks are on `Place` (`web/src/cockpit/place.ts`), never component state: the ask in
+front is `?nask=` (absent, the queue's first), its fold `?nfold=1`, and the goals the operator
+opened or folded on the line `?nopen=` and `?nshut=`, as comma-separated goal refs. Picking an ask
+opens it.
 
 ## The demo
 

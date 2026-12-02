@@ -11,7 +11,7 @@ import type { ListenItem } from '../web/src/types.js';
 import { withAsks } from './support/asks.js';
 import { repoPath, repoText } from './support/paths.js';
 import { decode } from './support/html.js';
-import { readPlace } from '../web/src/cockpit/place.js';
+import { placeQuery, readPlace } from '../web/src/cockpit/place.js';
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -26,7 +26,11 @@ const { assignedToYou } = await import('../web/src/view/prsOnYou.js');
 
 type State = CockpitView['state'];
 
-function view(tab: ConsoleTab, mutate: (state: State) => void = () => {}): CockpitView {
+function view(
+  tab: ConsoleTab,
+  mutate: (state: State) => void = () => {},
+  where: Partial<Parameters<typeof buildViewModel>[0]> = {},
+): CockpitView {
   const state = buildFixtureState();
   mutate(state);
   return buildViewModel({
@@ -45,6 +49,7 @@ function view(tab: ConsoleTab, mutate: (state: State) => void = () => {}): Cockp
     selectedGoal: null,
     consolePanel: null,
     tab,
+    ...where,
   });
 }
 
@@ -113,6 +118,20 @@ test('the heading counts the asks and the pull requests, and one ask is in front
   assert.equal(html.split('class="cn-ny-item"').length - 1, 1, 'and only that one is drawn as a card');
   assert.ok(html.includes('cn-ny-ask-open'), 'opened, with its controls');
   assert.ok(!html.includes('Handled for you'), 'v2 draws no way to the handled page');
+});
+
+test('the ask in front, its fold and the line’s folds are kept in the address', () => {
+  const place = readPlace('?nask=a1&nfold=1&nopen=issue%3A1&nshut=issue%3A2,issue%3A3');
+  assert.equal(place.needsAsk, 'a1');
+  assert.equal(place.needsFolded, true);
+  assert.deepEqual(place.needsOpen, ['issue:1']);
+  assert.deepEqual(place.needsShut, ['issue:2', 'issue:3']);
+  assert.equal(readPlace(placeQuery(place)).needsAsk, 'a1', 'and written back');
+  const second = view('needs').needsYou[1];
+  assert.ok(second !== undefined);
+  const html = page(render(view('needs', undefined, { needsAsk: second.id, needsFolded: true })));
+  assert.ok(html.includes('Signal 2 of'), 'the ask the address names is the one in front');
+  assert.ok(!html.includes('cn-ny-ask-open'), 'folded, as the address says');
 });
 
 test('askFamilies keeps the queue’s order inside a family and drops empty families', () => {

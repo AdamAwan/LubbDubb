@@ -212,6 +212,8 @@ export interface CockpitActions {
   filterFeed(goal: number | null): void;
   /** The Work tab's open row and whether it draws the goals not in flight — a place, never a useState. */
   setWork(next: Partial<Pick<Place, 'workRow' | 'workLater'>>): void;
+  /** Needs you's ask in front, its fold and the line's opened and folded goals — a place, never a useState. */
+  setNeeds(next: Partial<Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>>): void;
   /** The Errors tab, on a band, with steady and gone drawn or folded, ordered and narrowed — a place, never a useState. */
   openErrors(
     where: Partial<Pick<Place, 'errorsBand' | 'errorsSteady' | 'errorsSort' | 'errorsShow' | 'errorsText'>>,

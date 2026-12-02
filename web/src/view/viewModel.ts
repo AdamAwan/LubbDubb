@@ -94,6 +94,10 @@ export interface CockpitView {
   featureMode: FeatureMode;
   featurePrs: FeaturePrFilter;
   feedGoal: number | null;
+  needsAsk: string | null;
+  needsFolded: boolean;
+  needsOpen: readonly string[];
+  needsShut: readonly string[];
   selectedAgent: Agent | null;
 
   lastPulseAt: number;
@@ -208,6 +212,10 @@ interface StateInputs {
   featureMode?: FeatureMode;
   featurePrs?: FeaturePrFilter;
   feedGoal?: number | null;
+  needsAsk?: string | null;
+  needsFolded?: boolean;
+  needsOpen?: readonly string[];
+  needsShut?: readonly string[];
 }
 
 interface Liveness {
@@ -353,7 +361,15 @@ function ticketsView(input: StateInputs) {
 }
 
 function workView(input: StateInputs) {
-  return { workRow: input.workRow ?? null, workLater: input.workLater ?? false, feedGoal: input.feedGoal ?? null };
+  return {
+    workRow: input.workRow ?? null,
+    workLater: input.workLater ?? false,
+    feedGoal: input.feedGoal ?? null,
+    needsAsk: input.needsAsk ?? null,
+    needsFolded: input.needsFolded ?? false,
+    needsOpen: input.needsOpen ?? [],
+    needsShut: input.needsShut ?? [],
+  };
 }
 
 function featuresView(input: StateInputs) {

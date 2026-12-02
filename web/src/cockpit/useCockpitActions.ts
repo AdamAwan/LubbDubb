@@ -253,6 +253,7 @@ function placeActions(go: Go) {
     showBlendedPets: (petsBlended) => go({ petsBlended }),
     filterFeed: (feedGoal) => go({ tab: 'feed', goal: null, pr: null, feedGoal }),
     setWork: (next) => go(next),
+    setNeeds: (next) => go(next),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
     setOverviewShape: (overview) => go({ overview }),
     setFeatureMode: (featureMode) => go({ featureMode }),

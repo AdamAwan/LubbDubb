@@ -1,5 +1,6 @@
 import type { ConfigTab, ConsolePanel, ConsoleTab, InsightsScope, InsightsView } from './actions.js';
 import { GOAL_SECTIONS, GOAL_TABS, type GoalTab } from '../view/goalPage.js';
+import { readNeeds, writeNeeds } from './needsPlace.js';
 import type {
   DiscussionEntryState,
   DiscussionKind,
@@ -84,6 +85,13 @@ export interface Place {
   featureMode: FeatureMode;
   /** The goal the Feed tab is narrowed to, as its issue number, or null for every goal. → docs/spec/06-feed.md#in-the-cockpit */
   feedGoal: number | null;
+  /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/11-needs-you.md#the-ask-in-front */
+  needsAsk: string | null;
+  /** Whether the operator folded the ask in front. */
+  needsFolded: boolean;
+  /** Goals whose parts the operator opened, and folded, on Needs you's line, by goal ref. */
+  needsOpen: string[];
+  needsShut: string[];
 }
 
 /**
@@ -242,6 +250,10 @@ export const NOWHERE: Place = {
   errorsShow: 'all',
   errorsText: null,
   feedGoal: null,
+  needsAsk: null,
+  needsFolded: false,
+  needsOpen: [],
+  needsShut: [],
 };
 
 const CONFIG_TABS: readonly ConfigTab[] = ['values', 'raw', 'ci', 'prompts', 'mcp', 'notifications', 'theme'];
@@ -419,6 +431,7 @@ export function readPlace(search: string): Place {
     ...readFeatureBoard(query),
     ...readErrors(query),
     feedGoal: readPrNumber(param(query, 'fgoal')),
+    ...readNeeds(query),
   };
 }
 
@@ -589,6 +602,7 @@ export function placeQuery(place: Place): string {
   writeFeatureBoard(query, place);
   writeErrors(query, place);
   if (place.feedGoal !== null) query.set('fgoal', String(place.feedGoal));
+  writeNeeds(query, place);
   const encoded = query.toString();
   return encoded === '' ? '' : `?${encoded}`;
 }
