@@ -4,6 +4,7 @@ import type { Supervisor, SupervisorEvent } from '../types.js';
 import type { SupervisorBrain, TurnOutcome } from './brain.js';
 import type { SupervisorDeps } from './deps.js';
 import { buildSupervisorTools } from './tools.js';
+import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { retireIfDone } from './retire.js';
 
@@ -199,6 +200,7 @@ export class SupervisorDesk {
     const supervisor = store.supervisor.get(wake.goal);
     return renderWakeMessage({
       goal: wake.goal,
+      brief: goalBrief(store, wake.goal),
       events: wake.events,
       menu: menu.menuFor(wake.goal),
       picks: store.supervisor.pendingPicks(wake.goal),

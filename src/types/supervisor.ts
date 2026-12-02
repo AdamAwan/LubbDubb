@@ -118,6 +118,8 @@ export interface MenuItem {
   rule: string;
   type: string;
   summary: string;
+  /** Why the rule queued it rather than letting it run now, where it did. */
+  held?: string;
 }
 
 export interface OfferedMove extends MenuItem {

@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
 import { ClaudeSupervisorBrain } from '../src/supervisor/runner.js';
 import { eventsInBrief, renderWakeMessage } from '../src/supervisor/wakeMessage.js';
+import type { GoalBrief } from '../src/supervisor/goalBrief.js';
 import type { SupervisorEvent } from '../src/types.js';
 
 class FakeChild extends EventEmitter implements StreamChild {
@@ -183,11 +184,34 @@ const event = (id: number, kind: SupervisorEvent['kind'], summary: string, paylo
   deliveredAt: null,
 });
 
-test('the wake message carries the events, the menu, picks, cards, timers and notes, in that order', () => {
+const BRIEF: GoalBrief = {
+  title: 'Exports open in Excel',
+  state: 'open',
+  labels: [],
+  body: 'The account export should keep its columns.',
+  plan: null,
+  pullRequests: [{ number: 41, state: 'merged', ci: 'passing', title: 'Keep columns' }],
+  workers: [],
+  proofPlan: null,
+  evidence: 0,
+  watch: null,
+};
+
+test('the wake message carries the goal, the events, the menu, picks, cards, timers and notes, in that order', () => {
   const message = renderWakeMessage({
     goal: 7,
+    brief: BRIEF,
     events: [event(1, 'goal_opened', 'Watching #7', { issue: 7 }), event(2, 'world', 'PR #41 merged')],
-    menu: [{ key: 'dispatch:issue:7:plan', rule: 'issue-plan', type: 'dispatch_agent', summary: 'Plan #7' }],
+    menu: [
+      { key: 'dispatch:issue:7:plan', rule: 'issue-plan', type: 'dispatch_agent', summary: 'Plan #7' },
+      {
+        key: 'dispatch:issue:7:part',
+        rule: 'plan-part',
+        type: 'dispatch_agent',
+        summary: 'Part one (held: unapproved)',
+        held: 'unapproved',
+      },
+    ],
     picks: [
       {
         id: 3,
@@ -217,9 +241,12 @@ test('the wake message carries the events, the menu, picks, cards, timers and no
     renewed: false,
   });
   const order = [
-    '[goal_opened] Watching #7 — {"issue":7}',
+    '#7 "Exports open in Excel" — open',
+    'Pull requests: #41 merged, CI passing',
+    '[goal_opened] Watching #7',
     '[world] PR #41 merged',
-    '`dispatch:issue:7:plan` (issue-plan)',
+    '`dispatch:issue:7:plan` — Plan #7',
+    "`dispatch:issue:7:part` — Part one — held: it waits on the operator's approval of the plan",
     'Pick 3: `k1`',
     'Card esc_1',
     'Due 2026-12-02T09:00',
@@ -235,9 +262,20 @@ test('the wake message carries the events, the menu, picks, cards, timers and no
     at,
   );
   assert.doesNotMatch(message, /resuming from notes/);
+  assert.doesNotMatch(message, /"issue":7/, 'what the summary already says is not repeated as payload');
   assert.match(
-    renderWakeMessage({ goal: 7, events: [], menu: [], picks: [], cards: [], timers: [], notes: '', renewed: true }),
-    /resuming from notes[\s\S]*Nothing is on offer[\s\S]*\(none yet\)/,
+    renderWakeMessage({
+      goal: 7,
+      brief: BRIEF,
+      events: [],
+      menu: [],
+      picks: [],
+      cards: [],
+      timers: [],
+      notes: '',
+      renewed: true,
+    }),
+    /resuming from notes[\s\S]*Nothing is offered[\s\S]*\(none yet\)/,
   );
 });
 
