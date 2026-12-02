@@ -4,6 +4,7 @@ import {
   LINE_JOIN,
   LINE_STATIONS,
   allAsks,
+  allWorking,
   branchesOpen,
   type GoalLine,
   type LineGoal,
@@ -13,6 +14,8 @@ import { KIND_LABEL } from '../view/askKinds.js';
 import { BareButton } from '../components/button.js';
 import { Ref } from '../components/refs.js';
 import { classes } from '../components/classes.js';
+import { Logo } from '../components/Logo.js';
+import { plural } from '../view/plural.js';
 
 // → docs/spec/11-needs-you.md#the-line
 
@@ -39,10 +42,11 @@ interface Placed {
   parts: { part: LineTrain; y: number }[];
 }
 
-/** A folded goal's own train carries its parts' asks, so a stop on a branch still shows. */
+/** A folded goal's own train carries its parts' asks and agents, so a stop or a worker on a branch still shows. */
 function folded(goal: LineGoal): LineGoal {
   const asks = allAsks(goal);
-  return asks.length === goal.asks.length ? goal : { ...goal, asks, state: 'stopped' };
+  const working = allWorking(goal);
+  return { ...goal, asks, working, ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }) };
 }
 
 function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>): { rows: Placed[]; height: number } {
@@ -151,6 +155,35 @@ function Train({
   );
 }
 
+/** The agents out on a train, drawn as the logo on the track just behind its node. */
+function Worker({
+  train,
+  y,
+  at,
+  onAgent,
+}: {
+  train: LineTrain;
+  y: number;
+  at?: number;
+  onAgent: (id: string) => void;
+}): JSX.Element | null {
+  const first = train.working[0];
+  if (first === undefined) return null;
+  const count = train.working.length;
+  return (
+    <BareButton
+      usage={{ counted: 'agent.view' }}
+      className="cn-gl-worker"
+      style={{ left: `${String((at ?? x(train.at)) / 10)}%`, top: y }}
+      title={`${plural(count, 'agent')} working on ${train.label} — open ${count > 1 ? 'the first' : 'it'}`}
+      onClick={() => onAgent(first)}
+    >
+      <Logo alive size={20} />
+      {count > 1 && <b>{count}</b>}
+    </BareButton>
+  );
+}
+
 function GoalTitle({ goal, onPick }: { goal: LineGoal; onPick: (row: NeedRow) => void }): JSX.Element {
   const ask = allAsks(goal)[0];
   if (ask === undefined) return <span className="cn-gl-title">{goal.label}</span>;
@@ -226,12 +259,14 @@ export function GoalLineStrip({
   pressed,
   onPick,
   onToggle,
+  onAgent,
 }: {
   line: GoalLine;
   selected: string | null;
   pressed: ReadonlyMap<string, boolean>;
   onPick: (row: NeedRow) => void;
   onToggle: (goal: LineGoal, open: boolean) => void;
+  onAgent: (id: string) => void;
 }): JSX.Element {
   const { rows, height } = place(line.goals, pressed);
   const drawGoal = (row: Placed): boolean =>
@@ -253,16 +288,16 @@ export function GoalLineStrip({
             {rows.map((row) => (
               <span key={row.goal.ref}>
                 {drawGoal(row) && <Train train={row.goal} y={row.y} selected={selected} onPick={onPick} />}
-                {row.parts.map(({ part, y }) => (
-                  <Train
-                    key={part.key}
-                    train={part}
-                    y={y}
-                    selected={selected}
-                    onPick={onPick}
-                    {...(part.state === 'done' ? { at: JOIN - 2 * BEND } : {})}
-                  />
-                ))}
+                <Worker train={row.goal} y={row.y} onAgent={onAgent} />
+                {row.parts.map(({ part, y }) => {
+                  const at = part.state === 'done' ? { at: JOIN - 2 * BEND } : {};
+                  return (
+                    <span key={part.key}>
+                      <Train train={part} y={y} selected={selected} onPick={onPick} {...at} />
+                      <Worker train={part} y={y} onAgent={onAgent} {...at} />
+                    </span>
+                  );
+                })}
               </span>
             ))}
           </div>

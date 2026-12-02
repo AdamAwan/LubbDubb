@@ -180,6 +180,7 @@ function Signals({
         pressed={pressed}
         onPick={pick}
         onToggle={(goal, open) => actions.setNeeds(lineToggle(view, goal.ref, open))}
+        onAgent={(id) => actions.select(id)}
       />
       <section className="cn-card cn-ny-focus">
         <h3>

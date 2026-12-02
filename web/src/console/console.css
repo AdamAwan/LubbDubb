@@ -8674,6 +8674,27 @@ span.cn-gl-dot {
 .cn-gl-dot.cn-gl-stopped {
   border-color: var(--cn-amber);
 }
+/* The agents out on a train: the logo on the track just behind its node. → docs/spec/11-needs-you.md#the-line */
+.cn .cn-gl-worker {
+  position: absolute;
+  z-index: 1;
+  transform: translate(calc(-50% - 22px), -50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 3px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: var(--cn-panel);
+  cursor: pointer;
+}
+.cn .cn-gl-worker:hover {
+  border-color: var(--cn-line-hi);
+}
+.cn-gl-worker b {
+  font: 600 10.5px var(--cn-mono);
+  color: var(--cn-fg-dim);
+}
 .cn-gl-signal {
   position: absolute;
   transform: translate(-13px, -50%);

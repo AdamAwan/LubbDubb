@@ -1,6 +1,8 @@
 import type { CockpitView } from './viewModel.js';
 import type { NeedRow } from './needsYou.js';
 import { goalsOfWork, inFlight, workParts, NO_GOAL, type GoalWork, type WorkStage } from './workPage.js';
+import { standsFor } from './goalRefs.js';
+import type { Agent } from '../types.js';
 
 // → docs/spec/11-needs-you.md#the-line
 
@@ -21,6 +23,8 @@ export interface LineTrain {
   at: number;
   state: TrainState;
   asks: NeedRow[];
+  /** The agents out on this train, by id. */
+  working: string[];
 }
 
 export interface LineGoal extends LineTrain {
@@ -51,31 +55,50 @@ function askPr(ask: NeedRow): number | null {
   return 'prNumber' in ask.subject ? ask.subject.prNumber : null;
 }
 
-function partTrains(work: GoalWork): { parts: LineTrain[]; taken: Set<string> } {
+type OriginOf = (agent: Agent) => string | null;
+
+interface Parts {
+  parts: LineTrain[];
+  /** The asks and the agents the parts carry. */
+  taken: Set<string>;
+  busy: Set<string>;
+}
+
+function partTrains(work: GoalWork, originOf: OriginOf): Parts {
   const taken = new Set<string>();
+  const busy = new Set<string>();
   const live = workParts(work.parts, work.prs);
-  if (live.length < 2) return { parts: [], taken };
+  if (live.length < 2) return { parts: [], taken, busy };
   const parts = live.map(({ part, pr, mark }): LineTrain => {
     const asks = part.prNumber === null ? [] : work.asks.filter((a) => askPr(a) === part.prNumber);
     for (const ask of asks) taken.add(ask.id);
+    const origins = new Set([
+      `${work.ref}:part:${part.slug}`,
+      ...(part.prNumber === null ? [] : [`pr:${String(part.prNumber)}`]),
+    ]);
+    const working = work.agents.filter((a) => origins.has(originOf(a) ?? '')).map((a) => a.id);
+    for (const id of working) busy.add(id);
     const done = mark === '✓';
-    const state: TrainState = asks.length > 0 ? 'stopped' : done ? 'done' : mark === '▶' ? 'moving' : 'waiting';
-    return { key: part.id, label: part.slug, at: done ? LINE_JOIN : pr === undefined ? 1 : REVIEW, state, asks };
+    const state: TrainState =
+      asks.length > 0 ? 'stopped' : done ? 'done' : mark === '▶' || working.length > 0 ? 'moving' : 'waiting';
+    const at = done ? LINE_JOIN : pr === undefined ? 1 : REVIEW;
+    return { key: part.id, label: part.slug, at, state, asks, working };
   });
-  return { parts, taken };
+  return { parts, taken, busy };
 }
 
-function lineGoal(work: GoalWork): LineGoal {
-  const { parts, taken } = partTrains(work);
+function lineGoal(work: GoalWork, originOf: OriginOf): LineGoal {
+  const { parts, taken, busy } = partTrains(work, originOf);
   const asks = work.asks.filter((a) => !taken.has(a.id));
-  const busy = work.agents.length > 0 || work.prs.length > 0;
+  const moving = work.agents.length > 0 || work.prs.length > 0;
   return {
     key: work.ref,
     ref: work.ref,
     label: work.issue?.title ?? work.ref,
     at: goalStation(work),
-    state: asks.length > 0 ? 'stopped' : busy ? 'moving' : 'waiting',
+    state: asks.length > 0 ? 'stopped' : moving ? 'moving' : 'waiting',
     asks,
+    working: work.agents.filter((a) => !busy.has(a.id)).map((a) => a.id),
     parts,
     stopped: work.asks.length > 0,
     agents: work.agents.length,
@@ -85,10 +108,11 @@ function lineGoal(work: GoalWork): LineGoal {
 export function goalLine(view: CockpitView): GoalLine {
   const goals: LineGoal[] = [];
   const onLine = new Set<string>();
+  const originOf = (agent: Agent): string | null => standsFor(view.state, view.taskFor(agent)?.originRef ?? null);
   for (const work of goalsOfWork(view)) {
     if (work.ref === NO_GOAL || work.issue === undefined) continue;
     if (!inFlight(work) && work.asks.length === 0) continue;
-    goals.push(lineGoal(work));
+    goals.push(lineGoal(work, originOf));
     for (const ask of work.asks) onLine.add(ask.id);
   }
   return { goals, loose: view.needsYou.filter((row) => !onLine.has(row.id)) };
@@ -96,6 +120,12 @@ export function goalLine(view: CockpitView): GoalLine {
 
 /** Every ask a goal holds, its own train's first. */
 export const allAsks = (goal: LineGoal): NeedRow[] => [...goal.asks, ...goal.parts.flatMap((part) => part.asks)];
+
+/** Every agent out on a goal, its own train's first. */
+export const allWorking = (goal: LineGoal): string[] => [
+  ...goal.working,
+  ...goal.parts.flatMap((part) => part.working),
+];
 
 /** The first ask in the queue that names each pull request. */
 export function asksByPr(asks: readonly NeedRow[]): ReadonlyMap<number, NeedRow> {

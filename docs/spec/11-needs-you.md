@@ -9,6 +9,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 
 - **The cockpit opens on Needs you, and no navigation leads to the overview.** → [§](#home) · `test/needsYouPage.test.ts`
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
+- **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -41,6 +42,10 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
 - **A signal** is the dot of a stopped train with the kind of its ask beside it, and a count where
   it holds more than one. It is a button: pressing it puts that ask in front, and pressing it again
   steps through the train's other asks.
+- **A worker** is the LubbDubb logo on the track just behind a train's dot, drawn wherever an agent
+  is out on that train, with a count where more than one is. An agent is on a part's train when its
+  origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull
+  request's (`pr:<n>`), and on the goal's own train otherwise. Pressing the logo opens the agent.
 - **Asks not on the line** — those with no goal, or whose goal the tracker no longer returns — are
   listed as chips under the ask in front, in the queue's order, each putting its ask in front.
 - The strip scrolls within itself once it is taller than about half the window, so the ask in front
@@ -56,7 +61,7 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
   the goal's own train.
 - The tree is open where any train of the goal is stopped, and folded otherwise. The control beside
   the goal's name folds or opens it, and the operator's choice then stands for that goal. Folded, the row says how many parts it has, and the goal's own train carries its
-  parts' asks, so a stop on a branch still shows as a signal.
+  parts' asks and agents, so a stop on a branch still shows as a signal and a worker on one as the logo.
 
 ## The ask in front
 
@@ -139,6 +144,6 @@ opens it.
 
 ## The demo
 
-`npm run demo` cuts the fixture world's queue down to nine asks and puts its merge ask on the part
-whose pull request it names (`scripts/demo.ts`), so the page opens on a tree with a signal on a
-branch.
+`npm run demo` cuts the fixture world's queue down to nine asks, puts its merge ask on the part
+whose pull request it names and sends one more agent out on another part (`scripts/demo.ts`), so the
+page opens on a tree with a signal and a worker on its branches.

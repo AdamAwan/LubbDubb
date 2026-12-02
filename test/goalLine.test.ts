@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
-import { branchesOpen, goalLine } from '../web/src/view/goalLine.js';
+import { allWorking, branchesOpen, goalLine } from '../web/src/view/goalLine.js';
 import { withAsks } from './support/asks.js';
 
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
@@ -80,4 +80,25 @@ test('a goal’s parts are open where it is stopped, until the operator says oth
   const single = goals.find((goal) => goal.parts.length === 0);
   assert.ok(single !== undefined);
   assert.equal(branchesOpen(single, new Map([[single.ref, true]])), false, 'nothing to branch into');
+});
+
+test('an agent is on the train its work is: a part’s, through its origin or its pull request, else the goal’s', () => {
+  const goal = goalLine(
+    view((state) => {
+      const retarget = (agentId: string, originRef: string): void => {
+        state.tasks = state.tasks.map((t) => (t.agentId === agentId ? { ...t, originRef } : t));
+      };
+      retarget('agent-a4', 'issue:390:part:refunds');
+      retarget('agent-a1', 'pr:414');
+      retarget('agent-a2', 'issue:390');
+    }),
+  ).goals.find((g) => g.ref === 'issue:390');
+  assert.ok(goal !== undefined);
+  const refunds = goal.parts.find((part) => part.label === 'refunds');
+  assert.ok(refunds !== undefined && refunds.working.includes('agent-a4'), 'the part’s own origin');
+  const onPr = goal.parts.find((part) => part.working.includes('agent-a1'));
+  assert.ok(onPr !== undefined, 'the part whose pull request the agent is on');
+  assert.deepEqual(goal.working, ['agent-a2'], 'the goal’s own train carries only what no part does');
+  assert.deepEqual([...allWorking(goal)].sort(), ['agent-a1', 'agent-a2', 'agent-a4']);
+  assert.equal(goal.agents, 3);
 });
