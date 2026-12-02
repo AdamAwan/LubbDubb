@@ -1029,7 +1029,7 @@ within it.
 | Kind                | Tag              | Tone  | Glyph | Why that tone                                                        |
 | ------------------- | ---------------- | ----- | ----- | -------------------------------------------------------------------- |
 | `recovery`          | Recovery         | red   | `↺`   | A restart left runs orphaned. Something went wrong.                  |
-| `escalation`        | Escalation       | red   | `?`   | An agent hit a question it cannot get past.                          |
+| `escalation`        | Question         | blue  | `?`   | An agent is asking you something. A question is not a fault.         |
 | `permission`        | Permission       | amber | `⊘`   | A gate, not a fault — a command is waiting on a yes.                 |
 | `limit`             | Usage limit      | amber | `‖`   | Nothing broke; an allowance window has to turn over.                 |
 | `burn`              | Runaway          | amber | `▲`   | A heads-up on a run that carries on either way.                      |
@@ -2636,7 +2636,7 @@ placement kind's "Pick a parent": the kind spans both fields, and the verb names
 for.
 
 An escalation carrying a **block** — an agent concluded its goal `blocked` — is an ordinary
-`escalation` row titled `Blocked: <reason>`, and carries the `verb` **Release**: answering it and
+`escalation` row titled `On hold: <reason>`, and carries the `verb` **Release**: answering it and
 dismissing it both release the goal, and the press names the outcome rather than the mechanism
 ([06](06-issue-pickup.md#blocked-parks-the-goal-for-you)).
 

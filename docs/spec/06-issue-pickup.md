@@ -603,7 +603,7 @@ agent leaves the fleet ([05](05-dispatcher.md)), and an agent that concludes `bl
 moment later — so an ask that named it would be swept by the very finish it reported, releasing the
 goal with nothing read.
 
-In the queue it is an ordinary `escalation` row, titled `Blocked: <reason>` and pressed as
+In the queue it is an ordinary `escalation` row, titled `On hold: <reason>` (backticks dropped, since the row is plain text) and pressed as
 **Release** ([17](17-cockpit.md#the-queue-rail--needs-you)). **Answering releases it**, and so does
 **dismissing** it: either way the item is gone, and a hold whose item had gone would be a goal parked
 for ever with nothing in front of anybody. Releasing writes one **instruction** on the goal

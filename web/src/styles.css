@@ -1328,19 +1328,19 @@ select:disabled {
 .esc-kind-hold {
   color: var(--amber);
 }
-.esc-facts {
+.cd.esc-facts {
   grid-template-columns: 8.5em minmax(0, 1fr);
-  gap: 8px 12px;
+  gap: 14px 16px;
   max-width: 72ch;
-  margin: 10px 0;
+  margin: 16px 0;
   font-size: 13.5px;
 }
-.esc-facts > dt {
+.cd.esc-facts > dt {
   text-align: left;
   font-size: 12.5px;
 }
 @media (max-width: 600px) {
-  .esc-facts {
+  .cd.esc-facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
@@ -1354,20 +1354,22 @@ select:disabled {
   align-items: center;
   gap: 8px;
   max-width: 72ch;
-  margin: 10px 0;
-  padding: 8px 12px;
+  margin: 16px 0;
+  padding: 10px 14px;
   border-radius: 7px;
   background: var(--well);
   color: var(--muted);
   font-size: 13px;
 }
 .esc-release {
-  margin-top: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
   max-width: 72ch;
 }
 .esc-release label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1380,8 +1382,8 @@ select:disabled {
 .esc-release-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 10px;
+  margin-top: 14px;
 }
 .escalation .card-head {
   cursor: default;
@@ -1401,7 +1403,7 @@ select:disabled {
    desk — and a line 150 characters long is one the eye loses its place in
    returning from, whatever the type is doing. */
 .escalation-prompt {
-  margin: 8px 0;
+  margin: 12px 0;
   max-width: 72ch;
   font-size: 15px;
   font-weight: 500;
