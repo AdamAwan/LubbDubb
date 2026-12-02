@@ -336,7 +336,7 @@ Three things close that, and the order they are in matters:
   re-creates the failure this section exists to end.
 - **The hub coalesces.** `changed` fires per line of output, and every `dirty` costs every connected
   cockpit a whole snapshot, so 400ms of events become one refetch
-  ([16](16-http-api.md#the-tail)).
+  ([16](16-http-api.md#the-local-run-is-coalesced)).
 
 **What none of this makes faster.** The panel now says what is happening; the clock is unchanged, and
 deliberately so. The harness's own share of a start is a commit resolution, the checkout's

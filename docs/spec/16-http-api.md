@@ -258,7 +258,7 @@ Silently ignoring a field the caller clearly meant to set is the failure this is
 **A route that "runs a cycle" starts it with `harness.startCycle('manual')` and replies without
 waiting.** The reply carries the route's own write — never a cycle `report`, which nothing read — and
 what the cycle then decides reaches the cockpit as every cycle's does, on `cycle:end` and its `dirty`.
-Awaiting the cycle used to hold every click open for a provider read and every pulse pass. A
+Awaiting it would hold every click open for a provider read and every pulse pass. A
 background cycle that rejects is recorded on the error log, never left unhandled. `POST /api/pulse`
 is the exception, because a cycle is what it asks for. → [04](04-harness-cycle.md#a-route-starts-its-cycle-and-replies)
 
@@ -2945,7 +2945,6 @@ Clients may send `{type:'subscribe'|'unsubscribe', agentId}`. Malformed frames a
 | `world:changed`        | —                                 | broadcast by mutating routes                |
 | `control:changed`      | `cap`, `paused`                   | broadcast; **no refetch** — see below       |
 | `agent:output`         | `agentId`, `delta`                | **subscribers only**                        |
-| `agent:tail`           | `agentId`, `line`                 | broadcast, on change, ≤ 1 s per agent       |
 | `agent:flag`           | `flag`                            | broadcast (+ `dirty` `fleet`)               |
 | `agent:finding`        | `finding`                         | broadcast (+ `dirty` `fleet`)               |
 | `agent:status`         | `agentId`, `taskId`, `status`     | broadcast (+ `dirty`, unscoped)             |
@@ -2956,8 +2955,12 @@ Clients may send `{type:'subscribe'|'unsubscribe', agentId}`. Malformed frames a
 | `escalation:dismissed` | `escalation`                      | broadcast (+ `dirty` `inbox`)               |
 | `error:logged`         | `error`                           | broadcast (+ `dirty` `activity`)            |
 
-Agent **output** is high volume, so it is delivered scoped to subscribers. Everything else is
-low-volume and fleet-wide.
+Agent **output** is high volume, so it is delivered scoped to subscribers: the hub serialises a
+chunk only when some socket is subscribed to its agent, and sends nothing for it otherwise. Everything
+else is low-volume and fleet-wide. There is no fleet-wide per-agent output frame — no "last line" for a
+card — because nothing draws one, and a frame per output chunk to every socket is the largest traffic
+the socket could carry; a card's account of what an agent is doing is its
+[`note_progress`](11-mcp-tools.md#note_progress) note and its progress reading, both on the row.
 
 #### What a `dirty` may narrow itself to
 
@@ -2987,12 +2990,13 @@ snapshot keys and a megabyte on the wire, per open cockpit, for two numbers the 
 sent. The `control` section still exists for the first load and for a client that missed a frame.
 
 Three events deliberately have **no dedicated frame** and produce only a `dirty` — `usage`, `progress`
-and `files`, all scoped to `fleet`. Their payload is already on a row the refetch brings, unlike
-`agent:tail`, which exists only as a broadcast and has to carry its own payload. These three are also
+and `files`, all scoped to `fleet`. Their payload is already on a row the refetch brings. These three are also
 the reason sections exist at all: `files` fires once per file an agent writes, and none of the three
 can change anything outside `fleet`.
 
-The local run's `changed` is a fourth, and the only one that is **rate-limited**: it fires per line of
+#### The local run is coalesced
+
+The local run's `changed` is a fourth dirty-only signal, and the only one that is **rate-limited**: it fires per line of
 output, and every `dirty` costs every connected cockpit a whole snapshot. So the hub gathers them for
 `LOCAL_RUN_COALESCE_MS` (400) and asks once, for `harness`. The watch's `changed` rides the same
 coalescer: its readings ship on the same section, and a port coming up in the same window as a phase
@@ -3001,26 +3005,6 @@ the runner's at all when it shipped,
 which is the failure worth naming: the panel's status, phase and log moved no sooner than the next
 heartbeat, so a bring-up in progress and one that had hung looked identical for a whole pulse at a
 time ([23](23-local-runs.md#saying-what-it-is-doing)).
-
-### The tail
-
-`Hub.updateTail` folds each output delta into a per-agent rolling state (`partial`, `last`). ANSI is
-stripped first, so a coloured transcript label never shows as a literal escape in the plain-text
-preview (escapes never contain newlines, so stripping before the line split is safe). The partial-line
-buffer is capped at 256 characters and the emitted line at 200.
-
-**A line goes out only when it has changed, and at most once a second per agent.** Output arrives a
-chunk at a time — many a second from a busy agent — and every `agent:tail` is a frame to every socket,
-so sending one per chunk, most of them repeating the line already shown, was the cockpit's largest
-source of traffic. The first change after a quiet second goes out at once; a change inside the second
-arms a single trailing timer for the rest of it, which sends whatever the line is _then_, so the last
-line always arrives. When the agent finishes, a line still held is sent at once and its timer
-cleared, and the state is dropped; `Hub.close()` (on the app's `onClose`) clears every timer left.
-The clock and timers are a `HubClock`, real unless a test injects one (`test/hub.test.ts`).
-
-The tail is **ephemeral and per-server**: it lives only in the `Hub`'s map, so a cockpit opened
-mid-run shows nothing until the agent's next output. That is precisely the gap `note_progress` fills —
-see [11](11-mcp-tools.md).
 
 ## Setup
 

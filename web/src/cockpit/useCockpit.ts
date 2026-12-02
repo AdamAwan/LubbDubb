@@ -4,7 +4,7 @@ import { connectWs } from '../apiSocket.js';
 import type { WsClient } from '../api.js';
 import type { AppState, GoalAgentsPayload, SetupPayload, StateSection } from '../types.js';
 import { useNow } from '../hooks.js';
-import { buildStateView, withClock, type CockpitView } from '../view/viewModel.js';
+import { buildStateView, withLiveness, type CockpitView, type StateView } from '../view/viewModel.js';
 import { useNavigation } from './useNavigation.js';
 import type { Place } from './place.js';
 import { logUsage, notePlace, placeReach } from './usage.js';
@@ -19,7 +19,7 @@ import { RefreshOrder } from './refreshOrder.js';
 // → docs/spec/17-cockpit.md#the-address-bar
 
 const REFRESH_COALESCE_MS = 200;
-/** How often the view's own clock moves; a value that must tick each second reads `useNow` itself. */
+/** → docs/spec/17-cockpit.md#the-clock */
 const VIEW_CLOCK_MS = 10_000;
 
 type CockpitStatus =
@@ -42,7 +42,6 @@ type SocketEvent = {
   type: string;
   agentId?: string;
   delta?: string;
-  line?: string;
   text?: string;
   sections?: StateSection[];
   cap?: number;
@@ -223,45 +222,33 @@ export function useCockpit(): CockpitStatus {
   const goalAgents = useGoalAgents(live.state, place.goal);
   useAgentSubscription(live.wsRef, place.agent);
   const { actions, appliedFixes } = useCockpitActions(live.refresh, live.scheduleRefresh, go);
-  const base = useStateView(live.state, place, {
-    connected: live.connected,
-    setup,
-    appliedFixes,
-    goalAgents,
-    lastPulseAt: live.lastPulseAt,
-  });
-  const view = useMemo(() => (base === null ? null : withClock(base, now)), [base, now]);
+  const base = useMemo(
+    () => (live.state === null ? null : stateView(live.state, place, setup, appliedFixes, goalAgents)),
+    [live.state, place, setup, appliedFixes, goalAgents],
+  );
+  const { connected, lastPulseAt } = live;
+  const view = useMemo(
+    () => (base === null ? null : withLiveness(base, { now, connected, lastPulseAt })),
+    [base, now, connected, lastPulseAt],
+  );
 
   if (live.denied) return { kind: 'denied', error: live.denied };
   if (view === null) return { kind: 'loading' };
   return { kind: 'ready', actions, view };
 }
 
-interface Beside {
-  connected: boolean;
-  setup: SetupPayload | null;
-  appliedFixes: ReturnType<typeof useCockpitActions>['appliedFixes'];
-  goalAgents: GoalAgentsPayload | null;
-  lastPulseAt: number;
-}
-
-function useStateView(state: AppState | null, place: Place, beside: Beside) {
-  const { connected, setup, appliedFixes, goalAgents, lastPulseAt } = beside;
-  return useMemo(
-    () =>
-      state === null ? null : stateView(state, place, { connected, setup, appliedFixes, goalAgents, lastPulseAt }),
-    [state, place, connected, setup, appliedFixes, goalAgents, lastPulseAt],
-  );
-}
-
-function stateView(state: AppState, place: Place, beside: Beside) {
+function stateView(
+  state: AppState,
+  place: Place,
+  setup: SetupPayload | null,
+  appliedFixes: ReturnType<typeof useCockpitActions>['appliedFixes'],
+  goalAgents: GoalAgentsPayload | null,
+): StateView {
   return buildStateView({
     state,
-    connected: beside.connected,
-    setup: beside.setup,
-    appliedFixes: beside.appliedFixes,
+    setup,
+    appliedFixes,
     selected: place.agent,
-    lastPulseAt: beside.lastPulseAt,
     viewingPlan: place.plan,
     regroupingPlan: place.planRegroup,
     viewingRetro: place.retro,
@@ -275,7 +262,7 @@ function stateView(state: AppState, place: Place, beside: Beside) {
     sheetEnvironment: place.sheetEnvironment,
     selectedGoal: place.goal,
     selectedPr: place.pr,
-    goalAgents: beside.goalAgents,
+    goalAgents,
     consolePanel: place.panel,
     tab: place.tab,
     collapsed: place.collapsed,

@@ -2,11 +2,7 @@ import type { StateSection } from '../types.js';
 
 // → docs/spec/17-cockpit.md#one-refresh-per-click
 
-/**
- * Numbers each `/api/state` request as it is sent, and refuses a response that every section it
- * carries has since been answered by a newer one — an older reply landing last would otherwise
- * overwrite what the newer one already drew.
- */
+/** Drops a `/api/state` answer whose every section a newer request has already answered. */
 export class RefreshOrder {
   private sent = 0;
   private wholeAt = 0;

@@ -152,9 +152,14 @@ export class Harness extends EventEmitter {
     };
   }
 
-  private step(where: string, step: string): void {
+  private async timed<T>(where: string, phase: string, step: string, run: () => Promise<T>): Promise<T> {
     this.at(where);
-    this.inFlight?.watch.mark('dispatch', step);
+    this.inFlight?.watch.mark(phase, step);
+    try {
+      return await run();
+    } finally {
+      this.inFlight?.watch.mark(phase, null);
+    }
   }
 
   constructor(private readonly deps: HarnessDeps) {
@@ -285,10 +290,7 @@ export class Harness extends EventEmitter {
     if (!this.cycleInFlight) this.settleIdle();
   }
 
-  /**
-   * Starts a cycle and does not wait for it: what a route or tool that changed something calls, so
-   * its reply is not held for a whole cycle. → docs/spec/04-harness-cycle.md#what-triggers-a-cycle
-   */
+  /** → docs/spec/04-harness-cycle.md#a-route-starts-its-cycle-and-replies */
   startCycle(source: CycleSource = 'manual'): void {
     this.runCycle(source).catch((err: unknown) => {
       this.deps.errors.record({
@@ -299,11 +301,7 @@ export class Harness extends EventEmitter {
     });
   }
 
-  /**
-   * Settles once no cycle is in flight, including one a coalesced manual cycle queued behind it.
-   *
-   * @public — awaited by tests after a route that starts its cycle in the background.
-   */
+  /** @public — awaited by tests. → docs/spec/04-harness-cycle.md#a-route-starts-its-cycle-and-replies */
   idle(): Promise<void> {
     if (!this.cycleInFlight) return Promise.resolve();
     return new Promise((resolve) => this.idleWaiters.push(resolve));
@@ -356,10 +354,8 @@ export class Harness extends EventEmitter {
           lanes: this.deps.readLanes,
         })
       : undefined;
-    this.at('reading the world');
-    const readStarted = this.deps.timings.now();
-    const observed = cached ?? (await this.deps.connector.getState(readPlan));
-    if (cached === null) this.inFlight?.watch.noteRead(this.deps.timings.now() - readStarted);
+    const observed =
+      cached ?? (await this.timed('reading the world', 'read', 'world', () => this.deps.connector.getState(readPlan)));
     const previousWorld = readWorld ? (this.prevWorld ?? store.world.getWorldBaseline()) : observed;
     if (readWorld) this.recordWorldChanges(store, observed, previousWorld);
     const world = applyThreadReopens(observed, store.threadReopens.prThreadReopens());
@@ -391,38 +387,38 @@ export class Harness extends EventEmitter {
       this.markPass('afterReviews'),
     );
 
-    this.step('the dispatch decision', 'decide');
-    const plan = await this.deps.dispatcher.decide(
-      buildDispatchInputs(
-        store,
-        {
-          world: dispatchWorld,
-          retainedIssues: retainedIssues.map((i) => i.number),
-          hiddenPrs,
-          tasks: r.tasks,
-          agents: r.agents,
-          queuedJobs: r.queuedJobs,
-          plans: r.plans,
-          planParts: r.planParts,
-          conclusions: r.conclusions,
-          deliveries: r.deliveries,
-          deliverySignals: r.deliverySignals,
-          shortfalls: r.shortfalls,
-          appraisals: r.appraisals,
-          retrospectiveOrigins: r.retrospectiveOrigins,
-          recentDecisions: r.recentDecisions,
-          prReviews,
-          prReviewRoutes,
-          featureStandings,
-          remoteRuns: this.deps.remoteRuns?.() ?? [],
-          modelPins: this.deps.modelPins,
-          agentHeadroom: r.headroom,
-          discussion: r.intake.discussion,
-        },
-        this.deps.watched,
+    const plan = await this.timed('the dispatch decision', 'dispatch', 'decide', () =>
+      this.deps.dispatcher.decide(
+        buildDispatchInputs(
+          store,
+          {
+            world: dispatchWorld,
+            retainedIssues: retainedIssues.map((i) => i.number),
+            hiddenPrs,
+            tasks: r.tasks,
+            agents: r.agents,
+            queuedJobs: r.queuedJobs,
+            plans: r.plans,
+            planParts: r.planParts,
+            conclusions: r.conclusions,
+            deliveries: r.deliveries,
+            deliverySignals: r.deliverySignals,
+            shortfalls: r.shortfalls,
+            appraisals: r.appraisals,
+            retrospectiveOrigins: r.retrospectiveOrigins,
+            recentDecisions: r.recentDecisions,
+            prReviews,
+            prReviewRoutes,
+            featureStandings,
+            remoteRuns: this.deps.remoteRuns?.() ?? [],
+            modelPins: this.deps.modelPins,
+            agentHeadroom: r.headroom,
+            discussion: r.intake.discussion,
+          },
+          this.deps.watched,
+        ),
       ),
     );
-    this.inFlight?.watch.mark('dispatch', null);
 
     this.settlePlan(cycleId, plan, world, r);
     this.runRunway(world, r, issueRuns);
@@ -436,9 +432,9 @@ export class Harness extends EventEmitter {
       detail: `[${source}] ${caveat}${plan.rationale}`,
     });
 
-    this.step('executing the plan', 'execute');
-    const summary = await this.deps.executor.execute(cycleId, plan);
-    this.inFlight?.watch.mark('dispatch', null);
+    const summary = await this.timed('executing the plan', 'dispatch', 'execute', () =>
+      this.deps.executor.execute(cycleId, plan),
+    );
     await runPulse('afterExecute', this.deps, {}, readWorld, this.markPass('afterExecute'));
     const report: CycleReport = {
       cycleId,

@@ -848,13 +848,12 @@ reports whose ids are not `cyc_*`.
 
 ### A route starts its cycle and replies
 
-**A route calls `harness.startCycle('manual')`, never `await harness.runCycle('manual')`.** The route
-used to await the cycle and answer its report, which nothing read: the cockpit refetches on the
-`dirty` the route broadcasts and on the cycle's own `cycle:end`, never off the reply. What awaiting
-did was hold every button press for a whole cycle — a provider read plus every pass — on top of the
-write itself, which on a deployment that talks to a real tracker is seconds per click. The reply now
-carries the route's own write and nothing the cycle decided; whatever the cycle changes reaches the
-cockpit the way any cycle's does.
+**A route calls `harness.startCycle('manual')`, never `await harness.runCycle('manual')`, and its
+reply carries its own write and nothing the cycle decided.** Nothing reads a cycle report off a
+route's reply: the cockpit refetches on the `dirty` the route broadcasts and on the cycle's own
+`cycle:end`. So awaiting buys nothing and costs a whole cycle — a provider read plus every pass — on
+top of the write itself, which on a deployment that talks to a real tracker is seconds per click.
+Whatever the cycle changes reaches the cockpit the way any cycle's does.
 
 `startCycle` is the one way to do it. It calls `runCycle` and does not wait, and a rejection — the
 body's own failures are already caught and recorded inside `runCycle`, so this is only what escapes
@@ -868,18 +867,22 @@ that consumes what awaiting bought.
 
 **A test awaits `harness.idle()`** after such a route when what it asserts is what the cycle did, or
 before it closes the store: `idle()` settles once no cycle is in flight, including the trailing
-`manual` one a coalesced call queued. Nothing in the product calls it.
+`manual` one a coalesced call queued. Nothing in the product calls it; it is `@public` for knip.
 
 ## Where a cycle's time goes
 
 Each cycle that runs carries a `CycleStopwatch` (`src/runtimeHealth.ts`) on its in-flight record.
 The same `mark` that sets `inFlight.where` closes the step that was running and opens the next, so
-every pulse pass is timed with no change to `runPulse`; the dispatch decision and the execution are
-marked around their own `await`s, and the provider read is timed on its own. The `finally` that clears
-`cycleInFlight` hands the result to the `TimingLedger`, which keeps **only the last cycle**: it is a
-reading for an operator asking "where does a pulse spend its time", not a history.
-`GET /api/health` ships it as `lastCycle` and its five slowest steps as `slowestSteps`
-([18](18-observability.md#where-the-time-goes)). A refusal — coalesced, held, unbaselined — never
-started a cycle and records nothing.
+every pulse pass is timed with no change to `runPulse`. The awaited stages — the provider read
+(`read:world`), the dispatch decision (`dispatch:decide`) and the execution (`dispatch:execute`) — run
+through one wrapper, `Harness.timed`, which sets `where`, opens the step, and closes it when the
+`await` settles, thrown or not; so a stage cannot be timed without being named to the stuck-cycle
+watchdog, nor leave a step open behind it. A [local cycle](#the-local-cycle) reads nothing and has no
+`read:world` step. The `finally` that clears `cycleInFlight` hands the result to the `TimingLedger`,
+which keeps **only the last cycle**: it is a reading for an operator asking "where does a pulse spend
+its time", not a history. `GET /api/health` ships it as `lastCycle` and its five slowest steps as
+`slowestSteps` ([18](18-observability.md#where-the-time-goes)). A refusal — coalesced, held,
+unbaselined — starts no cycle and records nothing.
 
-The clock is the ledger's (`performance.now`), injected by tests through `BuildOptions.timingClock`.
+The clock is the ledger's (`performance.now`), injected by tests through `BuildOptions.timingClock` —
+the same seam the store's slow-read tally is timed on, so a test has one monotonic clock to drive.

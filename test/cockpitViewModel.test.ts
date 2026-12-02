@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStateView, buildViewModel, nextPulseIn, withClock } from '../web/src/view/viewModel.js';
+import { buildStateView, buildViewModel, nextPulseIn, withLiveness } from '../web/src/view/viewModel.js';
 import { LiveFeed } from '../web/src/cockpit/liveFeed.js';
 import { RefreshOrder } from '../web/src/cockpit/refreshOrder.js';
 import type { AppState, Agent } from '../web/src/types.js';
@@ -113,17 +113,18 @@ test('the heartbeat counts down within the interval and wraps', () => {
   assert.ok(overdue > 0 && overdue <= 60);
 });
 
-test('the clock is laid over the state view, which it never rebuilds', () => {
+test('the clock, the connection and the last pulse are laid over the state view, which they never rebuild', () => {
   const state = stateWith({ agents: [AGENT({ id: 'a1' })] });
   const base = buildStateView(inputsFor(state));
-  const early = withClock(base, 1_000_000);
-  const later = withClock(base, 1_060_000);
+  const early = withLiveness(base, { now: 1_000_000, connected: true, lastPulseAt: 1_000_000 });
+  const later = withLiveness(base, { now: 1_060_000, connected: false, lastPulseAt: 1_050_000 });
   assert.equal(early.now, 1_000_000);
   assert.equal(later.now, 1_060_000);
+  assert.equal(later.connected, false);
+  assert.equal(later.lastPulseAt, 1_050_000);
   assert.equal(later.live, early.live, 'a tick carries the same derived rows, so a memo keyed on them holds');
   assert.equal(later.needsYou, early.needsYou);
   assert.equal(later.upNext, early.upNext);
-  assert.equal(later.lastPulseAt, 1_000_000);
 });
 
 test('flags group by agent, and an agent with none is absent', () => {
@@ -183,22 +184,20 @@ test('an open question joins to the agent that asked it', () => {
   );
 });
 
-test('streamed output and tails live in the feed, and only a frame that changes them wakes its readers', () => {
+test('streamed output lives in the feed, and only an output frame wakes its readers', () => {
   const feed = new LiveFeed();
   let woken = 0;
   const unsubscribe = feed.subscribe(() => (woken += 1));
   assert.equal(feed.apply({ type: 'agent:output', agentId: 'a1', delta: 'on' }), true);
   assert.equal(feed.apply({ type: 'agent:output', agentId: 'a1', delta: 'e' }), true);
-  assert.equal(feed.apply({ type: 'agent:tail', agentId: 'a2', line: 'two' }), true);
   assert.equal(feed.apply({ type: 'dirty' }), false, 'a frame for the snapshot is not the feed’s');
-  assert.equal(woken, 3);
+  assert.equal(woken, 2);
   assert.equal(feed.output('a1'), 'one');
   assert.equal(feed.output('a2'), undefined);
   assert.equal(feed.output(null), undefined, 'no drawer open reads nothing');
-  assert.equal(feed.tail('a2'), 'two');
   unsubscribe();
-  feed.apply({ type: 'agent:tail', agentId: 'a2', line: 'three' });
-  assert.equal(woken, 3);
+  feed.apply({ type: 'agent:output', agentId: 'a2', delta: 'three' });
+  assert.equal(woken, 2);
   const state = stateWith({ agents: [AGENT({ id: 'a1' }), AGENT({ id: 'a2' })] });
   assert.equal(build(state, { selected: 'a1' }).selectedAgent?.id, 'a1');
 });

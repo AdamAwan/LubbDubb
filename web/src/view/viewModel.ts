@@ -156,11 +156,9 @@ function buildDeskRuns(state: AppState): DeskRun[] {
 
 interface StateInputs {
   state: AppState;
-  connected: boolean;
   setup: SetupPayload | null;
   appliedFixes?: readonly AppliedFix[];
   selected: string | null;
-  lastPulseAt: number;
   goalAgents?: GoalAgentsPayload | null;
   viewingPlan: string | null;
   regroupingPlan?: boolean;
@@ -210,9 +208,13 @@ interface StateInputs {
   featurePrs?: FeaturePrFilter;
 }
 
-interface ViewInputs extends StateInputs {
+interface Liveness {
   now: number;
+  connected: boolean;
+  lastPulseAt: number;
 }
+
+interface ViewInputs extends StateInputs, Liveness {}
 
 function groupByAgent<T extends { agentId: string }>(rows: readonly T[] | undefined): Map<string, T[]> {
   const out = new Map<string, T[]>();
@@ -236,15 +238,16 @@ function buildUpNext(state: AppState, live: readonly Agent[]): QueueItem[] {
   return items.filter((item) => !staffed.has(item.origin));
 }
 
-/** Everything in the view that the snapshot and the place decide; the clock is laid on by {@link withClock}. */
-export type StateView = Omit<CockpitView, 'now'>;
+/** Everything in the view that the snapshot and the place decide. → docs/spec/17-cockpit.md#the-clock */
+export type StateView = Omit<CockpitView, keyof Liveness>;
 
 export function buildViewModel(input: ViewInputs): CockpitView {
-  return withClock(buildStateView(input), input.now);
+  const { now, connected, lastPulseAt } = input;
+  return withLiveness(buildStateView(input), { now, connected, lastPulseAt });
 }
 
-export function withClock(view: StateView, now: number): CockpitView {
-  return { ...view, now };
+export function withLiveness(view: StateView, live: Liveness): CockpitView {
+  return { ...view, ...live };
 }
 
 /** Seconds to the next timer pulse, wrapping past an overdue one. */
@@ -271,7 +274,6 @@ export function buildStateView(input: StateInputs): StateView {
 
   return {
     state,
-    connected: input.connected,
     setup: input.setup,
 
     crashed,
@@ -297,7 +299,6 @@ export function buildStateView(input: StateInputs): StateView {
 
     selectedAgent: selectedAgentOf(input),
 
-    lastPulseAt: input.lastPulseAt,
     pulseHeld: crashed.length > 0,
 
     proposalFor: new Map((state.proposals ?? []).map((p) => [p.escalationId ?? '', p])),

@@ -105,9 +105,7 @@ export interface BuildOptions {
   errorMirror?: (entry: ErrorLogEntry) => void;
   /** The event-loop delay histogram the runtime watch reads; `perf_hooks`' own unless a test injects one. */
   loopDelaySampler?: LoopDelaySampler;
-  /** The clock store reads are timed on; `performance.now` unless a test injects one. */
-  readClock?: () => number;
-  /** The clock cycle steps and state builds are timed on; `performance.now` unless a test injects one. */
+  /** The clock store reads, cycle steps and state builds are timed on; `performance.now` unless a test injects one. */
   timingClock?: () => number;
   configFile?: string;
   projectConfigFile?: string;
@@ -248,7 +246,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   checkTenantExtension(config.environments, opts.extensions);
   checkReadingExtensions(config.environments, opts.extensions);
   checkReviewExtension(config.review, opts.extensions);
-  const reads = new SlowReadTally(opts.readClock);
+  const reads = new SlowReadTally(opts.timingClock);
   const store = new Store(config.dbPath, systemClock, reads);
   store.mcpCalls.compactMcpCallArgs(config.mcpArgsRetentionDays, true);
   store.surfaceReach.pruneSurfaceReach(true);

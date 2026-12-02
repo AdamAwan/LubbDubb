@@ -50,9 +50,7 @@ export interface CycleTiming {
   source: string;
   at: string;
   totalMs: number;
-  /** The provider read; null for a cycle that decided on the cached world. */
-  readMs: number | null;
-  /** Every step in the order it ran: the pulse passes, the dispatch decision and the execution. */
+  /** Every step in the order it ran: the provider read, the pulse passes, the dispatch decision and the execution. */
   steps: CycleStepTiming[];
 }
 

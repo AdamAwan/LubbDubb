@@ -61,13 +61,11 @@ export class SlowReadTally implements ReadObserver {
 
 /**
  * Where a cycle's time went, and how long `/api/state` takes to build: held in memory, the last
- * cycle and a ring of recent state builds. → docs/spec/18-observability.md#where-the-time-goes
+ * cycle and the most recent state builds. → docs/spec/18-observability.md#where-the-time-goes
  */
 export class TimingLedger {
   private lastCycle: CycleTiming | null = null;
   private readonly stateBuilds: number[] = [];
-  private stateBuildCursor = 0;
-  private lastStateBuildMs = 0;
 
   constructor(readonly now: () => number = performance.now.bind(performance)) {}
 
@@ -85,12 +83,8 @@ export class TimingLedger {
   }
 
   private noteStateBuild(ms: number): void {
-    const kept = RUNTIME_THRESHOLDS.keptStateBuilds;
-    const rounded = round(ms);
-    this.lastStateBuildMs = rounded;
-    if (this.stateBuilds.length < kept) this.stateBuilds.push(rounded);
-    else this.stateBuilds[this.stateBuildCursor] = rounded;
-    this.stateBuildCursor = (this.stateBuildCursor + 1) % kept;
+    this.stateBuilds.push(round(ms));
+    if (this.stateBuilds.length > RUNTIME_THRESHOLDS.keptStateBuilds) this.stateBuilds.shift();
   }
 
   reading(): Pick<RuntimeHealthReading, 'lastCycle' | 'slowestSteps' | 'stateBuilds'> {
@@ -102,11 +96,12 @@ export class TimingLedger {
   }
 
   private stateBuildReading(): StateBuildTimings | null {
-    if (this.stateBuilds.length === 0) return null;
+    const lastMs = this.stateBuilds.at(-1);
+    if (lastMs === undefined) return null;
     const sorted = [...this.stateBuilds].sort((a, b) => a - b);
     return {
       samples: sorted.length,
-      lastMs: this.lastStateBuildMs,
+      lastMs,
       maxMs: sorted[sorted.length - 1]!,
       p95Ms: sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)]!,
     };
@@ -122,7 +117,6 @@ export class CycleStopwatch {
   private readonly startedAt: number;
   private readonly steps: CycleStepTiming[] = [];
   private open: { phase: string; step: string; at: number } | null = null;
-  private readMs: number | null = null;
 
   constructor(
     private readonly ledger: TimingLedger,
@@ -141,10 +135,6 @@ export class CycleStopwatch {
     this.open = step === null ? null : { phase, step, at: now };
   }
 
-  noteRead(ms: number): void {
-    this.readMs = round(ms);
-  }
-
   finish(at: string): void {
     this.mark('', null);
     this.ledger.recordCycle({
@@ -152,7 +142,6 @@ export class CycleStopwatch {
       source: this.source,
       at,
       totalMs: round(this.ledger.now() - this.startedAt),
-      readMs: this.readMs,
       steps: this.steps,
     });
   }

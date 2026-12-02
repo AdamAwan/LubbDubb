@@ -31,8 +31,8 @@ builtin or a package value — a re-export is not a declaration and would slip p
 - **A reference never goes inside a button**; the name is the control and its refs sit beside it. → [§](#how-a-reference-is-drawn) · `test/refLinks.test.ts`
 - **A dispatch origin is read through `standsFor` before it is drawn or routed on**, or a requeue draws an opaque `job:` id and its goal silently reads as unstaffed. → [§](#a-job-origin-stands-in-for-other-work) · _no test_
 - **Agent-authored prose is rendered as markdown that never interprets HTML and never uses `dangerouslySetInnerHTML`** so there is no injection surface. → [§](#agent-authored-prose) · `test/markdown.test.ts`
-- **Agent output and tail lines never re-render the root; they live in the `LiveFeed` store and only the component that draws them reads it** — a frame per output chunk re-deriving the whole view is what made every click lag behind a busy agent. → [§](#live-agent-output) · `test/cockpitViewModel.test.ts`
-- **The view model is derived from the snapshot and the place, memoised on them, never on the clock; a value that must tick each second reads `useNow` in the leaf that draws it** — a root clock rebuilds every surface every second. → [§](#the-clock) · `test/cockpitViewModel.test.ts`
+- **Agent output never re-renders the root; it lives in the `LiveFeed` store and only the component that draws it reads it** — a frame per output chunk re-deriving the whole view makes every click lag behind a busy agent. → [§](#live-agent-output) · `test/cockpitViewModel.test.ts`
+- **The view model is derived from the snapshot and the place, memoised on them, never on the clock, the connection or the last pulse; a value that must tick each second reads `useNow` in the leaf that draws it** — a root clock rebuilds every surface every second. → [§](#the-clock) · `test/cockpitViewModel.test.ts`
 - **An action's refresh goes through the coalesced path, and a `/api/state` answer older than one already drawn for the same sections is dropped** — or a click fetches twice and a slow answer paints over a newer one. → [§](#one-refresh-per-click) · `test/cockpitViewModel.test.ts`
 
 ## Layers
@@ -42,7 +42,7 @@ The cockpit is three layers, split so that how it _looks_ stays separable from h
 | Layer        | Path               | Job                                                                                                                        |
 | ------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | Wiring       | `web/src/cockpit/` | fetch, websocket, coalesced refresh, the [place in the address bar](#the-address-bar), the bound `CockpitActions`. No JSX. |
-| Derivation   | `web/src/view/`    | the pure `buildStateView` and `withClock` → `CockpitView`, and the derivations they fold. No React.                        |
+| Derivation   | `web/src/view/`    | the pure `buildStateView` and `withLiveness` → `CockpitView`, and the derivations they fold. No React.                     |
 | Presentation | `web/src/console/` | the console — the whole drawn surface, rooted at `ConsoleRoot`.                                                            |
 
 `App.tsx` is only the shell: acquire state, hand the console a finished `CockpitView`. **The console
@@ -7682,7 +7682,7 @@ One state object, one socket.
   re-decides pickup, a job lands in the queue and on the graph — and unlike a socket signal there is
   nothing on the client that knows what it touched. Sections are for the fleet's own chatter, which is
   what there is a lot of.
-- `agent:output` and `agent:tail` frames go to the [live feed](#live-agent-output), not to React state.
+- `agent:output` frames go to the [live feed](#live-agent-output), not to React state.
 - The WS client is held in a ref so subscribe/unsubscribe survives effect churn, and it reconnects on
   its own. It opens `ws(s)://<host>/ws` and **auto-reconnects with exponential backoff** on an
   unexpected close or error, **re-asserting its subscriptions** on the new socket — so a drawer left
@@ -7704,14 +7704,14 @@ The drawer subscribes to full output on open and unsubscribes on close or switch
 
 **An action resolves when its request does, and asks for its refresh without waiting for it.** The
 bound actions (`useCockpitActions`) follow a write with `scheduleRefresh()` — the coalesced path, asking
-for everything — rather than an awaited `refresh(null)` of their own. The direct call bypassed the
-coalescer, so a click fetched the whole snapshot twice: once for itself and once for the `dirty` the
-route broadcasts a moment later, which now fall into the same coalescing window. And because the
-action awaited its refetch, `AsyncButton` held its spinner through a full `/api/state` build after the
-server had already answered; it now settles when the POST returns, and the drawn state follows on its
-own. The server side of the same lag — a route that awaited a whole cycle before replying — is gone
-too ([16](16-http-api.md#routes-reply-before-their-cycle)). `actions.refresh()` is the one call still
-awaited, for a caller that has to read the fresh state before it goes on.
+for everything — rather than an awaited `refresh(null)` of their own. The action's refresh and the
+`dirty` the route broadcasts a moment later fall into one coalescing window, so a click fetches the
+snapshot once; a direct call would bypass the coalescer and fetch it twice. And because the action
+does not await its refetch, `AsyncButton` settles when the POST returns rather than holding its
+spinner through a full `/api/state` build, and the drawn state follows on its own. The route does not
+hold its reply for a cycle either ([16](16-http-api.md#routes-reply-before-their-cycle)).
+`actions.refresh()` is the one awaited refresh, for a caller that has to read the fresh state before
+it goes on.
 
 **A stale answer is dropped, not drawn.** Requests are numbered as they are sent (`RefreshOrder`,
 `web/src/cockpit/refreshOrder.ts`), and an answer is merged only if some section it carries has not
@@ -7721,29 +7721,35 @@ won, however old it was.
 
 ### Live agent output
 
-**Output and tail lines live outside React state**, in `LiveFeed` (`web/src/cockpit/liveFeed.ts`): a
-small external store the socket handler writes and `useSyncExternalStore` reads. They used to be refs
-on the root hook with a `forceRender` per frame, so every chunk of an agent's output re-ran the whole
-view model and re-rendered every surface — on a busy fleet, several times a second, which is the lag
-an operator felt on every click. Now a frame wakes only the components that read the feed:
-`useAgentOutput(id)` in the open drawer reads its agent's scrollback (capped at ~1M characters), and
-nothing else re-renders. The tail lines are kept the same way, read by `feed.tail(id)`; nothing in the
-cockpit draws one today, so a tail frame redraws nothing at all. The server already sends one at most
-once a second per agent, and only when it changed ([16](16-http-api.md#the-tail)).
+**Output lives outside React state**, in `LiveFeed` (`web/src/cockpit/liveFeed.ts`): a small
+external store the socket handler writes and `useSyncExternalStore` reads. A frame wakes only the
+components that read the feed: `useAgentOutput(id)` in the open drawer reads its agent's scrollback
+(capped at ~1M characters), and nothing else re-renders. Held as root state, every chunk of an
+agent's output would re-run the whole view model and re-render every surface — on a busy fleet,
+several times a second, a lag an operator feels on every click. The server sends output only to the
+socket subscribed to that agent, and sends no per-agent line to anyone else
+([16](16-http-api.md#server-events)).
 
 ### The clock
 
-**The view model is two layers: the state view, and the clock laid over it.** `buildStateView` derives
-everything the snapshot and the place decide — the rows, the asks, the pages — and `useCockpit`
-memoises it on exactly those, never on the time. `withClock(view, now)` adds `now`, which is all a
-tick changes, so a tick builds one small object and every derived collection keeps its identity: a
-`useMemo` keyed on `view.state`, `view.needsYou`, `view.upNext` or `view.live` (the Work tab's, for one)
-holds across ticks.
+**The view model is two layers: the state view, and the liveness laid over it.** `buildStateView`
+derives everything the snapshot and the place decide — the rows, the asks, the pages — and
+`useCockpit` memoises it on exactly those inputs (the state, the place, the setup reading, the applied
+fixes and the goal's agents), never on the time. `withLiveness(view, { now, connected, lastPulseAt })`
+adds the three values that move on their own — a tick, the socket dropping or rejoining, a
+`cycle:end` — and nothing in the state view reads them, so any of them changing builds one small
+object and every derived collection keeps its identity: a `useMemo` keyed on `view.state`,
+`view.needsYou`, `view.upNext` or `view.live` (the Work tab's, for one) holds across them. A
+`cycle:end` therefore rebuilds the state view once, for the refetch it triggers, not again for
+`lastPulseAt`.
 
 **The view's own clock ticks every ten seconds** (`VIEW_CLOCK_MS`). `view.now` feeds about a hundred
 relative times across the cockpit — "4m ago", "in 2h", a stale chip — which read the same at ten-second
 grain, and threading a per-second clock into each of them would be a hundred leaf hooks. The values
-that do count seconds read `useNow(1000)` themselves, in the leaf that draws them:
+that do count seconds read `useNow(1000)` themselves, in the leaf that draws them. `useNow` reads one
+shared ticker per interval (`web/src/hooks.ts`), started by its first reader and stopped with its
+last, so a fleet of `<Elapsed>` rows ticks on one timer and in one commit a second rather than one
+out-of-phase timer per row:
 
 - **the scan countdown** in the top bar, from `nextPulseIn(interval, view.lastPulseAt, now)`;
   `lastPulseAt` is reset by each `cycle:end`;
@@ -9062,9 +9068,6 @@ from a reader that broke, and because each of these is a decision rather than an
   Up next carries one control — the profile picker — and no drag handle; the rail carries only
   `open` human tasks, so there is no settled tail to dismiss from; and the record panel reaches its own
   route directly — the seam keeps the method for the reason it keeps `setStackLanding`.
-- **`tailByAgent` is folded and drawn nowhere.** `agent:tail` frames still arrive and still cost
-  nothing to keep — they are one line per agent — but the fleet row draws the agent's `note`
-  instead, which is what the agent chose to say rather than whatever its last line happened to be.
 - **`plan.statusCommentRef` and `issue.appraisal.commentRef` are drawn nowhere.** Both are canonical comment
   refs the harness maintains on a ticket ([15](15-integrations.md#comment-refs)); the surfaces that
   captioned them were the old world panel's rows.

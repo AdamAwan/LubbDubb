@@ -183,7 +183,7 @@ test('/api/health carries the runtime reading, from a system whose store reads a
       backend: new FakePtyBackend(),
       errorMirror: () => {},
       loopDelaySampler: sampler,
-      readClock: () => (t += 1_000),
+      timingClock: () => (t += 1_000),
     },
   );
   const { app } = await buildApp(system);
@@ -228,8 +228,8 @@ test("a cycle's steps are timed on the ledger clock, and the slowest are named",
   let t = 0;
   const ledger = new TimingLedger(() => t);
   const watch = new CycleStopwatch(ledger, 'cyc_1', 'manual');
+  watch.mark('read', 'world');
   t = 5;
-  watch.noteRead(5);
   watch.mark('reconcile', 'updates');
   t = 45;
   watch.mark('reconcile', 'graph');
@@ -245,8 +245,8 @@ test("a cycle's steps are timed on the ledger clock, and the slowest are named",
     source: 'manual',
     at: '2026-12-02T00:00:00.000Z',
     totalMs: 57,
-    readMs: 5,
     steps: [
+      { phase: 'read', step: 'world', ms: 5 },
       { phase: 'reconcile', step: 'updates', ms: 40 },
       { phase: 'reconcile', step: 'graph', ms: 2 },
       { phase: 'dispatch', step: 'decide', ms: 10 },
@@ -254,11 +254,11 @@ test("a cycle's steps are timed on the ledger clock, and the slowest are named",
   });
   assert.deepEqual(
     slowestSteps.map((s) => s.step),
-    ['updates', 'decide', 'graph'],
+    ['updates', 'decide', 'world', 'graph'],
   );
 });
 
-test('state builds are kept in a bounded ring, read as last, max and p95', () => {
+test('state builds are kept to a bounded window, read as last, max and p95', () => {
   let t = 0;
   const ledger = new TimingLedger(() => t);
   assert.equal(ledger.reading().stateBuilds, null, 'nothing to say before the first build');
@@ -269,9 +269,9 @@ test('state builds are kept in a bounded ring, read as last, max and p95', () =>
     });
   }
   const builds = ledger.reading().stateBuilds!;
-  assert.equal(builds.samples, kept, 'the ring holds no more than it keeps');
+  assert.equal(builds.samples, kept, 'the window holds no more than it keeps');
   assert.equal(builds.lastMs, kept + 10);
-  assert.equal(builds.maxMs, kept + 10, 'the 1 s build has been pushed out of the ring');
+  assert.equal(builds.maxMs, kept + 10, 'the 1 s build has been pushed out of the window');
   assert.equal(builds.p95Ms, kept + 8);
 });
 
@@ -308,17 +308,23 @@ test('/api/health names where the last cycle spent its time and how long /api/st
     const body = (await app.inject({ method: 'GET', url: '/api/health' })).json<HealthPayload>();
     const cycle = body.runtime.lastCycle!;
     assert.equal(cycle.cycleId, report.cycleId);
-    assert.equal(cycle.readMs, 10, 'the provider read is one tick of the injected clock');
     const names = cycle.steps.map((s) => `${s.phase}:${s.step}`);
+    assert.equal(names[0], 'read:world', 'the provider read is the first step');
     assert.ok(names.includes('dispatch:decide') && names.includes('dispatch:execute'), names.join(', '));
     assert.ok(
       names.some((n) => n.startsWith('reconcile:')),
       'the pulse passes are timed',
     );
-    assert.ok(cycle.steps.every((s) => s.ms === 10));
-    assert.ok(cycle.totalMs > cycle.steps.length * 10, 'the total covers every step');
+    assert.ok(
+      cycle.steps.every((s) => s.ms >= 10 && s.ms % 10 === 0),
+      'every step is whole ticks of the injected clock',
+    );
+    const stepped = cycle.steps.reduce((sum, s) => sum + s.ms, 0);
+    assert.ok(cycle.totalMs > stepped, 'the total covers every step');
     assert.ok(body.runtime.slowestSteps.length > 0 && body.runtime.slowestSteps.length <= 5);
-    assert.deepEqual(body.runtime.stateBuilds, { samples: 2, lastMs: 10, maxMs: 10, p95Ms: 10 });
+    const builds = body.runtime.stateBuilds!;
+    assert.equal(builds.samples, 2, 'a whole and a sectioned build are both timed');
+    assert.ok(builds.lastMs >= 10 && builds.lastMs <= builds.maxMs);
   } finally {
     await app.close();
     system.store.close();
