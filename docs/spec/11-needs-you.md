@@ -79,13 +79,16 @@ on the line has nothing beside it.
 - **If you say yes.** A panel beside the card, for the kinds whose yes the line can follow: a merge
   ("If you say merge") and a plan ("If you approve the plan"). A merge on a part says the part
   merges and either how many other parts the goal waits on or that it moves to Validate; a merge on
-  the goal says the station it moves to. A plan says its parts are released and the goal moves to
-  Build.
+  the goal says the station it moves to. A plan says its parts are released and, from Plan, that the goal moves to
+  Build. A goal past
+  the line's last station says nothing.
 - **Waiting on this.** The agents out on the goal and its supervisor, where there are any.
 - The panel sits beside the card where there is room and drops under it where there is not. It is
   drawn only while the ask is open.
 
 ## Opening in place
+
+_Not yet built: drawing the goal and pull request pages as side panels over Needs you._
 
 Opening something from Needs you keeps the operator on Needs you wherever there is an ask to open.
 
@@ -96,8 +99,7 @@ Opening something from Needs you keeps the operator on Needs you wherever there 
 - The goal's and the pull request's own pages stay on their references (`<Ref/>`), never on the
   name.
 - Every ask already answers on the page: the one in front is opened with its body, and an ask
-  opened from elsewhere in the cockpit opens in the ask panel ([06](06-feed.md#navigation)). Drawing
-  the goal and pull request pages as side panels over Needs you is not yet built.
+  opened from elsewhere in the cockpit opens in the ask panel ([06](06-feed.md#navigation)).
 
 ## Keys
 
@@ -114,7 +116,8 @@ Opening something from Needs you keeps the operator on Needs you wherever there 
 ## Where the page is
 
 The page's picks are on `Place` (`web/src/cockpit/place.ts`), never component state: the ask in
-front is `?nask=` (absent, the queue's first), its fold `?nfold=1`, and the goals the operator
+front is `?nask=` (absent, the queue's first), its fold `?nfold=1` (which holds only while that ask
+is in front, so a fold never carries over to the next), and the goals the operator
 opened or folded on the line `?nopen=` and `?nshut=`, as comma-separated goal refs. Picking an ask
 opens it.
 

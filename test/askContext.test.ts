@@ -33,7 +33,7 @@ test('an ask with no goal on the line has nothing beside it', () => {
   const v = view();
   const line = goalLine(v);
   for (const row of line.loose)
-    assert.deepEqual(askContext(v, line, row), { thinks: null, ifYes: null, waiting: null });
+    assert.deepEqual(askContext(v, line, row, v.state.supervisor.feed), { thinks: null, ifYes: null, waiting: null });
 });
 
 test('a merge ask says what a yes moves, and only the supervisor’s reasons are quoted', () => {
@@ -41,7 +41,7 @@ test('a merge ask says what a yes moves, and only the supervisor’s reasons are
   const line = goalLine(v);
   const merge = v.needsYou.find((row) => row.kind === 'merge' && line.goals.some((g) => g.ref === row.goalRef));
   assert.ok(merge !== undefined, 'the fixture world has a merge ask on a goal');
-  const context = askContext(v, line, merge);
+  const context = askContext(v, line, merge, v.state.supervisor.feed);
   assert.equal(context.ifYes?.words, 'say merge');
   assert.ok((context.ifYes?.outcomes.length ?? 0) > 0);
   const thinks = context.thinks;
@@ -64,5 +64,8 @@ test('the newest reason the goal’s supervisor gave is the one quoted', () => {
       { id: 9000, at, goal: number, wakeId: null, kind: 'decided', text: 'Merge is safe: CI green' },
     );
   });
-  assert.equal(askContext(quoted, goalLine(quoted), row).thinks?.text, 'Merge is safe: CI green');
+  assert.equal(
+    askContext(quoted, goalLine(quoted), row, quoted.state.supervisor.feed).thinks?.text,
+    'Merge is safe: CI green',
+  );
 });

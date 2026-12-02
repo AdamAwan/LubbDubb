@@ -6,6 +6,7 @@ import { assignedToYou, prsOnYou, type PrOnYou } from '../view/prsOnYou.js';
 import type { NeedRow } from '../view/needsYou.js';
 import { asksByPr, goalLine } from '../view/goalLine.js';
 import { askContext, type AskContext } from '../view/askContext.js';
+import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
 import { KIND_LABEL } from '../view/askKinds.js';
 import { GoalLineStrip } from './GoalLine.js';
@@ -173,7 +174,11 @@ function Signals({
     actions.setNeeds({ needsAsk: next.id, needsFolded: false });
   };
   const step = (by: number): void => pick(asks[(index + by + asks.length) % asks.length]);
-  const fold = (): void => actions.setNeeds({ needsFolded: !view.needsFolded });
+  const folded = view.needsFolded && row !== undefined && view.needsAsk === row.id;
+  const fold = (): void => {
+    if (row !== undefined) actions.setNeeds({ needsAsk: row.id, needsFolded: !folded });
+  };
+  const feed = useSupervisorFeed();
   useNeedsKeys(step, fold);
   return (
     <>
@@ -205,8 +210,8 @@ function Signals({
             ) : (
               <FocusedAsk
                 row={row}
-                context={askContext(view, line, row)}
-                folded={view.needsFolded}
+                context={askContext(view, line, row, feed)}
+                folded={folded}
                 onFold={fold}
                 view={view}
                 actions={actions}

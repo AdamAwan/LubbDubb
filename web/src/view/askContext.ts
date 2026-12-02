@@ -1,6 +1,6 @@
 import type { CockpitView } from './viewModel.js';
 import type { NeedRow } from './needsYou.js';
-import type { AskKind } from '../types.js';
+import type { AskKind, SupervisorFeedRow } from '../types.js';
 import { LINE_JOIN, LINE_STATIONS, type GoalLine, type LineGoal } from './goalLine.js';
 import { goalNumber } from './goalRefs.js';
 import { capitalise } from './capitalise.js';
@@ -24,14 +24,25 @@ export interface AskContext {
 }
 
 function outcomes(row: NeedRow, goal: LineGoal, name: string): string[] {
-  if (row.kind === 'plan') return ['The parts are released to the fleet', `${name} moves to Build`];
+  if (row.kind === 'plan') {
+    return ['The parts are released to the fleet', ...(goal.at === 0 ? [`${name} moves to Build`] : [])];
+  }
   const part = goal.parts.find((p) => p.asks.some((a) => a.id === row.id));
-  if (part === undefined) return [`${name} moves to ${LINE_STATIONS[Math.max(goal.at + 1, LINE_JOIN)] ?? 'Validate'}`];
+  if (part === undefined) {
+    const next = LINE_STATIONS[Math.max(goal.at + 1, LINE_JOIN)];
+    return next === undefined ? [] : [`${name} moves to ${next}`];
+  }
   const left = goal.parts.filter((p) => p !== part && p.at < LINE_JOIN).length;
   return [
     `Part ${part.label} merges`,
     left > 0 ? `${name} waits on ${plural(left, 'other part')}` : `${name} moves to Validate`,
   ];
+}
+
+function yes(row: NeedRow, goal: LineGoal, name: string): AskContext['ifYes'] {
+  const words = YES[row.kind];
+  const said = words === undefined ? [] : outcomes(row, goal, name);
+  return words === undefined || said.length === 0 ? null : { words, outcomes: said };
 }
 
 function waitingOn(view: CockpitView, goal: LineGoal, number: number): string | null {
@@ -44,15 +55,20 @@ function waitingOn(view: CockpitView, goal: LineGoal, number: number): string | 
 
 const NOTHING: AskContext = { thinks: null, ifYes: null, waiting: null };
 
-export function askContext(view: CockpitView, line: GoalLine, row: NeedRow): AskContext {
+/** `feed` is the cockpit's rows, newest first: the feed store's, which streamed rows reach. */
+export function askContext(
+  view: CockpitView,
+  line: GoalLine,
+  row: NeedRow,
+  feed: readonly SupervisorFeedRow[],
+): AskContext {
   const goal = line.goals.find((g) => g.ref === row.goalRef);
   const number = goalNumber(row.goalRef);
   if (goal === undefined || number === null) return NOTHING;
-  const said = view.state.supervisor.feed.find((r) => r.goal === number && THINKING.has(r.kind));
-  const words = YES[row.kind];
+  const said = feed.find((r) => r.goal === number && THINKING.has(r.kind));
   return {
     thinks: said === undefined ? null : { text: said.text, at: said.at },
-    ifYes: words === undefined ? null : { words, outcomes: outcomes(row, goal, `#${String(number)}`) },
+    ifYes: yes(row, goal, `#${String(number)}`),
     waiting: waitingOn(view, goal, number),
   };
 }

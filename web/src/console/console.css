@@ -484,7 +484,8 @@
   gap: 5px;
 }
 /* → docs/spec/12-look.md#the-top-bar */
-.cn-bar .btn.btn {
+.cn-cap .btn.btn,
+.cn-asks .btn.btn {
   min-height: 26px;
   padding: 3px 9px;
 }
