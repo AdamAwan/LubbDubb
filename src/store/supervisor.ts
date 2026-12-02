@@ -15,8 +15,19 @@ import type {
   SupervisorTimer,
 } from '../types.js';
 import type { StoreContext } from './context.js';
+import type { ColumnMigrations } from './migrate.js';
 
 // → docs/spec/02-supervisor.md, docs/spec/03-moves.md, docs/spec/04-post-merge.md, docs/spec/06-feed.md
+
+export const SUPERVISOR_COLUMNS: ColumnMigrations = {
+  supervisor_wakes: {
+    ended_at: 'TEXT',
+    outcome: 'TEXT',
+    cost_usd: 'REAL',
+    input_tokens: 'INTEGER',
+    output_tokens: 'INTEGER',
+  },
+};
 
 interface SupervisorRow {
   goal: number;
@@ -249,6 +260,26 @@ export class SupervisorStore {
     this.ctx.prep(`UPDATE supervisors SET last_wake_at = ? WHERE goal = ?`).run(at, goal);
   }
 
+  endWake(
+    wakeId: string,
+    outcome: 'ok' | 'failed' | 'limited',
+    usage: { costUsd: number | null; inputTokens: number | null; outputTokens: number | null } | null,
+  ): void {
+    this.ctx
+      .prep(
+        `UPDATE supervisor_wakes SET ended_at = ?, outcome = ?, cost_usd = ?, input_tokens = ?, output_tokens = ?
+         WHERE wake_id = ?`,
+      )
+      .run(
+        this.ctx.now(),
+        outcome,
+        usage?.costUsd ?? null,
+        usage?.inputTokens ?? null,
+        usage?.outputTokens ?? null,
+        wakeId,
+      );
+  }
+
   countWakesSince(goal: number, sinceIso: string): number {
     const row = this.ctx
       .prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE goal = ? AND started_at >= ?`)
@@ -315,6 +346,13 @@ export class SupervisorStore {
 
   releaseEvents(wakeId: string): void {
     this.ctx.prep(`UPDATE supervisor_events SET wake_id = NULL WHERE wake_id = ? AND delivered_at IS NULL`).run(wakeId);
+  }
+
+  /** Every claim no turn acknowledged, released: at boot, when no wake can be running. */
+  releaseAllClaims(): number {
+    return this.ctx
+      .prep(`UPDATE supervisor_events SET wake_id = NULL WHERE wake_id IS NOT NULL AND delivered_at IS NULL`)
+      .run().changes;
   }
 
   addPick(input: {

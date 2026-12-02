@@ -144,7 +144,8 @@ test('goal_read returns what the store holds for the goal, and records the read'
   system.store.supervisor.addTimer({ goal: 12, dueAt: '2026-12-03T00:00:00.000Z', note: 'look again' });
   const answer = await call(tools(system), 'goal_read', {});
   const read = JSON.parse(answer.content[0]?.text ?? '{}') as Record<string, unknown>;
-  assert.deepEqual(read.goal, { goal: 12 });
+  assert.equal((read.goal as { issue: { number: number } }).issue.number, 12);
+  assert.deepEqual((read.goal as { pullRequests: unknown[] }).pullRequests, []);
   assert.deepEqual(read.menu, []);
   assert.equal((read.timers as unknown[]).length, 1);
   assert.equal(read.proofPlan, null);

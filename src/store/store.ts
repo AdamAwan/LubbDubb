@@ -10,7 +10,7 @@ import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
 import { PauseStore } from './pauses.js';
 import { HandledStore } from './handled.js';
-import { SupervisorStore } from './supervisor.js';
+import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
 import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
 import { PriorityStore } from './priority.js';
 import { ProfileOverrideStore } from './profileOverrides.js';
@@ -146,6 +146,7 @@ function migrate(db: Database.Database, clock: Clock): void {
     EJECTION_COLUMNS,
     PR_DESCRIPTION_COLUMNS,
     APP_ERROR_COLUMNS,
+    SUPERVISOR_COLUMNS,
   ]) {
     addedColumns.push(...ensureColumns(db, columns));
   }

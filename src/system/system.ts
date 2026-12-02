@@ -78,7 +78,7 @@ import {
 } from './systemFoundation.js';
 import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
-import { buildSupervisor, type SupervisorParts } from './systemSupervisor.js';
+import { buildSupervisor, type SupervisorParts, wireSupervisor } from './systemSupervisor.js';
 import type { buildExtensionHost } from '../extensions/host.js';
 import { watchHintRequired } from '../plans/planning.js';
 import {
@@ -201,10 +201,11 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     ...buildBenchDesks(config, opts, base, channels, fleet),
     graph: new WorkGraphRecorder({ store: base.store, errors: base.errors }),
   };
-  const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late });
+  const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime });
+  const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late, supervisor });
   const pulse = wirePulse(config, base, fleet, harness);
+  wireSupervisor(config, supervisor, base, { cycles: pulse.localCycles, harness, agents: fleet.agents });
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
-  const supervisor = buildSupervisor(config, base, fleet.escalations, listener);
   const system: System = {
     config,
     setupReading: { latest: null },
@@ -272,6 +273,7 @@ interface HarnessPhases {
   lessons: LessonDesks;
   bench: BenchDesks & { graph: WorkGraphRecorder };
   late: LateBinding;
+  supervisor: SupervisorParts;
 }
 
 export type Channels = ReturnType<typeof buildChannels>;
@@ -344,7 +346,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
 function buildHarness(
   config: Config,
   opts: BuildOptions,
-  { base, fleet, intake, envs, lessons, bench, late }: HarnessPhases,
+  { base, fleet, intake, envs, lessons, bench, late, supervisor }: HarnessPhases,
 ): Harness {
   const { store, connector, areaPaths, errors, runtimeControl, watchLabel } = base;
   const reads = harnessReads(config, store, fleet.featureBoard);
@@ -415,6 +417,7 @@ function buildHarness(
         ? { labelPrefix: config.labelPrefix, models: config.agentModels }
         : undefined,
     upNextOverrideTtlMs: config.upNextOverrideTtlMs,
+    supervisors: supervisor.desk,
   });
 }
 

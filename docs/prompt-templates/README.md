@@ -60,3 +60,4 @@ placeholder is fine.
 | `bot-pr-risk`             | dependency-bot pull requests nobody has read for risk                    |
 | `app-error-triage`        | moved app errors the deterministic link named no goal for                |
 | `repo-lesson`             | the same documented or undocumented miss repeated across goals           |
+| `supervisor`              | a goal's supervisor wakes for one turn: its system prompt                |

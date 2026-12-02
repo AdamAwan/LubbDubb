@@ -25,7 +25,7 @@ import { AreaPathDirectory } from '../intake/areaPaths.js';
 import { AgentManager } from '../agents/agentManager.js';
 import { buildClaudeStreamArgs, buildInitialMessage, buildResumeMessage } from '../agents/agentProtocol.js';
 import { PtySession } from '../pty/ptySession.js';
-import { StreamJsonSession, type Spawner } from '../agents/streamJsonSession.js';
+import { defaultSpawner, StreamJsonSession, type Spawner } from '../agents/streamJsonSession.js';
 import { FileEventsSpool } from '../agents/fileEvents.js';
 import { AttachmentFiles } from '../jobs/attachmentFiles.js';
 import type { SessionFactory } from '../agents/session.js';
@@ -75,6 +75,7 @@ import type { Fleet } from './systemFleet.js';
 import type { BenchDesks, EnvironmentDesks, IntakeDesks, LessonDesks } from './systemDesks.js';
 import type { LocalRuns } from './systemLocalRuns.js';
 import type { ListenClock } from '../listen/listener.js';
+import type { SupervisorBrain } from '../supervisor/brain.js';
 
 // → docs/spec/01-overview.md
 
@@ -116,6 +117,8 @@ export interface BuildOptions {
   listenClock?: ListenClock;
   /** Overrides the harness's stuck-cycle threshold. Injected by tests; nothing else sets it. */
   stuckCycleAfterMs?: number;
+  /** What runs a supervisor's turn; a headless `claude` unless a test injects a scripted one. */
+  supervisorBrain?: SupervisorBrain;
 }
 
 /** Components a later phase builds, reached only from closures that run after that phase. */
@@ -408,5 +411,5 @@ export function buildAgentRuntime(config: Config, opts: BuildOptions, { backend,
   }[config.agentMode];
 
   const fileEvents = new FileEventsSpool(join(tmpdir(), 'lubbdubb', 'events'));
-  return { realTransport, reapTree, attachments, agentSetup, fileEvents };
+  return { realTransport, reapTree, attachments, agentSetup, fileEvents, spawner: spawner ?? defaultSpawner };
 }

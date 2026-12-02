@@ -146,7 +146,7 @@ function appendMcpConfig(args: string[], opts: ClaudeArgsOptions): void {
 // TECHDEBT: `claude` refuses `--session-id` on an id that already has a transcript —
 // exit 1 with no stream event, which reads to the harness as a process that died for
 // no reason. A launch carries `--session-id` or `--resume`, never both.
-function appendSessionFlags(args: string[], opts: ClaudeArgsOptions): void {
+export function appendSessionFlags(args: string[], opts: { sessionId?: string; resume?: boolean }): void {
   if (!opts.sessionId) return;
   // eslint-disable-next-line no-restricted-syntax -- the one place the flag is written
   if (opts.resume) args.push('--resume', opts.sessionId);
