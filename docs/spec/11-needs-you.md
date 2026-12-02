@@ -12,6 +12,7 @@ stopped on the operator, and the one ask in front opened below it. It replaces t
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
 - **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
+- **No key answers an ask**: keys only move between asks and fold the one in front, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
 
 ## Home
 
@@ -82,6 +83,18 @@ on the line has nothing beside it.
 - **Waiting on this.** The agents out on the goal and its supervisor, where there are any.
 - The panel sits beside the card where there is room and drops under it where there is not. It is
   drawn only while the ask is open.
+
+## Keys
+
+`useNeedsKeys` (`web/src/console/needsKeys.ts`) listens while the page is open.
+
+- ← or K steps to the previous ask, → or J to the next, wrapping as Previous and Next do; the two
+  buttons show their key.
+- O folds or opens the ask in front.
+- A key with Ctrl, Alt or Meta held, or pressed in a field, an editable region or a dialog, is left
+  alone. ↑ and ↓ still scroll.
+- No key answers an ask. Merging, approving and sending to Claude stay presses on the ask's own
+  controls, so a stray key can never act on the operator's behalf.
 
 ## Where the page is
 

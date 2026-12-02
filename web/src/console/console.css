@@ -7425,6 +7425,15 @@ button.cn-grow {
   display: flex;
   flex-direction: column;
 }
+/* → docs/spec/11-needs-you.md#keys */
+.cn-kbd {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--cn-line-hi);
+  border-radius: var(--r-xs);
+  font: 600 11px/16px var(--cn-mono);
+  color: var(--cn-fg-dim);
+}
 /* → docs/spec/11-needs-you.md#beside-the-ask */
 .cn-ny-item.cn-ny-front {
   flex-flow: row wrap;

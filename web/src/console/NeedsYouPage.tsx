@@ -18,6 +18,7 @@ import { relTime } from '../components/util.js';
 import { goalPrCards, PrCards } from './PrCards.js';
 import { agentLamp } from './fleetRows.js';
 import { AskCard } from './askCard.js';
+import { useNeedsKeys } from './needsKeys.js';
 import { ClaudeButton, ListenerStatus, SentLine } from './listenControls.js';
 import { ErrorProblemItem } from '../components/ErrorProblem.js';
 import { useAppErrors } from '../components/useAppErrors.js';
@@ -172,6 +173,7 @@ function Signals({
     actions.setNeeds({ needsAsk: next.id, needsFolded: false });
   };
   const step = (by: number): void => pick(asks[(index + by + asks.length) % asks.length]);
+  useNeedsKeys(step, () => actions.setNeeds({ needsFolded: !view.needsFolded }));
   return (
     <>
       <GoalLineStrip
@@ -187,11 +189,11 @@ function Signals({
             {row === undefined ? 'Signals' : `Signal ${String(index + 1)} of ${String(asks.length)}`}
             {asks.length > 1 && (
               <span className="cn-ny-step">
-                <Button size="small" usage="escalation.expand" onClick={() => step(-1)}>
-                  ‹ Previous
+                <Button size="small" usage="escalation.expand" onClick={() => step(-1)} title="Previous ask (← or K)">
+                  ‹ Previous<kbd className="cn-kbd">←</kbd>
                 </Button>
-                <Button size="small" usage="escalation.expand" onClick={() => step(1)}>
-                  Next ›
+                <Button size="small" usage="escalation.expand" onClick={() => step(1)} title="Next ask (→ or J)">
+                  Next ›<kbd className="cn-kbd">→</kbd>
                 </Button>
               </span>
             )}
