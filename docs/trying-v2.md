@@ -31,8 +31,8 @@ Your existing `lubbdubb.config.json` is used as it is. Two keys matter on day on
 
 1. **The Feed tab.** Every supervisor writes here as it wakes: why it woke, what it chose and why,
    and when it will look again. This is the fastest way to judge whether it is making good calls.
-2. **A goal's Supervisor pane** (open a goal). Its status, what it has picked, what is offered and
-   not yet chosen, its proof plan and the evidence.
+2. **A goal's Supervisor pane** (open a goal). Its status, what it has picked, its proof plan and the
+   evidence. What the rules offer and it has not yet chosen is not drawn there yet.
 3. **Needs you.** Cards a supervisor raised look like any other ask. A proof plan arrives as a card
    to accept or send back.
 
@@ -62,6 +62,7 @@ A supervisor opens a conversation only when a Claude chat is running the listen 
 
 - **A supervisor is not waking:** the Feed shows an `ERROR` row with why, and after three failures a
   card says so.
-- **It is spending too much:** lower `supervisor.wakesPerHour`, or set `supervisor.model` to
-  `"haiku"`.
+- **It is spending too much:** lower `supervisor.fleetWakesPerHour` (60 by default, across every
+  goal) or `supervisor.wakesPerHour` (12 per goal), or set `supervisor.model` to `"haiku"`. A feed row
+  with no goal saying _wakes held_ means the fleet's hourly budget is spent and events are waiting.
 - **You want v1 behaviour now:** set `decider` to `"rules"` and restart.
