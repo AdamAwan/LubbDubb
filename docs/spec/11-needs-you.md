@@ -11,6 +11,7 @@ stopped on the operator, and the one ask in front opened below it. It replaces t
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
+- **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
 
 ## Home
 
@@ -64,6 +65,23 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
 - App errors that v1 listed under "Something's wrong" are listed under it.
 - The pull request columns are unchanged and stand beside it. The fleet's row of tiles stands below
   both.
+
+## Beside the ask
+
+`askContext` (`web/src/view/askContext.ts`) reads what the ask in front sits on. An ask with no goal
+on the line has nothing beside it.
+
+- **What the supervisor thinks.** Under the ask's headline, the newest `asked`, `decided` or
+  `action` row the goal's supervisor wrote to the feed ([06](06-feed.md#rows)), with its age. Nothing
+  is drawn where no supervisor has written one, as on every goal when `decider` is `rules`.
+- **If you say yes.** A panel beside the card, for the kinds whose yes the line can follow: a merge
+  ("If you say merge") and a plan ("If you approve the plan"). A merge on a part says the part
+  merges and either how many other parts the goal waits on or that it moves to Validate; a merge on
+  the goal says the station it moves to. A plan says its parts are released and the goal moves to
+  Build.
+- **Waiting on this.** The agents out on the goal and its supervisor, where there are any.
+- The panel sits beside the card where there is room and drops under it where there is not. It is
+  drawn only while the ask is open.
 
 ## Where the page is
 

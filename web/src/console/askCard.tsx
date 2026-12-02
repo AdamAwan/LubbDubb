@@ -49,10 +49,13 @@ export function AskCard({
   onExpand,
   actions,
   inGoal = false,
+  lead,
 }: {
   row: NeedRow;
   view: CockpitView;
   claude: ReactNode;
+  /** Drawn under the headline, above the body: Needs you's word from the supervisor. */
+  lead?: ReactNode;
   expanded: boolean;
   onExpand: () => void;
   actions: CockpitActions;
@@ -74,6 +77,7 @@ export function AskCard({
       <div className="cn-qin">
         <AskTop row={row} now={view.now} open={expanded} />
         <AskHeadline row={row} view={view} about={about} ask={ask} body={body} inGoal={inGoal} />
+        {expanded && lead}
         {body === null ? (
           <>
             {about !== null && <p className="cn-ny-body">{ask}</p>}

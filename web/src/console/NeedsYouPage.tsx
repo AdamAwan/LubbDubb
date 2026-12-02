@@ -5,6 +5,7 @@ import type { Agent, ListenItem } from '../types.js';
 import { assignedToYou, prsOnYou, type PrOnYou } from '../view/prsOnYou.js';
 import type { NeedRow } from '../view/needsYou.js';
 import { goalLine } from '../view/goalLine.js';
+import { askContext, type AskContext } from '../view/askContext.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
 import { KIND_LABEL } from '../view/askKinds.js';
 import { GoalLineStrip } from './GoalLine.js';
@@ -13,6 +14,7 @@ import { tabUsage } from '../cockpit/usage.js';
 import { BareButton, Button } from '../components/button.js';
 import { Tag } from '../components/tag.js';
 import { Elapsed } from '../components/Elapsed.js';
+import { relTime } from '../components/util.js';
 import { goalPrCards, PrCards } from './PrCards.js';
 import { agentLamp } from './fleetRows.js';
 import { AskCard } from './askCard.js';
@@ -200,6 +202,7 @@ function Signals({
             ) : (
               <FocusedAsk
                 row={row}
+                context={askContext(view, line, row)}
                 folded={view.needsFolded}
                 onFold={() => actions.setNeeds({ needsFolded: !view.needsFolded })}
                 view={view}
@@ -271,14 +274,50 @@ function LooseAndWrong({
   );
 }
 
+function Thinks({ said, now }: { said: NonNullable<AskContext['thinks']>; now: number }): JSX.Element {
+  return (
+    <div className="cn-ny-thinks">
+      <span className="cn-ny-thinks-who">The supervisor · {relTime(said.at, now)}</span>
+      <p>{said.text}</p>
+    </div>
+  );
+}
+
+function IfYes({ context }: { context: AskContext }): JSX.Element | null {
+  const { ifYes, waiting } = context;
+  if (ifYes === null && waiting === null) return null;
+  return (
+    <aside className="cn-ny-ifyes" aria-label="What answering moves">
+      {ifYes !== null && (
+        <>
+          <h4>If you {ifYes.words}</h4>
+          <ul>
+            {ifYes.outcomes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {waiting !== null && (
+        <>
+          <h4>Waiting on this</h4>
+          <p>{waiting}</p>
+        </>
+      )}
+    </aside>
+  );
+}
+
 function FocusedAsk({
   row,
+  context,
   folded,
   onFold,
   view,
   actions,
 }: {
   row: NeedRow;
+  context: AskContext;
   folded: boolean;
   onFold: () => void;
   view: CockpitView;
@@ -286,16 +325,20 @@ function FocusedAsk({
 }): JSX.Element {
   const item: ListenItem = { kind: 'ask', id: row.id };
   return (
-    <div className="cn-ny-item">
-      <AskCard
-        row={row}
-        view={view}
-        expanded={!folded}
-        onExpand={onFold}
-        actions={actions}
-        claude={<ClaudeButton item={item} view={view} actions={actions} />}
-      />
-      <SentLine item={item} view={view} />
+    <div className="cn-ny-item cn-ny-front">
+      <div className="cn-ny-front-card">
+        <AskCard
+          row={row}
+          view={view}
+          expanded={!folded}
+          onExpand={onFold}
+          actions={actions}
+          claude={<ClaudeButton item={item} view={view} actions={actions} />}
+          lead={context.thinks !== null && <Thinks said={context.thinks} now={view.now} />}
+        />
+        <SentLine item={item} view={view} />
+      </div>
+      {!folded && <IfYes context={context} />}
     </div>
   );
 }

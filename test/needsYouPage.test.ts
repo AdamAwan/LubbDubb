@@ -115,7 +115,7 @@ test('the heading counts the asks and the pull requests, and one ask is in front
   assert.ok(v.needsYou.length > 1, 'the fixture world has asks');
   assert.match(html, /<h2>Needs you<\/h2><span class="cn-ny-counts">\d+ asks? · \d+ pull requests?<\/span>/);
   assert.ok(html.includes(`Signal 1 of ${v.needsYou.length}`), 'the queue’s first ask is the one in front');
-  assert.equal(html.split('class="cn-ny-item"').length - 1, 1, 'and only that one is drawn as a card');
+  assert.equal(html.split('class="cn-ny-item').length - 1, 1, 'and only that one is drawn as a card');
   assert.ok(html.includes('cn-ny-ask-open'), 'opened, with its controls');
   assert.ok(!html.includes('Handled for you'), 'v2 draws no way to the handled page');
 });
