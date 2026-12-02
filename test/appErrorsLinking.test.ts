@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { FakeAppErrorReader } from '../src/appErrors/fakeReader.js';
@@ -32,7 +31,6 @@ function build(git: FakeGitObserver): System {
     pool: { project: 'acme-api' },
   });
   return buildSystem(config, {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
     environmentProber: new FakeEnvironmentProber(),
     appErrorReader: new FakeAppErrorReader(),

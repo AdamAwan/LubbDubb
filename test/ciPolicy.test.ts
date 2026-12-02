@@ -724,8 +724,7 @@ test('/api/state ships the classification verdict, from the same call the dispat
   const { mkdtempSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
-  const { buildSystem } = await import('../src/system/system.js');
-  const { FakePtyBackend } = await import('../src/pty/fakeBackend.js');
+  const { buildSystem } = await import('./support/system.js');
   const { buildStateSnapshot } = await import('../src/server/stateSnapshot.js');
 
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-ci-'));
@@ -739,13 +738,12 @@ test('/api/state ships the classification verdict, from the same call the dispat
     loadConfig({
       auth: { enabled: false } as never,
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       ci,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 
   const checks: CiCheck[] = [

@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { loadConfig } from './support/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { PET_CATALOGUE } from '../src/pets/compendium.js';
 import { PET_RULES } from '../src/pets/rules.js';
@@ -102,7 +101,7 @@ test('the hour window is read as one run, wrapping midnight', () => {
 test('GET /api/pets/catalogue serves it whole', async () => {
   const system = buildSystem(
     loadConfig({ dbPath: ':memory:', heartbeatIntervalMs: 999_999, auth: { enabled: false } as never }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() },
+    { worktrees: new FakeWorktreeManager() },
   );
   const { app } = await buildApp(system);
   try {

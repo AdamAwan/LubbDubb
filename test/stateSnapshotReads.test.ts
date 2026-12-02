@@ -2,9 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentHealthProber } from '../src/environments/fakeHealthProber.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
@@ -69,7 +68,6 @@ function seeded() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     environmentProbeIntervalMs: 0,
     environmentHealthIntervalMs: 0,
@@ -84,7 +82,6 @@ function seeded() {
     ],
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
     environmentHealthProber: new FakeEnvironmentHealthProber(),
     stateReader: new FakeStateReader(),

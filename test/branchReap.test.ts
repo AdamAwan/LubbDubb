@@ -4,8 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { reapableBranches, type BranchReapContext } from '../src/pr/branchReap.js';
 import type { PullRequest, Task } from '../src/types.js';
@@ -127,7 +126,6 @@ function build(over: Record<string, unknown> = {}) {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -146,7 +144,7 @@ function build(over: Record<string, unknown> = {}) {
       return (input: never): unknown => (held.inner as unknown as Record<string, (i: never) => unknown>)[prop]!(input);
     },
   });
-  const system = buildSystem(config, { backend: new FakePtyBackend(), worktrees, sink });
+  const system = buildSystem(config, { worktrees, sink });
   held.inner = system.connector;
   return { system, worktrees, deletedOnRemote };
 }

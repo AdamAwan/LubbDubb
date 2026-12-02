@@ -70,14 +70,14 @@ test('the state colours apply now, because the snapshot reads the running config
 test('a key with no arm lands in the file and is reported as pending, not applied', () => {
   const { running, live } = harness();
 
-  const changes = live.apply(loadConfig({ maxConcurrentAgents: 3, agentMode: 'raw' }));
+  const changes = live.apply(loadConfig({ maxConcurrentAgents: 3, agentPermissionMode: 'acceptEdits' }));
 
-  assert.deepEqual(changes, [{ path: 'agentMode', from: 'stream', to: 'raw', applied: false }]);
+  assert.deepEqual(changes, [{ path: 'agentPermissionMode', from: 'auto', to: 'acceptEdits', applied: false }]);
   assert.deepEqual(
     live.pending().map((change) => change.path),
-    ['agentMode'],
+    ['agentPermissionMode'],
   );
-  assert.equal(running.agentMode, 'stream', 'the running harness keeps the runtime it booted with');
+  assert.equal(running.agentPermissionMode, 'auto', 'the running harness keeps the posture it booted with');
 });
 
 test('editing a pending key twice leaves one row, saying where it started and where it is now', () => {
@@ -94,7 +94,7 @@ test('putting a pending key back to what the harness is running clears it', () =
   const { live } = harness();
   const base = { maxConcurrentAgents: 3 };
 
-  live.apply(loadConfig({ ...base, agentMode: 'raw' }));
+  live.apply(loadConfig({ ...base, agentPermissionMode: 'acceptEdits' }));
   live.apply(loadConfig({ ...base }));
 
   assert.deepEqual(live.pending(), [], 'nothing is waiting for a restart any more');
@@ -103,10 +103,10 @@ test('putting a pending key back to what the harness is running clears it', () =
 test('one apply reports live and restart-only changes together, each saying which it is', () => {
   const { live } = harness();
 
-  const changes = live.apply(loadConfig({ maxConcurrentAgents: 8, agentMode: 'raw' }));
+  const changes = live.apply(loadConfig({ maxConcurrentAgents: 8, agentPermissionMode: 'acceptEdits' }));
 
   assert.deepEqual(changes.map((change) => `${change.path}:${change.applied ? 'now' : 'restart'}`).sort(), [
-    'agentMode:restart',
+    'agentPermissionMode:restart',
     'maxConcurrentAgents:now',
   ]);
 });

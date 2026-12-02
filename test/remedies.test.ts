@@ -4,9 +4,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Agent, Remedy, RemedyInput } from '../src/types.js';
 import type { ReliabilityPayload } from '../src/wire.js';
@@ -20,7 +19,6 @@ function testConfig() {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -31,7 +29,6 @@ function testConfig() {
 function build(): System {
   return buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }

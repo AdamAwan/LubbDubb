@@ -5,10 +5,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeSlotProcesses } from '../src/worktree/fakeSlotProcesses.js';
 import { WorktreeManager } from '../src/worktree/worktreeManager.js';
@@ -474,7 +473,6 @@ function systemWithPlans(): { system: System; repoRoot: string } {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot,
@@ -482,7 +480,6 @@ function systemWithPlans(): { system: System; repoRoot: string } {
     maxConcurrentAgents: 3,
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     errorMirror: () => {},
   });

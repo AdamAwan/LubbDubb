@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../src/store/store.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -97,7 +97,6 @@ test('stream mode: result usage lands on the agent row and in the snapshot windo
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'stream',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,

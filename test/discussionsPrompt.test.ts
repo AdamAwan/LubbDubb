@@ -4,8 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { DEFAULT_PR_REVIEW } from '../src/review/policy.js';
@@ -170,7 +169,6 @@ test("through the system: the reviewer of a story's pull request is handed the s
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: dir,
@@ -180,7 +178,6 @@ test("through the system: the reviewer of a story's pull request is handed the s
     review: { ...DEFAULT_PR_REVIEW, enabled: true },
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     worktrees: new FakeWorktreeManager(),
     errorMirror: () => {},

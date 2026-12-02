@@ -43,6 +43,14 @@ const RETIRED_KEYS: Readonly<Record<string, string>> = {
     'it was the removed "pty" runtime\'s silence watch, read off a terminal that had gone quiet — what replaced it is "agentSilenceParkMs", which reads the same silence off the stream protocol and parks on it, so a deployment that had tuned this figure boots on that key\'s default until somebody sets it',
   sessionTranscriptRoot:
     'only the removed "pty" runtime read it, to tail the transcript file `claude` writes per project — the stream transport carries the transcript in structure, so there is no file to find and no path to point at',
+  agentMode:
+    'the headless stream runtime is the only one — the terminal runtime and its "raw" mock were removed, so there is nothing left to choose between',
+  agentPromptDelayMs:
+    'it gave the removed terminal runtime time to boot before the prompt was typed in — the stream runtime sends the prompt as its first message, which waits for nothing',
+  agentSubmitDelayMs:
+    "it spaced the removed terminal runtime's carriage return from the text it submitted — the stream runtime sends each message whole",
+  agentWaitingPatterns:
+    "it matched the removed terminal runtime's output for a prompt it could not otherwise see — a stream worker asks through the waiting marker or the ask tool",
   'github.filters': 'pull requests are filtered to "userId"\'s while "ownWorkOnly" is on',
   'azureDevOps.filters.prAuthor': 'pull requests are filtered to "userId"\'s while "ownWorkOnly" is on',
   'azureDevOps.filters.workItemAssignedTo': 'work items are filtered to "userId"\'s while "ownWorkOnly" is on',

@@ -8,10 +8,9 @@ import { buildApp } from '../src/server/app.js';
 import { closeOutPass } from '../src/delivery/closeOut.js';
 import { DeliveryCloseOutDesk } from '../src/delivery/closeOutDesk.js';
 import { FakeWorldStore } from '../src/integrations/fake/fakeWorld.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
@@ -287,7 +286,6 @@ function build(): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -295,7 +293,6 @@ function build(): System {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
     },

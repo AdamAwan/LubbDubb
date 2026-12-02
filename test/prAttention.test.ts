@@ -7,9 +7,8 @@ import { prAttentionStatus, type PrAttentionContext } from '../src/pr/prAttentio
 import { awaitingReview } from '../src/pr/prHealth.js';
 import { Store } from '../src/store/store.js';
 import { DEFAULT_COOLDOWN } from '../src/dispatcher/dispatchCooldown.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { loadConfig } from './support/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 import type { CiPolicy } from '../src/ci/ciPolicy.js';
@@ -422,7 +421,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
 test('/api/state ships an attention verdict per PR, beside health rather than instead of it', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   system.connector.inject({
@@ -446,7 +444,6 @@ test('/api/state ships an attention verdict per PR, beside health rather than in
 test('a pending proposal and a standing rejection read differently through the whole seam', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   system.connector.inject({
@@ -496,12 +493,10 @@ test('the verdict is a lens: nothing in the dispatcher reads it, and computing i
 
   const control = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const observed = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   world(control);

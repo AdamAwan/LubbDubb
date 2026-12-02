@@ -2,9 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadConfig as loadProductConfig } from '../src/config/config.js';
 import { handleRequest, type McpTool, type ToolCallResult } from '../src/mcp/protocol.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { buildSupervisorTools, SUPERVISOR_TOOL_NAMES } from '../src/supervisor/tools.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import type { FeedRow } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
@@ -12,7 +11,6 @@ import { loadConfig } from './support/config.js';
 function supervised(): System {
   return buildSystem(loadConfig({ decider: 'supervisor', dbPath: ':memory:' }), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
   });
 }
 
@@ -73,7 +71,6 @@ test('a retired supervisor, or the rules deciding, enqueues nothing', () => {
 
   const rules = buildSystem(loadConfig({ dbPath: ':memory:' }), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
   });
   assert.equal(rules.supervisor.events.enqueue({ goal: 12, kind: 'world', summary: 'x' }), false);
   assert.equal(rules.store.supervisor.get(12), null, 'no supervisor is created in rules mode');

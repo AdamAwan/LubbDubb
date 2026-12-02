@@ -21,7 +21,7 @@ interface StallClock {
 
 interface ParkHost {
   hasExited(agentId: string): boolean;
-  noteSent(agentId: string, session: AgentSession, text: string): void;
+  noteSent(agentId: string, text: string): void;
   respond(agentId: string, text: string): boolean;
   shedSession(agentId: string): void;
 }
@@ -131,7 +131,7 @@ export class AgentParks {
     const spent = this.nudges.get(agentId) ?? 0;
     if (spent < budget && !this.host.hasExited(agentId)) {
       this.nudges.set(agentId, spent + 1);
-      this.host.noteSent(agentId, session, STALL_NUDGE);
+      this.host.noteSent(agentId, STALL_NUDGE);
       debugLog('agent', `stall nudge agent=${agentId} attempt=${spent + 1}/${budget}`);
       try {
         session.send(STALL_NUDGE);

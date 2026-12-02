@@ -4,8 +4,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import type { Escalation } from '../src/types.js';
 import { gitRepo } from './support/gitRepo.js';
 import { workedAsOnePart } from './support/plans.js';
@@ -16,31 +16,31 @@ function testConfig() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
     heartbeatIntervalMs: 999_999,
     maxConcurrentAgents: 3,
+    agentResumeAttempts: 0,
   });
 }
 
 async function agentWithOpenEscalation(
   system: System,
-  backend: FakePtyBackend,
+  spawner: FakeStreamSpawner,
 ): Promise<{ agentId: string; escalationId: string }> {
   system.connector.inject({ kind: 'new_issue', number: 901, title: 'Needs a call' });
   workedAsOnePart(system.store, 901);
   await system.harness.runCycle('manual');
   const agentId = system.store.agents.listAgentsByStatus('starting', 'running')[0]!.id;
-  backend.last().emit('@@LUBBDUBB_WAITING:Which provider should I use?@@');
+  spawner.last().print('@@LUBBDUBB_WAITING:Which provider should I use?@@');
   const escalationId = system.store.escalations.listOpenEscalations()[0]!.id;
   return { agentId, escalationId };
 }
 
 test('full desk-task loop: inject -> dispatch -> agent waits -> escalate -> answer -> done', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { streamSpawner: spawner.spawn });
 
   system.connector.inject({ kind: 'new_issue', number: 902, title: 'Add login' });
   workedAsOnePart(system.store, 902);
@@ -49,10 +49,10 @@ test('full desk-task loop: inject -> dispatch -> agent waits -> escalate -> answ
   const live = system.store.agents.listAgentsByStatus('starting', 'running');
   assert.equal(live.length, 1, 'one agent should be running');
   const agentId = live[0]!.id;
-  assert.equal(backend.spawned.length, 1);
+  assert.equal(spawner.spawned.length, 1);
 
-  backend.last().emit('Reading the login issue…\nUnsure which identity provider to target.\n');
-  backend.last().emit('@@LUBBDUBB_WAITING:Which auth provider should I assume?@@');
+  spawner.last().print('Reading the login issue…\nUnsure which identity provider to target.\n');
+  spawner.last().print('@@LUBBDUBB_WAITING:Which auth provider should I assume?@@');
   const open = system.store.escalations.listOpenEscalations();
   assert.equal(open.length, 1, 'a waiting agent should raise one escalation');
   assert.equal(open[0]!.agentId, agentId);
@@ -65,10 +65,10 @@ test('full desk-task loop: inject -> dispatch -> agent waits -> escalate -> answ
 
   const result = system.escalations.answer(open[0]!.id, 'Assume OAuth via Azure AD');
   assert.equal(result.routing, 'typed_into_agent');
-  assert.match(backend.last().writes.at(-1)!, /Azure AD/);
+  assert.match(spawner.last().writes.at(-1)!, /Azure AD/);
   assert.equal(system.store.agents.getAgent(agentId)!.status, 'running');
 
-  backend.last().emit('done here @@LUBBDUBB_DONE@@');
+  spawner.last().print('done here @@LUBBDUBB_DONE@@');
   assert.equal(system.store.agents.getAgent(agentId)!.status, 'done');
   const task = system.store.tasks.getTask(live[0]!.taskId)!;
   assert.equal(task.status, 'done');
@@ -77,10 +77,10 @@ test('full desk-task loop: inject -> dispatch -> agent waits -> escalate -> answ
 });
 
 test('the watch gate gates dispatch at the buildSystem seam; untagged issues stay visible', async () => {
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const config = testConfig();
   config.labelPrefix = 'agent';
-  const system = buildSystem(config, { backend });
+  const system = buildSystem(config, { streamSpawner: spawner.spawn });
 
   system.connector.inject({ kind: 'new_issue', number: 101, title: 'tagged', labels: ['agent-watch'] });
 
@@ -104,32 +104,31 @@ test('the watch gate gates dispatch at the buildSystem seam; untagged issues sta
 });
 
 test('whitelisted waiting prompts are auto-answered without escalating', async () => {
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const config = testConfig();
   config.whitelistedApprovals = [{ match: 'Allow running tests', response: 'yes' }];
-  const system = buildSystem(config, { backend });
+  const system = buildSystem(config, { streamSpawner: spawner.spawn });
 
   system.connector.inject({ kind: 'new_issue', number: 903, title: 'Trivial' });
 
   workedAsOnePart(system.store, 903);
   await system.harness.runCycle('manual');
 
-  backend.last().emit('@@LUBBDUBB_WAITING:Allow running tests?@@');
+  spawner.last().print('@@LUBBDUBB_WAITING:Allow running tests?@@');
   assert.equal(system.store.escalations.listOpenEscalations().length, 0, 'whitelisted prompt should not escalate');
   assert.ok(
-    backend.last().writes.some((w) => w.includes('yes')),
+    spawner.last().writes.some((w) => w.includes('yes')),
     'the whitelisted response is typed in',
   );
-  await new Promise((r) => setTimeout(r, 90));
-  assert.equal(backend.last().writes.at(-1), '\r');
+  assert.equal(spawner.last().writes.at(-1), 'yes', 'as its own message');
   system.store.close();
 });
 
 test('executor concurrency cap defers dispatches beyond the limit', async () => {
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const config = testConfig();
   config.maxConcurrentAgents = 1;
-  const system = buildSystem(config, { backend });
+  const system = buildSystem(config, { streamSpawner: spawner.spawn });
 
   const plan = {
     rationale: 'test',
@@ -148,8 +147,8 @@ test('executor concurrency cap defers dispatches beyond the limit', async () => 
 });
 
 test('boot detection parks an orphaned agent for a decision instead of burying it', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { streamSpawner: spawner.spawn });
   system.connector.inject({ kind: 'new_issue', number: 904, title: 'Work' });
   workedAsOnePart(system.store, 904);
   await system.harness.runCycle('manual');
@@ -160,8 +159,8 @@ test('boot detection parks an orphaned agent for a decision instead of burying i
   assert.equal(crashed[0]!.agentId, agentId);
   assert.equal(system.store.agents.getAgent(agentId)!.status, 'crashed');
   assert.equal(system.store.tasks.getTask(system.store.agents.getAgent(agentId)!.taskId)!.status, 'running');
-  assert.equal(crashed[0]!.restorable, false);
-  assert.match(crashed[0]!.restoreBlocked!, /cannot resume/);
+  assert.equal(crashed[0]!.restorable, true, 'the session id and its worktree are both still there');
+  assert.equal(crashed[0]!.restoreBlocked, null);
 
   const decided = system.recovery.decide(crashed[0]!.taskId, 'remove');
   assert.equal(decided.ok, true);
@@ -171,9 +170,9 @@ test('boot detection parks an orphaned agent for a decision instead of burying i
 });
 
 test('killing a waiting agent auto-dismisses its open escalations with a reason', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { backend });
-  const { agentId, escalationId } = await agentWithOpenEscalation(system, backend);
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { streamSpawner: spawner.spawn });
+  const { agentId, escalationId } = await agentWithOpenEscalation(system, spawner);
 
   const dismissedEvents: Escalation[] = [];
   system.escalations.on('dismissed', (e: Escalation) => dismissedEvents.push(e));
@@ -197,11 +196,11 @@ test('killing a waiting agent auto-dismisses its open escalations with a reason'
 });
 
 test('an agent that fails auto-dismisses its open escalations', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { backend });
-  const { escalationId } = await agentWithOpenEscalation(system, backend);
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { streamSpawner: spawner.spawn });
+  const { escalationId } = await agentWithOpenEscalation(system, spawner);
 
-  backend.last().emitExit(1);
+  spawner.last().exit(1);
 
   const after = system.store.escalations.getEscalation(escalationId)!;
   assert.equal(after.status, 'dismissed');
@@ -210,11 +209,11 @@ test('an agent that fails auto-dismisses its open escalations', async () => {
 });
 
 test('an agent that finishes with its own question still open auto-dismisses it', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { backend });
-  const { escalationId } = await agentWithOpenEscalation(system, backend);
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { streamSpawner: spawner.spawn });
+  const { escalationId } = await agentWithOpenEscalation(system, spawner);
 
-  backend.last().emit('sorted it myself @@LUBBDUBB_DONE@@');
+  spawner.last().print('sorted it myself @@LUBBDUBB_DONE@@');
 
   const after = system.store.escalations.getEscalation(escalationId)!;
   assert.equal(after.status, 'dismissed');
@@ -224,9 +223,9 @@ test('an agent that finishes with its own question still open auto-dismisses it'
 });
 
 test('the pulse sweeps an escalation whose agent died without a terminal event', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { backend });
-  const { agentId, escalationId } = await agentWithOpenEscalation(system, backend);
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { streamSpawner: spawner.spawn });
+  const { agentId, escalationId } = await agentWithOpenEscalation(system, spawner);
 
   system.store.agents.updateAgent(agentId, { status: 'failed', endedAt: new Date().toISOString(), pid: null });
   assert.equal(system.store.escalations.getEscalation(escalationId)!.status, 'open');
@@ -246,9 +245,9 @@ test('the pulse sweeps an escalation whose agent died without a terminal event',
 });
 
 test("a crashed agent's open escalation survives detection and is dismissed only by the verdict", async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { backend });
-  const { agentId, escalationId } = await agentWithOpenEscalation(system, backend);
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { streamSpawner: spawner.spawn });
+  const { agentId, escalationId } = await agentWithOpenEscalation(system, spawner);
 
   system.recovery.detect();
   assert.equal(system.store.escalations.getEscalation(escalationId)!.status, 'open');
@@ -261,9 +260,9 @@ test("a crashed agent's open escalation survives detection and is dismissed only
 });
 
 test('dismissal is scoped: a still-live agents escalations are left untouched', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { backend });
-  const { escalationId } = await agentWithOpenEscalation(system, backend);
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { streamSpawner: spawner.spawn });
+  const { escalationId } = await agentWithOpenEscalation(system, spawner);
 
   system.escalations.dismissEscalationsForAgent('agent_someone_else', 'agent killed');
 

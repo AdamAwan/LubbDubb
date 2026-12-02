@@ -14,11 +14,10 @@ import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 import { DEFAULT_PLANNING } from '../src/plans/planning.js';
 import { spentAppraisalAttempts } from './support/plans.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
 import { PLAN_COLUMNS } from '../src/store/plans.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Issue, PlanAtom, PlanPart } from '../src/types.js';
 import type { PlanPartView } from '../src/wire.js';
@@ -201,7 +200,6 @@ test("the planner's note asks for revertability rather than for small pieces", (
 
 test('atoms are stored with the plan, and an amended plan that drops one drops the row', () => {
   const system = buildSystem(planningConfig(), {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
   });
   const parsed = parsePlanDocument(doc());
@@ -405,7 +403,6 @@ function planningConfig() {
   return loadConfig({
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -481,7 +478,6 @@ test('a part with no atoms renders exactly the note it rendered before atoms exi
 
 test('a dispatched part carries its atoms in its prompt, and an atomless one carries nothing new', async () => {
   const system = buildSystem(planningConfig(), {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
   });
   const parsed = parsePlanDocument(doc());

@@ -7,9 +7,8 @@ import { prRef, prRefStyle } from '../src/pr/prRef.js';
 import { currentPlanSummary, siblingContext } from '../src/plans/parts.js';
 import { renderPlanComment } from '../src/plans/planComment.js';
 import { buildTools } from '../src/mcp/tools.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { ActionSink } from '../src/sink/actionSink.js';
 import type { Agent, Plan, PlanPart } from '../src/types.js';
@@ -76,12 +75,11 @@ function build(): System {
       selfUpdate: { enabled: false } as never,
       auth: { enabled: false } as never,
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 }
 

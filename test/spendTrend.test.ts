@@ -6,9 +6,8 @@ import { join } from 'node:path';
 import { buildSpendTrend } from '../src/insights/spendTrend.js';
 import { zeroPhases, type SpendGoal, type SpendPhase } from '../src/insights/spendInsights.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { gitRepo } from './support/gitRepo.js';
 import type { Agent, Issue, TrackerItem, WorldEvent } from '../src/types.js';
 import type { TicketClosure } from '../src/store/tickets.js';
@@ -326,14 +325,13 @@ test('the route answers a full axis on a store with nothing in it', async () => 
   const config = loadConfig({
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
     heartbeatIntervalMs: 999_999,
     auth: { enabled: false } as never,
   });
-  const system = buildSystem(config, { backend: new FakePtyBackend(), errorMirror: () => {} });
+  const system = buildSystem(config, { errorMirror: () => {} });
   const { app } = await buildApp(system);
 
   const res = await app.inject({ method: 'GET', url: '/api/spend/trend' });
@@ -354,14 +352,13 @@ test('the cohort comes from the ticket mirror, with no issue_closed events anywh
   const config = loadConfig({
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
     heartbeatIntervalMs: 999_999,
     auth: { enabled: false } as never,
   });
-  const system = buildSystem(config, { backend: new FakePtyBackend(), errorMirror: () => {} });
+  const system = buildSystem(config, { errorMirror: () => {} });
   const { store } = system;
   const ago = (weeks: number): string => new Date(Date.now() - weeks * WEEK).toISOString();
 

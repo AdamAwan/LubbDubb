@@ -12,9 +12,8 @@ import { Store } from '../src/store/store.js';
 import { LocalRunner } from '../src/localRun/runner.js';
 import { localRunChoices } from '../src/localRun/ref.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import type { AgentSession, AgentSessionSpec, AgentSessionStatus } from '../src/agents/session.js';
 import type { PlanPart } from '../src/types.js';
@@ -539,7 +538,6 @@ test('a pulse dates the run the harness is holding, at the buildSystem seam', as
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: file,
-      agentMode: 'raw',
       deskRoot: join(root, 'desk'),
       worktreeRoot: join(root, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -547,7 +545,6 @@ test('a pulse dates the run the harness is holding, at the buildSystem seam', as
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
     },
@@ -962,19 +959,6 @@ test('a message is refused while starting, while busy, while stopping, and when 
   assert.equal(orphan.ok, false);
   assert.match(orphan.ok ? '' : orphan.error, /nothing holds/);
   first.store.close();
-  store.close();
-});
-
-test('a session that records what is sent is not echoed twice', async () => {
-  const { runner, sessions, store } = build();
-  await runner.start('issue:284');
-  const session = sessions[0];
-  assert.ok(session);
-  (session as { recordsSentMessages?: boolean }).recordsSentMessages = true;
-  session.emit('stalled', '');
-  const before = runner.output().length;
-  assert.ok(runner.send('hello').ok);
-  assert.equal(runner.output().length, before, 'the PTY runtime carries both halves itself');
   store.close();
 });
 

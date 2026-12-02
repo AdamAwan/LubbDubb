@@ -4,8 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import {
   AzureDevOpsSourceControlIntegration,
@@ -200,7 +199,6 @@ function build(pullRequests: PullRequest[], ci: CiPolicy = { checks: [] }, sink?
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -208,7 +206,6 @@ function build(pullRequests: PullRequest[], ci: CiPolicy = { checks: [] }, sink?
       ci,
     }),
     {
-      backend: new FakePtyBackend(),
       worktrees: new FakeWorktreeManager(dir),
       errorMirror: () => {},
       ...(sink ? { sink } : {}),

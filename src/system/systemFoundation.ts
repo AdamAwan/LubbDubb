@@ -15,7 +15,6 @@ import type { ActionSink } from '../sink/actionSink.js';
 import type { TicketFiler } from '../tickets/filing.js';
 import type { UpstreamIssues } from '../tickets/upstream.js';
 import type { CiEvidenceReader } from '../ci/ciEvidence.js';
-import { NodePtyBackend, type PtyBackend } from '../pty/backend.js';
 import { defaultPoolSize, WorktreeManager, type Worktrees } from '../worktree/worktreeManager.js';
 import { GitCliObserver, type GitObserver } from '../git/gitObserver.js';
 import { CloneUpkeepDesk, GitCloneKeeper, type CloneKeeper } from '../git/cloneUpkeep.js';
@@ -24,7 +23,6 @@ import { RecordingRetentionDesk } from '../retention/recordingRetention.js';
 import { AreaPathDirectory } from '../intake/areaPaths.js';
 import { AgentManager } from '../agents/agentManager.js';
 import { buildClaudeStreamArgs, buildInitialMessage, buildResumeMessage } from '../agents/agentProtocol.js';
-import { PtySession } from '../pty/ptySession.js';
 import { defaultSpawner, StreamJsonSession, type Spawner } from '../agents/streamJsonSession.js';
 import { FileEventsSpool } from '../agents/fileEvents.js';
 import { AttachmentFiles } from '../jobs/attachmentFiles.js';
@@ -82,7 +80,6 @@ import type { SupervisorBrain } from '../supervisor/brain.js';
 // → docs/spec/01-overview.md
 
 export interface BuildOptions {
-  backend?: PtyBackend;
   sink?: ActionSink;
   ciEvidence?: CiEvidenceReader;
   streamSpawner?: Spawner;
@@ -237,7 +234,7 @@ export function foundationParts({ worktrees, cloneUpkeep, retention, discussions
 
 // A test faking any of git or the agent transport gets no housekeeping on the checkout it runs in.
 function realClone(opts: BuildOptions): boolean {
-  return [opts.worktrees, opts.gitObserver, opts.backend, opts.streamSpawner].every((o) => o === undefined);
+  return [opts.worktrees, opts.gitObserver, opts.streamSpawner].every((o) => o === undefined);
 }
 
 /** The detail query, routed per environment between `errors.detail` and the extension. */
@@ -291,8 +288,6 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
     coldMaxAgeMs: config.coldReadMaxAgeMs,
   });
   const areaPaths = new AreaPathDirectory(connector, { now: () => Date.now(), errors });
-  const backend = opts.backend ?? new NodePtyBackend();
-
   const runtimeControl = new RuntimeControl(config.maxConcurrentAgents, config.startPaused);
 
   const worktrees =
@@ -330,7 +325,6 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
       store.issueComments.recordIssueCommentSent(issue, ref),
     ),
     areaPaths,
-    backend,
     runtimeControl,
     worktrees,
     gitObserver,
@@ -362,31 +356,14 @@ type ArgsBuilder = (opts: {
 
 export type AgentRuntime = ReturnType<typeof buildAgentRuntime>;
 
-const refuseSpawn: Spawner = (command) => {
-  throw new Error(`refused to launch ${command}: the PTY backend is faked and no streamSpawner was injected`);
-};
-
-export function buildAgentRuntime(config: Config, opts: BuildOptions, { backend, errors }: Foundation) {
-  const realTransport = opts.backend === undefined && opts.streamSpawner === undefined;
+export function buildAgentRuntime(config: Config, opts: BuildOptions, { errors }: Foundation) {
+  const realTransport = opts.streamSpawner === undefined;
   const reapTree: ProcessReaper =
     opts.reapProcessTree ??
     (realTransport
       ? (pid) => killProcessTree(pid, (message) => errors.record({ source: 'agent', message }))
       : () => {});
-  const ptyFactory = (): SessionFactory => {
-    return (spec) =>
-      new PtySession(backend, {
-        command: spec.command,
-        args: spec.args,
-        cwd: spec.cwd,
-        env: spec.env,
-        waitingPatterns: spec.waitingPatterns,
-        submitDelayMs: config.agentSubmitDelayMs,
-        onWarning: (message) => errors.record({ source: 'agent', message }),
-        reap: reapTree,
-      });
-  };
-  const spawner = opts.streamSpawner ?? (opts.backend === undefined ? undefined : refuseSpawn);
+  const spawner = opts.streamSpawner ?? defaultSpawner;
   const streamFactory: SessionFactory = (spec) =>
     new StreamJsonSession(spec, spawner, reapTree, config.agentSilenceParkMs);
 
@@ -399,38 +376,26 @@ export function buildAgentRuntime(config: Config, opts: BuildOptions, { backend,
   const permissionPromptTool = PERMISSION_PROMPT_TOOL;
 
   const agentSetup = {
-    stream: {
-      buildArgs: (({ sessionId, resume, mcpConfigPath, extraAllowedTools, model, effort, permissionMode }) =>
-        buildClaudeStreamArgs({
-          permissionMode: permissionMode ?? perm,
-          extraArgs,
-          allowedTools,
-          additionalDirectories,
-          sessionId,
-          resume,
-          fileEvents: true,
-          mcpConfigPath,
-          extraAllowedTools,
-          permissionPromptTool,
-          model: model ?? undefined,
-          effort: effort ?? undefined,
-        })) as ArgsBuilder,
-      factory: streamFactory,
-      initialInput: (task: Parameters<typeof buildInitialMessage>[0]) => buildInitialMessage(task),
-      resumeInput: buildResumeMessage,
-      promptDelayMs: 0,
-      resumable: true,
-    },
-    raw: {
-      buildArgs: (() => config.claudeArgs) as ArgsBuilder,
-      factory: ptyFactory(),
-      initialInput: undefined,
-      resumeInput: undefined,
-      promptDelayMs: config.agentPromptDelayMs,
-      resumable: false,
-    },
-  }[config.agentMode];
+    buildArgs: (({ sessionId, resume, mcpConfigPath, extraAllowedTools, model, effort, permissionMode }) =>
+      buildClaudeStreamArgs({
+        permissionMode: permissionMode ?? perm,
+        extraArgs,
+        allowedTools,
+        additionalDirectories,
+        sessionId,
+        resume,
+        fileEvents: true,
+        mcpConfigPath,
+        extraAllowedTools,
+        permissionPromptTool,
+        model: model ?? undefined,
+        effort: effort ?? undefined,
+      })) as ArgsBuilder,
+    factory: streamFactory,
+    initialInput: (task: Parameters<typeof buildInitialMessage>[0]) => buildInitialMessage(task),
+    resumeInput: buildResumeMessage,
+  };
 
   const fileEvents = new FileEventsSpool(join(tmpdir(), 'lubbdubb', 'events'));
-  return { realTransport, reapTree, attachments, agentSetup, fileEvents, spawner: spawner ?? defaultSpawner };
+  return { realTransport, reapTree, attachments, agentSetup, fileEvents, spawner };
 }

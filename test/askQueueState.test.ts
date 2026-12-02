@@ -7,10 +7,9 @@ import { EventEmitter } from 'node:events';
 import { Hub, type ServerEvent } from '../src/server/hub.js';
 import { buildApp } from '../src/server/app.js';
 import { askQueue } from '../src/server/askReads.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import type { CockpitState } from '../src/wire.js';
 
@@ -24,14 +23,12 @@ function build(): System {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     errorMirror: () => {},
   });

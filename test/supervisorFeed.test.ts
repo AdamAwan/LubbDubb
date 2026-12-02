@@ -8,8 +8,7 @@ import { HistoryRetentionDesk } from '../src/retention/historyRetention.js';
 import { ErrorLog } from '../src/errorLog.js';
 import { Store } from '../src/store/store.js';
 import { DAY_MS } from '../src/primitives.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import type { SupervisorFeedPage, SupervisorGoalPayload } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
@@ -17,7 +16,6 @@ import { loadConfig } from './support/config.js';
 function build(decider: 'supervisor' | 'rules' = 'supervisor'): System {
   return buildSystem(loadConfig({ decider, dbPath: ':memory:', auth: { enabled: false } as never }), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
   });
 }
 

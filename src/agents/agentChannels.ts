@@ -58,7 +58,6 @@ export class AgentChannels {
         LUBBDUBB_TASK_ID: task.id,
         ...this.eventsDirEnv(eventsKey),
       },
-      waitingPatterns: this.opts.waitingPatterns,
       sessionId,
       resume,
     });

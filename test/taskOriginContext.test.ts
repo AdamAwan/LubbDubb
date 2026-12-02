@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../src/store/store.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 
 test('createTask persists origin context and round-trips through the store', () => {
@@ -58,7 +58,6 @@ function testConfig() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -67,8 +66,8 @@ function testConfig() {
 }
 
 test('a dispatched task carries the source item title, summary and dispatch reason', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), streamSpawner: spawner.spawn });
 
   system.connector.inject({
     kind: 'new_issue',

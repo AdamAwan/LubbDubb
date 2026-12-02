@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildTools } from '../src/mcp/tools.js';
 import { resolveOpenPr } from '../src/mcp/openPr.js';
@@ -51,7 +51,7 @@ function recordingSink(): { sink: ActionSink; calls: SinkCall[] } {
   return { sink, calls };
 }
 
-function build(minGoals: number, backend = new FakePtyBackend()): { system: System; calls: SinkCall[] } {
+function build(minGoals: number, spawner = new FakeStreamSpawner()): { system: System; calls: SinkCall[] } {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-lessons-'));
   const { sink, calls } = recordingSink();
   const system = buildSystem(
@@ -60,13 +60,12 @@ function build(minGoals: number, backend = new FakePtyBackend()): { system: Syst
       auth: { enabled: false } as never,
       labelPrefix: 'ld',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       lessons: { minGoals, parentWorkItem: null },
     }),
-    { backend, sink, worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
+    { streamSpawner: spawner.spawn, sink, worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
   return { system, calls };
 }
@@ -302,11 +301,11 @@ test('nothing settles the draft with its reason; a task that ends unconcluded se
     system.store.close();
   }
 
-  const backend = new FakePtyBackend();
-  const second = build(2, backend);
+  const spawner = new FakeStreamSpawner();
+  const second = build(2, spawner);
   try {
     const { draft } = await dispatched(second.system);
-    backend.last().emitExit(0);
+    spawner.last().exit(0);
     await delay(5);
     second.system.lessons.run(world());
     assert.equal(second.system.store.lessons.getDraft(draft.id)!.status, 'unanswered');

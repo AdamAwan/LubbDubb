@@ -12,8 +12,8 @@ import {
   HOOK_DEBUG_FILE,
 } from '../src/agents/fileEvents.js';
 import { buildClaudeStreamArgs } from '../src/agents/agentProtocol.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
-import { buildSystem } from '../src/system/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
+import { buildSystem } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import type { Store } from '../src/store/store.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -153,12 +153,9 @@ test('the launch wires the file-events hook into --settings, and nothing when it
 });
 
 test('docsFolderPrefix is carried through loadConfig (string or array, unresolved)', () => {
-  assert.equal(loadConfig({ agentMode: 'raw', docsFolderPrefix: 'artifacts' }).docsFolderPrefix, 'artifacts');
-  assert.deepEqual(loadConfig({ agentMode: 'raw', docsFolderPrefix: ['docs', 'D:/shared'] }).docsFolderPrefix, [
-    'docs',
-    'D:/shared',
-  ]);
-  assert.equal(loadConfig({ agentMode: 'raw' }).docsFolderPrefix, undefined);
+  assert.equal(loadConfig({ docsFolderPrefix: 'artifacts' }).docsFolderPrefix, 'artifacts');
+  assert.deepEqual(loadConfig({ docsFolderPrefix: ['docs', 'D:/shared'] }).docsFolderPrefix, ['docs', 'D:/shared']);
+  assert.equal(loadConfig().docsFolderPrefix, undefined);
 });
 
 test('FileEventsSpool drains each record once, then dispose removes the dir', () => {
@@ -184,7 +181,6 @@ function testConfig() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -195,7 +191,6 @@ function testConfig() {
 test('a captured write records a file for every path and an artifact chip only for reports', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 
@@ -230,29 +225,29 @@ test('a captured write records a file for every path and an artifact chip only f
 
 async function spawnedPtyAgent(): Promise<{
   system: ReturnType<typeof buildSystem>;
-  backend: FakePtyBackend;
+  spawner: FakeStreamSpawner;
   agent: NonNullable<ReturnType<Store['agents']['getAgent']>>;
 }> {
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend,
+    streamSpawner: spawner.spawn,
     errorMirror: () => {},
   });
   system.connector.inject({ kind: 'new_issue', number: 902, title: 'Write a report' });
   await system.harness.runCycle('manual');
   const agent = system.store.agents.listAgentsByStatus('starting', 'running')[0];
   assert.ok(agent, 'an agent was dispatched');
-  return { system, backend, agent };
+  return { system, spawner, agent };
 }
 
 test('a captured write surfaces when the agent parks on a human', async () => {
-  const { system, backend, agent } = await spawnedPtyAgent();
+  const { system, spawner, agent } = await spawnedPtyAgent();
 
   const dir = system.agents.fileEventsDir(agent.id);
   writeFileSync(join(dir!, '1-a.json'), JSON.stringify({ path: join(agent.cwd, 'reports/x.md'), tool: 'Write' }));
 
-  backend.last().emit('@@LUBBDUBB_WAITING:Review reports/x.md@@\r\n');
+  spawner.last().print('@@LUBBDUBB_WAITING:Review reports/x.md@@\r\n');
   await tick(300);
 
   assert.equal(system.store.agents.getAgent(agent.id)?.status, 'waiting');

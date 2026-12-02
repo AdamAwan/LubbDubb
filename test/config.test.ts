@@ -162,9 +162,9 @@ test('defaultBranch defaults to main and is overridable', () => {
 });
 
 test('a relative claudeArg that points at a real file is resolved to an absolute path', () => {
-  const cfg = loadConfig({ claudeArgs: ['scripts/mock-agent.sh', '--flag'] });
+  const cfg = loadConfig({ claudeArgs: ['scripts/smoke.ts', '--flag'] });
   assert.ok(cfg.claudeArgs[0]!.startsWith('/'), 'existing script path is made absolute');
-  assert.ok(cfg.claudeArgs[0]!.endsWith('scripts/mock-agent.sh'));
+  assert.ok(cfg.claudeArgs[0]!.endsWith('scripts/smoke.ts'));
   assert.equal(cfg.claudeArgs[1], '--flag', 'a non-file arg is left untouched');
 });
 
@@ -361,14 +361,39 @@ test("the removed pty runtime's two keys warn, are dropped, and name what replac
   );
 });
 
-test('agentMode "pty" is refused by name, and the two modes that are left still load', () => {
-  assert.throws(
-    () => loadConfig({ agentMode: 'pty' as never }),
-    (err: Error) =>
-      err.message.includes('agentMode') && err.message.includes('"pty" is gone') && err.message.includes('"stream"'),
+test("the removed terminal runtime's keys still boot, each named once on the boot log and ignored", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
+  const cwd = process.cwd();
+  process.chdir(dir);
+  const warnings: string[] = [];
+  const realWarn = console.warn;
+  console.warn = (msg: string): void => void warnings.push(msg);
+  t.after(() => {
+    console.warn = realWarn;
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const retired = ['agentMode', 'agentPromptDelayMs', 'agentSubmitDelayMs', 'agentWaitingPatterns'];
+  writeFileSync(
+    join(dir, 'lubbdubb.config.json'),
+    JSON.stringify({
+      agentMode: 'raw',
+      agentPromptDelayMs: 1200,
+      agentSubmitDelayMs: 60,
+      agentWaitingPatterns: ['Continue?'],
+      maxConcurrentAgents: 2,
+    }),
+    'utf8',
   );
-  assert.equal(loadConfig({ agentMode: 'stream' }).agentMode, 'stream');
-  assert.equal(loadConfig({ agentMode: 'raw' }).agentMode, 'raw');
+
+  const cfg = loadDeploymentConfig();
+  assert.equal(cfg.maxConcurrentAgents, 2, 'the rest of the file is still honoured');
+  for (const key of retired) {
+    assert.equal(key in cfg, false, `${key} is dropped, not merged`);
+    assert.equal(warnings.filter((w) => w.includes(`"${key}"`)).length, 1, `${key} is named once on the boot log`);
+  }
+  assert.ok(warnings.some((w) => w.includes('"agentMode"') && w.includes('stream runtime is the only one')));
 });
 
 test('loadConfig ignores a config file in the launch directory; loadDeploymentConfig reads it', async (t) => {

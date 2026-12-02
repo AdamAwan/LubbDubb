@@ -225,20 +225,18 @@ Two things are deliberately fixed: every act reaching the outside world is autho
 
 ## Getting started
 
-Node **>=22.12** and git. A fresh clone installs with `npm ci` — `node-pty` is a
-native build, so it is not instant (on npm 12+ it builds because `package.json`
-lists it in `allowScripts`).
+Node **>=22.12**, git, and Claude Code (`claude`) on the PATH, logged in. A fresh clone installs with
+`npm ci` — `better-sqlite3` is a native module, so it is not instant.
 
 ```bash
-npm ci                                               # native dep: node-pty
+npm ci                                               # native dep: better-sqlite3
 cp lubbdubb.config.example.json lubbdubb.config.json # your local config (gitignored)
 npm start                                            # builds the cockpit, serves on 127.0.0.1:4300
 ```
 
 Every key in the config is optional and the harness boots with no file at all — but the defaults
-select the real Claude Code runtime, while the shipped example selects the mock one (`agentMode: "raw"`
-against the built-in `fake` providers). So copy it for a first run and the whole loop turns with no
-model or provider credentials. From then on the cockpit's **Config** page edits that same file
+run real Claude Code agents, and the shipped example points them at the built-in `fake` providers. So
+copy it for a first run and the whole loop turns with no provider credentials, on your Claude login. From then on the cockpit's **Config** page edits that same file
 directly, key by key, leaving its comments and ordering alone — hand-editing and the form are two ways
 at one file.
 
@@ -306,7 +304,6 @@ whether a deployment works at all:
 | `github` / `azureDevOps`       | unset                       | The provider's own target: owner and repo, or organization, project and repository.                                                                       |
 | `userId`                       | unset                       | Who you are to the provider. **Pickup reads label authorship**, so without it nothing is ever picked up and nothing says why. → [06][s06]                 |
 | `ownWorkOnly`                  | `true`                      | Whether the world arrives filtered to you: your watch tags, your pull requests. A team decision, so it belongs in the project layer.                      |
-| `agentMode`                    | `stream`                    | `stream` runs a real model. `raw` is the mock agent — argv over a terminal — and what the example config and the tests use.                               |
 | `maxConcurrentAgents`          | `3`                         | The fleet's **one** size knob: the worktree pool is this plus a slack of two, read live, so raising it raises the pool with it.                           |
 | `defaultBranch`                | `"main"`                    | The integration branch. Not auto-detected, and a PR targeting anything else is treated as stacked.                                                        |
 | `heartbeatIntervalMs`          | `30000`                     | The gap between timer-driven cycles while the fleet is busy; `idleHeartbeatIntervalMs` (5 min) while it is not. Everything is also triggerable on demand. |
@@ -327,7 +324,6 @@ A first real deployment is about six lines:
   "integrations": { "sourceControl": "github", "issues": "github" },
   "github": { "owner": "acme", "repo": "app" },
   "userId": "your-github-login",
-  "agentMode": "stream",
   "maxConcurrentAgents": 3,
   "defaultBranch": "main"
 }
@@ -359,7 +355,7 @@ thing that sets it. → [docs/v1/02](docs/v1/02-configuration.md#the-project-lay
 npm run dev        # server with reload
 npm run web:dev    # cockpit with HMR (proxies /api + /ws)
 npm test           # unit + integration tests (node:test)
-npm run smoke      # full end-to-end with real node-pty + a git worktree
+npm run smoke      # end-to-end on a git worktree, a faked agent and the real tool bridge
 npm run check      # format, lint, typecheck ×2, knip, test — concurrently, in one shot
 ```
 

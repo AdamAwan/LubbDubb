@@ -4,16 +4,15 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfigFromText } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { ConfigSavePayload, RunningConfigPayload } from '../src/wire.js';
 
 function configText(dir: string, extra: Record<string, unknown> = {}): string {
   const merged: Record<string, unknown> = {
     maxConcurrentAgents: 4,
-    agentMode: 'raw',
+    agentPermissionMode: 'acceptEdits',
     labelPrefix: '',
     dbPath: ':memory:',
     heartbeatIntervalMs: 999999,
@@ -48,7 +47,6 @@ function fixture(
   writeFileSync(file, text, 'utf8');
   const system = buildSystem(loadConfigFromText(text, file), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     configFile: file,
     projectConfigFile: projectFile,
   });
@@ -112,22 +110,22 @@ test('a save writes the file, applies the live key now, and holds the rest for a
   const { system, file } = fixture();
   const { revision } = await read(system);
 
-  const res = await save(system, { baseline: revision, set: { maxConcurrentAgents: 6, agentMode: 'stream' } });
+  const res = await save(system, { baseline: revision, set: { maxConcurrentAgents: 6, agentPermissionMode: 'auto' } });
 
   assert.equal(res.status, 200);
   assert.equal(system.runtimeControl.cap, 6, 'the live cap moved without a restart');
   assert.deepEqual(res.body.changes.map((change) => `${change.path}:${change.applied ? 'now' : 'restart'}`).sort(), [
-    'agentMode:restart',
+    'agentPermissionMode:restart',
     'maxConcurrentAgents:now',
   ]);
   assert.deepEqual(
     res.body.pending.map((change) => change.path),
-    ['agentMode'],
+    ['agentPermissionMode'],
   );
 
   const saved = readFileSync(file, 'utf8');
   assert.match(saved, /"maxConcurrentAgents": 6,/);
-  assert.match(saved, /"agentMode": "stream",/);
+  assert.match(saved, /"agentPermissionMode": "auto",/);
   assert.match(saved, /"\/\/ maxConcurrentAgents": "Raised for the backlog push/, 'the comment survived the save');
   assert.notEqual(res.body.revision, revision, 'the baseline moved with the file');
 
@@ -150,13 +148,13 @@ test('a reset clears the key rather than writing the default back', async () => 
 test('a save whose baseline has moved is refused rather than allowed to clobber it', async () => {
   const { system, file, text } = fixture();
   const { revision } = await read(system);
-  writeFileSync(file, text.replace('"agentMode": "raw"', '"agentMode": "stream"'), 'utf8');
+  writeFileSync(file, text.replace('"agentPermissionMode": "acceptEdits"', '"agentPermissionMode": "auto"'), 'utf8');
 
   const res = await save(system, { baseline: revision, set: { maxConcurrentAgents: 9 } });
 
   assert.equal(res.status, 409);
   assert.match(res.body.error ?? '', /changed since this was loaded — reload before saving/);
-  assert.match(readFileSync(file, 'utf8'), /"agentMode": "stream"/, 'the other write stands');
+  assert.match(readFileSync(file, 'utf8'), /"agentPermissionMode": "auto"/, 'the other write stands');
   assert.doesNotMatch(readFileSync(file, 'utf8'), /"maxConcurrentAgents": 9/);
 
   system.store.close();
@@ -251,14 +249,17 @@ test('the preview answers the bytes that would be written, and writes nothing', 
   const { system, file, text } = fixture();
   const { revision } = await read(system);
 
-  const res = await preview(system, { baseline: revision, set: { maxConcurrentAgents: 6, agentMode: 'stream' } });
+  const res = await preview(system, {
+    baseline: revision,
+    set: { maxConcurrentAgents: 6, agentPermissionMode: 'auto' },
+  });
 
   assert.equal(res.status, 200);
   assert.match(res.body.text ?? '', /"maxConcurrentAgents": 6,/);
   assert.match(res.body.text ?? '', /"\/\/ maxConcurrentAgents": "Raised for the backlog push/, 'comments survive');
   assert.deepEqual(
     (res.body.changes ?? []).map((change) => `${change.path}:${change.applied ? 'now' : 'restart'}`).sort(),
-    ['agentMode:restart', 'maxConcurrentAgents:now'],
+    ['agentPermissionMode:restart', 'maxConcurrentAgents:now'],
   );
   assert.equal(readFileSync(file, 'utf8'), text, 'the file is untouched');
   assert.equal(system.runtimeControl.cap, 4, 'and nothing was applied');

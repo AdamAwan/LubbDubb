@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { type Config } from '../src/config/config.js';
 import { loadConfig } from './support/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Worktrees } from '../src/worktree/worktreeManager.js';
 
@@ -16,7 +15,6 @@ function testConfig(overrides: Partial<Config> = {}): Config {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -62,7 +60,6 @@ test('a dispatch whose worktree is wedged costs a cycle, not the branch', async 
   const worktrees = new WedgedWorktrees();
   const system = buildSystem(testConfig(), {
     worktrees,
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   system.connector.inject({ kind: 'new_issue', number: 35174, title: 'Remove the scan-check pollers' });
@@ -90,7 +87,6 @@ test('a dispatch whose worktree is wedged costs a cycle, not the branch', async 
 test('requeuing work behind a still-queued job releases that job instead of stacking a second one', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
     bootedAt: '2999-01-01T00:00:00.000Z',
   });
@@ -135,7 +131,6 @@ test('requeuing work behind a still-queued job releases that job instead of stac
 test('requeuing work whose job already dispatched still files a fresh one', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
     bootedAt: '2999-01-01T00:00:00.000Z',
   });

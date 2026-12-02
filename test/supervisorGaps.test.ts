@@ -7,11 +7,11 @@ import type { Spawner } from '../src/agents/streamJsonSession.js';
 import type { Config } from '../src/config/config.js';
 import { defaultSupervisorConfigDir, defaultSupervisorSocketPath } from '../src/mcp/supervisorChannel.js';
 import { defaultConfigDir, defaultSocketPath } from '../src/mcp/server.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { buildSystem, type System } from '../src/system/system.js';
 import type { BuildOptions } from '../src/system/systemFoundation.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 
 // Where the parts of the supervisor runtime meet the rest of the harness.
 
@@ -42,7 +42,7 @@ async function wakeOnce(system: System): Promise<string[]> {
 }
 
 test('a test that injects no brain cannot launch a real claude for a supervisor, faked transport or not', async () => {
-  for (const opts of [{}, { backend: new FakePtyBackend() }] satisfies BuildOptions[]) {
+  for (const opts of [{}, { streamSpawner: new FakeStreamSpawner().spawn }] satisfies BuildOptions[]) {
     const system = supervised(opts);
     assert.equal(await system.supervisor.channel.listen(), true, 'the channel is up, so only the spawner stands');
     try {

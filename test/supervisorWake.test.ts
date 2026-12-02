@@ -4,8 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Config } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import type { FeedKind, Issue, WorldSnapshot } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
@@ -17,7 +16,6 @@ function supervised(brain: ScriptedBrain, supervisor: Partial<Config['supervisor
   const base = loadConfig({ decider: 'supervisor', dbPath });
   return buildSystem(loadConfig({ decider: 'supervisor', dbPath, supervisor: { ...base.supervisor, ...supervisor } }), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     supervisorBrain: brain,
   });
 }
@@ -276,7 +274,6 @@ test('the rules deciding, nothing wakes', async () => {
   const brain = new ScriptedBrain();
   const system = buildSystem(loadConfig({ dbPath: ':memory:' }), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     supervisorBrain: brain,
   });
   system.store.supervisor.ensure(GOAL);

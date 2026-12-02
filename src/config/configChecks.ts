@@ -101,17 +101,6 @@ export function validateWorkItemStates(merged: Config): void {
   }
 }
 
-export function validateAgentMode(merged: Config): void {
-  const mode: string = merged.agentMode;
-  if (mode === 'stream' || mode === 'raw') return;
-  throw new Error(
-    `Refusing to start: agentMode is "${mode}", and the only modes are "stream" (real Claude Code over ` +
-      `headless stream-JSON, the only one that runs a model) and "raw" (the mock — your argv over a terminal). ` +
-      `"pty" is gone: everything it alone could do, the stream transport now carries in structure. Set ` +
-      `"agentMode": "stream".`,
-  );
-}
-
 export function validateAppErrors(merged: Config): void {
   if (!Number.isInteger(merged.appErrorMinCount) || merged.appErrorMinCount < 1)
     throw new Error(

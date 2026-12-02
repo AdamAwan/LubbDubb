@@ -321,8 +321,7 @@ test('the CI read is bounded by kind and comes back oldest first', async () => {
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { loadConfig } = await import('./support/config.js');
-  const { buildSystem } = await import('../src/system/system.js');
-  const { FakePtyBackend } = await import('../src/pty/fakeBackend.js');
+  const { buildSystem } = await import('./support/system.js');
   const { FakeWorktreeManager } = await import('../src/worktree/fakeWorktreeManager.js');
 
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-rl-'));
@@ -331,13 +330,12 @@ test('the CI read is bounded by kind and comes back oldest first', async () => {
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       maxConcurrentAgents: 3,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 
   await system.harness.runCycle('manual');

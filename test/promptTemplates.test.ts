@@ -11,10 +11,9 @@ import {
   loadPromptTemplates,
 } from '../src/dispatcher/promptTemplates.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { overridePath } from '../web/src/components/PromptsTab.js';
 import type { DispatchContext } from '../src/dispatcher/dispatcher.js';
 import type { WorldSnapshot } from '../src/types.js';
@@ -191,14 +190,12 @@ test('GET /api/prompts serves the book the dispatcher renders from, overrides an
       auth: { enabled: false } as never,
       dbPath: ':memory:',
       labelPrefix: '',
-      agentMode: 'raw',
       heartbeatIntervalMs: 999_999,
       startPaused: true,
       promptTemplatesDir: dir,
     });
     const system = buildSystem(config, {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       errorMirror: () => {},
     });
     const { app } = await buildApp(system);

@@ -4,9 +4,9 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { gitRepo } from './support/gitRepo.js';
 import { workedAsOnePart } from './support/plans.js';
 import { pinnedPool } from './support/worktrees.js';
@@ -19,7 +19,6 @@ function build() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
@@ -27,11 +26,15 @@ function build() {
     maxConcurrentAgents: 3,
     auth: { enabled: false } as never,
   });
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const pool = pinnedPool(config, 1);
-  const system = buildSystem(config, { backend, worktrees: pool.worktrees, errorMirror: () => {} });
+  const system = buildSystem(config, {
+    streamSpawner: spawner.spawn,
+    worktrees: pool.worktrees,
+    errorMirror: () => {},
+  });
   pool.attach(system);
-  return { system, backend };
+  return { system, spawner };
 }
 
 async function codeAgent(sys: ReturnType<typeof build>['system'], issueNumber: number) {
@@ -52,11 +55,11 @@ async function waitFor(cond: () => boolean, ms = 2000): Promise<void> {
 }
 
 test('completing an agent lands on the done terminal, not the kill one', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   const task = await codeAgent(system, 7);
   const agent = system.store.agents.listAgentsByStatus('starting', 'running')[0]!;
 
-  backend.last().emit('@@LUBBDUBB_WAITING:I think that is everything@@\r\n');
+  spawner.last().print('@@LUBBDUBB_WAITING:I think that is everything@@\r\n');
   assert.equal(system.store.agents.getAgent(agent.id)!.status, 'waiting');
 
   assert.equal(system.agents.complete(agent.id), true);
@@ -84,11 +87,11 @@ test('a completed agent is reaped as done, and its worktree slot released', asyn
 });
 
 test('completing settles the escalation the agent was parked on', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   await codeAgent(system, 9);
   const agent = system.store.agents.listAgentsByStatus('starting', 'running')[0]!;
 
-  backend.last().emit('@@LUBBDUBB_WAITING:anything else?@@\r\n');
+  spawner.last().print('@@LUBBDUBB_WAITING:anything else?@@\r\n');
   assert.equal(system.store.escalations.listOpenEscalations().length, 1, 'the park should raise an escalation');
 
   system.agents.complete(agent.id);
@@ -97,10 +100,10 @@ test('completing settles the escalation the agent was parked on', async () => {
 });
 
 test('completing is audited as the operator’s own act', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   await codeAgent(system, 10);
   const agent = system.store.agents.listAgentsByStatus('starting', 'running')[0]!;
-  backend.last().emit('@@LUBBDUBB_WAITING:done I think@@\r\n');
+  spawner.last().print('@@LUBBDUBB_WAITING:done I think@@\r\n');
 
   system.agents.complete(agent.id);
   const row = system.store.decisions.listDecisions(50).find((d) => d.cycleId === `human:${agent.id}`);
@@ -110,7 +113,7 @@ test('completing is audited as the operator’s own act', async () => {
 });
 
 test('completing an agent that is no longer live is refused', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   await codeAgent(system, 11);
   const agent = system.store.agents.listAgentsByStatus('starting', 'running')[0]!;
   const { app } = await buildApp(system);
@@ -121,7 +124,7 @@ test('completing an agent that is no longer live is refused', async () => {
   const again = await app.inject({ method: 'POST', url: `/api/agents/${agent.id}/complete` });
   assert.equal(again.statusCode, 409);
 
-  backend.last().emitExit(0);
+  spawner.last().exit(0);
   await app.close();
   system.store.close();
 });

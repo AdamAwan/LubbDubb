@@ -34,7 +34,6 @@ import {
 } from '../supervisor/policy.js';
 import { dropRetiredKeys, refuseRemovedKeys } from './retiredKeys.js';
 import {
-  validateAgentMode,
   validateAppErrors,
   validateExtensions,
   validateFleetStall,
@@ -118,13 +117,9 @@ export interface Config {
   upNextOverrideTtlMs: number;
   /** Consecutive cycles with work above the cut-line, room under the cap and nothing started before the fleet reads as stalled; 0 turns it off. */
   fleetStallCycles: number;
-  agentMode: 'stream' | 'raw';
   agentPermissionMode: string;
   agentModels?: AgentModels;
   agentAllowedTools: string[];
-  agentPromptDelayMs: number;
-  agentSubmitDelayMs: number;
-  agentWaitingPatterns: string[];
   agentStallNudges: number;
   agentStallParkMs: number;
   agentStallExtendMs: number;
@@ -296,7 +291,6 @@ const DEFAULTS: Config = {
   ci: { checks: [] },
   upNextOverrideTtlMs: 7 * 24 * 60 * 60 * 1000,
   fleetStallCycles: 10,
-  agentMode: 'stream',
   agentPermissionMode: 'auto',
   agentAllowedTools: [
     'Bash(npm:*)',
@@ -313,9 +307,6 @@ const DEFAULTS: Config = {
     'WebFetch',
     'WebSearch',
   ],
-  agentPromptDelayMs: 1200,
-  agentSubmitDelayMs: 60,
-  agentWaitingPatterns: [],
   agentStallNudges: 2,
   agentStallParkMs: 300_000,
   agentStallExtendMs: 900_000,
@@ -507,8 +498,6 @@ export function loadConfigFromText(text: string, filePath = configFilePath()): C
 
 export function loadConfig(overrides: Partial<Config> = {}): Config {
   const merged = mergeConfig(overrides);
-
-  validateAgentMode(merged);
 
   validateDecider(merged.decider);
   validateSupervisorPolicy(merged.supervisor);

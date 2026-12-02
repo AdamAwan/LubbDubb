@@ -34,8 +34,8 @@ import { buildTools } from '../src/mcp/tools.js';
 import { DISPATCH_RULES } from '../src/dispatcher/rules.js';
 import { buildApp } from '../src/server/app.js';
 import { escalationTypeForAsk } from '../src/escalation/context.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import type { Agent, Issue, PullRequest, WorldSnapshot } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -454,7 +454,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -466,7 +465,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
 function build(overrides: Record<string, unknown> = {}): System {
   return buildSystem(testConfig(overrides), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
@@ -730,11 +728,15 @@ test('escalate parks the agent with structure the sentinel could never carry', a
 
 test('escalate and the WAITING sentinel converge on one park, in either order', async () => {
   for (const toolFirst of [true, false]) {
-    const backend = new FakePtyBackend();
-    const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} });
+    const backend = new FakeStreamSpawner();
+    const system = buildSystem(testConfig(), {
+      worktrees: new FakeWorktreeManager(),
+      streamSpawner: backend.spawn,
+      errorMirror: () => {},
+    });
     const agent = spawnAgent(system, 'issue:12');
 
-    const sentinel = (): void => backend.last().emit('@@LUBBDUBB_WAITING:Which auth provider?@@');
+    const sentinel = (): void => backend.last().print('@@LUBBDUBB_WAITING:Which auth provider?@@');
     const tool = async (): Promise<unknown> =>
       callTool(system, agent, 'escalate', { question: 'Which auth provider?', options: ['Auth0', 'Cognito'] });
 
@@ -771,7 +773,6 @@ test('answering releases the park, so the next question is a fresh one', async (
 test('a whitelisted escalate is auto-answered and says so rather than implying a human saw it', async () => {
   const system = buildSystem(testConfig({ whitelistedApprovals: [{ match: 'run the tests', response: 'yes' }] }), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const agent = spawnAgent(system, 'issue:12');
@@ -983,13 +984,17 @@ test('an over-long note is stored trimmed and the agent is told, rather than los
 });
 
 test('silence is not "no progress": an agent that never notes leaves the card as it was', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} });
+  const backend = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), {
+    worktrees: new FakeWorktreeManager(),
+    streamSpawner: backend.spawn,
+    errorMirror: () => {},
+  });
   const { app } = await buildApp(system);
   const agent = spawnAgent(system, 'issue:12');
 
-  backend.last().emit('Running tests…\n');
-  backend.last().emit('@@LUBBDUBB_DONE@@');
+  backend.last().print('Running tests…\n');
+  backend.last().print('@@LUBBDUBB_DONE@@');
   assert.equal(system.store.agents.getAgent(agent.id)!.status, 'done');
 
   const snap = (await (await app.inject({ method: 'GET', url: '/api/state' })).json()) as {
@@ -1140,8 +1145,12 @@ test('the ordinary answer route refuses a permission request and names the one t
 });
 
 test('a system that never listened still mints credentials but wires no config path', () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} });
+  const backend = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), {
+    worktrees: new FakeWorktreeManager(),
+    streamSpawner: backend.spawn,
+    errorMirror: () => {},
+  });
   const agent = spawnAgent(system, 'issue:12');
   assert.ok(system.mcp.session(agent.id));
   assert.equal(backend.spawned[backend.spawned.length - 1]!.args.includes('--mcp-config'), false);
@@ -1154,7 +1163,7 @@ test('a listening channel is actually threaded onto the launch (--mcp-config + b
     launches.push(args);
     return new SilentChild();
   };
-  const system = buildSystem(testConfig({ agentMode: 'stream' }), {
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     streamSpawner: spawner,
     errorMirror: () => {},

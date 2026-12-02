@@ -148,13 +148,6 @@ export const FLEET_FIELDS: readonly ConfigField[] = [
   },
 
   {
-    path: 'agentMode',
-    type: 'enum',
-    options: ['stream', 'raw'],
-    access: 'plain',
-    why: 'How agents are launched. The runtime object is picked once, at boot.',
-  },
-  {
     path: 'agentPermissionMode',
     type: 'string',
     access: 'plain',
@@ -171,26 +164,6 @@ export const FLEET_FIELDS: readonly ConfigField[] = [
     type: 'stringList',
     access: 'plain',
     why: 'Tools an agent may use without asking. Rides in --settings, not --allowedTools.',
-  },
-  {
-    path: 'agentPromptDelayMs',
-    type: 'number',
-    ms: true,
-    access: 'plain',
-    why: 'Wait before the prompt is delivered.',
-  },
-  {
-    path: 'agentSubmitDelayMs',
-    type: 'number',
-    ms: true,
-    access: 'plain',
-    why: 'Gap between a terminal message and the carriage return that submits it.',
-  },
-  {
-    path: 'agentWaitingPatterns',
-    type: 'stringList',
-    access: 'plain',
-    why: 'Extra output patterns that mean an agent is waiting on a person.',
   },
   {
     path: 'agentStallNudges',

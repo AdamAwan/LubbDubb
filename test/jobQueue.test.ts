@@ -4,9 +4,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import type { Decision } from '../src/types.js';
 import { gitRepo } from './support/gitRepo.js';
 
@@ -19,7 +19,6 @@ function testConfig(maxConcurrentAgents = 1, repoRoot?: string) {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -33,8 +32,8 @@ function branchCollisions(decisions: Decision[]): Decision[] {
 }
 
 test('a launched job dispatches an agent when there is headroom', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(2), { backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(2), { streamSpawner: spawner.spawn });
 
   const job = system.store.jobs.createJob({
     title: 'Investigate flake',
@@ -58,8 +57,8 @@ test('a launched job dispatches an agent when there is headroom', async () => {
 });
 
 test('a job launched while the fleet is at capacity waits in the queue, then dispatches when a slot frees', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(1), { backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(1), { streamSpawner: spawner.spawn });
 
   const first = system.store.jobs.createJob({ title: 'First', prompt: 'Do the first thing.', kind: 'desk' });
   await system.harness.runCycle('manual');
@@ -75,7 +74,7 @@ test('a job launched while the fleet is at capacity waits in the queue, then dis
     'the over-cap job has not been dispatched into a task',
   );
 
-  backend.last().emit('all done @@LUBBDUBB_DONE@@');
+  spawner.last().print('all done @@LUBBDUBB_DONE@@');
   assert.equal(system.store.agents.getAgent(firstAgent.id)!.status, 'done');
   await system.harness.runCycle('manual');
 
@@ -89,8 +88,8 @@ test('a job launched while the fleet is at capacity waits in the queue, then dis
 });
 
 test('a launched job takes priority over world-driven issue pickup for the last free slot', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(1), { backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(1), { streamSpawner: spawner.spawn });
 
   system.connector.inject({ kind: 'new_issue', number: 301, title: 'A bug', labels: ['bug'] });
   const job = system.store.jobs.createJob({ title: 'Urgent chore', prompt: 'Handle the urgent chore.', kind: 'desk' });
@@ -111,8 +110,8 @@ test('a launched job takes priority over world-driven issue pickup for the last 
 });
 
 test('a queued job can be cancelled and is then never dispatched', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(1), { backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(1), { streamSpawner: spawner.spawn });
 
   system.store.jobs.createJob({ title: 'Occupier', prompt: 'Occupy the slot.', kind: 'desk' });
   await system.harness.runCycle('manual');
@@ -129,7 +128,7 @@ test('a queued job can be cancelled and is then never dispatched', async () => {
   assert.equal(system.store.jobs.cancelJob(doomed.id), null);
 
   const occupier = system.store.agents.listAgentsByStatus('starting', 'running')[0]!;
-  backend.last().emit('done @@LUBBDUBB_DONE@@');
+  spawner.last().print('done @@LUBBDUBB_DONE@@');
   assert.equal(system.store.agents.getAgent(occupier.id)!.status, 'done');
   await system.harness.runCycle('manual');
   assert.ok(
@@ -141,8 +140,8 @@ test('a queued job can be cancelled and is then never dispatched', async () => {
 });
 
 test('a code job naming a branch a live task holds is deferred, then dispatches once the branch frees', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(3, gitRepo('lubbdubb-jobs-repo-')), { backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(3, gitRepo('lubbdubb-jobs-repo-')), { streamSpawner: spawner.spawn });
 
   const holder = system.store.jobs.createJob({
     title: 'Holder',
@@ -183,8 +182,8 @@ test('a code job naming a branch a live task holds is deferred, then dispatches 
   assert.equal(collision.outcome, 'deferred');
 
   const holderAgent = system.store.agents.listAgentsByStatus('starting', 'running')[0]!;
-  backend.last().emit('@@LUBBDUBB_DONE@@\r\n');
-  backend.last().emitExit(0);
+  spawner.last().print('@@LUBBDUBB_DONE@@\r\n');
+  spawner.last().exit(0);
   assert.equal(system.store.agents.getAgent(holderAgent.id)!.status, 'done');
   await tick(100);
 
@@ -197,8 +196,8 @@ test('a code job naming a branch a live task holds is deferred, then dispatches 
 });
 
 test('POST /api/jobs refuses a colliding branch at queue time', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(3, gitRepo('lubbdubb-jobs-repo-')), { backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(3, gitRepo('lubbdubb-jobs-repo-')), { streamSpawner: spawner.spawn });
   const { app } = await buildApp(system);
 
   const post = (payload: { prompt: string; kind: string; branch: string }) =>
@@ -225,8 +224,8 @@ test('POST /api/jobs refuses a colliding branch at queue time', async () => {
 });
 
 test('the branch gate is a no-op for world-driven rules, whose origins already determine their branches', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(6, gitRepo('lubbdubb-jobs-repo-')), { backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(6, gitRepo('lubbdubb-jobs-repo-')), { streamSpawner: spawner.spawn });
 
   system.connector.inject({ kind: 'new_pr', number: 500, title: 'Red CI', branch: 'feature/a' });
   system.connector.inject({ kind: 'ci_failed', prNumber: 500 });

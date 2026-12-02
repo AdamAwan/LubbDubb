@@ -65,4 +65,6 @@ tickets. Nothing detects this.
 
 ## Retired
 
-`agentMode` ([08](08-runtime.md#one-runtime)).
+`agentMode`, `agentPromptDelayMs`, `agentSubmitDelayMs` and `agentWaitingPatterns`
+([08](08-runtime.md#one-runtime)). A file that sets one still boots: the key is dropped, and the boot
+log names it in one line with what replaced it.

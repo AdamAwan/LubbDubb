@@ -11,9 +11,8 @@ import { investigationNote, investigationStanding, investigationStandings } from
 import { Store } from '../src/store/store.js';
 import { investigateLabelFor, pickupLabels } from '../src/watchLabels.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { MCP_TOOL_NAMES, RULE_TOOLS, TOOL_NAMING } from '../src/mcp/names.js';
 import type { Agent, Decision, Issue, IssueAppraisal, IssueInvestigation, Task } from '../src/types.js';
@@ -254,14 +253,12 @@ function build(): System {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
