@@ -4,7 +4,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
 import { assignedToYou, prsOnYou, type PrOnYou } from '../view/prsOnYou.js';
 import type { NeedRow } from '../view/needsYou.js';
-import { askPr, goalLine } from '../view/goalLine.js';
+import { asksByPr, goalLine } from '../view/goalLine.js';
 import { askContext, type AskContext } from '../view/askContext.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
 import { KIND_LABEL } from '../view/askKinds.js';
@@ -173,7 +173,8 @@ function Signals({
     actions.setNeeds({ needsAsk: next.id, needsFolded: false });
   };
   const step = (by: number): void => pick(asks[(index + by + asks.length) % asks.length]);
-  useNeedsKeys(step, () => actions.setNeeds({ needsFolded: !view.needsFolded }));
+  const fold = (): void => actions.setNeeds({ needsFolded: !view.needsFolded });
+  useNeedsKeys(step, fold);
   return (
     <>
       <GoalLineStrip
@@ -206,7 +207,7 @@ function Signals({
                 row={row}
                 context={askContext(view, line, row)}
                 folded={view.needsFolded}
-                onFold={() => actions.setNeeds({ needsFolded: !view.needsFolded })}
+                onFold={fold}
                 view={view}
                 actions={actions}
               />
@@ -358,6 +359,7 @@ function PrsColumn({
   onPick: (row: NeedRow) => void;
 }): JSX.Element {
   const open = view.state.world.pullRequests.length;
+  const byPr = asksByPr(view.needsYou);
   const assigned: PrOnYou[] = [];
   const own: PrOnYou[] = [];
   for (const row of prs) (assignedToYou(row.pr) ? assigned : own).push(row);
@@ -369,6 +371,7 @@ function PrsColumn({
         prs={assigned}
         view={view}
         actions={actions}
+        byPr={byPr}
         onPick={onPick}
       />
       <PrBox
@@ -377,6 +380,7 @@ function PrsColumn({
         prs={own}
         view={view}
         actions={actions}
+        byPr={byPr}
         onPick={onPick}
         tail={
           open > 0 && (
@@ -396,6 +400,7 @@ function PrBox({
   prs,
   view,
   actions,
+  byPr,
   onPick,
   tail,
 }: {
@@ -404,6 +409,7 @@ function PrBox({
   prs: readonly PrOnYou[];
   view: CockpitView;
   actions: CockpitActions;
+  byPr: ReadonlyMap<number, NeedRow>;
   onPick: (row: NeedRow) => void;
   tail?: ReactNode;
 }): JSX.Element {
@@ -412,7 +418,7 @@ function PrBox({
     view,
   ).map((card) => {
     const item: ListenItem = { kind: 'pr', number: card.pr.number };
-    const ask = view.needsYou.find((row) => askPr(row) === card.pr.number);
+    const ask = byPr.get(card.pr.number);
     return {
       ...card,
       ...(ask === undefined

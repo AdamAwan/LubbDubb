@@ -494,9 +494,6 @@
 .cn-cap .fleet-control {
   padding: 0 2px;
 }
-.cn-cap .fc-label {
-  display: none;
-}
 .cn-cap .fleet-control .btn.btn {
   min-height: 22px;
   border-color: transparent;

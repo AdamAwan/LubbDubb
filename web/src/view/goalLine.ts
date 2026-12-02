@@ -29,6 +29,8 @@ export interface LineGoal extends LineTrain {
   parts: LineTrain[];
   /** Whether any train of the goal, its own or a part's, is stopped on an ask. */
   stopped: boolean;
+  /** How many agents are out on the goal. */
+  agents: number;
 }
 
 export interface GoalLine {
@@ -44,7 +46,7 @@ function goalStation(work: GoalWork): number {
   return STATION_OF[current.name];
 }
 
-export function askPr(ask: NeedRow): number | null {
+function askPr(ask: NeedRow): number | null {
   if (ask.prNumber != null) return ask.prNumber;
   return 'prNumber' in ask.subject ? ask.subject.prNumber : null;
 }
@@ -76,6 +78,7 @@ function lineGoal(work: GoalWork): LineGoal {
     asks,
     parts,
     stopped: work.asks.length > 0,
+    agents: work.agents.length,
   };
 }
 
@@ -89,6 +92,19 @@ export function goalLine(view: CockpitView): GoalLine {
     for (const ask of work.asks) onLine.add(ask.id);
   }
   return { goals, loose: view.needsYou.filter((row) => !onLine.has(row.id)) };
+}
+
+/** Every ask a goal holds, its own train's first. */
+export const allAsks = (goal: LineGoal): NeedRow[] => [...goal.asks, ...goal.parts.flatMap((part) => part.asks)];
+
+/** The first ask in the queue that names each pull request. */
+export function asksByPr(asks: readonly NeedRow[]): ReadonlyMap<number, NeedRow> {
+  const byPr = new Map<number, NeedRow>();
+  for (const ask of asks) {
+    const pr = askPr(ask);
+    if (pr !== null && !byPr.has(pr)) byPr.set(pr, ask);
+  }
+  return byPr;
 }
 
 /** Whether a goal's parts are drawn as branches: the operator's own choice, else open where it is stopped. */

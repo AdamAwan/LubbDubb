@@ -1,18 +1,15 @@
-import type { Place } from './place.js';
+import { readStrings, type Place } from './place.js';
 
 // → docs/spec/11-needs-you.md#where-the-page-is
 
 type NeedsPlace = Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>;
 
-const refs = (value: string | null): string[] =>
-  value === null ? [] : [...new Set(value.split(',').map((ref) => ref.trim()))].filter((ref) => ref !== '');
-
 export function readNeeds(query: URLSearchParams): NeedsPlace {
   return {
     needsAsk: query.get('nask') || null,
     needsFolded: query.has('nfold'),
-    needsOpen: refs(query.get('nopen')),
-    needsShut: refs(query.get('nshut')),
+    needsOpen: readStrings(query.get('nopen')),
+    needsShut: readStrings(query.get('nshut')),
   };
 }
 

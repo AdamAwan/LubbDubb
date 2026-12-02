@@ -499,7 +499,7 @@ function readFeature(value: string | null): number | 'none' | null {
   return Number.isInteger(number) && number > 0 ? number : null;
 }
 
-function readStrings(value: string | null): string[] {
+export function readStrings(value: string | null): string[] {
   if (value === null) return [];
   const seen = new Set<string>();
   for (const part of value.split(',')) {

@@ -730,11 +730,6 @@ select:disabled {
 .fleet-control.paused {
   border-color: var(--amber-line);
 }
-.fc-label {
-  color: var(--muted);
-  font-size: 12px;
-  margin-right: 2px;
-}
 .fc-count {
   font-variant-numeric: tabular-nums;
   min-width: 34px;

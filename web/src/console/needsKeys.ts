@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 // → docs/spec/11-needs-you.md#keys
 
@@ -16,15 +16,17 @@ export function needsKey(
 }
 
 export function useNeedsKeys(step: (by: number) => void, fold: () => void): void {
+  const latest = useRef({ step, fold });
+  latest.current = { step, fold };
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const meant = needsKey(e);
       if (meant === null) return;
       e.preventDefault();
-      if (meant === 'fold') fold();
-      else step(meant);
+      if (meant === 'fold') latest.current.fold();
+      else latest.current.step(meant);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, []);
 }

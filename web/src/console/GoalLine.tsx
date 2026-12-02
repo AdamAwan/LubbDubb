@@ -3,6 +3,7 @@ import type { NeedRow } from '../view/needsYou.js';
 import {
   LINE_JOIN,
   LINE_STATIONS,
+  allAsks,
   branchesOpen,
   type GoalLine,
   type LineGoal,
@@ -40,7 +41,7 @@ interface Placed {
 
 /** A folded goal's own train carries its parts' asks, so a stop on a branch still shows. */
 function folded(goal: LineGoal): LineGoal {
-  const asks = [...goal.asks, ...goal.parts.flatMap((part) => part.asks)];
+  const asks = allAsks(goal);
   return asks.length === goal.asks.length ? goal : { ...goal, asks, state: 'stopped' };
 }
 
@@ -150,12 +151,8 @@ function Train({
   );
 }
 
-/** The goal's first ask, its own before its parts', or undefined where it holds none. */
-const firstAsk = (goal: LineGoal): NeedRow | undefined =>
-  goal.asks[0] ?? goal.parts.find((p) => p.asks.length > 0)?.asks[0];
-
 function GoalTitle({ goal, onPick }: { goal: LineGoal; onPick: (row: NeedRow) => void }): JSX.Element {
-  const ask = firstAsk(goal);
+  const ask = allAsks(goal)[0];
   if (ask === undefined) return <span className="cn-gl-title">{goal.label}</span>;
   return (
     <BareButton
