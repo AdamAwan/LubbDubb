@@ -241,6 +241,23 @@ function appErrorDetails(
   );
 }
 
+function retentionDesks(config: Config, store: Store, errors: ErrorLog) {
+  return {
+    retention: new HistoryRetentionDesk({
+      store,
+      retentionDays: config.historyRetentionDays,
+      feedRetentionDays: config.supervisor.feedRetentionDays,
+      errors,
+    }),
+    recordingRetention: new RecordingRetentionDesk({
+      store,
+      validationRoot: config.validationRoot,
+      retentionDays: config.recordingRetentionDays,
+      errors,
+    }),
+  };
+}
+
 export function buildFoundation(config: Config, opts: BuildOptions) {
   checkLoadedExtensions(config, opts.extensions);
   checkTenantExtension(config.environments, opts.extensions);
@@ -286,18 +303,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   const gitObserver = opts.gitObserver ?? new GitCliObserver(config.repoRoot, errors);
   const keeper = opts.cloneKeeper ?? (realClone(opts) ? new GitCloneKeeper(config.repoRoot) : undefined);
   const cloneUpkeep = keeper === undefined ? undefined : new CloneUpkeepDesk({ keeper, errors });
-  const retention = new HistoryRetentionDesk({
-    store,
-    retentionDays: config.historyRetentionDays,
-    feedRetentionDays: config.supervisor.feedRetentionDays,
-    errors,
-  });
-  const recordingRetention = new RecordingRetentionDesk({
-    store,
-    validationRoot: config.validationRoot,
-    retentionDays: config.recordingRetentionDays,
-    errors,
-  });
+  const { retention, recordingRetention } = retentionDesks(config, store, errors);
   return {
     store,
     now,

@@ -69,6 +69,8 @@ import type {
   FeatureSequence,
   WorkSubtreePayload,
   TenantCommandOutput,
+  SupervisorFeedPage,
+  SupervisorGoalPayload,
 } from '../../src/wire.js';
 import { authFetch, del, json, post, put } from './apiTransport.js';
 
@@ -189,6 +191,12 @@ export const api = {
   saveRawConfig: (edits: { text: string; baseline: string }) => post<ConfigSavePayload>('/api/config/raw', edits),
   getCiPolicy: () => authFetch('/api/ci-policy').then((r) => json<CiPolicyPayload>(r)),
   getHandled: () => authFetch('/api/handled').then((r) => json<HandledPayload>(r)),
+  getSupervisorFeed: (query: { goal: number | null; before: number }) =>
+    authFetch(
+      `/api/supervisor/feed?before=${query.before}${query.goal === null ? '' : `&goal=${query.goal}`}&limit=100`,
+    ).then((r) => json<SupervisorFeedPage>(r)),
+  getSupervisorGoal: (goal: number) =>
+    authFetch(`/api/supervisor/goal/${goal}`).then((r) => json<SupervisorGoalPayload>(r)),
   checkHandled: (ids: number[]) => post<{ ok: true }>('/api/handled/check', { ids }),
   revertHandled: (id: number, direction: 'undo' | 'redo') =>
     post<{ ok: true; action: HandledAction }>(`/api/handled/${id}/${direction}`),

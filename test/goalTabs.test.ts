@@ -84,6 +84,7 @@ test('the demo deployment’s tabs are its own environments’ obligations', () 
       ['validate', ['staging']],
       ['close', ['staging', 'prod']],
       ['watch', ['staging']],
+      ['supervisor', []],
     ],
   );
 });

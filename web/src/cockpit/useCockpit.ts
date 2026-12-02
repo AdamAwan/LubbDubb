@@ -14,6 +14,7 @@ import { fireNotifications, loadNotifyPrefs, notifiableChanges, notifySnapshot }
 import { reconnectWatch } from './reconnect.js';
 import { goalPrNumbers } from '../view/goalRefs.js';
 import { liveFeed } from './liveFeed.js';
+import { supervisorFeed } from './supervisorFeed.js';
 import { RefreshOrder } from './refreshOrder.js';
 
 // → docs/spec/17-cockpit.md#the-address-bar
@@ -70,6 +71,7 @@ function useStateFetch() {
         return;
       }
       if (verdict === 'drop') return;
+      if (patch.supervisor !== undefined) supervisorFeed.absorb(patch.supervisor.feed);
       setState((prev) => {
         if (prev === null || sections === null) return patch as AppState;
         return { ...prev, ...patch, refUrls: { ...prev.refUrls, ...patch.refUrls } };
@@ -160,7 +162,7 @@ function useLiveState() {
         else if (e.type === 'cycle:end') {
           setLastPulseAt(Date.now());
           void scheduleRefresh();
-        } else liveFeed.apply(e);
+        } else if (!supervisorFeed.apply(e)) liveFeed.apply(e);
       },
       (isConnected) => {
         setConnected(isConnected);
@@ -323,5 +325,6 @@ function stateView(
     overviewShape: place.overview,
     featureMode: place.featureMode,
     featurePrs: place.featurePrs,
+    feedGoal: place.feedGoal,
   });
 }

@@ -251,6 +251,7 @@ function placeActions(go: Go) {
     setTicketQuery: (next) => go(next),
     setFeatureQuery: (next) => go(next),
     showBlendedPets: (petsBlended) => go({ petsBlended }),
+    filterFeed: (feedGoal) => go({ tab: 'feed', goal: null, pr: null, feedGoal }),
     setWork: (next) => go(next),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
     setOverviewShape: (overview) => go({ overview }),

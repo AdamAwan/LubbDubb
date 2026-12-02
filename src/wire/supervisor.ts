@@ -3,16 +3,7 @@ import type { FeedRow, GoalEvidence, ProofPlan, Supervisor, SupervisorPick, Supe
 
 // → docs/spec/06-feed.md
 
-export type {
-  EvidenceVerdict,
-  FeedKind,
-  GoalEvidence,
-  ProofItem,
-  ProofPlan,
-  SupervisorPick,
-  SupervisorStatus,
-  SupervisorTimer,
-} from '../types.js';
+export type { EvidenceVerdict, FeedKind, GoalEvidence, ProofPlan, SupervisorPick, SupervisorTimer } from '../types.js';
 
 export type SupervisorFeedRow = FeedRow;
 

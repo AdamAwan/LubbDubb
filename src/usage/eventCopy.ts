@@ -261,6 +261,13 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   },
   'handled.undo': { label: 'Undid a handled ask', blurb: 'Something the harness did without asking was put back' },
   'handled.accept': { label: 'Checked handled asks', blurb: 'A group the harness answered itself was marked checked' },
+  'feed.view': { label: 'Opened Feed', blurb: 'The tab of every supervisor decision, as it is written, was reached' },
+  'feed.filter': { label: 'Narrowed the feed', blurb: 'The feed was cut to one goal, or widened back to every goal' },
+  'feed.expand': {
+    label: 'Read further into the feed',
+    blurb: 'Older rows were loaded, the held new rows were shown, or a reading’s raw output was opened',
+  },
+  'feed.close': { label: 'Folded a reading', blurb: 'A piece of evidence’s raw output was folded away again' },
   'work.view': { label: 'Opened Work', blurb: 'The tab of goals in flight, grouped by Feature, was reached' },
   'work.expand': {
     label: 'Opened a goal on Work',

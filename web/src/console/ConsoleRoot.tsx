@@ -27,6 +27,7 @@ import { InsightsPage } from '../components/InsightsPage.js';
 import { BotPrsPage } from '../components/BotPrsPage.js';
 import { ReviewersPage } from './ReviewersPage.js';
 import { HandledPage } from '../components/HandledPage.js';
+import { FeedPage } from '../components/FeedPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
 import { Ref } from '../components/refs.js';
 import { PluginBand } from './PluginBand.js';
@@ -184,12 +185,27 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
       );
     case 'tickets':
       return <TicketsTab view={view} actions={actions} />;
+    default:
+      return quieterTab(tab, view, actions);
+  }
+}
+
+function quieterTab(
+  tab: Exclude<ConsoleTab, 'overview' | 'needs' | 'inflight' | 'insights' | 'tickets'>,
+  view: CockpitView,
+  actions: CockpitActions,
+): JSX.Element {
+  switch (tab) {
     case 'bots':
       return <BotPrsPage now={view.now} />;
     case 'reviewers':
       return <ReviewersPage view={view} actions={actions} />;
     case 'handled':
       return <HandledPage now={view.now} />;
+    case 'feed':
+      return (
+        <FeedPage section={view.state.supervisor} goal={view.feedGoal} now={view.now} onFilter={actions.filterFeed} />
+      );
     case 'errors':
       return <AppErrorsPage view={view} actions={actions} />;
     case 'features':

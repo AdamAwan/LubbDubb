@@ -56,7 +56,8 @@ export type ConsoleTab =
   | 'errors'
   | 'insights'
   | 'pets'
-  | 'config';
+  | 'config'
+  | 'feed';
 
 export type InsightsView =
   'economics' | 'allowance' | 'reliability' | 'throughput' | 'causes' | 'trend' | 'mcp' | 'usage';
@@ -207,6 +208,8 @@ export interface CockpitActions {
   placePet(id: string, placed: boolean): Promise<void>;
   blendPet(id: string): Promise<void>;
   showBlendedPets(show: boolean): void;
+  /** The Feed tab, narrowed to one goal or none — a place, never a useState. */
+  filterFeed(goal: number | null): void;
   /** The Work tab's open row and whether it draws the goals not in flight — a place, never a useState. */
   setWork(next: Partial<Pick<Place, 'workRow' | 'workLater'>>): void;
   /** The Errors tab, on a band, with steady and gone drawn or folded, ordered and narrowed — a place, never a useState. */

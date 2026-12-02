@@ -136,6 +136,7 @@ const TAB_REACH: Record<ConsoleTab, { key: PlaceKey; view: TabView }> = {
   insights: { key: 'insights', view: 'insights.view' },
   pets: { key: 'pets', view: 'pet.view' },
   config: { key: 'config', view: 'config.view' },
+  feed: { key: 'feed', view: 'feed.view' },
 };
 
 export function tabUsage(tab: ConsoleTab): ControlUsage {
