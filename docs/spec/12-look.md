@@ -1,0 +1,41 @@
+# 12 — The look
+
+How the cockpit is drawn: calm and rounded rather than square and dense. It replaces the
+"square, everywhere" shape and the Dark palette in `docs/v1/17-cockpit.md#tokens`. Everything
+else there (tokens only, presets, the print sheet, links) still holds.
+
+## Invariants
+
+- **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
+- **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
+
+## Shape
+
+- Corners are rounded everywhere. Cards take `--cn-r` (12px); buttons `--r-md` (10px); chips,
+  tags, inputs and reference chips `--r-sm` (6–8px); bars and marks `--r-xs`; counts and
+  pills `--r-pill`.
+- A literal radius in a sheet is refused by a test, so the whole cockpit rounds as one and a theme
+  can change it in one place.
+
+## Palette
+
+The Dark preset (`:root`) is a low-contrast, cool ground with soft hues:
+
+- Ground `#0e0f13`, cards `#16181d`, raised `#1d2027`, borders `#262a33`.
+- Text `#e9eaee`, muted `#a3a9b6`.
+- Accent orange `#ff7a59` (the filled primary button), link blue `#8ab4ff`, green `#5fd39a`,
+  stopped/attention a soft orange `#ff9466`.
+
+Other presets keep their own colours and take the new shape.
+
+## Spacing and type
+
+- The UI font is Inter first, at 14px.
+- Card heads pad 14px 18px; rows 12px 18px; the top bar is at least 54px tall.
+- A button is at least 36px tall (28px small). The primary button is filled with the accent.
+- A tag is a soft tinted box: its tone's fill under its tone's border.
+
+## The ask in front
+
+On Needs you ([11](11-needs-you.md#the-ask-in-front)) the ask in front reads as the one question on
+the page: its headline is 24px and wraps rather than cutting off, its body 14.5px.

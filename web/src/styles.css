@@ -16,19 +16,19 @@
   /* Cool grey-slate. The orange accent is meant to be the only warm thing in the
      frame, so the ground stays cool: on a warm one it competed with the surface
      it sits on rather than sitting on it. */
-  --bg: #191b1c;
-  --well: #16181a;
-  --panel: #313436;
-  --panel-2: #292c2e;
-  --border: #3d4144;
-  --text: #e9e7e1;
+  --bg: #0e0f13;
+  --well: #11131a;
+  --panel: #16181d;
+  --panel-2: #1d2027;
+  --border: #262a33;
+  --text: #e9eaee;
   /* One step lighter than the sampled value: a cooler ground is darker in
      perceived value, and the warm grey carried straight over landed at 4.44
      against `--panel` — under AA, where it had been over it. */
-  --muted: #9e9e99;
-  --accent: #ff9c1a;
-  --blue: #5b9ec9;
-  --green: #6fbf5a;
+  --muted: #a3a9b6;
+  --accent: #ff7a59;
+  --blue: #8ab4ff;
+  --green: #5fd39a;
   --amber: #f2c14e;
   --red: #d9483b;
   --grey: #6a6d6f;
@@ -133,11 +133,12 @@
   --feat-10: #d6a86a;
   --feat-11: #8fb0e8;
 
-  /* Square, everywhere. A rounded corner is a soft edge on an instrument. */
-  --r-sm: 0;
-  --r-md: 0;
-  --r-lg: 0;
-  --r-pill: 0;
+  /* Rounded, everywhere: the calm look. → docs/spec/12-look.md#shape */
+  --r-xs: 3px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
 
   /* The inset a frame gives its contents, where the frame gives one at all. One
      value, not a ramp: the cockpit reached five paddings between 6px 8px and
@@ -470,8 +471,7 @@ body {
    rail's `\u21b5`, a count's dot — that the alternative is a margin invented at the
    call site.
 
-   The radius is `--cn-r-sm` and not `--r-sm` for the tones' reason below: one tag
-   means one corner, and a literal here would be a corner no theme can reach. */
+   One tag means one corner, from a token. → docs/spec/12-look.md#shape */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -481,11 +481,11 @@ body {
   font-weight: 600;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  border-radius: var(--cn-r-sm);
-  padding: 3px 6px;
+  border-radius: var(--r-sm);
+  padding: 4px 8px;
   white-space: nowrap;
   border: 1px solid var(--tone-line, var(--cn-line));
-  background: none;
+  background: var(--tone-fill, var(--cn-panel-2));
   color: var(--tone, var(--cn-fg-dim));
 }
 /* An id the operator types back — a rule name, a prompt id. These are lowercase
@@ -525,10 +525,14 @@ body {
   background: var(--panel-2);
   border: 1px solid var(--border);
   color: var(--text);
-  padding: 6px 12px;
-  border-radius: 7px;
+  padding: 8px 16px;
+  min-height: 36px;
+  border-radius: var(--r-md);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 13.5px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
   /* A <button> does not inherit the page's font, so without this every control
      wearing `.btn` renders in the UA's Arial while the text beside it does not.
      It only became visible when `a.btn` arrived: an anchor *does* inherit, so the
@@ -546,9 +550,9 @@ body {
   border-color: var(--blue);
 }
 .btn.primary {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: var(--on-light);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-warm);
   font-weight: 600;
 }
 .btn.danger {
@@ -720,7 +724,7 @@ select:disabled {
   gap: 4px;
   padding: 2px 6px;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--r-pill);
   background: var(--panel-2);
 }
 .fleet-control.paused {
@@ -1055,8 +1059,9 @@ select:disabled {
 .ref-out.ref-out {
   display: inline-flex;
   align-items: center;
-  padding: 0 5px;
+  padding: 0 6px;
   border: 1px solid var(--link-line);
+  border-radius: var(--r-sm);
   line-height: 1.5;
   cursor: pointer;
 }
@@ -1095,6 +1100,7 @@ select:disabled {
 }
 .ref-pair.ref-pair > .ref-goal.ref-goal {
   border-right: 0;
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
   /* The pair gives way from the *number*, never from the arm. Drawn in a group
      narrower than it wants — a row's refs column, which is a ceiling a narrow
      card takes back — a pair that cannot shrink is clipped at the group's edge,
@@ -1116,6 +1122,7 @@ select:disabled {
   padding: 0 5px;
   border: 1px solid var(--link-line);
   border-left-style: dashed;
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
   line-height: 1.5;
   font-size: 0.85em;
   color: var(--muted);
@@ -1148,7 +1155,7 @@ select:disabled {
 }
 .count {
   background: var(--panel-2);
-  border-radius: 20px;
+  border-radius: var(--r-pill);
   padding: 1px 9px;
   font-size: 12px;
   color: var(--muted);
@@ -1264,7 +1271,7 @@ select:disabled {
   padding: 8px 10px;
   border: 1px solid var(--amber-line);
   background: var(--amber-fill);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 13px;
 }
 .park-notice b {
@@ -1356,7 +1363,7 @@ select:disabled {
   max-width: 72ch;
   margin: 16px 0;
   padding: 10px 14px;
-  border-radius: 7px;
+  border-radius: var(--r-md);
   background: var(--well);
   color: var(--muted);
   font-size: 13px;
@@ -1424,8 +1431,9 @@ select:disabled {
   margin-bottom: 0;
 }
 .btn.small {
-  padding: 3px 9px;
-  font-size: 12px;
+  padding: 4px 11px;
+  min-height: 28px;
+  font-size: 12.5px;
 }
 
 /* The download pair on an insight panel. Ghost buttons and a dim label: taking a
@@ -1615,7 +1623,7 @@ select:disabled {
   overflow: auto;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--r-md);
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--muted);
@@ -1767,7 +1775,7 @@ select:disabled {
   padding: 10px 12px;
   border: 1px solid var(--accent-line);
   background: var(--accent-fill);
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 .pa-drawer.pa-close {
   border-color: var(--red-line);
@@ -2043,7 +2051,7 @@ select:disabled {
   min-height: 0;
   background: var(--well);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 12px 14px;
   overflow: auto;
   font-family: var(--font-mono);
@@ -2075,7 +2083,7 @@ select:disabled {
 .terminal .tool-block > summary {
   cursor: pointer;
   list-style: none;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   padding: 0 3px;
   margin: 0 -3px;
 }
@@ -2110,7 +2118,7 @@ select:disabled {
   font-size: 12px;
   line-height: 1.5;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 /* Jump-to-latest: shown only when the stream ran ahead while scrolled up. */
 .term-jump {
@@ -2138,7 +2146,7 @@ select:disabled {
   padding: 10px 12px;
   background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   display: flex;
   flex-direction: column;
   /* One rhythm for the whole block: the rows inside carry no margins of their
@@ -2675,7 +2683,7 @@ select:disabled {
 .prompt-modal {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 16px;
   width: min(820px, 100%);
   max-height: 85vh;
@@ -2699,7 +2707,7 @@ select:disabled {
   overflow-wrap: anywhere;
   background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   padding: 12px;
   margin: 0;
   font-size: 12px;
@@ -3632,7 +3640,7 @@ select:disabled {
 .pm-wquery {
   background: var(--well);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 11px;
   margin: 2px 0 0;
   overflow-x: auto;
@@ -3649,7 +3657,7 @@ select:disabled {
   margin-top: 5px;
 }
 .pm-wread {
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   margin: 6px 0 0;
   padding: 5px 7px;
@@ -3922,7 +3930,7 @@ select:disabled {
   padding: 6px 9px;
   border: 1px solid var(--amber);
   border-left-width: 3px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   color: var(--amber);
 }
@@ -3934,7 +3942,7 @@ select:disabled {
   padding: 6px 9px;
   border: 1px solid var(--amber);
   border-left-width: 3px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   color: var(--amber);
 }
@@ -3957,7 +3965,7 @@ select:disabled {
   padding: 6px 9px;
   border: 1px solid var(--amber);
   border-left-width: 3px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   color: var(--amber);
 }
@@ -4667,7 +4675,7 @@ select:disabled {
   bottom: 3px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   opacity: 0.85;
   cursor: default;
 }
@@ -4780,7 +4788,7 @@ select:disabled {
 .al .al-track {
   position: relative;
   height: 20px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   background: var(--veil);
 }
 
@@ -4866,7 +4874,7 @@ select:disabled {
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   margin-right: 7px;
   vertical-align: baseline;
 }
@@ -5237,7 +5245,7 @@ select:disabled {
   margin-left: 6px;
   padding: 0 4px;
   border: 1px solid var(--border-lo);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   font-size: 10px;
   color: var(--muted);
 }
@@ -5250,7 +5258,7 @@ select:disabled {
   display: inline-flex;
   width: 100%;
   height: 9px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   overflow: hidden;
   background: var(--panel-2);
 }
@@ -5322,7 +5330,7 @@ select:disabled {
   background: var(--cn-panel-2);
   border: 1px solid var(--cn-line);
   padding: 2px 7px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   font-style: normal;
 }
 .tickets-hint {
@@ -5584,7 +5592,7 @@ select:disabled {
   background: var(--cn-green-fill);
   border: 1px solid var(--cn-green-line);
   padding: 2px 7px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   font-style: normal;
 }
 
@@ -5621,7 +5629,7 @@ select:disabled {
   margin-left: auto;
   padding: 3px 9px;
   border: 1px solid var(--cn-amber-line-hi);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--cn-panel-2);
   font-size: 11.5px;
   color: var(--cn-fg);
@@ -5653,7 +5661,7 @@ select:disabled {
   gap: 6px;
   padding: 3px 9px;
   border: 1px solid var(--cn-line);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--cn-panel-2);
   font-size: 11.5px;
   color: var(--cn-fg-dim);
@@ -5709,12 +5717,12 @@ select:disabled {
 .tickets-sw {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .tickets-stripe {
   width: 10px;
   height: 16px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
 }
 .f0 {
   background: var(--feat-0);
@@ -5942,7 +5950,7 @@ select:disabled {
   min-width: 0;
   max-width: 100%;
   padding: 3px 8px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--cn-line);
   background: var(--cn-panel-2);
 }
@@ -6036,7 +6044,7 @@ select:disabled {
   position: relative;
   background: var(--cn-panel);
   border: 1px solid var(--cn-line);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   padding: 7px 9px 7px 11px;
   overflow: hidden;
   /* A flex item with no explicit basis shrinks to fit a full column; the cards are
@@ -6940,7 +6948,7 @@ select:disabled {
   align-items: center;
   padding: 3px 7px;
   border: 1px solid var(--cn-line);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font: 600 10px/1.3 var(--cn-mono);
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -7423,7 +7431,7 @@ select:disabled {
   width: 18px;
   height: 10px;
   border: 1px solid var(--cn-line);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .th-presetn {
   font-size: 11px;
@@ -8522,7 +8530,7 @@ select:disabled {
   margin: 12px 0 0;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--well);
 }
 .insights-meta {
@@ -8532,7 +8540,7 @@ select:disabled {
 .insights-win {
   display: inline-flex;
   border: 1px solid var(--border-lo);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   overflow: hidden;
 }
 .insights-win button {
@@ -8571,7 +8579,7 @@ select:disabled {
   color: var(--muted);
   border: 1px solid var(--border-lo);
   border-left: 3px solid var(--accent);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--well);
 }
 .insights-anchor b {
@@ -8597,7 +8605,7 @@ select:disabled {
   background: transparent;
   border: 1px solid transparent;
   border-bottom: 0;
-  border-radius: 5px 5px 0 0;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
   cursor: pointer;
 }
 .insights-tabs button:hover {
@@ -8879,7 +8887,7 @@ select:disabled {
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--cn-accent) 45%, var(--cn-line));
   border-left: 3px solid var(--cn-accent);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--cn-accent) 8%, var(--cn-panel));
 }
 .cn-fb-ad-main {
@@ -9095,7 +9103,7 @@ select:disabled {
 .cn-fb-hue {
   width: 4px;
   align-self: stretch;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   flex: none;
 }
 .cn-fb-top {
@@ -9217,7 +9225,7 @@ select:disabled {
 .cn-fb-bar {
   display: flex;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   overflow: hidden;
   background: var(--cn-track);
 }
@@ -10256,7 +10264,7 @@ button.rv.rv {
 .ck-dot {
   width: 6px;
   height: 6px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--grey);
 }
 
@@ -10620,7 +10628,7 @@ button.rv.rv {
 .vp-why {
   min-width: 26ch;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--panel);
   color: var(--text);
   padding: 3px 7px;
@@ -10907,7 +10915,7 @@ button.rv.rv {
 .vq-pip {
   width: 14px;
   height: 5px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--border);
 }
 .vq-pip.passed {
@@ -11142,7 +11150,7 @@ button.rv.rv {
   margin: -3px -6px;
   padding: 3px 8px 3px 6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: none;
   font: inherit;
   letter-spacing: inherit;
@@ -11166,7 +11174,7 @@ button.rv.rv {
   width: 18px;
   height: 18px;
   border: 1px solid var(--cn-line);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font: normal 600 14px/1 var(--cn-mono);
   color: var(--cn-fg-dim);
   transition: transform 120ms ease;
@@ -11208,7 +11216,7 @@ button.rv.rv {
 .fold-panel {
   margin-top: 10px;
   border: 1px solid var(--cn-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--fold-fill);
   overflow: hidden;
 }

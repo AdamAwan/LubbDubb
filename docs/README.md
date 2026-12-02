@@ -33,6 +33,7 @@ Read in order; each builds on the ones before it.
 | [09 — Configuration](spec/09-configuration.md)                 | `decider`, the `supervisor.*` keys, the v2 database                   |
 | [10 — Development](spec/10-development.md)                     | Where a change is specified, and what keeps the documents honest      |
 | [11 — Needs you](spec/11-needs-you.md)                         | The home page: the line of goals, their signals, and the ask in front |
+| [12 — The look](spec/12-look.md)                               | How the cockpit is drawn: rounded corners, the calm palette, spacing  |
 
 ## What v2 inherits: `v1/`
 

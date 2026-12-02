@@ -24,19 +24,19 @@
      the core and the tints follow, and so do they under a picker drag, because a
      custom property substitutes at computed-value time rather than at parse.
      → docs/spec/17-cockpit.md#tokens */
-  --cn-bg: #0d0e11;
-  --cn-panel: #15171b;
-  --cn-panel-2: #1b1e23;
-  --cn-line: #24272e;
-  --cn-line-soft: #1e2126;
-  --cn-fg: #e7e9ec;
-  --cn-fg-dim: #9aa1ab;
-  --cn-fg-faint: #6b727c;
-  --cn-accent: #5b8cff;
-  --cn-red: #ff5f5f;
-  --cn-amber: #f5a524;
-  --cn-green: #3ecf8e;
-  --cn-violet: #a78bfa;
+  --cn-bg: #0e0f13;
+  --cn-panel: #16181d;
+  --cn-panel-2: #1d2027;
+  --cn-line: #262a33;
+  --cn-line-soft: #20232b;
+  --cn-fg: #e9eaee;
+  --cn-fg-dim: #a3a9b6;
+  --cn-fg-faint: #6f7583;
+  --cn-accent: #8ab4ff;
+  --cn-red: #ff6b6b;
+  --cn-amber: #ff9466;
+  --cn-green: #5fd39a;
+  --cn-violet: #b79cff;
 
   /* Neutrals one step off the core: a raised or hovered edge, an empty track, and
      a grey that is deliberately *not* a verdict. Each replaced a small family of
@@ -120,10 +120,10 @@
      one swatch. */
   --cn-hatch-flash: color-mix(in srgb, var(--cn-accent) 45%, #fff);
 
-  --cn-r: 8px;
-  --cn-r-sm: 4px;
+  --cn-r: 12px;
+  --cn-r-sm: 8px;
   --cn-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --cn-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+  --cn-ui: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .cn {
@@ -132,7 +132,7 @@
   height: 100dvh;
   background: var(--cn-bg);
   color: var(--cn-fg);
-  font: 13px/1.45 var(--cn-ui);
+  font: 14px/1.55 var(--cn-ui);
   -webkit-font-smoothing: antialiased;
   /* The tick and the radio dot, which the UA draws and the cockpit only picks a hue
      for. Inherited from here rather than named on each control, and that is what keeps
@@ -170,9 +170,9 @@
 .cn-bar {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 0 14px;
-  min-height: 46px;
+  gap: 14px;
+  padding: 0 18px;
+  min-height: 54px;
   flex-wrap: wrap;
   border-bottom: 1px solid var(--cn-line);
   background: var(--cn-panel);
@@ -685,7 +685,7 @@
   min-width: 17px;
   margin-left: 6px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font: 600 10.5px/16px var(--cn-mono);
   font-style: normal;
   text-align: center;
@@ -733,7 +733,7 @@
   background: var(--cn-red);
   color: var(--cn-on-red);
   padding: 3px 7px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
 }
 /* In one column the list has no scrollport of its own: it draws its whole queue at
    its full height and the body scrolls it. A scroller here — and the `min-height: 0`
@@ -1079,7 +1079,7 @@ a.cn-qbody {
   letter-spacing: 0.5px;
   text-transform: uppercase;
   border: 1px solid var(--cn-line-hi);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--cn-panel-2);
   color: var(--cn-fg-dim);
   padding: 5px 7px;
@@ -1412,7 +1412,7 @@ a.cn-qbody {
 .cn-ctlcount {
   font: 500 10px/15px var(--cn-mono);
   font-style: normal;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 0 5px;
   background: var(--cn-track);
 }
@@ -1629,7 +1629,7 @@ a.cn-qbody {
 }
 .cn-tabp-meter {
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--cn-track);
   overflow: hidden;
 }
@@ -1789,7 +1789,7 @@ a.cn-qbody {
    over which one the header pushes right. */
 .cn-needs > header .cn-open {
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -1852,7 +1852,7 @@ a.cn-qbody {
   align-items: center;
   padding: 5px 8px;
   border: 1px solid var(--cn-line);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   background: var(--cn-panel-2);
 }
 .cn-ask-supply-rest {
@@ -2838,7 +2838,7 @@ a.cn-tgl {
 .cn-pill {
   padding: 4px 10px;
   border: 1px solid var(--cn-line);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--cn-panel);
   font-size: 12px;
   color: var(--cn-fg-dim);
@@ -2944,7 +2944,7 @@ a.cn-tgl {
 }
 .cn-card > h3 {
   margin: 0;
-  padding: 10px 13px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--cn-line-soft);
   color: var(--cn-fg-dim);
   display: flex;
@@ -2957,7 +2957,7 @@ a.cn-tgl {
   background: var(--cn-panel-2);
   border: 1px solid var(--cn-line);
   padding: 2px 6px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
 }
 /* A count that is not just how many rows there are. Drawn in the header's own
    pill shape rather than as a chip, because it is a second reading of the same
@@ -3161,8 +3161,8 @@ a.cn-tgl {
 .cn-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 13px;
+  gap: 12px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--cn-line-soft);
   min-width: 0;
 }
@@ -3562,7 +3562,7 @@ button.cn-grow {
 .cn-seg {
   width: 16px;
   height: 6px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--cn-track);
 }
 .cn-seg.cn-done {
@@ -3627,7 +3627,7 @@ button.cn-grow {
   gap: 2px;
   width: 104px;
   height: 6px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   overflow: hidden;
   background: var(--cn-track);
   flex: none;
@@ -3743,7 +3743,7 @@ button.cn-grow {
 .cn-box {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   border: 1px solid var(--cn-line);
   background: var(--cn-panel-2);
   display: grid;
@@ -3978,7 +3978,7 @@ button.cn-grow {
 .cn-sw {
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   flex: none;
 }
 
@@ -4896,7 +4896,7 @@ button.cn-grow {
   font: 11px/1.35 var(--cn-mono);
   color: var(--cn-fg-dim);
   background: var(--cn-track);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   padding: 3px 6px;
   min-width: 0;
   overflow: hidden;
@@ -5347,7 +5347,7 @@ button.cn-grow {
 .cn-lv-shot {
   height: 72px;
   border: 1px solid var(--cn-line);
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   display: block;
 }
 
@@ -5357,7 +5357,7 @@ button.cn-grow {
   max-width: 960px;
   margin-top: 6px;
   border: 1px solid var(--cn-line);
-  border-radius: 3px;
+  border-radius: var(--r-xs);
 }
 
 /* A passed run reads a step back, the settled check's treatment one card over: it
@@ -5424,7 +5424,7 @@ button.cn-grow {
   color: var(--cn-tone-ink, var(--cn-fg-dim));
   border: 1px solid var(--cn-tone-line, var(--cn-line));
   background: var(--cn-tone-fill, var(--cn-panel-2));
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   padding: 0 6px;
   font-size: 10.5px;
   letter-spacing: 0.04em;
@@ -5455,7 +5455,7 @@ button.cn-grow {
   gap: 8px;
   align-items: baseline;
   padding: 4px 9px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   border: 1px solid var(--cn-line);
   background: var(--cn-track);
   font-size: 12px;
@@ -5567,7 +5567,7 @@ button.cn-grow {
   height: 10px;
   padding: 0;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: none;
   cursor: pointer;
   display: flex;
@@ -5581,7 +5581,7 @@ button.cn-grow {
   display: block;
   width: 100%;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--cn-tone, var(--cn-inert));
   opacity: 0.4;
 }
@@ -5803,7 +5803,7 @@ button.cn-grow {
 .cn-ov-slot-name:focus-visible {
   outline: 2px solid var(--cn-accent);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .cn-ov-slot-for {
   font-family: var(--cn-mono);
@@ -6041,7 +6041,7 @@ button.cn-grow {
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   padding: 0 5px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--cn-red-fill);
   border: 1px solid var(--cn-red-line);
   color: var(--cn-red-ink);
@@ -6168,7 +6168,7 @@ button.cn-grow {
   color: var(--cn-tone-ink, var(--cn-fg-dim));
   border: 1px solid var(--cn-tone-line, var(--cn-line));
   background: var(--cn-tone-fill, var(--cn-panel-2));
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   padding: 0 6px;
   font-size: 10.5px;
 }
@@ -6216,7 +6216,7 @@ button.cn-grow {
 .cn-ff-standing {
   width: 4px;
   align-self: stretch;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   flex: none;
 }
 .cn-ff-lane-name {
@@ -6903,7 +6903,7 @@ button.cn-grow {
   margin-bottom: 8px;
   background: var(--cn-panel-2);
   border: 1px solid var(--cn-line-soft);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 .cn-runpress .cn-sub {
   flex-basis: 100%;
@@ -6923,7 +6923,7 @@ button.cn-grow {
   gap: 1px;
   background: var(--cn-line-soft);
   border: 1px solid var(--cn-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   overflow: hidden;
 }
 .cn-runstrip-row {
@@ -6960,7 +6960,7 @@ button.cn-grow {
   padding: 9px 12px;
   background: var(--cn-red-bg);
   border: 1px solid var(--cn-red-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   color: var(--cn-red-ink);
 }
 .cn-tenant-alert-body {
@@ -7213,7 +7213,7 @@ button.cn-grow {
   margin-left: 6px;
   padding: 0 5px;
   border: 1px solid var(--cn-violet-line);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font: 600 9.5px/15px var(--cn-mono);
   font-style: normal;
   text-transform: uppercase;
@@ -7223,7 +7223,8 @@ button.cn-grow {
 .cn-ny {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
+  padding: 8px 8px 24px;
   width: 100%;
   max-width: 1800px;
   margin-inline: auto;
@@ -7236,7 +7237,8 @@ button.cn-grow {
 }
 .cn-ny-head h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 22px;
+  letter-spacing: -0.3px;
   color: var(--cn-fg);
 }
 .cn-ny-counts {
@@ -7255,7 +7257,7 @@ button.cn-grow {
   align-items: center;
   gap: 6px;
   padding: 4px 11px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -7376,7 +7378,7 @@ button.cn-grow {
   gap: 6px;
   padding: 3px 9px;
   border: 1px solid var(--cn-line);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 12px;
   color: var(--cn-fg-dim);
 }
@@ -7572,7 +7574,7 @@ button.cn-grow {
 .cn-ny-fleet-cap {
   flex: 0 1 160px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--cn-line);
   overflow: hidden;
 }
@@ -7596,7 +7598,7 @@ button.cn-grow {
   gap: 2px 8px;
   padding: 7px 9px;
   border: 1px solid var(--cn-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   text-align: left;
   color: var(--cn-fg);
 }
@@ -7677,7 +7679,7 @@ button.cn-grow {
   gap: 10px;
   padding: 9px 12px;
   border: 1px solid var(--cn-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--cn-panel-2);
   transition: opacity 0.12s ease;
 }
@@ -7777,7 +7779,7 @@ button.cn-grow {
 .cn-prstack {
   padding: 8px 10px 8px;
   border: 1px solid var(--cn-line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--cn-panel);
 }
 .cn-prstack-head {
@@ -7835,7 +7837,7 @@ button.cn-grow {
   margin-top: 8px;
   padding: 0 4px;
   border: 1px solid var(--cn-line-hi);
-  border-radius: 11px;
+  border-radius: var(--r-pill);
   font: 600 10.5px var(--cn-mono);
   color: var(--cn-fg-dim);
   background: var(--cn-panel);
@@ -8102,7 +8104,7 @@ button.cn-grow {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--cn-line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--cn-panel);
   overflow: hidden;
 }
@@ -8236,7 +8238,7 @@ button.cn-grow {
 .cn-wk-segtrack {
   display: block;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   background: var(--cn-track);
   overflow: hidden;
 }
@@ -8246,7 +8248,7 @@ button.cn-grow {
 .cn-wk-segtrack i {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   background: var(--tone);
 }
 .cn-wk-segname {
@@ -8616,7 +8618,7 @@ span.cn-gl-dot {
   min-height: 26px;
   padding: 0 8px 0 6px;
   border: 1px solid transparent;
-  border-radius: 13px;
+  border-radius: var(--r-pill);
   background: none;
   color: var(--cn-fg);
   cursor: pointer;
@@ -8660,4 +8662,24 @@ span.cn-gl-dot {
 }
 .cn-ny-chip.cn-on {
   border-color: var(--amber-line);
+}
+
+/* The ask in front reads as the one question on the page. → docs/spec/12-look.md#the-ask-in-front */
+.cn-ny-focus .cn-ny-about {
+  margin-top: 8px;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
+}
+.cn-ny-focus .cn-ny-about > span:first-child {
+  white-space: normal;
+}
+.cn-ny-focus .cn-ny-body {
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.cn-ny-focus .cn-ny-kind {
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  background: var(--cn-panel-2);
 }
