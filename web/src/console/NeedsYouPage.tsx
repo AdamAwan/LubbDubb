@@ -3,12 +3,15 @@ import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
 import { assignedToYou, prsOnYou, type PrOnYou } from '../view/prsOnYou.js';
-import { askFamilies, FAMILY_LABEL, type AskFamily, type AskFamilyGroup } from '../view/askFamilies.js';
+import type { NeedRow } from '../view/needsYou.js';
+import { goalLine } from '../view/goalLine.js';
+import { FAMILY_LABEL } from '../view/askFamilies.js';
+import { KIND_LABEL } from '../view/askKinds.js';
+import { GoalLineStrip } from './GoalLine.js';
 import { plural } from '../view/plural.js';
 import { tabUsage } from '../cockpit/usage.js';
-import { BareButton } from '../components/button.js';
+import { BareButton, Button } from '../components/button.js';
 import { Tag } from '../components/tag.js';
-import { FoldToggle } from '../components/collapsible.js';
 import { Elapsed } from '../components/Elapsed.js';
 import { goalPrCards, PrCards } from './PrCards.js';
 import { agentLamp } from './fleetRows.js';
@@ -20,10 +23,10 @@ import { needsYouProblems, type ErrorProblem } from '../view/appErrors.js';
 
 // → docs/spec/44-needs-you.md
 
-/** Off to the overview, out of any goal opened over it. */
-function openOverview(actions: CockpitActions): void {
+/** Off to the Work tab, out of any goal opened over it. */
+function openWork(actions: CockpitActions): void {
   actions.selectGoal(null);
-  actions.openTab('overview');
+  actions.openTab('inflight');
 }
 
 export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
@@ -40,15 +43,12 @@ export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: Co
         </span>
         <ListenerStatus asks={view.needsYou} listener={listener} folder={folder} />
       </header>
+      {view.state.config.appErrors ? (
+        <SignalsWithErrors view={view} actions={actions} prs={prs} />
+      ) : (
+        <Signals view={view} actions={actions} prs={prs} problems={NO_PROBLEMS} onPressed={() => undefined} />
+      )}
       <FleetPanel view={view} actions={actions} />
-      <div className="cn-ny-cols">
-        {view.state.config.appErrors ? (
-          <AsksWithErrors view={view} actions={actions} />
-        ) : (
-          <AsksColumn view={view} actions={actions} problems={NO_PROBLEMS} onPressed={() => undefined} />
-        )}
-        <PrsColumn view={view} actions={actions} prs={prs} />
-      </div>
     </div>
   );
 }
@@ -80,12 +80,12 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
           <i style={{ width: `${String(fill)}%` }} />
         </div>
         <BareButton
-          usage={tabUsage('overview')}
+          usage={tabUsage('inflight')}
           className="cn-ny-fleet-open"
-          onClick={() => openOverview(actions)}
-          title="Open the overview — the fleet, its queue and the cap"
+          onClick={() => openWork(actions)}
+          title="Open Work — every goal, its parts and its pull requests"
         >
-          Overview ›
+          Work ›
         </BareButton>
       </div>
       {sorted.length === 0 ? (
@@ -124,155 +124,169 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
 
 const NO_PROBLEMS: readonly ErrorProblem[] = [];
 
-/** A family, with the app errors that stand in "Something's wrong". */
-type ProblemGroup = AskFamilyGroup<ErrorProblem>;
+interface SignalsProps {
+  view: CockpitView;
+  actions: CockpitActions;
+  prs: readonly PrOnYou[];
+}
 
-/** The app errors that stand in "Something's wrong", read off the Errors tab's one poll. → docs/spec/44-needs-you.md#somethings-wrong */
-function AsksWithErrors({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+/** The app errors that stand under the focused ask, read off the Errors page's one poll. */
+function SignalsWithErrors(props: SignalsProps): JSX.Element {
   const { reading, reload } = useAppErrors();
   const problems = useMemo(() => (reading === null ? NO_PROBLEMS : needsYouProblems(reading)), [reading]);
-  return <AsksColumn view={view} actions={actions} problems={problems} onPressed={reload} />;
+  return <Signals {...props} problems={problems} onPressed={reload} />;
 }
 
-function AsksColumn({
+// → docs/spec/11-needs-you.md
+function Signals({
   view,
   actions,
+  prs,
   problems,
   onPressed,
-}: {
-  view: CockpitView;
-  actions: CockpitActions;
-  problems: readonly ErrorProblem[];
-  onPressed: () => void;
-}): JSX.Element {
+}: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
   const asks = view.needsYou;
-  const groups = askFamilies(asks, { wrong: problems });
-  const total = asks.length + problems.length;
-  const [pressed, setPressed] = useState<ReadonlyMap<AskFamily, boolean>>(() => new Map());
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const isOpen = (group: ProblemGroup): boolean =>
-    pressed.get(group.family) ?? (group.family === 'wrong' || group.rows.some((row) => row.urgency !== 'later'));
-  const setOpen = (family: AskFamily, open: boolean): void => setPressed((was) => new Map(was).set(family, open));
-  const jump = (family: AskFamily): void => {
-    setOpen(family, true);
-    document.getElementById(`cn-ny-family-${family}`)?.scrollIntoView({ block: 'start' });
+  const line = goalLine(view);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [folded, setFolded] = useState(false);
+  const [pressed, setPressed] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const index = Math.max(
+    0,
+    asks.findIndex((row) => row.id === picked),
+  );
+  const row = asks[index];
+  const pick = (next: NeedRow | undefined): void => {
+    if (next === undefined) return;
+    setPicked(next.id);
+    setFolded(false);
   };
+  const step = (by: number): void => pick(asks[(index + by + asks.length) % asks.length]);
   return (
-    <section className="cn-card cn-ny-col">
-      <h3>
-        From the orchestrator <i className="cn-n">{total}</i>
-      </h3>
-      {groups.length > 1 && <FamilyChips groups={groups} onJump={jump} />}
-      <div className="cn-ny-scroll">
-        {total === 0 ? (
-          <p className="cn-empty">Nothing is waiting on you.</p>
-        ) : (
-          groups.map((group) => (
-            <AskFamilyFold
-              key={group.family}
-              group={group}
+    <>
+      <GoalLineStrip
+        line={line}
+        selected={row?.id ?? null}
+        pressed={pressed}
+        onPick={pick}
+        onToggle={(goal, open) => setPressed((was) => new Map(was).set(goal.ref, open))}
+      />
+      <div className="cn-ny-cols">
+        <section className="cn-card cn-ny-col cn-ny-focus">
+          <h3>
+            {row === undefined ? 'Signals' : `Signal ${String(index + 1)} of ${String(asks.length)}`}
+            {asks.length > 1 && (
+              <span className="cn-ny-step">
+                <Button size="small" usage="escalation.expand" onClick={() => step(-1)}>
+                  ‹ Previous
+                </Button>
+                <Button size="small" usage="escalation.expand" onClick={() => step(1)}>
+                  Next ›
+                </Button>
+              </span>
+            )}
+          </h3>
+          <div className="cn-ny-scroll">
+            {row === undefined ? (
+              <p className="cn-empty">Nothing is waiting on you.</p>
+            ) : (
+              <FocusedAsk
+                row={row}
+                folded={folded}
+                onFold={() => setFolded((was) => !was)}
+                view={view}
+                actions={actions}
+              />
+            )}
+            <LooseAndWrong
+              loose={line.loose}
+              selected={row?.id ?? null}
+              onPick={pick}
+              problems={problems}
               onPressed={onPressed}
-              open={isOpen(group)}
-              onToggle={(open) => setOpen(group.family, open)}
-              expanded={expanded}
-              onExpand={(id) => setExpanded((was) => (was === id ? null : id))}
-              view={view}
               actions={actions}
             />
-          ))
-        )}
+          </div>
+        </section>
+        <PrsColumn view={view} actions={actions} prs={prs} />
       </div>
-    </section>
+    </>
   );
 }
 
-// → docs/spec/44-needs-you.md#from-the-orchestrator
-function FamilyChips({
-  groups,
-  onJump,
-}: {
-  groups: readonly ProblemGroup[];
-  onJump: (family: AskFamily) => void;
-}): JSX.Element {
-  return (
-    <nav className="cn-ny-chiprow" aria-label="Ask groups">
-      {groups.map((group) => (
-        <BareButton
-          key={group.family}
-          usage="escalation.expand"
-          className="cn-ny-chip"
-          onClick={() => onJump(group.family)}
-          title={`Go to ${FAMILY_LABEL[group.family]}${group.now > 0 ? ` — ${String(group.now)} to answer now` : ''}`}
-        >
-          <span>{FAMILY_LABEL[group.family]}</span>
-          <b>{group.size}</b>
-          {group.now > 0 && <i className="cn-ny-nowdot" aria-label={`${String(group.now)} to answer now`} />}
-        </BareButton>
-      ))}
-    </nav>
-  );
-}
-
-function AskFamilyFold({
-  group,
+function LooseAndWrong({
+  loose,
+  selected,
+  onPick,
+  problems,
   onPressed,
-  open,
-  onToggle,
-  expanded,
-  onExpand,
-  view,
   actions,
 }: {
-  group: ProblemGroup;
+  loose: readonly NeedRow[];
+  selected: string | null;
+  onPick: (row: NeedRow) => void;
+  problems: readonly ErrorProblem[];
   onPressed: () => void;
-  open: boolean;
-  onToggle: (open: boolean) => void;
-  expanded: string | null;
-  onExpand: (id: string) => void;
-  view: CockpitView;
   actions: CockpitActions;
 }): JSX.Element {
   return (
-    <div className={`cn-ny-family cn-ny-family-${group.family}`} id={`cn-ny-family-${group.family}`}>
-      <div className="cn-ny-family-head">
-        <FoldToggle
-          subject="escalation"
-          open={open}
-          onToggle={onToggle}
-          hint={false}
-          label={
-            <>
-              {FAMILY_LABEL[group.family]} <i className="cn-n">{group.size}</i>
-            </>
-          }
-        />
-        {group.now > 0 && <span className="cn-ny-family-now">{group.now} now</span>}
-      </div>
-      {open && (
+    <>
+      {loose.length > 0 && (
+        <nav className="cn-ny-chiprow" aria-label="Asks about no goal">
+          <span className="cn-ny-loose">Not on the line</span>
+          {loose.map((row) => (
+            <BareButton
+              key={row.id}
+              usage="escalation.expand"
+              className={row.id === selected ? 'cn-ny-chip cn-on' : 'cn-ny-chip'}
+              aria-pressed={row.id === selected}
+              title={row.summary ?? row.title}
+              onClick={() => onPick(row)}
+            >
+              <span>{KIND_LABEL[row.kind]}</span>
+              {row.urgency === 'now' && <i className="cn-ny-nowdot" aria-label="Answer now" />}
+            </BareButton>
+          ))}
+        </nav>
+      )}
+      {problems.length > 0 && (
         <div className="cn-ny-list">
-          {group.rows.map((row) => {
-            const item: ListenItem = { kind: 'ask', id: row.id };
-            return (
-              <div key={row.id} className="cn-ny-item">
-                <AskCard
-                  row={row}
-                  view={view}
-                  expanded={expanded === row.id}
-                  onExpand={() => onExpand(row.id)}
-                  actions={actions}
-                  claude={<ClaudeButton item={item} view={view} actions={actions} />}
-                />
-                <SentLine item={item} view={view} />
-              </div>
-            );
-          })}
-          {group.extra.map((p) => (
+          <h4 className="cn-ny-wrong">{FAMILY_LABEL.wrong}</h4>
+          {problems.map((p) => (
             <div key={`${p.environment}/${p.key}`} className="cn-ny-item">
               <ErrorProblemItem problem={p} compact={false} onPressed={onPressed} actions={actions} />
             </div>
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+function FocusedAsk({
+  row,
+  folded,
+  onFold,
+  view,
+  actions,
+}: {
+  row: NeedRow;
+  folded: boolean;
+  onFold: () => void;
+  view: CockpitView;
+  actions: CockpitActions;
+}): JSX.Element {
+  const item: ListenItem = { kind: 'ask', id: row.id };
+  return (
+    <div className="cn-ny-item">
+      <AskCard
+        row={row}
+        view={view}
+        expanded={!folded}
+        onExpand={onFold}
+        actions={actions}
+        claude={<ClaudeButton item={item} view={view} actions={actions} />}
+      />
+      <SentLine item={item} view={view} />
     </div>
   );
 }
@@ -308,7 +322,7 @@ function PrsColumn({
         actions={actions}
         tail={
           open > 0 && (
-            <BareButton usage={tabUsage('overview')} className="cn-ny-all" onClick={() => openOverview(actions)}>
+            <BareButton usage={tabUsage('inflight')} className="cn-ny-all" onClick={() => openWork(actions)}>
               All {open} open →
             </BareButton>
           )

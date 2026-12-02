@@ -20,18 +20,19 @@ the two to differ.
 
 Read in order; each builds on the ones before it.
 
-| Document                                                        | What it specifies                                                    |
-| --------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [01 — Overview](spec/01-overview.md)                            | What v2 changes, the three parts, the fence, what is inherited       |
-| [02 — The supervisor](spec/02-supervisor.md)                    | One saved conversation per goal: its life, events, wakes and budget  |
-| [03 — Moves](spec/03-moves.md)                                  | The menu the rules offer, free moves, picks, and the arbiter         |
-| [04 — After the merge](spec/04-post-merge.md)                   | The proof plan, evidence, timers, the maximum watch, the verdict     |
-| [05 — Reaching the operator](spec/05-reaching-the-operator.md)  | A card or a conversation, chosen by the supervisor                   |
-| [06 — The feed](spec/06-feed.md)                                | The streaming record of every wake and decision                      |
-| [07 — Project knowledge](spec/07-project-knowledge.md)          | The skills and scripts a project supplies, with or without LubbDubb  |
-| [08 — The agent runtime](spec/08-runtime.md)                    | One stream-JSON runtime; the terminal runtime removed                |
-| [09 — Configuration](spec/09-configuration.md)                  | `decider`, the `supervisor.*` keys, the v2 database                  |
-| [10 — Development](spec/10-development.md)                      | Where a change is specified, and what keeps the documents honest     |
+| Document                                                       | What it specifies                                                     |
+| -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [01 — Overview](spec/01-overview.md)                           | What v2 changes, the three parts, the fence, what is inherited        |
+| [02 — The supervisor](spec/02-supervisor.md)                   | One saved conversation per goal: its life, events, wakes and budget   |
+| [03 — Moves](spec/03-moves.md)                                 | The menu the rules offer, free moves, picks, and the arbiter          |
+| [04 — After the merge](spec/04-post-merge.md)                  | The proof plan, evidence, timers, the maximum watch, the verdict      |
+| [05 — Reaching the operator](spec/05-reaching-the-operator.md) | A card or a conversation, chosen by the supervisor                    |
+| [06 — The feed](spec/06-feed.md)                               | The streaming record of every wake and decision                       |
+| [07 — Project knowledge](spec/07-project-knowledge.md)         | The skills and scripts a project supplies, with or without LubbDubb   |
+| [08 — The agent runtime](spec/08-runtime.md)                   | One stream-JSON runtime; the terminal runtime removed                 |
+| [09 — Configuration](spec/09-configuration.md)                 | `decider`, the `supervisor.*` keys, the v2 database                   |
+| [10 — Development](spec/10-development.md)                     | Where a change is specified, and what keeps the documents honest      |
+| [11 — Needs you](spec/11-needs-you.md)                         | The home page: the line of goals, their signals, and the ask in front |
 
 ## What v2 inherits: `v1/`
 
@@ -42,20 +43,20 @@ cockpit, validation, environments — behaves as it says. It is never edited; wh
 
 ## Layout
 
-| Path                  | What it holds                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------- |
-| `spec/`               | The v2 specification. Numbered by the order the documents build on each other.                 |
-| `v1/`                 | The v1 specification, frozen. What v2 inherits, and never edited.                              |
-| `trying-v2.md`        | How to run the v2 branch beside a v1 install, and what to look at first.                       |
-| `mission.md`          | Why the harness exists: what moves off the engineer's desk, and what deliberately does not.    |
-| `workflow.md`         | The end-to-end workflow the harness is built to run, and where a different one slots in.       |
-| `operating.md`        | The operator's guide: what changes about the job, and the five decisions that stay yours.      |
-| `operating.html`      | The same guide as a page to skim — open it in a browser. Kept in step with `operating.md`.     |
-| `feature-timeline.md` | What landed when, from the walking skeleton onwards — features, not commits.                   |
-| `prompt-templates/`   | Ready-to-copy samples of the rule dispatcher's built-in prompt bodies, one file per prompt id. |
+| Path                  | What it holds                                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `spec/`               | The v2 specification. Numbered by the order the documents build on each other.                                                          |
+| `v1/`                 | The v1 specification, frozen. What v2 inherits, and never edited.                                                                       |
+| `trying-v2.md`        | How to run the v2 branch beside a v1 install, and what to look at first.                                                                |
+| `mission.md`          | Why the harness exists: what moves off the engineer's desk, and what deliberately does not.                                             |
+| `workflow.md`         | The end-to-end workflow the harness is built to run, and where a different one slots in.                                                |
+| `operating.md`        | The operator's guide: what changes about the job, and the five decisions that stay yours.                                               |
+| `operating.html`      | The same guide as a page to skim — open it in a browser. Kept in step with `operating.md`.                                              |
+| `feature-timeline.md` | What landed when, from the walking skeleton onwards — features, not commits.                                                            |
+| `prompt-templates/`   | Ready-to-copy samples of the rule dispatcher's built-in prompt bodies, one file per prompt id.                                          |
 | `project-skills/`     | The starting set of skills and scripts a team copies into its product repository ([07](spec/07-project-knowledge.md#the-starting-set)). |
-| `plans/`              | Build plans for specs still marked unbuilt. Each is deleted by the change that finishes it.    |
-| `proposals/`          | Design proposals under discussion: the options weighed before a spec is written or changed.    |
+| `plans/`              | Build plans for specs still marked unbuilt. Each is deleted by the change that finishes it.                                             |
+| `proposals/`          | Design proposals under discussion: the options weighed before a spec is written or changed.                                             |
 
 `spec/` holds the specification and nothing else. A **design proposal** — the options weighed before
 a feature is built or changed, and the one recommended — lives under `proposals/` **while it is being
@@ -110,9 +111,9 @@ deliberately left unchecked, and why, is in
 
 ## The specification
 
-| #                                    | Document                   | Covers                                                                                                                                                               |
-| ------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [01](spec/01-overview.md)            | System overview            | What the harness is, its components, the pulse, the seams, the standing invariants                                                                                   |
+| #                                  | Document                   | Covers                                                                                                                                                               |
+| ---------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [01](spec/01-overview.md)          | System overview            | What the harness is, its components, the pulse, the seams, the standing invariants                                                                                   |
 | [02](v1/02-configuration.md)       | Configuration              | Every config key, its default, precedence, env overrides, path resolution                                                                                            |
 | [03](v1/03-world-model.md)         | World model                | Domain types, the world snapshot, the ref vocabulary, world diffing, closed PRs                                                                                      |
 | [04](v1/04-harness-cycle.md)       | The harness cycle          | Heartbeat, pulse ordering, coalescing, the world baseline, headroom, exclusion                                                                                       |

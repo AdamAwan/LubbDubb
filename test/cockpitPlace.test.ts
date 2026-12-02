@@ -102,10 +102,10 @@ test('a saved link to the old overview name lands on Focus mode', () => {
   assert.equal(readPlace('').overview, 'cards');
 });
 
-test('a value that names no destination reads as the overview', () => {
-  assert.equal(readPlace('?tab=nowhere').tab, 'overview');
+test('a value that names no destination reads as Needs you', () => {
+  assert.equal(readPlace('?tab=nowhere').tab, 'needs');
   assert.equal(readPlace('?panel=nowhere').panel, null);
-  assert.equal(readPlace('?tab=').tab, 'overview');
+  assert.equal(readPlace('?tab=').tab, 'needs');
 });
 
 test('an empty parameter is an absent one', () => {
@@ -119,8 +119,8 @@ test('a place has exactly one spelling', () => {
 
 test('a goal or a pull request is read under a tab that could have led to it', () => {
   for (const tab of ['insights', 'pets', 'config']) {
-    assert.equal(readPlace(`?tab=${tab}&goal=issue:142`).tab, 'overview', `${tab} does not list goals`);
-    assert.equal(readPlace(`?tab=${tab}&pr=706`).tab, 'overview', `${tab} does not list pull requests`);
+    assert.equal(readPlace(`?tab=${tab}&goal=issue:142`).tab, 'needs', `${tab} does not list goals`);
+    assert.equal(readPlace(`?tab=${tab}&pr=706`).tab, 'needs', `${tab} does not list pull requests`);
   }
   for (const tab of ['overview', 'tickets', 'features']) {
     assert.equal(readPlace(`?tab=${tab}&goal=issue:142`).tab, tab, `${tab} lists goals`);
@@ -145,7 +145,7 @@ test('a pull request page is a positive integer, or it is nowhere', () => {
 test('a link to the deleted backlog tab lands on the tickets tab', () => {
   assert.equal(readPlace('?tab=backlog').tab, 'tickets');
   assert.equal(readPlace('?tab=backlog&collapsed=3').collapsed[0], 3, 'and keeps the rest of the place');
-  assert.equal(readPlace('?tab=nonsense').tab, 'overview', 'a tab that never existed is still the overview');
+  assert.equal(readPlace('?tab=nonsense').tab, 'needs', 'a tab that never existed is still the home tab');
 });
 
 test('a link to the retired work tab lands where its triage went', () => {
@@ -160,9 +160,9 @@ test('a link to the retired vivarium panel lands on the Pets page', () => {
   assert.equal(readPlace('?panel=pets&hatch=pet_7f2a1c').hatch, 'pet_7f2a1c', 'and keeps the egg it was opening');
 });
 
-test('links to the retired obstacle, knowledge, findings and lessons surfaces land on the overview', () => {
+test('links to the retired obstacle, knowledge, findings and lessons surfaces land on the home tab', () => {
   for (const query of ['?tab=obstacles', '?tab=knowledge', '?panel=knowledge', '?panel=findings', '?panel=lessons']) {
-    assert.equal(readPlace(query).tab, 'overview', query);
+    assert.equal(readPlace(query).tab, 'needs', query);
     assert.equal(readPlace(query).panel, null, `${query} opens no panel`);
   }
   assert.equal(

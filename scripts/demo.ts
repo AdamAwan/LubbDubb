@@ -22,9 +22,20 @@ function send(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
+const SHOWCASE_ASKS = ['esc-7', 'esc-3', 'esc-6', 'esc-9', 'esc-1', 'esc-8', 'esc-2', 'upgrade', 'assigned:pr:415'];
+const MERGE_ASK = { id: 'esc-7', prNumber: 413 };
+
+/** The fixture world cut down to a queue an operator would really face, with the merge ask on its part. */
+function showcase(state: AppState): AppState {
+  const asks = state.asks
+    .filter((ask) => SHOWCASE_ASKS.includes(ask.id))
+    .map((ask) => (ask.id === MERGE_ASK.id ? { ...ask, prNumber: MERGE_ASK.prNumber } : ask));
+  return { ...state, asks };
+}
+
 async function demoState(vite: ViteDevServer): Promise<AppState> {
   const { buildFixtureState } = (await vite.ssrLoadModule(FIXTURES)) as FixtureModule;
-  return buildFixtureState();
+  return showcase(buildFixtureState());
 }
 
 async function demoSupervisor(vite: ViteDevServer, url: URL): Promise<unknown> {

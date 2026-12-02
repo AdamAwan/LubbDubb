@@ -223,13 +223,13 @@ test('the two ways out ride the readings, together, online and off', () => {
   }
 });
 
-test('the bar offers the six v2 tabs and the shell draws no pets strip', () => {
+test('the bar offers the five v2 tabs and the shell draws no pets strip', () => {
   const html = render(view());
   const nav = html.split('</nav>')[0] ?? '';
-  for (const label of ['Overview', 'Needs you', 'Work', 'Feed', 'Tickets', 'Insights']) {
+  for (const label of ['Needs you', 'Work', 'Feed', 'Tickets', 'Insights']) {
     assert.ok(nav.includes(`>${label}`), `${label} is missing from the bar`);
   }
-  for (const label of ['Pets', 'Features', 'Errors', 'Bot PRs']) {
+  for (const label of ['Overview', 'Pets', 'Features', 'Errors', 'Bot PRs']) {
     assert.ok(!nav.includes(`>${label}`), `${label} is a nav destination again`);
   }
   assert.ok(!html.includes('cn-viv-bar'), 'the pets strip is drawn again');
@@ -1768,7 +1768,7 @@ test('each tab replaces the last, and a selected goal outranks every one of them
 
 test('the work graph is a panel reached from the bar, not a nav destination', () => {
   const nav = render(view()).split('</nav>')[0] ?? '';
-  for (const label of ['Overview', 'Work', 'Tickets', 'Insights']) {
+  for (const label of ['Work', 'Tickets', 'Insights']) {
     assert.ok(nav.includes(`>${label}`), `the nav is missing ${label}`);
   }
   assert.ok(!nav.includes('>Obstacles'), 'the obstacle board was removed, and its tab with it');

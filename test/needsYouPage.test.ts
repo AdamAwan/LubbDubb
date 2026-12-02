@@ -20,7 +20,7 @@ const { ConsoleRoot } = await import('../web/src/console/ConsoleRoot.js');
 const { RefLinks } = await import('../web/src/components/refs.js');
 const { goalIssue } = await import('../web/src/view/goalRefs.js');
 const { hasPrPage } = await import('../web/src/view/prPage.js');
-const { askFamilies, FAMILY_LABEL } = await import('../web/src/view/askFamilies.js');
+const { askFamilies } = await import('../web/src/view/askFamilies.js');
 const { prHeadline } = await import('../web/src/view/prHeadline.js');
 const { assignedToYou } = await import('../web/src/view/prsOnYou.js');
 
@@ -71,7 +71,8 @@ test('the tab is reached at ?tab=needs and named on the bar with a new tag', () 
   assert.equal(readPlace('?tab=needs').tab, 'needs');
   const html = render(view('overview'));
   assert.match(html, /Needs you<i class="cn-ny-new">new<\/i>/);
-  assert.ok(html.indexOf('>Overview<') < html.indexOf('Needs you<i'), 'right after the overview');
+  assert.ok(!(html.split('</nav>')[0] ?? '').includes('>Overview<'), 'the overview is no longer on the bar');
+  assert.equal(readPlace('').tab, 'needs', 'and this tab is where the cockpit opens');
 });
 
 test('the rail is absent on this tab and present on the overview', () => {
@@ -84,14 +85,14 @@ test('the rail is absent on this tab and present on the overview', () => {
   assert.ok(!overview.includes('class="cn-ny"'));
 });
 
-test('the bar keeps the fleet controls on this tab, and the fleet is a row of tiles above the columns', () => {
+test('the bar keeps the fleet controls on this tab, and the fleet is a row of tiles below the columns', () => {
   const v = view('needs');
   const html = render(v);
   assert.ok(html.includes('fleet-control'), 'the controls stay on the bar');
   const cols = page(html);
   assert.ok(cols.includes('cn-ny-fleet"'));
-  assert.ok(cols.indexOf('cn-ny-fleet"') < cols.indexOf('cn-ny-cols"'), 'the fleet sits above the columns');
-  assert.ok(!cols.slice(cols.indexOf('cn-ny-cols"')).includes('cn-ny-fleet"'), 'and is not one of them');
+  assert.ok(cols.indexOf('cn-gl"') < cols.indexOf('cn-ny-cols"'), 'the line sits above the columns');
+  assert.ok(cols.indexOf('cn-ny-fleet"') > cols.indexOf('cn-ny-cols"'), 'and the fleet below them');
   assert.ok(cols.includes(`<b>${v.live.length}</b> of ${v.state.control.cap} out`));
   assert.ok(cols.includes(`${v.upNext.length} queued`));
   assert.ok(v.live.length > 0, 'the fixture world has agents out');
@@ -103,20 +104,14 @@ test('the bar keeps the fleet controls on this tab, and the fleet is a row of ti
   assert.ok(!render(view('overview')).includes('cn-ny-fleet"'));
 });
 
-test('the heading counts the asks and the pull requests, and the asks are grouped by family', () => {
+test('the heading counts the asks and the pull requests, and one ask is in front', () => {
   const v = view('needs');
   const html = page(render(v));
-  assert.ok(v.needsYou.length > 0, 'the fixture world has asks');
+  assert.ok(v.needsYou.length > 1, 'the fixture world has asks');
   assert.match(html, /<h2>Needs you<\/h2><span class="cn-ny-counts">\d+ asks? · \d+ pull requests?<\/span>/);
-  for (const group of askFamilies(v.needsYou)) {
-    assert.ok(html.includes(`${FAMILY_LABEL[group.family]} <i class="cn-n">${group.rows.length}</i>`));
-  }
-  const now = v.needsYou.filter((row) => row.urgency === 'now').length;
-  assert.equal(
-    html.split('cn-ny-nowdot" title="Answer now').length - 1,
-    now,
-    'every ask the fleet is stopped on says so on its card',
-  );
+  assert.ok(html.includes(`Signal 1 of ${v.needsYou.length}`), 'the queue’s first ask is the one in front');
+  assert.equal(html.split('class="cn-ny-item"').length - 1, 1, 'and only that one is drawn as a card');
+  assert.ok(html.includes('cn-ny-ask-open'), 'opened, with its controls');
   assert.ok(!html.includes('Handled for you'), 'v2 draws no way to the handled page');
 });
 

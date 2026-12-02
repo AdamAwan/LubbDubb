@@ -153,7 +153,7 @@ const TABS: readonly ConsoleTab[] = [
 
 const HOME_TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'tickets', 'features'];
 
-const DEFAULT_HOME: ConsoleTab = 'overview';
+const DEFAULT_HOME: ConsoleTab = 'needs';
 
 export function homeTab(tab: ConsoleTab): ConsoleTab {
   return HOME_TABS.includes(tab) ? tab : DEFAULT_HOME;
@@ -194,7 +194,7 @@ const INSIGHTS_WINDOWS: readonly InsightsWindow[] = ['session', '6h', '24h', '7d
 const DEFAULT_INSIGHTS_WINDOW: InsightsWindow = '7d';
 
 export const NOWHERE: Place = {
-  tab: 'overview',
+  tab: 'needs',
   goal: null,
   pr: null,
   panel: null,
@@ -296,7 +296,7 @@ function readWhere(
     : (TABS.find((t) => t === tab) ??
       (tab !== null ? TAB_ALIASES[tab] : undefined) ??
       (panel !== null ? PANEL_ALIASES[panel] : undefined) ??
-      'overview');
+      'needs');
   return {
     tab: goal !== null || pr !== null ? homeTab(named) : named,
     goal,
@@ -507,7 +507,7 @@ function readNumbers(value: string | null): number[] {
 }
 
 function writeWhere(query: URLSearchParams, place: Place): void {
-  if (place.tab !== 'overview') query.set('tab', place.tab);
+  if (place.tab !== 'needs') query.set('tab', place.tab);
   if (place.goal !== null) query.set('goal', place.goal);
   if (place.pr !== null) query.set('pr', String(place.pr));
   if (place.panel !== null) {

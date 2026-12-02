@@ -1,0 +1,72 @@
+# 11 — Needs you
+
+The cockpit's home page: every goal in flight drawn as a train on a line, a signal wherever one is
+stopped on the operator, and the one ask in front opened below it. It replaces the page
+`docs/v1/44-needs-you.md` describes, and the overview as the place the cockpit opens.
+
+## Invariants
+
+- **The cockpit opens on Needs you, and no navigation leads to the overview.** → [§](#home) · `test/needsYouPage.test.ts`
+- **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
+- **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
+- **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
+
+## Home
+
+- A cockpit address that names no tab opens Needs you, and so does one naming a tab that does not
+  exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
+- The top bar offers Needs you, Work, Feed, Tickets and Insights
+  ([06](06-feed.md#navigation)). The overview is not among them. Its page still opens at
+  `?tab=overview`.
+- The page's links that led to the overview lead to Work.
+
+## The line
+
+`goalLine` (`web/src/view/goalLine.ts`) reads the same per-goal work the Work tab does and draws one
+row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
+
+- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch. They are the Work tab's
+  stages, with Build split in two: a goal whose build is not finished stands at Review once it has an
+  open pull request, and at Build before.
+- **A goal's train** stands at its first stage that is not finished. Its track is drawn to there.
+- **State**, said by the dot's colour and, for a part, in words beside its name: _stopped_ where an
+  ask is on it, _moving_ where an agent or an open pull request is on it, _waiting_ otherwise, and
+  for a part _merged_.
+- **A signal** is the dot of a stopped train with the kind of its ask beside it, and a count where
+  it holds more than one. It is a button: pressing it puts that ask in front, and pressing it again
+  steps through the train's other asks.
+- **Asks not on the line** — those with no goal, or whose goal the tracker no longer returns — are
+  listed as chips under the ask in front, in the queue's order, each putting its ask in front.
+- The strip scrolls within itself once it is taller than about half the window, so the ask in front
+  stays on screen.
+
+## Parts
+
+- A goal whose plan has at least two live parts can be drawn as a tree: its track forks after Plan
+  into one branch per part, in plan order, and the branches rejoin before Validate.
+- A part stands at Build, at Review once it has an open pull request, and at the end of its branch
+  once merged. Before the plan is approved every branch is drawn unstarted.
+- An ask belongs to a part when it names that part's pull request; every other ask of the goal is on
+  the goal's own train.
+- The tree is open where any train of the goal is stopped, and folded otherwise. The control beside
+  the goal's name folds or opens it, and the operator's choice then stands for that goal while the
+  page is open. Folded, the row says how many parts it has, and the goal's own train carries its
+  parts' asks, so a stop on a branch still shows as a signal.
+
+## The ask in front
+
+- The first ask in the queue's order ([`docs/v1/44-needs-you.md`](../v1/44-needs-you.md)) is in front
+  until the operator picks another. Previous and Next step through the queue and wrap.
+- It is drawn as the ask card v1 describes, opened: its body, its answer controls and the control
+  that hands it to a Claude conversation ([05](05-reaching-the-operator.md)). Its fold control folds
+  it.
+- An ask that leaves the queue while in front gives way to the queue's first.
+- App errors that v1 listed under "Something's wrong" are listed under it.
+- The pull request columns are unchanged and stand beside it. The fleet's row of tiles stands below
+  both.
+
+## The demo
+
+`npm run demo` cuts the fixture world's queue down to nine asks and puts its merge ask on the part
+whose pull request it names (`scripts/demo.ts`), so the page opens on a tree with a signal on a
+branch.

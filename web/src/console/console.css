@@ -8476,3 +8476,188 @@ button.cn-grow {
   font-size: 11.5px;
   white-space: pre-wrap;
 }
+
+/* The line → docs/spec/11-needs-you.md#the-line */
+.cn-gl {
+  padding: 12px 16px;
+  overflow: auto;
+  max-height: 46vh;
+}
+.cn-gl-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(180px, 320px) minmax(520px, 1fr);
+  gap: 12px;
+}
+.cn-gl-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: var(--cn-r-sm);
+  font-size: 13px;
+  color: var(--cn-fg-dim);
+}
+.cn-gl-label.cn-on {
+  background: var(--cn-panel-2);
+  color: var(--cn-fg);
+}
+.cn-gl-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-gl-label em {
+  flex: none;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--cn-fg-faint);
+}
+.cn-gl-fold {
+  flex: none;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cn-fg-dim);
+  cursor: pointer;
+}
+.cn-gl-part {
+  margin-left: 15px;
+  padding-left: 14px;
+  border-left: 1px solid var(--cn-line);
+  border-radius: 0 var(--cn-r-sm) var(--cn-r-sm) 0;
+}
+.cn-gl-part code {
+  font-family: var(--cn-mono);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-gl-map {
+  position: relative;
+}
+.cn-gl-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cn-gl-svg path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.cn-gl-station {
+  stroke: var(--cn-line-soft);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.cn-gl-track {
+  stroke: var(--cn-line);
+  stroke-width: 3;
+}
+.cn-gl-run {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.cn-gl-run.cn-gl-stopped {
+  stroke: var(--cn-amber);
+}
+.cn-gl-run.cn-gl-moving,
+.cn-gl-run.cn-gl-done {
+  stroke: var(--green);
+}
+.cn-gl-run.cn-gl-waiting {
+  stroke: var(--grey);
+}
+.cn-gl-name {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-fg-faint);
+}
+.cn-gl-dot {
+  display: block;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--grey);
+  background: var(--cn-panel);
+}
+span.cn-gl-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.cn-gl-dot.cn-gl-moving {
+  border-color: var(--green);
+}
+.cn-gl-dot.cn-gl-done {
+  border-color: var(--green);
+  background: var(--green);
+}
+.cn-gl-dot.cn-gl-stopped {
+  border-color: var(--cn-amber);
+}
+.cn-gl-signal {
+  position: absolute;
+  transform: translate(-13px, -50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 8px 0 6px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: none;
+  color: var(--cn-fg);
+  cursor: pointer;
+}
+.cn-gl-signal:hover,
+.cn-gl-signal.cn-on {
+  border-color: var(--amber-line);
+  background: var(--amber-fill);
+}
+.cn-gl-signal.cn-on .cn-gl-dot {
+  background: var(--cn-amber);
+}
+.cn-gl-kind {
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-amber-ink);
+  white-space: nowrap;
+}
+.cn-gl-signal b {
+  font-size: 11px;
+  color: var(--cn-amber-ink);
+}
+.cn-ny-focus > h3 {
+  display: flex;
+  align-items: center;
+}
+.cn-ny-step {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.cn-ny-loose,
+.cn-ny-wrong {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--cn-fg-faint);
+  align-self: center;
+}
+.cn-ny-chip.cn-on {
+  border-color: var(--amber-line);
+}

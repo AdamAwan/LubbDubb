@@ -1,0 +1,255 @@
+import type { JSX } from 'react';
+import type { NeedRow } from '../view/needsYou.js';
+import {
+  LINE_JOIN,
+  LINE_STATIONS,
+  branchesOpen,
+  type GoalLine,
+  type LineGoal,
+  type LineTrain,
+} from '../view/goalLine.js';
+import { KIND_LABEL } from '../view/askKinds.js';
+import { BareButton } from '../components/button.js';
+import { Ref } from '../components/refs.js';
+import { classes } from '../components/classes.js';
+
+// → docs/spec/11-needs-you.md#the-line
+
+const HEAD = 26;
+const ROW = 30;
+const WIDTH = 1000;
+const STEP = WIDTH / LINE_STATIONS.length;
+const x = (station: number): number => (station + 0.5) * STEP;
+const FORK = x(0) + 35;
+const JOIN = x(LINE_JOIN) - 35;
+const BEND = 25;
+
+const STATE_WORD: Record<LineTrain['state'], string> = {
+  stopped: 'stopped on you',
+  moving: 'moving',
+  waiting: 'waiting',
+  done: 'merged',
+};
+
+interface Placed {
+  goal: LineGoal;
+  y: number;
+  open: boolean;
+  parts: { part: LineTrain; y: number }[];
+}
+
+/** A folded goal's own train carries its parts' asks, so a stop on a branch still shows. */
+function folded(goal: LineGoal): LineGoal {
+  const asks = [...goal.asks, ...goal.parts.flatMap((part) => part.asks)];
+  return asks.length === goal.asks.length ? goal : { ...goal, asks, state: 'stopped' };
+}
+
+function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>): { rows: Placed[]; height: number } {
+  let y = HEAD + ROW / 2;
+  const rows = goals.map((whole): Placed => {
+    const open = branchesOpen(whole, pressed);
+    const goal = open ? whole : folded(whole);
+    const at = y;
+    y += ROW;
+    const parts = open
+      ? goal.parts.map((part) => {
+          const row = { part, y };
+          y += ROW;
+          return row;
+        })
+      : [];
+    return { goal, y: at, open, parts };
+  });
+  return { rows, height: y - ROW / 2 + 6 };
+}
+
+function branch(yGoal: number, yPart: number, to: number | null): string {
+  const out = `M${FORK},${yGoal} C${FORK + BEND},${yGoal} ${FORK + BEND},${yPart} ${FORK + 2 * BEND},${yPart}`;
+  if (to !== null) return `${out} H${Math.max(to, FORK + 2 * BEND)}`;
+  return `${out} H${JOIN - 2 * BEND} C${JOIN - BEND},${yPart} ${JOIN - BEND},${yGoal} ${JOIN},${yGoal}`;
+}
+
+function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): JSX.Element {
+  return (
+    <svg
+      className="cn-gl-svg"
+      aria-hidden="true"
+      viewBox={`0 0 ${String(WIDTH)} ${String(height)}`}
+      preserveAspectRatio="none"
+    >
+      {LINE_STATIONS.map((name, i) => (
+        <path key={name} className="cn-gl-station" d={`M${x(i)},${HEAD} V${height}`} />
+      ))}
+      {rows.map(({ goal, y, open, parts }) => {
+        const end = x(goal.at);
+        return (
+          <g key={goal.ref}>
+            <path className="cn-gl-track" d={`M${x(0)},${y} H${x(LINE_STATIONS.length - 1)}`} />
+            {!open && end > x(0) && <path className={`cn-gl-run cn-gl-${goal.state}`} d={`M${x(0)},${y} H${end}`} />}
+            {open && goal.at > 0 && <path className="cn-gl-run cn-gl-done" d={`M${x(0)},${y} H${FORK}`} />}
+            {open && goal.at >= LINE_JOIN && (
+              <path className={`cn-gl-run cn-gl-${goal.state}`} d={`M${JOIN},${y} H${end}`} />
+            )}
+            {parts.map(({ part, y: yPart }) => (
+              <g key={part.key}>
+                <path className="cn-gl-track" d={branch(y, yPart, null)} />
+                {goal.at > 0 && (
+                  <path
+                    className={`cn-gl-run cn-gl-${part.state}`}
+                    d={branch(y, yPart, part.state === 'done' ? null : x(part.at))}
+                  />
+                )}
+              </g>
+            ))}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Train({
+  train,
+  y,
+  at,
+  selected,
+  onPick,
+}: {
+  train: LineTrain;
+  y: number;
+  at?: number;
+  selected: string | null;
+  onPick: (row: NeedRow) => void;
+}): JSX.Element {
+  const style = { left: `${String((at ?? x(train.at)) / 10)}%`, top: y };
+  const first = train.asks[0];
+  if (first === undefined) {
+    return (
+      <span
+        className={`cn-gl-dot cn-gl-${train.state}`}
+        style={style}
+        title={`${train.label} — ${STATE_WORD[train.state]}`}
+      />
+    );
+  }
+  const on = train.asks.find((ask) => ask.id === selected);
+  const next = on === undefined ? first : (train.asks[(train.asks.indexOf(on) + 1) % train.asks.length] ?? first);
+  return (
+    <BareButton
+      usage="escalation.expand"
+      className={classes('cn-gl-signal', on !== undefined && 'cn-on')}
+      style={style}
+      aria-pressed={on !== undefined}
+      title={`${train.label} — ${(on ?? first).summary ?? (on ?? first).title}`}
+      onClick={() => onPick(next)}
+    >
+      <i className="cn-gl-dot cn-gl-stopped" />
+      <span className="cn-gl-kind">{KIND_LABEL[(on ?? first).kind]}</span>
+      {train.asks.length > 1 && <b>{train.asks.length}</b>}
+    </BareButton>
+  );
+}
+
+function Labels({
+  rows,
+  selected,
+  onToggle,
+}: {
+  rows: readonly Placed[];
+  selected: string | null;
+  onToggle: (goal: LineGoal, open: boolean) => void;
+}): JSX.Element {
+  const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
+  return (
+    <div className="cn-gl-labels cn-plainrefs" style={{ paddingTop: HEAD }}>
+      {rows.map(({ goal, open, parts }) => (
+        <div key={goal.ref}>
+          <div className={classes('cn-gl-label', has(goal) && 'cn-on')} style={{ height: ROW }}>
+            {goal.parts.length > 0 ? (
+              <BareButton
+                usage="escalation.expand"
+                className="cn-gl-fold"
+                aria-expanded={open}
+                aria-label={`${open ? 'Fold' : 'Show'} the parts of ${goal.label}`}
+                onClick={() => onToggle(goal, !open)}
+              >
+                <i className={open ? 'fold-caret open' : 'fold-caret'} aria-hidden="true">
+                  ›
+                </i>
+              </BareButton>
+            ) : (
+              <i className="cn-gl-fold" />
+            )}
+            <span className="cn-refs">
+              <Ref to={goal.ref} />
+            </span>
+            <span className="cn-gl-title">{goal.label}</span>
+            {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
+          </div>
+          {parts.map(({ part }) => (
+            <div
+              key={part.key}
+              className={classes('cn-gl-label cn-gl-part', has(part) && 'cn-on')}
+              style={{ height: ROW }}
+            >
+              <code>{part.label}</code>
+              <em>{STATE_WORD[part.state]}</em>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function GoalLineStrip({
+  line,
+  selected,
+  pressed,
+  onPick,
+  onToggle,
+}: {
+  line: GoalLine;
+  selected: string | null;
+  pressed: ReadonlyMap<string, boolean>;
+  onPick: (row: NeedRow) => void;
+  onToggle: (goal: LineGoal, open: boolean) => void;
+}): JSX.Element {
+  const { rows, height } = place(line.goals, pressed);
+  const drawGoal = (row: Placed): boolean =>
+    !row.open || row.goal.at === 0 || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
+  return (
+    <section className="cn-card cn-gl" aria-label="Goals in flight, and where each is stopped">
+      {line.goals.length === 0 ? (
+        <p className="cn-empty">No goal is in flight.</p>
+      ) : (
+        <div className="cn-gl-grid">
+          <Labels rows={rows} selected={selected} onToggle={onToggle} />
+          <div className="cn-gl-map" style={{ height }}>
+            <Tracks rows={rows} height={height} />
+            {LINE_STATIONS.map((name, i) => (
+              <span key={name} className="cn-gl-name" style={{ left: `${String(x(i) / 10)}%` }}>
+                {name}
+              </span>
+            ))}
+            {rows.map((row) => (
+              <span key={row.goal.ref}>
+                {drawGoal(row) && <Train train={row.goal} y={row.y} selected={selected} onPick={onPick} />}
+                {row.parts.map(({ part, y }) => (
+                  <Train
+                    key={part.key}
+                    train={part}
+                    y={y}
+                    selected={selected}
+                    onPick={onPick}
+                    {...(part.state === 'done' ? { at: JOIN - 2 * BEND } : {})}
+                  />
+                ))}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

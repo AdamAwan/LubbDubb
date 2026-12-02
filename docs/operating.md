@@ -280,9 +280,9 @@ you try to work around them:
 
 ## Where to read next
 
-| For                                            | Read                                                            |
-| ---------------------------------------------- | --------------------------------------------------------------- |
-| The workflow in full, and where yours slots in | [workflow.md](workflow.md)                                      |
+| For                                            | Read                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| The workflow in full, and where yours slots in | [workflow.md](workflow.md)                                    |
 | Every surface in the cockpit                   | [17 — The cockpit](v1/17-cockpit.md)                          |
 | What gets picked up, and why one didn't        | [06 — Issue pickup and labels](v1/06-issue-pickup.md)         |
 | Plans, parts and approval                      | [08 — The planning funnel](v1/08-planning.md)                 |
