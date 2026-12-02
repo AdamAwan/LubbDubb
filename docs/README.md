@@ -83,9 +83,9 @@ therefore a recurring, fleet-wide cost and its accuracy is a correctness concern
 tidiness one: a stale line there is a false instruction handed to every agent before it reads any
 code. So it holds one genre only — the things that, not knowing them, get something broken
 **silently**: a failure `npm run check` does not catch, that is not obvious at the call site, and
-that no test surfaces. `PtySession.kill()` setting status before signalling qualifies; the argument
+that no test surfaces. `StreamJsonSession.kill()` setting status before signalling qualifies; the argument
 for why proposals are a table rather than columns on `escalations` does not. An edge that belongs to
-one directory lives in a `CLAUDE.md` beside that code (`src/pty/CLAUDE.md` holds that one), which
+one directory lives in a `CLAUDE.md` beside that code (`src/agents/CLAUDE.md` holds that one), which
 Claude Code loads only when an agent works there; the root keeps the edges that can be tripped from
 anywhere and lists every directory note.
 

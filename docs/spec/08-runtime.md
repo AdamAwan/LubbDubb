@@ -3,29 +3,38 @@
 v2 has one way to run a model: a headless Claude Code process speaking stream-JSON. The terminal
 runtime and the sentinel scanning that served it are gone.
 
-> **Not yet built:** [one runtime](#one-runtime). Until it lands, `src/pty/` and `agentMode: "raw"`
-> still exist and behave as `docs/v1/10-agent-runtimes.md` says.
-
 ## Invariants
 
-- **There is one agent runtime, stream-JSON**; nothing in the tree depends on a terminal emulator. → [§](#one-runtime) · _no test_
-- **No test spawns a real `claude` binary**; workers are faked at the spawner seam and supervisors at the brain seam. → [§](#fakes) · _no test_
+- **There is one agent runtime, stream-JSON**; nothing in the tree depends on a terminal emulator. → [§](#one-runtime) · `test/oneRuntime.test.ts`
+- **No test spawns a real `claude` binary**; workers are faked at the spawner seam and supervisors at the brain seam. → [§](#fakes) · `test/defaultTransport.test.ts`
 - **A launch carries `--session-id` or `--resume`, never both**, for a supervisor's turn as for a worker. → [§](#sessions) · `test/supervisorRunner.test.ts`
 
 ## One runtime
 
-- `src/pty/`, `node-pty`, the `raw` agent mode and `scripts/mock-agent.sh` are removed.
-- `agentMode` is retired as a configuration key: a file that still sets it boots, and the value is
-  ignored with one line in the log.
+- The terminal runtime is removed: the PTY session, its escape-aware sentinel scanner, the `node-pty`
+  dependency, the `raw` agent mode and the shell script that stood in for an agent. Every worker is a
+  headless `claude` speaking stream-JSON, launched with `--session-id` or `--resume`, and so every
+  worker is resumable.
+- The keys that only the terminal runtime read are retired, not removed ([09](09-configuration.md#retired)):
+  `agentMode`, `agentPromptDelayMs`, `agentSubmitDelayMs` and `agentWaitingPatterns`. A file that
+  still sets one boots; the key is dropped and the boot log says so in one line naming it.
 - A worker ends its run as it did under the stream runtime in v1: the done marker in its final
-  message, or a clean exit.
+  message, or a clean exit. The marker vocabulary (`src/agents/sentinels.ts`) stays: it is read off
+  the turn's text when its `result` arrives, not scanned out of a terminal.
+- `StreamJsonSession.kill()` marks the session `killed` before it reaps and signals, so an exit that
+  arrives synchronously is not read as a crash and auto-resumed.
 
 ## Fakes
 
-- **Workers.** `FakeStreamSpawner` (_test/support/fakeStream.ts_) is the shared fake at the
-  `streamSpawner` seam. It records what was written to each child and lets a test emit an assistant
-  message, a result, a rate-limit event or an exit. A test that only needs the system built passes it
-  and touches it no further.
+- **Workers.** `FakeStreamSpawner` (`test/support/fakeStream.ts`) is the shared fake at the
+  `streamSpawner` seam. It records each launch (command, args, cwd, env) and each message written to
+  the child, the task prompt first, and lets a test emit assistant text, a tool use, a `result`, a
+  rate-limit event or an exit; `print`, `wait` and `finish` end a turn the way a worker does, with the
+  marker in its text. Every test builds its system through `buildSystem` in `test/support/system.ts`,
+  which injects a fresh `FakeStreamSpawner` unless the test passes its own, so a test that only needs
+  the system built names no agent option at all. A test that imports the product's `buildSystem`
+  instead is refused by a structural test, because the product's default spawner launches a real
+  `claude`.
 - **Supervisors.** A test injects a scripted `SupervisorBrain` ([02](02-supervisor.md#the-turn)) as
   the `supervisorBrain` build option: `ScriptedBrain` (`test/support/scriptedBrain.ts`) runs the
   test's script against the tools built for the wake, calling their handlers directly. The real

@@ -38,7 +38,7 @@ with every rule at `error`** — the fix for an unused type or helper is to **dr
 never an ignore list (unused class members are not checked). And there
 are **two typecheckers**: `typecheck` (server) and `typecheck:web` (cockpit) are separate passes.
 
-A fresh clone needs `npm ci` first — `node-pty` is a native build.
+A fresh clone needs `npm ci` first — `better-sqlite3` is a native module.
 
 ## Conventions
 
@@ -119,7 +119,7 @@ tripped from anywhere.
 
 Each holds the sharp edges for the code beside it. Read the one for a directory before changing it.
 
-- [`src/agents/CLAUDE.md`](src/agents/CLAUDE.md) — agent runtimes: reaping, session flags, resume, `agentMode`, usage windows, launch args
+- [`src/agents/CLAUDE.md`](src/agents/CLAUDE.md) — agent runtimes: reaping, session flags, resume, usage windows, launch args
 - [`src/config/CLAUDE.md`](src/config/CLAUDE.md) — config layers and `mergeLayers`
 - [`src/dispatcher/CLAUDE.md`](src/dispatcher/CLAUDE.md) — the rule book, pipeline order, the investigate label, lenses
 - [`src/environments/CLAUDE.md`](src/environments/CLAUDE.md) — reach verdicts, landings, arrivals
@@ -129,7 +129,6 @@ Each holds the sharp edges for the code beside it. Read the one for a directory 
 - [`src/mcp/CLAUDE.md`](src/mcp/CLAUDE.md) — the tool channel: `buildTools` names, the desktop channel
 - [`src/pets/CLAUDE.md`](src/pets/CLAUDE.md) — one-shot ids
 - [`src/pool/CLAUDE.md`](src/pool/CLAUDE.md) — `PoolDesk`
-- [`src/pty/CLAUDE.md`](src/pty/CLAUDE.md) — `PtySession` and sentinel matching
 - [`src/sequence/CLAUDE.md`](src/sequence/CLAUDE.md) — story sequencing
 - [`src/server/CLAUDE.md`](src/server/CLAUDE.md) — `main.ts` signal handlers, routes
 - [`src/store/CLAUDE.md`](src/store/CLAUDE.md) — migrations, partial indexes, backfills, issue verdicts
