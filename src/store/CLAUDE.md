@@ -11,7 +11,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 EXISTS` never alters an existing table, so a column without an `ensureColumns` entry is invisible on
   every database from before it existed. A table being new **once** does not keep it exempt. A
   _renamed_ table needs a `TableRename` entry applied **before** the schema pass.
-  → [14](../../docs/v1/14-persistence.md#migrations), [rename](../../docs/v1/14-persistence.md#renaming-a-table)
+  → [14](../../docs/v1/14-persistence.md#migrations)
 - **A partial unique index whose predicate changes must be dropped by name first.** `CREATE UNIQUE
 INDEX IF NOT EXISTS` never re-predicates an index that already exists, so widening the statuses a
   lock covers — `remote_runs_open`'s `WHERE status IN ('pending', 'dispatched')` — leaves every
