@@ -102,3 +102,15 @@ test('an agent is on the train its work is: a part’s, through its origin or it
   assert.deepEqual([...allWorking(goal)].sort(), ['agent-a1', 'agent-a2', 'agent-a4']);
   assert.equal(goal.agents, 3);
 });
+
+test('a goal whose open pull requests a person wrote, with no agent out, is watched rather than moving', () => {
+  const onBranch = (branch: string) =>
+    goalLine(
+      view((state) => {
+        state.world.pullRequests = state.world.pullRequests.map((pr) => (pr.number === 426 ? { ...pr, branch } : pr));
+        state.asks = state.asks.filter((ask) => ask.goalRef !== 'issue:396');
+      }),
+    ).goals.find((g) => g.ref === 'issue:396');
+  assert.equal(onBranch('feature/admin-header-bar')?.state, 'watching', 'a person’s branch');
+  assert.equal(onBranch('issue/396')?.state, 'moving', 'the fleet’s own branch');
+});

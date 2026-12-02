@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { CSSProperties, JSX } from 'react';
 import type { NeedRow } from '../view/needsYou.js';
 import {
   LINE_JOIN,
@@ -15,6 +15,7 @@ import { BareButton } from '../components/button.js';
 import { Ref } from '../components/refs.js';
 import { classes } from '../components/classes.js';
 import { Logo } from '../components/Logo.js';
+import { Icon } from '../components/icons.js';
 import { plural } from '../view/plural.js';
 
 // → docs/spec/11-needs-you.md#the-line
@@ -31,6 +32,7 @@ const BEND = 25;
 const STATE_WORD: Record<LineTrain['state'], string> = {
   stopped: 'stopped on you',
   moving: 'moving',
+  watching: 'watching',
   waiting: 'waiting',
   done: 'merged',
 };
@@ -74,6 +76,18 @@ function branch(yGoal: number, yPart: number, to: number | null): string {
   return `${out} H${JOIN - 2 * BEND} C${JOIN - BEND},${yPart} ${JOIN - BEND},${yGoal} ${JOIN},${yGoal}`;
 }
 
+/** A run with an agent out on it glows, and a comet runs along it toward its train. */
+function Pulse({ train, d, length }: { train: LineTrain; d: string; length: number }): JSX.Element | null {
+  if (train.working.length === 0) return null;
+  const style = { '--cn-gl-len': `${String(Math.round(length) + 40)}px` } as CSSProperties;
+  return (
+    <>
+      <path className={`cn-gl-glow cn-gl-${train.state}`} d={d} />
+      <path className={`cn-gl-comet cn-gl-${train.state}`} d={d} style={style} />
+    </>
+  );
+}
+
 function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): JSX.Element {
   return (
     <svg
@@ -91,21 +105,29 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
           <g key={goal.ref}>
             <path className="cn-gl-track" d={`M${x(0)},${y} H${x(LINE_STATIONS.length - 1)}`} />
             {!open && end > x(0) && <path className={`cn-gl-run cn-gl-${goal.state}`} d={`M${x(0)},${y} H${end}`} />}
+            {!open && end > x(0) && <Pulse train={goal} d={`M${x(0)},${y} H${end}`} length={end - x(0)} />}
             {open && goal.at > 0 && <path className="cn-gl-run cn-gl-done" d={`M${x(0)},${y} H${FORK}`} />}
-            {open && goal.at >= LINE_JOIN && (
-              <path className={`cn-gl-run cn-gl-${goal.state}`} d={`M${JOIN},${y} H${end}`} />
+            {open && goal.at > 0 && goal.at < LINE_JOIN && (
+              <Pulse train={goal} d={`M${x(0)},${y} H${FORK}`} length={FORK - x(0)} />
             )}
-            {parts.map(({ part, y: yPart }) => (
-              <g key={part.key}>
-                <path className="cn-gl-track" d={branch(y, yPart, null)} />
-                {goal.at > 0 && (
-                  <path
-                    className={`cn-gl-run cn-gl-${part.state}`}
-                    d={branch(y, yPart, part.state === 'done' ? null : x(part.at))}
-                  />
-                )}
-              </g>
-            ))}
+            {open && goal.at >= LINE_JOIN && (
+              <>
+                <path className={`cn-gl-run cn-gl-${goal.state}`} d={`M${JOIN},${y} H${end}`} />
+                <Pulse train={goal} d={`M${JOIN},${y} H${end}`} length={end - JOIN} />
+              </>
+            )}
+            {parts.map(({ part, y: yPart }) => {
+              const to = part.state === 'done' ? null : x(part.at);
+              const run = branch(y, yPart, to);
+              const length = (to ?? JOIN) - FORK + Math.abs(yPart - y);
+              return (
+                <g key={part.key}>
+                  <path className="cn-gl-track" d={branch(y, yPart, null)} />
+                  {goal.at > 0 && <path className={`cn-gl-run cn-gl-${part.state}`} d={run} />}
+                  {goal.at > 0 && <Pulse train={part} d={run} length={length} />}
+                </g>
+              );
+            })}
           </g>
         );
       })}
@@ -125,10 +147,23 @@ function Train({
   at?: number;
   selected: string | null;
   onPick: (row: NeedRow) => void;
-}): JSX.Element {
+}): JSX.Element | null {
   const style = { left: `${String((at ?? x(train.at)) / 10)}%`, top: y };
   const first = train.asks[0];
+  const busy = train.working.length > 0;
   if (first === undefined) {
+    if (busy) return null;
+    if (train.state === 'watching') {
+      return (
+        <span
+          className="cn-gl-eye"
+          style={style}
+          title={`${train.label} — a person’s pull request; LubbDubb is watching it, not working it`}
+        >
+          <Icon name="eye" size={14} />
+        </span>
+      );
+    }
     return (
       <span
         className={`cn-gl-dot cn-gl-${train.state}`}
@@ -142,7 +177,7 @@ function Train({
   return (
     <BareButton
       usage="escalation.expand"
-      className={classes('cn-gl-signal', on !== undefined && 'cn-on')}
+      className={classes('cn-gl-signal', on !== undefined && 'cn-on', busy && 'cn-gl-signal-busy')}
       style={style}
       aria-pressed={on !== undefined}
       title={`${train.label} — ${(on ?? first).summary ?? (on ?? first).title}`}
@@ -155,7 +190,7 @@ function Train({
   );
 }
 
-/** The agents out on a train, drawn as the logo on the track just behind its node. */
+/** The agents out on a train: the logo in a ringed badge that takes the place of its dot. */
 function Worker({
   train,
   y,
@@ -173,12 +208,12 @@ function Worker({
   return (
     <BareButton
       usage={{ counted: 'agent.view' }}
-      className="cn-gl-worker"
+      className={`cn-gl-worker cn-gl-${train.state}`}
       style={{ left: `${String((at ?? x(train.at)) / 10)}%`, top: y }}
       title={`${plural(count, 'agent')} working on ${train.label} — open ${count > 1 ? 'the first' : 'it'}`}
       onClick={() => onAgent(first)}
     >
-      <Logo alive size={20} />
+      <Logo alive size={18} />
       {count > 1 && <b>{count}</b>}
     </BareButton>
   );
@@ -236,6 +271,7 @@ function Labels({
             </span>
             <GoalTitle goal={goal} onPick={onPick} />
             {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
+            {goal.state === 'watching' && <em className="cn-gl-watching">watching</em>}
           </div>
           {parts.map(({ part }) => (
             <div

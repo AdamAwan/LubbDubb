@@ -10,6 +10,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **The cockpit opens on Needs you, and no navigation leads to the overview.** → [§](#home) · `test/needsYouPage.test.ts`
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
+- **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -37,13 +38,23 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
   open pull request, and at Build before.
 - **A goal's train** stands at its first stage that is not finished. Its track is drawn to there.
 - **State**, said by the dot's colour and, for a part, in words beside its name: _stopped_ where an
-  ask is on it, _moving_ where an agent or an open pull request is on it, _waiting_ otherwise, and
-  for a part _merged_.
+  ask is on it, _watching_ where its open pull requests were all written by a person and no agent is
+  out on it, _moving_ where an agent or an open pull request is on it, _waiting_ otherwise, and for a
+  part _merged_.
+- **Watching** is drawn apart from the fleet's work: a dashed blue run to an eye in place of the dot,
+  and the word beside the goal's name. A pull request is a person's when its branch is none of the
+  shapes only the fleet cuts (`issue/<n>`, `issue/<n>/<slug>`, `job/<id>`, `lesson/<tag>/<id>`,
+  [`docs/v1/07-pull-requests.md#whose-pull-request-is-it`](../v1/07-pull-requests.md#whose-pull-request-is-it)).
+  The harness reads its CI and reviews but is not building it; an agent sent out on it turns it
+  back to moving.
 - **A signal** is the dot of a stopped train with the kind of its ask beside it, and a count where
   it holds more than one. It is a button: pressing it puts that ask in front, and pressing it again
   steps through the train's other asks.
-- **A worker** is the LubbDubb logo on the track just behind a train's dot, drawn wherever an agent
-  is out on that train, with a count where more than one is. An agent is on a part's train when its
+- **A worker** is the LubbDubb logo in a ringed badge that takes the place of a train's dot, drawn
+  wherever an agent is out on that train, with a count where more than one is. The badge pings and
+  the train's run glows, with a light running along it toward the badge, so the fleet's live work is
+  the one thing on the line that moves. Motion stops where the operator's system asks for reduced
+  motion. An agent is on a part's train when its
   origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull
   request's (`pr:<n>`), and on the goal's own train otherwise. Pressing the logo opens the agent.
 - **Asks not on the line** — those with no goal, or whose goal the tracker no longer returns — are
@@ -145,5 +156,6 @@ opens it.
 ## The demo
 
 `npm run demo` cuts the fixture world's queue down to nine asks, puts its merge ask on the part
-whose pull request it names and sends one more agent out on another part (`scripts/demo.ts`), so the
-page opens on a tree with a signal and a worker on its branches.
+whose pull request it names, sends one more agent out on another part and moves #396's pull request
+onto a person's branch (`scripts/demo.ts`), so the page opens on a tree with a signal and a worker on
+its branches, and a goal the harness only watches.

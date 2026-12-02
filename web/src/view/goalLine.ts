@@ -15,7 +15,7 @@ const LAST = LINE_STATIONS.length - 1;
 
 const STATION_OF: Record<WorkStage['name'], number> = { Plan: 0, Build: 1, Validate: 3, Close: 4, Watch: 5 };
 
-type TrainState = 'stopped' | 'moving' | 'waiting' | 'done';
+type TrainState = 'stopped' | 'moving' | 'watching' | 'waiting' | 'done';
 
 export interface LineTrain {
   key: string;
@@ -48,6 +48,14 @@ function goalStation(work: GoalWork): number {
   if (current === undefined) return LAST;
   if (current.name === 'Build' && work.prs.length > 0) return REVIEW;
   return STATION_OF[current.name];
+}
+
+/** The branch shapes only the fleet cuts; the cockpit's reading of `isHarnessBranch` (`src/pr/prOwnership.ts`). */
+const FLEET_BRANCH = /^(issue\/\d+(\/.+)?|job\/.+|lesson\/.+\/.+)$/;
+
+/** A goal whose open pull requests a person wrote, with no agent out on it: the harness only watches. */
+function watchedOnly(work: GoalWork): boolean {
+  return work.agents.length === 0 && work.prs.length > 0 && work.prs.every((pr) => !FLEET_BRANCH.test(pr.branch));
 }
 
 function askPr(ask: NeedRow): number | null {
@@ -91,12 +99,14 @@ function lineGoal(work: GoalWork, originOf: OriginOf): LineGoal {
   const { parts, taken, busy } = partTrains(work, originOf);
   const asks = work.asks.filter((a) => !taken.has(a.id));
   const moving = work.agents.length > 0 || work.prs.length > 0;
+  const state: TrainState =
+    asks.length > 0 ? 'stopped' : watchedOnly(work) ? 'watching' : moving ? 'moving' : 'waiting';
   return {
     key: work.ref,
     ref: work.ref,
     label: work.issue?.title ?? work.ref,
     at: goalStation(work),
-    state: asks.length > 0 ? 'stopped' : moving ? 'moving' : 'waiting',
+    state,
     asks,
     working: work.agents.filter((a) => !busy.has(a.id)).map((a) => a.id),
     parts,

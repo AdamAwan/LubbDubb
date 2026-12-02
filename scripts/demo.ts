@@ -49,12 +49,22 @@ function partAgent(state: AppState): Pick<AppState, 'agents' | 'tasks'> {
   };
 }
 
+const WATCHED_PR = { number: 426, branch: 'feature/admin-header-bar' };
+
+/** #396's pull request moved onto a person's branch, so the line draws a goal the harness only watches. */
+function watchedPr(state: AppState): Pick<AppState, 'world'> {
+  const pullRequests = state.world.pullRequests.map((pr) =>
+    pr.number === WATCHED_PR.number ? { ...pr, branch: WATCHED_PR.branch } : pr,
+  );
+  return { world: { ...state.world, pullRequests } };
+}
+
 /** The fixture world cut down to a queue an operator would really face, with the merge ask on its part. */
 function showcase(state: AppState): AppState {
   const asks = state.asks
     .filter((ask) => SHOWCASE_ASKS.includes(ask.id))
     .map((ask) => (ask.id === MERGE_ASK.id ? { ...ask, prNumber: MERGE_ASK.prNumber } : ask));
-  return { ...state, asks, ...partAgent(state) };
+  return { ...state, asks, ...partAgent(state), ...watchedPr(state) };
 }
 
 async function demoState(vite: ViteDevServer): Promise<AppState> {

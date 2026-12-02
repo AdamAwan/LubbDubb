@@ -8641,6 +8641,73 @@ button.cn-grow {
 .cn-gl-run.cn-gl-waiting {
   stroke: var(--grey);
 }
+/* A person's pull request the harness only watches: a calm dashed track to an eye, never the fleet's green.
+   → docs/spec/11-needs-you.md#the-line */
+.cn-gl-run.cn-gl-watching {
+  stroke: var(--blue);
+  stroke-dasharray: 2 7;
+  opacity: 0.8;
+}
+.cn-gl-eye {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: var(--cn-panel);
+  color: var(--cn-blue-ink);
+}
+.cn-gl-label em.cn-gl-watching {
+  color: var(--cn-blue-ink);
+}
+/* Where an agent is out, its run breathes and a comet runs along it toward the train.
+   → docs/spec/11-needs-you.md#the-line */
+.cn-gl-glow {
+  --cn-gl-tone: var(--green);
+  stroke: var(--cn-gl-tone);
+  stroke-width: 10;
+  stroke-linecap: round;
+  opacity: 0.18;
+  animation: cn-gl-breathe 1.8s ease-in-out infinite;
+}
+.cn-gl-glow.cn-gl-stopped,
+.cn-gl-comet.cn-gl-stopped {
+  --cn-gl-tone: var(--cn-amber);
+}
+.cn-gl-comet {
+  --cn-gl-tone: var(--green);
+  stroke: color-mix(in srgb, var(--cn-gl-tone) 30%, var(--cn-fg));
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 34 var(--cn-gl-len);
+  filter: drop-shadow(0 0 4px var(--cn-gl-tone));
+  animation: cn-gl-comet 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes cn-gl-breathe {
+  50% {
+    opacity: 0.42;
+  }
+}
+@keyframes cn-gl-comet {
+  from {
+    stroke-dashoffset: 34;
+  }
+  to {
+    stroke-dashoffset: calc(-1 * var(--cn-gl-len));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-glow {
+    animation: none;
+    opacity: 0.3;
+  }
+  .cn-gl-comet {
+    display: none;
+  }
+}
 .cn-gl-name {
   position: absolute;
   top: 0;
@@ -8674,26 +8741,73 @@ span.cn-gl-dot {
 .cn-gl-dot.cn-gl-stopped {
   border-color: var(--cn-amber);
 }
-/* The agents out on a train: the logo on the track just behind its node. → docs/spec/11-needs-you.md#the-line */
+/* The agents out on a train: the logo in a ringed badge on its node, pinging.
+   → docs/spec/11-needs-you.md#the-line */
 .cn .cn-gl-worker {
+  --cn-gl-tone: var(--green);
   position: absolute;
-  z-index: 1;
-  transform: translate(calc(-50% - 22px), -50%);
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 1px 3px;
-  border: 1px solid transparent;
-  border-radius: var(--r-sm);
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--cn-gl-tone);
+  border-radius: 50%;
   background: var(--cn-panel);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--cn-gl-tone) 55%, var(--cn-panel));
   cursor: pointer;
 }
+.cn .cn-gl-worker.cn-gl-stopped {
+  --cn-gl-tone: var(--cn-amber);
+}
+.cn-gl-worker::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--cn-gl-tone);
+  border-radius: 50%;
+  animation: cn-gl-ping 1.8s ease-out infinite;
+  pointer-events: none;
+}
 .cn .cn-gl-worker:hover {
-  border-color: var(--cn-line-hi);
+  background: var(--cn-panel-2);
 }
 .cn-gl-worker b {
-  font: 600 10.5px var(--cn-mono);
-  color: var(--cn-fg-dim);
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--cn-gl-tone);
+  color: var(--cn-on-accent);
+  font: 600 10px/16px var(--cn-mono);
+  text-align: center;
+}
+@keyframes cn-gl-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-worker::before {
+    animation: none;
+    opacity: 0;
+  }
+}
+.cn-gl-signal.cn-gl-signal-busy {
+  transform: translate(-22px, -50%);
+}
+.cn-gl-signal-busy .cn-gl-dot {
+  visibility: hidden;
+  width: 30px;
 }
 .cn-gl-signal {
   position: absolute;
