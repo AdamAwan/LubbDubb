@@ -4,10 +4,6 @@ A supervisor is a saved Claude Code conversation that owns one goal from the mom
 the moment it closes. It is not a running process: it is resumed for one short turn when there is
 news about its goal, and costs nothing while asleep.
 
-> **Not yet built:** every tool but `goal_read`, `notes_write` and `hold` — the other seven are
-> registered with their final input schemas and refuse with "not built yet" — and every event source
-> but `goal_opened`, `world` and `agent_finished` ([events](#events)).
-
 ## Invariants
 
 - **One wake at a time per goal**; events that arrive during a wake are delivered together as the next one. → [§](#the-wake) · `test/supervisorWake.test.ts`
@@ -15,7 +11,7 @@ news about its goal, and costs nothing while asleep.
 - **A supervisor turn never holds a worker slot** and is never counted as a live agent, so supervision cannot starve the work it supervises. → [§](#the-turn) · `test/supervisorWake.test.ts`
 - **The goal a supervisor acts on comes from its channel token, never from an argument** so one goal's supervisor cannot act on another's. → [§](#tools) · `test/supervisorWake.test.ts`
 - **A supervisor never edits files or runs commands**; it reads and it chooses. → [§](#the-turn) · `test/supervisorRunner.test.ts`
-- **Wakes are budgeted per goal and per fleet**, and a goal over its budget queues its events instead of waking. → [§](#budget) · `test/supervisorWake.test.ts`
+- **Wakes are budgeted per goal and per fleet**, and a goal over either budget queues its events instead of waking. → [§](#budget) · `test/supervisorWake.test.ts`
 - **Nothing on a cycle's path waits for a wake**; a turn runs beside the cycle that started it, so a ten-minute turn never stalls the fleet. → [§](#the-wake) · `test/supervisorWake.test.ts`
 
 ## Life
@@ -69,7 +65,10 @@ acknowledges them when its turn ends or releases them for the next wake.
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).
 
-The sources built so far (`src/supervisor/sources.ts`, wired only when `decider` is `supervisor`):
+Every kind above has a source. `menu_changed` and `move_outcome` are raised by the supervised dispatcher
+([03](03-moves.md)), `operator_answered` by `wireOperatorAnswers` ([05](05-reaching-the-operator.md#the-answer)),
+`arrived`, `timer` and `watch_limit` by the timer desk and `evidence` by `evidence_record`
+([04](04-post-merge.md)). The two in `src/supervisor/sources.ts`, wired only when `decider` is `supervisor`:
 
 - **`world`.** The `WorldEvent`s a cycle records are held until that cycle ends, when the world
   baseline is the one they were diffed into, and then sorted to goals: an `issue:<n>` ref is goal
@@ -111,10 +110,15 @@ A wake runs beside the cycle that started it and is never awaited by it, and not
 fail a cycle. On boot, a supervisor a crash left `waking` is set `idle` and every claimed but
 unacknowledged event is released, since no wake survives a restart.
 
-The wake message (`src/supervisor/wakeMessage.ts`) is rendered from, in order: the events (kind,
-summary and a compact payload), the goal's current menu ([03](03-moves.md#the-menu)) by key, rule and
-summary, what is already chosen and waiting (pending picks and the supervisor's own unanswered
-cards), its timers, and the notes. It is the turn's user message, sent after the supervisor prompt
+The wake message (`src/supervisor/wakeMessage.ts`) is rendered from, in order: the goal itself
+(`src/supervisor/goalBrief.ts` — the ticket's title, state and the start of its description, the
+plan and its parts, the pull requests with their CI, the workers on it, the proof plan, the readings
+and the watch), the events (kind, summary, and only the part of the payload the summary does not
+already say), the goal's current menu ([03](03-moves.md#the-menu)) by key and summary with held moves
+listed apart and why each is held, what is already chosen and waiting (pending picks and the
+supervisor's own unanswered cards), its timers, and the notes. It carries enough that a turn calls
+`goal_read` only for what it leaves out — the whole ticket, CI checks, review threads, a reading's
+detail. It is the turn's user message, sent after the supervisor prompt
 and never interpolated into it.
 
 ## The turn
@@ -147,7 +151,10 @@ sessionId, resume, tools }) → Promise<TurnOutcome>`, where the outcome is `ok`
 `limited` with the reset when known, each with its usage. The real brain is the process above, and
 reaches the tools through the channel; `tools` are the same tools built for the wake, which a test's
 scripted brain (`test/support/scriptedBrain.ts`, injected as the `supervisorBrain` build option)
-calls directly, so no test spawns a model.
+calls directly, so no test spawns a model. The real brain launches through the `supervisorSpawner`
+build option: left out, it is the agent spawner only where no transport is faked and no test runner
+is present (`NODE_TEST_CONTEXT`), and a launch that would start a real `claude` anywhere else is
+refused and fails the wake ([08](08-runtime.md#fakes)).
 
 The model and effort are `supervisor.model` and `supervisor.effort`
 ([09](09-configuration.md#supervisor)).
@@ -159,14 +166,19 @@ The built-in prompt is the `PromptId` `supervisor` (`src/dispatcher/supervisorPr
 is `{skill}`, the judgement skill's name. It states the role, how a supervisor exists (woken for a
 turn, choosing only through its tools), each tool and when to use it, and these rules of conduct:
 
+- Each tool's arguments, which are required, and that a refused call is corrected once and never
+  repeated unchanged.
 - Choose the smallest next step. Doing nothing is a choice and is made with `hold`.
+- Never build on a guess: an unclear ticket goes through its offered appraisal, or one card, and is
+  not planned until it is answered.
 - Every choice carries a one-line reason written for the operator.
 - Where the project supplies a judgement skill ([07](07-project-knowledge.md#the-judgement-skill)),
   follow it.
 - A card for a one-tap answer, a conversation for something to talk through, nothing when no person
   is needed ([05](05-reaching-the-operator.md#which-one)).
 - Never claim something is proven without evidence; silence is not a pass.
-- Write the proof plan when the work is planned, and keep the notes current.
+- Write the proof plan when the work is planned, or at the latest when it merges, and keep the notes
+  current without rewriting them on a turn that only held.
 
 ## Tools
 
@@ -192,7 +204,8 @@ refused. `main` starts it only when `decider` is `supervisor`.
 
 Every tool but `goal_read` requires `reason`. Each call writes a feed row ([06](06-feed.md)). A
 refused call answers with what was refused and why, and writes a `refused` row; arguments that do
-not fit a tool's schema are refused the same way. The registry is `src/supervisor/tools.ts`, one
+not fit a tool's schema are refused the same way, naming each missing field and asking for the call
+again with every required one. The registry is `src/supervisor/tools.ts`, one
 file per tool under `src/supervisor/tools/`, each handed the goal and wake it was built for and the
 dependency bag `SupervisorDeps` (`src/supervisor/deps.ts`).
 
@@ -212,6 +225,10 @@ not a transcript.
 - `supervisor.maxWakes` turns run at once across the fleet. More wait.
 - A goal gets `supervisor.wakesPerHour` wakes in any hour, counted from `supervisor_wakes`. Past that
   its events queue and one `refused` feed row says so, and no further one until it wakes again.
+- The fleet gets `supervisor.fleetWakesPerHour` wakes in any hour, every goal's counted together.
+  Past that no goal wakes, every goal's events stay queued, and one `refused` feed row with no goal
+  says so, with no further one until the count falls back under the budget. It is what keeps a first
+  boot on many watched tickets from spending a model turn on each at once.
 - Three failed wakes in a row for one goal raise one card, _The supervisor for #N is not waking_ (an
   `answer_question` escalation whose context is `{ supervisor: { goal, kind: 'not_waking' } }`), and
   no further card until a wake succeeds.

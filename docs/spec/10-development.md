@@ -31,6 +31,20 @@ v2 changes.
 `docs/v1/` is outside those checks. Its paths go stale as v2 removes what they name, which is why it
 is a record and not a reference.
 
+## The supervisor walk and smoke
+
+- `test/supervisorWalk.test.ts` is the regression net for the whole design: one goal walked from a new
+  ticket to a verdict at the `buildSystem` seam, with the fake tracker, fake worker processes and a
+  scripted brain, asserting the feed, the events delivered and the store at each step. A change to
+  the wake, the menu, the tools or the post-merge path that breaks the walk breaks this test.
+- `scripts/supervisorSmoke.ts` (`npm run smoke:supervisor`, flags `--model`, `--effort`,
+  `--cycles`) runs the **real** brain — a headless `claude` per wake through the real channel — on a
+  fake world of one clear ticket and one vague one, with workers faked at the `streamSpawner` seam
+  and the operator's part (approving plans, accepting proof plans, merging) done promptly. It works
+  in a temp directory it removes, and touches no `.lubbdubb/` and no tracker. It spends real usage:
+  run it after a change to the prompt, the wake message or a tool's description, on a small model,
+  and read the feed it prints.
+
 ## The branch
 
 v2 is built on the `v2` branch and merges into `main` once, when it replaces v1. Work for v2 branches

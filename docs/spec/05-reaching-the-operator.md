@@ -4,9 +4,6 @@ When a goal needs a person, its supervisor chooses how to reach them: a card for
 in one tap, a conversation for something that has to be talked through. When nothing needs a person
 it says nothing.
 
-> **Not yet built:** the rule of thumb in the supervisor's prompt ([which one](#which-one)), which
-> waits on the prompt ([02](02-supervisor.md#the-prompt)). Everything else here is built.
-
 ## Invariants
 
 - **A conversation that no chat is listening for becomes a card**, so choosing a conversation can never lose the ask. → [§](#a-conversation) · `test/supervisorReach.test.ts`
@@ -106,6 +103,11 @@ of these into an `operator_answered` event for the goal. Like every source it on
   (`src/goalInstructions.ts`), which tells the listeners `onGoalInstruction` registered: the event's
   summary is `note: <text>` and its payload the full text. A conversation the operator closes without
   a note tells the supervisor nothing, and it may ask again.
+- **An ask on the goal that is not the supervisor's own** — a plan's approval, a worker's question —
+  answered or dismissed, where its context's `originRef`, or its task's origin, is in the goal's
+  subtree. The summary is `ask answered: "<prompt, shortened>" — <response>` or `ask dismissed`; the
+  payload carries the escalation's type and the response. Without it a supervisor that picked a
+  plan's approval would not hear that the plan was approved until the menu changed.
 - **A verdict** — an operator task of kind `outcome` settled through `settleHumanTask`
   (`src/humanTaskSettle.ts`, heard through `onHumanTaskSettled`) — is `verdict signed off: <note>` or
   `verdict declined: <note>`, keyed `human_task:<id>`.
