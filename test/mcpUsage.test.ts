@@ -8,9 +8,8 @@ import { resolveWindow, sinceOrEpoch, type InsightsWindow } from '../src/insight
 import { Store } from '../src/store/store.js';
 import { DEFAULT_MCP_ARGS_RETENTION_DAYS } from '../src/store/mcpCalls.js';
 import { RETIRED_TOOL_NAMES } from '../src/mcp/names.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Agent, McpCall, TaskSummary } from '../src/types.js';
 
@@ -474,12 +473,11 @@ function testSystem(): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 }
 

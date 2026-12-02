@@ -6,12 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Config } from '../src/config/config.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { parseActions } from '../src/dispatcher/actions.js';
 import { retryResumeFor } from '../src/executor/retryResume.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 
 class FakeChild extends EventEmitter implements StreamChild {
   pid = 555;
@@ -39,14 +38,13 @@ function recordingSpawner(): { spawner: Spawner; launches: Launch[] } {
   return { spawner, launches };
 }
 
-function testConfig(mode: 'stream' | 'raw', extra: Partial<Config> = {}): Config {
+function testConfig(extra: Partial<Config> = {}): Config {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-retry-resume-'));
   return loadConfig({
     selfUpdate: { enabled: false } as never,
     ...extra,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: mode,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -102,7 +100,7 @@ function sessionFlag(launch: Launch): { flag: string; id: string } {
 
 test('a re-dispatched origin resumes the previous agent’s conversation instead of starting cold', async () => {
   const { spawner, launches } = recordingSpawner();
-  const system = buildSystem(testConfig('stream'), {
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     streamSpawner: spawner,
     errorMirror: () => {},
@@ -150,7 +148,7 @@ test('a re-dispatched origin resumes the previous agent’s conversation instead
 
 test('a first dispatch of an origin starts cold, and says so', async () => {
   const { spawner, launches } = recordingSpawner();
-  const system = buildSystem(testConfig('stream'), {
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     streamSpawner: spawner,
     errorMirror: () => {},
@@ -171,7 +169,7 @@ test('a first dispatch of an origin starts cold, and says so', async () => {
 
 test('a conversation is inherited at most once — the attempt after a resume is cold again', async () => {
   const { spawner, launches } = recordingSpawner();
-  const system = buildSystem(testConfig('stream'), {
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     streamSpawner: spawner,
     errorMirror: () => {},
@@ -194,7 +192,7 @@ test('a conversation is inherited at most once — the attempt after a resume is
 
 test('a live agent on the origin is never resumed — the dispatch is skipped as in-flight', async () => {
   const { spawner, launches } = recordingSpawner();
-  const system = buildSystem(testConfig('stream'), {
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     streamSpawner: spawner,
     errorMirror: () => {},
@@ -213,33 +211,9 @@ test('a live agent on the origin is never resumed — the dispatch is skipped as
   system.store.close();
 });
 
-test('a non-resumable runtime re-dispatches cold, and the audit does not claim otherwise', async () => {
-  const system = buildSystem(testConfig('raw'), {
-    worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
-    errorMirror: () => {},
-  });
-
-  await dispatch(system, 'issue:901');
-  finishLiveAgent(system);
-  await dispatch(system, 'issue:901');
-
-  const agents = system.store.agents.listAgents();
-  assert.equal(agents.length, 2);
-  for (const agent of agents) assert.equal(agent.sessionId, null, 'raw pins nothing to resume');
-  const spawns = system.store.decisions
-    .listDecisions()
-    .filter((d) => d.outcome === 'executed' && d.action.type === 'dispatch_code_agent');
-  assert.equal(spawns.length, 2, 'both dispatches are audited');
-  for (const spawn of spawns)
-    assert.match(spawn.detail, /^Spawned code agent/, 'the audit reports the cold spawn that actually happened');
-
-  system.store.close();
-});
-
 test('a desk retry re-attaches in the previous scratch directory, not a fresh one', async () => {
   const { spawner, launches } = recordingSpawner();
-  const system = buildSystem(testConfig('stream'), {
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     streamSpawner: spawner,
     errorMirror: () => {},
@@ -259,7 +233,7 @@ test('a desk retry re-attaches in the previous scratch directory, not a fresh on
 
 test('a killed agent’s conversation is not inherited', async () => {
   const { spawner, launches } = recordingSpawner();
-  const system = buildSystem(testConfig('stream'), {
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     streamSpawner: spawner,
     errorMirror: () => {},

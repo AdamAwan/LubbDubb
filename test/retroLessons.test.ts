@@ -4,8 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { lessonPrBody } from '../src/lessons/evidence.js';
 import { githubRefUrl } from '../src/integrations/github/refUrl.js';
@@ -28,14 +27,13 @@ function build(minGoals = 2): System {
       auth: { enabled: false } as never,
       labelPrefix: 'ld',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       maxConcurrentAgents: 5,
       lessons: { minGoals, parentWorkItem: null },
     }),
-    { backend: new FakePtyBackend(), worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 }
 

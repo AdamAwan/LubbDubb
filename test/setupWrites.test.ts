@@ -9,7 +9,7 @@ import type { SetupProbes } from '../src/setup/probes.js';
 import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';
 import { buildSetupReading, type SetupCheck } from '../src/setup/reading.js';
 import { resolveFromRepo } from '../src/setup/resolve.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 
 function probes(over: Partial<SetupProbes> = {}): SetupProbes {
   return {
@@ -64,7 +64,7 @@ test('every config fix a check offers is a key the config route accepts', async 
       prompts: defaultPromptTemplates(),
     }),
     buildSetupReading({
-      config: config({ agentMode: 'raw', labelPrefix: '' }),
+      config: config({ labelPrefix: '' }),
       store: buildSystem(config()).store,
       probes: probes({ env: (name) => (name === 'ANTHROPIC_API_KEY' ? 'sk-ant-x' : undefined) }),
       configFile: '/nowhere/lubbdubb.config.json',

@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { DiscussionFiles } from '../src/discussions/discussionFile.js';
@@ -20,7 +19,6 @@ function harness(): System {
       auth: { enabled: false } as never,
       labelPrefix: 'lubbdubb',
       dbPath: ':memory:',
-      agentMode: 'raw',
       repoRoot: dir,
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
@@ -29,7 +27,6 @@ function harness(): System {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
     },

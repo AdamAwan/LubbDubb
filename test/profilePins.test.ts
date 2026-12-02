@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Config } from '../src/config/config.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { resolveAgentProfile } from '../src/agents/modelPolicy.js';
 import { resolveModelTag } from '../src/modelLabels.js';
 import { pinnedProfileFor } from '../src/intake/profilePin.js';
@@ -220,7 +220,6 @@ function pinConfig() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: 'lubbdubb',
     dbPath: ':memory:',
-    agentMode: 'stream',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,

@@ -10,12 +10,11 @@ import { FakeListenClock } from '../src/listen/fakeListenClock.js';
 import { sameItem } from '../src/listen/sameItem.js';
 import { McpDesktopServer } from '../src/mcp/desktop.js';
 import { handleRequest, type McpTool, type ToolCallResult } from '../src/mcp/protocol.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { askQueue } from '../src/server/askReads.js';
 import { buildApp } from '../src/server/app.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { buildSupervisorTools } from '../src/supervisor/tools.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import type { Config } from '../src/config/config.js';
 import type { ListenItem, SupervisorEvent } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -29,7 +28,6 @@ const GOAL = 12;
 function build(over: Partial<Config> = {}, clock = new FakeListenClock()): System {
   return buildSystem(loadConfig({ decider: 'supervisor', dbPath: ':memory:', ...over }), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     errorMirror: () => {},
     listenClock: clock,

@@ -5,10 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import { Store } from '../src/store/store.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentObserver, watchRow } from '../src/environments/fakeObserver.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
@@ -85,7 +84,6 @@ function build(observer = new FakeEnvironmentObserver(ANSWERS), environments = [
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -94,7 +92,6 @@ function build(observer = new FakeEnvironmentObserver(ANSWERS), environments = [
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       environmentObserver: observer,
       environmentProber: new FakeEnvironmentProber(),
       gitObserver: new FakeGitObserver(),

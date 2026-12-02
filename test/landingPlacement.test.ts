@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentHealthProber } from '../src/environments/fakeHealthProber.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
@@ -32,7 +31,6 @@ function mergedGoal(environments: EnvironmentConfig[], prober: FakeEnvironmentPr
       environmentProbeIntervalMs: 0,
     }),
     {
-      backend: new FakePtyBackend(),
       worktrees: new FakeWorktreeManager(),
       environmentProber: prober,
       gitObserver: git,

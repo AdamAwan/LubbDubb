@@ -4,9 +4,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakePortLister } from '../src/localRun/fakePortLister.js';
@@ -20,7 +19,6 @@ function testConfig() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -29,7 +27,7 @@ function testConfig() {
 }
 
 test('buildStateSnapshot ships a refUrls map covering world items and task branches', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.inject({ kind: 'new_pr', number: 42, title: 'X', branch: 'feat/x' });
   system.connector.inject({ kind: 'new_issue', number: 13, title: 'Bug' });
   workedAsOnePart(system.store, 13);
@@ -53,7 +51,7 @@ test('buildStateSnapshot ships a refUrls map covering world items and task branc
 });
 
 test('buildStateSnapshot keys world-event refs so the activity feed can link them', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.resolveRefUrl = (ref: string) => `https://example.test/${ref}`;
   system.store.world.recordWorldEvents([
     { kind: 'pr_merged', ref: 'pr:91', summary: 'PR #91 merged' },
@@ -69,7 +67,7 @@ test('buildStateSnapshot keys world-event refs so the activity feed can link the
 });
 
 test('buildStateSnapshot keys each task origin ref so agent/overlap/recovery cards can link it', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.resolveRefUrl = (ref: string) => `https://example.test/${ref}`;
   system.store.tasks.createTask({
     kind: 'code',
@@ -87,7 +85,7 @@ test('buildStateSnapshot keys each task origin ref so agent/overlap/recovery car
 });
 
 test('buildStateSnapshot keys every goal by its canonical ref, so the cockpit can link it', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.inject({ kind: 'new_issue', number: 13, title: 'Bug' });
   workedAsOnePart(system.store, 13);
   system.connector.resolveRefUrl = (ref: string) => `https://example.test/${ref}`;
@@ -100,7 +98,7 @@ test('buildStateSnapshot keys every goal by its canonical ref, so the cockpit ca
 });
 
 test('buildStateSnapshot gives each decision the ref it is about, and keys it', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.resolveRefUrl = (ref: string) => `https://example.test/${ref}`;
   system.store.decisions.recordDecision({
     cycleId: 'cycle-1',
@@ -126,7 +124,7 @@ test('buildStateSnapshot gives each decision the ref it is about, and keys it', 
 });
 
 test('buildStateSnapshot attaches a pickup verdict to every issue', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.inject({ kind: 'new_issue', number: 7, title: 'Bug' });
   workedAsOnePart(system.store, 7);
   system.connector.inject({ kind: 'new_issue', number: 8, title: 'Staffed' });
@@ -158,7 +156,7 @@ test('buildStateSnapshot attaches a pickup verdict to every issue', async () => 
 
 test('buildStateSnapshot pickup verdict says paused dispatch where a planner is owed', async () => {
   const config = { ...testConfig() };
-  const system = buildSystem(config, { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(config, { worktrees: new FakeWorktreeManager() });
   system.connector.inject({ kind: 'new_issue', number: 9, title: 'Bug' });
   failAppraisalOpen(system.store, 9);
   system.runtimeControl.apply({ paused: true });
@@ -175,7 +173,7 @@ test('buildStateSnapshot pickup verdict says paused dispatch where a planner is 
 });
 
 test('buildStateSnapshot never reads the provider — the pulse is the only reader', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.inject({ kind: 'new_pr', number: 77, title: 'X', branch: 'feat/x' });
   system.connector.inject({ kind: 'new_issue', number: 78, title: 'Bug' });
   workedAsOnePart(system.store, 78);
@@ -200,7 +198,7 @@ test('buildStateSnapshot never reads the provider — the pulse is the only read
 });
 
 test('buildStateSnapshot with no baseline ships an empty world, not a live fetch', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.inject({ kind: 'new_pr', number: 79, title: 'X', branch: 'feat/y' });
 
   let reads = 0;
@@ -220,7 +218,7 @@ test('buildStateSnapshot with no baseline ships an empty world, not a live fetch
 });
 
 test('buildStateSnapshot puts a local run’s spend on the goal it ran', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.inject({ kind: 'new_issue', number: 31, title: 'A goal somebody looked at' });
   workedAsOnePart(system.store, 31);
   system.store.world.setWorldBaseline(await system.connector.getState());
@@ -256,7 +254,6 @@ test('buildStateSnapshot ships the watch’s readings on a live run, and nothing
   const ports = new FakePortLister().set('/preview', [5173]);
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     gitObserver: git,
     portLister: ports,
   });
@@ -290,7 +287,7 @@ test('buildStateSnapshot ships the watch’s readings on a live run, and nothing
 });
 
 test('buildStateSnapshot ships the local run’s targets, matched by branch', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.inject({ kind: 'new_issue', number: 21, title: 'Stacked goal' });
   system.connector.inject({ kind: 'new_issue', number: 22, title: 'Nothing started' });
   failAppraisalOpen(system.store, 21);

@@ -4,8 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { ActionSink } from '../src/sink/actionSink.js';
 import type { DispatchResult } from '../src/dispatcher/dispatcher.js';
@@ -28,7 +27,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
 function build(sink: ActionSink, overrides: Record<string, unknown> = {}): System {
   return buildSystem(testConfig(overrides), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     sink,
     errorMirror: () => {},
   });

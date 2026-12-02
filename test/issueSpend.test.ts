@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { rollUpIssueSpend } from '../src/insights/issueSpend.js';
 import type { Agent, LocalRun, Task, WorkNode } from '../src/types.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
@@ -286,7 +286,6 @@ test('a goal card carries what its agent reported, and the fleet remainder stays
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'stream',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,

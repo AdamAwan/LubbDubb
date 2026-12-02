@@ -14,8 +14,7 @@ import { resolveTenant } from '../src/validation/remote/tenants.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { loadConfig } from './support/config.js';
 import { stateDeclareNote, testPartNote, watchPlanNote, watchNote } from '../src/plans/planning.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { queryDigest } from '../src/store/remoteValidation.js';
 import { mkdtempSync } from 'node:fs';
@@ -367,7 +366,6 @@ test('a tenantEnv’s value reaches neither a prompt, the cockpit, nor a committ
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     repoRoot: dir,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
@@ -376,7 +374,6 @@ test('a tenantEnv’s value reaches neither a prompt, the cockpit, nor a committ
   });
   const system: System = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     stateReader: new FakeStateReader(),
     tenants: new FakeTenantKeeper(),
     environmentProber: new FakeEnvironmentProber({ acceptance: [DEPLOYED] }),
@@ -424,7 +421,6 @@ test('a reseed is shipped as destructive, and an ensureTenant on its own is not'
         auth: { enabled: false } as never,
         labelPrefix: '',
         dbPath: ':memory:',
-        agentMode: 'raw',
         repoRoot: dir,
         deskRoot: join(dir, 'desk'),
         worktreeRoot: join(dir, 'wt'),
@@ -433,7 +429,6 @@ test('a reseed is shipped as destructive, and an ensureTenant on its own is not'
       }),
       {
         worktrees: new FakeWorktreeManager(),
-        backend: new FakePtyBackend(),
         stateReader: new FakeStateReader(),
         tenants: new FakeTenantKeeper(),
         environmentProber: new FakeEnvironmentProber({ acceptance: [DEPLOYED] }),

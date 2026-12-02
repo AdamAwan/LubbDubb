@@ -7,8 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../src/store/store.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
@@ -76,7 +75,6 @@ function build(environments: EnvironmentConfig[]): { system: System; dir: string
       validation: { checkSets: true } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       validationRoot: join(dir, 'validation'),
@@ -86,7 +84,6 @@ function build(environments: EnvironmentConfig[]): { system: System; dir: string
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
       // A `validate` block spawns the project's own commands against a deployed store and

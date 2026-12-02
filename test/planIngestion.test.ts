@@ -11,8 +11,7 @@ import {
   planPartInputs,
   validatePlanDocument,
 } from '../src/plans/planDocument.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
@@ -306,7 +305,6 @@ function planningConfig() {
   return loadConfig({
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -340,7 +338,6 @@ function writeThroughHook(system: System, agent: Agent, relPath: string, body: s
 test('a planner writing plan.json persists the plan at drain time, one part or many', () => {
   const system = buildSystem(planningConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 
@@ -393,7 +390,6 @@ test('an invalid or non-planner plan.json records no plan (and an invalid one is
   const errors: string[] = [];
   const system = buildSystem(planningConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   system.errors.on('logged', (e) => errors.push(e.message));
@@ -418,7 +414,6 @@ test('an invalid or non-planner plan.json records no plan (and an invalid one is
 test('the plan file is tracked as a written file but never promoted to an artifact chip', () => {
   const system = buildSystem(planningConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const agent = plannerAgent(system, 'issue:12:plan');

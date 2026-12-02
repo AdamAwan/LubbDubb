@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import * as React from 'react';
 import { createElement } from 'react';
@@ -59,13 +58,12 @@ test('the operator’s colours reach the cockpit, and an unset map is empty rath
       loadConfig({
         auth: { enabled: false } as never,
         dbPath: ':memory:',
-        agentMode: 'raw',
         deskRoot: join(dir, 'desk'),
         worktreeRoot: join(dir, 'wt'),
         heartbeatIntervalMs: 999_999,
         ...over,
       }),
-      { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+      { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
     );
 
   const colours = { 'In Review': '#e0a020', Worthyable: '#7fb3ff' };

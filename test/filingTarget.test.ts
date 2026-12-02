@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeUpstreamIssues } from '../src/tickets/fakeUpstream.js';
 import { fleetWorksUpstream, UPSTREAM_REPO } from '../src/tickets/upstream.js';
@@ -18,7 +17,6 @@ function system(opts: { upstream?: FakeUpstreamIssues; github?: { owner: string;
       auth: { enabled: false } as never,
       dbPath: ':memory:',
       labelPrefix: 'lubbdubb',
-      agentMode: 'raw',
       heartbeatIntervalMs: 999_999,
       startPaused: true,
       ...(opts.github
@@ -27,7 +25,6 @@ function system(opts: { upstream?: FakeUpstreamIssues; github?: { owner: string;
     });
     return buildSystem(config, {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       errorMirror: () => {},
       upstream: opts.upstream ?? new FakeUpstreamIssues(),
     });

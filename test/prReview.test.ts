@@ -4,8 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import {
   charterNote,
@@ -34,7 +33,6 @@ function build(review: Partial<typeof DEFAULT_PR_REVIEW> = {}, repoRoot?: string
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -43,7 +41,7 @@ function build(review: Partial<typeof DEFAULT_PR_REVIEW> = {}, repoRoot?: string
     ...(repoRoot === undefined ? {} : { repoRoot }),
   });
   const worktrees = new FakeWorktreeManager();
-  const system = buildSystem(config, { backend: new FakePtyBackend(), sink: undefined, worktrees });
+  const system = buildSystem(config, { sink: undefined, worktrees });
   return { system, worktrees };
 }
 
@@ -432,7 +430,6 @@ function buildWithProber(verdicts: Record<number, 'reviewed' | 'not-reviewed' | 
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -440,7 +437,6 @@ function buildWithProber(verdicts: Record<number, 'reviewed' | 'not-reviewed' | 
     review: { ...DEFAULT_PR_REVIEW, enabled: true, reviewedElsewhere: 'exit 0' },
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     sink: undefined,
     worktrees: new FakeWorktreeManager(),
     reviewProber: prober,

@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildClaudeStreamArgs, buildInitialMessage, PROTOCOL_SYSTEM_PROMPT } from '../src/agents/agentProtocol.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import type { Task } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { workedAsOnePart } from './support/plans.js';
@@ -133,29 +133,30 @@ test('no allowedTools means no permissions fragment', () => {
   assert.equal(settingsOf(buildClaudeStreamArgs({ allowedTools: [] })), null);
 });
 
-function terminalModeConfig() {
+function protocolConfig() {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-claude-'));
   return loadConfig({
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
-    agentPromptDelayMs: 0,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
   });
 }
 
-test('the terminal runtime still detects the protocol sentinels from real output', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(terminalModeConfig(), { worktrees: new FakeWorktreeManager(), backend });
+test('a waiting marker at the end of real output parks the worker and escalates', async () => {
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(protocolConfig(), {
+    worktrees: new FakeWorktreeManager(),
+    streamSpawner: spawner.spawn,
+  });
   system.connector.inject({ kind: 'new_issue', number: 902, title: 'X' });
   workedAsOnePart(system.store, 902);
   await system.harness.runCycle('manual');
 
   const agentId = system.store.agents.listAgentsByStatus('starting', 'running')[0]!.id;
-  backend.last().emit('I need to know the target framework.\n@@LUBBDUBB_WAITING:Which framework?@@\n');
+  spawner.last().print('I need to know the target framework.\n@@LUBBDUBB_WAITING:Which framework?@@\n');
   assert.equal(system.store.agents.getAgent(agentId)!.status, 'waiting');
   assert.equal(system.store.escalations.listOpenEscalations().length, 1);
   system.store.close();

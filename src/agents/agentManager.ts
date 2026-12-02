@@ -40,7 +40,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     this.channels = new AgentChannels(store, opts, this);
     this.parks = new AgentParks(store, opts, this, this.channels, {
       hasExited: (agentId) => this.exited.has(agentId),
-      noteSent: (agentId, session, text) => this.noteSent(agentId, session, text),
+      noteSent: (agentId, text) => this.noteSent(agentId, text),
       respond: (agentId, text) => this.respond(agentId, text),
       shedSession: (agentId) => this.shedLimitedSession(agentId),
     });
@@ -143,7 +143,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
       this.parks.restoreWaiting(agent, task);
     } else {
       const carryOn = nudge ?? this.opts.resumeInput?.() ?? null;
-      if (carryOn !== null) this.noteSent(agent.id, session, carryOn);
+      if (carryOn !== null) this.noteSent(agent.id, carryOn);
       this.deliverAfterBoot(agent.id, session, carryOn);
     }
 
@@ -172,7 +172,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
       this.store.tasks.updateTask(task.id, { status: 'running' });
 
       if (session) {
-        this.noteSent(agentId, session, LIMIT_RESUME_MESSAGE);
+        this.noteSent(agentId, LIMIT_RESUME_MESSAGE);
         session.send(LIMIT_RESUME_MESSAGE);
         this.reflectStatus(agentId, task.id, 'running');
         return { ok: true };
@@ -219,8 +219,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     this.parks.releasePark(agentId);
   }
 
-  private noteSent(agentId: string, session: AgentSession, text: string): void {
-    if (session.recordsSentMessages) return;
+  private noteSent(agentId: string, text: string): void {
     const note = renderBlocks([{ type: HUMAN_BLOCK, text }], new Date().toISOString());
     if (!note) return;
     this.store.transcripts.appendTranscript(agentId, note);
@@ -230,7 +229,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
   notify(agentId: string, text: string): boolean {
     const session = this.sessions.get(agentId);
     if (!session || this.parks.isParked(agentId)) return false;
-    this.noteSent(agentId, session, text);
+    this.noteSent(agentId, text);
     try {
       session.send(text);
     } catch {
@@ -242,7 +241,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
   respond(agentId: string, text: string): boolean {
     const session = this.sessions.get(agentId);
     if (!session) return false;
-    this.noteSent(agentId, session, text);
+    this.noteSent(agentId, text);
     session.send(text);
     this.parks.clear(agentId);
     this.store.agents.setAgentResumed(agentId, null);
@@ -462,17 +461,12 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
 
   private deliverAfterBoot(agentId: string, session: AgentSession, text: string | null): void {
     if (text === null) return;
-    const delay = this.opts.promptDelayMs ?? 0;
-    const deliver = (): void => {
-      if (!this.sessions.has(agentId)) return;
-      try {
-        session.send(text);
-      } catch {
-        /* session already gone */
-      }
-    };
-    if (delay <= 0) deliver();
-    else setTimeout(deliver, delay).unref?.();
+    if (!this.sessions.has(agentId)) return;
+    try {
+      session.send(text);
+    } catch {
+      /* session already gone */
+    }
   }
 
   private failSpawn(agentId: string, taskId: string, err: Error): void {

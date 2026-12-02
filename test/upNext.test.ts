@@ -7,9 +7,8 @@ import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 import type { DispatchContext } from '../src/dispatcher/dispatcher.js';
 import type { Job, WorldSnapshot } from '../src/types.js';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { Store } from '../src/store/store.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { onePartPlanRows, spentAppraisalAttempts, workedAsOnePart } from './support/plans.js';
@@ -299,7 +298,6 @@ function testConfig(over: Record<string, unknown> = {}) {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -311,7 +309,6 @@ function testConfig(over: Record<string, unknown> = {}) {
 test('buildStateSnapshot ships the last cycle plan as upcoming', async () => {
   const system = buildSystem(testConfig({ startPaused: true }), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
   });
   system.connector.inject({ kind: 'new_issue', number: 7101, title: 'A' });
   workedAsOnePart(system.store, 7101);
@@ -343,7 +340,6 @@ test('a priority override holds after the next pulse and after a restart', async
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath,
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -351,7 +347,7 @@ test('a priority override holds after the next pulse and after a restart', async
       startPaused: true,
     });
 
-  const system = buildSystem(cfg(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(cfg(), { worktrees: new FakeWorktreeManager() });
   system.connector.inject({ kind: 'new_issue', number: 8101, title: 'A' });
   workedAsOnePart(system.store, 8101);
   system.connector.inject({ kind: 'new_issue', number: 8102, title: 'B' });
@@ -373,7 +369,7 @@ test('a priority override holds after the next pulse and after a restart', async
   );
   system.store.close();
 
-  const restarted = buildSystem(cfg(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const restarted = buildSystem(cfg(), { worktrees: new FakeWorktreeManager() });
   await restarted.harness.runCycle('manual');
   snap = await buildStateSnapshot(restarted);
   assert.deepEqual(

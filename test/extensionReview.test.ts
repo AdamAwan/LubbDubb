@@ -6,9 +6,8 @@ import { loadConfig } from './support/config.js';
 import { loadExtensions } from '../src/extensions/load.js';
 import { EXTENSION_SLOTS } from '../src/extensions/slots.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { DEFAULT_PR_REVIEW, type PrReviewPolicy } from '../src/review/policy.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Agent } from '../src/types.js';
 import { gitRepo } from './support/gitRepo.js';
@@ -43,7 +42,6 @@ async function bench(source: string | null, { review = {}, repoRoot = gitRepo(),
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: dbPath ?? ':memory:',
-    agentMode: 'raw',
     repoRoot,
     deskRoot: join(repoRoot, 'desk'),
     worktreeRoot: join(repoRoot, 'wt'),
@@ -56,7 +54,6 @@ async function bench(source: string | null, { review = {}, repoRoot = gitRepo(),
   const system = buildSystem(config, {
     extensions: await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS }),
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     projectConfigFile: join(repoRoot, 'absent.json'),
     errorMirror: (entry) => logged.push(entry.message),

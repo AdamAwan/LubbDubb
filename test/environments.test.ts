@@ -5,8 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { mergeShaFor } from '../src/integrations/fake/fakeGitHub.js';
 import { FakeEnvironmentHealthProber } from '../src/environments/fakeHealthProber.js';
@@ -778,7 +777,6 @@ function build(
     environmentProbeIntervalMs: 0,
   });
   return buildSystem(config, {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
     environmentProber: prober,
     gitObserver: git,

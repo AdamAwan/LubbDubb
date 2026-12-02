@@ -4,8 +4,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { gitRepo } from './support/gitRepo.js';
 import type { ActionSink } from '../src/sink/actionSink.js';
 import { findTask } from './support/tasks.js';
@@ -16,23 +16,22 @@ function build(overrides: Partial<ActionSink> = {}) {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
     heartbeatIntervalMs: 999_999,
     maxConcurrentAgents: 3,
   });
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const held: { inner?: ActionSink } = {};
   const sink = new Proxy({} as ActionSink, {
     get: (_t, prop: string) =>
       (overrides as Record<string, unknown>)[prop] ??
       ((input: never): unknown => (held.inner as unknown as Record<string, (i: never) => unknown>)[prop]!(input)),
   });
-  const system = buildSystem(config, { backend, sink });
+  const system = buildSystem(config, { streamSpawner: spawner.spawn, sink });
   held.inner = system.connector;
-  return { system, backend };
+  return { system, spawner };
 }
 
 function notifiedFor(system: ReturnType<typeof build>['system'], origin: string) {
@@ -103,7 +102,7 @@ test('a base update the provider refuses falls back to a code agent, and is reco
 });
 
 test('a second concern on a running branch notifies the live agent, not a duplicate', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   system.connector.inject({ kind: 'new_pr', number: 42, title: 'X', branch: 'feat', baseBranch: 'main' });
   system.connector.inject({ kind: 'ci_failed', prNumber: 42 });
   await system.harness.runCycle('manual');
@@ -117,12 +116,12 @@ test('a second concern on a running branch notifies the live agent, not a duplic
     'still one agent on the branch',
   );
   assert.equal(notifiedFor(system, 'pr:42:mergeable').length, 1, 'the conflict was delivered to the running agent');
-  assert.match(backend.last().writes.join(''), /merge main in, resolve the conflicts/i);
+  assert.match(spawner.last().writes.join(''), /merge main in, resolve the conflicts/i);
   system.store.close();
 });
 
 test('a branch with a running agent is told its base moved, never merged under', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   system.connector.inject({ kind: 'new_pr', number: 47, title: 'X', branch: 'feat6', baseBranch: 'main' });
   system.connector.inject({ kind: 'ci_failed', prNumber: 47 });
   await system.harness.runCycle('manual');
@@ -136,18 +135,18 @@ test('a branch with a running agent is told its base moved, never merged under',
     'nothing is pushed to a branch an agent holds',
   );
   assert.equal(notifiedFor(system, 'pr:47:mergeable').length, 1, 'the agent is told instead');
-  assert.match(backend.last().writes.join(''), /behind main/i);
+  assert.match(spawner.last().writes.join(''), /behind main/i);
   system.store.close();
 });
 
 test('a concern on a waiting branch is held, then delivered once the agent resumes', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   system.connector.inject({ kind: 'new_pr', number: 44, title: 'X', branch: 'feat3', baseBranch: 'main' });
   system.connector.inject({ kind: 'ci_failed', prNumber: 44 });
   await system.harness.runCycle('manual');
 
   const agentId = system.store.agents.listAgentsByStatus('running')[0]!.id;
-  backend.last().emit('@@LUBBDUBB_WAITING:need a decision@@');
+  spawner.last().print('@@LUBBDUBB_WAITING:need a decision@@');
   assert.equal(system.store.agents.getAgent(agentId)!.status, 'waiting');
 
   system.connector.inject({ kind: 'pr_mergeable', prNumber: 44, mergeable: false, mergeableState: 'dirty' });

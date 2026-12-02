@@ -5,7 +5,7 @@ import { existsSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { CloneUpkeepDesk, GitCloneKeeper, type CloneKeeper } from '../src/git/cloneUpkeep.js';
 import { runGit } from '../src/git/gitCli.js';
@@ -42,7 +42,6 @@ function build(repo: string, packLimit = 100) {
   const config = loadConfig({
     selfUpdate: { enabled: false } as never,
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: repo,

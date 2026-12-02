@@ -7,10 +7,9 @@ import { PLUGIN_ID, pluginSkills, writePluginBundle, type PluginBundleInput } fr
 import { PluginDesk } from '../src/plugin/desk.js';
 import { FakePluginCli } from '../src/plugin/fakePluginCli.js';
 import type { ErrorLogEntry, ErrorLogInput } from '../src/types.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import { loadConfig } from './support/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { PluginInstallPayload, PluginStatusPayload } from '../src/wire.js';
@@ -249,7 +248,6 @@ test('/api/plugin and /api/plugin/install answer through the injected CLI', asyn
       selfUpdate: { enabled: false } as never,
       auth: { enabled: false } as never,
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -260,7 +258,6 @@ test('/api/plugin and /api/plugin/install answer through the injected CLI', asyn
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
       pluginCli: cli,

@@ -8,10 +8,9 @@ import { resolveAgentProfile } from '../src/agents/modelPolicy.js';
 import { moveKey } from '../src/dispatcher/moves.js';
 import { toolsForRule } from '../src/mcp/names.js';
 import { handleRequest, type McpTool, type ToolCallResult } from '../src/mcp/protocol.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { withOffered } from '../src/supervisor/menus.js';
 import { buildSupervisorTools } from '../src/supervisor/tools.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
 import { workedAsOnePart } from './support/plans.js';
@@ -24,14 +23,13 @@ function supervised(overrides: Partial<Config> = {}): System {
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       auth: { enabled: false } as never,
       ...overrides,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 }
 

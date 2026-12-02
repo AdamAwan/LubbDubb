@@ -59,11 +59,14 @@ test('the running config reports each field’s type, reach and liveness', () =>
   const byPath = new Map(entries.map((entry) => [entry.path, entry]));
 
   assert.deepEqual(
-    { type: byPath.get('agentMode')?.type, options: byPath.get('agentMode')?.options },
-    { type: 'enum', options: ['stream', 'raw'] },
+    {
+      type: byPath.get('integrations.sourceControl')?.type,
+      options: byPath.get('integrations.sourceControl')?.options,
+    },
+    { type: 'enum', options: ['fake', 'github', 'azure'] },
   );
   assert.equal(byPath.get('maxConcurrentAgents')?.live, true, 'the cap has an arm');
-  assert.equal(byPath.get('agentMode')?.live, false, 'the runtime object is picked once, at boot');
+  assert.equal(byPath.get('integrations.sourceControl')?.live, false, 'the provider is picked once, at boot');
   assert.equal(byPath.get('host')?.access, 'advanced', 'a key that can lock you out sits behind the disclosure');
   assert.equal(byPath.get('whitelistedApprovals')?.access, 'fileOnly');
   assert.equal(byPath.get('heartbeatIntervalMs')?.ms, true);
@@ -84,14 +87,14 @@ test('an environment override is reported on the field it beats', () => {
 
 test('a value of the wrong type is refused by name, and a right one passes', () => {
   const port = configField('port');
-  const mode = configField('agentMode');
+  const mode = configField('integrations.sourceControl');
   const tools = configField('agentAllowedTools');
   assert.ok(port && mode && tools);
 
   assert.match(fieldValueRefusal(port, '4300') ?? '', /port must be a number/);
   assert.equal(fieldValueRefusal(port, 4300), null);
-  assert.match(fieldValueRefusal(mode, 'terminal') ?? '', /must be one of stream, raw/);
-  assert.equal(fieldValueRefusal(mode, 'raw'), null);
+  assert.match(fieldValueRefusal(mode, 'gitlab') ?? '', /must be one of fake, github, azure/);
+  assert.equal(fieldValueRefusal(mode, 'github'), null);
   assert.match(fieldValueRefusal(tools, 'Bash(npm:*)') ?? '', /must be a list of strings/);
   assert.equal(fieldValueRefusal(tools, ['Bash(npm:*)']), null);
 });

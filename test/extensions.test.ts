@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { loadExtensions } from '../src/extensions/load.js';
 import { ExtensionHost } from '../src/extensions/host.js';
 import { EXTENSION_SLOTS } from '../src/extensions/slots.js';

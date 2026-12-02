@@ -4,9 +4,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { MCP_TOOL_NAMES } from '../src/mcp/names.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { budgetNote, prBreadth, splitBranch, splitOrigin, splitTargetPr } from '../src/pr/prSplit.js';
 import { issueOriginRole } from '../src/issueOrigins.js';
@@ -19,7 +18,6 @@ function build(fileBudget?: number) {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -27,7 +25,6 @@ function build(fileBudget?: number) {
     ...(fileBudget === undefined ? {} : { planning: { fileBudget } as never }),
   });
   return buildSystem(config, {
-    backend: new FakePtyBackend(),
     sink: undefined,
     worktrees: new FakeWorktreeManager(),
     errorMirror: () => {},

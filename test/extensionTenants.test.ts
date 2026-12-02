@@ -8,9 +8,8 @@ import { EXTENSION_SLOTS } from '../src/extensions/slots.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 import { FakeEnvironmentObserver } from '../src/environments/fakeObserver.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
 import { FakeTenantKeeper } from '../src/validation/remote/fakeTenantKeeper.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -56,7 +55,6 @@ async function bench(
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     dbPath: ':memory:',
-    agentMode: 'raw',
     repoRoot,
     deskRoot: join(repoRoot, 'desk'),
     worktreeRoot: join(repoRoot, 'wt'),
@@ -70,7 +68,6 @@ async function bench(
   const system = buildSystem(config, {
     extensions: await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS }),
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     stateReader: new FakeStateReader(),
     tenants: commands,
     environmentProber: new FakeEnvironmentProber({ acceptance: ['b'.repeat(40)], staging: ['b'.repeat(40)] }),

@@ -56,13 +56,9 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
   {
     title: 'Agents',
     keys: [
-      'agentMode',
       'agentPermissionMode',
       'agentModels',
       'agentAllowedTools',
-      'agentPromptDelayMs',
-      'agentSubmitDelayMs',
-      'agentWaitingPatterns',
       'agentStallNudges',
       'agentStallParkMs',
       'agentStallExtendMs',

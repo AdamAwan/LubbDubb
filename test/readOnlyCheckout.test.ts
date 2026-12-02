@@ -10,8 +10,7 @@ import { readOnlyDispatch } from '../src/dispatcher/rules/readOnlyDispatch.js';
 import { WorktreeManager } from '../src/worktree/worktreeManager.js';
 import { FakeSlotProcesses } from '../src/worktree/fakeSlotProcesses.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import type { Issue, IssueAppraisal, IssueDelivery, Plan, Task, ValidationCheck } from '../src/types.js';
 import { goalFingerprint } from '../src/intake/appraisal.js';
@@ -218,7 +217,6 @@ function testConfig() {
   return loadConfig({
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -232,7 +230,7 @@ function planWith(actions: Record<string, unknown>[]): DispatchResult {
 
 test('the executor is the one place the shape is chosen', async () => {
   const worktrees = new FakeWorktreeManager();
-  const system = buildSystem(testConfig(), { worktrees, backend: new FakePtyBackend(), errorMirror: () => {} });
+  const system = buildSystem(testConfig(), { worktrees, errorMirror: () => {} });
 
   await system.executor.execute(
     'cyc',
@@ -271,7 +269,6 @@ test('a read-only checkout is cut from a freshly fetched remote, and a branch di
     remoteFetch: async () => {
       fetchedBefore.push(worktrees.ensured.length);
     },
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 
@@ -308,7 +305,6 @@ test('a failed fetch still hands the read-only agent its checkout, and is record
   const system = buildSystem(testConfig(), {
     worktrees,
     remoteFetch: () => Promise.reject(new Error('no origin')),
-    backend: new FakePtyBackend(),
     errorMirror: (e) => logged.push(e.message),
   });
 

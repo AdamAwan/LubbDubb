@@ -6,8 +6,7 @@ import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
 import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';
 import { briefTicketFields } from '../src/tickets/briefTicket.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import type { Job } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -19,7 +18,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
     auth: { enabled: false } as never,
     labelPrefix: 'lubbdubb',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -31,7 +29,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
 function build(withTracker = true, configOverrides: Record<string, unknown> = {}): System {
   const system = buildSystem(testConfig(configOverrides), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   if (withTracker) {

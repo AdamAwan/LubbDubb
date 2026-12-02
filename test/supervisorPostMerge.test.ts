@@ -5,9 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Config } from '../src/config/config.js';
 import { handleRequest, type McpTool, type ToolCallResult } from '../src/mcp/protocol.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { buildSupervisorTools, SUPERVISOR_TOOL_NAMES } from '../src/supervisor/tools.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import type { Agent, SupervisorEventKind } from '../src/types.js';
 import { validationGoalDir } from '../src/validation/resources.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -29,7 +28,6 @@ function configFor(dir: string, file: string, overrides: Partial<Config> = {}): 
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     dbPath: file,
-    agentMode: 'raw',
     repoRoot: dir,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
@@ -42,7 +40,6 @@ function configFor(dir: string, file: string, overrides: Partial<Config> = {}): 
 function open(dir: string, file: string, overrides: Partial<Config> = {}): System {
   const sys = buildSystem(configFor(dir, file, overrides), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     projectConfigFile: join(dir, 'absent.json'),
     errorMirror: () => {},
   });
