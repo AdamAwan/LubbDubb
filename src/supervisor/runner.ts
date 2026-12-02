@@ -121,6 +121,8 @@ class OneTurn {
       this.child.stderr?.on('data', (d: Buffer | string) => {
         this.stderr = (this.stderr + d.toString()).slice(-STDERR_TAIL);
       });
+      this.onError(this.child, 'the claude process failed');
+      this.onError(this.child.stdin, 'could not write to the claude process');
       this.child.on('exit', (code) => this.onExit(code));
       this.arm(this.limits.turnLimitMs, () =>
         this.giveUp(`the turn ran past ${this.limits.turnLimitMs / 60_000} minutes`),
@@ -131,6 +133,11 @@ class OneTurn {
         this.giveUp(`could not send the wake message: ${(err as Error).message}`);
       }
     });
+  }
+
+  private onError(source: object, what: string): void {
+    const emitter = source as { on?: (event: 'error', cb: (err: Error) => void) => void };
+    emitter.on?.('error', (err) => this.giveUp(`${what}: ${err.message}`));
   }
 
   private arm(ms: number, fn: () => void): void {

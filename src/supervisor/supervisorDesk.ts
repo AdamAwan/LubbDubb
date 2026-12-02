@@ -176,12 +176,19 @@ export class SupervisorDesk {
       store.supervisor.setStatus(goal, 'idle');
       return null;
     }
-    store.supervisor.startWake(goal, wakeId);
-    if (fresh) store.supervisor.setSession(goal, sessionId);
+    let picksBefore: Set<number>;
+    try {
+      store.supervisor.startWake(goal, wakeId);
+      if (fresh) store.supervisor.setSession(goal, sessionId);
+      this.budgetHeld.delete(goal);
+      this.d.deps.feed.append({ goal, wakeId, kind: 'woke', text: eventsInBrief(events) });
+      picksBefore = new Set(store.supervisor.pendingPicks(goal).map((p) => p.id));
+    } catch (err) {
+      this.record(`The wake of the supervisor for #${goal} could not be started.`, err);
+      this.abandon(goal, wakeId);
+      return null;
+    }
     this.waking.add(goal);
-    this.budgetHeld.delete(goal);
-    this.d.deps.feed.append({ goal, wakeId, kind: 'woke', text: eventsInBrief(events) });
-    const picksBefore = new Set(store.supervisor.pendingPicks(goal).map((p) => p.id));
     return {
       goal,
       wakeId,
@@ -213,6 +220,7 @@ export class SupervisorDesk {
       this.finish(wake, outcome);
     } catch (err) {
       this.record(`The wake of the supervisor for #${wake.goal} could not be closed.`, err);
+      this.abandon(wake.goal, wake.wakeId);
     }
   }
 
@@ -275,13 +283,23 @@ export class SupervisorDesk {
     });
   }
 
+  private abandon(goal: number, wakeId: string): void {
+    try {
+      this.d.deps.store.supervisor.releaseEvents(wakeId);
+      this.d.deps.store.supervisor.setStatus(goal, 'idle');
+    } catch (err) {
+      this.record(`The claim of the supervisor for #${goal} could not be released.`, err);
+    }
+  }
+
   private failed(wake: Wake, why: string): void {
     const { store, feed } = this.d.deps;
     const goal = wake.goal;
-    feed.append({ goal, wakeId: wake.wakeId, kind: 'error', text: `the wake failed: ${why}` });
     store.supervisor.releaseEvents(wake.wakeId);
-    const inARow = store.supervisor.recordWakeFailure(goal);
     store.supervisor.setStatus(goal, 'idle');
+    if (wake.resume) store.supervisor.setSession(goal, null);
+    const inARow = store.supervisor.recordWakeFailure(goal);
+    feed.append({ goal, wakeId: wake.wakeId, kind: 'error', text: `the wake failed: ${why}` });
     if (inARow === FAILURES_BEFORE_CARD) {
       this.d.deps.escalations.create({
         type: 'answer_question',

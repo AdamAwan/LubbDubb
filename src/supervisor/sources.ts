@@ -43,7 +43,7 @@ function enqueueWorld(deps: SourceDeps, pending: WorldEvent[]): void {
   for (const event of pending) {
     const goal = goalOfWorldEvent(goalOf, event);
     if (goal === null) continue;
-    if (event.kind === 'issue_closed' && deps.store.supervisor.get(goal) === null) continue;
+    if (deps.store.supervisor.get(goal) === null) continue;
     deps.events.enqueue({
       goal,
       kind: 'world',
@@ -57,7 +57,7 @@ function enqueueWorld(deps: SourceDeps, pending: WorldEvent[]): void {
 function enqueueFinished(deps: SourceDeps, agentId: string, taskId: string, status: string, by?: string): void {
   const task = deps.store.tasks.getTask(taskId);
   const goal = issueSubtreeNumber(task?.originRef ?? null);
-  if (!task || goal === null) return;
+  if (!task || goal === null || deps.store.supervisor.get(goal) === null) return;
   const said = task.originRef === null ? null : deps.store.verdicts.getIssueConclusion(task.originRef);
   const conclusion = said?.agentId === agentId ? { verdict: said.verdict, note: said.note } : null;
   const title = task.title.split('\n')[0]?.trim() ?? task.title;

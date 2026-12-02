@@ -302,10 +302,12 @@ test('a closed goal with nothing owed is retired with a final row; one with a pi
 
 test('a world event on a goal’s issue or its pull request, and a worker ending on it, are enqueued once', () => {
   const system = supervised(new ScriptedBrain());
-  system.store.world.setWorldBaseline(world([issue(GOAL, { linkedPrNumber: 41 })]));
+  system.store.world.setWorldBaseline(world([issue(GOAL, { linkedPrNumber: 41 }), issue(55)]));
+  system.store.supervisor.ensure(GOAL);
   const events = [
     { id: 'we1', kind: 'pr_merged' as const, ref: 'pr:41', summary: 'PR #41 merged', createdAt: '' },
     { id: 'we2', kind: 'pr_ci' as const, ref: 'pr:99', summary: 'PR #99 CI failed', createdAt: '' },
+    { id: 'we3', kind: 'issue_opened' as const, ref: 'issue:55', summary: 'Issue #55 opened', createdAt: '' },
   ];
   system.harness.emit('world:events', { events });
   system.harness.emit('world:events', { events });
@@ -325,12 +327,12 @@ test('a world event on a goal’s issue or its pull request, and a worker ending
   assert.deepEqual(
     queued.map((e) => [e.kind, e.summary]),
     [
-      ['goal_opened', `Watching #${GOAL}`],
       ['world', 'PR #41 merged'],
       ['agent_finished', 'Fix CI on PR #41 finished'],
     ],
   );
   assert.equal(system.store.supervisor.get(99), null, 'a pull request that delivers no goal reaches no supervisor');
+  assert.equal(system.store.supervisor.get(55), null, 'news of an issue nobody supervises opens no supervisor');
 });
 
 test('the channel serves a token’s own goal, whatever the arguments name, and refuses a released one', async () => {

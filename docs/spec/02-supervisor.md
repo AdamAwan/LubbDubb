@@ -27,7 +27,8 @@ news about its goal, and costs nothing while asleep.
 **Renewal.** A session's first turn launches with `--session-id`, every later one with `--resume`. A
 wake starts a fresh session id when the supervisor has none, when its session has completed no turn
 (a first turn that failed may or may not have left a transcript, and `claude` refuses `--session-id`
-on an id that has one), or when it has completed `supervisor.turnsPerSession`. A fresh session for a
+on an id that has one), when it has completed `supervisor.turnsPerSession`, or when its last wake
+failed while resuming, since a session that cannot be resumed would fail every wake after it. A fresh session for a
 supervisor that has woken before carries a preface in its wake message saying it is resuming from
 its notes.
 
@@ -73,11 +74,12 @@ Every kind above has a source. `menu_changed` and `move_outcome` are raised by t
 - **`world`.** The `WorldEvent`s a cycle records are held until that cycle ends, when the world
   baseline is the one they were diffed into, and then sorted to goals: an `issue:<n>` ref is goal
   `n`; a `pr:<n>` ref is the goal its work-graph node roots in, or else the issue that links it.
-  Keyed `world:<event id>`. An `issue_closed` for a goal with no supervisor is dropped rather than
-  bearing one only to retire it.
+  Keyed `world:<event id>`. News of an issue nobody supervises is dropped: a supervisor is born from
+  its goal's first menu ([03](03-moves.md#the-menu)), which only a watched goal has, so an unwatched
+  issue or a container never gets one from the tracker's chatter.
 - **`agent_finished`.** A worker whose task's origin is in an `issue:<n>` subtree ended: its title,
   rule, status, who ended it, and its conclusion when it was the one that concluded the goal. Keyed
-  `agent:<agent id>`.
+  `agent:<agent id>`. Dropped, like a world event, where the goal has no supervisor.
 
 Sources enqueue; they never wake. Enqueueing (`SupervisorEvents.enqueue`,
 `src/supervisor/events.ts`) is a synchronous store write that never throws to its caller, so a
