@@ -39,6 +39,8 @@ export interface AzureDevOpsApi {
   ): Promise<AzCommentRef>;
   setThreadStatus(pullRequestId: number, threadId: number, status: string): Promise<void>;
   createThread(pullRequestId: number, content: string): Promise<AzCommentRef>;
+  /** The pull request's status as Azure names it: `active`, `completed` or `abandoned`. */
+  getPullStatus(pullRequestId: number): Promise<string>;
   completePullRequest(
     pullRequestId: number,
     lastMergeSourceCommit: string,

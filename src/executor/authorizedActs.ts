@@ -83,9 +83,12 @@ export async function sendAuthorized(
   try {
     if (act.kind === 'merge') {
       const res = await deps.sink.mergePr({ prNumber: act.prNumber, method: act.method });
+      const what = res.alreadyMerged
+        ? `PR #${act.prNumber} had already merged, so there was nothing left to merge`
+        : `Merged PR #${act.prNumber} via ${act.method}`;
       return {
         outcome: 'executed',
-        detail: `Merged PR #${act.prNumber} via ${act.method} — authorized by ${by}${because} (${proposal.id}).${res.ref ? ` ref=${res.ref}` : ''}`,
+        detail: `${what} — authorized by ${by}${because} (${proposal.id}).${res.ref ? ` ref=${res.ref}` : ''}`,
       };
     }
     const { edits } = act;

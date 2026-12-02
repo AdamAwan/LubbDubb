@@ -60,6 +60,7 @@ import { HydrationCache } from '../hydrationCache.js';
 import { hydrationMaxAgeMs, prReadRef, type ReadPlan } from '../../world/readPlan.js';
 import { githubRefUrl } from './refUrl.js';
 import { computeApproved, standingApprovals, viewerApproved } from './reviews.js';
+import { mergeOrSettled } from '../mergeOrSettled.js';
 
 // → docs/spec/15-integrations.md
 
@@ -301,10 +302,11 @@ export class GitHubSourceControlIntegration
     return { ok: resolved, ref: resolved ? input.commentId : undefined };
   }
 
-  async mergePr(input: PrMergeInput): Promise<SendResult> {
-    const result = await this.opts.api.mergePull(input.prNumber, input.method);
-    return { ok: result.merged, ref: result.sha };
-  }
+  mergePr = ({ prNumber, method }: PrMergeInput): Promise<SendResult> =>
+    mergeOrSettled(
+      () => this.opts.api.getPull(prNumber).then((d) => d.merged),
+      () => this.opts.api.mergePull(prNumber, method).then((r) => ({ ok: r.merged, ref: r.sha })),
+    );
 
   async closePr(input: PrCloseInput): Promise<SendResult> {
     await this.opts.api.closePull(input.prNumber);

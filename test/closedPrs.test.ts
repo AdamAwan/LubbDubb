@@ -385,6 +385,7 @@ function azApi(closed: AzClosedPull[], recorded: string[]): AzureDevOpsApi {
     createThreadReply: unused,
     updateThreadComment: unused,
     createThread: unused,
+    getPullStatus: unused,
     completePullRequest: unused,
     setPullLabel: unused,
     createPull: unused,

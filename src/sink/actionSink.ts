@@ -215,6 +215,7 @@ export interface SendResult {
   ref?: string;
   commentRef?: string;
   threadRef?: string;
+  alreadyMerged?: boolean;
 }
 
 export interface ActionSink {

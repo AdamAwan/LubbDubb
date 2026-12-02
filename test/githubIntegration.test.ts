@@ -253,6 +253,7 @@ function fakeApi(script: Script = {}): { api: GitHubApi; recorded: Recorded } {
       return { url: `https://github.com/o/r/issues/1#issuecomment-${commentId}`, id: commentId };
     },
     async mergePull(number, method): Promise<GhMergeResult> {
+      if (script.detail?.[number]?.merged === true) throw new Error('405 Pull Request is not mergeable');
       recorded.merges.push({ number, method });
       return { sha: 'mergedsha', merged: true };
     },
@@ -813,6 +814,14 @@ test('mergePr merges with the requested method and returns the merge sha', async
   assert.equal(res.ref, 'mergedsha');
   assert.deepEqual(recorded.merges, [{ number: 7, method: 'squash' }]);
   store.close();
+});
+
+test('mergePr on a PR GitHub already merged reports it merged and merges nothing', async () => {
+  const { api, recorded } = fakeApi({ detail: { 7: { mergeable: null, mergeableState: null, merged: true } } });
+  const sc = new GitHubSourceControlIntegration({ api });
+  const res = await sc.mergePr({ prNumber: 7, method: 'squash' });
+  assert.deepEqual(res, { ok: true, alreadyMerged: true });
+  assert.deepEqual(recorded.merges, []);
 });
 
 test('snapshot maps the PR labels through (the exclusion-tag signal)', async () => {

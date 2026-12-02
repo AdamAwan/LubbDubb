@@ -10,6 +10,7 @@ Every PR predicate lives in `src/pr/prHealth.ts`, pure and unit-tested (`test/pr
 - **Whether a landing's rung merged is judged against the durable work graph before the closed-PR window.** A chain outlives `closedPrWindowMs` by design, and read off the window a rung the harness merged stops the chain as "nothing says it merged". → [§](#landing-a-stack) · `test/stackLanding.test.ts`
 - **`isOurPr` and `isSomeoneElsesPr` are not each other's inverse, and an absent `viewerAuthored` answers no to both.** Otherwise a provider that cannot name an author either hides every watched PR from the fleet or has it rename, reap and answer a colleague's. → [§](#whose-pull-request-is-it) · `test/prOwnership.test.ts`
 - **A merged branch is reaped only when its PR merged (never abandoned), it is ours, no open PR is based on it, and no agent is on it.** Deleting the base of an open PR orphans it — GitHub closes it outright — and a colleague's branch, once deleted, is gone. → [§](#reaping-a-merged-branch) · `test/branchReap.test.ts`
+- **Accepting a merge for a pull request the provider already reports merged merges nothing and raises no failure.** Otherwise the ask the sweep had not yet cleared answers with an error and a second ask. → [§](#a-merge-ask-outlives-its-pull-request) · `test/proposals.test.ts`
 - **A merge ask whose pull request has merged is withdrawn, never rejected, read off the work graph.** A rejection is a standing refusal that would stop `pr-merge-ready` proposing for a PR the graph merely read as absent. → [§](#a-merge-ask-outlives-its-pull-request) · `test/proposals.test.ts`
 - **`prAttentionStatus` is a lens: nothing in the dispatcher reads it.** A verdict the dispatcher acted on would be a second gate duplicating decisions made elsewhere. → [§](#nothing-in-the-dispatcher-reads-it) · `test/prAttention.test.ts`
 - **Whether a review reply is the fleet's is a row in `pr_replies_sent`, keyed on thread and comment ref, never the reply's author; every uncertainty leaves the thread unanswered.** On a single-operator deployment the operator's own follow-up otherwise reads as handled and is never dispatched for. → [§](#attribution-is-a-record-never-an-identity) · `test/prReplyAttribution.test.ts`
@@ -569,6 +570,17 @@ absence alone (a stale source, a partial read) would never be offered again. `wi
 fourth `ProposalStatus`, holds nothing, and leaves a pull request that comes back proposed afresh on
 the next cycle. It is not a verdict anybody gave, which is why the operator-response insight drops
 withdrawn rows rather than counting them as an ask nobody answered.
+
+**A refused merge asks the provider whether it already happened.** The sweep is only as fresh as
+the last read, so an operator can accept the ask in the gap between the pull request merging and the
+next pulse — or answer the card the failed merge re-raised. When the merge call fails, `mergePr`
+reads the pull request (`getPull` on GitHub, `getPullStatus` on Azure DevOps) and, finding it
+already merged, returns `alreadyMerged` instead of the error. Reading only on failure keeps the
+ordinary merge to one call and covers a pull request that merges between any read and the merge.
+`sendAuthorized` records `alreadyMerged` as `executed` — _PR #12 had already merged, so there was
+nothing left to merge_ — and raises no merge-failed ask: the operator wanted the pull request merged,
+and it is. On Azure a missing snapshotted head commit counts as a failure too, so a pull request
+completed while the harness was down no longer fails with _no known merge commit_.
 
 ## Reaping a merged branch
 

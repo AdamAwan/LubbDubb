@@ -195,6 +195,7 @@ function azApi(script: AzScript): AzureDevOpsApi {
     createThreadReply: unused('createThreadReply'),
     updateThreadComment: unused('updateThreadComment'),
     createThread: unused('createThread'),
+    getPullStatus: unused('getPullStatus'),
     completePullRequest: unused('completePullRequest'),
     setPullLabel: unused('setPullLabel'),
     setWorkItemState: unused('setWorkItemState'),

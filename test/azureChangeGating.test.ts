@@ -119,6 +119,7 @@ function fakeApi(script: Script): { api: AzureDevOpsApi; counts: Counts; script:
     updateThreadComment: nope,
     async setThreadStatus() {},
     createThread: nope,
+    getPullStatus: nope,
     completePullRequest: nope,
     async setPullLabel() {},
     async setWorkItemState() {},

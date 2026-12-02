@@ -206,6 +206,7 @@ function azureApi(threads: AzThread[]): AzureDevOpsApi {
     updateThreadComment: unused,
     setThreadStatus: unused,
     createThread: unused,
+    getPullStatus: unused,
     completePullRequest: unused,
     setPullLabel: unused,
     updatePullRequest: unused,

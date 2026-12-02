@@ -63,7 +63,7 @@ function group(
       lastSeen: firstSeen,
       returnedAt: null,
     },
-    days: [{ day: firstSeen.slice(0, 10), count: over.count ?? 5 }],
+    days: [{ day: ago(0).slice(0, 10), count: over.count ?? 5 }],
   };
 }
 

@@ -82,7 +82,7 @@ function mergeReadyPr(system: ReturnType<typeof buildSystem>, number: number): v
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-function countingSink(fail = false): ActionSink & { merges: number[]; replies: number[] } {
+function countingSink(fail = false, alreadyMerged = false): ActionSink & { merges: number[]; replies: number[] } {
   const merges: number[] = [];
   const replies: number[] = [];
   return {
@@ -109,6 +109,7 @@ function countingSink(fail = false): ActionSink & { merges: number[]; replies: n
     setWorkItemParent: () => Promise.reject(new Error('not used')),
     setWorkItemAreaPath: () => Promise.reject(new Error('not used')),
     async mergePr({ prNumber }) {
+      if (alreadyMerged) return { ok: true, alreadyMerged: true };
       merges.push(prNumber);
       if (fail) throw new Error('merge conflict');
       return { ok: true, ref: `pr:${prNumber}` };
@@ -321,6 +322,21 @@ test('a merge that failed because the PR was already merged stops re-asking', as
 
   assert.equal(system.store.escalations.getEscalation(raised[0]!.id)!.status, 'answered');
   assert.equal(system.store.escalations.listOpenEscalations().length, 0);
+  system.store.close();
+});
+
+test('accepting a merge ask for a PR that already merged settles it without an error or a new ask', async () => {
+  const sink = countingSink(false, true);
+  const system = buildSystem(testConfig(), { backend: new FakePtyBackend(), sink });
+  await system.executor.execute('cyc', mergePlan());
+  const [proposal] = system.store.escalations.listProposals();
+
+  const accepted = await system.proposals.accept(proposal!.id);
+  assert.ok(accepted && 'outcome' in accepted);
+  assert.equal(accepted.outcome, 'performed');
+  assert.match(accepted.detail, /PR #42 had already merged/);
+  assert.deepEqual(sink.merges, [], 'nothing is merged a second time');
+  assert.equal(system.store.escalations.listOpenEscalations().length, 0, 'no merge-failed ask is raised');
   system.store.close();
 });
 

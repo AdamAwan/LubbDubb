@@ -66,6 +66,7 @@ interface Script {
   createThrows?: string;
   relateThrows?: string;
   missingBranches?: string[];
+  pullStatuses?: Record<number, string>;
 }
 
 interface Recorded {
@@ -269,6 +270,9 @@ function fakeApi(script: Script = {}): { api: AzureDevOpsApi; recorded: Recorded
     async createThread(prId, content): Promise<AzCommentRef> {
       recorded.newThreads.push({ prId, content });
       return { url: `https://dev.azure.com/o/p/_git/r/pullrequest/${prId}` };
+    },
+    async getPullStatus(prId) {
+      return script.pullStatuses?.[prId] ?? 'active';
     },
     async completePullRequest(prId, commit, method): Promise<AzMergeResult> {
       recorded.completions.push({ prId, commit, method });
@@ -1128,6 +1132,14 @@ test('mergePr completes the PR with the snapshotted head commit and requested st
   assert.equal(res.ok, true);
   assert.deepEqual(recorded.completions, [{ prId: 7, commit: 'headsha', method: 'squash' }]);
   store.close();
+});
+
+test('mergePr on a PR Azure already completed reports it merged and completes nothing', async () => {
+  const { api, recorded } = fakeApi({ pullStatuses: { 7: 'completed' } });
+  const sc = new AzureDevOpsSourceControlIntegration({ api });
+  const res = await sc.mergePr({ prNumber: 7, method: 'squash' });
+  assert.deepEqual(res, { ok: true, alreadyMerged: true });
+  assert.deepEqual(recorded.completions, []);
 });
 
 test('mergePr throws when the PR was never snapshotted (no known head commit)', async () => {
