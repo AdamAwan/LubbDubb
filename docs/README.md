@@ -52,6 +52,7 @@ cockpit, validation, environments — behaves as it says. It is never edited; wh
 | `operating.html`      | The same guide as a page to skim — open it in a browser. Kept in step with `operating.md`.     |
 | `feature-timeline.md` | What landed when, from the walking skeleton onwards — features, not commits.                   |
 | `prompt-templates/`   | Ready-to-copy samples of the rule dispatcher's built-in prompt bodies, one file per prompt id. |
+| `project-skills/`     | The starting set of skills and scripts a team copies into its product repository ([07](spec/07-project-knowledge.md#the-starting-set)). |
 | `plans/`              | Build plans for specs still marked unbuilt. Each is deleted by the change that finishes it.    |
 | `proposals/`          | Design proposals under discussion: the options weighed before a spec is written or changed.    |
 

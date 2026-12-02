@@ -1,0 +1,89 @@
+---
+name: proof-plan
+description: Write the proof plan for a goal in this product — the tests to run once after release and the readings to watch, each with what counts as a pass and how we know the changed path ran. Use when a goal's work is planned, or when asked "how will we know this works in production?".
+argument-hint: '<ticket>'
+---
+
+# Writing a proof plan
+
+A proof plan says what will show that a goal's change works once it is released. Write it when the
+work is planned, so it is read together with the plan.
+
+## Items
+
+Each item has exactly these fields:
+
+| Field         | What to put                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| `id`          | A short slug, unique in the plan: `export-smoke`, `export-errors`.                                        |
+| `kind`        | `test` (run once after release) or `watch` (read repeatedly).                                             |
+| `what`        | What is being shown, in one sentence.                                                                     |
+| `how`         | The skill or script that shows it: `/test-release`, `/watch-release`, or a script path and its arguments. |
+| `passWhen`    | What counts as a pass, measurable.                                                                        |
+| `seenWhen`    | What counts as the changed path having run. **Required for every `watch` item.**                          |
+| `environment` | Where, when there is more than one: `<ACCEPTANCE>`, `<PRODUCTION>`.                                       |
+
+And one field for the whole plan:
+
+- `doneWhen` — when the goal is proven, in one sentence. Usually: every item passed, and every
+  `watch` item was seen.
+
+## Rules
+
+- Every `watch` item says in `seenWhen` how we will know the changed path actually ran. A reading of
+  a path that never ran proves nothing, and is never a pass.
+- `passWhen` and `seenWhen` name a number or an observable fact, not "looks fine".
+- `how` names something in this repository that exists. If nothing can check an item, say so in
+  `what` and keep it: the operator decides whether that is acceptable.
+- Prefer one good `watch` item over three vague ones.
+- Our environments and telemetry are listed in the `test-release` and `watch-release` skills. Use
+  their names.
+
+## Good
+
+```json
+{
+  "items": [
+    {
+      "id": "export-smoke",
+      "kind": "test",
+      "what": "An empty account's export downloads an empty CSV instead of a 500.",
+      "how": "/test-release, step 'export empty account'",
+      "passWhen": "HTTP 200 and a CSV with only the header row",
+      "environment": "<ACCEPTANCE>"
+    },
+    {
+      "id": "export-errors",
+      "kind": "watch",
+      "what": "Exports stop failing in production.",
+      "how": "node .claude/skills/watch-release/scripts/reading.mjs operation-health --since <RELEASE TIME> --param operation=ExportAccount",
+      "passWhen": "failures at or under 1% of runs",
+      "seenWhen": "ExportAccount ran at least 20 times since the release",
+      "environment": "<PRODUCTION>"
+    }
+  ],
+  "doneWhen": "The smoke passed and 20+ production exports ran with failures at or under 1%."
+}
+```
+
+## Bad
+
+```json
+{
+  "id": "check-prod",
+  "kind": "watch",
+  "what": "Make sure nothing breaks.",
+  "how": "Look at the dashboards",
+  "passWhen": "No errors"
+}
+```
+
+No `seenWhen`: silence would look like a pass. "Nothing breaks" names no path, "the dashboards" is
+not something a worker can run, and "no errors" is not a threshold.
+
+## Where the plan goes
+
+- **As a LubbDubb supervisor:** propose it with your `proof_plan_write` tool (`items`, `doneWhen`,
+  `reason`). The operator accepts it or sends it back with a note. A new call is a new version.
+- **Hands-on:** write it to `<TEAM CHOICE: the PR description's "Proof plan" section / docs/proof/<ticket>.json>`,
+  with the same fields, so `/test-release` and `/watch-release` find it.

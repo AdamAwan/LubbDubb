@@ -4,31 +4,47 @@ How to test and watch a product belongs to that product. It lives in the project
 skills and scripts that plain Claude Code can run, so an engineer who does not use LubbDubb uses the
 same ones a supervisor does.
 
-> **Not yet built:** the copyable skill set under _docs/project-skills/_, and everything under
-> [Without LubbDubb](#without-lubbdubb). Paths in italics do not exist yet.
+> **Not yet built:** under [Without LubbDubb](#without-lubbdubb), the pane beside the chat, and
+> results being posted to one shared place.
 
 ## Invariants
 
 - **LubbDubb ships no product-specific test or watch logic**; a supervisor names a project skill and a worker runs it. → [§](#what-the-project-supplies) · _no test_
-- **A reading script reports that the changed path was not seen, as a field of its output**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · _no test_
+- **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · _no test_
 - **A project that supplies nothing still works**: the supervisor falls back to the built-in prompt and says in its proof plan what it could not check. → [§](#what-the-project-supplies) · _no test_
 
 ## What the project supplies
 
 All optional, all in the project repository:
 
-| Path                                       | What it is                                                              |
-| ------------------------------------------ | ----------------------------------------------------------------------- |
-| `.claude/skills/lubbdubb-supervisor/`      | [The judgement skill](#the-judgement-skill)                             |
-| `.claude/skills/proof-plan/`               | How to write a proof plan for this product                              |
-| `.claude/skills/test-release/`             | How to test a release: environments, sign-in, steps                     |
-| `.claude/skills/watch-release/`            | What to read after a release and what normal looks like                 |
-| Scripts beside those skills                | The checks themselves ([the script contract](#the-script-contract))     |
+| Path                                  | What it is                                                          |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| `.claude/skills/lubbdubb-supervisor/` | [The judgement skill](#the-judgement-skill)                         |
+| `.claude/skills/proof-plan/`          | How to write a proof plan for this product                          |
+| `.claude/skills/test-release/`        | How to test a release: environments, sign-in, steps                 |
+| `.claude/skills/watch-release/`       | What to read after a release and what normal looks like             |
+| Scripts beside those skills           | The checks themselves ([the script contract](#the-script-contract)) |
 
 A supervisor's turn runs in the project's root, so Claude Code loads these itself. Workers run in a
 checkout of the same repository and get them the same way.
 
-A copyable starting set is kept in _docs/project-skills/_.
+## The starting set
+
+A copyable starting set is kept in `docs/project-skills/`: the four skills above, and two example
+scripts that keep [the contract](#the-script-contract), `test-release/scripts/smoke.mjs` (one HTTP
+check) and `watch-release/scripts/reading.mjs` (one telemetry reading). A team copies the four
+folders into its repository's `.claude/skills/` and replaces the placeholders, which are written
+`<LIKE THIS>`; the folder's `README.md` says which to edit first.
+
+- The scripts are Node `.mjs` with no dependencies, so they run on the mix of machines a team has,
+  Windows included.
+- `reading.mjs` reaches telemetry through one function, `runQuery()`, which the team replaces; a
+  commented Azure Monitor / Log Analytics example is in the file. Until it is replaced, every
+  reading is `unknown` with `seen` 0 and a summary saying the query is not configured.
+- Where a hands-on engineer writes a proof plan, and where results are posted, are left as marked
+  choices for the team.
+- LubbDubb itself reads none of this folder. It is documentation a team copies, not code the harness
+  runs.
 
 ## The judgement skill
 
@@ -44,20 +60,22 @@ It is advice: nothing in it can widen what the harness allows ([01](01-overview.
 ## The script contract
 
 Checks are scripts so that they return facts and can run with no agent at all, from a pipeline or by
-hand. A reading script prints one JSON object and exits zero:
+hand. A check script, whether a release test or a reading, prints one JSON object and exits zero:
 
 ```json
 { "verdict": "pass", "seen": 4, "summary": "0 export errors, export ran 4 times", "rows": [] }
 ```
 
-| Field     | Meaning                                                                    |
-| --------- | -------------------------------------------------------------------------- |
-| `verdict` | `pass`, `fail` or `unknown`. `unknown` when the script could not tell.     |
-| `seen`    | How many times the changed path was observed running. `0` when it was not. |
-| `summary` | One line a person can read.                                                |
-| `rows`    | The raw rows the verdict rests on.                                         |
+| Field     | Meaning                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| `verdict` | `pass`, `fail` or `unknown`. `unknown` when the script could not tell, including when `seen` is `0`. |
+| `seen`    | How many times the changed path was observed running. `0` when it was not.                           |
+| `summary` | One line a person can read.                                                                          |
+| `rows`    | The raw rows the verdict rests on.                                                                   |
 
-A non-zero exit means the script itself failed, and is recorded as `unknown` with its output.
+A script never reports `pass` with `seen` at `0`: a path that did not run proves nothing. A non-zero
+exit means the script itself failed (bad arguments, a query it does not know), and is recorded as
+`unknown` with its output.
 
 A worker that runs one records it with `evidence_record` ([04](04-post-merge.md#evidence)), passing
 the object through as the detail.
@@ -66,9 +84,13 @@ the object through as the detail.
 
 An engineer working hands-on in Claude Code runs the same skills:
 
-- `/test-release` after a deploy, and `/watch-release` for a reading.
-- A local scheduled task in the Claude Code desktop app repeats the watch. It runs hourly at most,
-  and only while the app is open.
+- `/test-release` after a deploy, and `/watch-release` for a reading. Each reports a table and
+  offers to post it; a LubbDubb worker records the same results with `evidence_record` instead.
+- A local scheduled task in the Claude Code desktop app repeats the watch: created with **Only on
+  this computer** and the repository's folder, hourly at most, run only while the app is open and
+  the computer is awake, with one catch-up run for what it missed. Its prompt names the goal and
+  tells Claude to run the release watch skill and post the result; the starting set's `README.md`
+  has one to paste. A cloud scheduled task does not suit, because it needs the repository on GitHub.
 - A pane beside the chat shows what is being watched and the last reading.
 - Results are posted where the supervisor's are, so the team has one record.
 
