@@ -28,7 +28,6 @@ import { RuleDispatcher } from '../dispatcher/ruleDispatcher.js';
 import { SupervisedDispatcher } from '../dispatcher/supervisedDispatcher.js';
 import { supervisorMenus } from '../supervisor/menus.js';
 import type { PromptTemplates } from '../dispatcher/promptTemplates.js';
-import type { Dispatcher } from '../dispatcher/dispatcher.js';
 import { issueWatchGateReason, type IssuePickupPolicy } from '../dispatcher/issuePickup.js';
 import { featureSummariesOn } from '../features/featureBoard.js';
 import { featureRecords, type FeatureBoardFacts } from '../featureSummaries/featureRecord.js';
@@ -248,11 +247,7 @@ function buildDispatch(
     lessonsOn: config.lessons.minGoals > 0,
     validationPlanNote: validationPlanNote(config.environments),
   });
-  const supervised =
-    config.decider === 'supervisor'
-      ? new SupervisedDispatcher({ rules, store, config, menus: supervisorMenus(store), errors })
-      : null;
-  const dispatcher: Dispatcher = supervised ?? rules;
+  const supervised = new SupervisedDispatcher({ rules, store, config, menus: supervisorMenus(store), errors });
 
   const liveConfig = new LiveConfig({
     running: config,
@@ -263,5 +258,5 @@ function buildDispatch(
       if (message !== null) errors.record({ source: 'runtime', message });
     },
   });
-  return { issuePickup, dispatcher, supervised, liveConfig };
+  return { issuePickup, dispatcher: supervised, supervised, liveConfig };
 }

@@ -12,14 +12,13 @@ import { withOffered } from '../src/supervisor/menus.js';
 import { buildSupervisorTools } from '../src/supervisor/tools.js';
 import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { loadConfig } from './support/config.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { workedAsOnePart } from './support/plans.js';
 
 function supervised(overrides: Partial<Config> = {}): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-moves-'));
   return buildSystem(
     loadConfig({
-      decider: 'supervisor',
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
@@ -48,7 +47,7 @@ async function call(
 }
 
 function offered(system: System) {
-  return withOffered(system.harness.upcoming, system.store, system.config.decider)?.offered ?? [];
+  return withOffered(system.harness.upcoming, system.store)?.offered ?? [];
 }
 
 function textOf(result: ToolCallResult): string {

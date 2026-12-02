@@ -11,7 +11,7 @@ import { buildApp } from '../src/server/app.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { MenuItem } from '../src/types.js';
 import { copyV1Database } from '../scripts/migrateFromV1.js';
-import { loadConfig } from './support/config.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { FakeStreamSpawner } from './support/fakeStream.js';
 import { repoText } from './support/paths.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
@@ -97,7 +97,6 @@ function boot(m: Migrated, overrides: Partial<Config> = {}): Booted {
   mkdirSync(join(m.dir, 'repo'), { recursive: true });
   const system = buildSystem(
     loadConfig({
-      decider: 'supervisor',
       selfUpdate: { enabled: false } as never,
       auth: { enabled: false } as never,
       labelPrefix: 'ld',
@@ -256,7 +255,7 @@ test('supervisors are born only for goals with a move on offer, and each menu is
 
 test('the fleet wake budget holds a migrated backlog to its hourly count', async () => {
   const m = migrate();
-  const base = loadConfig({ decider: 'supervisor' }).supervisor;
+  const base = loadConfig().supervisor;
   const { system } = boot(m, { supervisor: { ...base, fleetWakesPerHour: 2 } });
   settleOrphans(system);
   await cycle(system);
@@ -324,17 +323,6 @@ test('booted paused, supervisors still wake and pick, nothing is dispatched, and
       .sort(),
     ['issue-appraisal', 'manual-job'],
   );
-  system.store.close();
-});
-
-test('decider "rules" on a copy carries on as v1 would, with no supervisor', async () => {
-  const m = migrate();
-  const { system } = boot(m, { decider: 'rules' });
-  settleOrphans(system);
-  await cycle(system);
-  assert.deepEqual(supervised(system), []);
-  assert.equal(peek(m.v2, `SELECT COUNT(*) FROM supervisor_events`), 0);
-  assert.ok(system.store.tasks.listTasks().some((t) => t.originRef === 'issue:101:appraisal'));
   system.store.close();
 });
 

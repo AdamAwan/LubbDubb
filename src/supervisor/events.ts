@@ -1,5 +1,4 @@
 import { EventEmitter } from 'node:events';
-import type { Config } from '../config/config.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorEventKind } from '../types.js';
@@ -22,7 +21,6 @@ export class SupervisorEvents extends EventEmitter {
   constructor(
     private readonly deps: {
       store: Store;
-      config: Pick<Config, 'decider'>;
       errors: ErrorRecorder;
     },
   ) {
@@ -41,7 +39,6 @@ export class SupervisorEvents extends EventEmitter {
   }
 
   enqueue(input: SupervisorEventInput): boolean {
-    if (this.deps.config.decider !== 'supervisor') return false;
     let written: boolean;
     try {
       written = this.write(input);

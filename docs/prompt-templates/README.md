@@ -46,8 +46,6 @@ placeholder is fine.
 
 | id                        | when it fires                                                            |
 | ------------------------- | ------------------------------------------------------------------------ |
-| `issue-pickup`            | retired — nothing is implemented without a plan; never rendered          |
-| `issue-pickup-escalation` | retired — nothing is implemented without a plan; never rendered          |
 | `issue-appraisal`         | a watched issue nothing has started on: is there a goal to work from?    |
 | `issue-investigate`       | a watched issue carrying the investigate label: why does the bug happen? |
 | `pr-ci-fix`               | a PR has failing CI and no agent is on its branch                        |
@@ -55,8 +53,6 @@ placeholder is fine.
 | `pr-base-update-conflict` | a PR conflicts with its base branch                                      |
 | `pr-review-comment`       | a PR has an unhandled review comment                                     |
 | `pr-concern-escalation`   | a PR concern keeps failing to clear (→ human)                            |
-| `review-pack-author`      | retired — review packs were removed; never rendered                      |
-| `review-pack-check`       | retired — review packs were removed; never rendered                      |
 | `bot-pr-risk`             | dependency-bot pull requests nobody has read for risk                    |
 | `app-error-triage`        | moved app errors the deterministic link named no goal for                |
 | `repo-lesson`             | the same documented or undocumented miss repeated across goals           |

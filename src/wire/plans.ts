@@ -82,6 +82,6 @@ export interface UpcomingPlan {
   cycleId: string;
   at: string;
   items: QueueItem[];
-  /** Each goal's menu items no pick has chosen, under `decider: "supervisor"`. → docs/spec/03-moves.md#the-arbiter */
+  /** Each goal's menu items no pick has chosen. → docs/spec/03-moves.md#the-arbiter */
   offered?: OfferedMove[];
 }

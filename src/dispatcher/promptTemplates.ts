@@ -12,20 +12,14 @@ type PromptId =
   | 'issue-plan'
   | 'issue-replan'
   | 'issue-plan-escalation'
-  | 'discuss-plan'
   | 'plan-part'
   | 'plan-approval'
   | 'plan-amendment'
   | 'issue-shortfall'
   | 'plan-part-escalation'
-  | 'issue-pickup'
-  | 'issue-pickup-escalation'
   | 'issue-assess'
-  | 'issue-assay'
   | 'issue-appraisal'
   | 'issue-investigate'
-  | 'criteria-alignment'
-  | 'prediction-judge'
   | 'issue-retro'
   | 'feature-sequence'
   | 'feature-resequence'
@@ -38,9 +32,6 @@ type PromptId =
   | 'local-validation'
   | 'local-validation-fix'
   | 'remote-validation'
-  | 'obstacle-repair'
-  | 'obstacle-ticket-body'
-  | 'local-run'
   | 'pr-ci-fix'
   | 'pr-ci-gate'
   | 'pr-base-update-behind'
@@ -51,16 +42,9 @@ type PromptId =
   | 'pr-description-check'
   | 'pr-review'
   | 'pr-review-comment'
-  | 'review-pack-author'
-  | 'review-pack-check'
   | 'pr-concern-escalation'
-  | 'finding-ticket'
-  | 'docs-change'
-  | 'work-item-ticket'
   | 'raise-bug'
-  | 'blueprint-ticket'
   | 'work-item-ticket-body'
-  | 'blueprint-ticket-body'
   | 'brief-ticket-body'
   | 'app-error-ticket-body'
   | 'local-validation-ticket-body'
@@ -74,7 +58,6 @@ export interface TemplateDef {
   readonly placeholders: readonly string[];
   readonly template: string;
   readonly doc: string;
-  readonly retired?: true;
 }
 
 const REGISTRY: Record<PromptId, TemplateDef> = {
@@ -111,7 +94,6 @@ export interface PromptTemplateDescription {
   readonly placeholders: readonly string[];
   readonly template: string;
   readonly overridden: boolean;
-  readonly retired: boolean;
 }
 
 export class PromptTemplates {
@@ -132,7 +114,6 @@ export class PromptTemplates {
       placeholders: REGISTRY[id].placeholders,
       template: this.templates[id],
       overridden: this.overridden.has(id),
-      retired: REGISTRY[id].retired === true,
     }));
   }
 }

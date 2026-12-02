@@ -1,4 +1,3 @@
-import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { Supervisor } from '../types.js';
 import type { SupervisorGoalPayload, SupervisorLine, SupervisorSection } from '../wire.js';
@@ -22,10 +21,8 @@ function supervisorLine(store: Store, supervisor: Supervisor): SupervisorLine {
   };
 }
 
-export function supervisorSection(store: Store, config: Pick<Config, 'decider'>): SupervisorSection {
-  if (config.decider !== 'supervisor') return { decider: config.decider, feed: [], supervisors: [] };
+export function supervisorSection(store: Store): SupervisorSection {
   return {
-    decider: config.decider,
     feed: store.supervisor.listFeed({ limit: SECTION_FEED_ROWS }),
     supervisors: store.supervisor.list().map((s) => supervisorLine(store, s)),
   };

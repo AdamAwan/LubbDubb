@@ -24,15 +24,7 @@ import { validateEnvironments, validateOperatorTenants, type EnvironmentConfig }
 import { DEFAULT_READ_LANES } from '../world/readPlan.js';
 import type { IssueSequencing } from '../sequence/readiness.js';
 import { DEFAULT_SEQUENCE_MAX_CHILDREN } from '../sequence/sequence.js';
-import {
-  DEFAULT_DECIDER,
-  DEFAULT_SUPERVISOR,
-  validateDecider,
-  validateSupervisorPolicy,
-  type Decider,
-  type SupervisorPolicy,
-} from '../supervisor/policy.js';
-import { dropRetiredKeys, refuseRemovedKeys } from './retiredKeys.js';
+import { DEFAULT_SUPERVISOR, validateSupervisorPolicy, type SupervisorPolicy } from '../supervisor/policy.js';
 import {
   validateAppErrors,
   validateExtensions,
@@ -46,7 +38,6 @@ import {
 // → docs/spec/02-configuration.md
 
 export interface Config {
-  decider: Decider;
   supervisor: SupervisorPolicy;
   heartbeatIntervalMs: number;
   idleHeartbeatIntervalMs: number;
@@ -224,7 +215,6 @@ export interface ReviewAreaRule {
 }
 
 const DEFAULTS: Config = {
-  decider: DEFAULT_DECIDER,
   supervisor: DEFAULT_SUPERVISOR,
   heartbeatIntervalMs: 30 * 1000,
   idleHeartbeatIntervalMs: 5 * 60 * 1000,
@@ -472,7 +462,6 @@ function envLayer(): Partial<Config> {
   if (process.env.LUBBDUBB_HOST) fromEnv.host = process.env.LUBBDUBB_HOST;
   if (process.env.LUBBDUBB_DB) fromEnv.dbPath = process.env.LUBBDUBB_DB;
   if (process.env.LUBBDUBB_REPO_ROOT) fromEnv.repoRoot = process.env.LUBBDUBB_REPO_ROOT;
-  if (process.env.LUBBDUBB_DECIDER) fromEnv.decider = process.env.LUBBDUBB_DECIDER as Decider;
   return fromEnv;
 }
 
@@ -486,10 +475,7 @@ function readFileLayer(text: string, filePath: string): Partial<Config> {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new Error(`Failed to parse ${filePath}: the config file must hold a JSON object`);
   }
-  refuseRemovedKeys(parsed, filePath);
-  const fromFile = parsed as Partial<Config>;
-  dropRetiredKeys(fromFile, filePath);
-  return fromFile;
+  return parsed as Partial<Config>;
 }
 
 export function loadConfigFromText(text: string, filePath = configFilePath()): Config {
@@ -499,7 +485,6 @@ export function loadConfigFromText(text: string, filePath = configFilePath()): C
 export function loadConfig(overrides: Partial<Config> = {}): Config {
   const merged = mergeConfig(overrides);
 
-  validateDecider(merged.decider);
   validateSupervisorPolicy(merged.supervisor);
 
   validateCiPolicy(merged.ci);

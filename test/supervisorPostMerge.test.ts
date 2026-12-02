@@ -10,7 +10,7 @@ import { buildSystem, type System } from './support/system.js';
 import type { Agent, SupervisorEventKind } from '../src/types.js';
 import { validationGoalDir } from '../src/validation/resources.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { loadConfig } from './support/config.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
 
 const NOW = new Date('2026-12-02T12:00:00.000Z');
 const GOAL = 12;
@@ -24,7 +24,6 @@ interface Bench {
 
 function configFor(dir: string, file: string, overrides: Partial<Config> = {}): Config {
   return loadConfig({
-    decider: 'supervisor',
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     dbPath: file,
@@ -169,18 +168,6 @@ test('a due timer fires once, and one that came due while the harness was down f
       sys.store.supervisor.pendingTimers(GOAL).map((t) => t.note),
       ['later'],
     );
-  } finally {
-    b.close();
-  }
-});
-
-test('rules mode fires nothing', async () => {
-  const b = bench({ decider: 'rules' });
-  try {
-    b.sys.store.supervisor.ensure(GOAL);
-    b.sys.store.supervisor.addTimer({ goal: GOAL, dueAt: '2026-12-02T11:00:00.000Z', note: 'look' });
-    await b.sys.harness.runCycle();
-    assert.equal(b.sys.store.supervisor.pendingTimers(GOAL).length, 1);
   } finally {
     b.close();
   }

@@ -90,7 +90,7 @@ function lines(now: number): SupervisorLine[] {
 }
 
 export function fixtureSupervisorSection(now: number): SupervisorSection {
-  return { decider: 'supervisor', feed: rows(now), supervisors: lines(now) };
+  return { feed: rows(now), supervisors: lines(now) };
 }
 
 function proofPlan(now: number): ProofPlan {

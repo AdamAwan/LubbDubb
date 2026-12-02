@@ -16,9 +16,9 @@ runtime and the sentinel scanning that served it are gone.
   dependency, the `raw` agent mode and the shell script that stood in for an agent. Every worker is a
   headless `claude` speaking stream-JSON, launched with `--session-id` or `--resume`, and so every
   worker is resumable.
-- The keys that only the terminal runtime read are retired, not removed ([09](09-configuration.md#retired)):
-  `agentMode`, `agentPromptDelayMs`, `agentSubmitDelayMs` and `agentWaitingPatterns`. A file that
-  still sets one boots; the key is dropped and the boot log says so in one line naming it.
+- The keys that only the terminal runtime read are gone: `agentMode`, `agentPromptDelayMs`,
+  `agentSubmitDelayMs` and `agentWaitingPatterns`. A file that still sets one boots and nothing reads
+  the key ([09](09-configuration.md#old-keys)).
 - A worker ends its run as it did under the stream runtime in v1: the done marker in its final
   message, or a clean exit. The marker vocabulary (`src/agents/sentinels.ts`) stays: it is read off
   the turn's text when its `result` arrives, not scanned out of a terminal.

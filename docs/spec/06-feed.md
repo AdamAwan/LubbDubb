@@ -11,7 +11,6 @@ supervisor, and how a bad decision is traced.
 - **A feed row's text is the reason the supervisor gave**, not its reasoning; the transcript of a turn is not shipped. → [§](#rows) · _no test_
 - **Rows older than `supervisor.feedRetentionDays` are removed by the retention desk**, at most once a day. → [§](#retention) · `test/supervisorFeed.test.ts`
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
-- **The section is shipped empty, never absent, when `decider` is `rules`.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
 - **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Feed, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
@@ -49,9 +48,9 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 - The hub (`src/server/hub.ts`) broadcasts each appended row as a typed event, `supervisor:feed`,
   carrying the row. Nothing else is refetched for it.
 - The snapshot has a section, `supervisor` (`src/server/stateSupervisor.ts`, wire shapes in
-  `src/wire/supervisor.ts`): the `decider`, the newest 200 rows, newest first, and one line per
+  `src/wire/supervisor.ts`): the newest 200 rows, newest first, and one line per
   supervisor that is not retired — its goal, status, last wake, turns, failed wakes in a row, next
-  timer and pending picks. In `rules` mode it is shipped with no rows and no lines. A client that
+  timer and pending picks. A client that
   connects late reads the section and then follows the events.
 - A line changes when a wake starts or ends, a move or a decision is made, or an event is enqueued.
   The hub dirties the `supervisor` section on a `woke`, `action`, `decided`, `error` or `slept` row
@@ -74,10 +73,8 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 - New rows arrive at the top. Once the operator has scrolled into the list, rows newer than the
   newest one then in view are held back and a "N new" control shows how many; pressing it draws
   them and returns to the top, so the page never jumps under a reader.
-- With no rows, the tab says supervisors write here as they wake, and says that `decider` is `rules`
-  where that is why.
-- **On the goal page**, a Supervisor tab (`web/src/components/SupervisorPane.tsx`), drawn only where
-  `decider` is `supervisor` and never an obligation: the supervisor's line, what it has picked and
+- With no rows, the tab says supervisors write here as they wake.
+- **On the goal page**, a Supervisor tab (`web/src/components/SupervisorPane.tsx`), never an obligation: the supervisor's line, what it has picked and
   its timers, the newest proof plan (its items, its status and the operator's note), the evidence
   with each reading's raw output folded, and the goal's rows. It polls the goal route and reads it
   again as soon as a row for the goal streams in.

@@ -202,7 +202,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime });
   const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late, supervisor });
   const pulse = wirePulse(config, base, fleet, harness);
-  wireSupervisor(config, supervisor, base, { cycles: pulse.localCycles, harness, agents: fleet.agents, fleet });
+  wireSupervisor(supervisor, base, { cycles: pulse.localCycles, harness, agents: fleet.agents, fleet });
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
   const system: System = {
     config,

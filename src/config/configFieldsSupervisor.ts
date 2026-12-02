@@ -3,14 +3,6 @@ import type { ConfigField } from './configFields.js';
 // → docs/spec/09-configuration.md
 
 export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
-  {
-    path: 'decider',
-    type: 'enum',
-    options: ['supervisor', 'rules'],
-    access: 'plain',
-    env: 'LUBBDUBB_DECIDER',
-    why: 'Who chooses each move on a goal: its supervisor, or the v1 rule pipeline. Read once, at boot.',
-  },
   { path: 'supervisor.model', type: 'string', access: 'plain', why: 'The model a supervisor’s turn runs on.' },
   { path: 'supervisor.effort', type: 'string', access: 'plain', why: 'The effort a supervisor’s turn runs at.' },
   {

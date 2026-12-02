@@ -38,7 +38,6 @@ export class TimerDesk {
   ) {}
 
   run(): void {
-    if (this.deps.config.decider !== 'supervisor') return;
     this.guard('enqueueing arrivals', () => enqueueArrivals(this.deps, this.arrived));
     this.guard('starting watches', () => startWatches(this.deps));
     this.guard('raising watch limits', () => raiseWatchLimits(this.deps, this.limited));

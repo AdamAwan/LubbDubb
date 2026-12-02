@@ -88,6 +88,16 @@ test('loadPromptTemplates: unknown filename throws', () => {
   }
 });
 
+test('an override for a prompt id v2 removed refuses to start, naming the file', () => {
+  const dir = tmpDir();
+  try {
+    writeFileSync(join(dir, 'issue-pickup.md'), 'Handle #{number}.');
+    assert.throws(() => loadPromptTemplates(dir), /"issue-pickup\.md".*names no known prompt id/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('loadPromptTemplates: unknown placeholder throws', () => {
   const dir = tmpDir();
   try {
@@ -127,37 +137,6 @@ test('describe: every id carries its doc, placeholders and effective text', () =
     ['number', 'title', 'part', 'scope', 'branch', 'base', 'plan', 'done', 'remaining'],
   );
   assert.equal(part.template, renderTemplate(stripTemplateDoc(sampleTemplateFile('plan-part')), {}));
-});
-
-test('the issue-pickup prompts are retired, and an override of one still loads', () => {
-  const retired = defaultPromptTemplates()
-    .describe()
-    .filter((t) => t.retired)
-    .map((t) => t.id);
-  assert.ok(retired.includes('issue-pickup'));
-  assert.ok(retired.includes('issue-pickup-escalation'));
-  assert.equal(
-    defaultPromptTemplates()
-      .describe()
-      .find((t) => t.id === 'issue-plan-escalation')?.retired,
-    false,
-  );
-
-  const dir = tmpDir();
-  try {
-    writeFileSync(join(dir, 'issue-pickup.md'), 'Handle #{number} on {branch}.');
-    writeFileSync(join(dir, 'issue-pickup-escalation.md'), 'Issue #{number} is stuck.');
-    const book = loadPromptTemplates(dir).describe();
-    assert.deepEqual(
-      book
-        .filter((t) => t.overridden)
-        .map((t) => t.id)
-        .sort(),
-      ['issue-pickup', 'issue-pickup-escalation'],
-    );
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 });
 
 test('describe: overridden is true only for ids the loader actually replaced', () => {

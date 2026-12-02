@@ -18,7 +18,7 @@ import { buildSystem, type System } from './support/system.js';
 import type { Config } from '../src/config/config.js';
 import type { ListenItem, SupervisorEvent } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { loadConfig } from './support/config.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { desktopDeps } from './support/desktop.js';
 
 /* → docs/spec/05-reaching-the-operator.md */
@@ -26,7 +26,7 @@ import { desktopDeps } from './support/desktop.js';
 const GOAL = 12;
 
 function build(over: Partial<Config> = {}, clock = new FakeListenClock()): System {
-  return buildSystem(loadConfig({ decider: 'supervisor', dbPath: ':memory:', ...over }), {
+  return buildSystem(loadConfig({ dbPath: ':memory:', ...over }), {
     worktrees: new FakeWorktreeManager(),
     gitObserver: new FakeGitObserver(),
     errorMirror: () => {},
@@ -311,26 +311,4 @@ test('a settled outcome task and a note on the goal each reach the supervisor', 
   });
   settleHumanTask(system.store, { id: ask.id, status: 'done', note: 'done' });
   assert.equal(answeredEvents(system).length, 2, 'only an outcome task is a verdict');
-});
-
-test('with the rules deciding, nothing the operator settles enqueues anything', () => {
-  const system = build({ decider: 'rules' });
-  const esc = system.escalations.create({
-    type: 'answer_question',
-    prompt: 'Q?',
-    context: { supervisor: { goal: GOAL, kind: 'card' } },
-  });
-  system.escalations.answer(esc.id, 'Yes');
-  writeGoalInstruction(system.store, 'issue:12', 'note');
-  const { task } = system.store.humanTasks.recordHumanTask({
-    title: 'verdict',
-    detail: null,
-    originRef: 'issue:12',
-    agentId: null,
-    taskId: null,
-    kind: 'outcome',
-  });
-  settleHumanTask(system.store, { id: task.id, status: 'declined', note: 'no' });
-  assert.equal(system.store.supervisor.get(GOAL), null);
-  assert.deepEqual(system.store.supervisor.undeliveredEvents(GOAL), []);
 });

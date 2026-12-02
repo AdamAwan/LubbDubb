@@ -102,7 +102,7 @@ wakes on the `evidence` event, and decides whether to read again, and when. The 
 supervisor's, so a busy path can be read hourly and a weekly job on the day it runs.
 
 `TimerDesk` (`src/supervisor/timers.ts`) is a pulse desk (`supervisorTimers`, in the reconcile
-phase) and acts only when `decider` is `supervisor`. Each cycle it enqueues
+phase). Each cycle it enqueues
 [arrivals](#arrival), starts and ends [watches](#the-maximum-watch), and fires due timers: a `timer`
 event whose summary is the note, keyed `timer:<id>`, and the timer marked fired. A timer that came
 due while the harness was down fires on the first cycle after boot, because a due timer is one whose

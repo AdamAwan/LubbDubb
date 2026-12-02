@@ -47,7 +47,7 @@ export function buildSupervisor(
 ): SupervisorParts {
   const { store, errors } = base;
   const feed = new SupervisorFeed(store);
-  const events = new SupervisorEvents({ store, config, errors });
+  const events = new SupervisorEvents({ store, errors });
 
   const deps: SupervisorDeps = {
     store,
@@ -118,19 +118,17 @@ function realBrain(
 
 /** What only exists once the harness does: the local-cycle trigger, and the sources it emits. */
 export function wireSupervisor(
-  config: Config,
   parts: SupervisorParts,
   base: Pick<Foundation, 'store' | 'errors'>,
   late: {
     cycles: { request(): void };
     harness: Harness;
     agents: Parameters<typeof wireSources>[2];
-    fleet: { escalations: EscalationInbox; supervised: SupervisedDispatcher | null | undefined };
+    fleet: { escalations: EscalationInbox; supervised: SupervisedDispatcher };
   },
 ): void {
   parts.deps.triggerCycle = () => late.cycles.request();
   wireOperatorAnswers(base.store, late.fleet.escalations, parts.events);
-  late.fleet.supervised?.connect(late.harness, parts.events);
-  if (config.decider !== 'supervisor') return;
+  late.fleet.supervised.connect(late.harness, parts.events);
   wireSources({ store: base.store, events: parts.events, errors: base.errors }, late.harness, late.agents);
 }

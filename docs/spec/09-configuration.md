@@ -9,23 +9,18 @@ form in `src/config/configFieldsSupervisor.ts`).
 ## Invariants
 
 - **v2 never opens v1's database by default**, so trying v2 cannot migrate a schema that main still has to read. → [§](#the-database) · `test/config.test.ts`
-- **The product decides with supervisors by default; the test suite decides with rules unless a test asks for a supervisor.** → [§](#decider) · `test/supervisorFoundation.test.ts`
+- **A goal's supervisor always decides; there is no rules mode.** → [§](#decider) · `test/config.test.ts`
 - **No secret is a configuration key**, as in v1. → [§](#supervisor) · _no test_
 - **A v1 database migrates by copy, and v2 rewrites none of its rows on boot**; the original file is only read, so v1 can go back to it. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 - **Work v1 left in flight holds the pulse until the operator settles each orphaned run**, so a migrated goal moves only after that. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 
 ## decider
 
-`decider`: `"supervisor"` (the default) or `"rules"`. Restart-only. Overridable via
-`LUBBDUBB_DECIDER`. Any other value refuses to start.
-
-- `supervisor`: a goal's supervisor chooses every move ([03](03-moves.md)).
-- `rules`: the v1 rule pipeline decides, and no supervisor is created or woken.
-
-The test suite builds its configs through `test/support/config.ts`, whose `loadConfig` defaults
-`decider` to `"rules"`: the suite was written against the rule pipeline deciding. A test of the
-supervisor passes `decider: "supervisor"` to it. `test/config.test.ts` reads the product's own
-loader, so the product default stays asserted.
+There is no `decider` key any more. A goal's supervisor chooses every move ([03](03-moves.md)); the
+v1 `rules` mode, where the rule pipeline decided with no supervisors, is removed. A file that still
+sets `decider`, or a `LUBBDUBB_DECIDER` in the environment, is ignored ([old keys](#old-keys)). Tests build configs through `test/support/config.ts`: its `loadConfig` puts every action type in
+`supervisor.passThrough`, so a rule test dispatches without a pick, and `loadSupervisedConfig` keeps
+the product default for a test of the supervisor.
 
 ## supervisor
 
@@ -106,8 +101,10 @@ What happens to the work, in the order an operator meets it:
   it dispatches only what passes through, and nothing a supervisor picks, since its first wake comes
   after that cycle.
 
-## Retired
+## Old keys
 
-`agentMode`, `agentPromptDelayMs`, `agentSubmitDelayMs` and `agentWaitingPatterns`
-([08](08-runtime.md#one-runtime)). A file that sets one still boots: the key is dropped, and the boot
-log names it in one line with what replaced it.
+v2 keeps no list of retired or removed keys. A key that no longer exists, v1's included, is not
+warned about or refused: the file boots and nothing reads it.
+
+The same goes for prompt ids: v2 keeps none that nothing renders. An override file in
+`promptTemplatesDir` named after a removed id refuses to start, naming the file; delete it.

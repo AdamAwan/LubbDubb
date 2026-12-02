@@ -1,4 +1,3 @@
-import type { Decider } from '../supervisor/policy.js';
 import type { FeedRow, GoalEvidence, ProofPlan, Supervisor, SupervisorPick, SupervisorTimer } from '../types.js';
 
 // → docs/spec/06-feed.md
@@ -13,9 +12,8 @@ export interface SupervisorLine extends Pick<Supervisor, 'goal' | 'status' | 'la
   pendingPicks: number;
 }
 
-/** The `supervisor` section of the state snapshot. Empty, never absent, when `decider` is `rules`. */
+/** The `supervisor` section of the state snapshot. */
 export interface SupervisorSection {
-  decider: Decider;
   /** The newest rows, newest first. */
   feed: SupervisorFeedRow[];
   supervisors: SupervisorLine[];

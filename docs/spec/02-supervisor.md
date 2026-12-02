@@ -69,7 +69,7 @@ enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-thr
 Every kind above has a source. `menu_changed` and `move_outcome` are raised by the supervised dispatcher
 ([03](03-moves.md)), `operator_answered` by `wireOperatorAnswers` ([05](05-reaching-the-operator.md#the-answer)),
 `arrived`, `timer` and `watch_limit` by the timer desk and `evidence` by `evidence_record`
-([04](04-post-merge.md)). The two in `src/supervisor/sources.ts`, wired only when `decider` is `supervisor`:
+([04](04-post-merge.md)). The two in `src/supervisor/sources.ts`:
 
 - **`world`.** The `WorldEvent`s a cycle records are held until that cycle ends, when the world
   baseline is the one they were diffed into, and then sorted to goals: an `issue:<n>` ref is goal
@@ -85,14 +85,14 @@ Sources enqueue; they never wake. Enqueueing (`SupervisorEvents.enqueue`,
 `src/supervisor/events.ts`) is a synchronous store write that never throws to its caller, so a
 source cannot fail because a supervisor is busy, limited or missing; a failure is recorded in the
 error log. It creates the supervisor when there is none, with its `goal_opened` event first. It
-writes nothing for a retired supervisor, nothing when `decider` is `rules`, and nothing when the
+writes nothing for a retired supervisor and nothing when the
 dedupe key is already taken, and it emits `enqueued` with the goal when it wrote.
 
 ## The wake
 
 `SupervisorDesk` (`src/supervisor/supervisorDesk.ts`) runs as the last pass of every cycle (the
 pulse's `supervisors` entry, phase `afterExecute`) and two seconds after an event is enqueued, so a
-burst of events wakes once. It does nothing when `decider` is `rules`. It retires what is
+burst of events wakes once. It retires what is
 [done](#life), then, for each goal with unclaimed undelivered events, no wake running and budget
 left, it:
 
@@ -190,7 +190,7 @@ desktop channels: its own socket, served by the same socket server and reached b
 script. A token is minted per wake and bound to `{goal, wakeId}`, written to a launch config the turn
 names with `--mcp-config`, and released, with its file, when the turn ends. A call resolves the token
 to its goal and wake and is served by the tools built for them; a released or unknown token is
-refused. `main` starts it only when `decider` is `supervisor`.
+refused. `main` starts it at boot.
 
 | Tool                | Does                                                                                       |
 | ------------------- | ------------------------------------------------------------------------------------------ |

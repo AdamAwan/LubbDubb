@@ -10,10 +10,10 @@ import { buildSystem, type System } from './support/system.js';
 import type { Agent, FeedKind, MenuItem } from '../src/types.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { loadConfig } from './support/config.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
 
-// One goal walked the whole way under `decider: "supervisor"`, at the buildSystem seam: the fake
+// One goal walked the whole way, at the buildSystem seam: the fake
 // provider for the tracker, fake worker processes at the streamSpawner seam, and a scripted brain for
 // the supervisor. Each step names what wakes the supervisor, what it chooses, and what that does.
 // → docs/spec/02-supervisor.md, docs/spec/03-moves.md, docs/spec/04-post-merge.md
@@ -58,7 +58,6 @@ function walk(): Walk {
   const brain = new ScriptedBrain();
   const system = buildSystem(
     loadConfig({
-      decider: 'supervisor',
       selfUpdate: { enabled: false } as never,
       auth: { enabled: false } as never,
       labelPrefix: '',

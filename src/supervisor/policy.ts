@@ -1,7 +1,5 @@
 // → docs/spec/09-configuration.md
 
-export type Decider = 'supervisor' | 'rules';
-
 export interface SupervisorPolicy {
   model: string;
   effort: string;
@@ -16,8 +14,6 @@ export interface SupervisorPolicy {
   feedRetentionDays: number;
 }
 
-export const DEFAULT_DECIDER: Decider = 'supervisor';
-
 export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
   model: 'haiku',
   effort: 'medium',
@@ -31,14 +27,6 @@ export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
   maxWatchMs: 21 * 24 * 60 * 60 * 1000,
   feedRetentionDays: 30,
 };
-
-export function validateDecider(decider: unknown): void {
-  if (decider === 'supervisor' || decider === 'rules') return;
-  throw new Error(
-    `Refusing to start: decider is ${JSON.stringify(decider)}, and the only deciders are "supervisor" (a ` +
-      `supervisor per goal chooses every move, the default) and "rules" (the v1 rule pipeline decides).`,
-  );
-}
 
 const WHOLE_AT_LEAST_ONE = [
   'maxWakes',

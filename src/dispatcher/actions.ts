@@ -225,6 +225,8 @@ const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('no_op'), ...base }),
 ]);
 
+export const ACTION_TYPES: readonly string[] = ActionSchema.options.map((o) => o.shape.type.value);
+
 export type ValidatedAction = z.infer<typeof ActionSchema>;
 
 export interface ParseResult {

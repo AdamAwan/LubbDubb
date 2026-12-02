@@ -74,9 +74,9 @@ tripped from anywhere.
   Templates are operator-overridable and `loadPromptTemplates` rejects only _unknown_ placeholders,
   so an override that never learned your new `{token}` silently drops it — on exactly the
   deployments that customised most. → [09](docs/v1/09-execution.md), [05](docs/v1/05-dispatcher.md#prompt-templates)
-- **A `PromptId` is never deleted — it is marked `retired: true`.** Removing an id turns every
-  deployment that overrode it into a harness that will not boot. The same holds one layer over, for a
-  **tool name**: a withdrawn name is added to `RETIRED_TOOL_NAMES` (`src/mcp/names.ts`) and answers
+- **A removed `PromptId` breaks any deployment that overrode it** — the loader refuses an override
+  for an unknown id, so v2 says so in [09](docs/spec/09-configuration.md#old-keys). A withdrawn
+  **tool name** is different: it is added to `RETIRED_TOOL_NAMES` (`src/mcp/names.ts`) and answers
   with a refusal that points at what replaced it, because a name that is simply gone comes back as an
   unknown method — a broken channel rather than an out-of-date prompt, appearing in no reading at all.
   → [05](docs/v1/05-dispatcher.md#prompt-templates), [11](docs/v1/11-mcp-tools.md#retired-tools)
@@ -91,9 +91,10 @@ tripped from anywhere.
 
 ### The decider
 
-- **`decider` is `supervisor` by default, and in that mode a rule proposes and never dispatches.** A
-  rule's action for a goal reaches the executor only once that goal's supervisor has picked it, so a
-  behaviour asserted only by driving the rule pipeline has been asserted in `rules` mode alone.
+- **A rule proposes and never dispatches.** A rule's action for a goal reaches the executor only
+  once that goal's supervisor has picked it. The test suite's `loadConfig` (`test/support/config.ts`)
+  passes every action type through, so a rule test there has not exercised the pick; a test of the
+  supervisor uses `loadSupervisedConfig`.
   → [03](docs/spec/03-moves.md#the-menu)
 
 ### Dispatch

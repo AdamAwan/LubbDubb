@@ -7,14 +7,14 @@ import type { Config } from '../src/config/config.js';
 import { buildSystem, type System } from './support/system.js';
 import type { FeedKind, Issue, WorldSnapshot } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { loadConfig } from './support/config.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 
 const GOAL = 7;
 
 function supervised(brain: ScriptedBrain, supervisor: Partial<Config['supervisor']> = {}, dbPath = ':memory:'): System {
-  const base = loadConfig({ decider: 'supervisor', dbPath });
-  return buildSystem(loadConfig({ decider: 'supervisor', dbPath, supervisor: { ...base.supervisor, ...supervisor } }), {
+  const base = loadConfig({ dbPath });
+  return buildSystem(loadConfig({ dbPath, supervisor: { ...base.supervisor, ...supervisor } }), {
     worktrees: new FakeWorktreeManager(),
     supervisorBrain: brain,
   });
@@ -268,18 +268,6 @@ test('a supervisor left waking by a crash is idle on boot, its claimed events re
   assert.equal(after.store.supervisor.get(GOAL)?.status, 'idle');
   assert.deepEqual(after.store.supervisor.goalsWithUndeliveredEvents(), [GOAL]);
   after.store.close();
-});
-
-test('the rules deciding, nothing wakes', async () => {
-  const brain = new ScriptedBrain();
-  const system = buildSystem(loadConfig({ dbPath: ':memory:' }), {
-    worktrees: new FakeWorktreeManager(),
-    supervisorBrain: brain,
-  });
-  system.store.supervisor.ensure(GOAL);
-  system.store.supervisor.enqueueEvent({ goal: GOAL, kind: 'world', summary: 'news' });
-  await wake(system);
-  assert.equal(brain.turns.length, 0);
 });
 
 test('a closed goal with nothing owed is retired with a final row; one with a pick waiting is not', async () => {
