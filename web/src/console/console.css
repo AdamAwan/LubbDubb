@@ -2704,7 +2704,7 @@ a.cn-qbody {
    `font: inherit` at one specificity higher than a bare class, so for as long as
    this rule was `.cn-tgl` the toggles that are *buttons* drew at the console's
    13px while the two that are *links* drew at 11.5px — one row, two sizes, and
-   nothing red. → docs/spec/17-cockpit.md#the-headers-controls */
+   nothing red. → docs/spec/12-look.md#the-goal-page */
 .cn .cn-tgl {
   /* Inline-flex on the class itself, not only on the anchors: every one of these
      now carries a glyph beside its label, and an inline box would set them on the
@@ -3875,7 +3875,7 @@ button.cn-grow {
    on the surface. The two shapes want opposite things, and what the card brought
    with it was a second frame, a second statement of the kind, a second reading of
    the age, and its own sentence at the same size as the evidence under it.
-   → docs/spec/17-cockpit.md#the-queue-rail--needs-you */
+   → docs/spec/06-feed.md#navigation */
 
 /* Narrower than the panel's own 900px. Nothing in an ask is a table: it is one
    sentence, the evidence for it and the controls that answer it, all of which
@@ -7208,7 +7208,7 @@ button.cn-grow {
   text-decoration: line-through;
 }
 
-/* ---------- needs you → docs/spec/44-needs-you.md ---------- */
+/* ---------- needs you → docs/spec/11-needs-you.md ---------- */
 .cn-nav .cn-ny-new {
   margin-left: 6px;
   padding: 0 5px;
@@ -7289,7 +7289,7 @@ button.cn-grow {
   color: var(--cn-on-accent);
 }
 /* ---------- Needs you: two columns, each scrolling on its own ----------
-   → docs/spec/44-needs-you.md#where-it-sits */
+   → docs/spec/11-needs-you.md#the-ask-in-front */
 .cn-ny-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

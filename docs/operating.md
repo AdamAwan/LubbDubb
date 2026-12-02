@@ -88,7 +88,7 @@ override exists because you are allowed to be the one who knows.
 
 ### 2. Answer what is in "Needs you"
 
-The left rail is the whole of your inbox. Six kinds, two groups, and the colour rule is exact:
+Needs you, the page the cockpit opens on, is the whole of your inbox. Six kinds, two groups, and the colour rule is exact:
 **red means an agent is parked on a question only you can answer**; amber means the obligation is
 yours and nothing in the fleet is waiting.
 
@@ -164,8 +164,8 @@ A run lives until it is ended. `Done`, `Give instructions`, or `Abandon` on a re
 is the destructive one and asks before it acts: it stops the dispatcher **and** kills whatever the
 goal still has in flight — its live agents, its queued jobs, the instructions you left standing — so
 the confirmation states the counts before you take them. A fleet
-whose goals never conclude fills the rail with obligations nobody has retired, and that is the state
-in which people stop reading the rail — which is the only real failure mode of this whole
+whose goals never conclude fills Needs you with obligations nobody has retired, and that is the state
+in which people stop reading it — which is the only real failure mode of this whole
 arrangement.
 
 ## A day, concretely

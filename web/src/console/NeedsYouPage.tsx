@@ -21,7 +21,7 @@ import { ErrorProblemItem } from '../components/ErrorProblem.js';
 import { useAppErrors } from '../components/useAppErrors.js';
 import { needsYouProblems, type ErrorProblem } from '../view/appErrors.js';
 
-// → docs/spec/44-needs-you.md
+// → docs/spec/11-needs-you.md
 
 /** Off to the Work tab, out of any goal opened over it. */
 function openWork(actions: CockpitActions): void {

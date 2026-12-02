@@ -97,7 +97,7 @@ export function renderPanel(view: CockpitView, actions: CockpitActions): JSX.Ele
  * the operator had just clicked. The ask's own sentence then arrived below them at
  * body size, indistinguishable from the evidence under it. What the panel is for
  * is that sentence, so the body leads with it at headline size and the head gives
- * way. → docs/spec/17-cockpit.md#the-queue-rail--needs-you
+ * way. → docs/spec/06-feed.md#navigation
  */
 function AskShell({
   row,

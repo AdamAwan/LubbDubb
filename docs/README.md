@@ -110,7 +110,7 @@ and mechanically decidable: a backticked repo-relative path that no longer names
 deliberately left unchecked, and why, is in
 [19 — Development](v1/19-development.md#what-holds-the-documentation-honest).
 
-## The specification
+## The v1 documents
 
 | #                                  | Document                   | Covers                                                                                                                                                               |
 | ---------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

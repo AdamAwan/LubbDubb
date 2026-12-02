@@ -117,16 +117,16 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 
 ### Watching the harness itself
 
-| Feature           | What it is                                                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Needs you**     | One rail: escalations, plan approvals, outbound proposals, permission requests, config health, and the obligations a delivery leaves. → [17][s17] |
-| **Insights**      | What runs cost, what they yielded and what came out — plus a live burn watch that surfaces a run several times its bucket's median. → [18][s18]   |
-| **The runway**    | Whether there is work left for the fleet, measured in fleet time — and whether the reason there is not is you. → [25][s25]                        |
-| **Config health** | One row per setting that can stop the fleet silently, each ending in a check against the real world rather than advice. → [26][s26]               |
-| **The error log** | The one path every caught failure funnels through: persisted, mirrored to stderr, streamed to the cockpit. → [18][s18]                            |
-| **Self-update**   | The harness watches its own build, drains, and hands off to a supervisor that replaces it. → [21][s21]                                            |
-| **Local runs**    | The machine's one dev environment, brought up and taken down from the cockpit, with its output in the pane the fleet already has. → [23][s23]     |
-| **Pets**          | A vivarium at the foot of the rail. Your actions drop eggs; the eggs hatch. It gates nothing. → [22][s22]                                         |
+| Feature           | What it is                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Needs you**     | The home page: every goal in flight on one line, a signal where one is stopped on you, and the ask in front below it. → [11][n11]               |
+| **Insights**      | What runs cost, what they yielded and what came out — plus a live burn watch that surfaces a run several times its bucket's median. → [18][s18] |
+| **The runway**    | Whether there is work left for the fleet, measured in fleet time — and whether the reason there is not is you. → [25][s25]                      |
+| **Config health** | One row per setting that can stop the fleet silently, each ending in a check against the real world rather than advice. → [26][s26]             |
+| **The error log** | The one path every caught failure funnels through: persisted, mirrored to stderr, streamed to the cockpit. → [18][s18]                          |
+| **Self-update**   | The harness watches its own build, drains, and hands off to a supervisor that replaces it. → [21][s21]                                          |
+| **Local runs**    | The machine's one dev environment, brought up and taken down from the cockpit, with its output in the pane the fleet already has. → [23][s23]   |
+| **Pets**          | A vivarium on the overview's floor. Your actions drop eggs; the eggs hatch. It gates nothing. → [22][s22]                                       |
 
 ## The flow of work
 
@@ -288,7 +288,7 @@ changed.
 
 **Needs you** also carries the configuration checks — one row per setting that can stop the fleet
 silently, each ending in a check against the real world rather than a sentence of advice. On a fresh
-install that rail is the shortest route from the mock loop to a working deployment.
+install that page is the shortest route from the mock loop to a working deployment.
 → [docs/v1/26](docs/v1/26-setup.md)
 
 ## Configuration
@@ -393,6 +393,7 @@ and security workflows.
 [s13]: docs/v1/13-jobs-and-tickets.md
 [s15]: docs/v1/15-integrations.md
 [s17]: docs/v1/17-cockpit.md
+[n11]: docs/spec/11-needs-you.md
 [s18]: docs/v1/18-observability.md
 [s20]: docs/v1/20-validation.md
 [s21]: docs/v1/21-self-update.md
