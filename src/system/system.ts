@@ -261,7 +261,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     runtimeHealth: base.runtimeHealth,
     supervisor,
   };
-  late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, reads: lateReads(system) }));
+  late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads: lateReads(system) }));
   wireAutoSend(system);
   return system;
 }
@@ -327,6 +327,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
     stepCapabilities: (): McpToolDeps['stepCapabilities'] => stepCapabilities(config.environments),
     discussions: fleetDiscussions(base.discussions, store, config.issueContainerTypes),
     lessons: () => late.get().lessonOutcomes,
+    postMerge: () => late.get().postMerge,
     errors,
   });
 
@@ -405,6 +406,7 @@ function buildHarness(
     fleet: fleet.agents,
     pool: bench.pool,
     discussionPulls: base.discussionPulls,
+    supervisorTimers: { run: () => late.get().postMerge.timers.run() },
     heartbeatIntervalMs: config.heartbeatIntervalMs,
     idleHeartbeatIntervalMs: config.idleHeartbeatIntervalMs,
     stuckCycleAfterMs: opts.stuckCycleAfterMs,

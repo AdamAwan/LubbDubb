@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
-import { notBuilt, reasonField, type SupervisorToolFactory } from './context.js';
+import { issueOriginRef } from '../../issueOrigins.js';
+import type { ProofItem } from '../../types.js';
+import { openProofPlanCards, proofPlanProblems, proofPlanPrompt } from '../proofPlans.js';
+import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
 // → docs/spec/04-post-merge.md#the-proof-plan
 
@@ -23,10 +26,51 @@ const schema = z.object({
   reason: reasonField,
 });
 
+function cleanItem(raw: z.output<typeof item>): ProofItem {
+  const seenWhen = raw.seenWhen?.trim();
+  const environment = raw.environment?.trim();
+  return {
+    id: raw.id,
+    kind: raw.kind,
+    what: raw.what,
+    how: raw.how,
+    passWhen: raw.passWhen,
+    ...(seenWhen ? { seenWhen } : {}),
+    ...(environment ? { environment } : {}),
+  };
+}
+
 export const proofPlanWrite: SupervisorToolFactory = (ctx) => ({
   description:
     "Propose your goal's proof plan: what must be shown once it is released, and how. A new call is a new " +
     'version, and only the newest counts. The operator accepts it or sends it back.',
   inputSchema: toolSchema(schema),
-  handler: () => notBuilt(ctx, 'proof_plan_write'),
+  handler: (args) => {
+    const parsed = parseArgs(ctx, 'proof_plan_write', schema, args);
+    if (!parsed.ok) return parsed.result;
+    const items = parsed.value.items.map(cleanItem);
+    const problems = proofPlanProblems(items);
+    if (problems.length > 0) return refuse(ctx, 'proof_plan_write', problems.join('; '));
+    const { deps, caller } = ctx;
+    const goal = caller.goal;
+    const older = openProofPlanCards(deps.store.escalations.listOpenEscalations(), goal);
+    const plan = deps.store.supervisor.writeProofPlan({ goal, items, doneWhen: parsed.value.doneWhen });
+    for (const card of older)
+      deps.escalations.dismiss(card.id, `Superseded by version ${plan.version} of the proof plan.`);
+    const card = deps.escalations.create({
+      type: 'approve_change',
+      prompt: proofPlanPrompt({ goal, version: plan.version, items, doneWhen: plan.doneWhen }),
+      context: {
+        originRef: issueOriginRef('root', goal),
+        supervisor: { goal, kind: 'proof_plan', version: plan.version },
+        options: ['Accept', 'Send back'],
+      },
+    });
+    feedRow(
+      ctx,
+      'decided',
+      `proof plan v${plan.version} proposed, ${items.length} item${items.length === 1 ? '' : 's'}: ${parsed.value.reason}`,
+    );
+    return done({ version: plan.version, status: plan.status, card: card.id });
+  },
 });

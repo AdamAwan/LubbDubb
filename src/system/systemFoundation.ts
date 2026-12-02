@@ -28,6 +28,8 @@ import { PtySession } from '../pty/ptySession.js';
 import { StreamJsonSession, type Spawner } from '../agents/streamJsonSession.js';
 import { FileEventsSpool } from '../agents/fileEvents.js';
 import { AttachmentFiles } from '../jobs/attachmentFiles.js';
+import { wirePostMerge, type PostMerge } from '../supervisor/postMerge.js';
+import type { SupervisorDeps } from '../supervisor/deps.js';
 import type { SessionFactory } from '../agents/session.js';
 import { killProcessTree, type ProcessReaper } from '../agents/processTree.js';
 import { EscalationInbox } from '../escalation/escalationInbox.js';
@@ -69,7 +71,7 @@ import type { LocalValidationAutoPress } from '../validation/local/auto.js';
 import type { LocalValidationTicketDesk } from '../validation/local/ticket.js';
 import { LocalRunWatch } from '../localRun/watch.js';
 import type { PortLister } from '../localRun/ports.js';
-import { ErrorLog } from '../errorLog.js';
+import { ErrorLog, type ErrorRecorder } from '../errorLog.js';
 import type { ErrorLogEntry } from '../types.js';
 import type { Fleet } from './systemFleet.js';
 import type { BenchDesks, EnvironmentDesks, IntakeDesks, LessonDesks } from './systemDesks.js';
@@ -143,6 +145,7 @@ export interface Late {
   localValidationAuto: LocalValidationAutoPress;
   localValidationTickets: LocalValidationTicketDesk;
   prAssign: PrAssignDesk;
+  postMerge: PostMerge;
   askSnapshot(): AskSnapshot;
   prInputs(): PrReadInputs;
 }
@@ -165,8 +168,9 @@ export function lateBinding(): LateBinding {
   };
 }
 
-export function lateParts({ fleet, envs, lessons, bench, harness, local, intake, reads }: LatePhases): Late {
+export function lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads }: LatePhases): Late {
   return {
+    postMerge: wirePostMerge(system.supervisor.deps, system.errors),
     agents: fleet.agents,
     escalations: fleet.escalations,
     permissions: fleet.permissions,
@@ -202,6 +206,7 @@ interface LatePhases {
   harness: Harness;
   local: LocalRuns;
   intake: Pick<IntakeDesks, 'prAssign'>;
+  system: { supervisor: { deps: SupervisorDeps }; errors: ErrorRecorder };
   reads: Pick<Late, 'askSnapshot' | 'prInputs'>;
 }
 

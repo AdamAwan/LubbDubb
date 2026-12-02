@@ -125,9 +125,9 @@ test('a refused call answers with why and writes a refused row', async () => {
   const noReason = await call(list, 'hold', {});
   assert.equal(noReason.isError, true);
 
-  const stub = await call(list, 'timer_set', { inMinutes: 60, note: 'read again', reason: 'hourly' });
-  assert.equal(stub.isError, true);
-  assert.match(stub.content[0]?.text ?? '', /not built yet/);
+  const tooSoon = await call(list, 'timer_set', { inMinutes: 1, note: 'read again', reason: 'soon' });
+  assert.equal(tooSoon.isError, true);
+  assert.match(tooSoon.content[0]?.text ?? '', /timer_set refused: inMinutes/);
 
   assert.deepEqual(
     system.store.supervisor

@@ -4,19 +4,19 @@ What a change must be shown to do once it is released depends on the product and
 supervisor writes a proof plan for its goal, has it run using the project's own skills, watches on
 timers it sets itself, and proposes a verdict only when there is evidence.
 
-> **Not yet built:** everything in this document except the tables `proof_plans`,
-> `supervisor_timers` and `goal_evidence`, and the worker tool `evidence_record`, which is registered
-> under `supervisor-run` with its final input schema and answers "not built yet". Paths in italics do
-> not exist yet.
+> **Not yet built:** the `operator_answered` event an answered proof-plan card raises
+> ([05](05-reaching-the-operator.md#the-answer)), the prompt telling the supervisor when to write its
+> plan ([02](02-supervisor.md#the-prompt)), and the menu half of
+> [beside the v1 machinery](#beside-the-v1-machinery) ([03](03-moves.md#the-menu)).
 
 ## Invariants
 
-- **A verdict of `proven` is refused unless every item of the accepted proof plan has evidence that passed and saw the changed path run**; silence is never a pass. → [§](#the-verdict) · _no test_
-- **A supervisor cannot record evidence**; evidence is recorded by a worker, with the raw output it rests on. → [§](#evidence) · _no test_
-- **Evidence is append-only**; a later reading never overwrites an earlier one. → [§](#evidence) · _no test_
-- **No timer is set past the goal's maximum watch**, and at the limit the supervisor must propose a verdict or ask. → [§](#the-maximum-watch) · _no test_
-- **A verdict closes nothing**; the operator signs it off and the ticket stays theirs to close. → [§](#the-verdict) · _no test_
-- **An arrival is a supervisor event and never a `WorldEvent`**, which would un-park the goal. → [§](#arrival) · _no test_
+- **A verdict of `proven` is refused unless every item of the accepted proof plan has evidence that passed and saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
+- **A supervisor cannot record evidence**; evidence is recorded by a worker, with the raw output it rests on. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
+- **Evidence is append-only**; a later reading never overwrites an earlier one. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
+- **No timer is set past the goal's maximum watch**, and at the limit the supervisor must propose a verdict or ask. → [§](#the-maximum-watch) · `test/supervisorPostMerge.test.ts`
+- **A verdict closes nothing**; the operator signs it off and the ticket stays theirs to close. → [§](#the-verdict) · `test/supervisorPostMerge.test.ts`
+- **An arrival is a supervisor event and never a `WorldEvent`**, which would un-park the goal. → [§](#arrival) · `test/supervisorPostMerge.test.ts`
 
 ## The proof plan
 
@@ -35,20 +35,38 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 Table `proof_plans`: goal, version, the items, `doneWhen`, a status (`proposed`, `accepted`,
 `sent_back`) and the operator's note.
 
-- A proposed plan raises one card for the operator: accept, or send back with a note. The answer is
-  an `operator_answered` event.
-- A new `proof_plan_write` is a new version. Only the newest counts.
+- The items are refused unless each `id` is unique, `what`, `how` and `passWhen` are not empty, a
+  `watch` item has `seenWhen`, and there is at least one. A refused plan writes nothing.
+- A proposed plan raises one card for the operator (`EscalationInbox.create`, type
+  `approve_change`, options _Accept_ and _Send back_). Its prompt names the goal and the version,
+  one line per item, and `doneWhen`. Its context carries the goal's root origin and
+  `supervisor: { goal, kind: 'proof_plan', version }`.
+- The answer sets the version's status (`src/supervisor/proofPlans.ts`): an answer that starts with
+  _accept_, _approve_, _yes_, _ok_ or _lgtm_ accepts it, keeping any words after as the note; any
+  other answer, or a dismissal, sends it back with the operator's text as the note. Only the newest
+  version, and only while it is `proposed`, is changed. The answer is also an `operator_answered`
+  event.
+- A new `proof_plan_write` is a new version. Only the newest counts. It dismisses the card still open
+  for an older version, which leaves that version `proposed`.
 - The supervisor is told to write the plan when the goal's work is planned, so the operator reads
   both together. Nothing enforces when.
 
 ## Arrival
 
 When the environments desk records that a goal's merged work reached an environment
-(`docs/v1/24-environments.md`), an `arrived` event is enqueued for the goal, keyed on the goal and
-the environment so it is raised once.
+(`docs/v1/24-environments.md`, table `goal_arrivals`), an `arrived` event is enqueued for the goal:
+_reached <environment>_, with the environment, when it arrived and the goal's landed commits, keyed
+`arrived:<goal>:<environment>` so it is raised once.
+
+`TimerDesk` ([timers](#timers)) re-reads the arrivals each cycle (`src/supervisor/arrivals.ts`) and
+enqueues for goals with a live supervisor; the event queue's key is what makes a second read a no-op,
+so the arrival table carries no stamp of its own. An arrival for a goal with no supervisor is
+skipped, so history does not open supervisors. The existing arrival consumers (the announcement, the
+watch, the sheet) are untouched.
 
 A project with no environments configured gets no `arrived` event. Its supervisor learns of the merge
-from the `world` event and asks the project's own skill whether the release is out.
+from the `world` event and asks the project's own skill whether the release is out; its watch starts
+at the merge ([the maximum watch](#the-maximum-watch)).
 
 ## Evidence
 
@@ -60,10 +78,18 @@ is one, the worker that recorded it, and when.
 Evidence is recorded by the worker tool `evidence_record`, available under `supervisor-run`
 ([03](03-moves.md#free-moves)):
 
-- The goal is the calling worker's own, read from its task. It is never an argument.
-- `detail` is required and may not be empty. A reading with nothing under it is refused.
-- A capture must already be a file in the goal's validation directory.
-- Each recording enqueues an `evidence` event.
+- The goal is the calling worker's own, read from its task's origin. It is never an argument; a task
+  whose origin names no issue is refused.
+- `detail` is required and may not be empty or blank. A reading with nothing under it is refused.
+  `seen` is a whole number, zero or more.
+- A capture must already be a file in the goal's validation directory
+  (`validationGoalDir(validationRoot, issue:<n>)`), named relative to it. A path that resolves
+  outside it, through `..`, an absolute path or a symbolic link, is refused. The relative name is
+  stored.
+- `item` should name an item of the newest proof plan. When there is no plan or no such item the
+  reading is still recorded and the answer says so.
+- Each recording enqueues an `evidence` event, _<item>: <verdict>, seen <n> — <summary>_, keyed
+  `evidence:<id>`.
 
 The supervisor reads evidence with `goal_read`. It has no tool that writes it.
 
@@ -74,21 +100,30 @@ The supervisor reads evidence with `goal_read`. It has no tool that writes it.
 - At least 5 minutes ahead and at most 14 days.
 - At most 5 pending per goal.
 - Not past [the maximum watch](#the-maximum-watch).
+- A kept timer writes a `decided` feed row, _timer in <n> min: <note> — <reason>_.
 
 A timer is how a watch reads again: the supervisor wakes, runs the reading with `run_agent`, sleeps,
 wakes on the `evidence` event, and decides whether to read again, and when. The cadence is the
 supervisor's, so a busy path can be read hourly and a weekly job on the day it runs.
 
-`TimerDesk` (_src/supervisor/timers.ts_) fires due timers each cycle. A timer that came due while the
-harness was down fires on the first cycle after boot.
+`TimerDesk` (`src/supervisor/timers.ts`) is a pulse desk (`supervisorTimers`, in the reconcile
+phase) and acts only when `decider` is `supervisor`. Each cycle it enqueues
+[arrivals](#arrival), starts and ends [watches](#the-maximum-watch), and fires due timers: a `timer`
+event whose summary is the note, keyed `timer:<id>`, and the timer marked fired. A timer that came
+due while the harness was down fires on the first cycle after boot, because a due timer is one whose
+time has passed and that is not yet marked.
 
 ## The maximum watch
 
-The watch on a goal starts at its first `arrived` event, or at its merge where there is none, and
-lasts at most `supervisor.maxWatchMs` ([09](09-configuration.md#supervisor)).
+The watch on a goal starts at its first arrival (the earliest `arrivedAt`), or, in a project with no
+environments configured, at its first merge (the earliest landing's merge time), and lasts at most
+`supervisor.maxWatchMs` ([09](09-configuration.md#supervisor)). With environments configured, a
+goal whose work has not arrived anywhere has not started its watch. `src/supervisor/watch.ts`
+writes the start and the limit onto the supervisor row once (`setWatch`); a later arrival does not
+move them.
 
 - A timer that would fire past the limit is refused, saying when the limit is.
-- At the limit a `watch_limit` event is enqueued, once.
+- At the limit a `watch_limit` event is enqueued, once (keyed `watch_limit:<goal>`).
 - After it, `timer_set` is refused. The supervisor proposes a verdict or asks the operator.
 
 ## The verdict
@@ -98,15 +133,21 @@ lasts at most `supervisor.maxWatchMs` ([09](09-configuration.md#supervisor)).
 
 `proven` is refused unless:
 
-1. the goal has an accepted proof plan, and
+1. the goal's newest proof plan is accepted, and
 2. for every item, the newest evidence is `pass`, and
-3. for every `watch` item, some evidence in the watch has `seen` above zero.
+3. for every `watch` item, some evidence recorded since the watch started has `seen` above zero. A
+   goal whose watch has not started has none.
 
-The refusal names each item that falls short. `not_proven` and `regressed` are never refused.
+The guard is a pure function, `provenShortfalls` (`src/supervisor/verdict.ts`). The refusal names
+each item that falls short and why. `not_proven` and `regressed` are never refused.
 
-A proposed verdict raises one operator task of kind `outcome` carrying the summary and the evidence.
-The operator signs it off or sends it back. Nothing is closed by a verdict: the close-out task and the
-ticket behave as in v1.
+A proposed verdict writes a `decided` feed row and raises one operator task of kind `outcome`
+(`store.humanTasks.recordHumanTask`, on the goal's root origin), _Sign off the verdict on #N:
+<outcome>_, whose detail carries the summary and one line per evidence row. A goal holds one open
+verdict task: a newer proposal declines the older one, and re-proposing a settled outcome reopens
+its row. The store's boot pass that declines v1's retired `outcome` rows matches their title only,
+so it leaves these alone. The operator signs it off or sends it back. Nothing is closed by a verdict:
+the supervisor is not retired, and the close-out task and the ticket behave as in v1.
 
 ## Beside the v1 machinery
 
