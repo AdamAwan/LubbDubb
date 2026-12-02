@@ -134,6 +134,26 @@ test('the ask in front, its fold and the line’s folds are kept in the address'
   assert.ok(!html.includes('cn-ny-ask-open'), 'folded, as the address says');
 });
 
+test('a goal or pull request holding an ask opens that ask in front, and its page stays on its reference', () => {
+  const v = view('needs');
+  const html = page(render(v));
+  const onGoal = v.needsYou.find((row) => row.goalRef !== null);
+  assert.ok(onGoal !== undefined);
+  assert.match(
+    html,
+    /class="[^"]*cn-gl-title[^"]*"[^>]*title="[^"]* — put its ask in front"/,
+    'the goal’s name on the line',
+  );
+  const onPr = v.needsYou.find((row) => row.id.startsWith('assigned:pr:'));
+  assert.ok(onPr !== undefined, 'the fixture world has an assigned pull request');
+  assert.match(
+    html,
+    /class="[^"]*cn-prcard-title[^"]*"[^>]*title="[^"]* — put its ask in front"/,
+    'a pull request card',
+  );
+  assert.ok(html.includes('class="cn-refs"'), 'the goal’s own page is still its reference');
+});
+
 test('askFamilies keeps the queue’s order inside a family and drops empty families', () => {
   const v = view('needs');
   const groups = askFamilies(v.needsYou);

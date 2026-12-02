@@ -8596,6 +8596,14 @@ button.cn-grow {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cn .cn-gl-title:is(button) {
+  text-align: left;
+  cursor: pointer;
+}
+.cn .cn-gl-title:is(button):hover {
+  color: var(--cn-fg);
+  text-decoration: underline;
+}
 .cn-gl-label em {
   flex: none;
   font-style: normal;

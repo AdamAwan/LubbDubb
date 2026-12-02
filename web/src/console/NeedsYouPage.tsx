@@ -4,7 +4,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
 import { assignedToYou, prsOnYou, type PrOnYou } from '../view/prsOnYou.js';
 import type { NeedRow } from '../view/needsYou.js';
-import { goalLine } from '../view/goalLine.js';
+import { askPr, goalLine } from '../view/goalLine.js';
 import { askContext, type AskContext } from '../view/askContext.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
 import { KIND_LABEL } from '../view/askKinds.js';
@@ -221,7 +221,7 @@ function Signals({
             />
           </div>
         </section>
-        <PrsColumn view={view} actions={actions} prs={prs} />
+        <PrsColumn view={view} actions={actions} prs={prs} onPick={pick} />
       </div>
     </>
   );
@@ -350,10 +350,12 @@ function PrsColumn({
   view,
   actions,
   prs,
+  onPick,
 }: {
   view: CockpitView;
   actions: CockpitActions;
   prs: readonly PrOnYou[];
+  onPick: (row: NeedRow) => void;
 }): JSX.Element {
   const open = view.state.world.pullRequests.length;
   const assigned: PrOnYou[] = [];
@@ -367,6 +369,7 @@ function PrsColumn({
         prs={assigned}
         view={view}
         actions={actions}
+        onPick={onPick}
       />
       <PrBox
         title="Your pull requests"
@@ -374,6 +377,7 @@ function PrsColumn({
         prs={own}
         view={view}
         actions={actions}
+        onPick={onPick}
         tail={
           open > 0 && (
             <BareButton usage={tabUsage('inflight')} className="cn-ny-all" onClick={() => openWork(actions)}>
@@ -392,6 +396,7 @@ function PrBox({
   prs,
   view,
   actions,
+  onPick,
   tail,
 }: {
   title: string;
@@ -399,6 +404,7 @@ function PrBox({
   prs: readonly PrOnYou[];
   view: CockpitView;
   actions: CockpitActions;
+  onPick: (row: NeedRow) => void;
   tail?: ReactNode;
 }): JSX.Element {
   const cards = goalPrCards(
@@ -406,8 +412,12 @@ function PrBox({
     view,
   ).map((card) => {
     const item: ListenItem = { kind: 'pr', number: card.pr.number };
+    const ask = view.needsYou.find((row) => askPr(row) === card.pr.number);
     return {
       ...card,
+      ...(ask === undefined
+        ? {}
+        : { open: { go: () => onPick(ask), title: `${card.pr.title} — put its ask in front` } }),
       action: <ClaudeButton item={item} view={view} actions={actions} compact />,
       below: <SentLine item={item} view={view} />,
     };

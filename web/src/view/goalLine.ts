@@ -44,7 +44,7 @@ function goalStation(work: GoalWork): number {
   return STATION_OF[current.name];
 }
 
-function askPr(ask: NeedRow): number | null {
+export function askPr(ask: NeedRow): number | null {
   if (ask.prNumber != null) return ask.prNumber;
   return 'prNumber' in ask.subject ? ask.subject.prNumber : null;
 }

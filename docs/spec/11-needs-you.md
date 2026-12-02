@@ -13,6 +13,7 @@ stopped on the operator, and the one ask in front opened below it. It replaces t
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
 - **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
 - **No key answers an ask**: keys only move between asks and fold the one in front, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
+- **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 
 ## Home
 
@@ -83,6 +84,20 @@ on the line has nothing beside it.
 - **Waiting on this.** The agents out on the goal and its supervisor, where there are any.
 - The panel sits beside the card where there is room and drops under it where there is not. It is
   drawn only while the ask is open.
+
+## Opening in place
+
+Opening something from Needs you keeps the operator on Needs you wherever there is an ask to open.
+
+- A goal's name on the line, where the goal holds an ask (its own or a part's), puts that ask in
+  front. A goal holding none is drawn as plain text.
+- A pull request card's title, where an ask in the queue names that pull request, puts that ask in
+  front. Otherwise it opens the pull request's page, as before.
+- The goal's and the pull request's own pages stay on their references (`<Ref/>`), never on the
+  name.
+- Every ask already answers on the page: the one in front is opened with its body, and an ask
+  opened from elsewhere in the cockpit opens in the ask panel ([06](06-feed.md#navigation)). Drawing
+  the goal and pull request pages as side panels over Needs you is not yet built.
 
 ## Keys
 

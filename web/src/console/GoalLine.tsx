@@ -150,14 +150,35 @@ function Train({
   );
 }
 
+/** The goal's first ask, its own before its parts', or undefined where it holds none. */
+const firstAsk = (goal: LineGoal): NeedRow | undefined =>
+  goal.asks[0] ?? goal.parts.find((p) => p.asks.length > 0)?.asks[0];
+
+function GoalTitle({ goal, onPick }: { goal: LineGoal; onPick: (row: NeedRow) => void }): JSX.Element {
+  const ask = firstAsk(goal);
+  if (ask === undefined) return <span className="cn-gl-title">{goal.label}</span>;
+  return (
+    <BareButton
+      usage="escalation.expand"
+      className="cn-gl-title"
+      title={`${goal.label} — put its ask in front`}
+      onClick={() => onPick(ask)}
+    >
+      {goal.label}
+    </BareButton>
+  );
+}
+
 function Labels({
   rows,
   selected,
   onToggle,
+  onPick,
 }: {
   rows: readonly Placed[];
   selected: string | null;
   onToggle: (goal: LineGoal, open: boolean) => void;
+  onPick: (row: NeedRow) => void;
 }): JSX.Element {
   const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
   return (
@@ -183,7 +204,7 @@ function Labels({
             <span className="cn-refs">
               <Ref to={goal.ref} />
             </span>
-            <span className="cn-gl-title">{goal.label}</span>
+            <GoalTitle goal={goal} onPick={onPick} />
             {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
           </div>
           {parts.map(({ part }) => (
@@ -224,7 +245,7 @@ export function GoalLineStrip({
         <p className="cn-empty">No goal is in flight.</p>
       ) : (
         <div className="cn-gl-grid">
-          <Labels rows={rows} selected={selected} onToggle={onToggle} />
+          <Labels rows={rows} selected={selected} onToggle={onToggle} onPick={onPick} />
           <div className="cn-gl-map" style={{ height }}>
             <Tracks rows={rows} height={height} />
             {LINE_STATIONS.map((name, i) => (
