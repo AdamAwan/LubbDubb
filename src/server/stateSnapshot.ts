@@ -1,5 +1,4 @@
 import type { System } from '../system/system.js';
-import type { Config } from '../config/config.js';
 import { localRunConfigured } from '../localRun/policy.js';
 import type { CockpitState, OpenPullRequest, PullRequest, StateSection } from '../wire.js';
 import { truncateAreaPaths } from '../intake/placement.js';
@@ -12,7 +11,6 @@ import { prReviewState } from '../review/prReviewState.js';
 import { classifyCiFailures } from '../ci/ciPolicy.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
 import { DEFAULT_COOLDOWN } from '../dispatcher/dispatchCooldown.js';
-import { effectivePickupStates } from '../dispatcher/issuePickup.js';
 import { tallyRunOutcomes } from '../insights/reliabilityInsights.js';
 import { readRunway } from '../supply/runway.js';
 import { DISPATCH_RULES } from '../dispatcher/rules.js';
@@ -38,6 +36,8 @@ import { localRunView, localRunRefFacts, localRunTargetViews } from './stateLoca
 import { askSections, descriptionFeedback, inbox, undescribedParts } from './stateAsks.js';
 import { watchSourceDeclarations } from '../environments/watchSource.js';
 import { withOffered } from '../supervisor/menus.js';
+import { supervisorSection } from './stateSupervisor.js';
+import { trackerName, workItemStateRules } from './stateConfigRules.js';
 
 // → docs/spec/16-http-api.md
 
@@ -52,6 +52,7 @@ export const STATE_SECTIONS: readonly StateSection[] = [
   'activity',
   'asks',
   'listener',
+  'supervisor',
 ];
 
 const ALL_SECTIONS: ReadonlySet<StateSection> = new Set(STATE_SECTIONS);
@@ -75,6 +76,7 @@ export function buildStateSections(
   if (want.has('queue')) Object.assign(out, queueSection(r));
   if (want.has('inbox')) Object.assign(out, inboxSection(r));
   if (want.has('activity')) Object.assign(out, activitySection(r));
+  if (want.has('supervisor')) out.supervisor = supervisorSection(system.store, system.config);
   Object.assign(out, askSections(system, r, want, out, opts?.setup ?? null));
   return out;
 }
@@ -504,30 +506,10 @@ function buildUsage(system: System, unattributedCostUsd: number) {
   };
 }
 
-function workItemStateRules(config: Config): CockpitState['config']['stateRules'] {
-  const pickup = effectivePickupStates({
-    pickupStates: config.issuePickupStates,
-    inProgressState: config.issueInProgressState,
-  });
-  if (pickup === undefined || pickup.length === 0) return null;
-  return {
-    pickup,
-    inProgress: config.issueInProgressState ?? null,
-    inReview: config.issueInReviewState ?? null,
-    returnsTo: config.issuePickupStates?.[0] ?? null,
-  };
-}
-
 function checkSets(
   records: readonly ValidationPlanRecord[],
   checksByGoal: ReadonlyMap<string, readonly ValidationCheck[]>,
 ): (goalRef: string) => CheckSetStanding {
   const byGoal = new Map(records.map((r) => [r.originRef, r]));
   return (goalRef) => checkSetStanding(byGoal.get(goalRef) ?? null, () => checksByGoal.get(goalRef) ?? []);
-}
-
-function trackerName(provider: string): CockpitState['config']['trackerName'] {
-  if (provider === 'github') return 'GitHub';
-  if (provider === 'azure') return 'ADO';
-  return null;
 }

@@ -66,6 +66,7 @@ const ASK_READS: Record<Exclude<StateSection, 'control' | 'asks' | 'listener'>, 
   queue: (r) => ({ jobs: r.jobs(), upcoming: withOffered(r.system.harness.upcoming, r.store, r.config.decider) }),
   inbox: (r) => ({ humanTasks: r.humanTasks, ...inbox(r) }),
   activity: (r) => ({ decisions: r.shiftLog }),
+  supervisor: () => ({}),
 };
 
 /** The open pull requests and the plans and goals they deliver, which is all `pr_read` reads. */

@@ -8,9 +8,13 @@ import type { AppState } from '../web/src/types.js';
 // → docs/spec/19-development.md#the-demo-cockpit
 
 const FIXTURES = resolve(import.meta.dirname, '../test/support/cockpitFixtures.ts');
+const SUPERVISOR_FIXTURES = resolve(import.meta.dirname, '../test/support/supervisorFixtures.ts');
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 type FixtureModule = { buildFixtureState: () => AppState };
+type SupervisorFixtureModule = {
+  fixtureSupervisorGoal: (now: number, goal: number) => unknown;
+};
 
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;
@@ -23,12 +27,26 @@ async function demoState(vite: ViteDevServer): Promise<AppState> {
   return buildFixtureState();
 }
 
+async function demoSupervisor(vite: ViteDevServer, url: URL): Promise<unknown> {
+  const fixtures = (await vite.ssrLoadModule(SUPERVISOR_FIXTURES)) as SupervisorFixtureModule;
+  const goal = /^\/api\/supervisor\/goal\/(\d+)$/.exec(url.pathname)?.[1];
+  if (goal !== undefined) return fixtures.fixtureSupervisorGoal(Date.now(), Number(goal));
+  return { rows: [], more: false };
+}
+
 function demoApi(vite: ViteDevServer) {
   return (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
     const url = new URL(req.url ?? '/', 'http://demo');
     if (!url.pathname.startsWith('/api/')) return next();
     if (req.method !== 'GET') {
       send(res, 409, { error: 'Demo cockpit — nothing is saved. Edit test/support/cockpitFixtures.ts instead.' });
+      return;
+    }
+    if (url.pathname.startsWith('/api/supervisor/')) {
+      demoSupervisor(vite, url).then(
+        (body) => send(res, 200, body),
+        (err: unknown) => send(res, 500, { error: (err as Error).message }),
+      );
       return;
     }
     if (url.pathname !== '/api/state') {

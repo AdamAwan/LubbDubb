@@ -7604,7 +7604,7 @@ button.cn-grow {
   background: var(--cn-hover);
 }
 .cn .cn-ny-agent-ask {
-  border-left: 3px solid var(--cn-red);
+  box-shadow: inset 3px 0 0 var(--cn-red);
 }
 .cn-ny-agent-name {
   overflow: hidden;
@@ -8304,4 +8304,175 @@ button.cn-grow {
 .cn-wk .cn-ny-listen .ref-arm.ref-arm {
   color: inherit;
   font-weight: 600;
+}
+
+/* The supervisor feed: the Feed tab and the goal page's Supervisor pane. → docs/spec/06-feed.md#in-the-cockpit */
+.sf {
+  max-width: 1040px;
+}
+.sf-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--cn-line);
+  background: var(--cn-panel);
+}
+.sf-strip > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--cn-line-soft);
+  font-size: 12px;
+}
+.sf-strip > li:first-child {
+  border-top: 0;
+}
+.sf-strip > li.sf-failing {
+  border-left: 3px solid var(--cn-red);
+}
+.sf-line {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+}
+.sf-fact {
+  color: var(--cn-fg-dim);
+  white-space: nowrap;
+}
+.sf-faint {
+  color: var(--cn-fg-faint);
+  font-size: 11.5px;
+}
+.sf-only {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--cn-accent);
+}
+.sf-filter > .sf-only {
+  margin-left: auto;
+}
+.sf-list {
+  position: relative;
+  scroll-margin-top: 12px;
+}
+.sf-new {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  display: block;
+  margin: 0 auto 6px;
+  padding: 3px 12px;
+  border-radius: var(--r-pill);
+  background: var(--cn-accent);
+  color: var(--cn-on-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sf-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--cn-line);
+  background: var(--cn-panel);
+}
+.sf-row {
+  display: grid;
+  grid-template-columns: 60px 88px 76px 1fr;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--cn-line-soft);
+  font-size: 12.5px;
+}
+.sf-one .sf-row {
+  grid-template-columns: 60px 76px 1fr;
+}
+.sf-row:first-child {
+  border-top: 0;
+}
+.sf-at {
+  color: var(--cn-fg-faint);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.sf-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sf-k-error .sf-text {
+  color: var(--cn-red);
+}
+.sf-k-slept .sf-text,
+.sf-k-read .sf-text {
+  color: var(--cn-fg-dim);
+}
+.sf-older {
+  justify-self: start;
+}
+.sf-pane {
+  display: grid;
+  gap: 16px;
+  padding: 4px 0;
+}
+.sf-pane h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.sf-planhead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+}
+.sf-note {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.sf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.sf-table th,
+.sf-table td {
+  padding: 5px 8px;
+  border-top: 1px solid var(--cn-line-soft);
+  text-align: left;
+  vertical-align: top;
+}
+.sf-table th {
+  color: var(--cn-fg-faint);
+  font-weight: 600;
+  border-top: 0;
+}
+.sf-mono {
+  font-family: var(--cn-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.sf-evidence,
+.sf-waiting {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.sf-raw {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  max-height: 320px;
+  overflow: auto;
+  background: var(--cn-panel-2);
+  border: 1px solid var(--cn-line-soft);
+  font-family: var(--cn-mono);
+  font-size: 11.5px;
+  white-space: pre-wrap;
 }

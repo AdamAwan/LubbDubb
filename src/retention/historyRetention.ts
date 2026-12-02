@@ -16,6 +16,8 @@ export interface RetentionSweep {
 interface HistoryRetentionDeps {
   store: Store;
   retentionDays: number;
+  /** `supervisor.feedRetentionDays`; absent keeps every feed row. */
+  feedRetentionDays?: number;
   errors: ErrorRecorder;
   now?: () => number;
   batchRows?: number;
@@ -44,10 +46,12 @@ function nextTurn(): Promise<void> {
 
 export class HistoryRetentionDesk {
   private readonly window: DailySweep;
+  private readonly feedWindow: DailySweep;
   private running = false;
 
   constructor(private readonly deps: HistoryRetentionDeps) {
     this.window = new DailySweep(deps.retentionDays, deps.now);
+    this.feedWindow = new DailySweep(deps.feedRetentionDays ?? 0, deps.now);
   }
 
   get enabled(): boolean {
@@ -55,8 +59,24 @@ export class HistoryRetentionDesk {
   }
 
   run(): void {
+    if (this.feedWindow.due()) this.sweepFeed();
     if (this.running || !this.window.due()) return;
     void this.sweep();
+  }
+
+  /** → docs/spec/06-feed.md#retention @returns how many feed rows were removed. */
+  sweepFeed(): number {
+    if (!this.feedWindow.enabled || !this.deps.store.open) return 0;
+    try {
+      return this.deps.store.supervisor.deleteFeedBefore(this.feedWindow.cutoff());
+    } catch (err) {
+      this.deps.errors.record({
+        source: 'cycle',
+        message: `The supervisor feed retention sweep failed: ${(err as Error).message}`,
+        detail: (err as Error).stack ?? null,
+      });
+      return 0;
+    }
   }
 
   async sweep(): Promise<RetentionSweep> {

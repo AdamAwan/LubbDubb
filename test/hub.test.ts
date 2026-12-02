@@ -32,6 +32,7 @@ function fakeSystem(): {
     remoteRuns: new EventEmitter(),
     desktop: new EventEmitter(),
     listener: new EventEmitter(),
+    supervisor: { feed: new EventEmitter(), events: new EventEmitter() },
   } as unknown as System;
   return { system, agents, localRun, localRunWatch, errors, readying };
 }

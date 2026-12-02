@@ -60,6 +60,7 @@ import type {
   ValidationResourceView,
 } from './plans.js';
 import type { RemoteSheetView, TenantCommandView } from './remoteValidation.js';
+import type { SupervisorSection } from './supervisor.js';
 import type { GoalWatchView, WatchAskView } from './watch.js';
 import type { CockpitWorld, Issue, PullRequest } from './world.js';
 
@@ -137,7 +138,17 @@ interface CockpitUsage {
 }
 
 export type StateSection =
-  'harness' | 'control' | 'goals' | 'plans' | 'fleet' | 'queue' | 'inbox' | 'activity' | 'asks' | 'listener';
+  | 'harness'
+  | 'control'
+  | 'goals'
+  | 'plans'
+  | 'fleet'
+  | 'queue'
+  | 'inbox'
+  | 'activity'
+  | 'asks'
+  | 'listener'
+  | 'supervisor';
 
 export interface CockpitState {
   config: CockpitConfig;
@@ -251,6 +262,8 @@ export interface CockpitState {
   handledOpen: number;
   /** Whether a Claude chat is running `/lubbdubb:listen`, and what it was sent. → docs/spec/44-needs-you.md */
   listener: ListenerView;
+  /** Every supervisor's line and the newest feed rows. → docs/spec/06-feed.md#streaming */
+  supervisor: SupervisorSection;
 }
 
 export interface EjectionView extends Ejection {

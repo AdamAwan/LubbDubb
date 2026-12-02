@@ -12,6 +12,7 @@ import type {
   ValidationCheckView,
   ValidationStep,
 } from '../../web/src/types.js';
+import { fixtureSupervisorSection } from './supervisorFixtures.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -4895,6 +4896,7 @@ export function buildFixtureState(): AppState {
     },
     asks: [],
     handledOpen: 3,
+    supervisor: fixtureSupervisorSection(now),
     listener: {
       state: 'busy',
       on: { kind: 'pr', number: 413 },

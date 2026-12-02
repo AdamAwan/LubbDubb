@@ -43,6 +43,7 @@ import {
   type GoalStageTone,
 } from './goalStages.js';
 import { settledCount, splitChecks } from './validationChecks.js';
+import { goalSupervision, isObligation, paneDrawn, supervisorStage, type GoalSupervision } from './goalPaneRules.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -67,7 +68,7 @@ export interface GoalTrack {
   total: number;
 }
 
-export interface GoalPageView {
+export interface GoalPageView extends GoalSupervision {
   issue: Issue;
   needs: NeedRow[];
   plan: PlanView | null;
@@ -176,6 +177,7 @@ export function buildGoalPage(
     obligations: goalObligations(state.config.environments),
     placesWorkItems: state.config.canPlaceWorkItem,
     discussions: state.config.discussions,
+    ...goalSupervision(state, ref),
   };
 }
 
@@ -412,7 +414,7 @@ function tailBegun(page: GoalPageView): boolean {
   return issue.state !== 'open' || Boolean(issue.delivery) || Boolean(issue.shortfall) || Boolean(issue.retrospective);
 }
 
-export const GOAL_TABS = ['ask', 'discussion', 'plan', 'validate', 'close', 'watch'] as const;
+export const GOAL_TABS = ['ask', 'discussion', 'plan', 'validate', 'close', 'watch', 'supervisor'] as const;
 
 export type GoalTab = (typeof GOAL_TABS)[number];
 
@@ -425,7 +427,7 @@ export type GoalTab = (typeof GOAL_TABS)[number];
  * obligation unless it is named here, so `GoalObligations` stops compiling until a new one is
  * placed on one side of that line deliberately. → docs/spec/17-cockpit.md#the-panes
  */
-export type ObligationTab = Exclude<GoalTab, 'ask' | 'discussion' | 'plan'>;
+export type ObligationTab = Exclude<GoalTab, 'ask' | 'discussion' | 'plan' | 'supervisor'>;
 
 /* A tab's id is its label, lower case: the pane the label says is the pane
    `?pane=` names and the pane `GOAL_TAB_OF` maps a section to. The two drifted
@@ -439,6 +441,7 @@ const GOAL_TAB_LABEL: Record<GoalTab, string> = {
   validate: 'Validate',
   close: 'Close',
   watch: 'Watch',
+  supervisor: 'Supervisor',
 };
 
 /**
@@ -471,13 +474,12 @@ export const GOAL_TAB_OF: Record<GoalSection, GoalTab> = {
  * deployment with no environments still owes its checks and its close-out, and a row that
  * gained and lost columns between two goals could not be aimed at from memory. `watch` is
  * the one obligation nothing owes unless an environment declares a `watch` block, and a tab
- * for a window that can never open is a stage the goal can never reach.
- * → docs/spec/17-cockpit.md#the-panes
+ * for a window that can never open is a stage the goal can never reach. `supervisor` is drawn only
+ * where supervisors decide, and is a place rather than an obligation.
+ * → docs/spec/17-cockpit.md#the-panes, docs/spec/06-feed.md#in-the-cockpit
  */
 export function goalPanes(page: GoalPageView): GoalTab[] {
-  return GOAL_TABS.filter(
-    (tab) => (tab !== 'watch' || page.obligations.watch.length > 0) && (tab !== 'discussion' || page.discussions),
-  );
+  return GOAL_TABS.filter((tab) => paneDrawn(page, tab));
 }
 
 export function pickedGoalTab(page: GoalPageView, picked: GoalTab | null): GoalTab | null {
@@ -708,10 +710,11 @@ export function buildGoalNav(page: GoalPageView): GoalNavEntry[] {
     validate: validationStage(page),
     close: closeStage(page),
     watch: watchStage(page),
+    supervisor: supervisorStage(page.supervisor),
   };
   return goalPanes(page).map((tab) => {
     const needsYou = goalPaneAsks(page, tab).length > 0 || (tab === 'ask' && parentAsked(page));
-    const on = tab === 'ask' || tab === 'discussion' || tab === 'plan' ? [] : page.obligations[tab];
+    const on = isObligation(tab) ? page.obligations[tab] : [];
     return { tab, label: GOAL_TAB_LABEL[tab], ...stages[tab], needsYou, on };
   });
 }
@@ -725,14 +728,6 @@ export function goalTabTitle(
   return entry.tab === selected && chosen === null
     ? `Opened here because ${opening.why}`
     : `${entry.label}: ${entry.reading} — go to it`;
-}
-
-export function goalTabCarrier(on: readonly string[]): { text: string; title: string } | null {
-  if (on.length === 0) return null;
-  return {
-    text: on.length === 1 ? (on[0] ?? '') : `${String(on.length)} environments`,
-    title: `Carried by ${on.join(' and ')}`,
-  };
 }
 
 /** → docs/spec/17-cockpit.md#a-goal-with-no-parent-feature */

@@ -18,8 +18,16 @@ import { environmentsReading, menuEntries, usageReading } from './topBarReadings
 
 // → docs/spec/17-cockpit.md
 
-const TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'tickets', 'insights'];
-const FEATURE_TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'tickets', 'features', 'insights'];
+const TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'feed', 'tickets', 'insights'];
+const FEATURE_TABS: readonly ConsoleTab[] = [
+  'overview',
+  'needs',
+  'inflight',
+  'feed',
+  'tickets',
+  'features',
+  'insights',
+];
 
 const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
@@ -36,6 +44,7 @@ export const TAB_LABEL: Record<ConsoleTab, string> = {
   insights: 'Insights',
   pets: 'Pets',
   config: 'Config',
+  feed: 'Feed',
 };
 
 function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {

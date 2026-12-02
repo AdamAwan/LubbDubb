@@ -258,6 +258,16 @@ export type {
   WorkNode as WorkNodeView,
   PartGroup,
   AskGoalPart,
+  EvidenceVerdict,
+  FeedKind,
+  GoalEvidence,
+  ProofPlan,
+  SupervisorFeedRow,
+  SupervisorGoalPayload,
+  SupervisorLine,
+  SupervisorPick,
+  SupervisorSection,
+  SupervisorTimer,
 } from '../../src/wire.js';
 
 // → docs/spec/16-http-api.md

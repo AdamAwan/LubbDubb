@@ -82,6 +82,8 @@ export interface Place {
   errorsText: string | null;
   /** Whether the feature board is read as a board or worked one Feature at a time. */
   featureMode: FeatureMode;
+  /** The goal the Feed tab is narrowed to, as its issue number, or null for every goal. → docs/spec/06-feed.md#in-the-cockpit */
+  feedGoal: number | null;
 }
 
 /**
@@ -146,6 +148,7 @@ const TABS: readonly ConsoleTab[] = [
   'insights',
   'pets',
   'config',
+  'feed',
 ];
 
 const HOME_TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'tickets', 'features'];
@@ -238,6 +241,7 @@ export const NOWHERE: Place = {
   errorsSort: 'state',
   errorsShow: 'all',
   errorsText: null,
+  feedGoal: null,
 };
 
 const CONFIG_TABS: readonly ConfigTab[] = ['values', 'raw', 'ci', 'prompts', 'mcp', 'notifications', 'theme'];
@@ -414,6 +418,7 @@ export function readPlace(search: string): Place {
     ...readTicketFilters(query),
     ...readFeatureBoard(query),
     ...readErrors(query),
+    feedGoal: readPrNumber(param(query, 'fgoal')),
   };
 }
 
@@ -583,6 +588,7 @@ export function placeQuery(place: Place): string {
   writeTicketFilters(query, place);
   writeFeatureBoard(query, place);
   writeErrors(query, place);
+  if (place.feedGoal !== null) query.set('fgoal', String(place.feedGoal));
   const encoded = query.toString();
   return encoded === '' ? '' : `?${encoded}`;
 }
