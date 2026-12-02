@@ -12,7 +12,7 @@ interface ArrivedEvent {
   dedupeKey: string;
 }
 
-export function arrivedEvents(input: {
+function arrivedEvents(input: {
   arrivals: readonly GoalArrival[];
   landings: readonly GoalLanding[];
   goals: ReadonlySet<number>;

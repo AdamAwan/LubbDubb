@@ -60,7 +60,7 @@ interface ProofPlanCard {
   version: number;
 }
 
-export function proofPlanCardOf(escalation: Pick<Escalation, 'context'>): ProofPlanCard | null {
+function proofPlanCardOf(escalation: Pick<Escalation, 'context'>): ProofPlanCard | null {
   const raw = escalation.context['supervisor'];
   if (typeof raw !== 'object' || raw === null) return null;
   const marker = raw as Record<string, unknown>;
@@ -69,7 +69,7 @@ export function proofPlanCardOf(escalation: Pick<Escalation, 'context'>): ProofP
   return typeof goal === 'number' && typeof version === 'number' ? { goal, version } : null;
 }
 
-export function settleProofPlan(
+function settleProofPlan(
   store: SupervisorDeps['store'],
   escalation: Escalation,
   answer: { status: Exclude<ProofPlanStatus, 'proposed'>; note: string | null },
