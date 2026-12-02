@@ -170,7 +170,7 @@
 .cn-bar {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   padding: 0 18px;
   min-height: 54px;
   flex-wrap: wrap;
@@ -483,6 +483,24 @@
   align-items: center;
   gap: 5px;
 }
+/* → docs/spec/12-look.md#the-top-bar */
+.cn-bar .btn.btn {
+  min-height: 26px;
+  padding: 3px 9px;
+}
+.cn-cap .btn.btn {
+  padding: 2px 8px;
+}
+.cn-cap .fleet-control {
+  padding: 0 2px;
+}
+.cn-cap .fc-label {
+  display: none;
+}
+.cn-cap .fleet-control .btn.btn {
+  min-height: 22px;
+  border-color: transparent;
+}
 /* The countdown, with no label and no chrome of its own — it is inside the fleet
    reading's, and a second border around it would read as a second gauge. It wears the
    face of a reading's value (`.cn-read b`) because that is what it is.
@@ -651,7 +669,7 @@
 .cn-nav a,
 .cn-nav button,
 .cn-nav span {
-  padding: 5px 12px;
+  padding: 5px 10px;
   border: 1px solid transparent; /* so gaining the active border moves nothing */
   border-radius: var(--cn-r-sm);
   font-size: 13px;
@@ -7209,17 +7227,6 @@ button.cn-grow {
 }
 
 /* ---------- needs you → docs/spec/11-needs-you.md ---------- */
-.cn-nav .cn-ny-new {
-  margin-left: 6px;
-  padding: 0 5px;
-  border: 1px solid var(--cn-violet-line);
-  border-radius: var(--r-pill);
-  font: 600 9.5px/15px var(--cn-mono);
-  font-style: normal;
-  text-transform: uppercase;
-  color: var(--cn-violet);
-  background: var(--cn-violet-fill);
-}
 .cn-ny {
   display: flex;
   flex-direction: column;

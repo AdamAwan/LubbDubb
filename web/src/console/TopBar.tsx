@@ -58,7 +58,6 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
             {...(badge === null ? {} : { title: badge.title })}
           >
             {TAB_LABEL[tab]}
-            {tab === 'needs' && <i className="cn-ny-new">new</i>}
             {badge !== null && <i className="cn-badge">{badge.count}</i>}
           </BareButton>
         );

@@ -67,10 +67,11 @@ function render(v: CockpitView): string {
 
 const page = (html: string): string => html.slice(html.indexOf('class="cn-ny"'));
 
-test('the tab is reached at ?tab=needs and named on the bar with a new tag', () => {
+test('the tab is reached at ?tab=needs and named on the bar', () => {
   assert.equal(readPlace('?tab=needs').tab, 'needs');
   const html = render(view('overview'));
-  assert.match(html, /Needs you<i class="cn-ny-new">new<\/i>/);
+  assert.match(html, />Needs you</);
+  assert.ok(!html.includes('cn-ny-new'), 'the home tab carries no new tag');
   assert.ok(!(html.split('</nav>')[0] ?? '').includes('>Overview<'), 'the overview is no longer on the bar');
   assert.equal(readPlace('').tab, 'needs', 'and this tab is where the cockpit opens');
 });

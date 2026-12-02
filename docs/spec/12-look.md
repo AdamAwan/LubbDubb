@@ -36,6 +36,13 @@ Other presets keep their own colours and take the new shape.
 - A button is at least 36px tall (28px small). The primary button is filled with the accent.
 - A tag is a soft tinted box: its tone's fill under its tone's border.
 
+## The top bar
+
+The bar is one line at 1440px wide. To fit, it is the one place controls stay compact: its
+buttons are 26px tall, the fleet gauge's cap stepper drops its "cap" label (Fleet already names
+it), and the Needs you tab carries no "new" tag, since it is the page the cockpit opens on. It
+still wraps rather than crops when it runs out of room on a narrower window.
+
 ## The ask in front
 
 On Needs you ([11](11-needs-you.md#the-ask-in-front)) the ask in front reads as the one question on
