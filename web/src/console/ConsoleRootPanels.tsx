@@ -43,23 +43,29 @@ const PANEL_TITLE: Record<Exclude<ConsolePanel, null | { ask: string }>, string>
   environments: 'Environments',
 };
 
-function PanelShell({
+export function PanelShell({
   title,
+  face = 'panel',
+  heading = true,
+  closeLabel = 'Close',
   closeUsage,
   onClose,
   children,
 }: {
   title: string;
+  face?: 'panel' | 'side';
+  heading?: boolean;
+  closeLabel?: string;
   closeUsage: ControlUsage;
   onClose: () => void;
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Modal face="panel" label={title} closeUsage={closeUsage} onClose={onClose}>
+    <Modal face={face} label={title} closeUsage={closeUsage} onClose={onClose}>
       <header className="cn-panel-head">
-        <h2>{title}</h2>
+        {heading && <h2>{title}</h2>}
         <Button usage={closeUsage} onClick={onClose}>
-          Close
+          {closeLabel}
         </Button>
       </header>
       {children}

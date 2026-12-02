@@ -16,7 +16,7 @@ import { placeQuery, readPlace } from '../web/src/cockpit/place.js';
 (globalThis as { React?: typeof React }).React = React;
 
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
-const { ConsoleRoot, opensBeside } = await import('../web/src/console/ConsoleRoot.js');
+const { ConsoleRoot } = await import('../web/src/console/ConsoleRoot.js');
 const { RefLinks } = await import('../web/src/components/refs.js');
 const { goalIssue } = await import('../web/src/view/goalRefs.js');
 const { hasPrPage } = await import('../web/src/view/prPage.js');
@@ -177,14 +177,14 @@ test('a goal or pull request opened from Needs you is drawn over the page, not i
   const goalRef = base.needsYou.find((row) => row.goalRef !== null)?.goalRef ?? null;
   assert.ok(goalRef !== null);
   const v = view('needs', undefined, { selectedGoal: goalRef });
-  assert.ok(opensBeside(v));
   const html = render(v);
-  assert.ok(html.includes('class="cn-ny"'), 'Needs you stays drawn');
-  assert.ok(html.includes('class="cn-panel cn-side"'), 'the goal page is a side panel over it');
-  assert.ok(html.indexOf('class="cn-ny"') < html.indexOf('class="cn-panel cn-side"'));
+  const at = html.indexOf('class="cn-ny"');
+  assert.ok(at >= 0 && at < html.indexOf('class="cn-panel cn-side"'), 'Needs you stays drawn, the page over it');
   assert.ok(html.includes('Back to Needs you'));
-  assert.ok(!opensBeside(view('inflight', undefined, { selectedGoal: goalRef })), 'other tabs open it in place');
-  assert.ok(!render(view('inflight', undefined, { selectedGoal: goalRef })).includes('cn-side'));
+  assert.ok(
+    !render(view('inflight', undefined, { selectedGoal: goalRef })).includes('cn-side'),
+    'other tabs open it in place',
+  );
 });
 
 test('askFamilies keeps the queue’s order inside a family and drops empty families', () => {

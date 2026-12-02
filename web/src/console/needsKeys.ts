@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { anyLayerOpen } from '../components/Modal.js';
 
 // → docs/spec/11-needs-you.md#keys
 
@@ -21,9 +22,8 @@ export function useNeedsKeys(step: (by: number) => void, fold: () => void, close
   latest.current = { step, fold, close };
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (document.querySelector('[aria-modal="true"]') !== null) return;
       const meant = needsKey(e);
-      if (meant === null) return;
+      if (meant === null || anyLayerOpen()) return;
       e.preventDefault();
       if (meant === 'fold') latest.current.fold();
       else if (meant === 'close') latest.current.close();
