@@ -102,10 +102,10 @@ export class StreamJsonSession extends EventEmitter implements AgentSession {
       } catch {
         /* ignore */
       }
+      this.setStatus('killed');
       const pid = this.child.pid;
       if (pid !== undefined) this.reap(pid);
       this.child.kill(signal);
-      this.setStatus('killed');
     }
   }
 
