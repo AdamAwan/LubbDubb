@@ -25,7 +25,7 @@ Your existing `lubbdubb.config.json` is used as it is. Two keys matter on day on
 | Key                | Default        | What it does                                                    |
 | ------------------ | -------------- | --------------------------------------------------------------- |
 | `decider`          | `"supervisor"` | `"rules"` gives you v1's behaviour back, with no supervisors.   |
-| `supervisor.model` | `"sonnet"`     | The model each supervisor turn runs on. Uses your Claude login. |
+| `supervisor.model` | `"haiku"`      | The model each supervisor turn runs on. Uses your Claude login. |
 
 ## What to look at
 
@@ -63,6 +63,8 @@ A supervisor opens a conversation only when a Claude chat is running the listen 
 - **A supervisor is not waking:** the Feed shows an `ERROR` row with why, and after three failures a
   card says so.
 - **It is spending too much:** lower `supervisor.fleetWakesPerHour` (60 by default, across every
-  goal) or `supervisor.wakesPerHour` (12 per goal), or set `supervisor.model` to `"haiku"`. A feed row
+  goal) or `supervisor.wakesPerHour` (12 per goal). A feed row
   with no goal saying _wakes held_ means the fleet's hourly budget is spent and events are waiting.
+- **Its choices look poor:** set `supervisor.model` to `"sonnet"`. It judges better and costs roughly
+  ten times the usage per wake.
 - **You want v1 behaviour now:** set `decider` to `"rules"` and restart.

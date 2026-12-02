@@ -29,7 +29,7 @@ loader, so the product default stays asserted.
 
 | Key                            | Default                                              | Meaning                                                                               |
 | ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `supervisor.model`             | `"sonnet"`                                           | The model a supervisor's turn runs on.                                                |
+| `supervisor.model`             | `"haiku"`                                            | The model a supervisor's turn runs on.                                                |
 | `supervisor.effort`            | `"medium"`                                           | Its effort.                                                                           |
 | `supervisor.maxWakes`          | `2`                                                  | Turns that may run at once across the fleet.                                          |
 | `supervisor.wakesPerHour`      | `12`                                                 | Wakes one goal may have in any hour.                                                  |
@@ -40,6 +40,11 @@ loader, so the product default stays asserted.
 | `supervisor.passThrough`       | `["set_work_item_state","respond_to_agent","no_op"]` | Action types executed without a supervisor ([03](03-moves.md#pass-through)).          |
 | `supervisor.maxWatchMs`        | 21 days                                              | The longest a goal may be watched ([04](04-post-merge.md)).                           |
 | `supervisor.feedRetentionDays` | `30`                                                 | How long feed rows are kept ([06](06-feed.md)).                                       |
+
+The default model is the small one because a supervisor's turn is short and frequent, its usage
+comes out of the same subscription windows the workers need, and a wrong choice is contained by the
+fence ([01](01-overview.md#the-fence)). A larger model judges better and costs roughly an order of
+magnitude more per wake.
 
 All are read at boot. None carries a credential: a supervisor's turn uses the same Claude login the
 workers do. `supervisor` is deep-merged across layers, so a file may set one key of it alone. The

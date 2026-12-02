@@ -19,7 +19,7 @@ export interface SupervisorPolicy {
 export const DEFAULT_DECIDER: Decider = 'supervisor';
 
 export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
-  model: 'sonnet',
+  model: 'haiku',
   effort: 'medium',
   maxWakes: 2,
   wakesPerHour: 12,
