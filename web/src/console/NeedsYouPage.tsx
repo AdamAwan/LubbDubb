@@ -9,7 +9,7 @@ import { tabUsage } from '../cockpit/usage.js';
 import { BareButton } from '../components/button.js';
 import { Tag } from '../components/tag.js';
 import { FoldToggle } from '../components/collapsible.js';
-import { elapsed } from '../components/util.js';
+import { Elapsed } from '../components/Elapsed.js';
 import { goalPrCards, PrCards } from './PrCards.js';
 import { agentLamp } from './fleetRows.js';
 import { HandledLine } from './QueueRail.js';
@@ -107,7 +107,9 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
               >
                 <i className={`cn-lamp ${agentLamp(agent, view)}`} />
                 <span className="cn-ny-agent-name">{title}</span>
-                <em>{elapsed(agent.startedAt, null, view.now)}</em>
+                <em>
+                  <Elapsed from={agent.startedAt} to={null} />
+                </em>
                 <span className="cn-ny-agent-doing">
                   {state !== null && <Tag tone={state.tone}>{state.word}</Tag>}
                   {note !== null && <span>{note}</span>}

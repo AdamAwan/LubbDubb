@@ -94,10 +94,8 @@ export interface CockpitView {
   featureMode: FeatureMode;
   featurePrs: FeaturePrFilter;
   selectedAgent: Agent | null;
-  selectedOutput: string | undefined;
 
-  nextPulseIn: number;
-  pulseProgress: number;
+  lastPulseAt: number;
   pulseHeld: boolean;
 
   proposalFor: ReadonlyMap<string, Proposal>;
@@ -107,7 +105,6 @@ export interface CockpitView {
   limitParked: ReadonlySet<string>;
   stallExpiryByAgent: ReadonlyMap<string, string>;
   flagsByAgent: ReadonlyMap<string, AgentFlag[]>;
-  tailByAgent: ReadonlyMap<string, string>;
 
   taskFor(agent: Agent): TaskSummary | null;
   agentOnBranch: ReadonlyMap<string, Agent>;
@@ -157,16 +154,11 @@ function buildDeskRuns(state: AppState): DeskRun[] {
   });
 }
 
-interface ViewInputs {
+interface StateInputs {
   state: AppState;
-  now: number;
-  connected: boolean;
   setup: SetupPayload | null;
   appliedFixes?: readonly AppliedFix[];
   selected: string | null;
-  liveOutput: ReadonlyMap<string, string>;
-  tails: ReadonlyMap<string, string>;
-  lastPulseAt: number;
   goalAgents?: GoalAgentsPayload | null;
   viewingPlan: string | null;
   regroupingPlan?: boolean;
@@ -216,6 +208,14 @@ interface ViewInputs {
   featurePrs?: FeaturePrFilter;
 }
 
+interface Liveness {
+  now: number;
+  connected: boolean;
+  lastPulseAt: number;
+}
+
+interface ViewInputs extends StateInputs, Liveness {}
+
 function groupByAgent<T extends { agentId: string }>(rows: readonly T[] | undefined): Map<string, T[]> {
   const out = new Map<string, T[]>();
   for (const row of rows ?? []) {
@@ -238,17 +238,32 @@ function buildUpNext(state: AppState, live: readonly Agent[]): QueueItem[] {
   return items.filter((item) => !staffed.has(item.origin));
 }
 
+/** Everything in the view that the snapshot and the place decide. → docs/spec/17-cockpit.md#the-clock */
+export type StateView = Omit<CockpitView, keyof Liveness>;
+
 export function buildViewModel(input: ViewInputs): CockpitView {
-  const { state, now, selected } = input;
+  const { now, connected, lastPulseAt } = input;
+  return withLiveness(buildStateView(input), { now, connected, lastPulseAt });
+}
+
+export function withLiveness(view: StateView, live: Liveness): CockpitView {
+  return { ...view, ...live };
+}
+
+/** Seconds to the next timer pulse, wrapping past an overdue one. */
+export function nextPulseIn(intervalMs: number, lastPulseAt: number, now: number): number {
+  const sincePulse = Math.max(0, now - lastPulseAt);
+  return Math.max(0, Math.ceil((intervalMs - (sincePulse % intervalMs)) / 1000));
+}
+
+export function buildStateView(input: StateInputs): StateView {
+  const { state } = input;
 
   const crashed = state.recovery ?? [];
   const live = state.agents.filter((a) => LIVE_STATUSES.includes(a.status));
   const past = state.agents.filter((a) => !LIVE_STATUSES.includes(a.status));
   const agentById = new Map(state.agents.map((a) => [a.id, a]));
   const openEscalations = state.escalations.filter((e) => e.status === 'open');
-
-  const interval = state.config.heartbeatIntervalMs;
-  const sincePulse = now - input.lastPulseAt;
 
   const needsYou = needsYouOf(state.asks ?? [], input.appliedFixes ?? []);
   const goalPage = input.selectedGoal
@@ -259,8 +274,6 @@ export function buildViewModel(input: ViewInputs): CockpitView {
 
   return {
     state,
-    now,
-    connected: input.connected,
     setup: input.setup,
 
     crashed,
@@ -285,10 +298,7 @@ export function buildViewModel(input: ViewInputs): CockpitView {
     ...workView(input),
 
     selectedAgent: selectedAgentOf(input),
-    selectedOutput: selected ? input.liveOutput.get(selected) : undefined,
 
-    nextPulseIn: Math.max(0, Math.ceil((interval - (sincePulse % interval)) / 1000)),
-    pulseProgress: Math.min(100, ((sincePulse % interval) / interval) * 100),
     pulseHeld: crashed.length > 0,
 
     proposalFor: new Map((state.proposals ?? []).map((p) => [p.escalationId ?? '', p])),
@@ -300,14 +310,13 @@ export function buildViewModel(input: ViewInputs): CockpitView {
     limitParked: new Set(state.parkedOnLimit),
     stallExpiryByAgent: new Map(state.stallParks.map((p) => [p.agentId, p.expiresAt])),
     flagsByAgent: groupByAgent(state.flags),
-    tailByAgent: input.tails,
 
     ...agentLookups(input),
     ...modalView(input),
   };
 }
 
-function placeView(input: ViewInputs) {
+function placeView(input: StateInputs) {
   return {
     consolePanel: input.consolePanel,
     tab: input.tab,
@@ -328,7 +337,7 @@ function placeView(input: ViewInputs) {
   } satisfies Partial<CockpitView>;
 }
 
-function ticketsView(input: ViewInputs) {
+function ticketsView(input: StateInputs) {
   return {
     ticketWatch: input.ticketWatch ?? 'any',
     ticketTracking: input.ticketTracking ?? 'live',
@@ -341,11 +350,11 @@ function ticketsView(input: ViewInputs) {
   } satisfies Partial<CockpitView>;
 }
 
-function workView(input: ViewInputs) {
+function workView(input: StateInputs) {
   return { workRow: input.workRow ?? null, workLater: input.workLater ?? false };
 }
 
-function featuresView(input: ViewInputs) {
+function featuresView(input: StateInputs) {
   return {
     featureCard: input.featureCard ?? null,
     featureSort: input.featureSort ?? 'wants-you',
@@ -363,7 +372,7 @@ function featuresView(input: ViewInputs) {
   } satisfies Partial<CockpitView>;
 }
 
-function selectedAgentOf(input: ViewInputs): CockpitView['selectedAgent'] {
+function selectedAgentOf(input: StateInputs): CockpitView['selectedAgent'] {
   const { state, selected } = input;
   return (
     state.agents.find((a) => a.id === selected) ??
@@ -372,7 +381,7 @@ function selectedAgentOf(input: ViewInputs): CockpitView['selectedAgent'] {
   );
 }
 
-function agentLookups(input: ViewInputs) {
+function agentLookups(input: StateInputs) {
   const { state } = input;
   return {
     taskFor: (agent) =>
@@ -397,7 +406,7 @@ function agentLookups(input: ViewInputs) {
   } satisfies Partial<CockpitView>;
 }
 
-function modalView(input: ViewInputs) {
+function modalView(input: StateInputs) {
   return {
     viewingPlan: input.viewingPlan,
     regroupingPlan: input.regroupingPlan === true,

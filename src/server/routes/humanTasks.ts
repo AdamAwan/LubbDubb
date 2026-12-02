@@ -51,8 +51,8 @@ function registerSettle(app: FastifyInstance, ctx: RouteContext): void {
       const settled = settleHumanTask(store, { id: params.id, status: 'done', note: body.note });
       if (!settled.ok) return reply.code(settled.code).send({ error: settled.error });
       hub.broadcast({ type: 'world:changed' });
-      const report = settled.runCycle ? await harness.runCycle('manual') : null;
-      return { ok: true, humanTask: settled.task, part: settled.part, report };
+      if (settled.runCycle) harness.startCycle('manual');
+      return { ok: true, humanTask: settled.task, part: settled.part };
     }),
   );
 
@@ -62,8 +62,8 @@ function registerSettle(app: FastifyInstance, ctx: RouteContext): void {
       const settled = settleHumanTask(store, { id: params.id, status: 'declined', note: body.note });
       if (!settled.ok) return reply.code(settled.code).send({ error: settled.error });
       hub.broadcast({ type: 'world:changed' });
-      const report = settled.runCycle ? await harness.runCycle('manual') : null;
-      return { ok: true, humanTask: settled.task, report };
+      if (settled.runCycle) harness.startCycle('manual');
+      return { ok: true, humanTask: settled.task };
     }),
   );
 }
@@ -118,8 +118,8 @@ function registerCloseTicket(app: FastifyInstance, ctx: RouteContext): void {
         closeTicketResolution(number, body.note ?? null),
       );
       hub.broadcast({ type: 'world:changed' });
-      const report = await harness.runCycle('manual');
-      return { ok: true, humanTask: settled, report };
+      harness.startCycle('manual');
+      return { ok: true, humanTask: settled };
     }),
   );
 }

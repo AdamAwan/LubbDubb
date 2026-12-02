@@ -1,7 +1,15 @@
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import type { ErrorRecorder } from './errorLog.js';
 import type { ReadObserver } from './store/context.js';
-import type { EventLoopWindow, RuntimeHealthReading, SlowRead } from './types.js';
+import type {
+  CycleStepTiming,
+  CycleTiming,
+  EventLoopWindow,
+  RuntimeHealthReading,
+  SlowRead,
+  StateBuildKind,
+  StateBuildTimings,
+} from './types.js';
 
 // → docs/spec/18-observability.md#the-runtime-watch
 
@@ -22,6 +30,8 @@ export const RUNTIME_THRESHOLDS = {
   slowReadMs: 250,
   quietMs: 15 * 60_000,
   keptSlowReads: 20,
+  keptStateBuilds: 50,
+  slowestSteps: 5,
 } as const;
 
 const NS_PER_MS = 1e6;
@@ -50,6 +60,96 @@ export class SlowReadTally implements ReadObserver {
   }
 }
 
+// → docs/spec/18-observability.md#where-the-time-goes
+export class TimingLedger {
+  private lastCycle: CycleTiming | null = null;
+  private lastWorldCycle: CycleTiming | null = null;
+  private readonly stateBuilds: Record<StateBuildKind, number[]> = { whole: [], sections: [] };
+
+  constructor(readonly now: () => number = performance.now.bind(performance)) {}
+
+  recordCycle(timing: CycleTiming): void {
+    this.lastCycle = timing;
+    if (timing.steps.some((s) => s.phase === 'read' && s.step === 'world')) this.lastWorldCycle = timing;
+  }
+
+  timeStateBuild<T>(kind: StateBuildKind, build: () => T): T {
+    const started = this.now();
+    try {
+      return build();
+    } finally {
+      this.noteStateBuild(kind, this.now() - started);
+    }
+  }
+
+  private noteStateBuild(kind: StateBuildKind, ms: number): void {
+    const window = this.stateBuilds[kind];
+    window.push(round(ms));
+    if (window.length > RUNTIME_THRESHOLDS.keptStateBuilds) window.shift();
+  }
+
+  reading(): Pick<RuntimeHealthReading, 'lastCycle' | 'lastWorldCycle' | 'slowestSteps' | 'stateBuilds'> {
+    return {
+      lastCycle: this.lastCycle,
+      lastWorldCycle: this.lastWorldCycle,
+      slowestSteps: slowest((this.lastWorldCycle ?? this.lastCycle)?.steps ?? []),
+      stateBuilds: {
+        whole: stateBuildReading(this.stateBuilds.whole),
+        sections: stateBuildReading(this.stateBuilds.sections),
+      },
+    };
+  }
+}
+
+function stateBuildReading(window: readonly number[]): StateBuildTimings | null {
+  const lastMs = window.at(-1);
+  if (lastMs === undefined) return null;
+  const sorted = [...window].sort((a, b) => a - b);
+  return {
+    samples: sorted.length,
+    lastMs,
+    maxMs: sorted[sorted.length - 1]!,
+    p95Ms: sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)]!,
+  };
+}
+
+function slowest(steps: readonly CycleStepTiming[]): CycleStepTiming[] {
+  return [...steps].sort((a, b) => b.ms - a.ms).slice(0, RUNTIME_THRESHOLDS.slowestSteps);
+}
+
+export class CycleStopwatch {
+  private readonly startedAt: number;
+  private readonly steps: CycleStepTiming[] = [];
+  private open: { phase: string; step: string; at: number } | null = null;
+
+  constructor(
+    private readonly ledger: TimingLedger,
+    private readonly cycleId: string,
+    private readonly source: string,
+  ) {
+    this.startedAt = ledger.now();
+  }
+
+  mark(phase: string, step: string | null): void {
+    const now = this.ledger.now();
+    if (this.open !== null) {
+      this.steps.push({ phase: this.open.phase, step: this.open.step, ms: round(now - this.open.at) });
+    }
+    this.open = step === null ? null : { phase, step, at: now };
+  }
+
+  finish(at: string): void {
+    this.mark('', null);
+    this.ledger.recordCycle({
+      cycleId: this.cycleId,
+      source: this.source,
+      at,
+      totalMs: round(this.ledger.now() - this.startedAt),
+      steps: this.steps,
+    });
+  }
+}
+
 interface Group {
   lastRecordedAt: number;
   suppressed: number;
@@ -68,12 +168,17 @@ export class RuntimeHealthWatch {
     private readonly deps: {
       errors: ErrorRecorder;
       reads: SlowReadTally;
+      timings: TimingLedger;
       sampler?: LoopDelaySampler;
       clock?: () => number;
     },
   ) {
     this.sampler = deps.sampler ?? monitorEventLoopDelay({ resolution: 20 });
     this.clock = deps.clock ?? Date.now;
+  }
+
+  get timings(): TimingLedger {
+    return this.deps.timings;
   }
 
   start(): void {
@@ -104,6 +209,7 @@ export class RuntimeHealthWatch {
     return {
       eventLoop: this.latest,
       slowReads: [...this.slowReads.values()].reverse(),
+      ...this.deps.timings.reading(),
     };
   }
 

@@ -3,6 +3,7 @@ import type { TenantCommandOutput, TenantCommandView, TenantPreparation } from '
 import { TranscriptPane } from './TranscriptPane.js';
 import { elapsed, relTime } from './util.js';
 import { Collapsible } from './collapsible.js';
+import { useNow } from '../hooks.js';
 
 // → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
 
@@ -13,18 +14,16 @@ const CALL_LABEL = { ensure: 'Provisioning', reseed: 'Reseeding' } as const;
 
 export function TenantCommandsPanel({
   commands,
-  now,
   fetchOutput,
 }: {
   commands: TenantCommandView[];
-  now: number;
   fetchOutput: (environment: string) => Promise<TenantCommandOutput>;
 }): JSX.Element {
   if (commands.length === 0) return <p className="cn-empty">No environment declares a tenant command.</p>;
   return (
     <div className="lrun">
       {commands.map((view) => (
-        <TenantCommands key={view.environment} view={view} now={now} fetchOutput={fetchOutput} />
+        <TenantCommands key={view.environment} view={view} fetchOutput={fetchOutput} />
       ))}
       <p className="lrun-note">
         A command is started from a goal’s validation sheet. It keeps running if this page is closed or the harness
@@ -36,13 +35,12 @@ export function TenantCommandsPanel({
 
 function TenantCommands({
   view,
-  now,
   fetchOutput,
 }: {
   view: TenantCommandView;
-  now: number;
   fetchOutput: (environment: string) => Promise<TenantCommandOutput>;
 }): JSX.Element {
+  const now = useNow(1000);
   const prep = view.preparation;
   const running = prep !== null && prep.finishedAt === null;
   const [output, setOutput] = useState<TenantCommandOutput>({ lines: [], lastOutputAt: null });

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildViewModel } from '../web/src/view/viewModel.js';
+import { buildStateView, buildViewModel, nextPulseIn, withLiveness } from '../web/src/view/viewModel.js';
+import { LiveFeed } from '../web/src/cockpit/liveFeed.js';
+import { RefreshOrder } from '../web/src/cockpit/refreshOrder.js';
 import type { AppState, Agent } from '../web/src/types.js';
 
 const AGENT = (over: Partial<Agent>): Agent =>
@@ -50,15 +52,15 @@ function stateWith(over: Partial<AppState>): AppState {
   } as unknown as AppState;
 }
 
-function build(state: AppState, over: Partial<Parameters<typeof buildViewModel>[0]> = {}) {
-  return buildViewModel({
+type Inputs = Parameters<typeof buildViewModel>[0];
+
+function inputsFor(state: AppState, over: Partial<Inputs> = {}): Inputs {
+  return {
     state,
     now: 1_000_000,
     connected: true,
     setup: null,
     selected: null,
-    liveOutput: new Map(),
-    tails: new Map(),
     lastPulseAt: 1_000_000,
     viewingPlan: null,
     viewingRetro: null,
@@ -70,7 +72,11 @@ function build(state: AppState, over: Partial<Parameters<typeof buildViewModel>[
     consolePanel: null,
     tab: 'overview',
     ...over,
-  });
+  };
+}
+
+function build(state: AppState, over: Partial<Inputs> = {}) {
+  return buildViewModel(inputsFor(state, over));
 }
 
 test('live and past split on the agent statuses that mean a process exists', () => {
@@ -101,17 +107,24 @@ test('outstanding recovery decisions hold the pulse', () => {
 });
 
 test('the heartbeat counts down within the interval and wraps', () => {
-  const state = stateWith({ config: { heartbeatIntervalMs: 60_000 } as never });
-  const fresh = build(state, { now: 1_000_000, lastPulseAt: 1_000_000 });
-  assert.equal(fresh.nextPulseIn, 60);
-  assert.equal(fresh.pulseProgress, 0);
+  assert.equal(nextPulseIn(60_000, 1_000_000, 1_000_000), 60);
+  assert.equal(nextPulseIn(60_000, 1_000_000, 1_030_000), 30);
+  const overdue = nextPulseIn(60_000, 1_000_000, 1_150_000);
+  assert.ok(overdue > 0 && overdue <= 60);
+});
 
-  const halfway = build(state, { now: 1_030_000, lastPulseAt: 1_000_000 });
-  assert.equal(halfway.nextPulseIn, 30);
-  assert.equal(halfway.pulseProgress, 50);
-
-  const overdue = build(state, { now: 1_150_000, lastPulseAt: 1_000_000 });
-  assert.ok(overdue.nextPulseIn > 0 && overdue.nextPulseIn <= 60);
+test('the clock, the connection and the last pulse are laid over the state view, which they never rebuild', () => {
+  const state = stateWith({ agents: [AGENT({ id: 'a1' })] });
+  const base = buildStateView(inputsFor(state));
+  const early = withLiveness(base, { now: 1_000_000, connected: true, lastPulseAt: 1_000_000 });
+  const later = withLiveness(base, { now: 1_060_000, connected: false, lastPulseAt: 1_050_000 });
+  assert.equal(early.now, 1_000_000);
+  assert.equal(later.now, 1_060_000);
+  assert.equal(later.connected, false);
+  assert.equal(later.lastPulseAt, 1_050_000);
+  assert.equal(later.live, early.live, 'a tick carries the same derived rows, so a memo keyed on them holds');
+  assert.equal(later.needsYou, early.needsYou);
+  assert.equal(later.upNext, early.upNext);
 });
 
 test('flags group by agent, and an agent with none is absent', () => {
@@ -171,15 +184,61 @@ test('an open question joins to the agent that asked it', () => {
   );
 });
 
-test('streamed output is exposed only for the open drawer', () => {
+test('streamed output lives in the feed, and only an output frame wakes its readers', () => {
+  const feed = new LiveFeed();
+  let woken = 0;
+  const unsubscribe = feed.subscribe(() => (woken += 1));
+  assert.equal(feed.apply({ type: 'agent:output', agentId: 'a1', delta: 'on' }), true);
+  assert.equal(feed.apply({ type: 'agent:output', agentId: 'a1', delta: 'e' }), true);
+  assert.equal(feed.apply({ type: 'dirty' }), false, 'a frame for the snapshot is not the feed’s');
+  assert.equal(woken, 2);
+  assert.equal(feed.output('a1'), 'one');
+  assert.equal(feed.output('a2'), undefined);
+  assert.equal(feed.output(null), undefined, 'no drawer open reads nothing');
+  unsubscribe();
+  feed.apply({ type: 'agent:output', agentId: 'a2', delta: 'three' });
+  assert.equal(woken, 2);
   const state = stateWith({ agents: [AGENT({ id: 'a1' }), AGENT({ id: 'a2' })] });
-  const output = new Map([
-    ['a1', 'one'],
-    ['a2', 'two'],
-  ]);
-  assert.equal(build(state, { liveOutput: output }).selectedOutput, undefined);
-  assert.equal(build(state, { selected: 'a1', liveOutput: output }).selectedOutput, 'one');
-  assert.equal(build(state, { selected: 'a1', liveOutput: output }).selectedAgent?.id, 'a1');
+  assert.equal(build(state, { selected: 'a1' }).selectedAgent?.id, 'a1');
+});
+
+test('a state response older than one already drawn for the same sections is dropped', () => {
+  const order = new RefreshOrder();
+  const older = order.begin();
+  const newer = order.begin();
+  assert.equal(order.accept(newer, null), 'draw');
+  assert.equal(order.accept(older, new Set(['fleet', 'goals'])), 'drop', 'a newer whole answer covers it');
+
+  const a = order.begin();
+  const b = order.begin();
+  assert.equal(order.accept(b, new Set(['fleet'])), 'draw');
+  assert.equal(order.accept(a, new Set(['fleet'])), 'drop');
+  const c = order.begin();
+  const d = order.begin();
+  assert.equal(order.accept(d, new Set(['fleet'])), 'draw');
+  assert.equal(order.accept(c, new Set(['fleet', 'goals'])), 'draw', 'goals has nothing newer, so it is drawn');
+});
+
+test('an older whole answer is never drawn over a newer sectional one: the whole state is asked for again', () => {
+  const order = new RefreshOrder();
+  const whole = order.begin();
+  const fleet = order.begin();
+  assert.equal(order.accept(fleet, new Set(['fleet'])), 'draw');
+  assert.equal(order.accept(whole, null), 'refetch-whole', 'drawn whole, it would regress fleet');
+
+  const again = order.begin();
+  assert.equal(order.accept(again, null), 'draw', 'the re-request is newer than every section, so it lands');
+  assert.equal(order.accept(fleet, new Set(['fleet'])), 'drop', 'and the sectional answer it covers is now stale');
+});
+
+test('a whole answer newer than every sectional one is drawn, and an older whole one is dropped', () => {
+  const order = new RefreshOrder();
+  const fleet = order.begin();
+  const older = order.begin();
+  const newer = order.begin();
+  assert.equal(order.accept(fleet, new Set(['fleet'])), 'draw');
+  assert.equal(order.accept(newer, null), 'draw');
+  assert.equal(order.accept(older, null), 'drop', 'a newer whole answer already landed: nothing to ask again');
 });
 
 test('taskFor tolerates an agent whose task is gone', () => {

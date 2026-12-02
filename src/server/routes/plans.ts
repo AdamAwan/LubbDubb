@@ -86,7 +86,7 @@ function registerPlanRoutes(app: FastifyInstance, { system, hub }: RouteContext)
         if (card) proposals.reject(card.id, 'superseded by a replan');
       }
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, plan: next };
     }),
   );
@@ -132,7 +132,7 @@ function registerPartEdits(app: FastifyInstance, { system, hub }: RouteContext):
         });
       const updated = store.plans.setPartProfile(part.id, wanted);
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, part: updated };
     }),
   );
@@ -161,7 +161,7 @@ function registerRegroup(app: FastifyInstance, { system, hub }: RouteContext): v
         'superseded by a regroup in the cockpit',
       );
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return {
         ok: true,
         detail:
@@ -196,7 +196,7 @@ function registerRestartPart(app: FastifyInstance, { system, hub }: RouteContext
       );
       if (!done.ok) return reply.code(400).send({ error: done.error });
       hub.broadcast({ type: 'world:changed' });
-      await harness.runCycle('manual');
+      harness.startCycle('manual');
       return { ok: true, part: done.part, detail: done.detail };
     }),
   );

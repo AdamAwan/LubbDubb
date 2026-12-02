@@ -197,6 +197,7 @@ test('closing a bot pull request takes it off the tab, and is refused off the li
     assert.deepEqual(after.pullRequests, [], 'the close is not served from the cached reading');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });

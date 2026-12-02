@@ -105,6 +105,7 @@ test('POST /api/jobs stores an attachment on disk and queues the job', async () 
   assert.ok(stored[0]!.path.startsWith(system.config.attachmentRoot));
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -135,6 +136,7 @@ test('a refused attachment queues no job', async () => {
   assert.equal(system.store.jobs.listJobs().length, 0);
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -165,6 +167,7 @@ test('a dispatched brief is told where to read its attachment', async () => {
   assert.equal(otherTask.prompt, 'Something else.');
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -188,6 +191,7 @@ test('cancelling a brief forgets its attachments', async () => {
   assert.equal(existsSync(path), false);
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 

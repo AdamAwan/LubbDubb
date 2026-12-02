@@ -8,10 +8,24 @@ import { loadExtensions } from '../extensions/load.js';
 import { EXTENSION_SLOTS } from '../extensions/slots.js';
 import { browserPreflight } from '../validation/local/ffmpeg.js';
 import { buildApp } from './app.js';
+import { withDeadline } from '../primitives.js';
 
 // → docs/spec/21-self-update.md#where-the-shutdown-handlers-are-registered
 
 const HANDOFF_GRACE_MS = 250;
+const SHUTDOWN_CYCLE_DEADLINE_MS = 10_000;
+
+async function drainCycle(system: System): Promise<void> {
+  try {
+    await withDeadline(
+      system.harness.idle(),
+      SHUTDOWN_CYCLE_DEADLINE_MS,
+      `the cycle in flight had not finished ${SHUTDOWN_CYCLE_DEADLINE_MS / 1000}s into the shutdown; closing the store under it`,
+    );
+  } catch (err) {
+    system.errors.record({ source: 'server', message: (err as Error).message });
+  }
+}
 
 function clearVivarium(system: System): void {
   try {
@@ -160,6 +174,7 @@ async function main(): Promise<void> {
     await system.mcp.close();
     await system.desktop.close();
     await app.close();
+    await drainCycle(system);
     system.store.close();
     process.exit(exitCode);
   };

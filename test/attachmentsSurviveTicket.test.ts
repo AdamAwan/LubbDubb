@@ -79,6 +79,7 @@ test('a brief’s images are written under the ticket it was filed as', async ()
   assert.deepEqual(readFileSync(stored[0]!.path), PNG, 'the stored bytes are still the operator’s bytes');
   assert.ok(stored.every((a) => a.path.startsWith(system.config.attachmentRoot)));
 
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -102,6 +103,7 @@ test('two briefs keep their own images, under their own tickets', async () => {
   assert.deepEqual(readFileSync(a[0]!.path), PNG);
   assert.deepEqual(readFileSync(b[0]!.path), GIF);
 
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -133,6 +135,7 @@ test('every agent dispatched for the goal is handed the images, and only that go
   for (const task of others)
     assert.ok(!task.prompt.includes(attachment.path), `${task.originRef} sees nothing of another goal's images`);
 
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -157,5 +160,6 @@ test('the cockpit is shipped the images and a URL that serves them', async () =>
   assert.equal(missing.statusCode, 404);
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });

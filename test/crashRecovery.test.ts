@@ -331,15 +331,19 @@ test('POST /api/recovery/:id applies a verdict and reports what remains', async 
   assert.equal(before.recovery[0].taskId, taskId);
   assert.equal(before.recovery[0].agentId, agentId, 'an agent-backed orphan still names its agent');
 
+  const started: string[] = [];
+  system.harness.on('cycle:start', (e) => started.push(e.source));
   const res = await app.inject({ method: 'POST', url: `/api/recovery/${taskId}`, payload: { verdict: 'remove' } });
   assert.equal(res.statusCode, 200);
   assert.equal(res.json().remaining, 0);
-  assert.ok(res.json().report, 'the last decision kicks a cycle, so held work moves immediately');
+  assert.deepEqual(started, ['manual'], 'the last decision kicks a cycle, so held work moves immediately');
+  await system.harness.idle();
 
   const after = await (await app.inject({ method: 'GET', url: '/api/state' })).json();
   assert.equal(after.recovery.length, 0);
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -355,6 +359,7 @@ test('POST /api/recovery/:id refuses an unknown verdict and a task it is not hol
 
   assert.equal(system.recovery.pendingCount(), 1, 'neither refusal moved anything');
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 
@@ -388,6 +393,7 @@ test("answering a crashed agent's escalation is refused, pointing at the recover
   );
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 

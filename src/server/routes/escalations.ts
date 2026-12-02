@@ -236,8 +236,8 @@ function registerRecovery(app: FastifyInstance, { system, hub }: RouteContext): 
       if (!result.ok) return reply.code(409).send({ error: result.error });
       hub.broadcast({ type: 'world:changed' });
       const remaining = recovery.pendingCount();
-      const report = remaining === 0 ? await harness.runCycle('manual') : undefined;
-      return { ok: true, ...result.outcome, remaining, report };
+      if (remaining === 0) harness.startCycle('manual');
+      return { ok: true, ...result.outcome, remaining };
     }),
   );
 }

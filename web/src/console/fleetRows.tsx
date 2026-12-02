@@ -4,7 +4,8 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, EjectionView, ReadyingAction, ReadyingStepTiming, ReadyingStep } from '../types.js';
 import { goalOfPr, standsFor } from '../view/goalRefs.js';
 import { AsyncButton } from '../components/AsyncButton.js';
-import { elapsed, fmtUsd, relTime, timeLeft } from '../components/util.js';
+import { fmtUsd, relTime } from '../components/util.js';
+import { Elapsed, TimeLeft } from '../components/Elapsed.js';
 import { Ref, refLabel } from '../components/refs.js';
 import type { PanelRowModel } from './PanelRow.js';
 import { EjectionControls } from '../components/Ejection.js';
@@ -46,7 +47,7 @@ export function agentRow(agent: Agent, view: CockpitView, actions: CockpitAction
     facts: [
       { label: 'doing', value: limited ? 'Out of account limit' : (agent.note ?? agent.status), alarm: limited },
       ...(progress !== null ? [{ label: 'progress', value: progress }] : []),
-      { label: 'for', value: elapsed(agent.startedAt, agent.endedAt, view.now) },
+      { label: 'for', value: <Elapsed from={agent.startedAt} to={agent.endedAt} /> },
       ...(agent.costUsd !== null ? [{ label: 'cost', value: fmtUsd(agent.costUsd) }] : []),
     ],
     ...agentState(agent, view),
@@ -83,9 +84,12 @@ function agentState(agent: Agent, view: CockpitView): Pick<PanelRowModel, 'why' 
     return {
       whyLabel: 'stalled',
       whyTone: 'hold',
-      why:
-        'It stopped without saying so. The harness records it done by itself ' +
-        `${timeLeft(stallExpiry, view.now)} unless it speaks again.`,
+      why: (
+        <>
+          It stopped without saying so. The harness records it done by itself <TimeLeft at={stallExpiry} /> unless it
+          speaks again.
+        </>
+      ),
     };
   }
   if (agent.status === 'waiting') {
@@ -150,7 +154,7 @@ function readyingSpan(ms: number): string {
   return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1_000)}s`;
 }
 
-export function readyingRow(action: ReadyingAction, view: CockpitView): PanelRowModel {
+export function readyingRow(action: ReadyingAction): PanelRowModel {
   return {
     key: action.id,
     lamp: <i className="cn-lamp cn-readying-lamp" />,
@@ -158,8 +162,8 @@ export function readyingRow(action: ReadyingAction, view: CockpitView): PanelRow
     refs: action.originRef === null ? null : <Ref to={action.originRef} />,
     facts: [
       ...(action.branch === null ? [] : [{ label: 'branch', value: action.branch }]),
-      { label: 'for', value: elapsed(action.startedAt, null, view.now) },
-      { label: action.step, value: elapsed(action.stepStartedAt, null, view.now) },
+      { label: 'for', value: <Elapsed from={action.startedAt} to={null} /> },
+      { label: action.step, value: <Elapsed from={action.stepStartedAt} to={null} /> },
       ...(action.elapsed.length === 0 ? [] : [{ label: 'before that', value: readiedSoFar(action.elapsed) }]),
     ],
     whyLabel: READYING_STEP[action.step],
@@ -180,7 +184,7 @@ export function deskRow(run: DeskRun, view: CockpitView): PanelRowModel {
     facts: [
       { label: 'check', value: run.letter },
       { label: 'who', value: run.label },
-      { label: 'for', value: elapsed(run.claimedAt, null, view.now) },
+      { label: 'for', value: <Elapsed from={run.claimedAt} to={null} /> },
     ],
     whyLabel: 'at a keyboard',
     whyTone: 'quiet',
@@ -208,24 +212,33 @@ export function ejectedRow(held: EjectionView, view: CockpitView, actions: Cockp
       { label: 'who', value: 'you' },
       { label: 'line', value: held.lastNote ?? seen, alarm: held.neverContacted },
       ...(held.branch === null ? [] : [{ label: 'branch', value: held.branch }]),
-      { label: 'expires', value: held.expiresAt === null ? 'never' : timeLeft(held.expiresAt, view.now) },
+      { label: 'expires', value: held.expiresAt === null ? 'never' : <TimeLeft at={held.expiresAt} /> },
     ],
     whyLabel: 'taken off the fleet',
     whyTone: 'quiet',
-    why:
-      `You stopped the agent on this because: "${held.reason}" Its goal and its worktree are held for you — ` +
-      'nothing will staff the work or touch the directory until you hand it back' +
-      (held.expiresAt === null ? '.' : `, and the harness takes it back ${timeLeft(held.expiresAt, view.now)}.`) +
-      (held.neverContacted
-        ? ' Nothing has contacted the harness about this hold at all, so the link may never have opened — the ' +
-          'button below re-offers it.'
-        : '') +
-      // The deep link starts a fresh session; this is the agent's own conversation,
-      // and it only resolves from the worktree, which is why the path goes with it.
-      (held.sessionId === null
-        ? ''
-        : ` To pick up the agent's own conversation instead: \`claude --resume ${held.sessionId}\`, run in ` +
-          `${held.worktreePath ?? 'the worktree'}.`),
+    why: (
+      <>
+        {`You stopped the agent on this because: "${held.reason}" Its goal and its worktree are held for you — ` +
+          'nothing will staff the work or touch the directory until you hand it back'}
+        {held.expiresAt === null ? (
+          '.'
+        ) : (
+          <>
+            , and the harness takes it back <TimeLeft at={held.expiresAt} />.
+          </>
+        )}
+        {(held.neverContacted
+          ? ' Nothing has contacted the harness about this hold at all, so the link may never have opened — the ' +
+            'button below re-offers it.'
+          : '') +
+          // The deep link starts a fresh session; this is the agent's own conversation,
+          // and it only resolves from the worktree, which is why the path goes with it.
+          (held.sessionId === null
+            ? ''
+            : ` To pick up the agent's own conversation instead: \`claude --resume ${held.sessionId}\`, run in ` +
+              `${held.worktreePath ?? 'the worktree'}.`)}
+      </>
+    ),
     action: <EjectionControls held={held} actions={actions} />,
     ejected: true,
   };

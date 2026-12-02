@@ -9,14 +9,19 @@ import type { useNavigation } from './useNavigation.js';
 
 type Go = ReturnType<typeof useNavigation>['go'];
 type Refresh = (sections: null) => Promise<void>;
+type Requery = () => Promise<void>;
 type Then = <T>(p: Promise<T>) => Promise<void>;
 type Undoable = Map<string, { set?: Record<string, unknown>; clear?: string[] }>;
 
-export function useCockpitActions(refresh: Refresh, go: Go): { actions: CockpitActions; appliedFixes: AppliedFix[] } {
+export function useCockpitActions(
+  refresh: Refresh,
+  requery: Requery,
+  go: Go,
+): { actions: CockpitActions; appliedFixes: AppliedFix[] } {
   const [appliedFixes, setAppliedFixes] = useState<AppliedFix[]>([]);
   const undoable = useRef<Undoable>(new Map());
   const actions = useMemo<CockpitActions>(() => {
-    const then: Then = (p) => p.then(() => refresh(null));
+    const then: Then = (p) => p.then(() => requery());
     return {
       ...cycleActions(then, refresh),
       ...agentActions(then, go),
@@ -24,20 +29,20 @@ export function useCockpitActions(refresh: Refresh, go: Go): { actions: CockpitA
       ...issueSettingActions(then),
       ...planActions(then),
       ...prActions(then),
-      ...watchActions(then, refresh),
+      ...watchActions(then, requery),
       ...upNextActions(then),
       ...remoteValidationActions(then),
       ...localRunActions(then),
       ...buildActions(then),
       ...petActions(then),
       ...humanTaskActions(then),
-      ...filingActions(then, refresh),
+      ...filingActions(then, requery),
       ...placeActions(go),
       ...configFixActions(undoable.current, setAppliedFixes),
       fetchWorkSubtree: (ref) => api.getWorkSubtree(ref),
       listenSend: (item) => then(api.listenSend(item)),
     };
-  }, [refresh, go]);
+  }, [refresh, requery, go]);
   return { actions, appliedFixes };
 }
 
@@ -124,13 +129,13 @@ function prActions(then: Then) {
   } satisfies Partial<CockpitActions>;
 }
 
-function watchActions(then: Then, refresh: Refresh) {
+function watchActions(then: Then, requery: Requery) {
   return {
     acceptWatch: (issueNumber) => then(api.acceptWatch(issueNumber)),
     sendBackWatch: (issueNumber, words) => then(api.sendBackWatch(issueNumber, words)),
     saveWatchCheck: async (issueNumber, check) => {
       const { dryRun } = await api.saveWatchCheck(issueNumber, check);
-      await refresh(null);
+      await requery();
       return dryRun;
     },
     deleteWatchCheck: (issueNumber, checkId) => then(api.deleteWatchCheck(issueNumber, checkId)),
@@ -205,14 +210,14 @@ function humanTaskActions(then: Then) {
   } satisfies Partial<CockpitActions>;
 }
 
-function filingActions(then: Then, refresh: Refresh) {
+function filingActions(then: Then, requery: Requery) {
   return {
     raiseBug: (n, summary, title) => then(api.raiseBug(n, summary, title)),
     probeFilingTarget: () => api.probeFilingTarget(),
     loadFaultReports: () => api.faultReports(),
     raiseIssue: async (title, body, watch) => {
       const filed = await api.raiseIssue(title, body, watch);
-      await refresh(null);
+      await requery();
       return filed;
     },
   } satisfies Partial<CockpitActions>;

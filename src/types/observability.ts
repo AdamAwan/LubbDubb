@@ -38,11 +38,45 @@ export interface SlowRead {
   lastAt: string;
 }
 
+/** One timed step of a cycle. → docs/spec/18-observability.md#where-the-time-goes */
+export interface CycleStepTiming {
+  phase: string;
+  step: string;
+  ms: number;
+}
+
+export interface CycleTiming {
+  cycleId: string;
+  source: string;
+  at: string;
+  totalMs: number;
+  /** Every step in the order it ran: the provider read, the pulse passes, the dispatch decision and the execution. */
+  steps: CycleStepTiming[];
+}
+
+export type StateBuildKind = 'whole' | 'sections';
+
+/** How long `/api/state` took to build, over the last few requests of one kind. */
+export interface StateBuildTimings {
+  samples: number;
+  lastMs: number;
+  maxMs: number;
+  p95Ms: number;
+}
+
 export interface RuntimeHealthReading {
   /** Null until the first window closes. */
   eventLoop: EventLoopWindow | null;
   /** Statements that have crossed the slow-read threshold since boot, most recent first. */
   slowReads: SlowRead[];
+  /** Null until a cycle has run. */
+  lastCycle: CycleTiming | null;
+  /** The last cycle that read the world; null until one has. A `local` or coalesced cycle never replaces it. */
+  lastWorldCycle: CycleTiming | null;
+  /** The slowest steps of `lastWorldCycle`, or of `lastCycle` before any cycle has read the world. */
+  slowestSteps: CycleStepTiming[];
+  /** Whole snapshots and sectional builds, timed apart; each null until one has been asked for. */
+  stateBuilds: { whole: StateBuildTimings | null; sections: StateBuildTimings | null };
 }
 
 export type McpChannel = 'fleet' | 'desktop';

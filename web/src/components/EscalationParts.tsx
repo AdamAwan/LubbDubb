@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
-import { relTime, untilTime, linkify } from './util.js';
+import { relTime, linkify } from './util.js';
+import { UntilTime } from './Elapsed.js';
 import { renderMarkdown } from './markdown.js';
 import { AsyncButton } from './AsyncButton.js';
 import { CheckSetAsk, useCheckDeclines } from './CheckSetAsk.js';
@@ -61,7 +62,7 @@ export function CardHead({
           className="tag t-amber esc-expiry"
           title="This agent stopped without saying whether it had finished, and did not answer when asked. Unless you say otherwise, the harness records it done when this runs out — its branch, commits and pull request are kept, and its worktree slot goes back to the fleet."
         >
-          done in {untilTime(expiring, now)}
+          done in <UntilTime at={expiring} />
         </span>
       )}
       {signal && <Tag>{linkify(signal, refUrls)}</Tag>}

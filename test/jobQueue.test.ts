@@ -206,6 +206,7 @@ test('POST /api/jobs refuses a colliding branch at queue time', async () => {
 
   const first = await post({ prompt: 'Work the shared branch.', kind: 'code', branch: 'shared/work' });
   assert.equal(first.statusCode, 200, 'a free branch is accepted');
+  await system.harness.idle();
   assert.ok(system.store.tasks.listTasks().some((t) => t.branch === 'shared/work'));
 
   const collide = await post({ prompt: 'Also work it.', kind: 'code', branch: 'shared/work' });
@@ -218,6 +219,7 @@ test('POST /api/jobs refuses a colliding branch at queue time', async () => {
 
   assert.equal((await post({ prompt: 'Elsewhere.', kind: 'code', branch: 'other/work' })).statusCode, 200);
 
+  await system.harness.idle();
   await app.close();
   system.store.close();
 });

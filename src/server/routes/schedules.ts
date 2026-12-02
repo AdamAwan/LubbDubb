@@ -84,8 +84,8 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
         nextRunAt: schedule.nextRunAt,
       });
       hub.broadcast({ type: 'world:changed' });
-      const report = await harness.runCycle('manual');
-      return { ok: true, job, report };
+      harness.startCycle('manual');
+      return { ok: true, job };
     }),
   );
 

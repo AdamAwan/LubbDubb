@@ -1,6 +1,6 @@
 # 18 — Observability
 
-Four durable records answer four different questions, plus one live tail, one debug channel and
+Four durable records answer four different questions, plus one live output stream, one debug channel and
 one [runtime watch](#the-runtime-watch) on the harness's own event loop.
 
 Every one of them is about the **fleet**. What the harness asked of a _person_ and what they did
@@ -39,6 +39,7 @@ the money is still being spent — it acts on nothing and files a visible obliga
 - **Per-goal spend is derived, never stored; spend reaching no goal ships as `unattributedCostUsd`, and an unmeasured goal is `null`, never `$0`** so the per-goal figures stay a partition of fleet spend. → [§](#per-goal-spend) · `test/issueSpend.test.ts`
 - **An allowance fall contributes zero, and a rise in an interval with no fleet spend is attributed to nobody** — netting a reset against rises reports a fleet that spent almost nothing. → [§](#a-fall-is-a-reset-a-gap-is-not) · `test/allowance.test.ts`
 - **The burn watch compares a run with the median of its own rule-and-profile bucket, and a null is never a zero on any axis** — a mean raises its own threshold, and a null read as zero puts every unmeasured run infinitely over. → [§](#three-axes-because-money-alone-cannot-see-a-cheap-runaway) · `test/spendBurn.test.ts`
+- **`GET /api/health` carries the last cycle's step timings and the recent `/api/state` build times, held in memory and bounded — the last cycle only, and the last 50 builds.** A slow cockpit otherwise has no reading of whether the time went to a desk, the provider or the snapshot. → [§](#where-the-time-goes) · `test/runtimeHealth.test.ts`
 - **The burn watch files one note per run under one title for every axis, and kills nothing** — a title naming the axis files a second notice about one agent. → [§](#the-ceilings-and-why-the-runtime-one-is-on) · `test/spendBurn.test.ts`
 
 ## The error log
@@ -1372,18 +1373,54 @@ are synchronous by design, which is what keeps the harness race-free
 instead; this watch is the guard that says when that has not been enough.
 
 **Testing.** Nothing in it depends on real time. `buildSystem` takes `loopDelaySampler` (any object
-shaped like the `IntervalHistogram` members it reads) and `readClock` (the clock reads are timed on);
+shaped like the `IntervalHistogram` members it reads) and `timingClock` (the clock reads are timed on,
+shared with [the timings below](#where-the-time-goes));
 the watch takes a `clock` for its quiet period; and `tick()` is public, so a test closes a window by
 calling it rather than by waiting for one (`test/runtimeHealth.test.ts`).
 
-## The live tail
+## Where the time goes
 
-`agent:tail` is a per-agent rolling last-non-empty-line, folded in `Hub.updateTail` with ANSI stripped.
+The runtime watch says the loop was blocked; it cannot say by what. `TimingLedger`
+(`src/runtimeHealth.ts`) holds the two readings that answer the usual question — why the cockpit is
+slow — and `GET /api/health` ships them beside the event-loop window:
 
-It is a **liveness** signal, not a progress one, and it is **ephemeral**: it lives only in the `Hub`'s
-in-memory map and the cockpit's ref, so a reload or a cockpit opened mid-run shows nothing until the
-next output. `note_progress` (see [11](11-mcp-tools.md)) is the durable, attributed counterpart, and
-the two sit side by side rather than one replacing the other.
+- **`lastCycle`** — the last cycle that ran: its id, source, total, and every step in the order it
+  ran, `{ phase, step, ms }` — the provider read as `read:world` (absent for a
+  [local cycle](04-harness-cycle.md#the-local-cycle), which reads nothing), each pulse pass under its
+  phase, then `dispatch:decide` and `dispatch:execute`. The read is a step like any other, so it is
+  ranked among `slowestSteps` when it is what the cycle spent its time on. How the steps are marked is [04](04-harness-cycle.md#where-a-cycles-time-goes).
+- **`lastWorldCycle`** — the last cycle that read the world, the one with a `read:world` step; null
+  until one has. It is kept apart because `lastCycle` is whichever cycle ran last, and a cheap
+  `local` cycle — a few milliseconds, triggered by every agent that finishes — would otherwise
+  replace the slow world-reading one seconds after it ran, which is exactly the cycle the operator is
+  asking about.
+- **`slowestSteps`** — the five slowest steps of `lastWorldCycle`, slowest first, or of `lastCycle`
+  before any cycle has read the world: the line an operator reads first.
+- **`stateBuilds`** — `/api/state`'s build time in two windows of the last 50 requests each:
+  `whole` for whole snapshots and `sections` for sectional builds, each `samples`, `lastMs`, `maxMs`,
+  `p95Ms` and null until that kind has been asked for. Two windows because the two differ by an order
+  of magnitude and the cockpit asks for sections far more often: one window would let the cheap
+  sectional builds dilute a slow whole snapshot out of its p95. Only the build is timed — the
+  handler's call into `stateSnapshot.ts` — not serialisation or the socket.
+
+**In memory, bounded, and cheap.** Two cycles and a hundred numbers; nothing is written to the store, and a
+restart starts the readings over. It is a reading of now, not a history: retention of cycle timings
+would be a table and a retention policy, and nothing yet needs one.
+
+**Testing.** `buildSystem` takes `timingClock` — one monotonic clock for store reads, cycle steps and
+state builds, `performance.now` otherwise — so a test reads durations off a clock it ticks. Store
+reads tick it too, so an end-to-end test asserts whole ticks rather than exact figures; the exact
+arithmetic is pinned on a `TimingLedger` built directly (`test/runtimeHealth.test.ts`).
+
+## Live agent output
+
+`agent:output` carries an agent's raw output, chunk by chunk, to the sockets subscribed to that agent
+— the open drawer — and to nobody else ([16](16-http-api.md#server-events)). It is **ephemeral**: it
+lives in the cockpit's live feed only, so a reload or a drawer opened mid-run starts from the next
+chunk. Nothing derives a fleet-wide "last line" from it: a frame per chunk to every socket is the
+largest traffic the socket could carry, for a line no surface draws. `note_progress` (see
+[11](11-mcp-tools.md#note_progress)) is the durable, attributed account of what an agent is doing, and
+the harness's progress reading the measured one.
 
 ## Debug logging
 

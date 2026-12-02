@@ -186,6 +186,7 @@ test('the shortfall route keeps an absent cause and an explicit null apart', asy
   assert.deepEqual(badCause.json(), { error: 'cause must be null or one of plan, part, goal' });
 
   await app.close();
+  await system.harness.idle();
   system.store.close?.();
 });
 
@@ -317,5 +318,6 @@ test('the deferral route refuses a missing account by naming the field it takes'
   }
 
   await app.close();
+  await system.harness.idle();
   system.store.close?.();
 });

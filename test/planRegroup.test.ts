@@ -250,6 +250,7 @@ test('the route regroups an awaiting-approval plan in place, and the sheet offer
   assert.equal(cyclic.statusCode, 200, 'moving every atom into one part is a grouping, not a refusal');
 
   await app.close();
+  await system.harness.idle();
   system.store.close();
 });
 

@@ -336,7 +336,7 @@ Three things close that, and the order they are in matters:
   re-creates the failure this section exists to end.
 - **The hub coalesces.** `changed` fires per line of output, and every `dirty` costs every connected
   cockpit a whole snapshot, so 400ms of events become one refetch
-  ([16](16-http-api.md#the-tail)).
+  ([16](16-http-api.md#the-local-run-is-coalesced)).
 
 **What none of this makes faster.** The panel now says what is happening; the clock is unchanged, and
 deliberately so. The harness's own share of a start is a commit resolution, the checkout's
@@ -662,7 +662,8 @@ Three details are about the minutes a start takes rather than the state it ends 
   instruction can be overridden and a rule can be ignored, and a stray line of install output
   presented in the voice of a milestone invents the one thing this row is for. Drawn only while
   `starting`, for the reason the phase is cleared at the same moment.
-- **The tail is polled while the run is live**, on a tick derived from the cockpit's own clock. It is
+- **The tail is polled every two seconds while the run is live**, on a tick of the panel's own
+  `useNow(POLL_MS)` — not `view.now`, which moves only every ten seconds ([17](17-cockpit.md#the-clock)). It is
   off the snapshot, so nothing else would ever refetch it. The prop that fetches it is also a fresh
   closure per render and so polls incidentally — the explicit tick is there because a `useCallback`
   upstream is a reasonable thing for somebody to add and would silently freeze the log.

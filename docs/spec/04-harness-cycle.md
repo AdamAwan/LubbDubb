@@ -5,7 +5,9 @@
 ## Invariants
 
 - **An operator's `manual` cycle refused because one is in flight is run once more as soon as that cycle ends.** Without the trailing edge, a write landing mid-cycle waited for the next heartbeat with nothing saying why. → [§](#the-trailing-edge) · `test/manualCycle.test.ts`
-- **A coalesced cycle reads no world, so a route that changed the outside world folds the change onto the baseline itself.** Awaiting `runCycle('manual')` on a busy fleet returns without fetching anything. → [§](#coalescing) · _no test_
+- **A coalesced cycle reads no world, so a route that changed the outside world folds the change onto the baseline itself.** A `manual` cycle started on a busy fleet runs without fetching anything. → [§](#coalescing) · _no test_
+- **A route or tool that changed something starts its cycle with `harness.startCycle` and replies without waiting for it; only `POST /api/pulse` awaits one.** A reply held for a whole cycle is a button that hangs for the length of a provider read, and a background cycle that rejects is recorded through `errors.record`, never left an unhandled rejection. → [§](#what-triggers-a-cycle) · `test/backgroundCycle.test.ts`
+- **Every cycle that runs has its steps timed — the provider read, each pulse pass, the dispatch decision and the execution — and the last cycle's timings, and the last world-reading cycle's, are on `GET /api/health`.** Without them a slow pulse has one symptom, a cockpit that lags, and no reading of which desk spent the time. → [§](#where-a-cycles-time-goes) · `test/runtimeHealth.test.ts`
 - **The crash-recovery hold is asked before the world is fetched and holds the whole pulse, local cycles included.** The harness's model of its own fleet is a fiction while orphaned rows are undecided. → [§](#the-crash-recovery-hold) · `test/crashRecovery.test.ts`
 - **A local cycle skips every pass the pulse registry declares `readWorld: true`, and no other.** The line is held as data on the registry entry, so a new pass cannot be written without stating it. → [§](#what-runs-and-what-does-not) · `test/pulsePipeline.test.ts`
 - **A local cycle with no baseline refuses (`unbaselined`) rather than deciding against a synthesized empty world.** An empty world reads to every rule as a tracker that has just gone dark. → [§](#the-guards-unchanged) · `test/localCycle.test.ts`
@@ -37,7 +39,7 @@ never overlap.
 `Harness.runCycle` holds a second guard, `cycleInFlight`. A call that arrives while a cycle is running
 returns a report with `cycleId: 'coalesced'` and a zeroed summary rather than queueing. Both guards
 exist because a cycle can be started two ways: by the timer (through `Heartbeat`) and directly by a
-route calling `harness.runCycle('manual')`.
+route calling `harness.startCycle('manual')` ([below](#what-triggers-a-cycle)).
 
 A cycle's `source` is `'timer'`, `'manual'`, `'boot'` or [`'local'`](#the-local-cycle).
 
@@ -45,13 +47,12 @@ A cycle's `source` is `'timer'`, `'manual'`, `'boot'` or [`'local'`](#the-local-
 
 **A refused `manual` cycle is run again as soon as the one in flight ends.** `runCycle` sets a
 `pendingManual` flag on the refusal and, in the same `finally` that clears `cycleInFlight`, fires one
-more `manual` cycle — not awaited, since the route that asked has already had its `coalesced` report
-back and what it is owed is a cycle that _starts after its write_, not a response held open for two
-of them.
+more `manual` cycle — not awaited, since the route that asked has already replied and what it is
+owed is a cycle that _starts after its write_, not a response held open for two of them.
 
 Without it the operator's request was simply lost. `local` owns a `CycleTrigger`
 (`src/cycleTrigger.ts`) that retries a refusal a second later; `manual` is the one source with no
-trigger, because it is a route awaiting a report inline — so a "more work", a watch or an unblock that
+trigger, because it is started straight off a route — so a "more work", a watch or an unblock that
 landed inside a running cycle waited for the next heartbeat, thirty seconds on a busy fleet and five
 minutes on an idle one, with nothing anywhere saying why. A cycle being in flight is not the rare
 case, either: it is most of a real pulse's duration on any deployment that talks to a provider. That
@@ -63,9 +64,9 @@ by `stop()`, so nothing is fired into a store on its way closed — `main.ts` st
 and closes the store last. A `held` refusal queues nothing: the recovery hold stands until a person
 answers it, and the heartbeat re-asks.
 
-**A coalesced cycle reads no world.** That is what stops a route from using
-`await harness.runCycle('manual')` as its way of making its own write visible: on a busy fleet most
-manual calls land inside a running cycle and return without fetching anything, so the baseline the
+**A coalesced cycle reads no world.** That is what stops a route from using the cycle it starts as
+its way of making its own write visible: on a busy fleet most manual calls land inside a running
+cycle and are coalesced without fetching anything, so the baseline the
 cockpit is served still describes the world as it was before the write. A route that has changed the
 outside world folds the change onto the baseline itself and then broadcasts — see the watch routes
 ([16](16-http-api.md#why-both-watch-routes-patch-the-baseline)).
@@ -836,9 +837,67 @@ reports whose ids are not `cyc_*`.
 
 - The heartbeat timer.
 - `harness.runCycle('boot')` once at startup.
-- `POST /api/pulse`.
+- `POST /api/pulse`, which awaits the cycle and answers its report — the one route that does, because
+  running a cycle is the whole of what it was asked.
 - **An agent reaching a terminal state** — `done` or `reaped`, through `CycleTrigger`, as a
   [local cycle](#the-local-cycle), so the slot it freed is refilled in a moment rather than at the next
   beat.
-- `POST /api/jobs`, `POST /api/findings/:id/promote`, `POST /api/plans/:id/replan`, and each of the
-  watch/exclude label toggles — each kicks a cycle so the change takes effect immediately.
+- `POST /api/jobs`, `POST /api/findings/:id/promote`, `POST /api/plans/:id/replan`, each of the
+  watch/exclude label toggles, and every other route that changes what the dispatcher would decide —
+  each kicks a cycle so the change takes effect immediately.
+
+### A route starts its cycle and replies
+
+**A route calls `harness.startCycle('manual')`, never `await harness.runCycle('manual')`, and its
+reply carries its own write and nothing the cycle decided.** Nothing reads a cycle report off a
+route's reply: the cockpit refetches on the `dirty` the route broadcasts and on the cycle's own
+`cycle:end`. So awaiting buys nothing and costs a whole cycle — a provider read plus every pass — on
+top of the write itself, which on a deployment that talks to a real tracker is seconds per click.
+Whatever the cycle changes reaches the cockpit the way any cycle's does.
+
+`startCycle` is the one way to do it. It calls `runCycle` and does not wait, and a rejection — the
+body's own failures are already caught and recorded inside `runCycle`, so this is only what escapes
+that — is recorded through `errors.record({ source: 'cycle' })` rather than becoming an unhandled
+rejection, which Node treats as fatal. A bare `void harness.runCycle(...)` at a route would have no
+such guard, which is why there is one helper and not forty call sites.
+
+The desktop MCP tools that call `deps.runCycle()` still await it: their answers say "a cycle has run",
+and some read the store after it — a tool result describing the cycle's outcome is the one caller
+that consumes what awaiting bought.
+
+**Nothing starts once the harness has stopped.** `harness.stop()` sets `stopped`, and from then on
+every `runCycle` — a route's `startCycle`, a desktop tool's, a trailing coalesced `manual` — is
+refused as `stopped` before it begins. A click that lands during shutdown would otherwise start a
+cycle against a store about to close.
+
+**The shutdown waits for the cycle already out.** A route-started cycle is detached, so
+`app.close()` draining the routes no longer drains it. `main.ts`'s `shutdown` awaits
+`harness.idle()` after `app.close()` and before `system.store.close()` — `idle()` settles once no
+cycle is in flight, including the trailing `manual` one a coalesced call queued — bounded by
+`withDeadline` at ten seconds, because a stuck cycle ([above](#when-a-cycle-does-not-come-back)) must
+not hang a Ctrl-C or an upgrade. Past the deadline the store is closed under it and the overrun is
+recorded through `errors.record({ source: 'server' })`.
+→ [21](21-self-update.md#where-the-shutdown-handlers-are-registered)
+
+**A test awaits `harness.idle()`** after such a route when what it asserts is what the cycle did, or
+before it closes the store.
+
+## Where a cycle's time goes
+
+Each cycle that runs carries a `CycleStopwatch` (`src/runtimeHealth.ts`) on its in-flight record.
+The same `mark` that sets `inFlight.where` closes the step that was running and opens the next, so
+every pulse pass is timed with no change to `runPulse`. The awaited stages — the provider read
+(`read:world`), the dispatch decision (`dispatch:decide`) and the execution (`dispatch:execute`) — run
+through one wrapper, `Harness.timed`, which sets `where`, opens the step, and closes it when the
+`await` settles, thrown or not; so a stage cannot be timed without being named to the stuck-cycle
+watchdog, nor leave a step open behind it. A [local cycle](#the-local-cycle) reads nothing and has no
+`read:world` step. The `finally` that clears `cycleInFlight` hands the result to the `TimingLedger`,
+which keeps **only the last cycle**, and beside it the last cycle that read the world: it is a
+reading for an operator asking "where does a pulse spend its time", not a history. `GET /api/health`
+ships them as `lastCycle` and `lastWorldCycle`, and the world-reading one's five slowest steps as
+`slowestSteps` ([18](18-observability.md#where-the-time-goes)) — a `local` cycle finishing a moment
+later does not hide where the slow one went. A refusal — coalesced, held,
+unbaselined — starts no cycle and records nothing.
+
+The clock is the ledger's (`performance.now`), injected by tests through `BuildOptions.timingClock` —
+the same seam the store's slow-read tally is timed on, so a test has one monotonic clock to drive.

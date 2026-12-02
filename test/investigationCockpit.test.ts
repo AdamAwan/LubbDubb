@@ -197,8 +197,6 @@ function view(state: CockpitView['state']): CockpitView {
     connected: true,
     setup: null,
     selected: null,
-    liveOutput: new Map(),
-    tails: new Map(),
     lastPulseAt: Date.now(),
     viewingPlan: null,
     viewingRetro: null,

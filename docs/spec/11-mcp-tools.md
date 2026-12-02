@@ -374,12 +374,11 @@ on the ask rather than on the next pulse.
 
 Argument `{note}`. The agent's own answer to "what is it doing, and is it stuck?".
 
-It sits **beside** `agent:tail`, never replacing it. Same asymmetry as `@@LUBBDUBB_DONE@@` against the
-`result` event: a note an agent forgets to call is _silence_, and silence must not read as "no
-progress". An agent that never calls it leaves a card identical to the pre-tool one — there is no
-placeholder and nothing inferred from output. Where both exist the card shows both: the note is a
-claim (durable, attributed, as old as its timestamp), the tail is evidence the process is still
-emitting.
+A note an agent forgets to call is _silence_, and silence must not read as "no progress" — the same
+asymmetry as `@@LUBBDUBB_DONE@@` against the `result` event. An agent that never calls it leaves a
+card with no note — there is no placeholder and nothing inferred from output. The note is a claim
+(durable, attributed, as old as its timestamp); the evidence beside it is the harness's own
+[progress reading](#progress-the-harness-measures), and the agent's raw output is in its drawer.
 
 - **Latest value, so a column and not a table.** One row per call would be an audit trail, and that
   trail already exists — every call is a tool use in the agent's transcript, in order, with context. A
@@ -400,7 +399,7 @@ emitting.
   whose value is being cheap and frequent. Only an empty note is refused.
 
 It routes through `AgentManager.recordProgress` for the `progress` event, which the `Hub` turns into a
-plain `dirty` (unlike `agent:tail`, the payload is already on the row the refetch brings).
+plain `dirty` (the payload is already on the row the refetch brings).
 
 ### Progress the harness measures
 

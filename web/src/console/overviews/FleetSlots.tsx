@@ -4,7 +4,7 @@ import type { CockpitView } from '../../view/viewModel.js';
 import type { CockpitActions } from '../../cockpit/actions.js';
 import { Ref } from '../../components/refs.js';
 import { standsFor } from '../../view/goalRefs.js';
-import { elapsed } from '../../components/util.js';
+import { Elapsed } from '../../components/Elapsed.js';
 import { agentLamp, agentProgressText } from '../fleetRows.js';
 import { BareButton } from '../../components/button.js';
 
@@ -143,7 +143,9 @@ function SlotTile({ agent, view, actions }: { agent: Agent; view: CockpitView; a
         >
           {title}
         </BareButton>
-        <span className="cn-ov-slot-for">{elapsed(agent.startedAt, agent.endedAt, view.now)}</span>
+        <span className="cn-ov-slot-for">
+          <Elapsed from={agent.startedAt} to={agent.endedAt} />
+        </span>
       </div>
       <div className="cn-ov-slot-foot">
         <span className="cn-ov-slot-note" title={note}>

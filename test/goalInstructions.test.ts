@@ -157,6 +157,7 @@ test('writing an instruction records the words and the verdict that gets them re
     assert.doesNotMatch(conclusion?.note ?? '', /primary/, 'the words live in one place, not two');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -173,6 +174,7 @@ test('instructions accumulate rather than overwriting each other', async () => {
     );
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -187,6 +189,7 @@ test('an empty instruction is refused', async () => {
     assert.equal(system.store.verdicts.getIssueConclusion('issue:1'), null, 'and no verdict is left behind either');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -219,6 +222,7 @@ test('withdrawing the last instruction takes its verdict with it', async () => {
     assert.equal(again.statusCode, 409, 'withdrawing a settled one is refused rather than silently succeeding');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -239,6 +243,7 @@ test('an agent’s own declaration survives a withdrawal', async () => {
     assert.equal(system.store.verdicts.getIssueConclusion('issue:1')?.by, 'agent', 'left exactly where it was found');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -261,6 +266,7 @@ test('a standing instruction is in front of the next agent dispatched on the goa
     assert.match(task.prompt, /What the operator has asked for on this goal/);
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -283,6 +289,7 @@ test('an agent on another goal’s pull request is handed none of it', async () 
     assert.doesNotMatch(prTask.prompt, /change the button to primary/);
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -309,6 +316,7 @@ test('concluding the goal settles every instruction standing on it', async () =>
     );
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -333,6 +341,7 @@ test('an instruction on a delivered goal takes the park down with it', async () 
     );
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -355,6 +364,7 @@ test('an instruction on a goal whose plan is finished sends the plan back to a p
     assert.match(replanner.prompt, /the button is wrong/, 'and it reads what the operator asked for');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -369,6 +379,7 @@ test('a plan still in flight is left exactly where it is', async () => {
     assert.equal(system.store.plans.getPlan(plan.id)?.status, 'active');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -394,6 +405,7 @@ test('the goal in issue #603: delivered, plan complete, written up — and More 
     assert.match(replanner.prompt, /the button is wrong/, 'and it reads what the operator asked for');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });

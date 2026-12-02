@@ -31,7 +31,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
         const outcome = await revertHandled(handledContext(system.config, system), params.id, direction);
         if (!outcome.ok) return reply.code(400).send({ error: outcome.error });
         hub.broadcast({ type: 'world:changed' });
-        await harness.runCycle('manual');
+        harness.startCycle('manual');
         return { ok: true, action: outcome.action };
       }),
     );

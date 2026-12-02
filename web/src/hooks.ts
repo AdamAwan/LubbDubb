@@ -1,15 +1,46 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { subscribeThemeUnsaved, themeUnsaved } from './cockpit/theme.js';
 
 // → docs/spec/17-cockpit.md
 
+class Ticker {
+  now = Date.now();
+  private readonly listeners = new Set<() => void>();
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  constructor(private readonly intervalMs: number) {}
+
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    if (this.timer === null) {
+      this.now = Date.now();
+      this.timer = setInterval(this.tick, this.intervalMs);
+    }
+    return () => {
+      this.listeners.delete(listener);
+      if (this.listeners.size > 0 || this.timer === null) return;
+      clearInterval(this.timer);
+      this.timer = null;
+    };
+  };
+
+  readonly snapshot = (): number => this.now;
+
+  private readonly tick = (): void => {
+    this.now = Date.now();
+    for (const listener of this.listeners) listener();
+  };
+}
+
+const tickers = new Map<number, Ticker>();
+
 export function useNow(intervalMs = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
+  let ticker = tickers.get(intervalMs);
+  if (ticker === undefined) {
+    ticker = new Ticker(intervalMs);
+    tickers.set(intervalMs, ticker);
+  }
+  return useSyncExternalStore(ticker.subscribe, ticker.snapshot, ticker.snapshot);
 }
 
 export function useThemeUnsaved(): boolean {

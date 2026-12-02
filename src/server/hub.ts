@@ -1,6 +1,5 @@
 import type { WebSocket } from 'ws';
 import type { System } from '../system/system.js';
-import { stripAnsi } from '../agents/streamTranscript.js';
 import type { StateSection } from '../wire.js';
 import type { AgentFlag, WorldEvent } from '../types.js';
 
@@ -10,7 +9,6 @@ export type ServerEvent =
   | { type: 'cycle:start'; cycleId: string; source: string }
   | { type: 'cycle:end'; cycleId: string; rationale: string; summary: unknown }
   | { type: 'agent:output'; agentId: string; delta: string }
-  | { type: 'agent:tail'; agentId: string; line: string }
   | { type: 'agent:flag'; flag: AgentFlag }
   | { type: 'agent:status'; agentId: string; taskId: string; status: string }
   | { type: 'agent:waiting'; agentId: string; taskId: string; reason: string }
@@ -41,7 +39,6 @@ function withAsks(event: ServerEvent): ServerEvent {
 export class Hub {
   private readonly sockets = new Set<WebSocket>();
   private readonly subscriptions = new Map<WebSocket, Set<string>>();
-  private readonly tails = new Map<string, { partial: string; last: string }>();
 
   private localRunPending: NodeJS.Timeout | null = null;
 
@@ -90,7 +87,6 @@ export class Hub {
     agents.on('done', (e) => {
       this.broadcast({ type: 'agent:done', ...e });
       this.broadcast({ type: 'dirty' });
-      this.tails.delete(e.agentId);
     });
 
     escalations.on('created', (escalation) => {
@@ -155,27 +151,12 @@ export class Hub {
   }
 
   private handleOutput(agentId: string, delta: string): void {
-    const payload = JSON.stringify({ type: 'agent:output', agentId, delta } satisfies ServerEvent);
+    let payload: string | null = null;
     for (const socket of this.sockets) {
       if (socket.readyState !== socket.OPEN) continue;
-      if (this.subscriptions.get(socket)?.has(agentId)) socket.send(payload);
+      if (!this.subscriptions.get(socket)?.has(agentId)) continue;
+      payload ??= JSON.stringify({ type: 'agent:output', agentId, delta } satisfies ServerEvent);
+      socket.send(payload);
     }
-    const line = this.updateTail(agentId, delta);
-    if (line) this.broadcast({ type: 'agent:tail', agentId, line });
-  }
-
-  private updateTail(agentId: string, delta: string): string {
-    const state = this.tails.get(agentId) ?? { partial: '', last: '' };
-    const segments = stripAnsi(state.partial + delta).split(/\r?\n/);
-    const partial = segments.pop() ?? '';
-    for (const seg of segments) {
-      const trimmed = seg.trim();
-      if (trimmed) state.last = trimmed;
-    }
-    const partialTrimmed = partial.trim();
-    if (partialTrimmed) state.last = partialTrimmed;
-    state.partial = partial.slice(-256);
-    this.tails.set(agentId, state);
-    return state.last.slice(0, 200);
   }
 }

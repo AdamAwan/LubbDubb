@@ -46,8 +46,6 @@ function view(state: AppState, selectedGoal: string | null = null, goalTab: Goal
     connected: true,
     setup: null,
     selected: null,
-    liveOutput: new Map(),
-    tails: new Map(),
     lastPulseAt: Date.now(),
     viewingPlan: null,
     viewingRetro: null,

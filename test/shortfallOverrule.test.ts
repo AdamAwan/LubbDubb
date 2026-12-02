@@ -64,6 +64,7 @@ test('an overrule records the verdict and the correction, in the operator’s wo
     );
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -84,6 +85,7 @@ test('an overrule writes no conclusion, because one would clear the delivery it 
     assert.ok(system.store.verdicts.getDelivery('issue:1'), 'so the delivery is still standing after the words landed');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -110,6 +112,7 @@ test('an ordinary instruction on a delivered goal retracts the delivery, where a
     assert.equal(conclusion?.by, 'operator');
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -124,6 +127,7 @@ test('an overrule with nothing standing is refused, and writes nothing', async (
     assert.equal(system.store.instructions.listStandingInstructions('issue:1').length, 0);
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });
@@ -145,6 +149,7 @@ test('an overrule with no words is refused, and the shortfall is left where it w
     assert.equal(system.store.verdicts.getDelivery('issue:1'), null);
   } finally {
     await app.close();
+    await system.harness.idle();
     system.store.close();
   }
 });

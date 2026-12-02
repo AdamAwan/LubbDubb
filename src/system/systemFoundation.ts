@@ -7,7 +7,7 @@ import { DiscussionPullDesk } from '../discussions/pullDesk.js';
 import { recordIssueComments } from '../sink/issueCommentsSent.js';
 import { Store } from '../store/store.js';
 import { systemClock } from '../store/context.js';
-import { RuntimeHealthWatch, SlowReadTally, type LoopDelaySampler } from '../runtimeHealth.js';
+import { RuntimeHealthWatch, SlowReadTally, TimingLedger, type LoopDelaySampler } from '../runtimeHealth.js';
 import { CompositeConnector } from '../integrations/compositeConnector.js';
 import { buildIntegrations } from '../integrations/registry.js';
 import type { PoolTransport } from '../pool/transport.js';
@@ -105,8 +105,8 @@ export interface BuildOptions {
   errorMirror?: (entry: ErrorLogEntry) => void;
   /** The event-loop delay histogram the runtime watch reads; `perf_hooks`' own unless a test injects one. */
   loopDelaySampler?: LoopDelaySampler;
-  /** The clock store reads are timed on; `performance.now` unless a test injects one. */
-  readClock?: () => number;
+  /** The clock store reads, cycle steps and state builds are timed on; `performance.now` unless a test injects one. */
+  timingClock?: () => number;
   configFile?: string;
   projectConfigFile?: string;
   upstream?: UpstreamIssues;
@@ -218,6 +218,10 @@ export function buildPluginDesk(config: Config, opts: BuildOptions, errors: Erro
 
 export type Foundation = ReturnType<typeof buildFoundation>;
 
+export function foundationParts({ worktrees, cloneUpkeep, retention, discussions, discussionPulls }: Foundation) {
+  return { worktrees, cloneUpkeep, retention, discussions, discussionPulls };
+}
+
 // A test faking any of git or the agent transport gets no housekeeping on the checkout it runs in.
 function realClone(opts: BuildOptions): boolean {
   return [opts.worktrees, opts.gitObserver, opts.backend, opts.streamSpawner].every((o) => o === undefined);
@@ -242,14 +246,15 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   checkTenantExtension(config.environments, opts.extensions);
   checkReadingExtensions(config.environments, opts.extensions);
   checkReviewExtension(config.review, opts.extensions);
-  const reads = new SlowReadTally(opts.readClock);
+  const reads = new SlowReadTally(opts.timingClock);
   const store = new Store(config.dbPath, systemClock, reads);
   store.mcpCalls.compactMcpCallArgs(config.mcpArgsRetentionDays, true);
   store.surfaceReach.pruneSurfaceReach(true);
   const now = (): string => new Date().toISOString();
   const errors = new ErrorLog(store, opts.errorMirror);
   const extensions = buildExtensionHost(config, opts.extensions, errors);
-  const runtimeHealth = new RuntimeHealthWatch({ errors, reads, sampler: opts.loopDelaySampler });
+  const timings = new TimingLedger(opts.timingClock);
+  const runtimeHealth = new RuntimeHealthWatch({ errors, reads, timings, sampler: opts.loopDelaySampler });
   const integrations = buildIntegrations(config.integrations, { store, config, now, errors });
   const connector = new CompositeConnector(integrations, now, {
     hotMaxAgeMs: config.hotReadMaxAgeMs,
@@ -295,6 +300,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
     extensions,
     ...buildReviewSeams(config, { host: extensions, store, errors, prober: opts.reviewProber }),
     runtimeHealth,
+    timings,
     connector,
     sink: recordIssueComments(opts.sink ?? connector, (issue, ref) =>
       store.issueComments.recordIssueCommentSent(issue, ref),
