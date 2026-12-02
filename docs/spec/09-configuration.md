@@ -11,6 +11,8 @@ form in `src/config/configFieldsSupervisor.ts`).
 - **v2 never opens v1's database by default**, so trying v2 cannot migrate a schema that main still has to read. → [§](#the-database) · `test/config.test.ts`
 - **The product decides with supervisors by default; the test suite decides with rules unless a test asks for a supervisor.** → [§](#decider) · `test/supervisorFoundation.test.ts`
 - **No secret is a configuration key**, as in v1. → [§](#supervisor) · _no test_
+- **A v1 database migrates by copy, and v2 rewrites none of its rows on boot**; the original file is only read, so v1 can go back to it. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
+- **Work v1 left in flight holds the pulse until the operator settles each orphaned run**, so a migrated goal moves only after that. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 
 ## decider
 
@@ -62,6 +64,47 @@ An operator who sets `dbPath` or `LUBBDUBB_DB` explicitly gets what they set.
 
 **v1 and v2 must not run at the same time against one tracker.** Both would act on the same watched
 tickets. Nothing detects this.
+
+## Migrating from v1
+
+An operator who wants v2 to carry on with what v1 has in flight copies v1's database to v2's path
+and starts v2 on the copy. `npm run migrate:v1` (`scripts/migrateFromV1.ts`, `--from` and `--to`
+default to the two default paths) does the copy. It refuses when the source's `-wal` or `-shm` file
+exists, which means v1 is still running or did not shut down cleanly and the copy could miss its
+newest writes; when the target or its sidecars exist, since that is a v2 database with history of
+its own; and when the two paths are one file.
+
+v2 opens the copy as it opens any older database: the schema pass adds the supervisor tables, and no
+boot pass rewrites a v1 row. The original is never opened, so checking out main and starting v1 goes
+back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know),
+and sees the runs v2 started as orphans.
+
+What happens to the work, in the order an operator meets it:
+
+- **Orphaned runs hold the pulse.** A worker v1's shutdown left `interrupted`, or a crash left
+  `running`, is an orphan as in v1 (`docs/v1/10-agent-runtimes.md`): every cycle is held until the
+  operator restores, requeues or removes each one. A held cycle builds no menus, so no supervisor is
+  born or woken before then. A worker that ran under v1's stream runtime is restored with `--resume`
+  of its own session in its own worktree. One that ran under the removed `raw` runtime has no session
+  id and can only be requeued or removed. A requeued run is a manual job, which passes through
+  ([03](03-moves.md#pass-through)).
+- **Supervisors are born as for any goal**, from the goal's first menu ([02](02-supervisor.md#life)).
+  A goal whose next step belongs to a running worker or the operator — a part in review, a close-out —
+  gets one only when a move is offered. A goal merged under v1 gets no proof plan, since history does
+  not open supervisors ([04](04-post-merge.md#arrival)); v1's assessment of it stands.
+- **The first wake carries the goal as it stands** — the plan and its parts' statuses, the pull
+  requests, the live workers and what waits on the operator ([02](02-supervisor.md#the-wake)) — and
+  the menu holds the next step, not a restart, because the rules read the same rows v1 left.
+- **Open asks carry over.** A plan approval v1 proposed stays pending, and its answer reaches the
+  supervisor as `operator_answered` ([05](05-reaching-the-operator.md#the-answer)). A worker's
+  question reaches the worker: typed in once it is restored, or, answered while it is still an orphan,
+  `queued_for_dispatch` and sent to it when it is restored ([08](08-runtime.md#sessions)). Requeuing or
+  removing the worker dismisses its question, and the fresh run may ask it again.
+- **The pause is not inherited.** `startPaused` seeds it and nothing stores it, so v2 boots unpaused
+  unless the file says otherwise. Paused, supervisors still wake and pick, the picks wait, and
+  resuming dispatches them. Without `startPaused` the boot cycle runs before anyone can press Pause;
+  it dispatches only what passes through, and nothing a supervisor picks, since its first wake comes
+  after that cycle.
 
 ## Retired
 

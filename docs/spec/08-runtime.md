@@ -8,6 +8,7 @@ runtime and the sentinel scanning that served it are gone.
 - **There is one agent runtime, stream-JSON**; nothing in the tree depends on a terminal emulator. → [§](#one-runtime) · `test/oneRuntime.test.ts`
 - **No test spawns a real `claude` binary**; workers are faked at the spawner seam and supervisors at the brain seam. → [§](#fakes) · `test/defaultTransport.test.ts`
 - **A launch carries `--session-id` or `--resume`, never both**, for a supervisor's turn as for a worker. → [§](#sessions) · `test/supervisorRunner.test.ts`
+- **A question answered while its worker was down is delivered when the worker is restored**, never asked again. → [§](#sessions) · `test/migrateFromV1.test.ts`
 
 ## One runtime
 
@@ -51,6 +52,14 @@ worker channel's is, and its `claude` is resolved and launched by the agent spaw
 
 Workers launch, resume and are reaped as `docs/v1/10-agent-runtimes.md` describes for the stream
 runtime.
+
+One change to restoring a worker that was parked on a question when the harness went down (v1's
+_Crash recovery_, which re-parked it): if that question was answered while the worker was an orphan —
+the answer was `queued_for_dispatch`, since nothing was live to type it into — and nothing else is
+open for the worker, the restored session is sent the newest such answer and runs, instead of parking
+again and asking the operator a second time (`AgentParks.restoreWaiting`, `src/agents/agentParks.ts`).
+It is what lets an operator answer a migrated worker's question before settling its run
+([09](09-configuration.md#migrating-from-v1)).
 
 A supervisor's turn ([02](02-supervisor.md#the-turn)) uses the same transport, the same spawner
 seam, the same session-flag function (`appendSessionFlags`), the same reading of usage and rate-limit

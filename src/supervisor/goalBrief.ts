@@ -1,13 +1,16 @@
-import { issueOriginRef } from '../issueOrigins.js';
+import { supervisorMark } from '../escalation/context.js';
+import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import { liveParts } from '../plans/partGroup.js';
 import { prState } from '../pr/prHealth.js';
 import type { Store } from '../store/store.js';
 import { isActiveTask } from '../tasks.js';
+import type { Escalation } from '../types.js';
 import { prGoals } from './sources.js';
 
 // → docs/spec/02-supervisor.md#the-wake
 
 const BODY_MAX = 700;
+const ASK_MAX = 120;
 
 /** What a wake message says about the goal itself, so a turn can usually choose without `goal_read`. */
 export interface GoalBrief {
@@ -18,6 +21,7 @@ export interface GoalBrief {
   plan: { status: string; parts: { slug: string; title: string; status: string }[] } | null;
   pullRequests: { number: number; state: string; ci: string; title: string }[];
   workers: { title: string; status: string }[];
+  asks: { type: string; prompt: string }[];
   proofPlan: { version: number; status: string; items: number } | null;
   evidence: number;
   watch: { startedAt: string; limitAt: string | null } | null;
@@ -41,6 +45,20 @@ function postMergeBrief(store: Store, goal: number): Pick<GoalBrief, 'proofPlan'
   };
 }
 
+/** An open escalation belongs to the goal when the supervisor raised it for the goal, or its task or origin is in the goal's subtree. */
+export function escalationOnGoal(store: Store, goal: number, e: Escalation): boolean {
+  if (supervisorMark(e.context)?.goal === goal) return true;
+  const task = e.taskId === null ? null : store.tasks.getTask(e.taskId);
+  return issueSubtreeNumber(task?.originRef ?? e.context.originRef ?? null) === goal;
+}
+
+function operatorAsks(store: Store, goal: number): GoalBrief['asks'] {
+  return store.escalations
+    .listOpenEscalations()
+    .filter((e) => supervisorMark(e.context) === null && escalationOnGoal(store, goal, e))
+    .map((e) => ({ type: e.type, prompt: e.prompt }));
+}
+
 export function goalBrief(store: Store, goal: number): GoalBrief {
   const world = store.world.getWorldBaseline();
   const issue = world?.issues.find((i) => i.number === goal) ?? null;
@@ -61,6 +79,7 @@ export function goalBrief(store: Store, goal: number): GoalBrief {
     plan: planBrief(store, goal),
     pullRequests: mine.map((pr) => ({ number: pr.number, state: prState(pr), ci: pr.ciStatus, title: pr.title })),
     workers: workers.map((t) => ({ title: t.title.split('\n')[0] ?? t.title, status: t.status })),
+    asks: operatorAsks(store, goal),
     ...postMergeBrief(store, goal),
   };
 }
@@ -69,6 +88,11 @@ function excerpt(body: string): string {
   const flat = body.replace(/\s+/g, ' ').trim();
   if (flat === '') return '(the ticket has no description)';
   return flat.length > BODY_MAX ? `${flat.slice(0, BODY_MAX)}… (goal_read has the rest)` : flat;
+}
+
+function shortened(prompt: string): string {
+  const flat = prompt.replace(/\s+/g, ' ').trim();
+  return flat.length > ASK_MAX ? `${flat.slice(0, ASK_MAX)}…` : flat;
 }
 
 export function briefLines(goal: number, brief: GoalBrief): string[] {
@@ -92,6 +116,11 @@ export function briefLines(goal: number, brief: GoalBrief): string[] {
     brief.workers.length === 0
       ? '- Workers on it now: none.'
       : `- Workers on it now: ${brief.workers.map((w) => `${w.title} (${w.status})`).join('; ')}`,
+  );
+  lines.push(
+    brief.asks.length === 0
+      ? '- Waiting on the operator: nothing.'
+      : `- Waiting on the operator: ${brief.asks.map((a) => `${a.type} "${shortened(a.prompt)}"`).join('; ')}`,
   );
   lines.push(
     brief.proofPlan === null

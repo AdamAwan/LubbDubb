@@ -116,6 +116,11 @@ export class AgentParks {
   }
 
   restoreWaiting(agent: Agent, task: Task): void {
+    const answer = this.answeredWhileDown(agent);
+    if (answer !== null && this.host.respond(agent.id, answer)) {
+      this.store.tasks.updateTask(task.id, { status: 'running' });
+      return;
+    }
     const reason = agent.waitingReason ?? 'Resumed agent is awaiting your input.';
     this.parked.add(agent.id);
     this.store.agents.updateAgent(agent.id, { status: 'waiting', waitingReason: reason });
@@ -123,6 +128,18 @@ export class AgentParks {
     this.reflectWaiting(agent.id, task.id);
     const hasOpen = this.store.escalations.listOpenEscalations().some((e) => e.agentId === agent.id);
     if (!hasOpen) this.events.emit('waiting', { agentId: agent.id, taskId: task.id, reason });
+  }
+
+  /** The answer to this agent's question when it came while the agent was down and nothing else is open for it. */
+  private answeredWhileDown(agent: Agent): string | null {
+    const down = agent.endedAt;
+    if (down === null) return null;
+    const mine = this.store.escalations.listEscalations().filter((e) => e.agentId === agent.id);
+    if (mine.some((e) => e.status === 'open')) return null;
+    const answered = mine
+      .filter((e) => e.status === 'answered' && e.response !== null && (e.answeredAt ?? '') >= down)
+      .sort((a, b) => (a.answeredAt ?? '').localeCompare(b.answeredAt ?? ''));
+    return answered.at(-1)?.response ?? null;
   }
 
   handleStalled(session: AgentSession, agentId: string, task: Task, lastWords: string): void {
