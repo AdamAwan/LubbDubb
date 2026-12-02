@@ -53,6 +53,7 @@ interface McpBridgeServerOptions {
   handleAppraisal?: McpToolDeps['handleAppraisal'];
   discussions?: McpToolDeps['discussions'];
   lessons?: McpToolDeps['lessons'];
+  postMerge?: () => McpToolDeps['postMerge'];
   repoRoot?: string;
   argsRetentionDays?: number;
   errors?: ErrorRecorder;
@@ -231,6 +232,7 @@ export class McpBridgeServer {
         handleAppraisal: this.opts.handleAppraisal,
         discussions: this.opts.discussions,
         lessons: this.opts.lessons,
+        postMerge: this.opts.postMerge?.(),
         repoRoot: this.opts.repoRoot,
         errors: this.opts.errors,
       },

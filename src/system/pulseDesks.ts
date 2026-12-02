@@ -90,6 +90,7 @@ export interface PulseDeps {
   localValidationAuto?: { run(world: WorldSnapshot): Promise<void> };
   localValidationTickets?: { run(): Promise<void> };
   tickets?: { run(): Promise<void> };
+  supervisorTimers?: { run(): void };
 }
 
 export type PulsePhase =
@@ -160,6 +161,7 @@ const ENTRIES = [
     { id: 'clusters', readWorld: false, run: (d) => d.clusters?.run() },
     { id: 'pool', readWorld: true, run: (d) => d.pool?.run() },
     { id: 'discussionPulls', readWorld: true, run: (d, at) => d.discussionPulls?.run(at.world) },
+    { id: 'supervisorTimers', readWorld: false, run: (d) => d.supervisorTimers?.run() },
   ]),
   ...phase('open', [
     { id: 'parks', readWorld: false, run: (d) => resumeExpiredParks(d) },
