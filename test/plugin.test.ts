@@ -9,7 +9,7 @@ import { FakePluginCli } from '../src/plugin/fakePluginCli.js';
 import type { ErrorLogEntry, ErrorLogInput } from '../src/types.js';
 import { buildSystem } from '../src/system/system.js';
 import { buildApp } from '../src/server/app.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';

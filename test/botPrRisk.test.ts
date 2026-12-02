@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { buildApp } from '../src/server/app.js';
 import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { Store } from '../src/store/store.js';

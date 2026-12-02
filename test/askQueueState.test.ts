@@ -11,7 +11,7 @@ import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import type { CockpitState } from '../src/wire.js';
 
 /* The queue is derived once, on the server, and the cockpit and Claude Code read that one list.

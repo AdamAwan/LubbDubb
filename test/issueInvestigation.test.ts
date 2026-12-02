@@ -10,7 +10,7 @@ import Database from 'better-sqlite3';
 import { investigationNote, investigationStanding, investigationStandings } from '../src/intake/investigation.js';
 import { Store } from '../src/store/store.js';
 import { investigateLabelFor, pickupLabels } from '../src/watchLabels.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { buildSystem, type System } from '../src/system/system.js';
 import { buildApp } from '../src/server/app.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';

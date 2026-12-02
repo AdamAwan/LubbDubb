@@ -7,7 +7,7 @@ import { Store } from '../src/store/store.js';
 import { HistoryRetentionDesk } from '../src/retention/historyRetention.js';
 import { ErrorLog } from '../src/errorLog.js';
 import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { DAY_MS } from '../src/primitives.js';

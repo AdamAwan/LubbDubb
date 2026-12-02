@@ -3,7 +3,9 @@
 A move is one thing a supervisor can choose to have happen. Most are offered to it: the rule pipeline
 works out what is legal for each goal and the supervisor picks. A few are its own.
 
-> **Not yet built:** everything in this document. Paths in italics do not exist yet.
+> **Not yet built:** everything in this document except the `supervisor_picks` table, the dispatch
+> rule `supervisor-run` and the origin family `run`, which exist and are not yet used. Paths in
+> italics do not exist yet.
 
 ## Invariants
 
@@ -56,9 +58,10 @@ goal, which is what post-merge testing and watching are ([04](04-post-merge.md))
   scratch directory).
 - `brief` is the worker's prompt. It usually names a project skill to run.
 - The worker runs under the dispatch rule `supervisor-run`, whose tools are the universal ones and
-  `evidence_record`.
-- Its origin is `issue:<n>:run:<id>`, a family in `src/issueOrigins.ts`, so the admission rule that
-  keeps one worker per origin holds.
+  `evidence_record`. The rule is of its own kind, `supervisor`, so it has no position in the
+  pipeline and no stage proposes it (`src/dispatcher/rules.ts`).
+- Its origin is `issue:<n>:run:<id>`, a family in `src/issueOrigins.ts` whose role is `evidence`, so
+  the admission rule that keeps one worker per origin holds.
 
 The other free moves act at once and are not dispatches: `ask_operator`, `open_conversation`
 ([05](05-reaching-the-operator.md)), `timer_set`, `proof_plan_write`, `verdict_propose`
@@ -66,8 +69,9 @@ The other free moves act at once and are not dispatches: `ask_operator`, `open_c
 
 ## Picks
 
-Table `supervisor_picks`: goal, the menu key or the free move's own action, the note, a status
-(`pending`, `executed`, `dropped`) and when it was made.
+Table `supervisor_picks`: goal, the menu key or the free move's own action, the note, the reason, a
+status (`pending`, `executed`, `dropped`) with a line of detail once closed, when it was made and when
+it was closed.
 
 - A pending pick is offered to [the arbiter](#the-arbiter) every cycle.
 - When the executor's outcome for it is `executed`, `rejected` or `skipped`, the pick is closed and a

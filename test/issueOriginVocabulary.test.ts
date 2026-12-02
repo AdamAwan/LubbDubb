@@ -24,6 +24,7 @@ const ROLES: Record<string, 'work' | 'evidence' | 'deliberation' | 'unrecognised
   'issue:12:validate-failure:merged-branch-gone': 'evidence',
   'issue:12:validate-local:lv1': 'evidence',
   'issue:12:validate-remote:run1': 'evidence',
+  'issue:12:run:r1': 'evidence',
   'issue:12:plan': 'deliberation',
   'issue:12:appraisal': 'deliberation',
   'issue:12:investigate': 'deliberation',
@@ -60,6 +61,7 @@ const MINTED: Record<string, string> = {
   localValidation: issueOriginRef('localValidation', 12, 'lv1'),
   localValidationFix: issueOriginRef('localValidationFix', 12, 'lv1'),
   remoteValidation: issueOriginRef('remoteValidation', 12, 'run1'),
+  run: issueOriginRef('run', 12, 'r1'),
 };
 
 test('each origin family mints exactly the string it has always minted', async () => {
@@ -87,6 +89,7 @@ test('each origin family mints exactly the string it has always minted', async (
     localValidation: 'issue:12:validate-local:lv1',
     localValidationFix: 'issue:12:validate-local-fix:lv1',
     remoteValidation: 'issue:12:validate-remote:run1',
+    run: 'issue:12:run:r1',
   });
 });
 

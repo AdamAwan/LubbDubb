@@ -8,7 +8,7 @@ import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';
 import { briefTicketFields } from '../src/tickets/briefTicket.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import type { Job } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 

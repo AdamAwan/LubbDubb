@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
 import { SCHEMA } from '../src/store/schema.js';
 import { REMOTE_VALIDATION_COLUMNS } from '../src/store/remoteValidation.js';

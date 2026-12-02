@@ -78,6 +78,7 @@ import {
 } from './systemFoundation.js';
 import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
+import { buildSupervisor, type SupervisorParts } from './systemSupervisor.js';
 import type { buildExtensionHost } from '../extensions/host.js';
 import { watchHintRequired } from '../plans/planning.js';
 import {
@@ -181,6 +182,8 @@ export interface System {
   runtimeHealth: Foundation['runtimeHealth'];
   configFile: string;
   projectConfigFile: string;
+  /** The supervisor's feed, its event queue and the bag every supervisor tool receives. → docs/spec/02-supervisor.md */
+  supervisor: SupervisorParts;
 }
 
 export function buildSystem(config: Config, opts: BuildOptions = {}): System {
@@ -201,6 +204,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late });
   const pulse = wirePulse(config, base, fleet, harness);
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
+  const supervisor = buildSupervisor(config, base, fleet.escalations, listener);
   const system: System = {
     config,
     setupReading: { latest: null },
@@ -252,6 +256,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     ...foundationParts(base),
     errors: base.errors,
     runtimeHealth: base.runtimeHealth,
+    supervisor,
   };
   late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, reads: lateReads(system) }));
   wireAutoSend(system);

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Store } from '../src/store/store.js';
 import { clearGoalWork } from '../src/runs/endRun.js';
 import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { buildApp } from '../src/server/app.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';

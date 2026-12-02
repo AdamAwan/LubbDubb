@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { configField, CONFIG_FIELDS, fieldValueRefusal, topSegment } from '../src/config/configFields.js';
 import { isLiveField, liveFieldPaths } from '../src/config/configApply.js';
 import { describeRunningConfig, groupedTopLevelKeys } from '../src/server/runningConfig.js';

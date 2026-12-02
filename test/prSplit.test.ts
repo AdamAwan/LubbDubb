@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { buildSystem, type System } from '../src/system/system.js';
 import { MCP_TOOL_NAMES } from '../src/mcp/names.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';

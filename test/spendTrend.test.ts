@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSpendTrend } from '../src/insights/spendTrend.js';
 import { zeroPhases, type SpendGoal, type SpendPhase } from '../src/insights/spendInsights.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { buildSystem } from '../src/system/system.js';
 import { buildApp } from '../src/server/app.js';
 import { FakePtyBackend } from '../src/pty/fakeBackend.js';

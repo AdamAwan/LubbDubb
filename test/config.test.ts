@@ -82,7 +82,7 @@ test('PORT and LUBBDUBB_DB env vars are honored', () => {
     assert.equal(cfg.port, 9999);
     assert.equal(cfg.dbPath, '/tmp/some.sqlite');
     assert.equal(loadConfig().port, 4300, 'loadConfig reads no env var');
-    assert.equal(loadConfig().dbPath, '.lubbdubb/lubbdubb.sqlite');
+    assert.equal(loadConfig().dbPath, '.lubbdubb/lubbdubb-v2.sqlite');
   } finally {
     if (prevPort === undefined) delete process.env.PORT;
     else process.env.PORT = prevPort;
