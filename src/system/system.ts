@@ -205,6 +205,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const pulse = wirePulse(config, base, fleet, harness);
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
   const supervisor = buildSupervisor(config, base, fleet.escalations, listener);
+  fleet.supervised?.connect(harness, supervisor.events);
   const system: System = {
     config,
     setupReading: { latest: null },

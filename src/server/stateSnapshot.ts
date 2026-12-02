@@ -37,6 +37,7 @@ import {
 import { localRunView, localRunRefFacts, localRunTargetViews } from './stateLocalRunViews.js';
 import { askSections, descriptionFeedback, inbox, undescribedParts } from './stateAsks.js';
 import { watchSourceDeclarations } from '../environments/watchSource.js';
+import { withOffered } from '../supervisor/menus.js';
 
 // → docs/spec/16-http-api.md
 
@@ -438,7 +439,7 @@ function queueSection(r: Reads): Pick<CockpitState, 'jobs' | 'schedules' | 'upco
   return {
     jobs: r.jobs(),
     schedules: store.schedules.listJobSchedules(),
-    upcoming: system.harness.upcoming,
+    upcoming: withOffered(system.harness.upcoming, store, config.decider),
     runway: readRunway({
       policy: config.runway,
       issues: world.issues,

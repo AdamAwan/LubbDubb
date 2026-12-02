@@ -5,7 +5,7 @@ import {
   type ReviewRouter,
 } from '../review/extensionReview.js';
 import { investigateLabelFor } from '../watchLabels.js';
-import type { Dispatcher, DispatchContext, DispatchResult, QueueItem } from './dispatcher.js';
+import type { Dispatcher, DispatchContext, DispatchGate, DispatchResult, QueueItem } from './dispatcher.js';
 import type { PrRefStyle } from '../pr/prRef.js';
 import type { ValidatedAction } from './actions.js';
 import { parseActions } from './actions.js';
@@ -215,7 +215,7 @@ export class RuleDispatcher implements Dispatcher {
     this.ci = ciPolicyOf(ci);
   }
 
-  async decide(ctx: DispatchContext): Promise<DispatchResult> {
+  async decide(ctx: DispatchContext, gate?: DispatchGate): Promise<DispatchResult> {
     const s = this.stageContext(ctx);
 
     const conditions: RuleConditions = {
@@ -232,7 +232,9 @@ export class RuleDispatcher implements Dispatcher {
       if (rule.emittedBy !== undefined) continue;
       if (rule.enabled && !rule.enabled(conditions)) continue;
       STAGES[rule.id](s);
+      gate?.afterStage(rule.id, s);
     }
+    gate?.admit(s);
 
     const overrideRank = new Map((ctx.priorityOverrides ?? []).map((o) => [o.origin, o.rank]));
     const expedited = expeditedFor(ctx, s.openPrs, this.pickup.containerTypes);
