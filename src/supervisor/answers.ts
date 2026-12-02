@@ -1,0 +1,64 @@
+import { oneLine } from '../asks/lines.js';
+import { supervisorMark } from '../escalation/context.js';
+import type { EscalationInbox } from '../escalation/escalationInbox.js';
+import { onGoalInstruction } from '../goalInstructions.js';
+import { onHumanTaskSettled } from '../humanTaskSettle.js';
+import { issueSubtreeNumber } from '../issueOrigins.js';
+import type { Store } from '../store/store.js';
+import type { Escalation, HumanTask, IssueInstruction } from '../types.js';
+import type { SupervisorEvents } from './events.js';
+
+// → docs/spec/05-reaching-the-operator.md#the-answer
+
+const VERDICT_WORD: Record<HumanTask['status'], string> = {
+  done: 'signed off',
+  declined: 'declined',
+  open: 'reopened',
+};
+
+function escalationSettled(events: SupervisorEvents, escalation: Escalation, how: 'answered' | 'dismissed'): void {
+  const mark = supervisorMark(escalation.context);
+  if (mark === null) return;
+  events.enqueue({
+    goal: mark.goal,
+    kind: 'operator_answered',
+    summary: how === 'answered' ? `${mark.kind} answered: ${oneLine(escalation.response)}` : `${mark.kind} dismissed`,
+    payload: { kind: mark.kind, escalation: escalation.id, response: escalation.response, context: escalation.context },
+    dedupeKey: `escalation:${escalation.id}:${how}`,
+  });
+}
+
+function outcomeSettled(events: SupervisorEvents, task: HumanTask): void {
+  if (task.kind !== 'outcome') return;
+  const goal = issueSubtreeNumber(task.originRef);
+  if (goal === null) return;
+  events.enqueue({
+    goal,
+    kind: 'operator_answered',
+    summary: `verdict ${VERDICT_WORD[task.status]}: ${oneLine(task.resolution) || 'no note'}`,
+    payload: { kind: 'outcome', task: task.id, status: task.status, note: task.resolution },
+    dedupeKey: `human_task:${task.id}`,
+  });
+}
+
+function noteWritten(events: SupervisorEvents, instruction: IssueInstruction): void {
+  const goal = issueSubtreeNumber(instruction.originRef);
+  if (goal === null) return;
+  events.enqueue({
+    goal,
+    kind: 'operator_answered',
+    summary: `note: ${oneLine(instruction.text)}`,
+    payload: { kind: 'note', instruction: instruction.id, text: instruction.text },
+    dedupeKey: `instruction:${instruction.id}`,
+  });
+}
+
+/** Turns what the operator settles — a card, a verdict, a note on a goal — into `operator_answered` events. */
+export function wireOperatorAnswers(store: Store, escalations: EscalationInbox, events: SupervisorEvents): void {
+  escalations.on('answered', ({ escalation }: { escalation: Escalation }) =>
+    escalationSettled(events, escalation, 'answered'),
+  );
+  escalations.on('dismissed', (escalation: Escalation) => escalationSettled(events, escalation, 'dismissed'));
+  onHumanTaskSettled(store, (task) => outcomeSettled(events, task));
+  onGoalInstruction(store, (instruction) => noteWritten(events, instruction));
+}

@@ -79,6 +79,7 @@ import {
 import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
 import { buildSupervisor, type SupervisorParts } from './systemSupervisor.js';
+import { wireOperatorAnswers } from '../supervisor/answers.js';
 import type { buildExtensionHost } from '../extensions/host.js';
 import { watchHintRequired } from '../plans/planning.js';
 import {
@@ -205,6 +206,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const pulse = wirePulse(config, base, fleet, harness);
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
   const supervisor = buildSupervisor(config, base, fleet.escalations, listener);
+  wireOperatorAnswers(base.store, fleet.escalations, supervisor.events);
   const system: System = {
     config,
     setupReading: { latest: null },

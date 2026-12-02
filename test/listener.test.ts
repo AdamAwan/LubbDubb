@@ -31,7 +31,7 @@ import { desktopDeps } from './support/desktop.js';
 const NOBODY: ListenStanding = () => false;
 
 function stands(askIds: string[], prs: number[]): ListenStanding {
-  return (item) => (item.kind === 'ask' ? askIds.includes(item.id) : prs.includes(item.number));
+  return (item) => (item.kind === 'ask' ? askIds.includes(item.id) : item.kind === 'pr' && prs.includes(item.number));
 }
 const ASK = { kind: 'ask', id: 'a1' } as const;
 const PR = { kind: 'pr', number: 212 } as const;

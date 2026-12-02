@@ -1,6 +1,7 @@
 import { buildAskQueue, type AskInputs, type PrReadInputs } from '../asks/queue.js';
 import { openHandledCount } from '../handled/handled.js';
 import { prOnYouReasons } from '../listen/prsOnYou.js';
+import { goalItemStands } from '../supervisor/conversation.js';
 import type { SetupReading } from '../setup/reading.js';
 import type { System } from '../system/system.js';
 import type { Store } from '../store/store.js';
@@ -92,7 +93,7 @@ export function askInputs(r: Reads, want: ReadonlySet<StateSection>, out: Partia
   return inputs as AskInputs;
 }
 
-/** The `asks` and `listener` sections, as `want` names them. → docs/spec/44-needs-you.md#the-wait */
+/** The `asks` and `listener` sections, as `want` names them. → docs/spec/44-needs-you.md#the-wait, docs/spec/05-reaching-the-operator.md#a-conversation */
 export function askSections(
   system: System,
   r: Reads,
@@ -107,6 +108,7 @@ export function askSections(
   const openPrs = once(() => new Map(r.openPullRequests().map((pr) => [pr.number, pr])));
   const listener = system.listener.view((item) => {
     if (item.kind === 'ask') return standingAsks().has(item.id);
+    if (item.kind === 'goal') return goalItemStands(system.store, item.goal);
     const pr = openPrs().get(item.number);
     return pr !== undefined && prOnYouReasons(pr).length > 0;
   });

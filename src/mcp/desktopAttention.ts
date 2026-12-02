@@ -243,17 +243,21 @@ function readResponse(
   return { ok: false, error: 'Give `response` (free text) or `answers` (one per question).' };
 }
 
+const ANSWER_MEANS: Record<'typed_into_agent' | 'queued_for_dispatch' | 'settled_by_event', string> = {
+  typed_into_agent: 'the agent was live and your answer went into its session — it is carrying on from it now.',
+  queued_for_dispatch:
+    'no live agent was holding this, so the answer is on the record and the next dispatch on this work reads ' +
+    'it. Nothing is running on it at this moment.',
+  settled_by_event: 'the goal’s supervisor raised this, and your answer is on its way to it as news.',
+};
+
 function deliverAnswer(deps: DesktopToolDeps, id: string, response: string): ToolCallResult {
   try {
     const result = deps.escalations().answer(id, response);
     return toolJson({
       settled: id,
       routing: result.routing,
-      means:
-        result.routing === 'typed_into_agent'
-          ? 'the agent was live and your answer went into its session — it is carrying on from it now.'
-          : 'no live agent was holding this, so the answer is on the record and the next dispatch on this ' +
-            'work reads it. Nothing is running on it at this moment.',
+      means: ANSWER_MEANS[result.routing],
     });
   } catch (err) {
     return toolError((err as Error).message);

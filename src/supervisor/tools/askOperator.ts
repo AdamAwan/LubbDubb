@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
-import { notBuilt, reasonField, type SupervisorToolFactory } from './context.js';
+import { oneLine } from '../../asks/lines.js';
+import { raiseCard } from '../cards.js';
+import { done, parseArgs, reasonField, type SupervisorToolFactory } from './context.js';
 
 // → docs/spec/05-reaching-the-operator.md#a-card
 
@@ -16,5 +18,20 @@ export const askOperator: SupervisorToolFactory = (ctx) => ({
     'Raise one card for the operator on your goal. The answer reaches you as an operator_answered event. ' +
     'A goal holds at most three open cards.',
   inputSchema: toolSchema(schema),
-  handler: () => notBuilt(ctx, 'ask_operator'),
+  handler: (args) => {
+    const parsed = parseArgs(ctx, 'ask_operator', schema, args);
+    if (!parsed.ok) return parsed.result;
+    const { prompt, options, recommend, reason } = parsed.value;
+    const card = raiseCard(ctx, {
+      tool: 'ask_operator',
+      kind: 'card',
+      prompt,
+      ...(options === undefined ? {} : { options }),
+      ...(recommend === undefined ? {} : { recommend }),
+      reason,
+      feedText: `card: ${oneLine(prompt)}`,
+    });
+    if (!card.ok) return card.result;
+    return done({ card: card.escalation.id, means: 'The card is on Needs you; the answer reaches you as an event.' });
+  },
 });
