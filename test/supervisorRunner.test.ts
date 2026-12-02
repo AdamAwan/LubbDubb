@@ -192,6 +192,7 @@ const BRIEF: GoalBrief = {
   plan: null,
   pullRequests: [{ number: 41, state: 'merged', ci: 'passing', title: 'Keep columns' }],
   workers: [],
+  asks: [],
   proofPlan: null,
   evidence: 0,
   watch: null,
