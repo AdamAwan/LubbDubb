@@ -25,6 +25,8 @@ import { fetchRemote } from '../git/gitCli.js';
 import { boundedFetch, CYCLE_FETCH_WAIT_MS } from '../git/boundedFetch.js';
 import { ReadyingBoard } from '../executor/readying.js';
 import { RuleDispatcher } from '../dispatcher/ruleDispatcher.js';
+import { SupervisedDispatcher } from '../dispatcher/supervisedDispatcher.js';
+import { supervisorMenus } from '../supervisor/menus.js';
 import type { PromptTemplates } from '../dispatcher/promptTemplates.js';
 import type { Dispatcher } from '../dispatcher/dispatcher.js';
 import { issueWatchGateReason, type IssuePickupPolicy } from '../dispatcher/issuePickup.js';
@@ -207,7 +209,7 @@ export function buildFleet(
 
 function buildDispatch(
   config: Config,
-  { runtimeControl, watchLabel, reviewRouter, reviewPublisher, errors }: Foundation,
+  { store, runtimeControl, watchLabel, reviewRouter, reviewPublisher, errors }: Foundation,
   prompts: PromptTemplates,
   reviewCharters: Channels['reviewCharters'],
 ) {
@@ -249,7 +251,11 @@ function buildDispatch(
     lessonsOn: config.lessons.minGoals > 0,
     validationPlanNote: validationPlanNote(config.environments),
   });
-  const dispatcher: Dispatcher = rules;
+  const supervised =
+    config.decider === 'supervisor'
+      ? new SupervisedDispatcher({ rules, store, config, menus: supervisorMenus(store), errors })
+      : null;
+  const dispatcher: Dispatcher = supervised ?? rules;
 
   const liveConfig = new LiveConfig({
     running: config,
@@ -260,5 +266,5 @@ function buildDispatch(
       if (message !== null) errors.record({ source: 'runtime', message });
     },
   });
-  return { issuePickup, dispatcher, liveConfig };
+  return { issuePickup, dispatcher, supervised, liveConfig };
 }

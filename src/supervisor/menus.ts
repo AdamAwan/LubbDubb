@@ -1,0 +1,44 @@
+import type { Store } from '../store/store.js';
+import type { MenuItem, OfferedMove, SupervisorPick } from '../types.js';
+import type { UpcomingPlan } from '../wire.js';
+import type { MenuReader } from './deps.js';
+
+// → docs/spec/03-moves.md#the-menu
+
+export class SupervisorMenus implements MenuReader {
+  private menus: ReadonlyMap<number, MenuItem[]> = new Map();
+
+  menuFor(goal: number): MenuItem[] {
+    return this.menus.get(goal) ?? [];
+  }
+
+  replace(next: ReadonlyMap<number, MenuItem[]>): void {
+    this.menus = next;
+  }
+
+  /** Every goal's menu items that no pending pick has chosen. */
+  offered(pending: readonly SupervisorPick[]): OfferedMove[] {
+    const chosen = new Set(pending.map((p) => `${p.goal}\n${p.key}`));
+    return [...this.menus].flatMap(([goal, menu]) =>
+      menu.filter((item) => !chosen.has(`${goal}\n${item.key}`)).map((item) => ({ goal, ...item })),
+    );
+  }
+}
+
+/** Up next with each goal's unpicked menu beside it, where a supervisor decides. → docs/spec/03-moves.md#the-arbiter */
+export function withOffered(plan: UpcomingPlan | null, store: Store, decider: string): UpcomingPlan | null {
+  if (plan === null || decider !== 'supervisor') return plan;
+  return { ...plan, offered: supervisorMenus(store).offered(store.supervisor.pendingPicks()) };
+}
+
+const boards = new WeakMap<Store, SupervisorMenus>();
+
+/** The one menu board of the system built on this store: the dispatcher writes it, the supervisor's tools read it. */
+export function supervisorMenus(store: Store): SupervisorMenus {
+  let board = boards.get(store);
+  if (board === undefined) {
+    board = new SupervisorMenus();
+    boards.set(store, board);
+  }
+  return board;
+}

@@ -3,34 +3,50 @@
 A move is one thing a supervisor can choose to have happen. Most are offered to it: the rule pipeline
 works out what is legal for each goal and the supervisor picks. A few are its own.
 
-> **Not yet built:** everything in this document except the `supervisor_picks` table, the dispatch
-> rule `supervisor-run` and the origin family `run`, which exist and are not yet used. Paths in
-> italics do not exist yet.
+> **Not yet built:** nothing here is woken yet — the menu, picks and outcomes are built and enqueue
+> their events, but no supervisor turn runs to read them ([02](02-supervisor.md#the-wake)). The
+> cockpit does not draw `offered`.
 
 ## Invariants
 
-- **A supervisor can pick only a move that is on its goal's menu when the pick is made**; anything else is refused. → [§](#picking) · _no test_
-- **A pick stands until it is executed, rejected, skipped or leaves the menu**, so a move deferred for want of a slot is retried without waking anyone. → [§](#picks) · _no test_
-- **Picked and free moves are ranked and cut to headroom together, by the harness**; no supervisor can jump the queue or exceed the fleet's cap. → [§](#the-arbiter) · _no test_
-- **A note from the supervisor is appended to the worker's prompt, never interpolated**, so an operator's template override cannot drop it. → [§](#picking) · _no test_
-- **Every move becomes an action in the existing vocabulary and is executed by the existing executor**, so authorization, admission and the decision log apply unchanged. → [§](#validation) · _no test_
+- **Nothing with a goal is executed unless a pending pick names it**; the rest of the menu is offered and waits. → [§](#the-menu) · `test/supervisorMoves.test.ts`
+- **A supervisor can pick only a move that is on its goal's menu when the pick is made**; anything else is refused. → [§](#picking) · `test/supervisorMoves.test.ts`
+- **A pick stands until it is executed, rejected, skipped or leaves the menu**, so a move deferred for want of a slot is retried without waking anyone. → [§](#picks) · `test/supervisorMoves.test.ts`
+- **Picked and free moves are ranked and cut to headroom together, by the harness**; no supervisor can jump the queue or exceed the fleet's cap. → [§](#the-arbiter) · `test/supervisorMoves.test.ts`
+- **A note from the supervisor is appended to the worker's prompt, never interpolated**, so an operator's template override cannot drop it. → [§](#picking) · `test/supervisorMoves.test.ts`
+- **Every move becomes an action in the existing vocabulary and is executed by the existing executor**, so authorization, admission and the decision log apply unchanged. → [§](#validation) · `test/supervisorMoves.test.ts`
+- **`decider: "rules"` runs the rule pipeline exactly as v1 did**: the supervised path is a gate handed to `RuleDispatcher.decide`, and rules mode hands none. → [§](#the-arbiter) · _no test_
 
 ## The menu
 
 In `decider: "supervisor"` the dispatcher is `SupervisedDispatcher`
-(_src/dispatcher/supervisedDispatcher.ts_). Each cycle it asks the rule pipeline for every action it
-would take, **before** ranking and the headroom cut, and sorts them:
+(`src/dispatcher/supervisedDispatcher.ts`, constructed in `src/system/systemFleet.ts`). Each cycle it
+runs the rule pipeline with a gate (`MoveSort`, `src/dispatcher/moveSort.ts`) that sees every action
+and candidate the stages produced, **before** ranking and the headroom cut, and sorts them:
 
-- An action whose origin names an issue, or whose pull request delivers one, goes on that goal's
-  **menu**.
+- An action whose subject names an issue goes on that goal's **menu**. The subject is the action's
+  `originRef`, else its escalation context's `originRef`, else `pr:<n>` for an action on a pull
+  request. A `pr:` subject belongs to the goal its pull request delivers: its plan part's goal, the
+  issue that links it, or its `issue/<n>` branch (`goalOfAct`, `src/dispatcher/moves.ts`).
 - Anything else [passes through](#pass-through).
+- A candidate whose origin already has a worker in flight is neither offered nor admitted, as the
+  ranking walk would skip it anyway.
 
-A menu item has a `key` (stable across cycles: the action's type, origin and rule, and the pull
-request or comment where there is one), the rule that offered it, a one-line summary, and the action.
+A menu item (`MenuItem`) has a `key`, the rule that offered it, the action's type, and a one-line
+summary — the action's title, or its reason, with `(held: <why>)` where the rule queued it held. The
+key is readable and stable across cycles: type, subject and rule joined by `|`, then whichever of
+`prNumber`, `commentId`, `planId`, `amendmentId`, `partId`, `number` and `escalationType` the action
+carries, e.g. `dispatch_code_agent|issue:12:part:api|plan-part|partId=p1` (`moveKey`).
+
+The current menus live on one `SupervisorMenus` board per system (`src/supervisor/menus.ts`), which
+the dispatcher replaces each cycle and the supervisor's tools read as `deps.menu`.
 
 When the set of keys offered for a goal differs from the last set offered, a `menu_changed` event is
-enqueued for that goal ([02](02-supervisor.md#events)). A cycle that offers the same set enqueues
-nothing.
+enqueued for that goal ([02](02-supervisor.md#events)) with the menu as its payload. A cycle that
+offers the same set enqueues nothing; a goal whose menu empties is told so once. The last set is kept
+in memory, empty at boot, so the first cycle after a start announces every menu again. The event's
+dedupe key is the goal, the world's snapshot time and the sorted keys, so only a replay of one cycle
+collapses: a menu that returns to an earlier set is announced again.
 
 The rules therefore still own what they owned in v1 except the decision: the worker's prompt
 template, its tools, its model profile, its preconditions, cooldown and attempt caps. A move a rule
@@ -40,10 +56,13 @@ would not have proposed is not on the menu.
 
 `menu_pick { key, note?, reason }`:
 
-- The key must be on the goal's menu now. If not, the call is refused with the current menu.
-- A pick is written ([picks](#picks)) and a local cycle is triggered.
-- `note`, when given, is appended to the dispatched worker's prompt under a heading that names it as
-  the supervisor's guidance.
+- The key must be on the goal's menu now. If not, the call is refused with the keys offered now.
+- A key already chosen and pending is refused as already chosen.
+- A pick is written ([picks](#picks)), an `action` feed row says `<summary> — <reason>`, and a local
+  cycle is triggered.
+- `note`, when given, is appended to the dispatched worker's prompt under the heading
+  `## Guidance from the goal's supervisor`, at the cycle that admits it. A note on a pick that is not
+  a dispatch is kept on the pick and goes nowhere.
 
 `hold { reason }` picks nothing and records that this was the decision.
 
@@ -54,14 +73,21 @@ goal, which is what post-merge testing and watching are ([04](04-post-merge.md))
 
 `run_agent { kind, title, brief, readOnly?, reason }` dispatches one worker:
 
-- `kind` is `code` (a worktree on the goal's branch, or read-only when `readOnly`) or `desk` (a
-  scratch directory).
-- `brief` is the worker's prompt. It usually names a project skill to run.
+- `kind` is `code` or `desk` (a scratch directory). A `code` worker works on the goal's working
+  branch: its open pull request's branch, else `issue/<n>`. With `readOnly` it gets a detached
+  checkout of that branch (or of the default branch) labelled `run/issue/<n>/<id>`, as the
+  assessor's is.
+- `brief` is the worker's prompt, after a short fixed preamble saying it gathers evidence for goal
+  #n, reports what it checked with `evidence_record`, and ends its turn normally. It usually names a
+  project skill to run.
+- The action is validated by `parseActions` before it is stored, as a pick with no key.
 - The worker runs under the dispatch rule `supervisor-run`, whose tools are the universal ones and
   `evidence_record`. The rule is of its own kind, `supervisor`, so it has no position in the
   pipeline and no stage proposes it (`src/dispatcher/rules.ts`).
 - Its origin is `issue:<n>:run:<id>`, a family in `src/issueOrigins.ts` whose role is `evidence`, so
   the admission rule that keeps one worker per origin holds.
+- Its model profile is resolved like any rule's: `agentModels.byRule["supervisor-run"]` where the
+  operator set one, the default otherwise.
 
 The other free moves act at once and are not dispatches: `ask_operator`, `open_conversation`
 ([05](05-reaching-the-operator.md)), `timer_set`, `proof_plan_write`, `verdict_propose`
@@ -74,27 +100,37 @@ status (`pending`, `executed`, `dropped`) with a line of detail once closed, whe
 it was closed.
 
 - A pending pick is offered to [the arbiter](#the-arbiter) every cycle.
-- When the executor's outcome for it is `executed`, `rejected` or `skipped`, the pick is closed and a
-  `move_outcome` event tells the supervisor. `deferred` leaves it pending.
+- When the executor's outcome for it is `executed`, `rejected` or `skipped`, the pick is closed
+  (`executed`, or `dropped` with the outcome and its detail) and a `move_outcome` event tells the
+  supervisor. `deferred` leaves it pending and wakes nobody. The outcome is read when the cycle ends,
+  off the decision rows the executor wrote for that cycle, matched to the pick by the action's key;
+  the executor itself is unchanged. A picked move the cut leaves waiting has no row and stays
+  pending.
 - A pending menu pick whose key has left the menu is `dropped`, with a `move_outcome` event that says
-  so.
-- A goal may hold at most five pending picks. A sixth is refused.
+  so. A free pick whose stored action no longer validates is dropped the same way.
+- A goal may hold at most five pending picks, menu and free together. A sixth is refused.
 
 ## The arbiter
 
 Each cycle `SupervisedDispatcher` hands the rule pipeline's own ranking the candidates that are
-picked and nothing else: manual jobs first, then expedited goals, then the operator's overrides, then
-pipeline order, then the headroom cut. Free dispatches rank after `plan-part`.
+picked or pass through, and nothing else: manual jobs first, then expedited goals, then the
+operator's overrides, then pipeline order, then the headroom cut. Free dispatches are added as
+candidates of rule `supervisor-run` right after the `plan-part` stage runs, so in pipeline order they
+rank after it. The gate is `DispatchGate` (`src/dispatcher/dispatcher.ts`): `RuleDispatcher.decide`
+calls it after each stage and once before ranking, and in `rules` mode there is none.
 
-**Up next** is that ranked list. Each goal's unpicked menu is shipped beside it as _offered_, so the
-cockpit can show what a supervisor has not yet chosen.
+**Up next** is that ranked list. Each goal's unpicked menu is shipped beside it as `offered` on
+`UpcomingPlan` (`OfferedMove`: a menu item and its goal), added by `withOffered` where the server
+sends the queue, so the cockpit can show what a supervisor has not yet chosen.
 
 ## Pass-through
 
 Passed straight to the executor, with no supervisor involved:
 
 - Any action with no goal: manual jobs, bot pull-request risk, application-error triage, repository
-  lessons, and Feature-level work.
+  lessons, and Feature-level work. That is the rules `manual-job`, `bot-pr-risk`,
+  `app-error-triage`, `repo-lesson`, `feature-summary` and `feature-sequence` whatever their origin,
+  and any action whose issue is of a container type (`issueContainerTypes`).
 - Any action whose type is in `supervisor.passThrough`
   ([09](09-configuration.md#supervisor)). The default is the bookkeeping ones:
   `set_work_item_state`, `respond_to_agent` and `no_op`.

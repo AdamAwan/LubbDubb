@@ -119,3 +119,7 @@ export interface MenuItem {
   type: string;
   summary: string;
 }
+
+export interface OfferedMove extends MenuItem {
+  goal: number;
+}

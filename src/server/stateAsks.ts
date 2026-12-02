@@ -8,6 +8,7 @@ import type { Store } from '../store/store.js';
 import type { CockpitState, DescriptionFeedback, StateSection, UndescribedPart } from '../wire.js';
 import type { Reads } from './stateSnapshot.js';
 import { once } from './stateReads.js';
+import { withOffered } from '../supervisor/menus.js';
 
 // → docs/spec/16-http-api.md#sections
 
@@ -62,7 +63,7 @@ const ASK_READS: Record<Exclude<StateSection, 'control' | 'asks' | 'listener'>, 
     agents: r.history().agents,
     parkedOnLimit: r.system.agents.limitedAgentIds(),
   }),
-  queue: (r) => ({ jobs: r.jobs(), upcoming: r.system.harness.upcoming }),
+  queue: (r) => ({ jobs: r.jobs(), upcoming: withOffered(r.system.harness.upcoming, r.store, r.config.decider) }),
   inbox: (r) => ({ humanTasks: r.humanTasks, ...inbox(r) }),
   activity: (r) => ({ decisions: r.shiftLog }),
 };

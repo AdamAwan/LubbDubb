@@ -47,7 +47,8 @@ import type {
 import type { AgentModels, ProfileSource } from '../agents/modelPolicy.js';
 import type { ParseResult } from './actions.js';
 import type { QueueStatus } from './admission.js';
-import type { DispatchRuleId } from './rules.js';
+import type { DispatchRuleId, OwnStageRuleId } from './rules.js';
+import type { StageContext } from './rules/context.js';
 import type { DiscussionReader } from '../discussions/reader.js';
 
 // → docs/spec/05-dispatcher.md
@@ -134,6 +135,15 @@ export interface QueueItem {
 export interface DispatchResult extends ParseResult {
   rationale: string;
   upcoming?: QueueItem[];
+}
+
+/**
+ * What a supervised cycle does to the rule pipeline's output before ranking: adds its own candidates
+ * after a stage, then keeps in `s.raw` and `s.candidates` only what is admitted. → docs/spec/03-moves.md#the-arbiter
+ */
+export interface DispatchGate {
+  afterStage(rule: OwnStageRuleId, s: StageContext): void;
+  admit(s: StageContext): void;
 }
 
 export interface Dispatcher {

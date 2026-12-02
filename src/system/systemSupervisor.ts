@@ -1,9 +1,10 @@
 import type { Config } from '../config/config.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Listener } from '../listen/listener.js';
-import type { MenuReader, SupervisorDeps } from '../supervisor/deps.js';
+import type { SupervisorDeps } from '../supervisor/deps.js';
 import { SupervisorEvents } from '../supervisor/events.js';
 import { SupervisorFeed } from '../supervisor/feed.js';
+import { supervisorMenus } from '../supervisor/menus.js';
 import type { Foundation } from './systemFoundation.js';
 
 // → docs/spec/02-supervisor.md
@@ -23,7 +24,6 @@ export function buildSupervisor(
   const { store, errors } = base;
   const feed = new SupervisorFeed(store);
   const events = new SupervisorEvents({ store, config, errors });
-  const noMenu: MenuReader = { menuFor: () => [] };
 
   const deps: SupervisorDeps = {
     store,
@@ -33,7 +33,7 @@ export function buildSupervisor(
 
     now: () => new Date(),
 
-    menu: noMenu,
+    menu: supervisorMenus(store),
 
     triggerCycle: () => {},
 
