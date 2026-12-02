@@ -3,7 +3,14 @@ import type { ListenItem, ListenerView } from '../types.js';
 // → docs/spec/44-needs-you.md#the-wait
 
 export function sameItem(a: ListenItem, b: ListenItem): boolean {
-  return a.kind === 'ask' ? b.kind === 'ask' && a.id === b.id : b.kind === 'pr' && a.number === b.number;
+  switch (a.kind) {
+    case 'ask':
+      return b.kind === 'ask' && a.id === b.id;
+    case 'pr':
+      return b.kind === 'pr' && a.number === b.number;
+    case 'goal':
+      return b.kind === 'goal' && a.goal === b.goal;
+  }
 }
 
 /** Whether the listening chat holds this item: working it, or handed it and not yet done. */

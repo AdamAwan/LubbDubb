@@ -1,4 +1,4 @@
-import type { EscalationType } from '../types.js';
+import type { EscalationContext, EscalationType } from '../types.js';
 
 // → docs/spec/05-dispatcher.md
 
@@ -26,4 +26,16 @@ export function recentOutputExcerpt(transcript: string, maxLines = 12, maxChars 
     .filter((l) => l.trim().length > 0);
   const tail = lines.slice(-maxLines).join('\n');
   return tail.length > maxChars ? tail.slice(tail.length - maxChars) : tail;
+}
+
+/**
+ * The supervisor an escalation was raised for, when one was: its answer is an event for that
+ * supervisor and never reaches a worker. → docs/spec/05-reaching-the-operator.md#the-answer
+ */
+export function supervisorMark(context: EscalationContext): { goal: number; kind: string } | null {
+  const mark = context.supervisor;
+  if (typeof mark !== 'object' || mark === null) return null;
+  const { goal, kind } = mark as Record<string, unknown>;
+  if (typeof goal !== 'number' || !Number.isInteger(goal) || typeof kind !== 'string') return null;
+  return { goal, kind };
 }
