@@ -14,6 +14,12 @@ judgment.
 
 The name is the heartbeat: the server's core is a periodic pulse that drives everything.
 
+> **This is the `v2` branch.** One supervisor per goal now decides what the rule pipeline used to,
+> post-merge proof is driven by the project's own skills, and every decision streams to a Feed tab.
+> Start with [`docs/trying-v2.md`](docs/trying-v2.md); the design is in
+> [`docs/spec/`](docs/README.md). The rest of this file still describes v1, which v2 inherits except
+> where the v2 specification says otherwise.
+
 > **Where to read what.** [`docs/mission.md`](docs/mission.md) is why it exists and what it changes
 > about the job. This file is the overview: what the harness does, how work flows through
 > it, and the configuration that matters on day one. [`docs/workflow.md`](docs/workflow.md) is the
