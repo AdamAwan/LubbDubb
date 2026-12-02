@@ -3851,8 +3851,7 @@ button.cn-grow {
   margin-left: auto;
 }
 
-/* A goal or pull request opened from Needs you: a side panel over the page, so
-   closing it lands the operator back where they were. */
+/* → docs/spec/11-needs-you.md#opening-in-place */
 .cn-side-backdrop {
   place-items: stretch end;
   padding: 0;

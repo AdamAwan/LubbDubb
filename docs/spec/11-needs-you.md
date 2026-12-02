@@ -138,8 +138,10 @@ Opening something from Needs you keeps the operator on Needs you wherever there 
   (`SidePage` in `web/src/console/ConsoleRoot.tsx`), not in its place, so closing it — its back
   button, Escape or the scrim — leaves the operator on Needs you as they left it. The address still
   names the goal or pull request (`?goal=` / `?pr=`), so reload and the back button keep the panel.
-  While it, or any other panel, is open, Needs you's own [keys](#keys) are off: Escape closes the
-  panel, not the callout.
+  Opening one shuts the panel, drawer or modal it was opened from, so the page is never drawn
+  under the layer that opened it. While it, or any other panel, is open, Needs you's own
+  [keys](#keys) are off: Escape closes the panel, not the callout. A goal or pull request opened
+  from a tab that lists neither returns to Needs you ([Home](#home)), so it too opens as this panel.
 - Every ask already answers on the page: the one in front is opened with its body, and an ask
   opened from elsewhere in the cockpit opens in the ask panel ([06](06-feed.md#navigation)).
 

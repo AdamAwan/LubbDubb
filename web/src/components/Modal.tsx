@@ -84,7 +84,6 @@ const FACES: Record<ModalFace, { backdrop: string; surface: string; element: 'di
 
 const OPEN: Array<{ close: () => void }> = [];
 
-/** Whether any layer is open, so a page's own keys stand down under it. */
 export function anyLayerOpen(): boolean {
   return OPEN.length > 0;
 }
