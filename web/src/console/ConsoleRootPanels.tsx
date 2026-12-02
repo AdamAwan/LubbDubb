@@ -200,7 +200,6 @@ function panelBody(
       return (
         <TenantCommandsPanel
           commands={state.tenantCommands}
-          now={view.now}
           fetchOutput={(environment) => actions.tenantCommandOutput(environment)}
         />
       );

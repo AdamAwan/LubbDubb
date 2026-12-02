@@ -14,7 +14,6 @@ export class LiveFeed {
   private readonly outputs = new Map<string, string>();
   private readonly listeners = new Set<() => void>();
 
-  /** Takes an `agent:output` frame; false for any other frame. */
   apply(e: StreamEvent): boolean {
     if (e.type !== 'agent:output' || !e.agentId || !e.delta) return false;
     const cur = this.outputs.get(e.agentId) ?? '';

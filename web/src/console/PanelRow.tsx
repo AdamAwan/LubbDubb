@@ -25,7 +25,7 @@ export interface PanelRowModel {
   openTitle?: string;
   refs: ReactNode;
   facts?: readonly RowFact[];
-  why?: string | null;
+  why?: ReactNode;
   whyLabel?: string;
   whyTone?: 'ask' | 'hold' | 'quiet';
   reading?: ReactNode;

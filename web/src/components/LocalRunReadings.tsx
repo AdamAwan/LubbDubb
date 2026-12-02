@@ -1,7 +1,8 @@
 import { useState, type JSX } from 'react';
 import type { LocalRunFreshness, LocalRunPorts, LocalRunRefFacts, LocalRunView } from '../types.js';
 import { SubmitButton, useAsyncAction } from './AsyncButton.js';
-import { elapsed, fmtUsd, relTime } from './util.js';
+import { fmtUsd, relTime } from './util.js';
+import { Elapsed } from './Elapsed.js';
 import { Label } from './label.js';
 
 // → docs/spec/17-cockpit.md
@@ -200,13 +201,19 @@ export function StatusLine({ run, now }: { run: LocalRunView; now: number }): JS
   if (run.status === 'starting')
     return (
       <>
-        Starting <span className="lrun-clock">{elapsed(run.startedAt, null, now)}</span>
+        Starting{' '}
+        <span className="lrun-clock">
+          <Elapsed from={run.startedAt} to={null} />
+        </span>
       </>
     );
   if (run.status === 'running')
     return (
       <>
-        Running <span className="lrun-clock">up {elapsed(run.startedAt, null, now)}</span>
+        Running{' '}
+        <span className="lrun-clock">
+          up <Elapsed from={run.startedAt} to={null} />
+        </span>
       </>
     );
   if (run.status === 'stopping') return <>Stopping…</>;

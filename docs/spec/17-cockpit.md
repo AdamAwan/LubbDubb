@@ -32,8 +32,8 @@ builtin or a package value — a re-export is not a declaration and would slip p
 - **A dispatch origin is read through `standsFor` before it is drawn or routed on**, or a requeue draws an opaque `job:` id and its goal silently reads as unstaffed. → [§](#a-job-origin-stands-in-for-other-work) · _no test_
 - **Agent-authored prose is rendered as markdown that never interprets HTML and never uses `dangerouslySetInnerHTML`** so there is no injection surface. → [§](#agent-authored-prose) · `test/markdown.test.ts`
 - **Agent output never re-renders the root; it lives in the `LiveFeed` store and only the component that draws it reads it** — a frame per output chunk re-deriving the whole view makes every click lag behind a busy agent. → [§](#live-agent-output) · `test/cockpitViewModel.test.ts`
-- **The view model is derived from the snapshot and the place, memoised on them, never on the clock, the connection or the last pulse; a value that must tick each second reads `useNow` in the leaf that draws it** — a root clock rebuilds every surface every second. → [§](#the-clock) · `test/cockpitViewModel.test.ts`
-- **An action's refresh goes through the coalesced path, and a `/api/state` answer older than one already drawn for the same sections is dropped** — or a click fetches twice and a slow answer paints over a newer one. → [§](#one-refresh-per-click) · `test/cockpitViewModel.test.ts`
+- **The view model is derived from the snapshot and the place, memoised on them, never on the clock, the connection or the last pulse; anything that shows seconds or polls faster than the ten-second view clock reads its own `useNow` in the leaf that draws it** — a root clock rebuilds every surface every second, and a poll keyed on `view.now` runs at its pace. → [§](#the-clock) · `test/cockpitViewModel.test.ts`
+- **An action's refresh goes through the coalesced path and the action resolves when that refresh has landed; a `/api/state` answer older than one already drawn for the same sections is dropped, and an older whole answer is asked for again rather than drawn over a newer section** — or a click fetches twice, a button re-enables on stale state, and a slow answer paints over a newer one. → [§](#one-refresh-per-click) · `test/cockpitViewModel.test.ts`
 
 ## Layers
 
@@ -7702,22 +7702,37 @@ The drawer subscribes to full output on open and unsubscribes on close or switch
 
 ### One refresh per click
 
-**An action resolves when its request does, and asks for its refresh without waiting for it.** The
-bound actions (`useCockpitActions`) follow a write with `scheduleRefresh()` — the coalesced path, asking
-for everything — rather than an awaited `refresh(null)` of their own. The action's refresh and the
+**An action resolves when the refresh it queued has landed, and that refresh is the coalesced one.**
+The bound actions (`useCockpitActions`) follow a write with `scheduleRefresh()` — the coalesced path,
+asking for everything — rather than a `refresh(null)` of their own. The action's refresh and the
 `dirty` the route broadcasts a moment later fall into one coalescing window, so a click fetches the
-snapshot once; a direct call would bypass the coalescer and fetch it twice. And because the action
-does not await its refetch, `AsyncButton` settles when the POST returns rather than holding its
-spinner through a full `/api/state` build, and the drawn state follows on its own. The route does not
-hold its reply for a cycle either ([16](16-http-api.md#routes-reply-before-their-cycle)).
-`actions.refresh()` is the one awaited refresh, for a caller that has to read the fresh state before
-it goes on.
+snapshot once; a direct call would bypass the coalescer and fetch it twice. `scheduleRefresh` returns a
+promise that settles when the refetch covering that call has finished — the one its coalescing window
+fires, or, if a refetch was already out when it was called, the queued one after it, since the
+earlier request was sent before the write it follows. Every action awaits it: `then`, and the two
+actions that return a value (`saveWatchCheck`, `raiseIssue`). So `AsyncButton` holds its spinner
+until the drawn state reflects the write; settled on the POST alone, a one-shot button re-enabled on
+the stale state and a second click sent the request again. The promise settles on a failed refetch
+too — `refresh` swallows the failure — and on unmount, so no button is left pending for ever. The
+route does not hold its reply for a cycle ([16](16-http-api.md#routes-reply-before-their-cycle)), so
+what the button waits for is the write and one snapshot, never a provider read. `actions.refresh()`
+is the direct, uncoalesced refresh, for a caller that asked for nothing but the fresh state.
 
 **A stale answer is dropped, not drawn.** Requests are numbered as they are sent (`RefreshOrder`,
-`web/src/cockpit/refreshOrder.ts`), and an answer is merged only if some section it carries has not
-since been answered by a newer request — a whole answer covers every section. Without it the mount
-fetch, `actions.refresh()` and the coalesced refetch could overlap, and whichever answered _last_
-won, however old it was.
+`web/src/cockpit/refreshOrder.ts`), and `accept` gives each answer a verdict. A sectional answer is
+drawn if some section it carries has not since been answered by a newer request, and dropped if a
+newer whole answer has landed. A whole answer is dropped if a newer whole one has landed — and if
+any section has been answered by a newer request it is **not drawn but asked for again**: drawn, it
+would replace the whole state and regress that section to the older reading. Without the numbering
+the mount fetch, `actions.refresh()` and the coalesced refetch could overlap, and whichever answered
+_last_ won, however old it was.
+
+**The re-request is bounded.** `useStateFetch` sends at most one at a time: while it is out, a stale
+whole answer — including its own, if sectional answers kept landing past it — is dropped rather than
+asked for again, so a stream of sectional refreshes cannot keep the cockpit refetching the whole
+snapshot. What a dropped whole answer carried arrives with the next whole refresh, which every
+`cycle:end` asks for. The re-request runs inside the refresh that triggered it, so a click's promise
+settles only once it has landed.
 
 ### Live agent output
 
@@ -7756,8 +7771,22 @@ out-of-phase timer per row:
 - **a running span** — an agent's, a readying action's or a desk run's "for" — drawn by `<Elapsed>`
   (`web/src/components/Elapsed.tsx`), which ticks only while the span is open.
 
-A second-grain value drawn off `view.now` would sit still for ten seconds; that is the cost of the
-coarse tick, and the list above is what it applies to.
+- **a countdown** — the escalation's "done in", a stall's or an ejection's `timeLeft`, the bot-PR
+  page's next read, a schedule's next run — drawn by `<TimeLeft>`, `<UntilTime>`
+  (`web/src/components/Elapsed.tsx`) or a leaf of the panel's own;
+- **a running clock inside a panel** — the local run's "Starting / up m:ss", a tenant command's
+  elapsed time and its "Nothing printed for", both read through `<Elapsed>` or the panel's own
+  `useNow(1000)`.
+
+**The rule: anything that shows seconds, or polls or times out faster than the view clock, reads its
+own clock.** A second-grain value drawn off `view.now` sits still for ten seconds, and a poll keyed on
+it — `Math.floor(now / POLL_MS)` — runs every ten seconds whatever `POLL_MS` says. So the local run's
+output tail and the tenant command panel's output poll read `useNow(POLL_MS)` / `useNow(1000)`
+themselves, which keeps them at the two seconds [23](23-local-runs.md#the-cockpit) and
+[36](36-remote-validation.md#what-the-gate-shows-while-it-runs) state. The one second-grain reading
+left on `view.now` on purpose is an age — `relTime`'s "12s ago" — which steps in tens for the first
+minute: an age says when something happened, not that a clock is running, and a hundred leaf timers
+for it would be the cost the coarse tick exists to avoid.
 
 ## The agent drawer
 

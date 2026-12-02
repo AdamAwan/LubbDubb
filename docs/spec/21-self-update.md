@@ -400,6 +400,10 @@ covering exactly those two things in which a Ctrl-C took Node's default path: no
 agents were not interrupted, not reaped and not recorded. Real orphans, holding their worktrees open,
 with rows still claiming to be live.
 
+The handler stops the harness first, so no new cycle starts, and closes the store last, after
+waiting — at most ten seconds — for a cycle a route had already started to finish
+([04](04-harness-cycle.md#a-route-starts-its-cycle-and-replies)).
+
 ## The project reading
 
 `BuildReading.project`, a second `BuildStanding` taken by the **same reader** against `config.repoRoot`

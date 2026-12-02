@@ -7,6 +7,7 @@ import type {
   EventLoopWindow,
   RuntimeHealthReading,
   SlowRead,
+  StateBuildKind,
   StateBuildTimings,
 } from './types.js';
 
@@ -59,60 +60,63 @@ export class SlowReadTally implements ReadObserver {
   }
 }
 
-/**
- * Where a cycle's time went, and how long `/api/state` takes to build: held in memory, the last
- * cycle and the most recent state builds. → docs/spec/18-observability.md#where-the-time-goes
- */
+// → docs/spec/18-observability.md#where-the-time-goes
 export class TimingLedger {
   private lastCycle: CycleTiming | null = null;
-  private readonly stateBuilds: number[] = [];
+  private lastWorldCycle: CycleTiming | null = null;
+  private readonly stateBuilds: Record<StateBuildKind, number[]> = { whole: [], sections: [] };
 
   constructor(readonly now: () => number = performance.now.bind(performance)) {}
 
   recordCycle(timing: CycleTiming): void {
     this.lastCycle = timing;
+    if (timing.steps.some((s) => s.phase === 'read' && s.step === 'world')) this.lastWorldCycle = timing;
   }
 
-  timeStateBuild<T>(build: () => T): T {
+  timeStateBuild<T>(kind: StateBuildKind, build: () => T): T {
     const started = this.now();
     try {
       return build();
     } finally {
-      this.noteStateBuild(this.now() - started);
+      this.noteStateBuild(kind, this.now() - started);
     }
   }
 
-  private noteStateBuild(ms: number): void {
-    this.stateBuilds.push(round(ms));
-    if (this.stateBuilds.length > RUNTIME_THRESHOLDS.keptStateBuilds) this.stateBuilds.shift();
+  private noteStateBuild(kind: StateBuildKind, ms: number): void {
+    const window = this.stateBuilds[kind];
+    window.push(round(ms));
+    if (window.length > RUNTIME_THRESHOLDS.keptStateBuilds) window.shift();
   }
 
-  reading(): Pick<RuntimeHealthReading, 'lastCycle' | 'slowestSteps' | 'stateBuilds'> {
+  reading(): Pick<RuntimeHealthReading, 'lastCycle' | 'lastWorldCycle' | 'slowestSteps' | 'stateBuilds'> {
     return {
       lastCycle: this.lastCycle,
-      slowestSteps: slowest(this.lastCycle?.steps ?? []),
-      stateBuilds: this.stateBuildReading(),
+      lastWorldCycle: this.lastWorldCycle,
+      slowestSteps: slowest((this.lastWorldCycle ?? this.lastCycle)?.steps ?? []),
+      stateBuilds: {
+        whole: stateBuildReading(this.stateBuilds.whole),
+        sections: stateBuildReading(this.stateBuilds.sections),
+      },
     };
   }
+}
 
-  private stateBuildReading(): StateBuildTimings | null {
-    const lastMs = this.stateBuilds.at(-1);
-    if (lastMs === undefined) return null;
-    const sorted = [...this.stateBuilds].sort((a, b) => a - b);
-    return {
-      samples: sorted.length,
-      lastMs,
-      maxMs: sorted[sorted.length - 1]!,
-      p95Ms: sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)]!,
-    };
-  }
+function stateBuildReading(window: readonly number[]): StateBuildTimings | null {
+  const lastMs = window.at(-1);
+  if (lastMs === undefined) return null;
+  const sorted = [...window].sort((a, b) => a - b);
+  return {
+    samples: sorted.length,
+    lastMs,
+    maxMs: sorted[sorted.length - 1]!,
+    p95Ms: sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)]!,
+  };
 }
 
 function slowest(steps: readonly CycleStepTiming[]): CycleStepTiming[] {
   return [...steps].sort((a, b) => b.ms - a.ms).slice(0, RUNTIME_THRESHOLDS.slowestSteps);
 }
 
-/** Times the steps of one cycle on the ledger's clock; `finish` hands the result to the ledger. */
 export class CycleStopwatch {
   private readonly startedAt: number;
   private readonly steps: CycleStepTiming[] = [];
@@ -126,7 +130,6 @@ export class CycleStopwatch {
     this.startedAt = ledger.now();
   }
 
-  /** Closes the step running, if any, and opens `step`; null closes without opening another. */
   mark(phase: string, step: string | null): void {
     const now = this.ledger.now();
     if (this.open !== null) {
@@ -174,7 +177,6 @@ export class RuntimeHealthWatch {
     this.clock = deps.clock ?? Date.now;
   }
 
-  /** Where cycles and state builds spend their time. → docs/spec/18-observability.md#where-the-time-goes */
   get timings(): TimingLedger {
     return this.deps.timings;
   }

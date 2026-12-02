@@ -361,8 +361,11 @@ caller is the Needs you page.
 `RuntimeHealthReading` — the last closed event-loop window (`eventLoop`: mean, p50, p99 and max delay
 in ms, or `null` before the first window closes), the statements that have crossed the slow-read
 threshold since boot (`slowReads`, most recent first), the last cycle's step timings (`lastCycle`,
-null before one has run) with its five slowest steps (`slowestSteps`), and `/api/state`'s recent
-build times (`stateBuilds`: last, max and p95 over the last 50, null before the first)
+null before one has run), the last cycle that read the world (`lastWorldCycle`, null before one has),
+the five slowest steps of that one — of `lastCycle` before any cycle has read the world —
+(`slowestSteps`), and `/api/state`'s recent build times in two windows, `stateBuilds.whole` for
+whole snapshots and `stateBuilds.sections` for sectional builds (each last, max and p95 over its last
+50, null before the first)
 ([18](18-observability.md#where-the-time-goes)). It reads in-memory numbers only, so a probe
 that times out is itself the reading: the loop it would have answered on is blocked.
 → [18](18-observability.md#the-runtime-watch)

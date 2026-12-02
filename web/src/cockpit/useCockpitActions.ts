@@ -9,7 +9,7 @@ import type { useNavigation } from './useNavigation.js';
 
 type Go = ReturnType<typeof useNavigation>['go'];
 type Refresh = (sections: null) => Promise<void>;
-type Requery = () => void;
+type Requery = () => Promise<void>;
 type Then = <T>(p: Promise<T>) => Promise<void>;
 type Undoable = Map<string, { set?: Record<string, unknown>; clear?: string[] }>;
 
@@ -135,7 +135,7 @@ function watchActions(then: Then, requery: Requery) {
     sendBackWatch: (issueNumber, words) => then(api.sendBackWatch(issueNumber, words)),
     saveWatchCheck: async (issueNumber, check) => {
       const { dryRun } = await api.saveWatchCheck(issueNumber, check);
-      requery();
+      await requery();
       return dryRun;
     },
     deleteWatchCheck: (issueNumber, checkId) => then(api.deleteWatchCheck(issueNumber, checkId)),
@@ -217,7 +217,7 @@ function filingActions(then: Then, requery: Requery) {
     loadFaultReports: () => api.faultReports(),
     raiseIssue: async (title, body, watch) => {
       const filed = await api.raiseIssue(title, body, watch);
-      requery();
+      await requery();
       return filed;
     },
   } satisfies Partial<CockpitActions>;

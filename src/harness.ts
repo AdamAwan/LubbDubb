@@ -301,7 +301,7 @@ export class Harness extends EventEmitter {
     });
   }
 
-  /** @public — awaited by tests. → docs/spec/04-harness-cycle.md#a-route-starts-its-cycle-and-replies */
+  /** → docs/spec/04-harness-cycle.md#a-route-starts-its-cycle-and-replies */
   idle(): Promise<void> {
     if (!this.cycleInFlight) return Promise.resolve();
     return new Promise((resolve) => this.idleWaiters.push(resolve));
@@ -314,6 +314,7 @@ export class Harness extends EventEmitter {
   }
 
   private declined(source: CycleSource): CycleReport | null {
+    if (this.stopped) return this.skipped('stopped', source, 'the harness is shutting down');
     const awaiting = this.deps.recovery?.pendingCount() ?? 0;
     if (awaiting > 0) {
       return this.skipped('held', source, `held: ${awaiting} agent(s) from the previous run await a recovery decision`);

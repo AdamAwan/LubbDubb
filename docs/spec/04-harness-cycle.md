@@ -7,7 +7,7 @@
 - **An operator's `manual` cycle refused because one is in flight is run once more as soon as that cycle ends.** Without the trailing edge, a write landing mid-cycle waited for the next heartbeat with nothing saying why. → [§](#the-trailing-edge) · `test/manualCycle.test.ts`
 - **A coalesced cycle reads no world, so a route that changed the outside world folds the change onto the baseline itself.** A `manual` cycle started on a busy fleet runs without fetching anything. → [§](#coalescing) · _no test_
 - **A route or tool that changed something starts its cycle with `harness.startCycle` and replies without waiting for it; only `POST /api/pulse` awaits one.** A reply held for a whole cycle is a button that hangs for the length of a provider read, and a background cycle that rejects is recorded through `errors.record`, never left an unhandled rejection. → [§](#what-triggers-a-cycle) · `test/backgroundCycle.test.ts`
-- **Every cycle that runs has its steps timed — the provider read, each pulse pass, the dispatch decision and the execution — and the last cycle's timings are on `GET /api/health`.** Without them a slow pulse has one symptom, a cockpit that lags, and no reading of which desk spent the time. → [§](#where-a-cycles-time-goes) · `test/runtimeHealth.test.ts`
+- **Every cycle that runs has its steps timed — the provider read, each pulse pass, the dispatch decision and the execution — and the last cycle's timings, and the last world-reading cycle's, are on `GET /api/health`.** Without them a slow pulse has one symptom, a cockpit that lags, and no reading of which desk spent the time. → [§](#where-a-cycles-time-goes) · `test/runtimeHealth.test.ts`
 - **The crash-recovery hold is asked before the world is fetched and holds the whole pulse, local cycles included.** The harness's model of its own fleet is a fiction while orphaned rows are undecided. → [§](#the-crash-recovery-hold) · `test/crashRecovery.test.ts`
 - **A local cycle skips every pass the pulse registry declares `readWorld: true`, and no other.** The line is held as data on the registry entry, so a new pass cannot be written without stating it. → [§](#what-runs-and-what-does-not) · `test/pulsePipeline.test.ts`
 - **A local cycle with no baseline refuses (`unbaselined`) rather than deciding against a synthesized empty world.** An empty world reads to every rule as a tracker that has just gone dark. → [§](#the-guards-unchanged) · `test/localCycle.test.ts`
@@ -865,9 +865,22 @@ The desktop MCP tools that call `deps.runCycle()` still await it: their answers 
 and some read the store after it — a tool result describing the cycle's outcome is the one caller
 that consumes what awaiting bought.
 
+**Nothing starts once the harness has stopped.** `harness.stop()` sets `stopped`, and from then on
+every `runCycle` — a route's `startCycle`, a desktop tool's, a trailing coalesced `manual` — is
+refused as `stopped` before it begins. A click that lands during shutdown would otherwise start a
+cycle against a store about to close.
+
+**The shutdown waits for the cycle already out.** A route-started cycle is detached, so
+`app.close()` draining the routes no longer drains it. `main.ts`'s `shutdown` awaits
+`harness.idle()` after `app.close()` and before `system.store.close()` — `idle()` settles once no
+cycle is in flight, including the trailing `manual` one a coalesced call queued — bounded by
+`withDeadline` at ten seconds, because a stuck cycle ([above](#when-a-cycle-does-not-come-back)) must
+not hang a Ctrl-C or an upgrade. Past the deadline the store is closed under it and the overrun is
+recorded through `errors.record({ source: 'server' })`.
+→ [21](21-self-update.md#where-the-shutdown-handlers-are-registered)
+
 **A test awaits `harness.idle()`** after such a route when what it asserts is what the cycle did, or
-before it closes the store: `idle()` settles once no cycle is in flight, including the trailing
-`manual` one a coalesced call queued. Nothing in the product calls it; it is `@public` for knip.
+before it closes the store.
 
 ## Where a cycle's time goes
 
@@ -879,9 +892,11 @@ through one wrapper, `Harness.timed`, which sets `where`, opens the step, and cl
 `await` settles, thrown or not; so a stage cannot be timed without being named to the stuck-cycle
 watchdog, nor leave a step open behind it. A [local cycle](#the-local-cycle) reads nothing and has no
 `read:world` step. The `finally` that clears `cycleInFlight` hands the result to the `TimingLedger`,
-which keeps **only the last cycle**: it is a reading for an operator asking "where does a pulse spend
-its time", not a history. `GET /api/health` ships it as `lastCycle` and its five slowest steps as
-`slowestSteps` ([18](18-observability.md#where-the-time-goes)). A refusal — coalesced, held,
+which keeps **only the last cycle**, and beside it the last cycle that read the world: it is a
+reading for an operator asking "where does a pulse spend its time", not a history. `GET /api/health`
+ships them as `lastCycle` and `lastWorldCycle`, and the world-reading one's five slowest steps as
+`slowestSteps` ([18](18-observability.md#where-the-time-goes)) — a `local` cycle finishing a moment
+later does not hide where the slow one went. A refusal — coalesced, held,
 unbaselined — starts no cycle and records nothing.
 
 The clock is the ledger's (`performance.now`), injected by tests through `BuildOptions.timingClock` —

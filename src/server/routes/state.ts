@@ -96,7 +96,7 @@ function registerStateRoute(
   app.get(
     '/api/state',
     checked({ query: StateQuery }, async ({ query }) =>
-      system.runtimeHealth.timings.timeStateBuild(() =>
+      system.runtimeHealth.timings.timeStateBuild(query.sections === undefined ? 'whole' : 'sections', () =>
         query.sections === undefined
           ? buildStateSnapshot(system, {
               artifactSigner,

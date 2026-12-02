@@ -54,7 +54,9 @@ export interface CycleTiming {
   steps: CycleStepTiming[];
 }
 
-/** How long `/api/state` took to build, over the last few requests. */
+export type StateBuildKind = 'whole' | 'sections';
+
+/** How long `/api/state` took to build, over the last few requests of one kind. */
 export interface StateBuildTimings {
   samples: number;
   lastMs: number;
@@ -69,10 +71,12 @@ export interface RuntimeHealthReading {
   slowReads: SlowRead[];
   /** Null until a cycle has run. */
   lastCycle: CycleTiming | null;
-  /** The last cycle's slowest steps, slowest first. */
+  /** The last cycle that read the world; null until one has. A `local` or coalesced cycle never replaces it. */
+  lastWorldCycle: CycleTiming | null;
+  /** The slowest steps of `lastWorldCycle`, or of `lastCycle` before any cycle has read the world. */
   slowestSteps: CycleStepTiming[];
-  /** Null until `/api/state` has been asked for. */
-  stateBuilds: StateBuildTimings | null;
+  /** Whole snapshots and sectional builds, timed apart; each null until one has been asked for. */
+  stateBuilds: { whole: StateBuildTimings | null; sections: StateBuildTimings | null };
 }
 
 export type McpChannel = 'fleet' | 'desktop';

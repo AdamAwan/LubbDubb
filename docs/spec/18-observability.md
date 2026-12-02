@@ -1389,13 +1389,21 @@ slow — and `GET /api/health` ships them beside the event-loop window:
   [local cycle](04-harness-cycle.md#the-local-cycle), which reads nothing), each pulse pass under its
   phase, then `dispatch:decide` and `dispatch:execute`. The read is a step like any other, so it is
   ranked among `slowestSteps` when it is what the cycle spent its time on. How the steps are marked is [04](04-harness-cycle.md#where-a-cycles-time-goes).
-- **`slowestSteps`** — the last cycle's five slowest steps, slowest first: the line an operator reads
-  first.
-- **`stateBuilds`** — `/api/state`'s build time over the last 50 requests, whole or
-  sectioned alike: `samples`, `lastMs`, `maxMs`, `p95Ms`. Null until the route has been asked. Only
-  the build is timed — the handler's call into `stateSnapshot.ts` — not serialisation or the socket.
+- **`lastWorldCycle`** — the last cycle that read the world, the one with a `read:world` step; null
+  until one has. It is kept apart because `lastCycle` is whichever cycle ran last, and a cheap
+  `local` cycle — a few milliseconds, triggered by every agent that finishes — would otherwise
+  replace the slow world-reading one seconds after it ran, which is exactly the cycle the operator is
+  asking about.
+- **`slowestSteps`** — the five slowest steps of `lastWorldCycle`, slowest first, or of `lastCycle`
+  before any cycle has read the world: the line an operator reads first.
+- **`stateBuilds`** — `/api/state`'s build time in two windows of the last 50 requests each:
+  `whole` for whole snapshots and `sections` for sectional builds, each `samples`, `lastMs`, `maxMs`,
+  `p95Ms` and null until that kind has been asked for. Two windows because the two differ by an order
+  of magnitude and the cockpit asks for sections far more often: one window would let the cheap
+  sectional builds dilute a slow whole snapshot out of its p95. Only the build is timed — the
+  handler's call into `stateSnapshot.ts` — not serialisation or the socket.
 
-**In memory, bounded, and cheap.** One cycle and fifty numbers; nothing is written to the store, and a
+**In memory, bounded, and cheap.** Two cycles and a hundred numbers; nothing is written to the store, and a
 restart starts the readings over. It is a reading of now, not a history: retention of cycle timings
 would be a table and a retention policy, and nothing yet needs one.
 

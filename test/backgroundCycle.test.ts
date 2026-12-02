@@ -111,3 +111,24 @@ test('a cycle that rejects outside its own guard is recorded, not left unhandled
     system.store.close();
   }
 });
+
+test('a click after the harness has stopped starts no cycle', async () => {
+  const system = build();
+  const { app } = await buildApp(system);
+  const started: string[] = [];
+  system.harness.on('cycle:start', (e) => started.push(e.cycleId));
+  try {
+    system.harness.stop();
+    const res = await app.inject({ method: 'POST', url: '/api/upnext/order', payload: { origins: [] } });
+    assert.equal(res.statusCode, 200);
+    system.harness.startCycle('manual');
+    assert.equal(system.harness.inFlightCycle, null);
+    await system.harness.idle();
+    assert.deepEqual(started, [], 'nothing runs against a store the shutdown is about to close');
+    const report = await system.harness.runCycle('manual');
+    assert.equal(report.cycleId, 'stopped');
+  } finally {
+    await app.close();
+    system.store.close();
+  }
+});

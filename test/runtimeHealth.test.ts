@@ -261,18 +261,76 @@ test("a cycle's steps are timed on the ledger clock, and the slowest are named",
 test('state builds are kept to a bounded window, read as last, max and p95', () => {
   let t = 0;
   const ledger = new TimingLedger(() => t);
-  assert.equal(ledger.reading().stateBuilds, null, 'nothing to say before the first build');
+  assert.deepEqual(
+    ledger.reading().stateBuilds,
+    { whole: null, sections: null },
+    'nothing to say before the first build',
+  );
   const kept = RUNTIME_THRESHOLDS.keptStateBuilds;
   for (let i = 1; i <= kept + 10; i++) {
-    ledger.timeStateBuild(() => {
+    ledger.timeStateBuild('whole', () => {
       t += i === 3 ? 1_000 : i;
     });
   }
-  const builds = ledger.reading().stateBuilds!;
+  assert.equal(ledger.reading().stateBuilds.sections, null, 'whole builds never land in the sectional window');
+  const builds = ledger.reading().stateBuilds.whole!;
   assert.equal(builds.samples, kept, 'the window holds no more than it keeps');
   assert.equal(builds.lastMs, kept + 10);
   assert.equal(builds.maxMs, kept + 10, 'the 1 s build has been pushed out of the window');
   assert.equal(builds.p95Ms, kept + 8);
+});
+
+test('whole snapshots and sectional builds are timed in separate windows', () => {
+  let t = 0;
+  const ledger = new TimingLedger(() => t);
+  ledger.timeStateBuild('whole', () => {
+    t += 400;
+  });
+  ledger.timeStateBuild('sections', () => {
+    t += 3;
+  });
+  ledger.timeStateBuild('sections', () => {
+    t += 5;
+  });
+  const { whole, sections } = ledger.reading().stateBuilds;
+  assert.deepEqual(whole, { samples: 1, lastMs: 400, maxMs: 400, p95Ms: 400 });
+  assert.deepEqual(sections, { samples: 2, lastMs: 5, maxMs: 5, p95Ms: 5 });
+});
+
+test('a cheap cycle after a world-reading one does not hide where the world-reading one went', () => {
+  let t = 0;
+  const ledger = new TimingLedger(() => t);
+  const world = new CycleStopwatch(ledger, 'cyc_world', 'heartbeat');
+  world.mark('read', 'world');
+  t = 900;
+  world.mark('dispatch', 'decide');
+  t = 950;
+  world.finish('2026-12-02T00:00:00.000Z');
+  const local = new CycleStopwatch(ledger, 'cyc_local', 'local');
+  local.mark('reconcile', 'graph');
+  t = 951;
+  local.finish('2026-12-02T00:00:01.000Z');
+
+  const reading = ledger.reading();
+  assert.equal(reading.lastCycle?.cycleId, 'cyc_local');
+  assert.equal(reading.lastWorldCycle?.cycleId, 'cyc_world');
+  assert.deepEqual(
+    reading.slowestSteps.map((s) => `${s.phase}:${s.step}`),
+    ['read:world', 'dispatch:decide'],
+    "the slowest steps are the world-reading cycle's",
+  );
+});
+
+test("before any cycle reads the world, the slowest steps are the last cycle's", () => {
+  let t = 0;
+  const ledger = new TimingLedger(() => t);
+  const local = new CycleStopwatch(ledger, 'cyc_local', 'local');
+  local.mark('reconcile', 'graph');
+  t = 4;
+  local.finish('2026-12-02T00:00:00.000Z');
+  const reading = ledger.reading();
+  assert.equal(reading.lastWorldCycle, null);
+  assert.deepEqual(reading.slowestSteps, [{ phase: 'reconcile', step: 'graph', ms: 4 }]);
 });
 
 test('/api/health names where the last cycle spent its time and how long /api/state takes', async () => {
@@ -308,6 +366,7 @@ test('/api/health names where the last cycle spent its time and how long /api/st
     const body = (await app.inject({ method: 'GET', url: '/api/health' })).json<HealthPayload>();
     const cycle = body.runtime.lastCycle!;
     assert.equal(cycle.cycleId, report.cycleId);
+    assert.deepEqual(body.runtime.lastWorldCycle, cycle, 'a manual cycle reads the world');
     const names = cycle.steps.map((s) => `${s.phase}:${s.step}`);
     assert.equal(names[0], 'read:world', 'the provider read is the first step');
     assert.ok(names.includes('dispatch:decide') && names.includes('dispatch:execute'), names.join(', '));
@@ -322,9 +381,10 @@ test('/api/health names where the last cycle spent its time and how long /api/st
     const stepped = cycle.steps.reduce((sum, s) => sum + s.ms, 0);
     assert.ok(cycle.totalMs > stepped, 'the total covers every step');
     assert.ok(body.runtime.slowestSteps.length > 0 && body.runtime.slowestSteps.length <= 5);
-    const builds = body.runtime.stateBuilds!;
-    assert.equal(builds.samples, 2, 'a whole and a sectioned build are both timed');
-    assert.ok(builds.lastMs >= 10 && builds.lastMs <= builds.maxMs);
+    const { whole, sections } = body.runtime.stateBuilds;
+    assert.equal(whole?.samples, 1, 'the whole snapshot is timed in its own window');
+    assert.equal(sections?.samples, 1, 'the sectional build is timed in its own window');
+    assert.ok(whole.lastMs >= 10 && whole.lastMs <= whole.maxMs);
   } finally {
     await app.close();
     system.store.close();

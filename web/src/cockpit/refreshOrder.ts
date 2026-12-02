@@ -2,7 +2,8 @@ import type { StateSection } from '../types.js';
 
 // → docs/spec/17-cockpit.md#one-refresh-per-click
 
-/** Drops a `/api/state` answer whose every section a newer request has already answered. */
+export type RefreshVerdict = 'draw' | 'drop' | 'refetch-whole';
+
 export class RefreshOrder {
   private sent = 0;
   private wholeAt = 0;
@@ -13,17 +14,22 @@ export class RefreshOrder {
     return this.sent;
   }
 
-  /** Whether the response to request `seq` for `sections` (null: all of them) may be drawn; records it if so. */
-  accept(seq: number, sections: ReadonlySet<StateSection> | null): boolean {
-    if (this.stale(seq, sections)) return false;
-    if (sections === null) this.wholeAt = Math.max(this.wholeAt, seq);
+  /** Records the answer to `seq` when it is drawn; `sections` null is a whole-state answer. */
+  accept(seq: number, sections: ReadonlySet<StateSection> | null): RefreshVerdict {
+    const verdict = this.judge(seq, sections);
+    if (verdict !== 'draw') return verdict;
+    if (sections === null) this.wholeAt = seq;
     else for (const section of sections) this.sectionAt.set(section, Math.max(this.sectionAt.get(section) ?? 0, seq));
-    return true;
+    return 'draw';
   }
 
-  private stale(seq: number, sections: ReadonlySet<StateSection> | null): boolean {
-    if (this.wholeAt > seq) return true;
-    if (sections === null || sections.size === 0) return false;
-    return [...sections].every((section) => (this.sectionAt.get(section) ?? 0) > seq);
+  private judge(seq: number, sections: ReadonlySet<StateSection> | null): RefreshVerdict {
+    if (this.wholeAt > seq) return 'drop';
+    if (sections === null) {
+      for (const at of this.sectionAt.values()) if (at > seq) return 'refetch-whole';
+      return 'draw';
+    }
+    if (sections.size === 0) return 'draw';
+    return [...sections].every((section) => (this.sectionAt.get(section) ?? 0) > seq) ? 'drop' : 'draw';
   }
 }

@@ -10,6 +10,7 @@ import { MessageForm, Readings, RefLine, StatusLine } from './LocalRunReadings.j
 import { GoalPicker } from './LocalRunPicker.js';
 import { planIssueOf } from './util.js';
 import { Collapsible } from './collapsible.js';
+import { useNow } from '../hooks.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -75,7 +76,8 @@ export function LocalRunPanel({
   const [lines, setLines] = useState<string[]>([]);
   const [outputOpen, setOutputOpen] = useState<boolean | null>(null);
 
-  const tick = run?.live === true ? Math.floor(now / POLL_MS) : 0;
+  const pollNow = useNow(POLL_MS);
+  const tick = run?.live === true ? Math.floor(pollNow / POLL_MS) : 0;
   useEffect(() => {
     let live = true;
     void fetchOutput().then((next) => {

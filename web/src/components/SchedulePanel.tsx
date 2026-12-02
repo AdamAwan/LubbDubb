@@ -6,6 +6,7 @@ import { ConfirmButton } from './ConfirmButton.js';
 import { relTime } from './util.js';
 import { Button } from './button.js';
 import { Tag } from './tag.js';
+import { useNow } from '../hooks.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -25,12 +26,17 @@ const EXAMPLES = [
   { cron: '0 */4 * * *', label: 'every 4 hours' },
 ];
 
-function untilTime(iso: string, now: number = Date.now()): string {
+function untilTime(iso: string, now: number): string {
   const secs = Math.max(0, Math.round((new Date(iso).getTime() - now) / 1000));
   if (secs < 60) return `in ${secs}s`;
   if (secs < 3600) return `in ${Math.round(secs / 60)}m`;
   if (secs < 86_400) return `in ${Math.round(secs / 3600)}h`;
   return `in ${Math.round(secs / 86_400)}d`;
+}
+
+function NextRun({ at }: { at: string }) {
+  const now = useNow(1000);
+  return <>{untilTime(at, now)}</>;
 }
 
 function CronField({ cron, onCron }: { cron: string; onCron: (cron: string) => void }) {
@@ -77,7 +83,7 @@ function ScheduleList({ schedules, onChanged }: { schedules: JobSchedule[]; onCh
           {/* The two things a standing intention is judged on. A disabled one
               says so instead of showing a next run it does not have. */}
           <span className="muted launch-age" title={schedule.nextRunAt ?? 'not scheduled'}>
-            {!schedule.enabled ? 'paused' : schedule.nextRunAt ? untilTime(schedule.nextRunAt) : 'never'}
+            {!schedule.enabled ? 'paused' : schedule.nextRunAt ? <NextRun at={schedule.nextRunAt} /> : 'never'}
           </span>
           <span className="muted launch-age" title="When it last queued a job">
             {schedule.lastFiredAt ? `ran ${relTime(schedule.lastFiredAt)}` : 'never run'}

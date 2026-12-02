@@ -11,7 +11,8 @@ import type {
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
 import { AsyncButton } from './AsyncButton.js';
-import { ExtLink, relTime, timeLeft } from './util.js';
+import { ExtLink, relTime } from './util.js';
+import { TimeLeft } from './Elapsed.js';
 import { Tag, type TagTone } from './tag.js';
 
 // → docs/spec/37-bot-prs.md#the-tab
@@ -152,7 +153,9 @@ function Summarise({
           .
         </span>
       ) : standing.nextRunAt !== null ? (
-        <span>Next scheduled read {timeLeft(standing.nextRunAt, now)}.</span>
+        <span>
+          Next scheduled read <TimeLeft at={standing.nextRunAt} />.
+        </span>
       ) : (
         <span>
           No schedule is set: <code>botPrs.riskSchedule</code> takes a cron expression.

@@ -52,12 +52,24 @@ function useStateFetch() {
   const [state, setState] = useState<AppState | null>(null);
   const [denied, setDenied] = useState<UnauthorizedError | null>(null);
   const order = useRef(new RefreshOrder());
+  const refetchingWhole = useRef(false);
 
-  const refresh = useCallback(async (sections: ReadonlySet<StateSection> | null) => {
+  const refresh = useCallback(async function load(sections: ReadonlySet<StateSection> | null): Promise<void> {
     const seq = order.current.begin();
     try {
       const patch = await api.getState(sections);
-      if (!order.current.accept(seq, sections)) return;
+      const verdict = order.current.accept(seq, sections);
+      if (verdict === 'refetch-whole') {
+        if (refetchingWhole.current) return;
+        refetchingWhole.current = true;
+        try {
+          await load(null);
+        } finally {
+          refetchingWhole.current = false;
+        }
+        return;
+      }
+      if (verdict === 'drop') return;
       setState((prev) => {
         if (prev === null || sections === null) return patch as AppState;
         return { ...prev, ...patch, refUrls: { ...prev.refUrls, ...patch.refUrls } };
@@ -76,12 +88,10 @@ function useCoalescedRefresh(refresh: (sections: ReadonlySet<StateSection> | nul
   const refreshing = useRef(false);
   const refreshQueued = useRef(false);
   const pending = useRef<Set<StateSection> | null>(null);
+  const waiting = useRef<(() => void)[]>([]);
 
-  const scheduleRefresh = useCallback(
-    (sections?: readonly StateSection[]) => {
-      if (sections === undefined) pending.current = null;
-      else if (pending.current !== null) for (const section of sections) pending.current.add(section);
-
+  const arm = useCallback(
+    function arm(): void {
       if (refreshing.current) {
         refreshQueued.current = true;
         return;
@@ -92,11 +102,14 @@ function useCoalescedRefresh(refresh: (sections: ReadonlySet<StateSection> | nul
         refreshing.current = true;
         const asked = pending.current;
         pending.current = new Set();
+        const covered = waiting.current;
+        waiting.current = [];
         void refresh(asked).finally(() => {
           refreshing.current = false;
+          for (const settle of covered) settle();
           if (refreshQueued.current) {
             refreshQueued.current = false;
-            scheduleRefresh();
+            arm();
           }
         });
       }, REFRESH_COALESCE_MS);
@@ -104,8 +117,22 @@ function useCoalescedRefresh(refresh: (sections: ReadonlySet<StateSection> | nul
     [refresh],
   );
 
+  const scheduleRefresh = useCallback(
+    (sections?: readonly StateSection[]): Promise<void> => {
+      if (sections === undefined) pending.current = null;
+      else if (pending.current !== null) for (const section of sections) pending.current.add(section);
+      const landed = new Promise<void>((resolve) => waiting.current.push(resolve));
+      arm();
+      return landed;
+    },
+    [arm],
+  );
+
   const cancelRefresh = useCallback(() => {
     if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    const abandoned = waiting.current;
+    waiting.current = [];
+    for (const settle of abandoned) settle();
   }, []);
 
   return { scheduleRefresh, cancelRefresh };
@@ -127,18 +154,18 @@ function useLiveState() {
         if (e.type === 'control:changed' && typeof e.cap === 'number' && typeof e.paused === 'boolean') {
           const control = { cap: e.cap, paused: e.paused };
           setState((prev) => (prev === null ? prev : { ...prev, control }));
-        } else if (e.type === 'dirty') scheduleRefresh(e.sections);
-        else if (e.type === 'world:changed' || e.type === 'world:events') scheduleRefresh();
+        } else if (e.type === 'dirty') void scheduleRefresh(e.sections);
+        else if (e.type === 'world:changed' || e.type === 'world:events') void scheduleRefresh();
         else if (e.type === 'config:changed') window.dispatchEvent(new Event('lubbdubb:config-changed'));
         else if (e.type === 'cycle:end') {
           setLastPulseAt(Date.now());
-          scheduleRefresh();
+          void scheduleRefresh();
         } else liveFeed.apply(e);
       },
       (isConnected) => {
         setConnected(isConnected);
         if (!rejoined.current(isConnected)) return;
-        scheduleRefresh();
+        void scheduleRefresh();
         window.dispatchEvent(new Event('lubbdubb:config-changed'));
       },
     );

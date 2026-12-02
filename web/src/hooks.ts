@@ -3,7 +3,6 @@ import { subscribeThemeUnsaved, themeUnsaved } from './cockpit/theme.js';
 
 // → docs/spec/17-cockpit.md
 
-/** One timer per interval, running while anything reads it. */
 class Ticker {
   now = Date.now();
   private readonly listeners = new Set<() => void>();

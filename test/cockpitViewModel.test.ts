@@ -204,24 +204,41 @@ test('streamed output lives in the feed, and only an output frame wakes its read
 
 test('a state response older than one already drawn for the same sections is dropped', () => {
   const order = new RefreshOrder();
-  const whole = order.begin();
-  const fleet = order.begin();
-  assert.equal(order.accept(fleet, new Set(['fleet'])), true);
-  assert.equal(order.accept(whole, null), true, 'the whole answer still carries sections the newer one did not');
-
   const older = order.begin();
   const newer = order.begin();
-  assert.equal(order.accept(newer, null), true);
-  assert.equal(order.accept(older, new Set(['fleet', 'goals'])), false, 'a newer whole answer covers it');
+  assert.equal(order.accept(newer, null), 'draw');
+  assert.equal(order.accept(older, new Set(['fleet', 'goals'])), 'drop', 'a newer whole answer covers it');
 
   const a = order.begin();
   const b = order.begin();
-  assert.equal(order.accept(b, new Set(['fleet'])), true);
-  assert.equal(order.accept(a, new Set(['fleet'])), false);
+  assert.equal(order.accept(b, new Set(['fleet'])), 'draw');
+  assert.equal(order.accept(a, new Set(['fleet'])), 'drop');
   const c = order.begin();
   const d = order.begin();
-  assert.equal(order.accept(d, new Set(['fleet'])), true);
-  assert.equal(order.accept(c, new Set(['fleet', 'goals'])), true, 'goals has nothing newer, so it is drawn');
+  assert.equal(order.accept(d, new Set(['fleet'])), 'draw');
+  assert.equal(order.accept(c, new Set(['fleet', 'goals'])), 'draw', 'goals has nothing newer, so it is drawn');
+});
+
+test('an older whole answer is never drawn over a newer sectional one: the whole state is asked for again', () => {
+  const order = new RefreshOrder();
+  const whole = order.begin();
+  const fleet = order.begin();
+  assert.equal(order.accept(fleet, new Set(['fleet'])), 'draw');
+  assert.equal(order.accept(whole, null), 'refetch-whole', 'drawn whole, it would regress fleet');
+
+  const again = order.begin();
+  assert.equal(order.accept(again, null), 'draw', 'the re-request is newer than every section, so it lands');
+  assert.equal(order.accept(fleet, new Set(['fleet'])), 'drop', 'and the sectional answer it covers is now stale');
+});
+
+test('a whole answer newer than every sectional one is drawn, and an older whole one is dropped', () => {
+  const order = new RefreshOrder();
+  const fleet = order.begin();
+  const older = order.begin();
+  const newer = order.begin();
+  assert.equal(order.accept(fleet, new Set(['fleet'])), 'draw');
+  assert.equal(order.accept(newer, null), 'draw');
+  assert.equal(order.accept(older, null), 'drop', 'a newer whole answer already landed: nothing to ask again');
 });
 
 test('taskFor tolerates an agent whose task is gone', () => {
