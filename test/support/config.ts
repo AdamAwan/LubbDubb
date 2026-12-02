@@ -6,7 +6,7 @@ import { DEFAULT_SUPERVISOR } from '../../src/supervisor/policy.js';
 export function loadConfig(overrides: Partial<Config> = {}): Config {
   return loadProductConfig({
     ...overrides,
-    supervisor: overrides.supervisor ?? { ...DEFAULT_SUPERVISOR, passThrough: [...ACTION_TYPES] },
+    supervisor: { ...DEFAULT_SUPERVISOR, passThrough: [...ACTION_TYPES], ...overrides.supervisor },
   });
 }
 

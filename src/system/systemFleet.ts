@@ -28,7 +28,6 @@ import { RuleDispatcher } from '../dispatcher/ruleDispatcher.js';
 import { SupervisedDispatcher } from '../dispatcher/supervisedDispatcher.js';
 import { supervisorMenus } from '../supervisor/menus.js';
 import type { PromptTemplates } from '../dispatcher/promptTemplates.js';
-import type { Dispatcher } from '../dispatcher/dispatcher.js';
 import { issueWatchGateReason, type IssuePickupPolicy } from '../dispatcher/issuePickup.js';
 import { featureSummariesOn } from '../features/featureBoard.js';
 import { featureRecords, type FeatureBoardFacts } from '../featureSummaries/featureRecord.js';
@@ -259,5 +258,5 @@ function buildDispatch(
       if (message !== null) errors.record({ source: 'runtime', message });
     },
   });
-  return { issuePickup, dispatcher: supervised as Dispatcher, supervised, liveConfig };
+  return { issuePickup, dispatcher: supervised, supervised, liveConfig };
 }

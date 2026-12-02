@@ -88,6 +88,16 @@ test('loadPromptTemplates: unknown filename throws', () => {
   }
 });
 
+test('an override for a prompt id v2 removed refuses to start, naming the file', () => {
+  const dir = tmpDir();
+  try {
+    writeFileSync(join(dir, 'issue-pickup.md'), 'Handle #{number}.');
+    assert.throws(() => loadPromptTemplates(dir), /"issue-pickup\.md".*names no known prompt id/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('loadPromptTemplates: unknown placeholder throws', () => {
   const dir = tmpDir();
   try {

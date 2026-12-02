@@ -168,6 +168,27 @@ test('a relative claudeArg that points at a real file is resolved to an absolute
   assert.equal(cfg.claudeArgs[1], '--flag', 'a non-file arg is left untouched');
 });
 
+test('a file or env still setting decider boots, and nothing reads it', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
+  const cwd = process.cwd();
+  process.chdir(dir);
+  process.env.LUBBDUBB_DECIDER = 'rules';
+  t.after(() => {
+    delete process.env.LUBBDUBB_DECIDER;
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  writeFileSync(
+    join(dir, 'lubbdubb.config.json'),
+    JSON.stringify({ decider: 'rules', maxConcurrentAgents: 9 }),
+    'utf8',
+  );
+  const cfg = loadDeploymentConfig();
+  assert.equal(cfg.maxConcurrentAgents, 9);
+  assert.ok(!CONFIG_FIELDS.some((f) => f.path === 'decider'), 'no field reads it');
+});
+
 test('loadConfig ignores a config file in the launch directory; loadDeploymentConfig reads it', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
   const cwd = process.cwd();
