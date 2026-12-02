@@ -6,7 +6,7 @@ runtime and the sentinel scanning that served it are gone.
 ## Invariants
 
 - **There is one agent runtime, stream-JSON**; nothing in the tree depends on a terminal emulator. → [§](#one-runtime) · `test/oneRuntime.test.ts`
-- **No test spawns a real `claude` binary**; workers are faked at the spawner seam and supervisors at the brain seam. → [§](#fakes) · `test/defaultTransport.test.ts`, `test/supervisorGaps.test.ts`
+- **No test spawns a real `claude` binary**; workers are faked at the spawner seam and supervisors at the brain seam. → [§](#fakes) · `test/defaultTransport.test.ts`
 - **A launch carries `--session-id` or `--resume`, never both**, for a supervisor's turn as for a worker. → [§](#sessions) · `test/supervisorRunner.test.ts`
 
 ## One runtime
@@ -34,7 +34,7 @@ runtime and the sentinel scanning that served it are gone.
   which injects a fresh `FakeStreamSpawner` unless the test passes its own, so a test that only needs
   the system built names no agent option at all. A test that imports the product's `buildSystem`
   instead is refused by a structural test, because the product's default spawner launches a real
-  `claude`.
+  `claude`. The supervisor side of the invariant is held by `test/supervisorGaps.test.ts`.
 - **Supervisors.** A test injects a scripted `SupervisorBrain` ([02](02-supervisor.md#the-turn)) as
   the `supervisorBrain` build option: `ScriptedBrain` (`test/support/scriptedBrain.ts`) runs the
   test's script against the tools built for the wake, calling their handlers directly. The real
