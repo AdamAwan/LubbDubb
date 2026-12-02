@@ -10,7 +10,7 @@ import { Ref } from '../components/refs.js';
 import { buildPrPage } from '../view/prPage.js';
 import { oneLine } from '../view/needLines.js';
 import { relTime } from '../components/util.js';
-import { KIND_VERB, holdingLabel } from './QueueRail.js';
+import { KIND_VERB, holdingLabel } from './askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 import { BareButton, Button, ButtonRow } from '../components/button.js';
 import { taskBody } from './taskAsks.js';

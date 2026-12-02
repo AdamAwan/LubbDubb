@@ -8,7 +8,7 @@ import { PART_GROUP_WORD, askGoal } from '../../view/partGroups.js';
 import { relTime } from '../../components/util.js';
 import { Button, ButtonRow, BareButton } from '../../components/button.js';
 import type { AskGoalPart, ControlUsage } from '../../types.js';
-import { holdingLabel, subjectLabel } from '../QueueRail.js';
+import { holdingLabel, subjectLabel } from '../askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../../view/askKinds.js';
 import { needBody } from '../NeedsBand.js';
 import { openGoalForAsk } from '../jump.js';

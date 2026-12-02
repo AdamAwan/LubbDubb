@@ -14,6 +14,7 @@ supervisor, and how a bad decision is traced.
 - **The section is shipped empty, never absent, when `decider` is `rules`.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
 - **The cockpit's navigation offers five tabs** — Needs you, Work, Feed, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
+- **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
 - **The goal page's Supervisor tab is not an obligation**: no environment carries it, and it is drawn only where supervisors decide. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
 
 ## Rows
@@ -86,12 +87,14 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 
 ## Navigation
 
-This replaces the tab list and the rail's foot in `docs/v1/17-cockpit.md`.
+This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
 - The top bar offers Needs you, Work, Feed, Tickets and Insights. The overview
   ([11](11-needs-you.md#home)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
-- The rail and the Needs you page draw no "Handled for you" line, and the rail draws no pets strip.
-  The focus overview still draws the pets on its floor.
+- **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
+  other page uses the full width. An ask with no goal page still opens in the ask panel.
+- The Needs you page draws no "Handled for you" line. The focus overview still draws the pets on
+  its floor.
 - Only the ways in are removed. The pages (`?tab=features`, `errors`, `bots`, `handled`, `pets`,
   `reviewers`) still open from a link, and cards that lead to one still do.
 

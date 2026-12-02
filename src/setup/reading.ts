@@ -15,7 +15,7 @@ import type { SetupProbes } from './probes.js';
 
 export type SetupVerdict = 'ok' | 'warn' | 'bad' | 'unknown';
 
-export type SetupFix =
+type SetupFix =
   | {
       kind: 'config';
       label: string;

@@ -10,7 +10,7 @@ import { goalIssue } from '../view/goalRefs.js';
 import { openRow } from './queueRailOpens.js';
 import { needBody } from './NeedsBand.js';
 import { classes } from '../components/classes.js';
-import { configDestination, KIND_VERB, rowClass, subjectRef } from './QueueRail.js';
+import { configDestination, KIND_VERB, rowClass, subjectRef } from './askRows.js';
 
 function askOpen(row: NeedRow, actions: CockpitActions): Destination | null {
   if (row.check !== undefined) return configDestination(row.check, actions);

@@ -3,7 +3,7 @@ import type { JSX, ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions, ConsolePanel } from '../cockpit/actions.js';
 import type { NeedRow } from '../view/needsYou.js';
-import { holdingLabel, subjectLabel } from './QueueRail.js';
+import { holdingLabel, subjectLabel } from './askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 import { needBody } from './NeedsBand.js';
 import { openGoalForAsk } from './jump.js';

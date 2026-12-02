@@ -4,7 +4,6 @@ import type { CockpitActions, ConsoleTab } from '../cockpit/actions.js';
 import { tabUsage } from '../cockpit/usage.js';
 import type { PrPageView } from '../view/prPage.js';
 import { TAB_LABEL, TopBar } from './TopBar.js';
-import { QueueRail } from './QueueRail.js';
 import { GoalPage } from './GoalPage.js';
 import { PrPage } from './PrPage.js';
 import { renderPanel } from './ConsoleRootPanels.js';
@@ -12,7 +11,6 @@ import { renderPanel } from './ConsoleRootPanels.js';
 import { Overview } from './Overview.js';
 import { NeedsYouPage } from './NeedsYouPage.js';
 import { WorkPage } from './WorkPage.js';
-import { needsYouInFront } from '../view/needsYouPage.js';
 import { FocusOverview } from './overviews/FocusOverview.js';
 import { RecoveryPanel } from '../components/RecoveryPanel.js';
 import { TicketsPanel } from '../components/TicketsPanel.js';
@@ -56,18 +54,8 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
       <TopBar view={view} actions={actions} />
       <PluginBand actions={actions} />
       {recoveryBand(view, actions)}
-      {/* The next shape *is* the rail's top ask, at full width and carrying its own
-          controls, so drawing the rail beside it is the same queue twice — and the
-          copy on the rail is the one with no room for the reason. Only while the
-          overview is the surface: a goal page reached from it still wants the queue
-          where it has always been.
-          → docs/spec/17-cockpit.md#the-overview */}
-      <div className={`cn-body ${railless(view) ? 'cn-body-railless' : ''}`}>
-        {!railless(view) && (
-          <aside className="cn-rail">
-            <QueueRail view={view} actions={actions} />
-          </aside>
-        )}
+      {/* No queue rail: Needs you is the queue. → docs/spec/06-feed.md#navigation */}
+      <div className="cn-body cn-body-railless">
         <main className="cn-sit">{situationOf(view, actions)}</main>
       </div>
       {panel}
@@ -115,22 +103,6 @@ function recoveryBand(view: CockpitView, actions: CockpitActions): JSX.Element |
       />
     </div>
   ) : null;
-}
-
-/** The Work tab is in front: it says what holds every goal, so the rail would say it twice. */
-function workInFront(view: CockpitView): boolean {
-  return view.tab === 'inflight';
-}
-
-/** The focus shape is in front, which draws the creatures on its own card. */
-function focusInFront(view: CockpitView): boolean {
-  if (view.tab !== 'overview' || view.selectedGoal !== null || view.selectedPr !== null) return false;
-  return view.overviewShape === 'focus';
-}
-
-/** Whether the surface in front has absorbed the queue rail. → docs/spec/44-needs-you.md#where-it-sits */
-function railless(view: CockpitView): boolean {
-  return needsYouInFront(view) || focusInFront(view) || workInFront(view);
 }
 
 function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): JSX.Element {

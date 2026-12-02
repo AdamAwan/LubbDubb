@@ -75,14 +75,13 @@ test('the tab is reached at ?tab=needs and named on the bar with a new tag', () 
   assert.equal(readPlace('').tab, 'needs', 'and this tab is where the cockpit opens');
 });
 
-test('the rail is absent on this tab and present on the overview', () => {
+test('no page draws the queue rail; Needs you is the queue', () => {
   const needs = render(view('needs'));
   assert.ok(!needs.includes('class="cn-rail"'), 'the page is the queue; the rail beside it would be the list twice');
-  assert.ok(needs.includes('cn-body-railless'));
   assert.ok(needs.includes('class="cn-ny"'));
-  const overview = render(view('overview'));
-  assert.ok(overview.includes('class="cn-rail"'));
-  assert.ok(!overview.includes('class="cn-ny"'));
+  for (const tab of ['overview', 'feed', 'inflight', 'tickets', 'insights'] as const) {
+    assert.ok(!render(view(tab)).includes('class="cn-rail"'), `no rail on ${tab}`);
+  }
 });
 
 test('the bar keeps the fleet controls on this tab, and the fleet is a row of tiles below the columns', () => {

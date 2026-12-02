@@ -16,7 +16,7 @@ export type * from './wire/handled.js';
 export type * from './wire/observability.js';
 export type * from './wire/supervisor.js';
 
-export type { SetupCheck, SetupFix } from './setup/reading.js';
+export type { SetupCheck } from './setup/reading.js';
 export type {
   Agent,
   AgentAskQuestion,
@@ -126,7 +126,7 @@ export type { SurfaceRow } from './insights/surfaceReachInsights.js';
 export type { ControlUsage, PlaceKey, UiUsageEvent, UsageArrival, UsageSubject } from './usage/events.js';
 export type { RecoveryVerdict, OrphanedWork } from './agents/crashRecovery.js';
 export type { BuildReading, SnoozeTarget, UpgradeAction } from './selfUpdate/upgradePlan.js';
-export type { AskGroup, AskKind, AskRow, AskUrgency } from './asks/askRow.js';
+export type { AskGroup, AskKind, AskRow } from './asks/askRow.js';
 export { buildAskQueue } from './asks/queue.js';
 export { oneLine } from './asks/lines.js';
 export { INVESTIGATION_RESOLUTIONS } from './intake/investigationResolutions.js';

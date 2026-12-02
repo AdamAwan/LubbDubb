@@ -7,7 +7,7 @@ import type { FeatureHold, FeatureHolds } from '../view/featureHolds.js';
 import type { NeedRow } from '../view/needsYou.js';
 import { featureHolds } from '../view/featureHolds.js';
 import { needBody } from '../console/NeedsBand.js';
-import { holdingLabel } from '../console/QueueRail.js';
+import { holdingLabel } from '../console/askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 import { Ref } from './refs.js';
 import { BareButton, Button } from './button.js';
