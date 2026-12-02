@@ -12,19 +12,21 @@ import { RaiseIssueModal } from '../components/RaiseIssueModal.js';
 import { DesktopLink } from '../components/DesktopLink.js';
 import { questionPrompt } from '../cockpit/desktopLink.js';
 import { untriagedCount } from '../worldBuckets.js';
+import { prsOnYou } from '../view/prsOnYou.js';
 import { tabUsage } from '../cockpit/usage.js';
 import { useNow, useThemeUnsaved } from '../hooks.js';
 import { environmentsReading, menuEntries, usageReading } from './topBarReadings.js';
 
 // → docs/spec/17-cockpit.md
 
-const TABS: readonly ConsoleTab[] = ['needs', 'inflight', 'feed', 'tickets', 'insights'];
+const TABS: readonly ConsoleTab[] = ['needs', 'prs', 'inflight', 'feed', 'tickets', 'insights'];
 
 const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
 export const TAB_LABEL: Record<ConsoleTab, string> = {
   overview: 'Overview',
   needs: 'Needs you',
+  prs: 'PRs',
   inflight: 'Work',
   tickets: 'Tickets',
   features: 'Features',
@@ -70,6 +72,10 @@ function navBadge(tab: ConsoleTab, view: CockpitView): { count: number; title: s
   if (tab === 'tickets') {
     const count = untriagedCount(view.state.world.issues, view.state.config.watchLabel);
     return count === 0 ? null : { count, title: `${count} untriaged — nothing has said whether the fleet works these` };
+  }
+  if (tab === 'prs') {
+    const count = prsOnYou(view.state.world.pullRequests).length;
+    return count === 0 ? null : { count, title: `${count} waiting on you` };
   }
   return null;
 }

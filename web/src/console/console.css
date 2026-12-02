@@ -170,7 +170,7 @@
 .cn-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 0 18px;
   min-height: 54px;
   flex-wrap: wrap;
@@ -655,7 +655,7 @@
    the readings to a second line and leaving the nav whole. */
 .cn-nav {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   align-items: center;
   flex-wrap: nowrap;
   flex: 0 0 auto;
@@ -667,7 +667,7 @@
 .cn-nav a,
 .cn-nav button,
 .cn-nav span {
-  padding: 5px 10px;
+  padding: 5px 7px;
   border: 1px solid transparent; /* so gaining the active border moves nothing */
   border-radius: var(--cn-r-sm);
   font-size: 13px;
@@ -699,7 +699,7 @@
 .cn-nav .cn-badge {
   display: inline-block;
   min-width: 17px;
-  margin-left: 6px;
+  margin-left: 5px;
   padding: 0 5px;
   border-radius: var(--r-pill);
   font: 600 10.5px/16px var(--cn-mono);
@@ -7293,47 +7293,21 @@ button.cn-grow {
   background: color-mix(in srgb, var(--cn-violet) 85%, var(--cn-fg));
   color: var(--cn-on-accent);
 }
-/* ---------- Needs you: two columns, each scrolling on its own ----------
-   → docs/spec/11-needs-you.md#the-ask-in-front */
-.cn-ny-cols {
+/* ---------- Pull requests: the two boxes side by side ----------
+   → docs/spec/11-needs-you.md#pull-requests */
+.cn-prs-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
-@media (min-width: 760px) {
-  .cn-ny-cols {
+@media (min-width: 1100px) {
+  .cn-prs-cols {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-.cn-ny-col {
-  display: flex;
-  flex-direction: column;
+.cn-ny-prbox {
   min-width: 0;
-  max-height: calc(100vh - 340px);
-}
-.cn-ny-col > h3 {
-  flex: none;
-}
-.cn-ny-scroll {
-  min-height: 0;
-  overflow-y: auto;
-  padding-bottom: 8px;
-}
-.cn-ny-prcol {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  max-height: calc(100vh - 340px);
-}
-.cn-ny-prcol .cn-ny-prbox {
-  flex: 1 1 50%;
-  min-height: 0;
-  max-height: none;
-}
-.cn-ny-prcol .cn-ny-prbox-empty {
-  flex: none;
 }
 .cn .cn-ny-all {
   margin-left: auto;

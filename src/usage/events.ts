@@ -354,6 +354,7 @@ export function usageEventSource(event: UsageEvent): UsageEventSource {
 export const PLACE_KEYS = [
   'overview',
   'needs',
+  'prs',
   'inflight',
   'tickets',
   'features',

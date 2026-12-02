@@ -2,7 +2,8 @@
 
 The cockpit's home page: every goal in flight drawn as a train on a line, a signal wherever one is
 stopped on the operator, and the one ask in front opened below it. It replaces the page
-`docs/v1/44-needs-you.md` describes, and the overview as the place the cockpit opens.
+`docs/v1/44-needs-you.md` describes, and the overview as the place the cockpit opens. The pull
+requests that page drew beside the asks have [a tab of their own](#pull-requests).
 
 ## Invariants
 
@@ -14,12 +15,13 @@ stopped on the operator, and the one ask in front opened below it. It replaces t
 - **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
 - **No key answers an ask**: keys only move between asks and fold the one in front, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
 - **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
+- **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 
 ## Home
 
 - A cockpit address that names no tab opens Needs you, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
-- The top bar offers Needs you, Work, Feed, Tickets and Insights
+- The top bar offers Needs you, PRs, Work, Feed, Tickets and Insights
   ([06](06-feed.md#navigation)). The overview is not among them. Its page still opens at
   `?tab=overview`.
 - The page's links that led to the overview lead to Work.
@@ -65,8 +67,8 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
   it.
 - An ask that leaves the queue while in front gives way to the queue's first.
 - App errors that v1 listed under "Something's wrong" are listed under it.
-- The pull request columns are unchanged and stand beside it. The fleet's row of tiles stands below
-  both.
+- The card takes the page's width; nothing stands beside it but [its own panel](#beside-the-ask).
+  The fleet's row of tiles stands below it.
 
 ## Beside the ask
 
@@ -94,12 +96,26 @@ Opening something from Needs you keeps the operator on Needs you wherever there 
 
 - A goal's name on the line, where the goal holds an ask (its own or a part's), puts that ask in
   front. A goal holding none is drawn as plain text.
-- A pull request card's title, where an ask in the queue names that pull request, puts that ask in
-  front. Otherwise it opens the pull request's page, as before.
+- A pull request card's title on [the PRs tab](#pull-requests), where an ask in the queue names that
+  pull request, opens Needs you with that ask in front. Otherwise it opens the pull request's page,
+  as before.
 - The goal's and the pull request's own pages stay on their references (`<Ref/>`), never on the
   name.
 - Every ask already answers on the page: the one in front is opened with its body, and an ask
   opened from elsewhere in the cockpit opens in the ask panel ([06](06-feed.md#navigation)).
+
+## Pull requests
+
+The pull requests waiting on the operator are the PRs tab (`?tab=prs`,
+`web/src/console/PullRequestsPage.tsx`), not columns beside the ask: drawn beside it they halved the
+card's width for a list that answers a different question. Which pull requests are on it, how a card
+reads and the listen loop's controls are as v1 says
+([`docs/v1/44-needs-you.md#pull-requests-waiting-on-you`](../v1/44-needs-you.md#pull-requests-waiting-on-you)).
+
+- The heading says how many are waiting, with the listen loop's state beside it as on Needs you.
+- Two boxes, side by side where there is room: Assigned to you, then Your pull requests, which links
+  to Work for every open one.
+- The tab carries the count on the bar. A pull request page opened from it returns to it.
 
 ## Keys
 

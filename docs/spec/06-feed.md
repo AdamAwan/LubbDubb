@@ -13,7 +13,7 @@ supervisor, and how a bad decision is traced.
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **The section is shipped empty, never absent, when `decider` is `rules`.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
-- **The cockpit's navigation offers five tabs** — Needs you, Work, Feed, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
+- **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Feed, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
 - **The goal page's Supervisor tab is not an obligation**: no environment carries it, and it is drawn only where supervisors decide. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
 
@@ -89,7 +89,7 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 
 This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
-- The top bar offers Needs you, Work, Feed, Tickets and Insights. The overview
+- The top bar offers Needs you, PRs ([11](11-needs-you.md#pull-requests)), Work, Feed, Tickets and Insights. The overview
   ([11](11-needs-you.md#home)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
 - **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
   other page uses the full width. An ask with no goal page still opens in the ask panel.

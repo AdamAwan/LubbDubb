@@ -1,10 +1,9 @@
-import { useMemo, type JSX, type ReactNode } from 'react';
+import { useMemo, type JSX } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
-import { assignedToYou, prsOnYou, type PrOnYou } from '../view/prsOnYou.js';
 import type { NeedRow } from '../view/needsYou.js';
-import { asksByPr, goalLine } from '../view/goalLine.js';
+import { goalLine } from '../view/goalLine.js';
 import { askContext, type AskContext } from '../view/askContext.js';
 import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
@@ -16,7 +15,6 @@ import { BareButton, Button } from '../components/button.js';
 import { Tag } from '../components/tag.js';
 import { Elapsed } from '../components/Elapsed.js';
 import { relTime } from '../components/util.js';
-import { goalPrCards, PrCards } from './PrCards.js';
 import { agentLamp } from './fleetRows.js';
 import { AskCard } from './askCard.js';
 import { useNeedsKeys } from './needsKeys.js';
@@ -36,21 +34,17 @@ function openWork(actions: CockpitActions): void {
 export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const listener = view.state.listener;
   const folder = view.state.config.desktopFolder;
-  const pullRequests = view.state.world.pullRequests;
-  const prs = useMemo(() => prsOnYou(pullRequests), [pullRequests]);
   return (
     <div className="cn-ny">
       <header className="cn-ny-head">
         <h2>Needs you</h2>
-        <span className="cn-ny-counts">
-          {plural(view.needsYou.length, 'ask')} · {plural(prs.length, 'pull request')}
-        </span>
+        <span className="cn-ny-counts">{plural(view.needsYou.length, 'ask')}</span>
         <ListenerStatus asks={view.needsYou} listener={listener} folder={folder} />
       </header>
       {view.state.config.appErrors ? (
-        <SignalsWithErrors view={view} actions={actions} prs={prs} />
+        <SignalsWithErrors view={view} actions={actions} />
       ) : (
-        <Signals view={view} actions={actions} prs={prs} problems={NO_PROBLEMS} onPressed={() => undefined} />
+        <Signals view={view} actions={actions} problems={NO_PROBLEMS} onPressed={() => undefined} />
       )}
       <FleetPanel view={view} actions={actions} />
     </div>
@@ -131,7 +125,6 @@ const NO_PROBLEMS: readonly ErrorProblem[] = [];
 interface SignalsProps {
   view: CockpitView;
   actions: CockpitActions;
-  prs: readonly PrOnYou[];
 }
 
 /** The app errors that stand under the focused ask, read off the Errors page's one poll. */
@@ -157,7 +150,6 @@ function lineToggle(view: CockpitView, ref: string, open: boolean): { needsOpen:
 function Signals({
   view,
   actions,
-  prs,
   problems,
   onPressed,
 }: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
@@ -189,46 +181,43 @@ function Signals({
         onPick={pick}
         onToggle={(goal, open) => actions.setNeeds(lineToggle(view, goal.ref, open))}
       />
-      <div className="cn-ny-cols">
-        <section className="cn-card cn-ny-col cn-ny-focus">
-          <h3>
-            {row === undefined ? 'Signals' : `Signal ${String(index + 1)} of ${String(asks.length)}`}
-            {asks.length > 1 && (
-              <span className="cn-ny-step">
-                <Button size="small" usage="escalation.expand" onClick={() => step(-1)} title="Previous ask (← or K)">
-                  ‹ Previous<kbd className="cn-kbd">←</kbd>
-                </Button>
-                <Button size="small" usage="escalation.expand" onClick={() => step(1)} title="Next ask (→ or J)">
-                  Next ›<kbd className="cn-kbd">→</kbd>
-                </Button>
-              </span>
-            )}
-          </h3>
-          <div className="cn-ny-scroll">
-            {row === undefined ? (
-              <p className="cn-empty">Nothing is waiting on you.</p>
-            ) : (
-              <FocusedAsk
-                row={row}
-                context={askContext(view, line, row, feed)}
-                folded={folded}
-                onFold={fold}
-                view={view}
-                actions={actions}
-              />
-            )}
-            <LooseAndWrong
-              loose={line.loose}
-              selected={row?.id ?? null}
-              onPick={pick}
-              problems={problems}
-              onPressed={onPressed}
+      <section className="cn-card cn-ny-focus">
+        <h3>
+          {row === undefined ? 'Signals' : `Signal ${String(index + 1)} of ${String(asks.length)}`}
+          {asks.length > 1 && (
+            <span className="cn-ny-step">
+              <Button size="small" usage="escalation.expand" onClick={() => step(-1)} title="Previous ask (← or K)">
+                ‹ Previous<kbd className="cn-kbd">←</kbd>
+              </Button>
+              <Button size="small" usage="escalation.expand" onClick={() => step(1)} title="Next ask (→ or J)">
+                Next ›<kbd className="cn-kbd">→</kbd>
+              </Button>
+            </span>
+          )}
+        </h3>
+        <div>
+          {row === undefined ? (
+            <p className="cn-empty">Nothing is waiting on you.</p>
+          ) : (
+            <FocusedAsk
+              row={row}
+              context={askContext(view, line, row, feed)}
+              folded={folded}
+              onFold={fold}
+              view={view}
               actions={actions}
             />
-          </div>
-        </section>
-        <PrsColumn view={view} actions={actions} prs={prs} onPick={pick} />
-      </div>
+          )}
+          <LooseAndWrong
+            loose={line.loose}
+            selected={row?.id ?? null}
+            onPick={pick}
+            problems={problems}
+            onPressed={onPressed}
+            actions={actions}
+          />
+        </div>
+      </section>
     </>
   );
 }
@@ -348,106 +337,5 @@ function FocusedAsk({
       </div>
       {!folded && <IfYes context={context} />}
     </div>
-  );
-}
-
-// → docs/spec/44-needs-you.md#pull-requests-waiting-on-you
-function PrsColumn({
-  view,
-  actions,
-  prs,
-  onPick,
-}: {
-  view: CockpitView;
-  actions: CockpitActions;
-  prs: readonly PrOnYou[];
-  onPick: (row: NeedRow) => void;
-}): JSX.Element {
-  const open = view.state.world.pullRequests.length;
-  const byPr = asksByPr(view.needsYou);
-  const assigned: PrOnYou[] = [];
-  const own: PrOnYou[] = [];
-  for (const row of prs) (assignedToYou(row.pr) ? assigned : own).push(row);
-  return (
-    <div className="cn-ny-prcol">
-      <PrBox
-        title="Assigned to you"
-        empty="Nobody has asked you to review anything."
-        prs={assigned}
-        view={view}
-        actions={actions}
-        byPr={byPr}
-        onPick={onPick}
-      />
-      <PrBox
-        title="Your pull requests"
-        empty="None of yours or the fleet’s is waiting on you."
-        prs={own}
-        view={view}
-        actions={actions}
-        byPr={byPr}
-        onPick={onPick}
-        tail={
-          open > 0 && (
-            <BareButton usage={tabUsage('inflight')} className="cn-ny-all" onClick={() => openWork(actions)}>
-              All {open} open →
-            </BareButton>
-          )
-        }
-      />
-    </div>
-  );
-}
-
-function PrBox({
-  title,
-  empty,
-  prs,
-  view,
-  actions,
-  byPr,
-  onPick,
-  tail,
-}: {
-  title: string;
-  empty: string;
-  prs: readonly PrOnYou[];
-  view: CockpitView;
-  actions: CockpitActions;
-  byPr: ReadonlyMap<number, NeedRow>;
-  onPick: (row: NeedRow) => void;
-  tail?: ReactNode;
-}): JSX.Element {
-  const cards = goalPrCards(
-    prs.map(({ pr }) => pr),
-    view,
-  ).map((card) => {
-    const item: ListenItem = { kind: 'pr', number: card.pr.number };
-    const ask = byPr.get(card.pr.number);
-    return {
-      ...card,
-      ...(ask === undefined
-        ? {}
-        : { open: { go: () => onPick(ask), title: `${card.pr.title} — put its ask in front` } }),
-      action: <ClaudeButton item={item} view={view} actions={actions} compact />,
-      below: <SentLine item={item} view={view} />,
-    };
-  });
-  return (
-    <section
-      className={prs.length === 0 ? 'cn-card cn-ny-col cn-ny-prbox cn-ny-prbox-empty' : 'cn-card cn-ny-col cn-ny-prbox'}
-    >
-      <h3>
-        {title} <i className="cn-n">{prs.length}</i>
-        {tail}
-      </h3>
-      <div className="cn-ny-scroll">
-        {prs.length === 0 ? (
-          <p className="cn-empty">{empty}</p>
-        ) : (
-          <PrCards cards={cards} view={view} actions={actions} ghosts />
-        )}
-      </div>
-    </section>
   );
 }

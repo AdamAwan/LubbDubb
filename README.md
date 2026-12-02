@@ -120,6 +120,7 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 | Feature           | What it is                                                                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Needs you**     | The home page: every goal in flight on one line, a signal where one is stopped on you, and the ask in front below it. → [11][n11]               |
+| **PRs**           | The pull requests waiting on you — assigned for review, or yours and the fleet's — each a press away from a Claude chat. → [11][n11]            |
 | **Insights**      | What runs cost, what they yielded and what came out — plus a live burn watch that surfaces a run several times its bucket's median. → [18][s18] |
 | **The runway**    | Whether there is work left for the fleet, measured in fleet time — and whether the reason there is not is you. → [25][s25]                      |
 | **Config health** | One row per setting that can stop the fleet silently, each ending in a check against the real world rather than advice. → [26][s26]             |

@@ -254,6 +254,7 @@ function placeActions(go: Go) {
     filterFeed: (feedGoal) => go({ tab: 'feed', goal: null, pr: null, feedGoal }),
     setWork: (next) => go(next),
     setNeeds: (next) => go(next),
+    openAsk: (id) => go({ tab: 'needs', needsAsk: id, needsFolded: false }),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
     setOverviewShape: (overview) => go({ overview }),
     setFeatureMode: (featureMode) => go({ featureMode }),

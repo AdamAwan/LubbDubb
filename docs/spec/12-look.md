@@ -39,8 +39,9 @@ Other presets keep their own colours and take the new shape.
 ## The top bar
 
 The bar is one line at 1440px wide. To fit, it is the one place controls stay compact: its
-buttons are 26px tall, the fleet gauge's cap stepper drops its "cap" label (Fleet already names
-it), and the Needs you tab carries no "new" tag, since it is the page the cockpit opens on. It
+buttons are 26px tall, its tabs pad 7px a side, the fleet gauge's cap stepper drops its "cap" label
+(Fleet already names it), the pull requests tab is named PRs, and the Needs you tab carries no "new"
+tag, since it is the page the cockpit opens on. It
 still wraps rather than crops when it runs out of room on a narrower window.
 
 ## The ask in front

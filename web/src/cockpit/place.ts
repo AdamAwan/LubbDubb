@@ -146,6 +146,7 @@ const FEATURE_PRS: readonly FeaturePrFilter[] = ['open', 'done', 'all'];
 const TABS: readonly ConsoleTab[] = [
   'overview',
   'needs',
+  'prs',
   'inflight',
   'tickets',
   'features',
@@ -159,7 +160,7 @@ const TABS: readonly ConsoleTab[] = [
   'feed',
 ];
 
-const HOME_TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'tickets', 'features'];
+const HOME_TABS: readonly ConsoleTab[] = ['overview', 'needs', 'prs', 'inflight', 'tickets', 'features'];
 
 const DEFAULT_HOME: ConsoleTab = 'needs';
 

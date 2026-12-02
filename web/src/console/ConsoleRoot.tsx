@@ -10,6 +10,7 @@ import { renderPanel } from './ConsoleRootPanels.js';
 
 import { Overview } from './Overview.js';
 import { NeedsYouPage } from './NeedsYouPage.js';
+import { PullRequestsPage } from './PullRequestsPage.js';
 import { WorkPage } from './WorkPage.js';
 import { FocusOverview } from './overviews/FocusOverview.js';
 import { RecoveryPanel } from '../components/RecoveryPanel.js';
@@ -148,6 +149,8 @@ function quieterTab(
   actions: CockpitActions,
 ): JSX.Element {
   switch (tab) {
+    case 'prs':
+      return <PullRequestsPage view={view} actions={actions} />;
     case 'bots':
       return <BotPrsPage now={view.now} />;
     case 'reviewers':
