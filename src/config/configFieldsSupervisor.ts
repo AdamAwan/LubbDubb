@@ -21,6 +21,12 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
   },
   { path: 'supervisor.wakesPerHour', type: 'number', access: 'plain', why: 'Wakes one goal may have in any hour.' },
   {
+    path: 'supervisor.fleetWakesPerHour',
+    type: 'number',
+    access: 'plain',
+    why: 'Wakes every supervisor together may have in any hour; past it, events wait.',
+  },
+  {
     path: 'supervisor.turnsPerSession',
     type: 'number',
     access: 'advanced',

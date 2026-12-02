@@ -107,13 +107,26 @@ export class SupervisedDispatcher implements Dispatcher {
 
   private close(pick: SupervisorPick, status: Closing, detail: string): void {
     this.deps.store.supervisor.closePick(pick.id, status, detail);
-    const what = pick.key ?? 'run_agent';
     this.events?.enqueue({
       goal: pick.goal,
       kind: 'move_outcome',
-      summary: `${what}: ${detail}`.slice(0, 300),
+      summary: `${this.label(pick)}: ${outcomeWord(pick, status)}`,
       payload: { pick: pick.id, key: pick.key, status, detail },
       dedupeKey: `outcome:${pick.id}`,
     });
   }
+
+  private label(pick: SupervisorPick): string {
+    if (pick.key === null) {
+      const title = (pick.action as { title?: unknown } | null)?.title;
+      return `your worker "${typeof title === 'string' ? title : 'run_agent'}"`;
+    }
+    const item = this.deps.menus.menuFor(pick.goal).find((m) => m.key === pick.key);
+    return item === undefined ? pick.key : item.summary.replace(/ \(held: [^)]*\)$/, '');
+  }
+}
+
+function outcomeWord(pick: SupervisorPick, status: Closing): string {
+  if (status === 'dropped') return 'dropped';
+  return pick.key === null || pick.key.startsWith('dispatch_') ? 'started' : 'done';
 }

@@ -7,6 +7,7 @@ export interface SupervisorPolicy {
   effort: string;
   maxWakes: number;
   wakesPerHour: number;
+  fleetWakesPerHour: number;
   turnsPerSession: number;
   skill: string;
   conversationSkill: string;
@@ -18,10 +19,11 @@ export interface SupervisorPolicy {
 export const DEFAULT_DECIDER: Decider = 'supervisor';
 
 export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
-  model: 'sonnet',
+  model: 'haiku',
   effort: 'medium',
   maxWakes: 2,
   wakesPerHour: 12,
+  fleetWakesPerHour: 60,
   turnsPerSession: 40,
   skill: 'lubbdubb-supervisor',
   conversationSkill: '',
@@ -38,7 +40,14 @@ export function validateDecider(decider: unknown): void {
   );
 }
 
-const WHOLE_AT_LEAST_ONE = ['maxWakes', 'wakesPerHour', 'turnsPerSession', 'maxWatchMs', 'feedRetentionDays'] as const;
+const WHOLE_AT_LEAST_ONE = [
+  'maxWakes',
+  'wakesPerHour',
+  'fleetWakesPerHour',
+  'turnsPerSession',
+  'maxWatchMs',
+  'feedRetentionDays',
+] as const;
 
 export function validateSupervisorPolicy(policy: SupervisorPolicy): void {
   for (const key of WHOLE_AT_LEAST_ONE) {

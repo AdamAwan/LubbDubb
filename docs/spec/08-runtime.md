@@ -6,7 +6,7 @@ runtime and the sentinel scanning that served it are gone.
 ## Invariants
 
 - **There is one agent runtime, stream-JSON**; nothing in the tree depends on a terminal emulator. → [§](#one-runtime) · `test/oneRuntime.test.ts`
-- **No test spawns a real `claude` binary**; workers are faked at the spawner seam and supervisors at the brain seam. → [§](#fakes) · `test/defaultTransport.test.ts`
+- **No test spawns a real `claude` binary**; workers are faked at the spawner seam and supervisors at the brain seam. → [§](#fakes) · `test/defaultTransport.test.ts`, `test/supervisorGaps.test.ts`
 - **A launch carries `--session-id` or `--resume`, never both**, for a supervisor's turn as for a worker. → [§](#sessions) · `test/supervisorRunner.test.ts`
 
 ## One runtime
@@ -38,7 +38,14 @@ runtime and the sentinel scanning that served it are gone.
 - **Supervisors.** A test injects a scripted `SupervisorBrain` ([02](02-supervisor.md#the-turn)) as
   the `supervisorBrain` build option: `ScriptedBrain` (`test/support/scriptedBrain.ts`) runs the
   test's script against the tools built for the wake, calling their handlers directly. The real
-  brain is tested on its own against a fake child at the `Spawner` seam.
+  brain is tested on its own against a fake child at the `Spawner` seam. A system built without a
+  scripted brain refuses to launch a supervisor's `claude` unless the caller names a
+  `supervisorSpawner`, or nothing is faked and no test runner is present
+  ([02](02-supervisor.md#the-turn)); the real smoke names one ([10](10-development.md#the-supervisor-walk-and-smoke)).
+
+On Windows the supervisor's channel is a named pipe, `\\.\pipe\lubbdubb-supervisor-<pid>`, as the
+worker channel's is, and its `claude` is resolved and launched by the agent spawner workers use:
+`PATHEXT` resolution, no shell, not detached. It does not carry `claudeArgs`, which are the workers'.
 
 ## Sessions
 

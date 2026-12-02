@@ -1,4 +1,5 @@
 import type { MenuItem, SupervisorEvent, SupervisorPick, SupervisorTimer } from '../types.js';
+import { briefLines, type GoalBrief } from './goalBrief.js';
 
 // → docs/spec/02-supervisor.md#the-wake
 
@@ -12,6 +13,7 @@ interface WakeCard {
 
 interface WakeMessageInput {
   goal: number;
+  brief: GoalBrief;
   events: readonly SupervisorEvent[];
   menu: readonly MenuItem[];
   picks: readonly SupervisorPick[];
@@ -19,6 +21,39 @@ interface WakeMessageInput {
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
+}
+
+const HELD_MEANS: Record<string, string> = {
+  cooldown: 'tried recently; it waits out its cooldown',
+  capped: 'its attempts are spent',
+  unapproved: "it waits on the operator's approval of the plan",
+  superseded: 'another move for this goal has to come first',
+  sequenced: 'it waits on an earlier part or story',
+  questions: 'it waits on open questions to the operator',
+};
+
+function only(payload: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(
+    keys.filter((k) => payload[k] !== undefined && payload[k] !== null).map((k) => [k, payload[k]]),
+  );
+}
+
+/** Only what an event's summary does not already say; the menu has its own section. */
+function eventPayload(event: SupervisorEvent): Record<string, unknown> {
+  const p = event.payload;
+  switch (event.kind) {
+    case 'goal_opened':
+    case 'menu_changed':
+      return {};
+    case 'move_outcome':
+      return only(p, ['detail']);
+    case 'agent_finished':
+      return only(p, ['rule', 'by', 'conclusion']);
+    case 'operator_answered':
+      return only(p, ['kind', 'response', 'text', 'note', 'status']);
+    default:
+      return p;
+  }
 }
 
 function compactPayload(payload: Record<string, unknown>): string {
@@ -31,17 +66,33 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+function unheld(summary: string): string {
+  return oneLine(summary).replace(/ \(held: [^)]*\)$/, '');
+}
+
 function eventLines(events: readonly SupervisorEvent[]): string[] {
   if (events.length === 0) return ['- Nothing new: you were woken to look again.'];
   return events.map((e) => {
-    const payload = compactPayload(e.payload);
+    const payload = compactPayload(eventPayload(e));
     return `- [${e.kind}] ${oneLine(e.summary)}${payload ? ` — ${payload}` : ''}`;
   });
 }
 
 function menuLines(menu: readonly MenuItem[]): string[] {
-  if (menu.length === 0) return ['- Nothing is on offer from the rules right now.'];
-  return menu.map((m) => `- \`${m.key}\` (${m.rule}) — ${oneLine(m.summary)}`);
+  if (menu.length === 0)
+    return ['- Nothing is offered by the rules right now: hold, or make a move of your own if one is needed.'];
+  const ready = menu.filter((m) => m.held === undefined);
+  const held = menu.filter((m) => m.held !== undefined);
+  const lines =
+    ready.length === 0 ? ['- Nothing can run now.'] : ready.map((m) => `- \`${m.key}\` — ${unheld(m.summary)}`);
+  if (held.length === 0) return lines;
+  return [
+    ...lines,
+    '',
+    'Offered but held — picking one only queues it until the hold lifts:',
+    '',
+    ...held.map((m) => `- \`${m.key}\` — ${unheld(m.summary)} — held: ${HELD_MEANS[m.held ?? ''] ?? m.held}`),
+  ];
 }
 
 function pickLines(picks: readonly SupervisorPick[], cards: readonly WakeCard[]): string[] {
@@ -68,16 +119,26 @@ const RENEWED = [
   '',
 ];
 
+const CLOSING =
+  'This message is current. Call goal_read only for what it does not say — the whole ticket, CI checks, ' +
+  'review threads, the detail of a reading. Then choose: menu_pick with a key exactly as listed, a move of ' +
+  'your own, a card, or hold when the right thing is to wait. Give each a one-line reason for the operator, ' +
+  'and end your turn.';
+
 export function renderWakeMessage(input: WakeMessageInput): string {
   return [
     `# Wake: #${input.goal}`,
     '',
     ...(input.renewed ? RENEWED : []),
+    '## The goal',
+    '',
+    ...briefLines(input.goal, input.brief),
+    '',
     `## What happened (${input.events.length})`,
     '',
     ...eventLines(input.events),
     '',
-    '## Moves on offer',
+    '## Moves on offer (menu_pick takes the key in backticks)',
     '',
     ...menuLines(input.menu),
     '',
@@ -93,7 +154,7 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
     '',
-    'Choose, with a reason for each choice, and end your turn.',
+    CLOSING,
   ].join('\n');
 }
 

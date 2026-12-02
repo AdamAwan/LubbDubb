@@ -35,10 +35,15 @@ test('a test that brings no spawner launches its agent on the fake transport, ne
   system.store.close();
 });
 
+// Builds the product system with no transport faked, to show a supervisor still refuses a real
+// claude under a test runner; it dispatches no worker.
+const NOTHING_FAKED_ON_PURPOSE = new Set(['supervisorGaps.test.ts']);
+
 test('every test builds its system through the test door, which brings the fake transport', () => {
   const offenders = readdirSync('test').filter(
     (name) =>
       name.endsWith('.ts') &&
+      !NOTHING_FAKED_ON_PURPOSE.has(name) &&
       /\bbuildSystem\b[^;]*'\.\.\/src\/system\/system\.js'/.test(readFileSync(join('test', name), 'utf8')),
   );
   assert.deepEqual(
