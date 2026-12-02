@@ -1,3 +1,4 @@
+import type { Spawner } from '../agents/streamJsonSession.js';
 import type { Config } from '../config/config.js';
 import type { Harness } from '../harness.js';
 import type { PromptTemplates } from '../dispatcher/promptTemplates.js';
@@ -35,12 +36,12 @@ interface SupervisorWiring {
   fleet: { escalations: EscalationInbox };
   listener: Listener;
   channels: { prompts: PromptTemplates };
-  runtime: Pick<AgentRuntime, 'spawner' | 'reapTree'>;
+  runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
 }
 
 export function buildSupervisor(
   config: Config,
-  opts: Pick<BuildOptions, 'supervisorBrain'>,
+  opts: Pick<BuildOptions, 'supervisorBrain' | 'supervisorSpawner'>,
   base: Pick<Foundation, 'store' | 'errors'>,
   wiring: SupervisorWiring,
 ): SupervisorParts {
@@ -73,14 +74,36 @@ export function buildSupervisor(
     deps: () => deps,
     errors,
   });
-  const brain = opts.supervisorBrain ?? realBrain(config, wiring, channel);
+  const brain = opts.supervisorBrain ?? realBrain(config, wiring, channel, supervisorSpawner(opts, wiring.runtime));
   const desk = new SupervisorDesk({ deps, brain, errors });
   desk.start();
 
   return { feed, events, deps, desk, channel };
 }
 
-function realBrain(config: Config, wiring: SupervisorWiring, channel: SupervisorChannel): SupervisorBrain {
+const refuseSupervisorSpawn: Spawner = (command) => {
+  throw new Error(
+    `refused to launch ${command} for a supervisor: a test or a faked transport must inject supervisorBrain, ` +
+      'or name a supervisorSpawner',
+  );
+};
+
+/** A real `claude` for a supervisor only where nothing is faked, outside a test runner, or when asked for by name. */
+function supervisorSpawner(
+  opts: Pick<BuildOptions, 'supervisorSpawner'>,
+  runtime: Pick<AgentRuntime, 'spawner' | 'realTransport'>,
+): Spawner {
+  if (opts.supervisorSpawner !== undefined) return opts.supervisorSpawner;
+  if (!runtime.realTransport || process.env.NODE_TEST_CONTEXT !== undefined) return refuseSupervisorSpawn;
+  return runtime.spawner;
+}
+
+function realBrain(
+  config: Config,
+  wiring: SupervisorWiring,
+  channel: SupervisorChannel,
+  spawn: Spawner,
+): SupervisorBrain {
   return new ClaudeSupervisorBrain({
     command: config.claudeCommand,
     cwd: config.repoRoot,
@@ -88,7 +111,7 @@ function realBrain(config: Config, wiring: SupervisorWiring, channel: Supervisor
     effort: config.supervisor.effort,
     systemPrompt: () => wiring.channels.prompts.render('supervisor', { skill: config.supervisor.skill }),
     channel,
-    spawn: wiring.runtime.spawner,
+    spawn,
     reap: wiring.runtime.reapTree,
   });
 }

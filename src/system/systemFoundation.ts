@@ -121,6 +121,11 @@ export interface BuildOptions {
   stuckCycleAfterMs?: number;
   /** What runs a supervisor's turn; a headless `claude` unless a test injects a scripted one. */
   supervisorBrain?: SupervisorBrain;
+  /**
+   * What launches the real brain's `claude`. Left out, it is the agent spawner only where nothing is
+   * faked and no test runner is present; anywhere else a launch is refused. → docs/spec/08-runtime.md#fakes
+   */
+  supervisorSpawner?: Spawner;
 }
 
 /** Components a later phase builds, reached only from closures that run after that phase. */

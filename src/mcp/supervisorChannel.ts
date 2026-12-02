@@ -128,8 +128,11 @@ export class SupervisorChannel {
   }
 }
 
-export function defaultSupervisorSocketPath(pid: number = process.pid): string {
-  if (process.platform === 'win32') return `\\\\.\\pipe\\lubbdubb-supervisor-${pid}`;
+export function defaultSupervisorSocketPath(
+  pid: number = process.pid,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  if (platform === 'win32') return `\\\\.\\pipe\\lubbdubb-supervisor-${pid}`;
   return join(tmpdir(), 'lubbdubb', `supervisor-${pid}.sock`);
 }
 
