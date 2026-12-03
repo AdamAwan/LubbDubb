@@ -9,8 +9,9 @@ deciding what belongs on it.
 | [1 — Work through the list](#1--work-through-the-list) | delivers agreed work, gated by a person at each step | Done        |
 | [2 — Decide how](#2--decide-how)                       | decides how each goal is delivered and proven        | Done        |
 | [3 — Suggest what](#3--suggest-what)                   | reads the company and suggests what should change    | Started     |
-| [4 — Close the gaps](#4--close-the-gaps)               | learns from every correction what it was missing     | Not started |
-| [5 — Earn autonomy](#5--earn-autonomy)                 | acts without sign-off where it has proven it can     | Not started |
+| [4 — Owners at every level](#4--owners-at-every-level) | owns features and modules, not only goals            | Proposed    |
+| [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Not started |
+| [6 — Earn autonomy](#6--earn-autonomy)                 | acts without sign-off where it has proven it can     | Not started |
 
 [`feature-timeline.md`](feature-timeline.md) has the detail of what landed when.
 
@@ -82,7 +83,20 @@ To build:
 - **Better matching.** A model-judged match between what is captured and the story it belongs to,
   in place of word overlap. → [16](spec/16-inbox.md#not-built-yet)
 
-## 4 — Close the gaps
+## 4 — Owners at every level
+
+**Proposed.** → [proposals/bosses.md](proposals/bosses.md)
+
+Today only a goal has an owner. A **FeatureBoss** owns a feature's requirements and keeps its goals on
+course; a **ModuleBoss** owns a module's architecture so its features stay consistent. Context flows
+down to the goals, questions flow up before they reach the overseer, and new information goes to
+whoever owns it. Which module and feature an item belongs to is an extension slot — Azure DevOps
+area paths and parent Features by default. Names are placeholders.
+
+- FeatureBoss first, then ModuleBoss.
+- The bosses above a goal suggest and advise; they never dispatch.
+
+## 5 — Close the gaps
 
 **Not started.** Every correction the overseer makes is treated as a missing source.
 
@@ -91,7 +105,7 @@ To build:
   next.
 - **Check a gap is closed**: a correction made twice for the same reason is surfaced, not repeated.
 
-## 5 — Earn autonomy
+## 6 — Earn autonomy
 
 **Not started.** As sources are connected and gaps close, sign-off moves from every decision to the
 ones that matter.

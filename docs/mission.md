@@ -49,6 +49,13 @@ Anything new, or any change to agreed work, is a suggestion until a person appro
 
 ## Principles
 
+**Ownership, not perfect tickets.** Everything an agent needs being in the ticket is still the ideal,
+and in practice impossible: things change every day and nobody keeps tickets up to date. So, as on a
+team, work has owners who keep up with it — a supervisor owns its goal, and the direction is owners
+for features and modules too, so architecture stays consistent across features and a feature's
+goals are kept on course. New information goes to its owner; a question goes up to the owner above
+before it reaches a person. → [proposals/bosses.md](proposals/bosses.md)
+
 **Context, not control.** The harness's job is to make sure agents know what the overseer knows. A
 correction is a sign of a missing source, not a reason to supervise more closely.
 
@@ -80,6 +87,7 @@ can reach, and captures conversations from the inbox onto stories. Still to buil
 - Suggested changes to existing stories.
 - Concerns and conflicts between stories, goals and customer requests.
 - Ideas proposed from the sources.
+- Owners above the goal: one per feature and one per module.
 - Recording a correction as a gap: what was missing, and where it should have come from.
 
 ## The test of it

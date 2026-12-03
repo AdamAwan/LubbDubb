@@ -1,6 +1,7 @@
 # Operating LubbDubb
 
-For a developer who is happy to use AI and now has to run a fleet of it. This is not a tour of the
+For the person who owns a product, its direction as well as its delivery, and now has to run a fleet
+of agents. [The mission](mission.md) says why the job is changing. This is not a tour of the
 buttons — [17 — The cockpit](v1/17-cockpit.md) is that. It is the change of job.
 
 > **To skim rather than read**, open [`docs/operating.html`](operating.html) in a browser: the same
@@ -213,8 +214,9 @@ answer the rail. If the rail is always full, lower the cap — parked agents hol
 than idle ones.
 
 **How much you had to answer.** A goal that goes ticket → plan → parts → merge with two clicks from
-you is the whole point. A goal that took nine escalations was a goal that was not stated. Over a
-week, the escalations you get are a fairly precise readout of what your tickets are missing, and the
+you is the whole point. A goal that took nine escalations was a goal whose owner was missing something. Over a
+week, the escalations you get are a fairly precise readout of what the fleet cannot yet see — a
+ticket left vague, or a source not yet connected — and the
 repeats table in **Yield** shows the expensive kind of repetition — a goal whose row shows one number
 that quietly went round four times.
 
@@ -249,7 +251,8 @@ you try to work around them:
   ([workflow.md](workflow.md#where-this-stands-today)), so the first reader of an agent's code is a
   quality gate or you.
 - Knowing your codebase. Every judgement above is better for it.
-- Writing a good issue. It is now the highest-leverage thing you do all day.
+- Giving the fleet what it needs to know: a clear goal, and access to where the reasoning lives.
+  It is now the highest-leverage thing you do all day.
 
 **Don't:**
 

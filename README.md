@@ -7,7 +7,7 @@
 
 # LubbDubb
 
-A self-hosted, always-running **orchestration harness** for one software engineer's work — a
+A self-hosted, always-running **orchestration harness** for one person who owns a product's direction as well as its delivery — a
 _cockpit_ that watches your inputs (issues, PRs, CI, review comments), decides what to do on a
 heartbeat, and dispatches Claude Code agents to do it, escalating to you only what genuinely needs
 judgment.

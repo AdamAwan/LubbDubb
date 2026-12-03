@@ -33,4 +33,4 @@ End your turn with one JSON object and nothing after it:
 }
 ```
 
-List the origins you want first, most important first, each once, copied exactly from the queue. You may leave out ones whose order you do not care about; they keep their place after the ones you list. Every reason is read by a busy engineer deciding whether to agree with you: say what put it there — "Merged Tuesday, unverified; 40 customers hit the old bug daily" — not "high priority".
+List the origins you want first, most important first, each once, copied exactly from the queue. You may leave out ones whose order you do not care about; they keep their place after the ones you list. Every reason is read by the busy operator deciding whether to agree with you: say what put it there — "Merged Tuesday, unverified; 40 customers hit the old bug daily" — not "high priority".
