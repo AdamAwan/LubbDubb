@@ -53,6 +53,11 @@ whole numbers must be at least 1, except `shelveAfterMinutes`, which may be 0, a
 The `priorities.*` keys are specified with the turn they configure, in
 [14](14-priorities.md#configuration).
 
+## standup
+
+The `standup.*` keys are specified with the turn they configure, in
+[17](17-standup.md#configuration).
+
 ## inboxTeams
 
 The `inboxTeams.*` keys — the Teams MCP config file, its reading tools, the chats, how often — are
@@ -80,7 +85,7 @@ exists, which means v1 is still running or did not shut down cleanly and the cop
 newest writes; when the target or its sidecars exist, since that is a v2 database with history of
 its own; and when the two paths are one file.
 
-v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities and shelving tables, and no
+v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities, shelving and standup tables, and no
 boot pass rewrites a v1 row. The original is never opened, so checking out main and starting v1 goes
 back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know),
 and sees the runs v2 started as orphans.

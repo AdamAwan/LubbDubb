@@ -21,6 +21,7 @@ All optional, all in the project repository:
 | ------------------------------------- | ------------------------------------------------------------------------------- |
 | `.claude/skills/lubbdubb-supervisor/` | [The judgement skill](#the-judgement-skill)                                     |
 | `.claude/skills/lubbdubb-priorities/` | What to weigh when ordering work, and where to find it ([14](14-priorities.md)) |
+| `.claude/skills/lubbdubb-standup/`    | The style and content of the daily standup update ([17](17-standup.md))         |
 | `.claude/skills/proof-plan/`          | How to write a proof plan for this product                                      |
 | `.claude/skills/test-local/`          | How to start the product from a checkout and test a branch before merge         |
 | `.claude/skills/test-release/`        | How to test a release: environments, sign-in, steps                             |
@@ -32,10 +33,10 @@ checkout of the same repository and get them the same way.
 
 ## The starting set
 
-A copyable starting set is kept in `docs/project-skills/`: the six skills above, and three example
+A copyable starting set is kept in `docs/project-skills/`: the seven skills above, and three example
 scripts that keep [the contract](#the-script-contract), `test-local/scripts/record.mjs` (start the
 product on a free port and drive it in a recorded browser), `test-release/scripts/smoke.mjs` (one
-HTTP check) and `watch-release/scripts/reading.mjs` (one telemetry reading). A team copies the six
+HTTP check) and `watch-release/scripts/reading.mjs` (one telemetry reading). A team copies the seven
 folders into its repository's `.claude/skills/` and replaces the placeholders, which are written
 `<LIKE THIS>`; the folder's `README.md` says which to edit first.
 

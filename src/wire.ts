@@ -17,6 +17,7 @@ export type * from './wire/inbox.js';
 export type * from './wire/observability.js';
 export type * from './wire/supervisor.js';
 export type * from './wire/priorities.js';
+export type * from './wire/standup.js';
 export type * from './wire/trace.js';
 
 export type { SetupCheck } from './setup/reading.js';

@@ -379,6 +379,16 @@ export class SupervisorStore {
     return rows.map(feedFrom);
   }
 
+  /** Oldest first: rows of these kinds written at or after `iso`, at most `limit` of the newest. → docs/spec/17-standup.md#what-it-is-shown */
+  listFeedSince(iso: string, kinds: readonly FeedKind[], limit: number): FeedRow[] {
+    const rows = this.ctx
+      .prep(
+        `SELECT * FROM supervisor_feed WHERE at >= ? AND kind IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT ?`,
+      )
+      .all(iso, JSON.stringify(kinds), limit) as FeedDbRow[];
+    return rows.reverse().map(feedFrom);
+  }
+
   /** The newest row in which the goal's supervisor chose, asked, decided or was refused. */
   lastWord(goal: number): FeedRow | null {
     const row = this.ctx

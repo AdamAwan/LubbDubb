@@ -13,6 +13,7 @@ export type {
   BugFiling,
   HandledAction,
   HandledKind,
+  StandupsPage,
   InboxDrop,
   InboxItem,
   InboxItemKind,

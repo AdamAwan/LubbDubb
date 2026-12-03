@@ -76,6 +76,7 @@ import type { BenchDesks, EnvironmentDesks, IntakeDesks, LessonDesks } from './s
 import type { LocalRuns } from './systemLocalRuns.js';
 import type { ListenClock } from '../listen/listener.js';
 import type { PrioritiesBrain } from '../priorities/brain.js';
+import type { StandupBrain } from '../standup/brain.js';
 import type { InboxBrain } from '../inbox/runner.js';
 import type { TeamsScanner } from '../inbox/teams.js';
 import type { SupervisorTranscripts } from '../supervisor/transcript.js';
@@ -129,6 +130,8 @@ export interface BuildOptions {
   supervisorSpawner?: Spawner;
   /** What runs the priorities turn; a headless `claude` where one may launch. → docs/spec/14-priorities.md#the-turn */
   prioritiesBrain?: PrioritiesBrain;
+  /** What writes the standup update; a headless `claude` where one may launch. → docs/spec/17-standup.md#the-turn */
+  standupBrain?: StandupBrain;
   /** What runs the inbox sorting turn; a headless `claude` where one may launch. → docs/spec/16-inbox.md#sorting-a-drop */
   inboxBrain?: InboxBrain;
   /** What reads Teams for the inbox; a headless `claude` with the Teams MCP server where one may launch. → docs/spec/16-inbox.md#teams */

@@ -31,6 +31,8 @@ import type {
   BotPrsPayload,
   HandledAction,
   HandledPayload,
+  StandupsPage,
+  StandupStarted,
   InboxDrop,
   InboxPayload,
   LaterMatchesPayload,
@@ -196,6 +198,8 @@ export const api = {
   saveRawConfig: (edits: { text: string; baseline: string }) => post<ConfigSavePayload>('/api/config/raw', edits),
   getCiPolicy: () => authFetch('/api/ci-policy').then((r) => json<CiPolicyPayload>(r)),
   getHandled: () => authFetch('/api/handled').then((r) => json<HandledPayload>(r)),
+  getStandups: () => authFetch('/api/standups?limit=10').then((r) => json<StandupsPage>(r)),
+  writeStandup: () => post<StandupStarted>('/api/standups'),
   getSupervisorFeed: (query: { goal: number | null; before: number }) =>
     authFetch(
       `/api/supervisor/feed?before=${query.before}${query.goal === null ? '' : `&goal=${query.goal}`}&limit=100`,

@@ -1,7 +1,7 @@
 // → docs/spec/06-feed.md#the-orchestrator-tab
 
-export type OrchView = 'cycles' | 'supervisors' | 'trace' | 'feed';
-const ORCH_VIEWS: readonly OrchView[] = ['cycles', 'supervisors', 'trace', 'feed'];
+export type OrchView = 'cycles' | 'supervisors' | 'trace' | 'feed' | 'standup';
+const ORCH_VIEWS: readonly OrchView[] = ['cycles', 'supervisors', 'trace', 'feed', 'standup'];
 export type SupervisorView = 'wakes' | 'transcript' | 'notes';
 export const SUPERVISOR_VIEWS: readonly SupervisorView[] = ['wakes', 'transcript', 'notes'];
 export const SUPERVISOR_VIEW_LABEL: Record<SupervisorView, string> = {

@@ -36,7 +36,8 @@ text.
 
 A row has no goal only when the fleet's wake budget held every goal ([02](02-supervisor.md#budget)), or
 when it is the priorities turn's ([14](14-priorities.md#the-record)): its `woke`, `decided`, `error`
-and `refused` rows carry the ranking's id as their wake.
+and `refused` rows carry the ranking's id as their wake. The standup turn's rows have no goal either
+([17](17-standup.md#the-record)), and carry the standup's id.
 The `slept` row names the next timer's time and the first line of its note.
 
 `SupervisorFeed` (`src/supervisor/feed.ts`) is the one writer. It emits `appended` with the row.
@@ -102,7 +103,7 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 
 The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`, so links saved to
 the Feed still land) shows what the harness decided and what each supervisor is doing. Its view is
-`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors**, **Trace** and **Feed**. Over every view
+`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors**, **Trace**, **Feed** and **Standup**. Over every view
 stand five readings: worker slots busy, supervisor turns running against `supervisor.maxWakes`, the
 fleet's wakes this hour against `supervisor.fleetWakesPerHour`, the picks waiting to run, and the
 moves offered and not picked with the oldest one's age.
@@ -124,6 +125,8 @@ moves offered and not picked with the oldest one's age.
 - **Trace** follows one thing back ([the trace](#the-trace)); with nothing chosen it says how to
   start one, beside the newest decisions that ran, each a way in.
 - **Feed** is the feed, as [above](#in-the-cockpit).
+- **Standup** is the daily update to share, with a copy button and a way to ask for one now
+  ([17](17-standup.md#in-the-cockpit)).
 
 An offered move carries `since` (`OfferedMove`), the time the menu board first offered it in this run
 of the harness ([03](03-moves.md#the-menu)); it is null where it is not known, and the board forgets
