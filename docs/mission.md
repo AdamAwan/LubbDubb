@@ -72,11 +72,11 @@ not more of them. → [25 — Supply and the runway](v1/25-supply.md)
 
 ## Not built yet
 
-What the harness does today is the delivery half, plus ordering from what is on the ticket. Still to
-build:
+Today the harness delivers agreed work, orders it using the sources a project's priorities skill
+can reach, and captures conversations from the inbox onto stories. Still to build
+([roadmap](roadmap.md)):
 
-- Connecting sources beyond the inbox: customer transcripts, company goals, usage logs.
-- Priorities that draw on those sources, not only the ticket.
+- More sources: email and meeting transcripts, and company goals and usage logs as standing sources.
 - Suggested changes to existing stories.
 - Concerns and conflicts between stories, goals and customer requests.
 - Ideas proposed from the sources.

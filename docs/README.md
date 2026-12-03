@@ -57,6 +57,7 @@ cockpit, validation, environments — behaves as it says. It is never edited; wh
 | `v1/`                 | The v1 specification, frozen. What v2 inherits, and never edited.                                                                       |
 | `trying-v2.md`        | How to run the v2 branch beside a v1 install, and what to look at first.                                                                |
 | `mission.md`          | Why the harness exists: the right work, done right; what the overseer validates; where autonomy is heading.                             |
+| `roadmap.md`          | Where the harness has been and where it is going, stage by stage against the mission.                                                   |
 | `workflow.md`         | The end-to-end workflow the harness is built to run, and where a different one slots in.                                                |
 | `operating.md`        | The operator's guide: what changes about the job, and the five decisions that stay yours.                                               |
 | `operating.html`      | The same guide as a page to skim — open it in a browser. Kept in step with `operating.md`.                                              |
