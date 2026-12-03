@@ -100,7 +100,7 @@ const KIND_URGENCY: Record<AskKind, AskUrgency> = {
 
 /** Parts held downstream promote any ask to `now`, whatever its kind. */
 function urgencyOf(row: AskDraft): AskUrgency {
-  return row.holding > 0 ? 'now' : KIND_URGENCY[row.kind];
+  return row.priority !== undefined || row.holding > 0 ? 'now' : KIND_URGENCY[row.kind];
 }
 
 /**
@@ -150,8 +150,12 @@ const URGENCY_RANK: Record<AskUrgency, number> = { now: 0, next: 1, later: 2 };
 
 type Ranked = Omit<AskRow, 'focusRank'>;
 
+const urgentFirst = (a: Ranked, b: Ranked): number =>
+  Number(b.priority !== undefined) - Number(a.priority !== undefined);
+
 function railOrder(a: Ranked, b: Ranked): number {
   if ((a.kind === 'recovery') !== (b.kind === 'recovery')) return a.kind === 'recovery' ? -1 : 1;
+  if (urgentFirst(a, b) !== 0) return urgentFirst(a, b);
   if (a.urgency !== b.urgency) return URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency];
   if (a.group !== b.group) return GROUP_RANK[a.group] - GROUP_RANK[b.group];
   if (a.holding !== b.holding) return b.holding - a.holding;
@@ -160,6 +164,7 @@ function railOrder(a: Ranked, b: Ranked): number {
 
 /** @public the order Focus mode walks, pinned by `test/overviewAskOrder.test.ts`. */
 export function focusOrder(a: Ranked, b: Ranked): number {
+  if (urgentFirst(a, b) !== 0) return urgentFirst(a, b);
   if (a.urgency !== b.urgency) return URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency];
   if (a.holding !== b.holding) return b.holding - a.holding;
   const stage = STAGE_RANK[a.kind] - STAGE_RANK[b.kind];
@@ -176,6 +181,7 @@ export function buildAskQueue(
   state: AskInputs,
   setup: SetupReading | null = null,
   nowIso: string = new Date().toISOString(),
+  priorities: ReadonlyMap<string, string> = new Map(),
 ): AskRow[] {
   const drafts: AskDraft[] = [
     ...configRows(setup),
@@ -198,7 +204,11 @@ export function buildAskQueue(
     ...humanTaskRows(state),
   ];
   const rail: Ranked[] = drafts
-    .map((row) => ({ ...row, standing: row.standing ?? true, urgency: urgencyOf(row) }))
+    .map((draft) => {
+      const reason = priorities.get(draft.id);
+      const row = reason === undefined ? draft : { ...draft, priority: { reason } };
+      return { ...row, standing: row.standing ?? true, urgency: urgencyOf(row) };
+    })
     .sort(railOrder);
   const focus = new Map([...rail].sort(focusOrder).map((row, i) => [row, i]));
   return rail.map((row) => ({ ...row, focusRank: focus.get(row) ?? 0 }));

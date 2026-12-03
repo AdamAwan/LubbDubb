@@ -29,3 +29,6 @@ export function needsYouOf(asks: readonly AskRow[], applied: readonly AppliedFix
   }
   return rows;
 }
+
+/** Whether an ask carries a reason to be handled before the rest. */
+export const isUrgent = (row: NeedRow): boolean => row.priority !== undefined;

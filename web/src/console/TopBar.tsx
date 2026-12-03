@@ -60,7 +60,11 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
             {...(badge === null ? {} : { title: badge.title })}
           >
             {TAB_LABEL[tab]}
-            {badge !== null && <i className="cn-badge">{badge.count}</i>}
+            {badge !== null && (
+              <i className={badge.urgent === true ? 'cn-badge cn-badge-urgent' : 'cn-badge'}>
+                {badge.urgent === true ? `${String(badge.count)} urgent` : badge.count}
+              </i>
+            )}
           </BareButton>
         );
       })}
@@ -68,10 +72,14 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
   );
 }
 
-function navBadge(tab: ConsoleTab, view: CockpitView): { count: number; title: string } | null {
+function navBadge(tab: ConsoleTab, view: CockpitView): { count: number; title: string; urgent?: boolean } | null {
   if (tab === 'tickets') {
     const count = untriagedCount(view.state.world.issues, view.state.config.watchLabel);
     return count === 0 ? null : { count, title: `${count} untriaged — nothing has said whether the fleet works these` };
+  }
+  if (tab === 'needs') {
+    const count = view.needsYou.filter((r) => r.priority !== undefined).length;
+    return count === 0 ? null : { count, title: `${count} urgent — handle these first`, urgent: true };
   }
   if (tab === 'prs') {
     const count = prsOnYou(view.state.world.pullRequests).length;

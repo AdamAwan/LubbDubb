@@ -213,6 +213,13 @@ function CalloutFrame({ callout }: { callout: CalloutState }): JSX.Element {
   );
 }
 
+function WhyFirst({ row }: { row: NeedRow | undefined }): JSX.Element | null {
+  if (row?.priority === undefined) return null;
+  return <p className="cn-gl-callout-why">Why first: {row.priority.reason}</p>;
+}
+
+const indexOfAsk = (asks: readonly NeedRow[], id: string | null): number => asks.findIndex((row) => row.id === id);
+
 // → docs/spec/11-needs-you.md
 function Signals({
   view,
@@ -222,10 +229,7 @@ function Signals({
 }: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
   const asks = view.needsYou;
   const line = goalLine(view);
-  const index = Math.max(
-    0,
-    asks.findIndex((row) => row.id === view.needsAsk),
-  );
+  const index = Math.max(0, indexOfAsk(asks, view.needsAsk));
   const row = asks[index];
   const callout = useCallout();
   const pick = (next: NeedRow | undefined): void => {
@@ -270,6 +274,7 @@ function Signals({
                 <Stepper count={asks.length} step={step} />
                 <CalloutFrame callout={callout} />
               </h3>
+              <WhyFirst row={row} />
               {focused}
             </>
           ) : null

@@ -1,5 +1,5 @@
 import type { CockpitView } from './viewModel.js';
-import type { NeedRow } from './needsYou.js';
+import { isUrgent, type NeedRow } from './needsYou.js';
 import { goalsOfWork, inFlight, workParts, NO_GOAL, type GoalWork, type WorkStage } from './workPage.js';
 import { standsFor } from './goalRefs.js';
 import type { Agent } from '../types.js';
@@ -35,6 +35,8 @@ export interface LineGoal extends LineTrain {
   stopped: boolean;
   /** How many agents are out on the goal. */
   agents: number;
+  /** Whether any of its asks, its own or a part's, is urgent. */
+  urgent: boolean;
 }
 
 export interface GoalLine {
@@ -112,6 +114,7 @@ function lineGoal(work: GoalWork, originOf: OriginOf): LineGoal {
     parts,
     stopped: work.asks.length > 0,
     agents: work.agents.length,
+    urgent: work.asks.some(isUrgent),
   };
 }
 
@@ -125,7 +128,10 @@ export function goalLine(view: CockpitView): GoalLine {
     goals.push(lineGoal(work, originOf));
     for (const ask of work.asks) onLine.add(ask.id);
   }
-  return { goals, loose: view.needsYou.filter((row) => !onLine.has(row.id)) };
+  return {
+    goals: [...goals.filter((g) => g.urgent), ...goals.filter((g) => !g.urgent)],
+    loose: view.needsYou.filter((row) => !onLine.has(row.id)),
+  };
 }
 
 /** Every ask a goal holds, its own train's first. */
@@ -150,4 +156,11 @@ export function asksByPr(asks: readonly NeedRow[]): ReadonlyMap<number, NeedRow>
 /** Whether a goal's parts are drawn as branches: the operator's own choice, else open where it is stopped. */
 export function branchesOpen(goal: LineGoal, pressed: ReadonlyMap<string, boolean>): boolean {
   return goal.parts.length > 0 && (pressed.get(goal.ref) ?? goal.stopped);
+}
+
+/** An urgent goal shows only its stopped branches until the operator opens it themselves. */
+export function shownParts(goal: LineGoal, pressed: ReadonlyMap<string, boolean>): LineTrain[] {
+  if (!goal.urgent || pressed.get(goal.ref) === true) return goal.parts;
+  const stopped = goal.parts.filter((part) => part.asks.length > 0);
+  return stopped.length === 0 ? goal.parts : stopped;
 }
