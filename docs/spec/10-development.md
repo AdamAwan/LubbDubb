@@ -9,6 +9,7 @@ v2 changes.
 - **A change to behaviour updates the document in `docs/spec/` that owns it, in the same change**; a document in `docs/v1/` is never edited. → [§](#where-a-change-is-specified) · _no test_
 - **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A backticked repository path in a specification exists; a path not yet written is in italics.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
+- **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · _no test_
 
 ## Where a change is specified
 
@@ -44,6 +45,23 @@ is a record and not a reference.
   in a temp directory it removes, and touches no `.lubbdubb/` and no tracker. It spends real usage:
   run it after a change to the prompt, the wake message or a tool's description, on a small model,
   and read the feed it prints.
+
+## The hosted demo
+
+Adds to v1's [demo cockpit](../v1/19-development.md#the-demo-cockpit), whose removed Pages demo it
+does not bring back: there is no second data set and no fake backend beyond what `npm run demo`
+already answers.
+
+- `npm run demo:build` (`scripts/demoBuild.ts`) builds the cockpit to `dist-demo/` with relative
+  asset paths, so it works under any Pages path. Its entry runs `scripts/demoBrowser.ts` before the
+  cockpit loads: that replaces `fetch` for same-origin `/api/*` and `WebSocket` with a socket that opens
+  and stays silent.
+- Both the dev server and the page answer through `demoAnswer` in `scripts/demoWorld.ts`, so they
+  cannot disagree: the showcase cut of the fixture world, built per request so relative times stay
+  fresh; supervisor goal pages; 404 for any other read; 409 for any write.
+- `.github/workflows/pages.yml` builds and deploys it on every push to `v2`, and by hand. The
+  repository's Pages source must be **GitHub Actions**, and the `github-pages` environment must
+  allow `v2` to deploy.
 
 ## The branch
 
