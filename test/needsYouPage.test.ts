@@ -172,6 +172,21 @@ test('a goal or pull request holding an ask opens that ask in front, and its pag
   );
 });
 
+test('a goal or pull request opened from Needs you is drawn over the page, not in its place', () => {
+  const base = view('needs');
+  const goalRef = base.needsYou.find((row) => row.goalRef !== null)?.goalRef ?? null;
+  assert.ok(goalRef !== null);
+  const v = view('needs', undefined, { selectedGoal: goalRef });
+  const html = render(v);
+  const at = html.indexOf('class="cn-ny"');
+  assert.ok(at >= 0 && at < html.indexOf('class="cn-panel cn-side"'), 'Needs you stays drawn, the page over it');
+  assert.ok(html.includes('Back to Needs you'));
+  assert.ok(
+    !render(view('inflight', undefined, { selectedGoal: goalRef })).includes('cn-side'),
+    'other tabs open it in place',
+  );
+});
+
 test('askFamilies keeps the queue’s order inside a family and drops empty families', () => {
   const v = view('needs');
   const groups = askFamilies(v.needsYou);

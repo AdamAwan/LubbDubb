@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import type { AppliedFix } from '../view/needsYou.js';
 import { goalMove, homeTab, POOL_VIEWS } from './place.js';
+import { overNeeds } from './needsPlace.js';
 import type { CockpitActions } from './actions.js';
 import type { useNavigation } from './useNavigation.js';
 
@@ -244,7 +245,9 @@ function placeActions(go: Go) {
     selectGoal: (ref) => go((current) => goalMove(current, ref)),
     openGoalPane: (ref, pane) => go((current) => ({ ...goalMove(current, ref), goalTab: pane })),
     selectPr: (prNumber) =>
-      go((current) => (prNumber === null ? { pr: null } : { pr: prNumber, tab: homeTab(current.tab) })),
+      go((current) =>
+        prNumber === null ? { pr: null } : { ...overNeeds(current.tab), pr: prNumber, tab: homeTab(current.tab) },
+      ),
     openPanel: (panel) => go({ panel }),
     openTab: (next) => go(next === 'features' ? { tab: next, featureCard: null } : { tab: next }),
     openFeature: (featureCard) => go({ tab: 'features', featureCard, panel: null }),
