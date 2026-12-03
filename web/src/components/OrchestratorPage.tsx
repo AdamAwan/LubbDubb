@@ -209,7 +209,7 @@ function UpNext({ view }: { view: CockpitView }): JSX.Element {
     <section className="cn-card orc-card">
       <header className="orc-card-head">
         <h3>Up next</h3>
-        <span className="sf-faint">Ranked by the arbiter; cut to the free slots</span>
+        <span className="sf-faint">Ordered by priorities, then the arbiter; cut to the free slots</span>
       </header>
       {items.length === 0 ? (
         <p className="orc-empty">Nothing is waiting to be dispatched.</p>
@@ -221,6 +221,7 @@ function UpNext({ view }: { view: CockpitView }): JSX.Element {
               <span className="orc-grow">
                 {item.title}
                 <span className="sf-faint"> · {item.rule}</span>
+                {item.ranked !== undefined ? <span className="sf-faint"> · {item.ranked.reason}</span> : null}
               </span>
               <Tag tone={item.status === 'dispatching' ? 'green' : 'grey'}>{item.status}</Tag>
             </li>

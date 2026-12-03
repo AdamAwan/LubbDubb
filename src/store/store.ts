@@ -13,6 +13,7 @@ import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
 import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
 import { PriorityStore } from './priority.js';
+import { RankingStore } from './rankings.js';
 import { ProfileOverrideStore } from './profileOverrides.js';
 import { RemedyStore } from './remedies.js';
 import { McpCallStore } from './mcpCalls.js';
@@ -183,6 +184,7 @@ export class Store {
   readonly jobs: JobStore;
   readonly schedules: JobScheduleStore;
   readonly priority: PriorityStore;
+  readonly rankings: RankingStore;
   readonly pauses: PauseStore;
   readonly handled: HandledStore;
   readonly supervisor: SupervisorStore;
@@ -255,6 +257,7 @@ export class Store {
     this.jobs = new JobStore(ctx);
     this.schedules = new JobScheduleStore(ctx);
     this.priority = new PriorityStore(ctx);
+    this.rankings = new RankingStore(ctx);
     this.pauses = new PauseStore(ctx);
     this.handled = new HandledStore(ctx);
     this.supervisor = new SupervisorStore(ctx);

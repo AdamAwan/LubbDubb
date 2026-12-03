@@ -168,6 +168,7 @@ async function main(): Promise<void> {
     system.harness.stop();
     system.localCycles.stop();
     system.supervisor.desk.stop();
+    system.priorities?.stop();
     system.runtimeHealth.stop();
     stopConfigWatch();
     stopProjectConfigWatch();

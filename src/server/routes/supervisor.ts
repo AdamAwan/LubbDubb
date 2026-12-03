@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { checked } from '../validation.js';
+import { checked, positiveInteger } from '../validation.js';
 import type { RouteContext } from './context.js';
 import type {
   SupervisorFeedPage,
@@ -12,19 +12,6 @@ import { buildTrace } from '../trace.js';
 import { goalSessions, SECTION_FEED_ROWS, supervisorGoal } from '../stateSupervisor.js';
 
 // → docs/spec/06-feed.md#streaming
-
-function positiveInteger(name: string, max?: number): z.ZodType<number | undefined, unknown> {
-  const message = max === undefined ? `${name} must be a positive whole number` : `${name} must be 1 to ${max}`;
-  return z
-    .string({ error: message })
-    .optional()
-    .refine((raw) => {
-      if (raw === undefined) return true;
-      const n = Number(raw);
-      return /^\d+$/.test(raw) && n >= 1 && (max === undefined || n <= max);
-    }, message)
-    .transform((raw) => (raw === undefined ? undefined : Number(raw)));
-}
 
 const FeedQuery = z.object({
   goal: positiveInteger('goal'),

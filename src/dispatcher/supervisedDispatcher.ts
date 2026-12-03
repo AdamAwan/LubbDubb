@@ -14,7 +14,7 @@ import type { RuleDispatcher } from './ruleDispatcher.js';
 interface SupervisedDispatcherDeps {
   rules: RuleDispatcher;
   store: Store;
-  config: Pick<Config, 'supervisor' | 'issueContainerTypes'>;
+  config: Pick<Config, 'supervisor' | 'issueContainerTypes' | 'priorities'>;
   menus: SupervisorMenus;
   errors: ErrorRecorder;
 }
@@ -42,7 +42,8 @@ export class SupervisedDispatcher implements Dispatcher {
     const { store, config } = this.deps;
     const picks = store.supervisor.pendingPicks();
     const sort = new MoveSort(ctx, picks, new Set(config.supervisor.passThrough), config.issueContainerTypes);
-    const result = await this.deps.rules.decide(ctx, sort);
+    const ranked = config.priorities.enabled ? ctx : { ...ctx, priorityRanking: [] };
+    const result = await this.deps.rules.decide(ranked, sort);
     this.admitted = sort.admitted;
     this.deps.menus.replace(sort.menus, ctx.world.takenAt);
     this.announce(sort.menus, ctx.world.takenAt);

@@ -114,8 +114,9 @@ it was closed, and the wake that made it. Every decision the executor makes for 
 ## The arbiter
 
 Each cycle `SupervisedDispatcher` hands the rule pipeline's own ranking the candidates that are
-picked or pass through, and nothing else: manual jobs first, then expedited goals, then the
-operator's overrides, then pipeline order, then the headroom cut. Free dispatches are added as
+picked or pass through, and nothing else: manual jobs first, then the priorities ranking
+([14](14-priorities.md#applying-the-order)), then expedited goals, then the operator's overrides, then
+pipeline order, then the headroom cut. Free dispatches are added as
 candidates of rule `supervisor-run` right after the `plan-part` stage runs, so in pipeline order they
 rank after it. The gate is `DispatchGate` (`src/dispatcher/dispatcher.ts`): `RuleDispatcher.decide`
 calls it after each stage and once before ranking, and in `rules` mode there is none.

@@ -81,6 +81,7 @@ export function buildDispatchInputs(store: Store, pulse: PulseReadings, watched 
     rejectionSignals: signals ? store.world.listWorldEventsSince(signals.since, signals.refs) : [],
     priorityOverrides: store.priority.listPriorityOverrides(),
     goalPriorities: store.priority.listGoalPriorities(),
+    priorityRanking: store.rankings.currentRanking()?.entries ?? [],
     goalPauses: store.pauses.listGoalPauses(),
     profileOverrides: store.profileOverrides.listProfileOverrides(),
     priorRemedies: [

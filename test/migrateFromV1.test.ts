@@ -23,6 +23,8 @@ import { buildSystem, type System } from './support/system.js';
 const SUPERVISOR_TABLES = [
   'decision_links',
   'goal_evidence',
+  'priority_ranking_entries',
+  'priority_rankings',
   'proof_plans',
   'supervisor_events',
   'supervisor_feed',

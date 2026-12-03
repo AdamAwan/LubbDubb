@@ -9,6 +9,7 @@ import type {
   FeatureSequence,
   GoalPause,
   GoalPriority,
+  RankingEntry,
   IssueConclusion,
   IssueAppraisal,
   IssueInvestigation,
@@ -98,6 +99,8 @@ export interface DispatchContext {
   lessonDraft?: PendingLessonDraft | null;
   priorityOverrides?: PriorityOverride[];
   goalPriorities?: GoalPriority[];
+  /** The current priorities ranking's entries. → docs/spec/14-priorities.md#applying-the-order */
+  priorityRanking?: RankingEntry[];
   goalPauses?: GoalPause[];
   profileOverrides?: ProfileOverride[];
   conclusions?: IssueConclusion[];
@@ -130,6 +133,7 @@ export interface QueueItem {
   profile?: string | null;
   profileSource?: ProfileSource;
   override?: string;
+  ranked?: { rank: number; reason: string };
 }
 
 export interface DispatchResult extends ParseResult {
