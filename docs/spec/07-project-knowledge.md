@@ -11,6 +11,7 @@ same ones a supervisor does.
 
 - **LubbDubb ships no product-specific test or watch logic**; a supervisor names a project skill and a worker runs it. → [§](#what-the-project-supplies) · _no test_
 - **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · _no test_
+- **`docs/project-skills/README.md` is the one list of what a project supplies: every starting-set skill has a section there, and every skill config key is named in it.** → [§](#the-starting-set) · `test/projectSkillsReadme.test.ts`
 - **A project that supplies nothing still works**: the supervisor falls back to the built-in prompt and says in its proof plan what it could not check. → [§](#what-the-project-supplies) · _no test_
 
 ## What the project supplies
@@ -37,9 +38,15 @@ checkout of the same repository and get them the same way.
 A copyable starting set is kept in `docs/project-skills/`: the eight skills above, and three example
 scripts that keep [the contract](#the-script-contract), `test-local/scripts/record.mjs` (start the
 product on a free port and drive it in a recorded browser), `test-release/scripts/smoke.mjs` (one
-HTTP check) and `watch-release/scripts/reading.mjs` (one telemetry reading). A team copies the eight
-folders into its repository's `.claude/skills/` and replaces the placeholders, which are written
+HTTP check) and `watch-release/scripts/reading.mjs` (one telemetry reading). A team copies the
+folders it wants into its repository's `.claude/skills/` and replaces the placeholders, which are written
 `<LIKE THIS>`; the folder's `README.md` says which to edit first.
+
+That `README.md` is the implementer's one place to check: for each skill, who reads it, what it gets
+the project, what happens without it, and advice on writing it, and every config key that names a
+skill. `test/projectSkillsReadme.test.ts` fails when a folder or a skill key is added without it, and
+a Claude Code `PostToolUse` hook (`.claude/hooks/project-skills-reminder.sh`) reminds an agent at the
+edit that adds one the README does not yet list.
 
 - The scripts are Node `.mjs` with no dependencies, so they run on the mix of machines a team has,
   Windows included. `record.mjs` drives a browser with the project's own Playwright, resolved from

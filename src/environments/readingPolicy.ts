@@ -60,3 +60,15 @@ export function validateWatchExtension(watch: EnvironmentWatch, where: string): 
         'commands, or drop them and let the extension answer.',
     );
 }
+
+/** A release name comes only from the project's extension, so a tag where none can be named is refused. → docs/spec/18-releases.md */
+export function validateTagRelease(env: EnvironmentConfig, where: string): void {
+  const tag = env.arrival?.tagRelease;
+  if (tag !== undefined && typeof tag !== 'boolean')
+    throw new Error(`${where}: "arrival.tagRelease" must be true or false.`);
+  if (tag === true && env.atExtension !== true)
+    throw new Error(
+      `${where}: "arrival.tagRelease" needs "atExtension": true — only the project's extension names the ` +
+        'release an environment is on, and with an "at" command every arrival would be tagged with nothing.',
+    );
+}

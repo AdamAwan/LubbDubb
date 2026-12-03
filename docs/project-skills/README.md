@@ -1,11 +1,16 @@
-# Project skills: a starting set
+# Project skills: what your product supplies
 
-Eight Claude Code skills and three example scripts that say how to prove a change to **your product**
-works, on its branch before merge and after it is released, which signals the work is weighed by, how to order the work, and how the daily standup update reads. They live in your product's repository, not in LubbDubb, so a LubbDubb
-supervisor and an engineer working by hand in Claude Code use the same ones. The specification is
+This is the one place to check what LubbDubb wants **your product's repository** to supply: which
+skills, what each one gets you, what happens without it, and how to write it well. Each skill below
+has a copyable starting version in this folder. The specification is
 [07 — Project knowledge](../spec/07-project-knowledge.md).
 
-| Folder                 | Skill               | What it is                                                          |
+All of them are optional. A project with none still works: LubbDubb falls back to its built-in
+prompts and says in each proof plan what it could not check. Every skill you add makes the fleet
+know your product a little better. They live in your repository, not in LubbDubb, so a supervisor
+and an engineer working by hand in Claude Code use the same ones.
+
+| Folder                 | Run as              | One line                                                            |
 | ---------------------- | ------------------- | ------------------------------------------------------------------- |
 | `lubbdubb-supervisor/` | read by supervisors | Your team's policy for supervisors: what to decide, what to ask.    |
 | `lubbdubb-signals/`    | read by signals     | Your signals: where each is, how long it stays fresh, what to keep. |
@@ -16,9 +21,106 @@ supervisor and an engineer working by hand in Claude Code use the same ones. The
 | `test-release/`        | `/test-release`     | How to test a release; `scripts/smoke.mjs` is an example check.     |
 | `watch-release/`       | `/watch-release`    | One telemetry reading; `scripts/reading.mjs` is an example query.   |
 
+Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-plan`, `test-local`,
+`test-release`, `watch-release`, then `lubbdubb-signals`, `lubbdubb-priorities` and `lubbdubb-standup`.
+
+## The skills
+
+### `lubbdubb-supervisor`
+
+- **Who reads it:** every goal's supervisor, on every wake. Renamed with `supervisor.skill`.
+- **What it gets you:** supervisors that decide the way your team would — what they settle alone,
+  what they always ask, card or conversation, how cautious to be after a release. Fewer needless
+  questions, and the risky ones always asked.
+- **Without it:** the built-in prompt's general rules, the same for every product.
+- **Advice:** start from the examples and delete any you disagree with. Name your hot paths
+  (billing, permissions, migrations) under "Always ask". It is advice only: it can never widen what
+  the harness allows, so do not write rules that need it to.
+
+### `lubbdubb-signals`
+
+- **Who reads it:** the signals turn that keeps short summaries of your slow-moving signals for the
+  priorities and standup turns. Renamed with `signals.skill`.
+- **What it gets you:** customer impact, usage and company goals fetched once per freshness window
+  instead of on every ranking, so ranking is cheaper and still informed.
+- **Without it:** no signals are stored; ranking and standup work from the queue and the record alone.
+- **Advice:** name each signal, the tool that reaches it and how long it stays fresh; those tools
+  come from the MCP config in `signals.mcpConfig`, nothing else is loaded. Say what to keep in each
+  summary. No secrets and no personal customer details — summaries are stored.
+
+### `lubbdubb-priorities`
+
+- **Who reads it:** the priorities turn that orders the work waiting for a free agent. Renamed with
+  `priorities.skill`.
+- **What it gets you:** an order that follows your real signals — customer impact, live
+  regressions, release dates — instead of tracker order alone.
+- **Without it:** the built-in prompt's ordering rules.
+- **Advice:** say how much each signal from `lubbdubb-signals` counts. The signals arrive with the
+  queue; tools in `priorities.mcpConfig` are only for an optional live look-up. No secrets.
+
+### `lubbdubb-standup`
+
+- **Who reads it:** the standup turn that writes the daily update. Renamed with `standup.skill`.
+- **What it gets you:** an update in your team's house style that people can paste straight into
+  the standup thread.
+- **Without it:** the built-in style: done / doing / blocked, short, true to the record.
+- **Advice:** say who reads it and what they know. Any tool it reads from (chat, tracker) comes from the
+  MCP config in `standup.mcpConfig`; nothing else is loaded. Fix the headings and a line limit. Ban harness
+  words ("wake", "menu", "pick") so it reads to people who never open the cockpit.
+
+### `proof-plan`
+
+- **Who reads it:** a supervisor when it plans a goal; an engineer with `/proof-plan`.
+- **What it gets you:** every goal gets a plan saying how you will know it works — before merge,
+  after release, and in telemetry — with a pass you can check and proof the changed path ran.
+- **Without it:** the supervisor writes a generic plan and says what it could not check.
+- **Advice:** fill in the `TEAM CHOICE` (where a hands-on engineer writes the plan). Keep the rules
+  that every plan looks for good as well as harm, and every `watch` item says how it knows the path
+  ran.
+
+### `test-local`
+
+- **Who reads it:** a worker whose brief names it, on the goal's branch before merge; an engineer
+  with `/test-local`.
+- **What it gets you:** a broken change caught before merge, and a video a reviewer can watch.
+- **Without it:** `local` proof-plan items are recorded `unknown`.
+- **Advice:** fill in how your app installs and starts and the variable it reads its port from.
+  Never a fixed port: other workers run beside it. `record.mjs` needs Playwright in your project.
+
+### `test-release`
+
+- **Who reads it:** a worker after a release reaches an environment; an engineer with
+  `/test-release`.
+- **What it gets you:** each `test` item of the proof plan run against the real environment, with
+  its output kept as evidence.
+- **Without it:** release tests are recorded `unknown`.
+- **Advice:** list your environments, how to sign in (where the credential comes from, never the
+  credential) and the command that tells what is deployed. It must refuse to test a release that
+  is not out yet.
+
+### `watch-release`
+
+- **Who reads it:** a worker on the supervisor's watch timer; an engineer with `/watch-release` or a
+  scheduled task.
+- **What it gets you:** telemetry read after a release — harm, effect and usage — so a regression
+  or a change nobody uses is noticed, not just a crash.
+- **Without it:** `watch` items are recorded `unknown` and the goal cannot be proven in production.
+- **Advice:** replace `runQuery()` in `scripts/reading.mjs` with your telemetry source and edit
+  `QUERIES`, then the table in `SKILL.md`. One invocation is one reading: never loop or wait.
+
+### Other skill settings
+
+These name a skill line rather than a project skill, and default to one LubbDubb ships. Set them only
+to run your own instead:
+
+- `supervisor.conversationSkill` — the line a supervisor's conversation runs. Empty is
+  `/lubbdubb:ask`.
+- `listen.prSkill` — the line the listen loop talks a pull request through with. Empty is
+  `/lubbdubb:pr`.
+
 ## Install
 
-1. Copy the eight folders into your product repository's `.claude/skills/`.
+1. Copy the folders you want into your product repository's `.claude/skills/`.
 2. Commit them. Everyone who opens the repository in Claude Code now has them.
 
 The scripts need Node 18 or later and nothing else, so they run on Windows, macOS and Linux.

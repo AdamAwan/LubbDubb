@@ -78,6 +78,7 @@ interface Announcement {
   arrival: GoalArrival;
   comment: boolean;
   workItemState: string | null;
+  tagRelease: boolean;
   said: string;
 }
 
@@ -155,6 +156,7 @@ function announcement(
     arrival,
     comment: watched && environment?.arrival?.comment === true,
     workItemState: watched && !overtaken ? (environment?.arrival?.workItemState ?? null) : null,
+    tagRelease: watched && environment?.arrival?.tagRelease === true,
     said: band?.declared === true ? band.name : arrival.environment,
   };
 }
