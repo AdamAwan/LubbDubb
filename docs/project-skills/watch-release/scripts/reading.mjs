@@ -40,6 +40,64 @@ const QUERIES = {
       };
     },
   },
+  'operation-effect': {
+    describe:
+      'Failure rate of one operation since the release against the same span before it. Passes when it fell. ' +
+      'Needs --param operation=<NAME>.',
+    text: `
+<YOUR TELEMETRY TABLE, e.g. AppRequests>
+| where TimeGenerated > datetime({since}) - (now() - datetime({since}))
+| where Name == "{operation}"
+| extend after = TimeGenerated > datetime({since})
+| summarize runs = count(), failures = countif(Success == false) by after`,
+    judge(rows, { since, params }) {
+      const span = (after) => rows.filter((r) => String(r.after) === String(after));
+      const runs = sum(span(true), 'runs');
+      if (runs === 0) {
+        return { verdict: 'unknown', seen: 0, summary: `${params.operation} has not run since ${since}` };
+      }
+      const beforeRuns = sum(span(false), 'runs');
+      if (beforeRuns === 0) {
+        return {
+          verdict: 'unknown',
+          seen: runs,
+          summary: `${params.operation}: nothing before ${since} to compare with`,
+        };
+      }
+      const rate = sum(span(true), 'failures') / runs;
+      const before = sum(span(false), 'failures') / beforeRuns;
+      const pct = (n) => `${(n * 100).toFixed(2)}%`;
+      return {
+        verdict: rate < before ? 'pass' : 'fail', // EDIT: <HOW MUCH BETTER COUNTS AS AN IMPROVEMENT>
+        seen: runs,
+        summary: `${params.operation}: failures ${pct(before)} before, ${pct(rate)} since ${since} (${runs} runs)`,
+      };
+    },
+  },
+  'operation-usage': {
+    describe:
+      'How much one operation is used since the release: runs and distinct users. Passes when distinct users ' +
+      'reach the expected number. Needs --param operation=<NAME> --param expect=<N>.',
+    text: `
+<YOUR TELEMETRY TABLE, e.g. AppRequests>
+| where TimeGenerated > datetime({since})
+| where Name == "{operation}"
+| summarize runs = count(), users = dcount(UserId)
+// expect={expect}`,
+    judge(rows, { since, params }) {
+      const runs = sum(rows, 'runs');
+      const users = sum(rows, 'users');
+      const expect = Number(params.expect);
+      if (runs === 0) {
+        return { verdict: 'unknown', seen: 0, summary: `${params.operation} has not been used since ${since}` };
+      }
+      return {
+        verdict: users >= expect ? 'pass' : 'fail',
+        seen: runs,
+        summary: `${params.operation}: ${users} users, ${runs} runs since ${since} (expected ${expect} users)`,
+      };
+    },
+  },
 };
 
 // ---------------------------------------------------------------------------

@@ -6,7 +6,8 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 
 ## Invariants
 
-- **A verdict of `proven` is refused unless every item of the accepted proof plan has evidence that passed and saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
+- **A proof plan looks for good as well as harm**: one with every item looking for `harm` is refused, so a goal cannot be signed off knowing only that nothing broke. → [§](#what-an-item-looks-for) · `test/supervisorVerdict.test.ts`
+- **A verdict of `proven` is refused unless every `harm` and `effect` item of the accepted proof plan has evidence that passed, every `usage` item has a reading that answered (`pass` or `fail`), and every watch saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
 - **A supervisor cannot record evidence**; evidence is recorded by a worker, with the raw output it rests on. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
 - **Evidence is append-only**; a later reading never overwrites an earlier one. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
 - **No timer is set past the goal's maximum watch**, and at the limit the supervisor must propose a verdict or ask. → [§](#the-maximum-watch) · `test/supervisorPostMerge.test.ts`
@@ -17,21 +18,23 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 
 `proof_plan_write { items, doneWhen, reason }` proposes the plan. An item is:
 
-| Field         | Meaning                                                                    |
-| ------------- | -------------------------------------------------------------------------- |
-| `id`          | A short slug, unique in the plan.                                          |
-| `kind`        | `test` (run once after release) or `watch` (read repeatedly).              |
-| `what`        | What is being shown, in one sentence.                                      |
-| `how`         | The project skill or script that shows it ([07](07-project-knowledge.md)). |
-| `passWhen`    | What counts as a pass.                                                     |
-| `seenWhen`    | What counts as the changed path having run. Required for a `watch`.        |
-| `environment` | Where, when the project has more than one.                                 |
+| Field         | Meaning                                                                          |
+| ------------- | -------------------------------------------------------------------------------- |
+| `id`          | A short slug, unique in the plan.                                                |
+| `kind`        | `test` (run once after release) or `watch` (read repeatedly).                    |
+| `looksFor`    | `harm`, `effect` or `usage` ([what an item looks for](#what-an-item-looks-for)). |
+| `what`        | What is being shown, in one sentence.                                            |
+| `how`         | The project skill or script that shows it ([07](07-project-knowledge.md)).       |
+| `passWhen`    | What counts as a pass.                                                           |
+| `seenWhen`    | What counts as the changed path having run. Required for a `watch`.              |
+| `environment` | Where, when the project has more than one.                                       |
 
 Table `proof_plans`: goal, version, the items, `doneWhen`, a status (`proposed`, `accepted`,
 `sent_back`) and the operator's note.
 
 - The items are refused unless each `id` is unique, `what`, `how` and `passWhen` are not empty, a
-  `watch` item has `seenWhen`, and there is at least one. A refused plan writes nothing.
+  `watch` item has `seenWhen`, a `usage` item is a `watch`, at least one item looks for `effect` or
+  `usage`, and there is at least one. A refused plan writes nothing.
 - A proposed plan raises one card for the operator (`EscalationInbox.create`, type
   `approve_change`, options _Accept_ and _Send back_). Its prompt names the goal and the version,
   one line per item, and `doneWhen`. Its context carries the goal's root origin and
@@ -45,6 +48,21 @@ Table `proof_plans`: goal, version, the items, `doneWhen`, a status (`proposed`,
   for an older version, which leaves that version `proposed`.
 - The supervisor is told to write the plan when the goal's work is planned, so the operator reads
   both together. Nothing enforces when.
+
+### What an item looks for
+
+A watch that only looks for errors says nothing when the change did nothing, or when nobody uses it.
+So each item says which of three questions it answers:
+
+| `looksFor` | Asks                                                      | Passes when                                                          |
+| ---------- | --------------------------------------------------------- | -------------------------------------------------------------------- |
+| `harm`     | Did anything go wrong: errors, failures, slowness?        | It stayed within normal.                                             |
+| `effect`   | Did the change do the good it claimed?                    | The improvement is seen: the failure stopped, the step is faster.    |
+| `usage`    | How much is the changed thing used: runs, distinct users? | Use met what `passWhen` expects. A `fail` is _used less than hoped_. |
+
+`looksFor` is required by `proof_plan_write`. A plan stored before it existed has none, and every
+reader (`looksFor()`, `src/supervisor/proofPlans.ts`) takes that as `harm`. The card's line for each
+item names it: _watch exports, for harm: …_.
 
 ## Arrival
 
@@ -129,7 +147,8 @@ move them.
 `proven` is refused unless:
 
 1. the goal's newest proof plan is accepted, and
-2. for every item, the newest evidence is `pass`, and
+2. for every `harm` and `effect` item, the newest evidence is `pass`; for every `usage` item, it is
+   `pass` or `fail`, because low use says the change is unpopular, not that it is broken, and
 3. for every `watch` item, some evidence recorded since the watch started has `seen` above zero. A
    goal whose watch has not started has none.
 
@@ -138,7 +157,14 @@ each item that falls short and why. `not_proven` and `regressed` are never refus
 
 A proposed verdict writes a `decided` feed row and raises one operator task of kind `outcome`
 (`store.humanTasks.recordHumanTask`, on the goal's root origin), _Sign off the verdict on #N:
-<outcome>_, whose detail carries the summary and one line per evidence row. A goal holds one open
+<outcome>, <usage>_, whose detail carries the summary and one line per evidence row, grouped under
+_Effect_, _Usage_ and _Harm_ in that order. The feed row carries the same `<usage>`.
+
+`<usage>` is the goal's reception, `reception()` (`src/supervisor/verdict.ts`), read from the newest
+reading of each `usage` item: _usage below expectations_ when any is `fail`, _usage not yet known_
+when any has none or is `unknown`, _usage met expectations_ when all pass, and _usage not measured_
+when the plan has no `usage` item. It is reported on every outcome, so the operator learns whether a
+change is used whatever its verdict. A goal holds one open
 verdict task: a newer proposal declines the older one, and re-proposing a settled outcome reopens
 its row. The store's boot pass that declines v1's retired `outcome` rows matches their title only,
 so it leaves these alone. The operator signs it off or sends it back. Nothing is closed by a verdict:

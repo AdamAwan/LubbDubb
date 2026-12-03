@@ -106,9 +106,13 @@ export interface SupervisorTimer {
   firedAt: string | null;
 }
 
+export type ProofLooksFor = 'harm' | 'effect' | 'usage';
+
 export interface ProofItem {
   id: string;
   kind: 'test' | 'watch';
+  /** Absent on plans written before it existed, and read as `harm`. */
+  looksFor?: ProofLooksFor;
   what: string;
   how: string;
   passWhen: string;

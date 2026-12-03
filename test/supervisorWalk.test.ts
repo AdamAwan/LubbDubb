@@ -160,6 +160,7 @@ const PROOF_PLAN = {
     {
       id: 'export-opens',
       kind: 'test',
+      looksFor: 'effect',
       what: 'An exported CSV opens in Excel with every column intact.',
       how: 'the test-release skill, export step',
       passWhen: 'the columns in Excel match the account fields',
@@ -167,6 +168,7 @@ const PROOF_PLAN = {
     {
       id: 'exports-in-use',
       kind: 'watch',
+      looksFor: 'harm',
       what: 'Real exports run without the column error.',
       how: 'the watch-release skill, export errors',
       passWhen: 'no column errors in the export log',
@@ -411,9 +413,9 @@ test('one goal, walked from a new ticket to a proven verdict', async () => {
     const outcome = system.store.humanTasks.listHumanTasksOfKind('outcome').filter((t) => t.status === 'open');
     assert.deepEqual(
       outcome.map((t) => t.title),
-      ['Sign off the verdict on #12: proven'],
+      ['Sign off the verdict on #12: proven, usage not measured'],
     );
-    assert.ok(feed(w).some((r) => /^decided: verdict proven: The release test passed/.test(r)));
+    assert.ok(feed(w).some((r) => /^decided: verdict proven, usage not measured: The release test passed/.test(r)));
     assert.equal(system.store.supervisor.get(GOAL)!.status, 'idle', 'a verdict closes nothing');
     assert.deepEqual(
       system.store.errors.listErrors(20).map((e) => e.message),
@@ -461,7 +463,7 @@ test('the same walk, where no reading ever saw the changed path run: proven is r
         .listHumanTasksOfKind('outcome')
         .filter((t) => t.status === 'open')
         .map((t) => t.title),
-      ['Sign off the verdict on #12: not proven'],
+      ['Sign off the verdict on #12: not proven, usage not measured'],
     );
   } finally {
     system.store.close();

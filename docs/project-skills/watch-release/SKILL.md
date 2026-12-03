@@ -11,10 +11,15 @@ task, decides when the next reading happens.
 
 ## What we read
 
-| Query name         | What it reads                      | Normal                 | Alarm         |
-| ------------------ | ---------------------------------- | ---------------------- | ------------- |
-| `operation-health` | Runs and failures of one operation | `<e.g. failures ≤ 1%>` | `<e.g. > 1%>` |
-| `<YOUR QUERY>`     | `<...>`                            | `<...>`                | `<...>`       |
+Read for good and for use, not only for harm: a release with no errors that changed nothing, or
+that nobody uses, is not landing well.
+
+| Query name         | Looks for | What it reads                                              | Pass                   | Fail                        |
+| ------------------ | --------- | ---------------------------------------------------------- | ---------------------- | --------------------------- |
+| `operation-health` | harm      | Runs and failures of one operation                         | `<e.g. failures ≤ 1%>` | `<e.g. > 1%>`               |
+| `operation-effect` | effect    | Its failure rate since the release vs the same span before | `<e.g. the rate fell>` | no better                   |
+| `operation-usage`  | usage     | Runs and distinct users since the release                  | `<e.g. ≥ N users>`     | fewer: used less than hoped |
+| `<YOUR QUERY>`     | `<...>`   | `<...>`                                                    | `<...>`                | `<...>`                     |
 
 Queries live in `scripts/reading.mjs` (`QUERIES`); the telemetry source is its `runQuery()`.
 Until `runQuery()` is edited every reading is `unknown` with `seen` 0, and says so.
@@ -41,6 +46,8 @@ the changed path ran), `summary`, `rows`. A non-zero exit means the script itsel
 - Judge against the item's `passWhen` and `seenWhen`.
 - **`seen` 0 is never a pass.** The path did not run, so nothing is known. Say so.
 - A `fail` is reported as it is. Do not take a second reading to talk it away.
+- A `usage` reading that fails means the change is used less than hoped, not that it is broken.
+  Report the numbers: they are how the team learns whether what it ships is popular.
 
 ## 3. Say when to read next
 

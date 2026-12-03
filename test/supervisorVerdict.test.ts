@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { proofPlanAnswer, proofPlanProblems } from '../src/supervisor/proofPlans.js';
 import { timerRefusal } from '../src/supervisor/timers.js';
-import { provenShortfalls } from '../src/supervisor/verdict.js';
+import { provenShortfalls, reception } from '../src/supervisor/verdict.js';
 import { watchLimitAt, watchStart } from '../src/supervisor/watch.js';
 import type { GoalEvidence, ProofItem, ProofPlan } from '../src/types.js';
 
-const TEST: ProofItem = { id: 'smoke', kind: 'test', what: 'w', how: 'h', passWhen: 'p' };
+const TEST: ProofItem = { id: 'smoke', kind: 'test', looksFor: 'effect', what: 'w', how: 'h', passWhen: 'p' };
 const WATCH: ProofItem = { id: 'reads', kind: 'watch', what: 'w', how: 'h', passWhen: 'p', seenWhen: 's' };
 
 function plan(status: ProofPlan['status'] = 'accepted', items: ProofItem[] = [TEST, WATCH]): ProofPlan {
@@ -131,6 +131,8 @@ test('a proof plan’s items and the operator’s answer', () => {
   assert.match(proofPlanProblems([TEST, TEST]).join(), /used twice/);
   assert.match(proofPlanProblems([{ ...WATCH, seenWhen: undefined }]).join(), /needs seenWhen/);
   assert.match(proofPlanProblems([{ ...TEST, how: ' ' }]).join(), /how is empty/);
+  assert.match(proofPlanProblems([WATCH]).join(), /every item looks for harm/, 'an item without looksFor is harm');
+  assert.match(proofPlanProblems([TEST, { ...TEST, id: 'u', looksFor: 'usage' }]).join(), /usage item is a watch/);
 
   assert.deepEqual(proofPlanAnswer('Accept'), { status: 'accepted', note: null });
   assert.deepEqual(proofPlanAnswer('approved — but read nightly'), { status: 'accepted', note: 'but read nightly' });
@@ -140,4 +142,36 @@ test('a proof plan’s items and the operator’s answer', () => {
     status: 'sent_back',
     note: 'acceptable only with a CSV item',
   });
+});
+
+const USAGE: ProofItem = { ...WATCH, id: 'used', looksFor: 'usage' };
+
+test('a usage item needs an answer, pass or fail, and a sighting; a low reading does not block proven', () => {
+  const items = [TEST, WATCH, USAGE];
+  const base = [ev('smoke', 'pass', 1), ev('reads', 'pass', 3)];
+  assert.deepEqual(
+    provenShortfalls({
+      plan: plan('accepted', items),
+      evidence: [...base, ev('used', 'fail', 2)],
+      watchStartedAt: STARTED,
+    }),
+    [],
+  );
+  assert.deepEqual(
+    provenShortfalls({
+      plan: plan('accepted', items),
+      evidence: [...base, ev('used', 'unknown', 0)],
+      watchStartedAt: STARTED,
+    }),
+    ['used: the newest reading is unknown', 'used: the changed path was never seen running since the watch started'],
+  );
+});
+
+test('reception reads the newest usage readings', () => {
+  const items = [TEST, WATCH, USAGE];
+  assert.equal(reception(plan('accepted', [TEST, WATCH]), []), 'unmeasured');
+  assert.equal(reception(null, []), 'unmeasured');
+  assert.equal(reception(plan('accepted', items), []), 'unknown');
+  assert.equal(reception(plan('accepted', items), [ev('used', 'fail', 2), ev('used', 'pass', 9)]), 'met');
+  assert.equal(reception(plan('accepted', items), [ev('used', 'pass', 9), ev('used', 'fail', 12)]), 'below');
 });
