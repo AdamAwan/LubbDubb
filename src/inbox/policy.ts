@@ -1,3 +1,5 @@
+import { validateModelArgs } from '../agents/agentProtocol.js';
+
 // → docs/spec/16-inbox.md#sorting-a-drop
 
 export interface InboxPolicy {
@@ -26,10 +28,5 @@ export interface InboxTeamsConfig {
 }
 
 export function validateInboxPolicy(policy: InboxPolicy): void {
-  if (typeof policy.model !== 'string' || policy.model.trim() === '')
-    throw new Error(`inbox.model: must be a non-empty string. Got ${JSON.stringify(policy.model)}.`);
-  if (typeof policy.effort !== 'string')
-    throw new Error(
-      `inbox.effort: must be an effort level, or empty for no --effort. Got ${JSON.stringify(policy.effort)}.`,
-    );
+  validateModelArgs('inbox', policy);
 }

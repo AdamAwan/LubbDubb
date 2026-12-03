@@ -13,7 +13,7 @@ it. **When to refresh, where the summaries are kept and who is handed them is Lu
 never knows a signal's name or source.
 
 The ranking turn is handed every stored summary with its queue, stale ones marked, and is woken
-again when a refresh succeeds after its current order started ([14](14-priorities.md#what-it-is-shown)).
+again when a refresh writes a signal after its current order started ([14](14-priorities.md#what-it-is-shown)).
 It never waits for a refresh: stale beats none. The standup turn is handed the same section at the
 end of its record ([17](17-standup.md#what-it-is-shown)), as context for why a goal matters, and
 never waits for a refresh either.
@@ -26,6 +26,7 @@ signal to be refreshed at once ([in the cockpit](#in-the-cockpit)).
 - **The signals turn reads and writes nothing else**: no tool that edits, runs or dispatches, and its answer changes no state but the stored summaries and its own record. → [§](#the-turn) · _no test_
 - **A turn runs only when a summary is missing or stale and a turn that reads them will run soon**: work waiting for a slot, or the standup due within the hour. → [§](#when-it-wakes) · `test/signals.test.ts`
 - **A refresh that fails, or hits a usage limit, keeps every old summary**; only an answer that parses writes one. → [§](#the-record) · `test/signals.test.ts`
+- **A stale signal a successful refresh leaves out is not asked for again for `signals.minFreshMinutes`.** → [§](#the-record) · `test/signals.test.ts`
 - **Only well-formed signals are kept**: a kebab-case name, a non-empty summary, each name once, at most thirty, each summary cut to 2,000 characters, each freshness clamped to the configured range. → [§](#the-answer) · `test/signals.test.ts`
 - **Every refresh, including a failed one, is stored**, and a refresh a restart left `running` is marked `failed` on boot. → [§](#the-record) · `test/signals.test.ts`
 - **An operator's ask refreshes every signal, fresh or stale, whoever needs them**, and is refused while a turn runs, while refreshes are paused on a usage limit, or where no turn can launch. → [§](#asking-for-a-refresh) · `test/signals.test.ts`
@@ -48,6 +49,10 @@ all of these hold:
   Fresh summaries for nobody are not worth a turn.
 - Fewer than `signals.wakesPerHour` turns started in the last hour. When the budget holds a turn,
   one `refused` feed row says so, until a turn starts again.
+
+They are tested cheapest first: the consumers before the store, and the freshness by a count and
+the soonest fresh-until time before any summary is read; the summaries are loaded only for a turn
+that starts.
 
 The turn runs beside the cycle and is never awaited by it.
 
@@ -115,7 +120,11 @@ answer: the project names no signal.
 Table `project_signals` (`src/store/signals.ts`, reached as `store.signals`): one row per signal
 name, with its summary, when it was fetched, when it stops being fresh (fetched plus its
 `freshForMinutes`) and the refresh that wrote it. A successful refresh upserts every signal it kept
-and leaves the others as they were; a failed or limited one writes none. After a successful refresh,
+and leaves the others as they were; a failed or limited one writes none. A signal a successful
+refresh leaves out while it is already stale — its source could not be reached — keeps its summary
+and fetched time, but its fresh-until time moves to `signals.minFreshMinutes` from then, in the same
+transaction: a dead source is retried on the freshness schedule, not every time the hourly budget
+allows. After a successful refresh,
 a signal no refresh has returned for `signals.dropAfterDays` days is removed, so a signal renamed or
 taken out of the skill does not linger.
 

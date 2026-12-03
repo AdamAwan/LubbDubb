@@ -43,6 +43,8 @@ export class SignalStore {
       summary: string;
       costUsd: number | null;
       signals?: readonly KeptSignal[];
+      /** An ok refresh: a stale signal it left out is retried after this many minutes. */
+      retryLeftOutMinutes?: number;
     },
   ): void {
     const now = this.ctx.now();
@@ -58,6 +60,10 @@ export class SignalStore {
       );
       for (const s of end.signals ?? [])
         upsert.run(s.name, s.summary, now, new Date(Date.parse(now) + s.freshForMinutes * 60_000).toISOString(), id);
+      if (end.retryLeftOutMinutes !== undefined)
+        this.ctx
+          .prep(`UPDATE project_signals SET fresh_until=? WHERE fresh_until <= ?`)
+          .run(new Date(Date.parse(now) + end.retryLeftOutMinutes * 60_000).toISOString(), now);
     });
     tx();
   }
@@ -78,6 +84,28 @@ export class SignalStore {
       freshUntil: row.fresh_until,
       refreshId: row.refresh_id,
     }));
+  }
+
+  /** How many signals are stored, and the soonest any of them goes stale. */
+  freshness(): { count: number; soonest: string | null } {
+    const row = this.ctx.prep(`SELECT COUNT(*) AS n, MIN(fresh_until) AS soonest FROM project_signals`).get() as {
+      n: number;
+      soonest: string | null;
+    };
+    return { count: row.n, soonest: row.soonest };
+  }
+
+  staleNames(nowIso: string): string[] {
+    const rows = this.ctx
+      .prep(`SELECT name FROM project_signals WHERE fresh_until <= ? ORDER BY name ASC`)
+      .all(nowIso) as { name: string }[];
+    return rows.map((row) => row.name);
+  }
+
+  /** When a refresh last wrote a signal. */
+  lastFetchedAt(): string | null {
+    const row = this.ctx.prep(`SELECT MAX(fetched_at) AS at FROM project_signals`).get() as { at: string | null };
+    return row.at;
   }
 
   lastOk(): SignalRefresh | null {

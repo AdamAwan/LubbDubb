@@ -24,7 +24,7 @@ function LastRefresh({ refresh, now }: { refresh: Refresh; now: number }): JSX.E
       </p>
     );
   return (
-    <p className="sg-refused">
+    <p className="ib-problem">
       The last refresh, {relTime(refresh.startedAt, now)},{' '}
       {refresh.status === 'limited' ? 'hit a usage limit' : 'failed'}
       {cost}: {refresh.summary ?? 'no reason was given'}. The summaries below stand.
@@ -62,7 +62,7 @@ export function SignalsView({ now }: { now: number }): JSX.Element {
           </AsyncButton>
         )}
       </div>
-      {refused !== null && <p className="sg-refused">{refused}</p>}
+      {refused !== null && <p className="ib-problem">{refused}</p>}
       {latest !== null && <LastRefresh refresh={latest} now={now} />}
       {reading.signals.length === 0 ? (
         <p className="empty">

@@ -184,6 +184,16 @@ export function modelArgs(model: string, effort: string): string[] {
   return effort.trim() === '' ? ['--model', model] : ['--model', model, '--effort', effort];
 }
 
+/** A fleet-wide turn's `model` and `effort`, checked under its config block's name. */
+export function validateModelArgs(block: string, policy: { model: string; effort: string }): void {
+  if (typeof policy.model !== 'string' || policy.model.trim() === '')
+    throw new Error(`${block}.model: must be a non-empty string. Got ${JSON.stringify(policy.model)}.`);
+  if (typeof policy.effort !== 'string')
+    throw new Error(
+      `${block}.effort: must be an effort level, or empty for no --effort. Got ${JSON.stringify(policy.effort)}.`,
+    );
+}
+
 export function buildClaudeStreamArgs(opts: ClaudeArgsOptions = {}): string[] {
   const args: string[] = [...STREAM_TRANSPORT_ARGS, '--append-system-prompt', protocolPrompt(opts)];
   appendSessionFlags(args, opts);

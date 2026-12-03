@@ -5,7 +5,7 @@ import type { Spawner } from '../agents/streamJsonSession.js';
 import type { InboxTeamsConfig } from './policy.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import { failure } from '../primitives.js';
-import { lastJsonObject } from '../priorities/answer.js';
+import { lastJsonObject } from '../agents/jsonAnswer.js';
 import type { TeamsScanState, TeamsScanStatus } from '../types.js';
 import type { InboxFiles } from './inboxFiles.js';
 

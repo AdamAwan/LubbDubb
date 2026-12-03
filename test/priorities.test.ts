@@ -322,3 +322,17 @@ test('a signals refresh that ends after the current order re-ranks the queue', a
   await system.priorities!.settled();
   assert.equal(brain.calls.length, 2, 'the new order has seen the refresh');
 });
+
+test('a signals refresh that kept nothing does not re-rank the queue', async () => {
+  const brain = new ScriptedRanker(reversing);
+  const system = fleet(brain);
+  await threeParts(system);
+  assert.equal(brain.calls.length, 1);
+
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  system.store.signals.startRefresh('empty');
+  system.store.signals.endRefresh('empty', { status: 'ok', summary: 'Nothing reachable', costUsd: null, signals: [] });
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 1);
+});

@@ -33,8 +33,9 @@ an Up next list. It starts a turn when all of these hold:
   contention every ready item already dispatches and order does not matter.
 - **The ranking is out of date**: a `waiting` item is not in the current ranking, the operator's
   priority flags or Up next order changed since the last turn started, or the current ranking is
-  older than `priorities.refreshMinutes`, or **a signals refresh ([18](18-signals.md)) succeeded
-  after the current ranking started**, so the order has not yet seen what it brought. A held item the ranking left out does not count: the
+  older than `priorities.refreshMinutes`, or **a signals refresh ([18](18-signals.md)) wrote a
+  signal after the current ranking started** (the newest stored fetched time is later than its
+  start), so the order has not yet seen what it brought. A refresh that kept nothing does not count. A held item the ranking left out does not count: the
   answer may leave out what it does not care about. A ranking that already covers the queue is
   reused, cycle after cycle, at no cost. The operator's signals are compared in memory, so a change
   made while LubbDubb was down waits for the refresh.

@@ -162,6 +162,24 @@ test('a stale signal is shown as stale and refreshed; a fresh one is shown and l
   assert.equal(byName.get('feature-usage'), '40 accounts a week');
 });
 
+test('a stale signal a successful refresh leaves out keeps its summary and is not asked for again until minFreshMinutes pass', async () => {
+  const brain = new ScriptedRefresher(goals);
+  const system = fleet(brain);
+  seed(system, 'live-bugs', 'Export timeout: 12 customers', -1);
+  const before = system.store.signals.listSignals()[0]!;
+  await contention(system);
+  assert.equal(brain.calls.length, 1);
+
+  const left = system.store.signals.listSignals().find((s) => s.name === 'live-bugs');
+  assert.equal(left?.summary, 'Export timeout: 12 customers');
+  assert.equal(left?.fetchedAt, before.fetchedAt);
+  const retryIn = Date.parse(left!.freshUntil) - Date.now();
+  assert.ok(retryIn > 14 * 60_000 && retryIn <= 15 * 60_000, `retried in ${retryIn} ms`);
+
+  await cycle(system);
+  assert.equal(brain.calls.length, 1, 'the unreachable signal waits for its retry');
+});
+
 test('fresh signals, or no consumer that needs them soon, wake nothing', async () => {
   const fresh = new ScriptedRefresher(goals);
   const stocked = fleet(fresh);

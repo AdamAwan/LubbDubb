@@ -21,47 +21,45 @@ function ageText(fromIso: string, now: Date): string {
   return `${Math.round(minutes / (24 * 60))} d`;
 }
 
+function staleCount(signals: readonly ProjectSignal[], now: Date): number {
+  return signals.filter((s) => isStale(s, now)).length;
+}
+
+function signalBlock(s: ProjectSignal, now: Date, freshSuffix = ''): string[] {
+  const state = isStale(s, now) ? `**stale** since ${s.freshUntil}` : `fresh until ${s.freshUntil}${freshSuffix}`;
+  return [
+    `### \`${s.name}\``,
+    '',
+    `Fetched ${s.fetchedAt} (${ageText(s.fetchedAt, now)} ago); ${state}.`,
+    '',
+    s.summary,
+  ];
+}
+
 export function projectSignalLines(signals: readonly ProjectSignal[], now: Date, none: string): string[] {
-  const stale = signals.filter((s) => isStale(s, now)).length;
-  const lines = ['', `## Project signals (${signals.length}; ${stale} stale)`, '', `It is ${now.toISOString()}.`];
+  const lines = [
+    '',
+    `## Project signals (${signals.length}; ${staleCount(signals, now)} stale)`,
+    '',
+    `It is ${now.toISOString()}.`,
+  ];
   if (signals.length === 0) lines.push('', `- None stored yet. ${none}`);
-  for (const s of signals) {
-    const state = isStale(s, now) ? `**stale** since ${s.freshUntil}` : `fresh until ${s.freshUntil}`;
-    lines.push(
-      '',
-      `### \`${s.name}\``,
-      '',
-      `Fetched ${s.fetchedAt} (${ageText(s.fetchedAt, now)} ago); ${state}.`,
-      '',
-      s.summary,
-    );
-  }
+  for (const s of signals) lines.push('', ...signalBlock(s, now));
   return lines;
 }
 
 export function renderSignalsMessage(view: SignalsView): string {
-  const stale = view.signals.filter((s) => isStale(s, view.now)).length;
   const lines = [
     `You were woken because ${view.why}.`,
     '',
     `It is ${view.now.toISOString()}.`,
     '',
-    `## The signals you keep (${view.signals.length}; ${stale} stale)`,
+    `## The signals you keep (${view.signals.length}; ${staleCount(view.signals, view.now)} stale)`,
     '',
   ];
   if (view.signals.length === 0) lines.push('- None yet. Fetch every signal your skill names.');
-  for (const s of view.signals) {
-    const state = isStale(s, view.now)
-      ? `**stale** since ${s.freshUntil}`
-      : `fresh until ${s.freshUntil}${view.all === true ? '' : ', leave it out'}`;
-    lines.push(
-      `### \`${s.name}\``,
-      '',
-      `Fetched ${s.fetchedAt} (${ageText(s.fetchedAt, view.now)} ago); ${state}.`,
-      '',
-    );
-    lines.push(s.summary, '');
-  }
+  const freshSuffix = view.all === true ? '' : ', leave it out';
+  for (const s of view.signals) lines.push(...signalBlock(s, view.now, freshSuffix), '');
   lines.push(
     view.all === true
       ? 'The operator asked for every signal now: refresh every signal your skill names, the fresh ones too. A signal you cannot reach keeps the summary above.'

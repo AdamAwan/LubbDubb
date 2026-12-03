@@ -1,3 +1,5 @@
+import { validateModelArgs } from '../agents/agentProtocol.js';
+
 // → docs/spec/18-signals.md#configuration
 
 export interface SignalsPolicy {
@@ -36,14 +38,9 @@ export function validateSignalsPolicy(policy: SignalsPolicy): void {
     throw new Error(
       `signals.maxFreshMinutes: must be at least signals.minFreshMinutes (${policy.minFreshMinutes}). Got ${policy.maxFreshMinutes}.`,
     );
-  for (const key of ['model', 'skill'] as const) {
-    if (typeof policy[key] !== 'string' || policy[key].trim() === '')
-      throw new Error(`signals.${key}: must be a non-empty string. Got ${JSON.stringify(policy[key])}.`);
-  }
-  if (typeof policy.effort !== 'string')
-    throw new Error(
-      `signals.effort: must be an effort level, or empty for no --effort. Got ${JSON.stringify(policy.effort)}.`,
-    );
+  validateModelArgs('signals', policy);
+  if (typeof policy.skill !== 'string' || policy.skill.trim() === '')
+    throw new Error(`signals.skill: must be a non-empty string. Got ${JSON.stringify(policy.skill)}.`);
   if (typeof policy.mcpConfig !== 'string')
     throw new Error(`signals.mcpConfig: must be a path, or empty. Got ${JSON.stringify(policy.mcpConfig)}.`);
 }

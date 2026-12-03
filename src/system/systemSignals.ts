@@ -31,13 +31,13 @@ export function buildSignals(
     errors: base.errors,
     brain,
     policy: () => config.signals,
-    neededSoon: () =>
+    neededSoon: (now) =>
       signalsNeededSoon({
         priorities: config.priorities,
         standup: config.standup,
         upcoming: wiring.harness.upcoming?.items ?? null,
         standupWrittenSince: (iso) => store.standups.scheduledSince(iso),
-        now: new Date(),
+        now,
       }),
   });
   desk.start();

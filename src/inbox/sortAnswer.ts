@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { lastJsonObject } from '../priorities/answer.js';
+import { lastJsonObject } from '../agents/jsonAnswer.js';
 import type { InboxItem, InboxItemKind } from '../types.js';
 
 // → docs/spec/16-inbox.md#the-answer

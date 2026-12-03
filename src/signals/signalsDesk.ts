@@ -3,10 +3,10 @@ import type { TurnOutcome } from '../agents/headlessTurn.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
-import type { FeedKind, ProjectSignal, SignalRefreshStatus } from '../types.js';
+import type { FeedKind, SignalRefreshStatus } from '../types.js';
 import { parseSignals } from './answer.js';
 import type { SignalsBrain } from './brain.js';
-import { isStale, renderSignalsMessage } from './message.js';
+import { renderSignalsMessage } from './message.js';
 import type { SignalsPolicy } from './policy.js';
 
 // → docs/spec/18-signals.md#when-it-wakes
@@ -21,7 +21,7 @@ interface SignalsDeskDeps {
   brain: SignalsBrain;
   policy: () => SignalsPolicy;
   /** Why a turn that reads the signals will run soon, or null when none will. */
-  neededSoon: () => string | null;
+  neededSoon: (now: Date) => string | null;
   now?: () => Date;
   newId?: () => string;
 }
@@ -68,7 +68,7 @@ export class SignalsDesk {
     try {
       return {
         ok: true,
-        id: this.wake(this.d.store.signals.listSignals(), 'the operator asked for every signal now', now, true),
+        id: this.wake('the operator asked for every signal now', now, true),
       };
     } catch (err) {
       this.d.errors.record({
@@ -104,11 +104,10 @@ export class SignalsDesk {
   private maybeWake(): void {
     const now = this.now;
     if (now.getTime() < this.pausedUntil) return;
-    const signals = this.d.store.signals.listSignals();
-    const stale = this.whyStale(signals, now);
-    if (stale === null) return;
-    const needed = this.d.neededSoon();
+    const needed = this.d.neededSoon(now);
     if (needed === null) return;
+    const stale = this.whyStale(now);
+    if (stale === null) return;
     const { wakesPerHour } = this.d.policy();
     if (this.d.store.signals.countStartedSince(new Date(now.getTime() - HOUR_MS).toISOString()) >= wakesPerHour) {
       if (!this.budgetHeld)
@@ -117,23 +116,26 @@ export class SignalsDesk {
       return;
     }
     this.budgetHeld = false;
-    this.wake(signals, `${stale}, and ${needed}`, now);
+    this.wake(`${stale}, and ${needed}`, now);
   }
 
-  private whyStale(signals: readonly ProjectSignal[], now: Date): string | null {
-    if (signals.length === 0) {
-      const last = this.d.store.signals.lastOk();
+  private whyStale(now: Date): string | null {
+    const { signals } = this.d.store;
+    const { count, soonest } = signals.freshness();
+    if (count === 0) {
+      const last = signals.lastOk();
       if (last !== null && now.getTime() - Date.parse(last.startedAt) < DAY_MS) return null;
       return 'no project signal is stored';
     }
-    const stale = signals.filter((s) => isStale(s, now)).map((s) => s.name);
+    if (soonest === null || Date.parse(soonest) > now.getTime()) return null;
+    const stale = signals.staleNames(now.toISOString());
     if (stale.length === 0) return null;
     return `${stale.length} signal(s) are stale (${stale.join(', ')})`;
   }
 
-  private wake(signals: readonly ProjectSignal[], why: string, now: Date, all = false): string {
+  private wake(why: string, now: Date, all = false): string {
     const id = (this.d.newId ?? randomUUID)();
-    const message = renderSignalsMessage({ why, now, signals, all });
+    const message = renderSignalsMessage({ why, now, signals: this.d.store.signals.listSignals(), all });
     this.d.store.signals.startRefresh(id);
     this.post('woke', id, `refreshing, because ${why}.`);
     this.running = Promise.resolve()
@@ -170,7 +172,13 @@ export class SignalsDesk {
       fail('failed', parsed.why, `no signal was kept: ${parsed.why}.`);
       return;
     }
-    signals.endRefresh(id, { status: 'ok', summary: parsed.summary, costUsd, signals: parsed.signals });
+    signals.endRefresh(id, {
+      status: 'ok',
+      summary: parsed.summary,
+      costUsd,
+      signals: parsed.signals,
+      retryLeftOutMinutes: policy.minFreshMinutes,
+    });
     const cutoff = new Date(this.now.getTime() - policy.dropAfterDays * DAY_MS).toISOString();
     const gone = signals.dropSignalsFetchedBefore(cutoff);
     const notes = [

@@ -1,4 +1,4 @@
-import { lastJsonObject } from '../priorities/answer.js';
+import { lastJsonObject } from '../agents/jsonAnswer.js';
 import type { KeptSignal } from '../store/signals.js';
 
 // → docs/spec/18-signals.md#the-answer
