@@ -58,7 +58,12 @@ export type SupervisorEventKind =
   | 'worker_waiting'
   | 'app_error'
   | 'fleet_stall'
-  | 'fleet_note';
+  | 'fleet_note'
+  | 'feature_note'
+  | 'feature_answered'
+  | 'goal_joined'
+  | 'goal_question'
+  | 'inbox_shared';
 
 export interface SupervisorEvent {
   id: number;
@@ -214,5 +219,23 @@ export interface Shelf {
   resumedTaskId: string | null;
   shelvedAt: string;
   answeredAt: string | null;
+  settledAt: string | null;
+}
+
+export type FeatureQuestionStatus = 'open' | 'answered' | 'forwarded';
+
+/** A goal supervisor's question, put to its feature supervisor before the operator. → docs/spec/22-feature-supervisor.md#questions */
+export interface FeatureQuestion {
+  id: number;
+  feature: number;
+  goal: number;
+  prompt: string;
+  options: string[] | null;
+  recommend: string | null;
+  reason: string;
+  status: FeatureQuestionStatus;
+  answer: string | null;
+  escalationId: string | null;
+  createdAt: string;
   settledAt: string | null;
 }

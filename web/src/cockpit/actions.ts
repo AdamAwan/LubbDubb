@@ -39,6 +39,7 @@ export type ConsolePanel =
   | 'tenants'
   | 'setup'
   | 'record'
+  | 'roadmap'
   | 'upnext'
   | 'signals'
   | 'environments'

@@ -98,7 +98,7 @@ export function placeReach(place: Place): { key: PlaceKey; view: UiUsageEvent | 
 type Panel = Exclude<ConsolePanel, null | { ask: string }>;
 
 type PanelSubject =
-  'fault' | 'job' | 'upgrade' | 'local-run' | 'config' | 'record' | 'queue' | 'signal' | 'environment';
+  'fault' | 'job' | 'upgrade' | 'local-run' | 'config' | 'record' | 'roadmap' | 'queue' | 'signal' | 'environment';
 
 type TabView = Extract<UiUsageEvent, `${string}.view`>;
 
@@ -109,6 +109,7 @@ const PANEL_REACH: Record<Panel, { key: PlaceKey; subject: PanelSubject }> = {
   localRun: { key: 'local-run', subject: 'local-run' },
   setup: { key: 'setup', subject: 'config' },
   record: { key: 'record', subject: 'record' },
+  roadmap: { key: 'roadmap', subject: 'roadmap' },
   upnext: { key: 'upnext', subject: 'queue' },
   signals: { key: 'signals', subject: 'signal' },
   environments: { key: 'environments', subject: 'environment' },

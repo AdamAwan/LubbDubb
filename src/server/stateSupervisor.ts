@@ -5,7 +5,13 @@ import { FLEET_GOAL, isFleet } from '../supervisor/fleet.js';
 import { mediaKind } from '../validation/media.js';
 import type { EvidenceCaptureSigner } from './routes/artifacts.js';
 import { signed } from './stateEnvironmentViews.js';
-import type { GoalEvidenceView, SupervisorGoalPayload, SupervisorLine, SupervisorSection } from '../wire.js';
+import type {
+  FeatureSupervisorLine,
+  GoalEvidenceView,
+  SupervisorGoalPayload,
+  SupervisorLine,
+  SupervisorSection,
+} from '../wire.js';
 
 // → docs/spec/06-feed.md#streaming
 
@@ -45,20 +51,40 @@ function fleetLine(store: Store): SupervisorLine | null {
   return fleet === null ? null : supervisorLine(store, fleet);
 }
 
+/** Every live feature supervisor, its notes and goals, read only. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+function featureLines(store: Store): FeatureSupervisorLine[] {
+  const issues = store.world.getWorldBaseline()?.issues ?? [];
+  return store.supervisor
+    .list()
+    .filter((s) => store.features.isFeature(s.goal))
+    .map((s) => ({
+      ...supervisorLine(store, s),
+      title: issues.find((i) => i.number === s.goal)?.title ?? null,
+      notes: s.notes,
+      goals: store.features.goalsOf(s.goal).filter((g) => {
+        const row = store.supervisor.get(g);
+        return row !== null && row.status !== 'retired';
+      }),
+      openQuestions: store.features.openQuestions(s.goal).length,
+    }));
+}
+
 export function supervisorSection(store: Store, config: Pick<Config, 'supervisor'>): SupervisorSection {
-  const { maxWakes, wakesPerHour, fleetWakesPerHour, turnsPerSession } = config.supervisor;
+  const { maxWakes, wakesPerHour, fleetWakesPerHour, featureWakesPerHour, turnsPerSession } = config.supervisor;
   return {
     feed: store.supervisor.listFeed({ limit: SECTION_FEED_ROWS }),
     supervisors: store.supervisor
       .list()
-      .filter((s) => !isFleet(s.goal))
+      .filter((s) => !isFleet(s.goal) && !store.features.isFeature(s.goal))
       .map((s) => supervisorLine(store, s)),
     fleet: fleetLine(store),
+    features: featureLines(store),
     budget: {
       maxWakes,
       wakesPerHour,
       fleetWakesPerHour,
       fleetWakesThisHour: store.supervisor.countWakesSince(null, hourAgo()),
+      featureWakesPerHour,
       turnsPerSession,
     },
     timers: store.supervisor.allPendingTimers(SECTION_TIMERS),

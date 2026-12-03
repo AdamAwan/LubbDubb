@@ -9132,6 +9132,11 @@ span.cn-gl-dot {
   background: var(--cn-panel-2);
   font-size: 13px;
 }
+.orc-notes {
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+}
 .orc-word-head {
   display: flex;
   align-items: center;
@@ -9635,4 +9640,211 @@ span.cn-gl-dot {
 }
 .sg-summary {
   white-space: pre-wrap;
+}
+
+/* ---------- the roadmap panel ---------- → docs/spec/21-roadmap.md */
+
+.cn-rm-lede {
+  margin: 0 0 14px;
+  color: var(--cn-fg-dim);
+  font-size: 13px;
+}
+.cn-rm-track {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.cn-rm-stop {
+  position: relative;
+}
+/* The line joining the stops is drawn by each stop towards the next. */
+.cn-rm-stop:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: calc(50% + 14px);
+  right: calc(-50% + 14px);
+  height: 2px;
+  background: var(--cn-line);
+}
+.cn-rm-stop.cn-rm-done:not(:last-child)::after {
+  background: var(--cn-green);
+}
+.cn .cn-rm-stop > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 8px 4px;
+  border-radius: var(--cn-r-sm);
+  text-align: center;
+  cursor: pointer;
+}
+.cn .cn-rm-stop > button:hover {
+  background: var(--veil);
+}
+.cn .cn-rm-stop.cn-on > button {
+  background: var(--cn-panel-2);
+}
+.cn-rm-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--cn-line);
+  background: var(--cn-panel);
+  color: var(--cn-fg-dim);
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cn-rm-done .cn-rm-dot {
+  border-color: var(--cn-green);
+  background: var(--green-fill);
+  color: var(--cn-green);
+}
+.cn-rm-started .cn-rm-dot {
+  border-color: var(--cn-accent);
+  color: var(--cn-accent);
+}
+.cn-rm-proposed .cn-rm-dot {
+  border-style: dashed;
+  border-color: var(--cn-amber);
+  color: var(--cn-amber);
+}
+.cn-rm-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-fg);
+  line-height: 1.25;
+}
+.cn-rm-state {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--cn-fg-faint);
+}
+.cn-rm-stop.cn-rm-started .cn-rm-state {
+  color: var(--cn-accent);
+}
+.cn-rm-stage {
+  padding: 14px 16px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r-sm);
+  background: var(--cn-panel);
+}
+.cn-rm-stage > header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cn-rm-stage h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.cn-rm-badge {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  background: var(--cn-panel-2);
+  color: var(--cn-fg-dim);
+}
+.cn-rm-badge.cn-rm-done {
+  background: var(--green-fill);
+  color: var(--cn-green);
+}
+.cn-rm-badge.cn-rm-started {
+  background: var(--accent-fill);
+  color: var(--cn-accent);
+}
+.cn-rm-badge.cn-rm-proposed {
+  background: var(--amber-fill);
+  color: var(--cn-amber);
+}
+.cn-rm-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--cn-fg-faint);
+}
+.cn-rm-line {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+.cn-rm-why {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--cn-fg-dim);
+}
+.cn-rm-why b,
+.cn-rm-body dt {
+  margin-right: 6px;
+  font-size: var(--label-size-sm);
+  font-weight: var(--label-weight);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  color: var(--cn-fg-faint);
+}
+.cn-rm-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--cn-line-soft);
+}
+.cn-rm-feature {
+  border-bottom: 1px solid var(--cn-line-soft);
+}
+.cn .cn-rm-feature > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 4px;
+  text-align: left;
+  cursor: pointer;
+}
+.cn .cn-rm-feature > button:hover {
+  background: var(--veil);
+}
+.cn-rm-pip {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--cn-fg-faint);
+}
+.cn-rm-feature.cn-rm-done .cn-rm-pip {
+  border-color: var(--cn-green);
+  background: var(--cn-green);
+}
+.cn-rm-feature.cn-rm-started .cn-rm-pip {
+  border-color: var(--cn-accent);
+  background: var(--cn-accent);
+}
+.cn-rm-feature.cn-rm-proposed .cn-rm-pip {
+  border-color: var(--cn-amber);
+}
+.cn-rm-fname {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+}
+.cn-rm-body {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 0 0 12px 22px;
+  font-size: 13px;
+}
+.cn-rm-body dd {
+  margin: 0;
+  color: var(--cn-fg-dim);
+}
+.cn-rm-spec {
+  font-family: var(--cn-mono);
+  font-size: 12px;
 }

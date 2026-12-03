@@ -272,6 +272,7 @@ export type {
   SupervisorFeedRow,
   SupervisorGoalPayload,
   SupervisorLine,
+  FeatureSupervisorLine,
   SupervisorPick,
   SupervisorSection,
   SupervisorSession,

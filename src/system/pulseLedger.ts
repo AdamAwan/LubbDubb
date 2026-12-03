@@ -1,7 +1,7 @@
 import type { CycleTiming, PulsePassOutcome, PulsePassReading, PulseReading } from '../types.js';
 import { PULSE_PIPELINE } from './pulseDesks.js';
 
-// → docs/spec/21-pulse.md
+// → docs/spec/23-pulse.md
 
 interface PassRecord {
   outcome: PulsePassOutcome;

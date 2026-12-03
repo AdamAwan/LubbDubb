@@ -5,6 +5,7 @@ import type { ToolCallResult } from '../mcp/protocol.js';
 import type { Escalation } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 import { isFleet, supervisorName } from './fleet.js';
+import type { FeatureToolName } from './feature/featureTools.js';
 import type { FleetToolName } from './fleetTools.js';
 import type { SupervisorToolName } from './tools.js';
 import { feedRow, refuse, type SupervisorToolContext } from './tools/context.js';
@@ -13,12 +14,12 @@ import { feedRow, refuse, type SupervisorToolContext } from './tools/context.js'
 
 const MAX_OPEN_CARDS = 3;
 
-const CARD_KINDS: ReadonlySet<string> = new Set(['card', 'conversation_fallback']);
+const CARD_KINDS: ReadonlySet<string> = new Set(['card', 'conversation_fallback', 'story_change']);
 
 type CardKind = 'card' | 'conversation_fallback';
 
 interface CardInput {
-  tool: SupervisorToolName | FleetToolName;
+  tool: SupervisorToolName | FleetToolName | FeatureToolName;
   kind: CardKind;
   prompt: string;
   options?: string[];
@@ -45,10 +46,19 @@ function cardRefusal(ctx: SupervisorToolContext, input: CardInput): string | nul
   const { options, recommend } = input;
   if (recommend !== undefined && options !== undefined && !options.includes(recommend))
     return `recommend "${recommend}" is not one of the options`;
-  const open = openCards(ctx.deps, ctx.caller.goal);
-  if (open.length < MAX_OPEN_CARDS) return null;
-  const listed = open.map((e) => `${e.id} "${oneLine(e.prompt)}"`).join('; ');
-  return `${supervisorName(ctx.caller.goal)} already holds ${open.length} open cards: ${listed}`;
+  return cardLimitRefusal(ctx.deps, ctx.caller.goal);
+}
+
+/** Why a goal may not ask the operator one more thing — its open cards and its questions to its feature, together. */
+export function cardLimitRefusal(deps: Pick<SupervisorDeps, 'store'>, goal: number): string | null {
+  const open = openCards(deps, goal);
+  const asked = deps.store.features.openQuestionsOfGoal(goal);
+  if (open.length + asked.length < MAX_OPEN_CARDS) return null;
+  const listed = [
+    ...open.map((e) => `${e.id} "${oneLine(e.prompt)}"`),
+    ...asked.map((q) => `question ${q.id} to feature #${q.feature} "${oneLine(q.prompt)}"`),
+  ].join('; ');
+  return `${supervisorName(goal)} already holds ${open.length + asked.length} open cards: ${listed}`;
 }
 
 export function raiseCard(

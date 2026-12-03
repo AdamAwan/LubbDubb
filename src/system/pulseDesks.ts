@@ -38,7 +38,7 @@ import type { CloneUpkeepDesk } from '../git/cloneUpkeep.js';
 import type { DiscussionPullDesk } from '../discussions/pullDesk.js';
 import type { PulseLedger } from './pulseLedger.js';
 
-// → docs/spec/21-pulse.md
+// → docs/spec/23-pulse.md
 
 const MINUTE = 60_000;
 

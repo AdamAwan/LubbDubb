@@ -21,6 +21,11 @@ never waits for a refresh either.
 The operator sees the summaries on the Orchestrator tab's **Signals** view and can ask for every
 signal to be refreshed at once ([in the cockpit](#in-the-cockpit)).
 
+Signals are a headline per source, for turns that need one fast and cheap. They are not how an owner
+learns a source in depth: the feature and module supervisors are to query the project's sources
+themselves, and signals are to become the watcher that wakes them when a source changes. That is
+agreed and not built ([not built yet](#not-built-yet)).
+
 ## Invariants
 
 - **The signals turn reads and writes nothing else**: no tool that edits, runs or dispatches, and its answer changes no state but the stored summaries and its own record. → [§](#the-turn) · _no test_
@@ -169,3 +174,24 @@ _Refreshing…_ while a turn runs, and a refusal is shown beside it with the ser
 least `minFreshMinutes`, and `model` and `skill` may not be empty. An empty `effort` passes no
 `--effort` ([09](09-configuration.md#effort)). None is a credential:
 the MCP config file holds whatever its servers need, and is the project's.
+
+## Not built yet
+
+Agreed in [proposals/bosses.md](../proposals/bosses.md#sources-each-boss-queries-them-itself):
+
+- **The bosses query sources themselves.** The feature supervisor ([22](22-feature-supervisor.md))
+  and the ModuleBoss get the project's MCP servers on their own turns, so they read a source in full
+  and name it on a card. Goal supervisors do not: they work from their feature's notes and ask up.
+  The ranking and standup turns keep reading the summaries.
+- **`signals.mcpConfig` becomes `sources.mcpConfig`**, read by the signals turn and the bosses alike,
+  with `sources.tools` listing the MCP tool names a boss may call. A tool not listed is disallowed,
+  and listing one is the operator sharing that source with the bosses.
+- **A signal splits into entries, each naming the feature or module it concerns**, or none for what
+  concerns everyone, such as company goals. The 2,000-character cut applies per entry, so one busy
+  module's entries no longer crowd out another's.
+- **A refresh that changes an entry wakes its owner** with a `source_changed` event carrying the
+  signal's name and the entry's headline: a module's entry its ModuleBoss, a feature's its feature
+  supervisor, an unscoped one every ModuleBoss (or, with no modules, every feature supervisor). The
+  headline is the cue; the boss queries the source for the rest.
+- **A boss needing fresh news becomes a consumer** for [when it wakes](#when-it-wakes), beside the
+  ranking and standup turns, so a watched source is refreshed while no ranking or standup is due.

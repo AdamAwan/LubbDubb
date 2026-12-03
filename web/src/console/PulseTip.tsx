@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { AppState } from '../types.js';
 import { shortDuration, summarisePulse } from '../view/pulseView.js';
 
-// → docs/spec/21-pulse.md#in-the-cockpit
+// → docs/spec/23-pulse.md#in-the-cockpit
 
 export function PulseTipBody({
   pulse,

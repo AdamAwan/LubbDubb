@@ -159,7 +159,7 @@ export interface System {
   cloneUpkeep?: Foundation['cloneUpkeep'];
   /** Ages old transcripts, decisions and task prompts out. → docs/spec/14-persistence.md#history-retention */
   retention: Foundation['retention'];
-  /** What each pulse pass did when a cycle last reached it. → docs/spec/21-pulse.md */
+  /** What each pulse pass did when a cycle last reached it. → docs/spec/23-pulse.md */
   pulseLedger: Foundation['pulseLedger'];
   runtimeControl: RuntimeControl;
   pets: PetKeeper;

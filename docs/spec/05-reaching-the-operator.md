@@ -43,6 +43,9 @@ the goal, since its context's `originRef` is the goal's root origin.
 - A goal with three open supervisor cards — open escalations marked for the goal with kind `card` or
   `conversation_fallback` — is refused a fourth, the refusal listing the three.
 - It writes an `asked` feed row: `card: <prompt, shortened> — <reason>`.
+- **A goal under a live feature supervisor raises no card**: the question goes to that supervisor
+  first, which answers it or passes it on as this same card, and open questions count toward the
+  three ([22](22-feature-supervisor.md#questions)).
 
 ## A conversation
 
@@ -94,6 +97,8 @@ of these into an `operator_answered` event for the goal. Like every source it on
   `conversation_fallback`, a proof plan's `proof_plan`, the budget's `not_waking`, a shelf's `shelved` — answered or
   dismissed. The summary is `<kind> answered: <response>` or `<kind> dismissed`; the payload carries
   the kind, the response and the context; the dedupe key is `escalation:<id>:answered|dismissed`.
+  A card a feature supervisor passed on carries `feature` in its context, and that feature is
+  told too ([22](22-feature-supervisor.md#questions)).
   `EscalationInbox.answer` routes such an escalation `settled_by_event`: it is never typed into a
   worker, even one that is live, and never left `queued_for_dispatch`.
 - **A conversation** ends by the operator's session leaving a note on the goal with `goal_instruct`.

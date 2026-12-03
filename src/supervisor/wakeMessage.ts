@@ -1,4 +1,4 @@
-import type { MenuItem, SupervisorEvent, SupervisorPick, SupervisorTimer } from '../types.js';
+import type { FeatureQuestion, MenuItem, SupervisorEvent, SupervisorPick, SupervisorTimer } from '../types.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
 
 // → docs/spec/02-supervisor.md#the-wake
@@ -13,6 +13,9 @@ interface WakeCard {
 
 interface WakeMessageInput {
   goal: number;
+  /** The feature the goal belongs to and its supervisor's notes. → docs/spec/22-feature-supervisor.md#context-flows-down */
+  feature?: { feature: number; notes: string } | null;
+  questions?: readonly FeatureQuestion[];
   brief: GoalBrief;
   events: readonly SupervisorEvent[];
   menu: readonly MenuItem[];
@@ -95,12 +98,17 @@ function menuLines(menu: readonly MenuItem[]): string[] {
   ];
 }
 
-function pickLines(picks: readonly SupervisorPick[], cards: readonly WakeCard[]): string[] {
+function pickLines(
+  picks: readonly SupervisorPick[],
+  cards: readonly WakeCard[],
+  questions: readonly FeatureQuestion[],
+): string[] {
   const lines = [
     ...picks.map(
       (p) => `- Pick ${p.id}: ${p.key === null ? 'a move of your own' : `\`${p.key}\``} — ${oneLine(p.reason)}`,
     ),
     ...cards.map((c) => `- Card ${c.id} to the operator, unanswered: ${oneLine(c.prompt)}`),
+    ...questions.map((q) => `- Question ${q.id} to feature #${q.feature}, unanswered: ${oneLine(q.prompt)}`),
   ];
   return lines.length > 0 ? lines : ['- Nothing.'];
 }
@@ -108,6 +116,20 @@ function pickLines(picks: readonly SupervisorPick[], cards: readonly WakeCard[])
 export function timerLines(timers: readonly SupervisorTimer[]): string[] {
   if (timers.length === 0) return ['- None set.'];
   return timers.map((t) => `- Due ${t.dueAt}: ${oneLine(t.note)}`);
+}
+
+function featureSection(feature: { feature: number; notes: string } | null): string[] {
+  if (feature === null) return [];
+  const notes = feature.notes.trim();
+  return [
+    `## Your feature: #${feature.feature}`,
+    '',
+    'Its supervisor keeps the feature’s requirements and why. Hold your goal to them; a question you would put ' +
+      'to the operator goes to it first.',
+    '',
+    notes === '' ? '(no notes yet)' : notes,
+    '',
+  ];
 }
 
 const RENEWED = [
@@ -144,12 +166,13 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     '## Already chosen and waiting',
     '',
-    ...pickLines(input.picks, input.cards),
+    ...pickLines(input.picks, input.cards, input.questions ?? []),
     '',
     '## Your timers',
     '',
     ...timerLines(input.timers),
     '',
+    ...featureSection(input.feature ?? null),
     '## Your notes',
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),

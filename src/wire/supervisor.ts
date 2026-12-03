@@ -44,12 +44,21 @@ export interface SupervisorLine extends Pick<
   lastWord: FeedRow | null;
 }
 
+/** A feature's supervisor: its line, the feature's title, its notes and the live goals under it. */
+export interface FeatureSupervisorLine extends SupervisorLine {
+  title: string | null;
+  notes: string;
+  goals: number[];
+  openQuestions: number;
+}
+
 /** The wake budget and how much of the fleet's has been spent this hour. → docs/spec/02-supervisor.md#budget */
 interface SupervisorBudget {
   maxWakes: number;
   wakesPerHour: number;
   fleetWakesPerHour: number;
   fleetWakesThisHour: number;
+  featureWakesPerHour: number;
   turnsPerSession: number;
 }
 
@@ -61,6 +70,8 @@ export interface SupervisorSection {
   supervisors: SupervisorLine[];
   /** The fleet supervisor, once born. → docs/spec/19-fleet-supervisor.md */
   fleet: SupervisorLine | null;
+  /** Each feature's supervisor. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+  features: FeatureSupervisorLine[];
   budget: SupervisorBudget;
   /** Every pending timer, soonest first. */
   timers: SupervisorTimer[];

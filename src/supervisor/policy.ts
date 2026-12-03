@@ -16,6 +16,9 @@ export interface SupervisorPolicy {
   feedRetentionDays: number;
   shelveAfterMinutes: number;
   fleet: boolean;
+  feature: boolean;
+  featureWakesPerHour: number;
+  featureExtension: boolean;
 }
 
 export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
@@ -32,12 +35,16 @@ export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
   feedRetentionDays: 30,
   shelveAfterMinutes: 30,
   fleet: true,
+  feature: true,
+  featureWakesPerHour: 6,
+  featureExtension: false,
 };
 
 const WHOLE_AT_LEAST_ONE = [
   'maxWakes',
   'wakesPerHour',
   'fleetWakesPerHour',
+  'featureWakesPerHour',
   'turnsPerSession',
   'maxWatchMs',
   'feedRetentionDays',
@@ -58,6 +65,9 @@ export function validateSupervisorPolicy(policy: SupervisorPolicy): void {
     );
   if (typeof policy.fleet !== 'boolean')
     throw new Error(`supervisor.fleet: must be true or false. Got ${JSON.stringify(policy.fleet)}.`);
+  for (const key of ['feature', 'featureExtension'] as const)
+    if (typeof policy[key] !== 'boolean')
+      throw new Error(`supervisor.${key}: must be true or false. Got ${JSON.stringify(policy[key])}.`);
   if (typeof policy.conversationSkill !== 'string')
     throw new Error(
       `supervisor.conversationSkill: must be a string, empty for /lubbdubb:ask. Got ${JSON.stringify(policy.conversationSkill)}.`,

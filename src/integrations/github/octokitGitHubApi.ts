@@ -404,6 +404,10 @@ export class OctokitGitHubApi implements GitHubApi {
     await this.octokit.issues.update({ ...this.base, issue_number: number, state: 'closed', state_reason: reason });
   }
 
+  async setIssueBody(number: number, body: string): Promise<void> {
+    await this.octokit.issues.update({ ...this.base, issue_number: number, body });
+  }
+
   async reopenIssue(number: number): Promise<void> {
     await this.octokit.issues.update({ ...this.base, issue_number: number, state: 'open' });
   }

@@ -58,4 +58,5 @@ placeholder is fine.
 | `repo-lesson`             | the same documented or undocumented miss repeated across goals           |
 | `supervisor`              | a goal's supervisor wakes for one turn: its system prompt                |
 | `fleet-supervisor`        | the fleet supervisor wakes for one turn: its system prompt               |
+| `feature-supervisor`      | a feature's supervisor wakes for one turn: its system prompt             |
 | `priorities`              | work is waiting for a slot: the fleet-wide ordering turn's system prompt |
