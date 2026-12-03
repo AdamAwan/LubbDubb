@@ -120,4 +120,10 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     access: 'plain',
     why: 'An MCP config file, relative to the repository, whose servers the standup turn may use. Empty: none.',
   },
+  {
+    path: 'supervisor.fleet',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Whether the fleet supervisor watches what belongs to no goal: errors on no goal, a stalled fleet.',
+  },
 ];

@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorEventKind } from '../types.js';
+import { supervisorName } from './fleet.js';
 
 // → docs/spec/02-supervisor.md#events
 
@@ -43,14 +44,17 @@ export class SupervisorEvents extends EventEmitter {
     try {
       written = this.write(input);
     } catch (err) {
-      this.record(`A ${input.kind} event for the supervisor of #${input.goal} could not be enqueued.`, err);
+      this.record(
+        `A ${input.kind} event for the supervisor of ${supervisorName(input.goal)} could not be enqueued.`,
+        err,
+      );
       return false;
     }
     if (!written) return false;
     try {
       this.emit('enqueued', input.goal);
     } catch (err) {
-      this.record(`A listener on the supervisor events for #${input.goal} threw.`, err);
+      this.record(`A listener on the supervisor events for ${supervisorName(input.goal)} threw.`, err);
     }
     return true;
   }
@@ -63,7 +67,7 @@ export class SupervisorEvents extends EventEmitter {
       store.enqueueEvent({
         goal: input.goal,
         kind: 'goal_opened',
-        summary: `Watching #${input.goal}`,
+        summary: `Watching ${supervisorName(input.goal)}`,
         payload: { issue: input.goal },
         dedupeKey: `opened:${input.goal}`,
       });

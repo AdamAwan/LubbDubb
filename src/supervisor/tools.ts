@@ -1,5 +1,7 @@
 import type { McpTool } from '../mcp/protocol.js';
 import type { SupervisorDeps } from './deps.js';
+import { isFleet } from './fleet.js';
+import { buildFleetTools, FLEET_TOOL_NAMES } from './fleetTools.js';
 import type { SupervisorCaller, SupervisorToolFactory } from './tools/context.js';
 import { askOperator } from './tools/askOperator.js';
 import { goalRead } from './tools/goalRead.js';
@@ -48,4 +50,13 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
 export function buildSupervisorTools(deps: SupervisorDeps, caller: SupervisorCaller): McpTool[] {
   const ctx = { deps, caller };
   return SUPERVISOR_TOOL_NAMES.map((name) => ({ name, ...SUPERVISOR_TOOLS[name](ctx) }));
+}
+
+/** The tools a wake is served: the fleet supervisor's own, or a goal's. → docs/spec/19-fleet-supervisor.md#tools */
+export function toolsFor(deps: SupervisorDeps, caller: SupervisorCaller): McpTool[] {
+  return isFleet(caller.goal) ? buildFleetTools(deps, caller) : buildSupervisorTools(deps, caller);
+}
+
+export function toolNamesFor(goal: number): readonly string[] {
+  return isFleet(goal) ? FLEET_TOOL_NAMES : SUPERVISOR_TOOL_NAMES;
 }

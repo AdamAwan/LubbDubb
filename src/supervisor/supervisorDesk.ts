@@ -3,7 +3,8 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { Supervisor, SupervisorEvent } from '../types.js';
 import type { SupervisorBrain, TurnOutcome } from './brain.js';
 import type { SupervisorDeps } from './deps.js';
-import { buildSupervisorTools } from './tools.js';
+import { isFleet, renderFleetWakeMessage, supervisorName } from './fleet.js';
+import { toolsFor } from './tools.js';
 import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { retireIfDone } from './retire.js';
@@ -102,7 +103,9 @@ export class SupervisorDesk {
   }
 
   private retireClosed(): void {
-    const live = this.d.deps.store.supervisor.list().filter((s) => s.status === 'idle' && !this.waking.has(s.goal));
+    const live = this.d.deps.store.supervisor
+      .list()
+      .filter((s) => s.status === 'idle' && !isFleet(s.goal) && !this.waking.has(s.goal));
     if (live.length === 0) return;
     const world = this.d.deps.store.world.getWorldBaseline();
     if (world === null) return;
@@ -155,7 +158,7 @@ export class SupervisorDesk {
       goal,
       wakeId: null,
       kind: 'refused',
-      text: `wake held: #${goal} has had its ${perHour} wakes this hour; its events wait in the queue`,
+      text: `wake held: ${supervisorName(goal)} has had its ${perHour} wakes this hour; its events wait in the queue`,
     });
   }
 
@@ -183,7 +186,7 @@ export class SupervisorDesk {
       this.d.deps.feed.append({ goal, wakeId, kind: 'woke', text: eventsInBrief(events) });
       picksBefore = new Set(store.supervisor.pendingPicks(goal).map((p) => p.id));
     } catch (err) {
-      this.record(`The wake of the supervisor for #${goal} could not be started.`, err);
+      this.record(`The wake of the supervisor for ${supervisorName(goal)} could not be started.`, err);
       this.abandon(goal, wakeId);
       return null;
     }
@@ -209,7 +212,7 @@ export class SupervisorDesk {
         message: this.message(wake),
         sessionId: wake.sessionId,
         resume: wake.resume,
-        tools: buildSupervisorTools(this.d.deps, { goal: wake.goal, wakeId: wake.wakeId }),
+        tools: toolsFor(this.d.deps, { goal: wake.goal, wakeId: wake.wakeId }),
       });
     } catch (err) {
       outcome = { kind: 'failed', why: err instanceof Error ? err.message : String(err), usage: null };
@@ -218,7 +221,7 @@ export class SupervisorDesk {
     try {
       this.finish(wake, outcome);
     } catch (err) {
-      this.record(`The wake of the supervisor for #${wake.goal} could not be closed.`, err);
+      this.record(`The wake of the supervisor for ${supervisorName(wake.goal)} could not be closed.`, err);
       this.abandon(wake.goal, wake.wakeId);
     }
   }
@@ -226,6 +229,14 @@ export class SupervisorDesk {
   private message(wake: Wake): string {
     const { store, menu } = this.d.deps;
     const supervisor = store.supervisor.get(wake.goal);
+    if (isFleet(wake.goal))
+      return renderFleetWakeMessage({
+        events: wake.events,
+        cards: openCards(this.d.deps, wake.goal),
+        timers: store.supervisor.pendingTimers(wake.goal),
+        notes: supervisor?.notes ?? '',
+        renewed: wake.renewed,
+      });
     return renderWakeMessage({
       goal: wake.goal,
       brief: goalBrief(store, wake.goal),
@@ -287,7 +298,7 @@ export class SupervisorDesk {
       this.d.deps.store.supervisor.releaseEvents(wakeId);
       this.d.deps.store.supervisor.setStatus(goal, 'idle');
     } catch (err) {
-      this.record(`The claim of the supervisor for #${goal} could not be released.`, err);
+      this.record(`The claim of the supervisor for ${supervisorName(goal)} could not be released.`, err);
     }
   }
 
@@ -302,7 +313,7 @@ export class SupervisorDesk {
     if (inARow === FAILURES_BEFORE_CARD) {
       this.d.deps.escalations.create({
         type: 'answer_question',
-        prompt: `The supervisor for #${goal} is not waking`,
+        prompt: `The supervisor for ${supervisorName(goal)} is not waking`,
         context: {
           supervisor: { goal, kind: 'not_waking' },
           detail: `Its last ${FAILURES_BEFORE_CARD} wakes failed. The last said: ${why}`,

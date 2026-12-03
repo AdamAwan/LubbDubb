@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { SupervisorDeps } from '../supervisor/deps.js';
 import type { SupervisorCaller } from '../supervisor/tools/context.js';
-import { buildSupervisorTools } from '../supervisor/tools.js';
+import { toolsFor } from '../supervisor/tools.js';
 import {
   handleRequest,
   toolError,
@@ -124,7 +124,7 @@ export class SupervisorChannel {
       }
       return await handleRequest(frame, []);
     }
-    return await handleRequest(frame, buildSupervisorTools(this.opts.deps(), caller));
+    return await handleRequest(frame, toolsFor(this.opts.deps(), caller));
   }
 }
 

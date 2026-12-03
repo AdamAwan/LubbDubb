@@ -1,6 +1,7 @@
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { GoalEvidence, Supervisor, SupervisorSession } from '../types.js';
+import { FLEET_GOAL, isFleet } from '../supervisor/fleet.js';
 import { mediaKind } from '../validation/media.js';
 import type { EvidenceCaptureSigner } from './routes/artifacts.js';
 import { signed } from './stateEnvironmentViews.js';
@@ -39,11 +40,20 @@ function supervisorLine(store: Store, supervisor: Supervisor): SupervisorLine {
   };
 }
 
+function fleetLine(store: Store): SupervisorLine | null {
+  const fleet = store.supervisor.get(FLEET_GOAL);
+  return fleet === null ? null : supervisorLine(store, fleet);
+}
+
 export function supervisorSection(store: Store, config: Pick<Config, 'supervisor'>): SupervisorSection {
   const { maxWakes, wakesPerHour, fleetWakesPerHour, turnsPerSession } = config.supervisor;
   return {
     feed: store.supervisor.listFeed({ limit: SECTION_FEED_ROWS }),
-    supervisors: store.supervisor.list().map((s) => supervisorLine(store, s)),
+    supervisors: store.supervisor
+      .list()
+      .filter((s) => !isFleet(s.goal))
+      .map((s) => supervisorLine(store, s)),
+    fleet: fleetLine(store),
     budget: {
       maxWakes,
       wakesPerHour,

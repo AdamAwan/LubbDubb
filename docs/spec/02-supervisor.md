@@ -1,7 +1,7 @@
 # 02 — The supervisor
 
 A supervisor is a saved Claude Code conversation that owns one goal from the moment it is watched to
-the moment it closes. It is not a running process: it is resumed for one short turn when there is
+the moment it closes. One more, the fleet supervisor, owns the news no goal does ([19](19-fleet-supervisor.md)). It is not a running process: it is resumed for one short turn when there is
 news about its goal, and costs nothing while asleep.
 
 ## Invariants
@@ -51,20 +51,22 @@ so a source that re-reads the same fact enqueues it once), when it was created, 
 claimed it and when it was delivered. A wake claims a goal's unclaimed events, and either
 acknowledges them when its turn ends or releases them for the next wake.
 
-| Kind                | Raised when                                                                        |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| `goal_opened`       | The supervisor is born. Carries the issue.                                         |
-| `menu_changed`      | The set of moves offered for the goal differs from the last set offered.           |
-| `world`             | A `WorldEvent` concerns the goal's issue or one of its pull requests.              |
-| `agent_finished`    | A worker on the goal ended: its task, how it ended, what it concluded.             |
-| `move_outcome`      | A move the supervisor chose was executed, rejected, skipped or dropped.            |
-| `operator_answered` | The operator answered a card, settled a task, decided a proposal or left a note.   |
-| `arrived`           | The goal's merged work reached an environment.                                     |
-| `evidence`          | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).         |
-| `timer`             | A timer the supervisor set came due.                                               |
-| `watch_limit`       | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).          |
-| `worker_waiting`    | A worker has waited long on the operator while work queues ([15](15-shelving.md)). |
-| `app_error`         | An app error was put on the goal ([04](04-post-merge.md#an-error-on-the-goal)).    |
+| Kind                | Raised when                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `goal_opened`       | The supervisor is born. Carries the issue.                                                       |
+| `menu_changed`      | The set of moves offered for the goal differs from the last set offered.                         |
+| `world`             | A `WorldEvent` concerns the goal's issue or one of its pull requests.                            |
+| `agent_finished`    | A worker on the goal ended: its task, how it ended, what it concluded.                           |
+| `move_outcome`      | A move the supervisor chose was executed, rejected, skipped or dropped.                          |
+| `operator_answered` | The operator answered a card, settled a task, decided a proposal or left a note.                 |
+| `arrived`           | The goal's merged work reached an environment.                                                   |
+| `evidence`          | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).                       |
+| `timer`             | A timer the supervisor set came due.                                                             |
+| `watch_limit`       | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).                        |
+| `worker_waiting`    | A worker has waited long on the operator while work queues ([15](15-shelving.md)).               |
+| `app_error`         | An app error was put on the goal ([04](04-post-merge.md#an-error-on-the-goal)).                  |
+| `fleet_note`        | The fleet supervisor told this goal's supervisor something ([19](19-fleet-supervisor.md#tools)). |
+| `fleet_stall`       | For the fleet supervisor only: the fleet stopped dispatching ([19](19-fleet-supervisor.md)).     |
 
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).

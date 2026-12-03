@@ -56,7 +56,9 @@ export type SupervisorEventKind =
   | 'timer'
   | 'watch_limit'
   | 'worker_waiting'
-  | 'app_error';
+  | 'app_error'
+  | 'fleet_stall'
+  | 'fleet_note';
 
 export interface SupervisorEvent {
   id: number;

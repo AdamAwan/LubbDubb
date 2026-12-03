@@ -121,9 +121,13 @@ export function ComingUp({ view, actions }: { view: CockpitView; actions: Cockpi
           {rows.map((r) => (
             <li key={r.id}>
               <span className="sf-faint orc-when">{aheadOf(r.dueAt, view.now)}</span>
-              <span className="cn-refs">
-                <Ref to={`issue:${r.goal}`} />
-              </span>
+              {r.goal === 0 ? (
+                <span className="sf-faint">the fleet</span>
+              ) : (
+                <span className="cn-refs">
+                  <Ref to={`issue:${r.goal}`} />
+                </span>
+              )}
               <span className="orc-grow">{r.note}</span>
             </li>
           ))}
