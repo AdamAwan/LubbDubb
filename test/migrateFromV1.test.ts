@@ -21,7 +21,7 @@ import { buildSystem, type System } from './support/system.js';
 // v1 itself; its header says which goal is in which state). → docs/spec/09-configuration.md#migrating-from-v1
 
 const SUPERVISOR_TABLES = [
-  'decision_tasks',
+  'decision_links',
   'goal_evidence',
   'proof_plans',
   'supervisor_events',

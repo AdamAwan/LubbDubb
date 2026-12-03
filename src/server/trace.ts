@@ -10,33 +10,38 @@ const EVENTS_SHOWN = 4;
 interface Links {
   task: Task | null;
   decision: Decision | null;
+  deferrals: Decision[];
   pick: SupervisorPick | null;
 }
 
-/** What `of` names, and what it links to: the decision that started a task, the pick that decision settled. */
+/** What `of` names, and what it links to: the decision that started a task, the pick that decision ran. */
 function resolve(store: Store, of: string): Links | null {
   const [, kind, id] = SUBJECT.exec(of) ?? [];
   if (kind === undefined || id === undefined) return null;
-  if (kind === 'task') {
-    const task = store.tasks.getTask(id);
-    if (task === null) return null;
-    const decision = store.decisions.decisionForTask(id);
-    return { task, decision, pick: decision === null ? null : store.supervisor.pickForDecision(decision.id) };
-  }
-  if (kind === 'decision') {
-    const decision = store.decisions.getDecision(id);
-    if (decision === null) return null;
-    return { task: taskOf(store, decision), decision, pick: store.supervisor.pickForDecision(decision.id) };
-  }
-  const pick = /^\d+$/.test(id) ? store.supervisor.getPick(Number(id)) : null;
-  if (pick === null) return null;
-  const decision = pick.decisionId === null ? null : store.decisions.getDecision(pick.decisionId);
-  return { task: decision === null ? null : taskOf(store, decision), decision, pick };
+  if (kind === 'pick') return fromPick(store, id);
+  const task = kind === 'task' ? store.tasks.getTask(id) : null;
+  if (kind === 'task' && task === null) return null;
+  const decision = kind === 'task' ? store.decisions.decisionForTask(id) : store.decisions.getDecision(id);
+  if (decision === null) return task === null ? null : { task, decision, deferrals: [], pick: null };
+  const { pickId } = store.decisions.linksOf(decision.id);
+  const pick = pickId === null ? null : store.supervisor.getPick(pickId);
+  return around(store, decision, pick, pick === null ? [] : store.decisions.decisionsOfPick(pick.id));
 }
 
-function taskOf(store: Store, decision: Decision): Task | null {
-  const id = store.decisions.taskOfDecision(decision.id);
-  return id === null ? null : store.tasks.getTask(id);
+function fromPick(store: Store, id: string): Links | null {
+  const pick = /^\d+$/.test(id) ? store.supervisor.getPick(Number(id)) : null;
+  if (pick === null) return null;
+  const decisions = store.decisions.decisionsOfPick(pick.id);
+  return around(store, [...decisions].reverse().find((d) => d.outcome !== 'deferred') ?? null, pick, decisions);
+}
+
+function around(store: Store, decision: Decision | null, pick: SupervisorPick | null, all: Decision[]): Links {
+  const deferrals = all.filter(
+    (d) =>
+      d.outcome === 'deferred' && d.id !== decision?.id && (decision === null || d.createdAt <= decision.createdAt),
+  );
+  const taskId = decision === null ? null : store.decisions.linksOf(decision.id).taskId;
+  return { task: taskId === null ? null : store.tasks.getTask(taskId), decision, deferrals, pick };
 }
 
 function goalOf(links: Links): number | null {
@@ -93,24 +98,39 @@ function picked(pick: SupervisorPick): TraceStep {
   });
 }
 
-function decided(links: Links): TraceStep[] {
-  const { decision, pick } = links;
-  if (decision === null) {
-    if (pick === null) return [];
-    if (pick.status === 'pending')
-      return [step({ actor: 'executor', at: null, title: 'Waiting for a cycle to run it', tone: 'waiting' })];
+function deferred({ deferrals }: Links): TraceStep[] {
+  const last = deferrals.at(-1);
+  if (last === undefined) return [];
+  const times = deferrals.length === 1 ? 'once' : `${deferrals.length} times`;
+  return [
+    step({ actor: 'executor', at: last.createdAt, title: `Deferred ${times}`, detail: last.detail, tone: 'waiting' }),
+  ];
+}
+
+function decided({ decision, pick }: Links): TraceStep[] {
+  if (decision !== null) {
+    const words = { executed: 'ran it', deferred: 'deferred it', rejected: 'refused it', skipped: 'skipped it' };
     return [
-      step({ actor: 'executor', at: pick.closedAt, title: 'It was dropped', detail: pick.detail, tone: 'refused' }),
+      step({
+        actor: 'executor',
+        at: decision.createdAt,
+        title: `Cycle ${decision.cycleId} ${words[decision.outcome]}`,
+        detail: decision.detail,
+        tone: decision.outcome === 'executed' ? 'done' : decision.outcome === 'deferred' ? 'waiting' : 'refused',
+      }),
     ];
   }
-  const words = { executed: 'ran it', deferred: 'deferred it', rejected: 'refused it', skipped: 'skipped it' };
+  if (pick === null) return [];
+  if (pick.status === 'pending')
+    return [step({ actor: 'executor', at: null, title: 'Waiting for a cycle to run it', tone: 'waiting' })];
+  const ran = pick.status === 'executed';
   return [
     step({
       actor: 'executor',
-      at: decision.createdAt,
-      title: `Cycle ${decision.cycleId} ${words[decision.outcome]}`,
-      detail: decision.detail,
-      tone: decision.outcome === 'executed' ? 'done' : decision.outcome === 'deferred' ? 'waiting' : 'refused',
+      at: pick.closedAt,
+      title: ran ? 'A cycle ran it' : 'It was dropped',
+      detail: [pick.detail, ran ? 'its decision is no longer on record' : null].filter((s) => s !== null).join(' · '),
+      tone: ran ? 'done' : 'refused',
     }),
   ];
 }
@@ -118,7 +138,7 @@ function decided(links: Links): TraceStep[] {
 function worked({ task, decision }: Links): TraceStep[] {
   if (task === null) return [];
   const facts = [task.status, task.agentId, task.branch].filter((s) => s !== null).join(' · ');
-  const started = decision === null ? ' — started outside the decision log' : '';
+  const started = decision === null ? ' — no decision on record: started outside a cycle, or aged out' : '';
   return [
     step({
       actor: 'worker',
@@ -160,6 +180,7 @@ export function buildTrace(store: Store, of: string): TracePayload | null {
   const steps = [
     ...offered(links),
     ...(pick === null ? [] : [...woke(store, pick), picked(pick)]),
+    ...deferred(links),
     ...decided(links),
     ...worked(links),
     ...told(store, pick),

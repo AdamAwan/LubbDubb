@@ -55,7 +55,6 @@ export const SUPERVISOR_COLUMNS: ColumnMigrations = {
   },
   supervisor_picks: {
     wake_id: 'TEXT',
-    decision_id: 'TEXT',
   },
 };
 
@@ -300,29 +299,14 @@ export class SupervisorStore {
     return row.n;
   }
 
-  /** `decisionId` is the executor's decision that settled it, where one did. */
-  closePick(
-    id: number,
-    status: Exclude<SupervisorPickStatus, 'pending'>,
-    detail: string | null,
-    decisionId: string | null = null,
-  ): void {
+  closePick(id: number, status: Exclude<SupervisorPickStatus, 'pending'>, detail: string | null): void {
     this.ctx
-      .prep(
-        `UPDATE supervisor_picks SET status = ?, detail = ?, closed_at = ?, decision_id = ?
-         WHERE id = ? AND status = 'pending'`,
-      )
-      .run(status, detail, this.ctx.now(), decisionId, id);
+      .prep(`UPDATE supervisor_picks SET status = ?, detail = ?, closed_at = ? WHERE id = ? AND status = 'pending'`)
+      .run(status, detail, this.ctx.now(), id);
   }
 
   getPick(id: number): SupervisorPick | null {
     const row = this.ctx.prep(`SELECT * FROM supervisor_picks WHERE id = ?`).get(id) as PickRow | undefined;
-    return row ? pickFrom(row) : null;
-  }
-
-  pickForDecision(decisionId: string): SupervisorPick | null {
-    const row = this.ctx.prep(`SELECT * FROM supervisor_picks WHERE decision_id = ?`).get(decisionId) as
-      PickRow | undefined;
     return row ? pickFrom(row) : null;
   }
 

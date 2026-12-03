@@ -56,7 +56,11 @@ function Step({ step, now }: { step: TraceStep; now: number }): JSX.Element {
 function Followed({ of, view }: { of: string; view: CockpitView }): JSX.Element {
   const { reading, failed } = usePolled(loaderFor(of), REFRESH_MS);
   if (reading === null)
-    return <p className="orc-empty">{failed ? `There is nothing to trace for ${of}.` : 'Following it back…'}</p>;
+    return (
+      <p className="orc-empty">
+        {failed ? `Could not follow ${of} back — it may name nothing.` : 'Following it back…'}
+      </p>
+    );
   return (
     <section className="cn-card orc-card">
       <header className="orc-card-head">
@@ -84,6 +88,7 @@ function Recent({ view, actions }: { view: CockpitView; actions: CockpitActions 
   const ran = cycleSummaries(view.state.decisions)
     .flatMap((c) => c.decisions)
     .filter((d) => d.outcome === 'executed')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 10);
   return (
     <section className="cn-card orc-card">

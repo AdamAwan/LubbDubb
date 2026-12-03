@@ -166,10 +166,12 @@ The Trace view answers "why did this happen?" for a worker, a decision or a pick
 cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a worker's drawer
 (`web/src/components/TraceView.tsx`).
 
-- The links are written when each step happens. An executed dispatch's decision records the task it
-  started, in v2's own table `decision_tasks`, so no v1 table is altered. A pick records the wake that made it (`supervisor_picks.wake_id`)
-  and, when the cycle settles it, the decision that did (`supervisor_picks.decision_id`;
-  [03](03-moves.md#picks)). Rows from before those columns carry none, and their trace stops there.
+- The links are written when each step happens. A pick records the wake that made it
+  (`supervisor_picks.wake_id`; [03](03-moves.md#picks)). A decision's links live in v2's own table
+  `decision_links`, so no v1 table is altered: the task an executed dispatch started, and the pick
+  the decision was the outcome for — every outcome, a deferral included, so a pick deferred three
+  times before it ran has four. Pruning a decision prunes its links. Rows from before the links carry
+  none, and their trace stops there.
 - `GET /api/trace?of=<subject>` (`buildTrace`, `src/server/trace.ts`) resolves the subject to its task,
   decision and pick, and answers the goal and the steps, oldest first, each an actor (rules,
   supervisor, executor, worker), a time where one is recorded, a title, a detail, the supervisor's
@@ -178,10 +180,12 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
     of its own;
   - the wake that picked it, with the summaries of the events it was handed;
   - the pick, its reason and its note for the worker;
-  - the cycle's decision — ran, deferred, refused or skipped, with the executor's detail — or that
-    the pick waits for a cycle, or was dropped;
-  - the worker: its title, status, agent and branch, or that it was started outside the decision
-    log;
+  - the cycles that deferred it, as one step: how many times, and the last one's detail;
+  - the decision that settled it — ran, refused or skipped, with the executor's detail — or, with
+    none on record, the pick's own status: waiting for a cycle, ran (its decision aged out), or
+    dropped;
+  - the worker: its title, status, agent and branch, or that no decision is on record for it —
+    started outside a cycle, or its decision aged out;
   - the `move_outcome` event: told, or to be told when it next wakes.
 - A subject it cannot read is refused by name; one that names nothing answers 404.
 

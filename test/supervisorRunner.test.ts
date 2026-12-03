@@ -226,7 +226,6 @@ test('the wake message carries the goal, the events, the menu, picks, cards, tim
         createdAt: '',
         closedAt: null,
         wakeId: null,
-        decisionId: null,
       },
     ],
     cards: [{ id: 'esc_1', prompt: 'Should an empty export be empty?' }],

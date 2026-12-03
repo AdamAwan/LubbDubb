@@ -274,8 +274,9 @@ test('a worker started by a pick traces back through the cycle, the pick and the
 
   const decision = system.store.decisions.decisionForTask(task.id);
   assert.equal(decision?.outcome, 'executed', 'the executed decision records the task it started');
-  const pick = system.store.supervisor.pickForDecision(decision!.id);
-  assert.equal(pick?.key, key, 'the closed pick names the decision that settled it');
+  const { pickId } = system.store.decisions.linksOf(decision!.id);
+  const pick = pickId === null ? null : system.store.supervisor.getPick(pickId);
+  assert.equal(pick?.key, key, 'the decision names the pick it ran');
   assert.equal(pick?.wakeId, 't', 'the pick names the wake that made it');
 
   const trace = buildTrace(system.store, `task:${task.id}`);
@@ -296,5 +297,10 @@ test('a worker started by a pick traces back through the cycle, the pick and the
   assert.deepEqual(buildTrace(system.store, `pick:${pick!.id}`)?.steps, trace?.steps, 'the same story from the pick');
   assert.equal(buildTrace(system.store, 'task:nope'), null);
   assert.equal(buildTrace(system.store, 'nonsense'), null);
+
+  system.store.decisions.pruneDecisions('9999', 100);
+  assert.deepEqual(system.store.decisions.linksOf(decision!.id), { taskId: null, pickId: null }, 'pruning takes links');
+  const aged = buildTrace(system.store, `pick:${pick!.id}`)?.steps.find((s) => s.actor === 'executor');
+  assert.equal(aged?.title, 'A cycle ran it', 'a pick whose decision aged out still reads as run');
   system.store.close();
 });

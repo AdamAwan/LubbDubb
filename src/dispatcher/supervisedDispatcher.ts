@@ -92,9 +92,11 @@ export class SupervisedDispatcher implements Dispatcher {
       );
       for (const { pick, key } of admitted) {
         const decision = outcomes.get(key);
-        if (decision === undefined || decision.outcome === 'deferred') continue;
+        if (decision === undefined) continue;
+        this.deps.store.decisions.linkPick(decision.id, pick.id);
+        if (decision.outcome === 'deferred') continue;
         const closing: Closing = decision.outcome === 'executed' ? 'executed' : 'dropped';
-        this.close(pick, closing, `${decision.outcome}: ${decision.detail}`, decision.id);
+        this.close(pick, closing, `${decision.outcome}: ${decision.detail}`);
       }
     } catch (err) {
       this.deps.errors.record({
@@ -105,8 +107,8 @@ export class SupervisedDispatcher implements Dispatcher {
     }
   }
 
-  private close(pick: SupervisorPick, status: Closing, detail: string, decisionId: string | null = null): void {
-    this.deps.store.supervisor.closePick(pick.id, status, detail, decisionId);
+  private close(pick: SupervisorPick, status: Closing, detail: string): void {
+    this.deps.store.supervisor.closePick(pick.id, status, detail);
     this.events?.enqueue({
       goal: pick.goal,
       kind: 'move_outcome',

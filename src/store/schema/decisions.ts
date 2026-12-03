@@ -21,11 +21,12 @@ CREATE INDEX IF NOT EXISTS idx_decisions_cycle ON decisions(cycle_id);
 CREATE INDEX IF NOT EXISTS idx_decisions_created ON decisions(created_at);
 CREATE INDEX IF NOT EXISTS idx_decisions_origin ON decisions(json_extract(action, '$.originRef'));
 
--- The task an executed dispatch started, for the trace; v2's own, so a v1 table is never altered.
--- → docs/spec/06-feed.md#the-trace
-CREATE TABLE IF NOT EXISTS decision_tasks (
+-- What a decision started and which supervisor's pick it ran. → docs/spec/06-feed.md#the-trace
+CREATE TABLE IF NOT EXISTS decision_links (
   decision_id TEXT PRIMARY KEY,
-  task_id     TEXT NOT NULL
+  task_id     TEXT,
+  pick_id     INTEGER
 );
-CREATE INDEX IF NOT EXISTS idx_decision_tasks_task ON decision_tasks(task_id);
+CREATE INDEX IF NOT EXISTS idx_decision_links_task ON decision_links(task_id) WHERE task_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_decision_links_pick ON decision_links(pick_id) WHERE pick_id IS NOT NULL;
 `;

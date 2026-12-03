@@ -215,7 +215,6 @@ function picks(now: number, goal: number): SupervisorPick[] {
       createdAt: iso(now, 12),
       closedAt: null,
       wakeId: 'wake-390-c',
-      decisionId: null,
     },
   ];
 }

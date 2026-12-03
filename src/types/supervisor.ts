@@ -94,8 +94,6 @@ export interface SupervisorPick {
   closedAt: string | null;
   /** The wake that picked it, where it was recorded. */
   wakeId: string | null;
-  /** The executor's decision that closed it, where one did. */
-  decisionId: string | null;
 }
 
 export interface SupervisorTimer {
