@@ -179,6 +179,11 @@ export const STREAM_TRANSPORT_ARGS: readonly string[] = [
   '--verbose',
 ];
 
+/** `--model`, and `--effort` only where one is set: empty carries no flag, so the CLI's own default applies. */
+export function modelArgs(model: string, effort: string): string[] {
+  return effort.trim() === '' ? ['--model', model] : ['--model', model, '--effort', effort];
+}
+
 export function buildClaudeStreamArgs(opts: ClaudeArgsOptions = {}): string[] {
   const args: string[] = [...STREAM_TRANSPORT_ARGS, '--append-system-prompt', protocolPrompt(opts)];
   appendSessionFlags(args, opts);

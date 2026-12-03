@@ -155,5 +155,6 @@ failed.
 
 The default model is larger than a supervisor's because there is one ranking turn for the fleet, not
 one per goal, and it decides what every slot works on. `priorities` is deep-merged across layers.
-The whole numbers must be at least 1, and `model`, `effort` and `skill` may not be empty. None is a
+The whole numbers must be at least 1, and `model` and `skill` may not be empty. An empty `effort` passes
+no `--effort` ([09](09-configuration.md#effort)). None is a
 credential: the MCP config file holds whatever its servers need, and is the project's.

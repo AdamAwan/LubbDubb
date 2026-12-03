@@ -121,5 +121,5 @@ runs. When the newest standup failed, the view says why above the last good one.
 | `standup.skill`        | `"lubbdubb-standup"` | The project's skill that sets the update's style and content ([07](07-project-knowledge.md)). |
 | `standup.mcpConfig`    | `""`                 | Path, relative to `repoRoot`, of an MCP config whose servers the turn may use. Empty: none.   |
 
-`standup` is deep-merged across layers. `time` must be `HH:MM`, and `model`, `effort` and `skill`
-may not be empty. None is a credential.
+`standup` is deep-merged across layers. `time` must be `HH:MM`, and `model` and `skill` may not be
+empty. An empty `effort` passes no `--effort` ([09](09-configuration.md#effort)). None is a credential.

@@ -1,8 +1,8 @@
-import { STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
+import { modelArgs, STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
 import { DISALLOWED_TOOLS, HeadlessTurns, type TurnOutcome } from '../agents/headlessTurn.js';
 import type { ProcessReaper } from '../agents/processTree.js';
 import type { Spawner } from '../agents/streamJsonSession.js';
-import type { InboxTeamsConfig } from '../config/config.js';
+import type { InboxTeamsConfig } from './policy.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import { failure } from '../primitives.js';
 import { lastJsonObject } from '../priorities/answer.js';
@@ -27,6 +27,8 @@ export interface TeamsSettings {
   readTools: string[];
   chats: string[];
   everyMinutes: number;
+  model: string;
+  effort: string;
 }
 
 function names(list: readonly string[] | undefined): string[] {
@@ -47,7 +49,9 @@ export function teamsSettings(config: InboxTeamsConfig | undefined): { ok: Teams
   if (chats.length === 0) return { off: 'inboxTeams.chats names no chat' };
   const every = config.everyMinutes ?? DEFAULT_EVERY_MINUTES;
   const everyMinutes = Number.isFinite(every) ? Math.max(5, every) : DEFAULT_EVERY_MINUTES;
-  return { ok: { mcpConfig, readTools, chats, everyMinutes } };
+  const model = config.model?.trim() || TEAMS_SCAN_MODEL;
+  const effort = config.effort ?? TEAMS_SCAN_EFFORT;
+  return { ok: { mcpConfig, readTools, chats, everyMinutes, model, effort } };
 }
 
 export interface TeamsScanner {
@@ -71,10 +75,7 @@ function teamsScanArgs(systemPrompt: string, settings: TeamsSettings): string[] 
     settings.readTools.join(','),
     '--disallowedTools',
     [...DISALLOWED_TOOLS, ...NOT_READING].join(','),
-    '--model',
-    TEAMS_SCAN_MODEL,
-    '--effort',
-    TEAMS_SCAN_EFFORT,
+    ...modelArgs(settings.model, settings.effort),
   ];
 }
 

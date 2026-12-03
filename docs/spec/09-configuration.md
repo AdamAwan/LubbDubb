@@ -10,6 +10,7 @@ form in `src/config/configFieldsSupervisor.ts`).
 
 - **v2 never opens v1's database by default**, so trying v2 cannot migrate a schema that main still has to read. → [§](#the-database) · `test/config.test.ts`
 - **A goal's supervisor always decides; there is no rules mode.** → [§](#decider) · `test/config.test.ts`
+- **An empty `effort` on a fleet-wide turn launches with no `--effort` flag**; `model` and `skill` may not be empty. → [§](#effort) · `test/turnEffort.test.ts`
 - **No secret is a configuration key**, as in v1. → [§](#supervisor) · _no test_
 - **A v1 database migrates by copy, and v2 rewrites none of its rows on boot**; the original file is only read, so v1 can go back to it. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 - **Work v1 left in flight holds the pulse until the operator settles each orphaned run**, so a migrated goal moves only after that. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
@@ -27,7 +28,7 @@ the product default for a test of the supervisor.
 | Key                             | Default                                              | Meaning                                                                                                |
 | ------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `supervisor.model`              | `"haiku"`                                            | The model a supervisor's turn runs on.                                                                 |
-| `supervisor.effort`             | `"medium"`                                           | Its effort.                                                                                            |
+| `supervisor.effort`             | `"medium"`                                           | Its effort; empty passes no `--effort` ([§](#effort)).                                                 |
 | `supervisor.maxWakes`           | `2`                                                  | Turns that may run at once across the fleet.                                                           |
 | `supervisor.wakesPerHour`       | `12`                                                 | Wakes one goal may have in any hour.                                                                   |
 | `supervisor.fleetWakesPerHour`  | `60`                                                 | Wakes every supervisor together may have in any hour ([02](02-supervisor.md#budget)).                  |
@@ -46,7 +47,22 @@ magnitude more per wake.
 
 All are read at boot. None carries a credential: a supervisor's turn uses the same Claude login the
 workers do. `supervisor` is deep-merged across layers, so a file may set one key of it alone. The
-whole numbers must be at least 1, except `shelveAfterMinutes`, which may be 0, and `model`, `effort` and `skill` may not be empty.
+whole numbers must be at least 1, except `shelveAfterMinutes`, which may be 0, and `model` and `skill`
+may not be empty. `effort` may be.
+
+### Effort
+
+Every fleet-wide turn — the supervisor, priorities, standup, signals and the inbox's sort and Teams
+scan — launches with `--model` and, where its `effort` is set, `--effort` (`modelArgs`,
+`src/agents/agentProtocol.ts`). An **empty** `effort` passes no `--effort` at all, so the CLI's own
+default applies. It exists for a model that does not take the flag: such a launch fails at spawn, the
+same as a worker profile with an effort its model refuses (`agentModels` leaves a profile's effort
+optional for that reason, [v1 02](../v1/02-configuration.md)).
+
+The supervisor's default effort stays `"medium"` although its model is the small one: the `haiku`
+alias the CLI resolves today accepts `--effort`, and an omitted flag is not cheaper — the CLI's
+default is the top of the effort ladder. An operator who pins a model that refuses the flag sets
+`effort` to `""`.
 
 ## priorities
 
@@ -63,10 +79,15 @@ The `standup.*` keys are specified with the turn they configure, in
 The `signals.*` keys are specified with the turn they configure, in
 [18](18-signals.md#configuration).
 
+## inbox
+
+The `inbox.*` keys — the sorting turn's model and effort — are specified with the turn they
+configure, in [16](16-inbox.md#sorting-a-drop).
+
 ## inboxTeams
 
-The `inboxTeams.*` keys — the Teams MCP config file, its reading tools, the chats, how often — are
-specified with the scan they configure, in [16](16-inbox.md#teams).
+The `inboxTeams.*` keys — the Teams MCP config file, its reading tools, the chats, how often, the
+scan's model and effort — are specified with the scan they configure, in [16](16-inbox.md#teams).
 
 ## The database
 

@@ -37,10 +37,14 @@ export function validateStandupPolicy(policy: StandupPolicy): void {
     throw new Error(
       `standup.time: must be a local time of day as HH:MM, e.g. "09:00". Got ${JSON.stringify(policy.time)}.`,
     );
-  for (const key of ['model', 'effort', 'skill'] as const) {
+  for (const key of ['model', 'skill'] as const) {
     if (typeof policy[key] !== 'string' || policy[key].trim() === '')
       throw new Error(`standup.${key}: must be a non-empty string. Got ${JSON.stringify(policy[key])}.`);
   }
+  if (typeof policy.effort !== 'string')
+    throw new Error(
+      `standup.effort: must be an effort level, or empty for no --effort. Got ${JSON.stringify(policy.effort)}.`,
+    );
   if (typeof policy.mcpConfig !== 'string')
     throw new Error(`standup.mcpConfig: must be a path, or empty. Got ${JSON.stringify(policy.mcpConfig)}.`);
 }

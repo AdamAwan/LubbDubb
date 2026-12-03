@@ -36,10 +36,14 @@ export function validateSignalsPolicy(policy: SignalsPolicy): void {
     throw new Error(
       `signals.maxFreshMinutes: must be at least signals.minFreshMinutes (${policy.minFreshMinutes}). Got ${policy.maxFreshMinutes}.`,
     );
-  for (const key of ['model', 'effort', 'skill'] as const) {
+  for (const key of ['model', 'skill'] as const) {
     if (typeof policy[key] !== 'string' || policy[key].trim() === '')
       throw new Error(`signals.${key}: must be a non-empty string. Got ${JSON.stringify(policy[key])}.`);
   }
+  if (typeof policy.effort !== 'string')
+    throw new Error(
+      `signals.effort: must be an effort level, or empty for no --effort. Got ${JSON.stringify(policy.effort)}.`,
+    );
   if (typeof policy.mcpConfig !== 'string')
     throw new Error(`signals.mcpConfig: must be a path, or empty. Got ${JSON.stringify(policy.mcpConfig)}.`);
 }

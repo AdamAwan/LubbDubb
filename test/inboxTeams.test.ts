@@ -8,7 +8,7 @@ import type { TurnOutcome } from '../src/agents/headlessTurn.js';
 import { discussionSection } from '../src/discussions/promptSection.js';
 import type { InboxBrain } from '../src/inbox/runner.js';
 import { parseScan, TeamsScanDesk, teamsSettings, type TeamsScanner } from '../src/inbox/teams.js';
-import type { InboxTeamsConfig } from '../src/config/config.js';
+import type { InboxTeamsConfig } from '../src/inbox/policy.js';
 import type { Issue, TeamsScanStatus } from '../src/types.js';
 import type { InboxPayload } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';

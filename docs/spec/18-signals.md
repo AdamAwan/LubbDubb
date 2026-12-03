@@ -157,5 +157,6 @@ _Refreshing…_ while a turn runs, and a refusal is shown beside it with the ser
 | `signals.dropAfterDays`   | `14`                 | Days a signal no refresh returned is kept before it is removed.                             |
 
 `signals` is deep-merged across layers. The whole numbers must be at least 1, `maxFreshMinutes` at
-least `minFreshMinutes`, and `model`, `effort` and `skill` may not be empty. None is a credential:
+least `minFreshMinutes`, and `model` and `skill` may not be empty. An empty `effort` passes no
+`--effort` ([09](09-configuration.md#effort)). None is a credential:
 the MCP config file holds whatever its servers need, and is the project's.
