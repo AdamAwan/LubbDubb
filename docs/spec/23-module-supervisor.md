@@ -83,6 +83,7 @@ module in the extension is a new module.
 | `arrived`           | A goal's work reached an environment ([04](04-post-merge.md#arrival)), same attribution.                             |
 | `operator_answered` | Its card, a question it passed on, or a document change it suggested was answered.                                   |
 | `timer`             | A timer it set came due, or the weekly look.                                                                         |
+| `source_changed`    | A signals refresh changed an entry for the module, by its name, or for everyone ([20](20-signals.md#who-it-wakes)).  |
 
 `MODULE_EVENT_KINDS` (`src/supervisor/module/modules.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a module's key.
@@ -194,7 +195,10 @@ A module supervisor queries the project's sources as a feature supervisor does
 ([22](22-feature-supervisor.md#sources)): `sourcesFor('module', …)` answers the same servers and the
 same `sources.tools` allowlist, under `--permission-mode dontAsk`. Its wake message carries the same
 **Sources you may read** section, worded for one module, with the same privacy rule. Its queries count
-against `supervisor.moduleWakesPerHour`.
+against `supervisor.moduleWakesPerHour`. A wake carrying a `source_changed` event has the same **A source changed**
+section after its events ([22](22-feature-supervisor.md#sources)). An unscoped entry — what concerns
+everyone, such as company goals — wakes every live module supervisor rather than the features, so a
+module hands down what matters for it in its notes ([20](20-signals.md#who-it-wakes)).
 
 ## In the cockpit
 
@@ -222,9 +226,6 @@ shares. Turned off, a module supervisor already born keeps its row and history a
 - **Writing an accepted document change.** It would be a commit to the product's repository, which no
   supervisor makes; the operator commits it.
 - **Correcting a module supervisor's notes from the cockpit.**
-- **Raising a conflict between a feature and a company goal from a scoped signal.** It reads the
-  sources itself while awake; waking it on a source change is `source_changed`
-  ([20](20-signals.md#not-built-yet)).
 - **Telling a goal's supervisor directly** where its work drifts from the module's conventions; today
   that goes through its feature (`notify_feature`, then `notify_goal`).
 - **Recording a question that reached the operator as a gap.**

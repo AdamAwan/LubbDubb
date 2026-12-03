@@ -35,6 +35,7 @@ const SUPERVISOR_TABLES = [
   'project_signals',
   'proof_plans',
   'shelves',
+  'signal_entries',
   'signal_refreshes',
   'standups',
   'supervisor_events',

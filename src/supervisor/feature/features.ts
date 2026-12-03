@@ -16,6 +16,7 @@ export const FEATURE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([
   'world',
   'module_note',
   'module_answered',
+  'source_changed',
 ]);
 
 /** A question left this long without its feature supervisor answering or forwarding it reaches the operator. */

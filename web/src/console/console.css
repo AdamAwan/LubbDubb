@@ -9642,6 +9642,18 @@ span.cn-gl-dot {
   white-space: pre-wrap;
 }
 
+.sg-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.sg-scope {
+  font-weight: 600;
+}
+
 /* ---------- the roadmap panel ---------- → docs/spec/21-roadmap.md */
 
 .cn-rm-lede {

@@ -58,6 +58,26 @@ export function sourceLines(
   ];
 }
 
+/** What a source_changed event is, where the wake carries one. → docs/spec/20-signals.md#who-it-wakes */
+export function sourceChangedLines(
+  events: readonly SupervisorEvent[],
+  shared: boolean,
+  scope: 'feature' | 'module',
+): string[] {
+  const n = events.filter((e) => e.kind === 'source_changed').length;
+  if (n === 0) return [];
+  return [
+    '## A source changed',
+    '',
+    `${n} source_changed event(s) above: the signals turn saw a project source change for your ${scope}, or for ` +
+      'everyone. The text is only the headline it kept, a cue; ' +
+      (shared
+        ? 'query the source with the tools under "Sources you may read" for the rest before you act on it.'
+        : 'no source is shared with you to query, so weigh the headline as it is.'),
+    '',
+  ];
+}
+
 function moduleLines(module: { name: string; doc: string; notes: string } | null): string[] {
   if (module === null) return [];
   const notes = module.notes.trim();
@@ -117,6 +137,7 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     '',
     ...eventLines(input.events),
     '',
+    ...sourceChangedLines(input.events, input.sources !== null, 'feature'),
     '## Questions put to you',
     '',
     ...questionLines(input.questions),

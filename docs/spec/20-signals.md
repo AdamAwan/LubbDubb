@@ -24,8 +24,9 @@ signal to be refreshed at once ([in the cockpit](#in-the-cockpit)).
 Signals are a headline per source, for turns that need one fast and cheap. They are not how an owner
 learns a source in depth: a feature supervisor queries the project's sources itself, through the
 same MCP config ([22](22-feature-supervisor.md#sources)), and so does a module supervisor
-([23](23-module-supervisor.md#sources)). Signals becoming the watcher that wakes an owner when a
-source changes is agreed and not built ([not built yet](#not-built-yet)).
+([23](23-module-supervisor.md#sources)). Signals are what tells an owner **when** to look: a signal
+may split into **entries**, each naming the feature or module it concerns, and a refresh that changes
+an entry wakes its owner with the entry as a cue ([who it wakes](#who-it-wakes)).
 
 ## Invariants
 
@@ -33,7 +34,11 @@ source changes is agreed and not built ([not built yet](#not-built-yet)).
 - **A turn runs only when a summary is missing or stale and a turn that reads them will run soon**: work waiting for a slot, or the standup due within the hour. → [§](#when-it-wakes) · `test/signals.test.ts`
 - **A refresh that fails, or hits a usage limit, keeps every old summary**; only an answer that parses writes one. → [§](#the-record) · `test/signals.test.ts`
 - **A stale signal a successful refresh leaves out is not asked for again for `signals.minFreshMinutes`.** → [§](#the-record) · `test/signals.test.ts`
-- **Only well-formed signals are kept**: a kebab-case name, a non-empty summary, each name once, at most thirty, each summary cut to 2,000 characters, each freshness clamped to the configured range. → [§](#the-answer) · `test/signals.test.ts`
+- **Only well-formed signals are kept**: a kebab-case name, a non-empty summary or at least one entry, each name once, at most thirty, each summary cut to 2,000 characters, each freshness clamped to the configured range. → [§](#the-answer) · `test/signals.test.ts`
+- **Only well-formed entries are kept**: a non-empty summary, at most one of a feature number or a module name, each scope once per signal, at most fifty, each cut to 2,000 characters; a signal with entries and no summary is headed by its unscoped entry, else by the scopes it covers. → [§](#the-answer) · `test/signalEntries.test.ts`
+- **A refresh that changes an entry wakes its owner once; one that leaves it unchanged, or removes it, wakes no one.** → [§](#who-it-wakes) · `test/signalEntries.test.ts`
+- **An unscoped entry wakes every live module supervisor, or every live feature supervisor where none lives**; a scoped entry whose owner is not live wakes no one. → [§](#who-it-wakes) · `test/signalEntries.test.ts`
+- **The ranking and standup turns are handed headlines, never a scoped entry.** → [§](#what-it-is-shown) · `test/signalEntries.test.ts`
 - **Every refresh, including a failed one, is stored**, and a refresh a restart left `running` is marked `failed` on boot. → [§](#the-record) · `test/signals.test.ts`
 - **An operator's ask refreshes every signal, fresh or stale, whoever needs them**, and is refused while a turn runs, while refreshes are paused on a usage limit, or where no turn can launch. → [§](#asking-for-a-refresh) · `test/signals.test.ts`
 - **Nothing on a cycle's path waits for a signals turn.** → [§](#when-it-wakes) · _no test_
@@ -51,12 +56,14 @@ all of these hold:
   (or that has no skill) from waking a turn every cycle to learn that again.
 - **A consumer needs them soon** (`src/signals/needsSoon.ts`): `priorities.enabled` is on and an Up
   next item is `waiting` — the ranking turn has work to order — or `standup.enabled` is on, today's
-  `standup.time` is less than an hour away or past, and today's scheduled update has not started.
-  Fresh summaries for nobody are not worth a turn.
+  `standup.time` is less than an hour away or past, and today's scheduled update has not started —
+  or a feature or module supervisor is live (`anyBossLive`, `src/supervisor/sourceChanged.ts`), so a
+  changed entry would wake someone. Fresh summaries for nobody are not worth a turn.
 - Fewer than `signals.wakesPerHour` turns started in the last hour. When the budget holds a turn,
   one `refused` feed row says so, until a turn starts again.
 
-They are tested cheapest first: the consumers before the store, and the freshness by a count and
+They are tested cheapest first: the consumers before the store (the ranking and standup before the
+live supervisors, which are read from it), and the freshness by a count and
 the soonest fresh-until time before any summary is read; the summaries are loaded only for a turn
 that starts.
 
@@ -79,8 +86,14 @@ name with its summary, when it was fetched and how long ago, and either **stale*
 fresh-until time or fresh until it. It asks for the stale ones and any the skill names that are not
 listed, and says a signal left out keeps its summary; when the operator asked, it asks for every
 signal the skill names, the fresh ones too, and the prompt says that is the one time to fetch a
-fresh one. The **Project signals** section the ranking and
-standup turns are handed is rendered by the same module, so both read the signals alike.
+fresh one. A signal with entries lists them in full where it is to be refreshed (stale, or every
+signal on the operator's ask), so an entry nothing changed can be given back word for word; a fresh
+one names only the scopes it is split into. The message ends with how to answer `entries`, so an
+operator's override of the prompt that never learned them still hears it.
+
+The **Project signals** section the ranking and standup turns are handed is rendered by the same
+module, so both read the signals alike. It carries each signal's headline and, where it says more, its
+unscoped entry — never a scoped one, which is its owner's business and would crowd the section.
 
 ## The turn
 
@@ -114,10 +127,36 @@ The turn ends with a JSON object as the last thing it writes, in a ```json fence
 }
 ```
 
+A signal may carry `entries` beside its summary, where the skill splits it by feature or module:
+
+```json
+{
+  "name": "live-bugs",
+  "summary": "Two areas hurting",
+  "entries": [
+    { "feature": 50, "summary": "Export timeout: 12 customers" },
+    { "module": "billing", "summary": "Charges failing since Tuesday" },
+    { "summary": "Login slow for everyone" }
+  ],
+  "freshForMinutes": 60
+}
+```
+
+`feature` is the Feature's issue number ([22](22-feature-supervisor.md)); `module` is the module's
+name as `moduleOf` gives it ([23](23-module-supervisor.md)); an entry with neither concerns everyone,
+such as company goals.
+
 `parseSignals` (`src/signals/answer.ts`) reads the last JSON object in the text. A signal is dropped
 when its name is not kebab-case (lowercase letters and digits joined by single hyphens, at most 64
-characters), repeats one already kept, or its summary is empty; past thirty, the rest are dropped.
-A summary is cut to 2,000 characters. `freshForMinutes` is clamped to
+characters), repeats one already kept, or it has neither a summary nor a kept entry; past thirty, the
+rest are dropped. A summary is cut to 2,000 characters. An entry is dropped when its summary is empty,
+it names both a feature and a module, its feature is not a whole number of at least 1, its module is
+not a non-empty string of at most 200 characters, or its scope (the feature, the module, or everyone)
+repeats one already kept in the signal; past fifty, the rest are dropped. Each entry's summary is cut
+to 2,000 characters on its own, so one busy module's entry never crowds out another's. A signal with
+entries and no summary is headed by its unscoped entry's summary, else by `Split by feature #50,
+module billing.`; the headline is what the ranking and standup turns read. `entries` that is not a
+list keeps none. `freshForMinutes` is clamped to
 [`signals.minFreshMinutes`, `signals.maxFreshMinutes`]; one that is missing or not a number is the
 minimum. An answer with no JSON object, or no `signals` list, fails the refresh. An empty list is an
 answer: the project names no signal.
@@ -131,7 +170,14 @@ and leaves the others as they were; a failed or limited one writes none. A signa
 refresh leaves out while it is already stale — its source could not be reached — keeps its summary
 and fetched time, but its fresh-until time moves to `signals.minFreshMinutes` from then, in the same
 transaction: a dead source is retried on the freshness schedule, not every time the hourly budget
-allows. After a successful refresh,
+allows.
+
+Table `signal_entries`: one row per signal and scope (`feature:<n>`, `module:<name>` or `everyone`),
+with its feature or module, its summary and its place in the answer. A signal a successful refresh
+returns has its entries replaced by exactly those it returned — none where it returned none — and
+`endRefresh` answers the entries that are new or whose summary differs from the one they replaced,
+for [who it wakes](#who-it-wakes). A signal it leaves out keeps its entries. Removing a signal no
+refresh returned removes its entries. After a successful refresh,
 a signal no refresh has returned for `signals.dropAfterDays` days is removed, so a signal renamed or
 taken out of the skill does not linger.
 
@@ -141,19 +187,38 @@ Table `signal_refreshes`: an id, when it started and ended, its status (`running
 boot, a refresh a restart left `running` is marked `failed`.
 
 Each refresh writes feed rows with no goal ([06](06-feed.md#rows)), its id as their wake: `woke`
-(why it woke), then `decided` with how many signals it kept, how many it dropped or removed, and
-its summary, or `error` with why it failed.
+(why it woke), then `decided` with how many signals it kept, how many entries changed and how many
+supervisor wakes that enqueued, how many it dropped or removed, and its summary, or `error` with why
+it failed.
+
+## Who it wakes
+
+After a successful refresh, `SignalsDesk` hands the changed entries to `tellSourceChanged`
+(`src/supervisor/sourceChanged.ts`), which enqueues a **`source_changed`** event to each entry's owner:
+
+- a feature's entry → that feature's supervisor, where it is live ([22](22-feature-supervisor.md#what-wakes-it));
+- a module's entry → the supervisor of the module of that name, where it is live ([23](23-module-supervisor.md#what-wakes-it));
+- an unscoped entry → every live module supervisor, which hands down what matters in its notes; with
+  no live module supervisor, every live feature supervisor.
+
+No owner alive, nothing is enqueued. The event's summary is `<signal> (<scope>): <entry>` and its
+payload the signal and the scope. Its dedupe key holds the refresh, the signal, the scope and the
+owner, so one refresh enqueues at most one event per entry per owner, and a later refresh that changes
+the entry again wakes it again. The entry is only the cue: the owner's wake message says so and tells
+it to query the source for the rest ([22](22-feature-supervisor.md#sources)). `source_changed` is in
+`FEATURE_EVENT_KINDS` and `MODULE_EVENT_KINDS`; a goal or the fleet supervisor never hears it.
 
 ## In the cockpit
 
 `GET /api/signals?limit=<1..50>` answers `{ signals, refreshes, available }` (`SignalsPage`,
-`src/wire/signals.ts`): every stored signal by name with its summary, fetched and fresh-until times
-and `stale`, worked out by the server when it answers; the newest refreshes, newest first (ten by
+`src/wire/signals.ts`): every stored signal by name with its summary, its entries, fetched and
+fresh-until times and `stale`, worked out by the server when it answers; the newest refreshes, newest first (ten by
 default); and whether a signals turn can launch here at all.
 
 The Orchestrator tab's **Signals** view (`web/src/components/SignalsView.tsx`,
 [06](06-feed.md#the-orchestrator-tab)) reads it every 30 seconds. It draws each signal's name, its
-summary, how long ago it was fetched, and a **stale** badge or when it goes stale; above them, the
+summary, its entries each under its scope (the feature as a reference, the module by name, or
+_Everyone_), how long ago it was fetched, and a **stale** badge or when it goes stale; above them, the
 newest refresh — running, or when it ran, its cost and its summary, or why it failed or was limited.
 A **Refresh now** button asks for every signal ([above](#asking-for-a-refresh)); it reads
 _Refreshing…_ while a turn runs, and a refusal is shown beside it with the server's reason.
@@ -182,14 +247,6 @@ nothing warns that it is set ([09](09-configuration.md#old-keys)). Move its valu
 
 ## Not built yet
 
-Agreed in [proposals/bosses.md](../proposals/bosses.md#sources-each-boss-queries-them-itself):
-
-- **A signal splits into entries, each naming the feature or module it concerns**, or none for what
-  concerns everyone, such as company goals. The 2,000-character cut applies per entry, so one busy
-  module's entries no longer crowd out another's.
-- **A refresh that changes an entry wakes its owner** with a `source_changed` event carrying the
-  signal's name and the entry's headline: a module's entry its module supervisor ([23](23-module-supervisor.md)), a feature's its feature
-  supervisor, an unscoped one every module supervisor (or, with no modules, every feature supervisor). The
-  headline is the cue; the boss queries the source for the rest.
-- **A boss needing fresh news becomes a consumer** for [when it wakes](#when-it-wakes), beside the
-  ranking and standup turns, so a watched source is refreshed while no ranking or standup is due.
+- **Handing the signals turn the live features and modules.** It scopes an entry only by what the
+  project's skill says of feature numbers and module names; a skill that does not say leaves every
+  entry unscoped.

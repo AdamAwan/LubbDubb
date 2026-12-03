@@ -69,7 +69,8 @@ export type SupervisorEventKind =
   | 'feature_changed'
   | 'module_note'
   | 'module_answered'
-  | 'pr_merged';
+  | 'pr_merged'
+  | 'source_changed';
 
 export interface SupervisorEvent {
   id: number;

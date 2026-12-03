@@ -9,6 +9,17 @@ CREATE TABLE IF NOT EXISTS project_signals (
   refresh_id  TEXT NOT NULL
 );
 
+-- A signal's entries, each naming the feature or module it concerns, or neither (scope 'everyone').
+CREATE TABLE IF NOT EXISTS signal_entries (
+  signal   TEXT NOT NULL,
+  scope    TEXT NOT NULL,
+  feature  INTEGER,
+  module   TEXT,
+  summary  TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (signal, scope)
+);
+
 CREATE TABLE IF NOT EXISTS signal_refreshes (
   id         TEXT PRIMARY KEY,
   started_at TEXT NOT NULL,

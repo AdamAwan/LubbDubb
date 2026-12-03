@@ -5,7 +5,9 @@ import type { SignalsBrain } from '../signals/brain.js';
 import { signalsNeededSoon } from '../signals/needsSoon.js';
 import { ClaudeSignalsBrain } from '../signals/runner.js';
 import { SignalsDesk } from '../signals/signalsDesk.js';
+import type { SupervisorEvents } from '../supervisor/events.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
+import { anyBossLive, tellSourceChanged } from '../supervisor/sourceChanged.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
 
@@ -16,7 +18,7 @@ export function buildSignals(
   opts: Pick<BuildOptions, 'signalsBrain'>,
   base: Pick<Foundation, 'store' | 'errors'>,
   wiring: {
-    supervisor: { feed: SupervisorFeed };
+    supervisor: { feed: SupervisorFeed; events: SupervisorEvents };
     harness: Harness;
     channels: { prompts: PromptTemplates };
     runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
@@ -37,8 +39,11 @@ export function buildSignals(
         standup: config.standup,
         upcoming: wiring.harness.upcoming?.items ?? null,
         standupWrittenSince: (iso) => store.standups.scheduledSince(iso),
+        bossesLive: () => anyBossLive({ store, config }),
         now,
       }),
+    entriesChanged: (refreshId, changed) =>
+      tellSourceChanged({ store, config, events: wiring.supervisor.events }, refreshId, changed),
   });
   desk.start();
   wiring.harness.on('cycle:end', () => desk.run());

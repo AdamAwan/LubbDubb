@@ -3,7 +3,8 @@
 **Status: ModuleBoss built, first slice.** The FeatureBoss is built as the
 [feature supervisor](../spec/22-feature-supervisor.md), and the ModuleBoss as the
 [module supervisor](../spec/23-module-supervisor.md); both query the project's sources themselves.
-What is left is in each spec's _Not built yet_, and the watcher below. The names are placeholders.
+The signals turn is the watcher that wakes them when a source changes ([20](../spec/20-signals.md#who-it-wakes)).
+What is left is in each spec's _Not built yet_. The names are placeholders.
 
 ## The problem
 
@@ -89,7 +90,7 @@ look add wakes.
 
 **Built for the FeatureBoss and the ModuleBoss**: `sources.mcpConfig`, `sources.tools` and the
 privacy rule in their wake messages ([22](../spec/22-feature-supervisor.md#sources),
-[23](../spec/23-module-supervisor.md#sources)). The watcher below is not built.
+[23](../spec/23-module-supervisor.md#sources)). The watcher below is built ([20](../spec/20-signals.md#who-it-wakes)).
 
 [Signals](../spec/20-signals.md) keep one summary per signal, at most 2,000 characters, written by one
 fleet-wide turn for the ranking and standup turns. That is right for ordering work and wrong for an
@@ -126,8 +127,8 @@ through an owner who knows what it needs.
 
 #### What wakes a boss on a source
 
-A boss queries only while awake, and none of its wakes today is a source changing. The signals turn
-becomes the watcher:
+**Built** ([20](../spec/20-signals.md#who-it-wakes)). A boss queries only while awake, so the signals
+turn is the watcher:
 
 - A signal's answer may split into **entries**, each naming the feature or module it concerns, as
   `moduleOf` and `featureOf` name them. An entry with no scope concerns everyone, e.g. company goals.

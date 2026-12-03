@@ -107,8 +107,11 @@ placeholders.
   repository, read fresh on every wake, is its source; its notes reach every feature in it; a
   feature's question goes to it before the overseer; it suggests changes to the document as a card;
   a new feature, a feature's question or notes, a merged pull request, an arrival, a shared inbox
-  item and a weekly look wake it. Not built: retiring it, writing an accepted document change, and
-  waking on a source change. → [23](spec/23-module-supervisor.md)
+  item and a weekly look wake it. Not built: retiring it and writing an accepted document change.
+  → [23](spec/23-module-supervisor.md)
+- **Signals as the watcher** — done: a signal splits into entries by feature or module, and a
+  refresh that changes one wakes its owner with a `source_changed` cue; an unscoped entry wakes every
+  module supervisor. → [20](spec/20-signals.md#who-it-wakes)
 - The bosses above a goal suggest and advise; they never dispatch.
 
 ## 5 — Close the gaps

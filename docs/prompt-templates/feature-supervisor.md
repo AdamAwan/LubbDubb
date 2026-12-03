@@ -18,6 +18,7 @@ You are woken for:
 - **timer** — a timer you set came due.
 - **module_note** — your module's supervisor changed its notes, or told you something about the module's conventions.
 - **module_answered** — your module's supervisor answered a question you passed to it.
+- **source_changed** — a project source changed for your feature, or for everyone: only its headline; query the source for the rest.
 
 ## Your tools
 

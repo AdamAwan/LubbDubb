@@ -29,6 +29,20 @@ operator named in `sources.mcpConfig`; nothing else is loaded.
 
 Answer `freshForMinutes` from the "Fresh for" column: a day is 1440, a week 10080.
 
+## Splitting a signal by feature or module
+
+A signal that concerns parts of the product separately is answered as **entries**, one per feature
+(by the Feature's number) or module (by the name your extension's `moduleOf` gives it), and one with
+neither for what concerns everyone. The signal's `summary` is then a one-line headline. An entry whose
+text changes wakes the supervisor that owns that feature or module, so keep an entry word for word
+while nothing in it has changed.
+
+| Signal          | Split by | How to tell which feature or module a record concerns           |
+| --------------- | -------- | --------------------------------------------------------------- |
+| `live-bugs`     | module   | <e.g. the service name in the log line, mapped to its module>   |
+| `feature-usage` | feature  | <e.g. the area tag, matching a Feature's title, and its number> |
+| `company-goals` | —        | <unscoped: one entry for everyone, or just the summary>         |
+
 ## Narrowing to one feature
 
 A feature supervisor reads the same sources, in full, for the feature it owns, through the tools the

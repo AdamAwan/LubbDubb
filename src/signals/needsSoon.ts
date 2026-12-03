@@ -13,6 +13,8 @@ interface Consumers {
   upcoming: readonly QueueItem[] | null;
   /** Whether a scheduled standup started at or after the given time. */
   standupWrittenSince: (iso: string) => boolean;
+  /** Whether a feature or module supervisor lives to be told when a source changes. */
+  bossesLive: () => boolean;
   now: Date;
 }
 
@@ -20,9 +22,14 @@ interface Consumers {
 export function signalsNeededSoon(c: Consumers): string | null {
   if (c.priorities.enabled && (c.upcoming ?? []).some((item) => item.status === 'waiting'))
     return 'work is waiting for a slot, so the queue will be ranked';
-  if (!c.standup.enabled) return null;
+  if (standupSoon(c)) return 'the standup update is due within the hour';
+  if (c.bossesLive()) return 'a feature or module supervisor watches the sources';
+  return null;
+}
+
+function standupSoon(c: Consumers): boolean {
+  if (!c.standup.enabled) return false;
   const due = dueToday(c.now, c.standup);
-  if (due === null || c.now.getTime() < due.getTime() - SOON_MS) return null;
-  if (c.standupWrittenSince(due.toISOString())) return null;
-  return 'the standup update is due within the hour';
+  if (due === null || c.now.getTime() < due.getTime() - SOON_MS) return false;
+  return !c.standupWrittenSince(due.toISOString());
 }

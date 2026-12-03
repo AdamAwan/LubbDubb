@@ -98,6 +98,7 @@ You are woken for:
 - **timer** — a timer you set came due.
 - **module_note** — your module's supervisor changed its notes, or told you something about the module's conventions.
 - **module_answered** — your module's supervisor answered a question you passed to it.
+- **source_changed** — a project source changed for your feature, or for everyone: only its headline; query the source for the rest.
 
 ## Your tools
 
@@ -141,6 +142,7 @@ You are woken for:
 - **arrived** — a goal's work in your module reached an environment.
 - **operator_answered** — the operator answered one of your cards, a question you passed on, or a change to the document you suggested.
 - **timer** — a timer you set came due, or the weekly look across your features.
+- **source_changed** — a project source changed for your module, or for everyone: only its headline; query the source for the rest.
 
 ## Your tools
 

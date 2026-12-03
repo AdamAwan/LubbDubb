@@ -78,6 +78,7 @@ marked.
 | `timer`             | A timer it set came due.                                                                                         |
 | `module_note`       | Its module supervisor changed its notes or told it something ([23](23-module-supervisor.md#context-flows-down)). |
 | `module_answered`   | Its module supervisor answered a question it passed up or asked ([23](23-module-supervisor.md#questions)).       |
+| `source_changed`    | A signals refresh changed an entry for the feature, or for everyone ([20](20-signals.md#who-it-wakes)).          |
 
 `FEATURE_EVENT_KINDS` (`src/supervisor/feature/features.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a feature, so a worker on Feature-level work, which passes through
@@ -246,6 +247,11 @@ to narrow a query to one feature, and states the rules:
 - Its notes keep its own account of what it read, with a reference to the record.
 - Every card and suggested change names the source and the record it read.
 
+Where the wake carries a `source_changed` event, an **A source changed** section follows the events
+(`sourceChangedLines`): the event's text is only the headline the signals turn kept, a cue; with
+sources shared it says to query them for the rest before acting, and without, to weigh the headline as
+it is ([20](20-signals.md#who-it-wakes)).
+
 The section is appended to the message, never a placeholder in the `feature-supervisor` prompt, so
 an operator's override of the prompt cannot drop it.
 
@@ -290,5 +296,3 @@ more.
 - **Recording a passed-on question as a gap.**
 - **Correcting a feature supervisor's notes from the cockpit.**
 - **Changes to a story other than its description** — title, acceptance criteria as its own field.
-- **Waking on a source change.** It queries a source only while awake, and no wake is a source
-  changing yet: that is the signals turn as a watcher ([20](20-signals.md#not-built-yet)).
