@@ -180,10 +180,10 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
       const { goal, id } = params;
       if (capabilityRefused(artifactKey, req, evidenceCaptureSubject(goal, id)))
         return reply.code(401).send({ error: 'missing or invalid capture capability' });
-      const row = store.supervisor.listEvidence(goal).find((e) => e.id === id);
-      if (!row?.capture) return reply.code(404).send({ error: 'capture not found' });
+      const capture = store.supervisor.evidenceCapture(goal, id);
+      if (!capture) return reply.code(404).send({ error: 'capture not found' });
       return (
-        sendGoalFile(req, reply, config.validationRoot, issueOriginRef('root', goal), row.capture) ??
+        sendGoalFile(req, reply, config.validationRoot, issueOriginRef('root', goal), capture) ??
         reply.code(404).send({ error: 'capture not found' })
       );
     }),

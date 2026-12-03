@@ -86,14 +86,17 @@ try {
 mkdirSync(out, { recursive: true });
 const port = await freePort();
 const base = `http://127.0.0.1:${port}`;
-const appLog = [];
+let appLog = '';
 const app = spawn(start, {
   shell: true,
   detached: process.platform !== 'win32',
   env: { ...process.env, [portEnv]: String(port) },
 });
-app.stdout.on('data', (d) => appLog.push(String(d)));
-app.stderr.on('data', (d) => appLog.push(String(d)));
+const keepTail = (d) => {
+  appLog = (appLog + String(d)).slice(-4000);
+};
+app.stdout.on('data', keepTail);
+app.stderr.on('data', keepTail);
 
 const rows = [];
 let seen = 0;
@@ -103,7 +106,7 @@ let screenshot = null;
 try {
   if (!(await waitFor(base + ready, Date.now() + timeoutMs))) {
     report('unknown', 0, `the app did not answer on ${base}${ready} within ${timeoutMs / 1000}s`, [], {
-      appLog: appLog.join('').slice(-4000),
+      appLog,
     });
     stop(app);
     process.exit(0);
