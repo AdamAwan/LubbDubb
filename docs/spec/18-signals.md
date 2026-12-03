@@ -14,10 +14,11 @@ never knows a signal's name or source.
 
 The ranking turn is handed every stored summary with its queue, stale ones marked, and is woken
 again when a refresh succeeds after its current order started ([14](14-priorities.md#what-it-is-shown)).
-It never waits for a refresh: stale beats none.
+It never waits for a refresh: stale beats none. The standup turn is handed the same section at the
+end of its record ([17](17-standup.md#what-it-is-shown)), as context for why a goal matters, and
+never waits for a refresh either.
 
-> **Not yet built:** handing the summaries to the standup turn, and the cockpit's signals panel with
-> its **Refresh now**.
+> **Not yet built:** the cockpit's signals panel with its **Refresh now**.
 
 ## Invariants
 
@@ -54,7 +55,8 @@ The wake message (`src/signals/message.ts`) is the turn's user message, sent aft
 prompt and never interpolated into it. It carries why it woke, the time, and every stored signal by
 name with its summary, when it was fetched and how long ago, and either **stale** since its
 fresh-until time or fresh until it. It asks for the stale ones and any the skill names that are not
-listed, and says a signal left out keeps its summary.
+listed, and says a signal left out keeps its summary. The **Project signals** section the ranking and
+standup turns are handed is rendered by the same module, so both read the signals alike.
 
 ## The turn
 

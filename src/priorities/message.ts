@@ -1,6 +1,6 @@
 import type { QueueItem } from '../dispatcher/dispatcher.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
-import { ageText, isStale } from '../signals/message.js';
+import { projectSignalLines } from '../signals/message.js';
 import type { PriorityRanking, ProjectSignal } from '../types.js';
 
 // → docs/spec/14-priorities.md#what-it-is-shown
@@ -41,7 +41,7 @@ export function renderQueueMessage(view: QueueView): string {
     lines.push(`Given ${view.last.startedAt}: ${view.last.summary ?? ''}`);
     for (const e of view.last.entries) lines.push(`${e.rank + 1}. \`${e.origin}\` — ${e.reason}`);
   }
-  lines.push(...signalLines(view));
+  lines.push(...projectSignalLines(view.signals, view.now, 'Weigh the queue on what it shows here.'));
   lines.push('', 'Answer with the JSON object your instructions describe.');
   return lines.join('\n');
 }
@@ -65,27 +65,4 @@ function goalText(origin: string, view: QueueView): string {
   if (goal === null) return '';
   const title = view.issueTitle(goal);
   return title === null ? ` (goal #${goal})` : ` (goal #${goal}: ${title})`;
-}
-
-function signalLines(view: QueueView): string[] {
-  const stale = view.signals.filter((s) => isStale(s, view.now)).length;
-  const lines = [
-    '',
-    `## Project signals (${view.signals.length}; ${stale} stale)`,
-    '',
-    `It is ${view.now.toISOString()}.`,
-  ];
-  if (view.signals.length === 0) lines.push('', '- None stored yet. Weigh the queue on what it shows here.');
-  for (const s of view.signals) {
-    const state = isStale(s, view.now) ? `**stale** since ${s.freshUntil}` : `fresh until ${s.freshUntil}`;
-    lines.push(
-      '',
-      `### \`${s.name}\``,
-      '',
-      `Fetched ${s.fetchedAt} (${ageText(s.fetchedAt, view.now)} ago); ${state}.`,
-      '',
-      s.summary,
-    );
-  }
-  return lines;
 }

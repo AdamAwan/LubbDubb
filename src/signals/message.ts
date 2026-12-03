@@ -12,11 +12,29 @@ export function isStale(signal: ProjectSignal, now: Date): boolean {
   return Date.parse(signal.freshUntil) <= now.getTime();
 }
 
-export function ageText(fromIso: string, now: Date): string {
+function ageText(fromIso: string, now: Date): string {
   const minutes = Math.max(0, Math.round((now.getTime() - Date.parse(fromIso)) / 60_000));
   if (minutes < 60) return `${minutes} min`;
   if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
   return `${Math.round(minutes / (24 * 60))} d`;
+}
+
+export function projectSignalLines(signals: readonly ProjectSignal[], now: Date, none: string): string[] {
+  const stale = signals.filter((s) => isStale(s, now)).length;
+  const lines = ['', `## Project signals (${signals.length}; ${stale} stale)`, '', `It is ${now.toISOString()}.`];
+  if (signals.length === 0) lines.push('', `- None stored yet. ${none}`);
+  for (const s of signals) {
+    const state = isStale(s, now) ? `**stale** since ${s.freshUntil}` : `fresh until ${s.freshUntil}`;
+    lines.push(
+      '',
+      `### \`${s.name}\``,
+      '',
+      `Fetched ${s.fetchedAt} (${ageText(s.fetchedAt, now)} ago); ${state}.`,
+      '',
+      s.summary,
+    );
+  }
+  return lines;
 }
 
 export function renderSignalsMessage(view: SignalsView): string {
