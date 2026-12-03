@@ -6,6 +6,7 @@ import {
 } from '../review/extensionReview.js';
 import { investigateLabelFor } from '../watchLabels.js';
 import type { Dispatcher, DispatchContext, DispatchGate, DispatchResult, QueueItem } from './dispatcher.js';
+import type { RankingEntry } from '../types.js';
 import type { PrRefStyle } from '../pr/prRef.js';
 import type { ValidatedAction } from './actions.js';
 import { parseActions } from './actions.js';
@@ -268,11 +269,7 @@ export class RuleDispatcher implements Dispatcher {
     for (const c of ranked) {
       if (s.activeOrigins.has(c.origin)) continue;
       const { origin, rule, title, kind, branch, reason } = c;
-      const placed = lead.get(origin);
-      const flag = {
-        ...(expedited(origin) ? { expedited: true } : {}),
-        ...(placed ? { ranked: { rank: placed.rank, reason: placed.reason } } : {}),
-      };
+      const flag = queueFlags(origin, expedited, lead);
       const priced = priceOf(origin, rule);
       if (c.held) {
         upcoming.push({ origin, rule, title, kind, branch, status: c.held, reason, ...flag, ...priced });
@@ -475,6 +472,18 @@ function expeditedFor(
     },
     containerTypes,
   );
+}
+
+function queueFlags(
+  origin: string,
+  expedited: (origin: string) => boolean,
+  lead: ReadonlyMap<string, RankingEntry>,
+): Pick<QueueItem, 'expedited' | 'ranked'> {
+  const placed = lead.get(origin);
+  return {
+    ...(expedited(origin) ? { expedited: true } : {}),
+    ...(placed ? { ranked: { rank: placed.rank, reason: placed.reason } } : {}),
+  };
 }
 
 function pinAction(action: RawAction, profile: string | null): RawAction {

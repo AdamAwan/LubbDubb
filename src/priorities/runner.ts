@@ -24,7 +24,7 @@ interface PrioritiesRunnerDeps {
   reap: ProcessReaper;
 }
 
-export function mcpServersIn(path: string): string[] {
+function mcpServersIn(path: string): string[] {
   const parsed = JSON.parse(readFileSync(path, 'utf8')) as { mcpServers?: unknown };
   const servers = parsed.mcpServers;
   if (typeof servers !== 'object' || servers === null || Array.isArray(servers))

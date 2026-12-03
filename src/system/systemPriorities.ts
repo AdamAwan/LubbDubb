@@ -15,19 +15,19 @@ export function buildPriorities(
   opts: Pick<BuildOptions, 'prioritiesBrain' | 'supervisorSpawner'>,
   base: Pick<Foundation, 'store' | 'errors' | 'runtimeControl'>,
   wiring: {
-    feed: SupervisorFeed;
+    supervisor: { feed: SupervisorFeed };
     harness: Harness;
-    cycles: { request(): void };
-    prompts: PromptTemplates;
+    pulse: { localCycles: { request(): void } };
+    channels: { prompts: PromptTemplates };
     runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
   },
 ): PrioritiesDesk | null {
-  const brain = opts.prioritiesBrain ?? realBrain(config, opts, wiring);
+  const brain = opts.prioritiesBrain ?? realBrain(config, opts, wiring.channels.prompts, wiring.runtime);
   if (brain === null) return null;
   const { store, errors, runtimeControl } = base;
   const desk = new PrioritiesDesk({
     store,
-    feed: wiring.feed,
+    feed: wiring.supervisor.feed,
     errors,
     brain,
     policy: () => config.priorities,
@@ -36,7 +36,7 @@ export function buildPriorities(
       cap: runtimeControl.cap,
       free: Math.max(0, runtimeControl.cap - store.agents.countLiveAgents()),
     }),
-    requestCycle: () => wiring.cycles.request(),
+    requestCycle: () => wiring.pulse.localCycles.request(),
   });
   desk.start();
   wiring.harness.on('cycle:end', () => desk.run());
@@ -46,9 +46,10 @@ export function buildPriorities(
 function realBrain(
   config: Config,
   opts: Pick<BuildOptions, 'supervisorSpawner'>,
-  wiring: { prompts: PromptTemplates; runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'> },
+  prompts: PromptTemplates,
+  runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>,
 ): PrioritiesBrain | null {
-  const spawn = launchableSpawner(opts, wiring.runtime);
+  const spawn = launchableSpawner(opts, runtime);
   if (spawn === null) return null;
   return new ClaudePrioritiesBrain({
     command: config.claudeCommand,
@@ -56,8 +57,8 @@ function realBrain(
     model: config.priorities.model,
     effort: config.priorities.effort,
     mcpConfig: config.priorities.mcpConfig,
-    systemPrompt: () => wiring.prompts.render('priorities', { skill: config.priorities.skill }),
+    systemPrompt: () => prompts.render('priorities', { skill: config.priorities.skill }),
     spawn,
-    reap: wiring.runtime.reapTree,
+    reap: runtime.reapTree,
   });
 }
