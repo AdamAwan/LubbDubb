@@ -79,7 +79,8 @@ goal, which is what post-merge testing and watching are ([04](04-post-merge.md))
 - `brief` is the worker's prompt, after a short fixed preamble saying it gathers evidence for goal
   #n, reports what it checked with `evidence_record`, saves any screenshot or video under
   `<the goal's validation directory>/<run id>/` ([04](04-post-merge.md#evidence)), gives anything it
-  starts a free port rather than a fixed one, and ends its turn normally. It usually names a
+  starts a free port rather than a fixed one, names the branch a `code` worker's checkout is of, and
+  ends its turn normally. It usually names a
   project skill to run.
 - The action is validated by `parseActions` before it is stored, as a pick with no key.
 - The worker runs under the dispatch rule `supervisor-run`, whose tools are the universal ones and

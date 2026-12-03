@@ -4,7 +4,7 @@
 // Needs Node 18+ and Playwright in the project (npm i -D playwright). Without it the verdict is unknown.
 
 import { spawn, execSync } from 'node:child_process';
-import { mkdirSync, renameSync, readdirSync } from 'node:fs';
+import { mkdirSync, renameSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import process from 'node:process';
@@ -50,8 +50,8 @@ function freePort() {
   });
 }
 
-async function waitFor(url, until) {
-  while (Date.now() < until) {
+async function waitFor(url, until, child) {
+  while (Date.now() < until && child.exitCode === null) {
     try {
       const res = await globalThis.fetch(url);
       if (res.status < 500) return true;
@@ -64,7 +64,6 @@ async function waitFor(url, until) {
 }
 
 function stop(child) {
-  if (child.exitCode !== null) return;
   try {
     if (process.platform === 'win32') execSync(`taskkill /pid ${child.pid} /t /f`, { stdio: 'ignore' });
     else process.kill(-child.pid, 'SIGTERM');
@@ -103,8 +102,9 @@ let seen = 0;
 let video = null;
 let screenshot = null;
 try {
-  if (!(await waitFor(base + ready, Date.now() + timeoutMs))) {
-    report('unknown', 0, `the app did not answer on ${base}${ready} within ${timeoutMs / 1000}s`, [], {
+  if (!(await waitFor(base + ready, Date.now() + timeoutMs, app))) {
+    const why = app.exitCode === null ? `within ${timeoutMs / 1000}s` : `before it exited with ${app.exitCode}`;
+    report('unknown', 0, `the app did not answer on ${base}${ready} ${why}`, [], {
       appLog,
     });
     stop(app);
@@ -114,23 +114,26 @@ try {
   const browser = await playwright.chromium.launch(executablePath ? { executablePath } : {});
   const context = await browser.newContext({ recordVideo: { dir: out } });
   const page = await context.newPage();
+  const found = new Set();
   for (const path of visits) {
-    const res = await page.goto(base + path, { waitUntil: 'networkidle' }).catch((err) => ({ err }));
+    const res = await page.goto(base + path, { waitUntil: 'load' }).catch((err) => ({ err }));
     const status = res?.status?.() ?? null;
     const ok = status !== null && status < 400;
     if (ok) seen += 1;
     rows.push({ path, status, ok, error: res?.err ? String(res.err.message) : null });
+    await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+    const text = await page.content();
+    for (const needle of args.contains) if (text.includes(needle)) found.add(needle);
   }
-  const text = await page.content();
-  for (const needle of args.contains) rows.push({ contains: needle, found: text.includes(needle) });
+  for (const needle of args.contains) rows.push({ contains: needle, found: found.has(needle) });
   screenshot = join(out, 'final.png');
   await page.screenshot({ path: screenshot, fullPage: true });
+  const recorded = page.video();
   await context.close();
   await browser.close();
-  const webm = readdirSync(out).find((f) => f.endsWith('.webm') && f !== 'recording.webm');
-  if (webm) {
+  if (recorded) {
     video = join(out, 'recording.webm');
-    renameSync(join(out, webm), video);
+    renameSync(await recorded.path(), video);
   }
 } catch (err) {
   stop(app);

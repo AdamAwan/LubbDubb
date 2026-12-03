@@ -156,8 +156,11 @@ test('a capture is served by goal and evidence row, and only one the row names',
   assert.equal(served.statusCode, 200);
   assert.equal(served.body, 'video');
 
-  const none = await app.inject({ method: 'GET', url: url.replace(`/${withCapture.id}`, `/${without.id}`) });
-  assert.notEqual(none.statusCode, 200);
+  assert.equal(url, `/validation-captures/evidence/962/${withCapture.id}`, 'no artifact key, so no token');
+  const none = await app.inject({ method: 'GET', url: `/validation-captures/evidence/962/${without.id}` });
+  assert.equal(none.statusCode, 404, 'a row with no capture serves nothing');
+  const elsewhere = await app.inject({ method: 'GET', url: `/validation-captures/evidence/963/${withCapture.id}` });
+  assert.equal(elsewhere.statusCode, 404, 'a row is read under its own goal');
   await app.close();
   system.store.close();
 });

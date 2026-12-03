@@ -23,7 +23,9 @@ argument-hint: '<ticket>'
 - **Hands-on:** read the plan from `<TEAM CHOICE: the pull request description / docs/proof/<ticket>.json>`
   and run its `local` items.
 
-You run in a checkout of the goal's branch. Test what is checked out; never switch branch.
+You run in a checkout of the goal's branch; a LubbDubb brief names it. Test what is checked out;
+never switch branch. If the checkout is the default branch, the change is not in it: record each
+item `unknown`, saying the goal has no open pull request to test, and stop.
 
 ## 2. Install and start
 

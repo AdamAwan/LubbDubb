@@ -61,7 +61,9 @@ structure it for every product; here how to start and drive the product is the p
 harness only dispatches the worker and keeps what it records.
 
 - The supervisor runs it with `run_agent { kind: 'code', readOnly: true }`, a detached checkout of
-  the goal's working branch ([03](03-moves.md#free-moves)).
+  the goal's open pull request's branch ([03](03-moves.md#free-moves)). With no pull request open the
+  checkout is of the default branch, which holds none of the change; the brief names the branch, and
+  the `test-local` skill then records `unknown` rather than testing it.
 - It counts toward [the verdict](#the-verdict) like a `test`: its newest reading must pass. A push
   after it ran does not void that reading; the supervisor is told to run it again when the push
   changes what it tests. Nothing enforces that.

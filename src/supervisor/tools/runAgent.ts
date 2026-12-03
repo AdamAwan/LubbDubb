@@ -61,13 +61,14 @@ export const runAgent: SupervisorToolFactory = (ctx) => ({
   },
 });
 
-function preamble(goal: number, captures: string, id: string): string {
+function preamble(goal: number, captures: string, id: string, checkout: string | null): string {
   return (
     `You are a worker gathering evidence for goal #${goal}, briefed by that goal's supervisor.\n\n` +
     '- When your brief asks you to check something, report what you found with the `evidence_record` tool, ' +
     'one call per thing checked, whether it passed or not.\n' +
     `- Save any screenshot or video under \`${join(captures, id)}\` (create it) and pass its name relative to ` +
     `\`${captures}\` (\`${id}/<file>\`) as \`capture\`. Give anything you start its own free port, never a fixed one.\n` +
+    (checkout === null ? '' : `- Your checkout is of \`${checkout}\`.\n`) +
     '- End your turn normally when the brief is done; nobody is waiting on a reply in this session.\n\n' +
     '## Your brief\n\n'
   );
@@ -79,23 +80,30 @@ function runAction(ctx: SupervisorToolContext, args: z.output<typeof schema>): R
   const id = randomBytes(4).toString('hex');
   const world = store.world.getWorldBaseline();
   const issue = world?.issues.find((i) => i.number === goal) ?? null;
+  const working = issue === null || world === null ? null : (openPrForIssue(issue, world.pullRequests)?.branch ?? null);
+  const checkout =
+    args.kind === 'desk'
+      ? null
+      : args.readOnly === true
+        ? (working ?? config.defaultBranch)
+        : (working ?? issueBranch(goal));
   const common = {
     title: args.title,
-    prompt: preamble(goal, validationGoalDir(config.validationRoot, issueOriginRef('root', goal)), id) + args.brief,
+    prompt:
+      preamble(goal, validationGoalDir(config.validationRoot, issueOriginRef('root', goal)), id, checkout) + args.brief,
     originRef: issueOriginRef('run', goal, id),
     originTitle: issue?.title ?? null,
     rule: 'supervisor-run',
     reason: args.reason,
   };
-  if (args.kind === 'desk') return { type: 'dispatch_desk_agent', ...common };
-  const working = issue === null || world === null ? null : (openPrForIssue(issue, world.pullRequests)?.branch ?? null);
+  if (checkout === null) return { type: 'dispatch_desk_agent', ...common };
   if (args.readOnly === true)
     return {
       type: 'dispatch_code_agent',
       branch: `run/issue/${goal}/${id}`,
-      base: working ?? config.defaultBranch,
+      base: checkout,
       readOnly: true,
       ...common,
     };
-  return { type: 'dispatch_code_agent', branch: working ?? issueBranch(goal), ...common };
+  return { type: 'dispatch_code_agent', branch: checkout, ...common };
 }
