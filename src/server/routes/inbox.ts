@@ -68,7 +68,17 @@ function registerDrops(app: FastifyInstance, ctx: RouteContext): void {
     sorter: system.inboxSorter !== null,
     drops: inbox.list(),
     later: inbox.readLater(),
+    teams: system.teamsScan?.status() ?? (system.teamsOff === null ? null : { off: system.teamsOff }),
   }));
+
+  app.post('/api/inbox/teams/scan', (_req, reply) => {
+    if (!inbox.enabled) return reply.code(409).send({ error: DISCUSSIONS_OFF });
+    if (system.teamsScan === null)
+      return reply
+        .code(409)
+        .send({ error: `Teams is not set up as an inbox source${system.teamsOff ? `: ${system.teamsOff}` : ''}.` });
+    return { ok: true, started: system.teamsScan.scanNow() };
+  });
 
   app.post(
     '/api/inbox',

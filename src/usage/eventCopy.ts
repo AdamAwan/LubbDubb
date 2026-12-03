@@ -232,6 +232,10 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'sequence.accept': { label: 'Accepted a story order', blurb: 'The proposed story sequence was accepted' },
   'sequence.reject': { label: 'Ran stories unordered', blurb: 'The proposed story sequence was declined' },
   'discussion.filter': { label: 'Re-cut a discussion', blurb: 'A kind or state filter on the Discussion tab changed' },
+  'discussion.accept': {
+    label: 'Shared an inbox entry with agents',
+    blurb: 'A private entry the inbox wrote was let into agents’ prompts',
+  },
   'watch.expand': { label: 'Opened a watch form', blurb: 'A signal or measure form was opened' },
   'watch.create': { label: 'Added a watch', blurb: 'A new signal or measure was saved and run' },
   'watch.edit': { label: 'Edited a watch', blurb: 'A check’s query or threshold was changed' },
@@ -267,6 +271,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'inbox.defer': { label: 'Parked an inbox item', blurb: 'An item went to Later, to come back with related work' },
   'inbox.reject': { label: 'Dropped an inbox item', blurb: 'An item, drop or parked item was let go' },
   'inbox.undo': { label: 'Undid an inbox choice', blurb: 'An item was put back to be decided again' },
+  'inbox.refresh': { label: 'Scanned Teams now', blurb: 'The Teams chats were read for the inbox ahead of schedule' },
   'inbox.open': {
     label: 'Made a ticket from the inbox',
     blurb: 'An item was taken into Claude Code to be filed as a ticket',

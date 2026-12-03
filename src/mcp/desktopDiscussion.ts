@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { DISCUSSION_AUTHORS, DISCUSSIONS_OFF, type DiscussionSettlement } from '../discussions/discussionFile.js';
 import { failure } from '../primitives.js';
-import { openQuestions } from '../discussions/entries.js';
+import { isPrivateEntry, openQuestions } from '../discussions/entries.js';
 import { DISCUSSION_KINDS, isOneOf } from '../discussions/parse.js';
 import { readDiscussion } from '../discussions/related.js';
 import { knownDiscussionSubject } from '../discussions/subject.js';
@@ -33,6 +33,7 @@ function entryLine(entry: DiscussionEntry): Record<string, unknown> {
     body: entry.body,
     answer: entry.answer,
     supersedes: entry.supersedes,
+    ...(isPrivateEntry(entry) ? { private: true } : {}),
     ...(entry.unreadable ? { unreadable: true, heading: entry.heading } : {}),
   };
 }
@@ -182,8 +183,9 @@ const discussionPublish: DesktopToolFactory = (deps) => ({
   description:
     "Post the discussion's summary to the ticket, as one comment. Pass only the final text the operator has " +
     'read and approved in this conversation — this tool composes nothing. Draft it from discussion_read ' +
-    '(standing decisions, accepted ideas, answered questions, what is still open; never notes or dropped ' +
-    'ideas), let the operator change it until they are happy, then call this. Publishing again edits the same ' +
+    '(standing decisions, accepted ideas, answered questions, what is still open; never notes, dropped ideas, ' +
+    'or an entry marked private — the inbox wrote it, and it leaves this machine only if the operator names it ' +
+    'for the summary), let the operator change it until they are happy, then call this. Publishing again edits the same ' +
     'comment rather than adding one.',
   inputSchema: toolSchema(
     z.object({

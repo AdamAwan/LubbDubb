@@ -5,6 +5,7 @@ import type {
   DiscussionKind,
   DiscussionSubjectKind,
 } from '../types.js';
+import { INBOX_PRIVATE_AUTHOR } from './entries.js';
 
 // → docs/spec/40-discussions.md#the-file
 
@@ -143,12 +144,21 @@ function entryOf(lines: string[], block: Block): DiscussionEntry {
       answer: null,
       supersedes: [],
       unreadable: true,
+      private: false,
     };
   }
   const { body, answer } =
     parts.kind === 'question' ? splitAnswer(bodyLines) : { body: bodyLines.join('\n').trim(), answer: null };
   const supersedes = parts.kind === 'decision' ? [...body.matchAll(SUPERSEDES)].map((m) => m[1]!) : [];
-  return { ...parts, heading, body, answer, supersedes, unreadable: false };
+  return {
+    ...parts,
+    heading,
+    body,
+    answer,
+    supersedes,
+    unreadable: false,
+    private: parts.author === INBOX_PRIVATE_AUTHOR,
+  };
 }
 
 function scalar(raw: string): string | null {
@@ -312,5 +322,18 @@ export function restateEntry(
     const added = ['', ...cleanBody(appended).split('\n')].map((l) => l + cr);
     lines.splice(last + 1, 0, ...added);
   }
+  return lines.join('\n');
+}
+
+export function reauthorEntry(text: string, id: string, author: string): string | null {
+  const split = splitLines(text);
+  const block = blocks(split).find((b) => entryOf(split.lines, b).id === id);
+  if (block === undefined) return null;
+  const entry = entryOf(split.lines, block);
+  if (entry.unreadable || entry.date === null) return null;
+  const { lines } = split;
+  const cr = lines[block.headingLine]!.endsWith('\r') ? '\r' : '';
+  lines[block.headingLine] =
+    formatHeading({ kind: entry.kind, state: entry.state, date: entry.date, author: cleanAuthor(author), id }) + cr;
   return lines.join('\n');
 }

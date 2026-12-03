@@ -1,5 +1,5 @@
 import type { DiscussionDocument, DiscussionEntry } from '../types.js';
-import { acceptedIdeas, answeredQuestions, notesNewestFirst, standingDecisions } from './entries.js';
+import { acceptedIdeas, answeredQuestions, notesNewestFirst, sharedEntries, standingDecisions } from './entries.js';
 import { discussionPair, type DiscussionReader } from './reader.js';
 
 // → docs/spec/40-discussions.md#what-agents-read
@@ -43,10 +43,11 @@ function notesWithin(notes: string[], used: number, path: string): string {
 export function discussionSection(story: DiscussionDocument | null, feature: DiscussionDocument | null): string {
   const subject = story ?? feature;
   if (subject === null) return '';
-  const own = story?.entries ?? [];
+  const all = story?.entries ?? [];
+  const own = sharedEntries(all);
   const decisions = [
-    ...standingDecisions(own).map((e) => entryBlock(e)),
-    ...standingDecisions(feature?.entries ?? []).map((e) => entryBlock(e, 'the feature')),
+    ...sharedEntries(standingDecisions(all)).map((e) => entryBlock(e)),
+    ...sharedEntries(standingDecisions(feature?.entries ?? [])).map((e) => entryBlock(e, 'the feature')),
   ];
   const ideas = acceptedIdeas(own).map((e) => entryBlock(e));
   const answered = answeredQuestions(own).map((e) => entryBlock(e));

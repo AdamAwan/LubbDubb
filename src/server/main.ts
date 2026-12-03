@@ -115,6 +115,7 @@ function stopDesks(system: System): void {
   system.supervisor.desk.stop();
   system.priorities?.stop();
   system.inboxSorter?.stop();
+  system.teamsScan?.stop();
   system.runtimeHealth.stop();
 }
 

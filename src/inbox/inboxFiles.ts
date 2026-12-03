@@ -4,13 +4,15 @@ import { basename, dirname, join } from 'node:path';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { PreparedAttachment } from '../jobs/attachments.js';
 import { failure } from '../primitives.js';
-import type { InboxDrop, InboxItemKind, LaterItem } from '../types.js';
+import type { InboxDrop, InboxItemKind, LaterItem, TeamsScanState } from '../types.js';
 import { appendLater, parseLater, rewriteLater } from './later.js';
 
 // → docs/spec/16-inbox.md#where-it-is-kept
 
 const DROP_FILE = 'drop.json';
 const LATER_FILE = 'later.md';
+const TEAMS_FILE = 'teams.json';
+const NO_TEAMS_STATE: TeamsScanState = { lastScanAt: null, lastTriedAt: null, failure: null, seen: [] };
 const DROP_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/;
 
 export interface InboxFilesDeps {
@@ -25,6 +27,7 @@ export interface NewDrop {
   from: string | null;
   about: number | null;
   images: readonly PreparedAttachment[];
+  teams?: { chat: string };
 }
 
 export interface NewLaterItem {
@@ -151,6 +154,7 @@ export class InboxFiles {
       status: 'new',
       failure: null,
       items: [],
+      ...(input.teams === undefined ? {} : { teams: input.teams }),
     };
     this.save(drop);
     return drop;
@@ -214,6 +218,34 @@ export class InboxFiles {
     if (next === null) return false;
     this.replace(path, next);
     return true;
+  }
+
+  readTeamsState(): TeamsScanState {
+    if (this.folder === null) return NO_TEAMS_STATE;
+    const path = join(this.folder, TEAMS_FILE);
+    if (!existsSync(path)) return NO_TEAMS_STATE;
+    try {
+      const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<TeamsScanState> | null;
+      const text = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+      return {
+        lastScanAt: text(raw?.lastScanAt),
+        lastTriedAt: text(raw?.lastTriedAt),
+        failure: text(raw?.failure),
+        seen: Array.isArray(raw?.seen) ? raw.seen.filter((id): id is string => typeof id === 'string') : [],
+      };
+    } catch (error) {
+      this.deps.errors.record({
+        source: 'server',
+        message: 'The Teams scan state could not be read; the scan starts over.',
+        detail: failure(error),
+      });
+      return NO_TEAMS_STATE;
+    }
+  }
+
+  saveTeamsState(state: TeamsScanState): void {
+    mkdirSync(this.require(), { recursive: true });
+    this.replace(join(this.require(), TEAMS_FILE), `${JSON.stringify(state, null, 2)}\n`);
   }
 
   private laterPath(): string | null {

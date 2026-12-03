@@ -5,6 +5,13 @@ import type { Harness } from '../harness.js';
 import { InboxFiles } from '../inbox/inboxFiles.js';
 import { ClaudeInboxBrain, type InboxBrain } from '../inbox/runner.js';
 import { InboxSortDesk } from '../inbox/sortDesk.js';
+import {
+  ClaudeTeamsScanner,
+  TeamsScanDesk,
+  teamsSettings,
+  type TeamsScanner,
+  type TeamsSettings,
+} from '../inbox/teams.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
 
@@ -12,17 +19,44 @@ import { launchableSpawner } from './systemSupervisor.js';
 
 export function buildInbox(
   config: Config,
-  opts: Pick<BuildOptions, 'inboxBrain'>,
+  opts: Pick<BuildOptions, 'inboxBrain' | 'teamsScanner'>,
   base: Pick<Foundation, 'store' | 'errors'>,
   wiring: {
     harness: Harness;
     channels: { prompts: PromptTemplates };
     runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
   },
-): { inbox: InboxFiles; inboxSorter: InboxSortDesk | null } {
+): { inbox: InboxFiles; inboxSorter: InboxSortDesk | null; teamsScan: TeamsScanDesk | null; teamsOff: string | null } {
   const inbox = new InboxFiles({ dir: config.discussionsDir, repo: discussionRepoFolder(config), errors: base.errors });
   const brain = opts.inboxBrain ?? realBrain(config, wiring.channels.prompts, wiring.runtime);
-  if (brain === null || !inbox.enabled) return { inbox, inboxSorter: null };
+  const sorter = brain === null || !inbox.enabled ? null : buildSorter(config, base, wiring, inbox, brain);
+  const settings = teamsSettings(config.inboxTeams);
+  if (settings === null || !inbox.enabled) return { inbox, inboxSorter: sorter, teamsScan: null, teamsOff: null };
+  if ('off' in settings) {
+    base.errors.record({ source: 'cycle', message: `The Teams inbox source is off: ${settings.off}.`, detail: null });
+    return { inbox, inboxSorter: sorter, teamsScan: null, teamsOff: settings.off };
+  }
+  const scanner = opts.teamsScanner ?? realScanner(config, settings.ok, wiring.channels.prompts, wiring.runtime);
+  if (scanner === null)
+    return { inbox, inboxSorter: sorter, teamsScan: null, teamsOff: 'no claude turn may launch here' };
+  const desk = new TeamsScanDesk({
+    files: inbox,
+    scanner,
+    settings: settings.ok,
+    errors: base.errors,
+    saved: () => sorter?.nudge(),
+  });
+  wiring.harness.on('cycle:end', () => desk.run());
+  return { inbox, inboxSorter: sorter, teamsScan: desk, teamsOff: null };
+}
+
+function buildSorter(
+  config: Config,
+  base: Pick<Foundation, 'store' | 'errors'>,
+  wiring: { harness: Harness },
+  inbox: InboxFiles,
+  brain: InboxBrain,
+): InboxSortDesk {
   const desk = new InboxSortDesk({
     files: inbox,
     brain,
@@ -32,7 +66,25 @@ export function buildInbox(
   });
   desk.start();
   wiring.harness.on('cycle:end', () => desk.run());
-  return { inbox, inboxSorter: desk };
+  return desk;
+}
+
+function realScanner(
+  config: Config,
+  settings: TeamsSettings,
+  prompts: PromptTemplates,
+  runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>,
+): TeamsScanner | null {
+  const spawn = launchableSpawner({}, runtime);
+  if (spawn === null) return null;
+  return new ClaudeTeamsScanner({
+    command: config.claudeCommand,
+    cwd: config.repoRoot,
+    systemPrompt: () => prompts.render('inbox-teams-scan', {}),
+    settings,
+    spawn,
+    reap: runtime.reapTree,
+  });
 }
 
 function realBrain(

@@ -53,6 +53,11 @@ whole numbers must be at least 1, except `shelveAfterMinutes`, which may be 0, a
 The `priorities.*` keys are specified with the turn they configure, in
 [14](14-priorities.md#configuration).
 
+## inboxTeams
+
+The `inboxTeams.*` keys — the Teams MCP config file, its reading tools, the chats, how often — are
+specified with the scan they configure, in [16](16-inbox.md#teams).
+
 ## The database
 
 `dbPath` defaults to `.lubbdubb/lubbdubb-v2.sqlite`. v1's default was `.lubbdubb/lubbdubb.sqlite`.

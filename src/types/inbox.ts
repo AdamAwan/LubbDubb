@@ -38,6 +38,27 @@ export interface InboxDrop {
   status: InboxDropStatus;
   failure: string | null;
   items: InboxItem[];
+  /** Set where the Teams scan saved it, rather than the operator pasting it. */
+  teams?: { chat: string };
+}
+
+/** What the Teams scan keeps between runs, in `teams.json` beside the drops. */
+export interface TeamsScanState {
+  /** When the last scan that answered started; the next one reads messages after it. */
+  lastScanAt: string | null;
+  lastTriedAt: string | null;
+  failure: string | null;
+  /** Message ids already saved as drops, newest last. */
+  seen: string[];
+}
+
+export interface TeamsScanStatus {
+  chats: string[];
+  everyMinutes: number;
+  lastScanAt: string | null;
+  lastTriedAt: string | null;
+  failure: string | null;
+  scanning: boolean;
 }
 
 export interface LaterItem {

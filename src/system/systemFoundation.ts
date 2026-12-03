@@ -77,6 +77,7 @@ import type { LocalRuns } from './systemLocalRuns.js';
 import type { ListenClock } from '../listen/listener.js';
 import type { PrioritiesBrain } from '../priorities/brain.js';
 import type { InboxBrain } from '../inbox/runner.js';
+import type { TeamsScanner } from '../inbox/teams.js';
 import type { SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { SupervisorBrain } from '../supervisor/brain.js';
 
@@ -130,6 +131,8 @@ export interface BuildOptions {
   prioritiesBrain?: PrioritiesBrain;
   /** What runs the inbox sorting turn; a headless `claude` where one may launch. → docs/spec/16-inbox.md#sorting-a-drop */
   inboxBrain?: InboxBrain;
+  /** What reads Teams for the inbox; a headless `claude` with the Teams MCP server where one may launch. → docs/spec/16-inbox.md#teams */
+  teamsScanner?: TeamsScanner;
   /** Where a supervisor's saved conversation is read; Claude Code's own session files unless a test injects one. */
   supervisorTranscripts?: SupervisorTranscripts;
 }

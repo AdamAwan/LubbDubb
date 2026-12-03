@@ -56,7 +56,8 @@ type PromptId =
   | 'pr-title'
   | 'supervisor'
   | 'priorities'
-  | 'inbox-sort';
+  | 'inbox-sort'
+  | 'inbox-teams-scan';
 
 export interface TemplateDef {
   readonly placeholders: readonly string[];

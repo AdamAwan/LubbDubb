@@ -1,0 +1,170 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildApp } from '../src/server/app.js';
+import type { TurnOutcome } from '../src/agents/headlessTurn.js';
+import { discussionSection } from '../src/discussions/promptSection.js';
+import type { InboxBrain } from '../src/inbox/runner.js';
+import { parseScan, teamsSettings, type TeamsScanner } from '../src/inbox/teams.js';
+import type { InboxTeamsConfig } from '../src/config/config.js';
+import type { Issue, TeamsScanStatus } from '../src/types.js';
+import type { InboxPayload } from '../src/wire.js';
+import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
+
+// → docs/spec/16-inbox.md#teams, docs/spec/16-inbox.md#private-until-shared
+
+const NOW = '2026-12-03T09:00:00.000Z';
+
+const ISSUES: Issue[] = [
+  { id: 'i412', number: 412, title: 'Checkout revamp', body: '', labels: [], state: 'open', linkedPrNumber: null },
+];
+
+class ScriptedScanner implements TeamsScanner {
+  readonly asked: string[] = [];
+  constructor(private readonly answers: Array<() => TurnOutcome>) {}
+  scan(input: { message: string }): Promise<TurnOutcome> {
+    this.asked.push(input.message);
+    return Promise.resolve(this.answers.shift()!());
+  }
+}
+
+const SORTED = JSON.stringify({
+  items: [{ kind: 'decision', title: 'No new payment providers', quote: 'finance says no', home: 412, why: 'x' }],
+});
+
+const brain: InboxBrain = { sort: () => Promise.resolve({ kind: 'ok', usage: null, text: SORTED }) };
+
+const TEAMS: InboxTeamsConfig = {
+  mcpConfig: 'teams-mcp.json',
+  readTools: ['mcp__teams__list_messages'],
+  chats: ['Checkout squad'],
+};
+
+function build(scanner: TeamsScanner | undefined, teams: InboxTeamsConfig | undefined = TEAMS): System {
+  const root = mkdtempSync(join(tmpdir(), 'lubbdubb-teams-'));
+  const repoRoot = join(root, 'widgets');
+  mkdirSync(repoRoot);
+  const system = buildSystem(
+    loadConfig({
+      selfUpdate: { enabled: false } as never,
+      auth: { enabled: false } as never,
+      dbPath: ':memory:',
+      repoRoot,
+      deskRoot: join(root, 'desk'),
+      worktreeRoot: join(root, 'wt'),
+      heartbeatIntervalMs: 999_999,
+      discussionsDir: join(root, 'notes'),
+      ...(teams === undefined ? {} : { inboxTeams: teams }),
+    }),
+    {
+      worktrees: new FakeWorktreeManager(),
+      errorMirror: () => {},
+      inboxBrain: brain,
+      ...(scanner === undefined ? {} : { teamsScanner: scanner }),
+    },
+  );
+  system.store.world.setWorldBaseline({ takenAt: NOW, pullRequests: [], issues: ISSUES });
+  return system;
+}
+
+const ONE_DROP = (): TurnOutcome => ({
+  kind: 'ok',
+  usage: null,
+  text: JSON.stringify({
+    drops: [{ chat: 'Checkout squad', from: 'Priya', text: 'Priya: finance says no new providers', ids: ['m1'] }],
+  }),
+});
+
+test('a Teams scan saves what it finds as drops, sorted like any other, and skips messages it already saved', async () => {
+  const scanner = new ScriptedScanner([ONE_DROP, ONE_DROP]);
+  const system = build(scanner);
+  const { app } = await buildApp(system);
+  const first = await app.inject({ method: 'POST', url: '/api/inbox/teams/scan' });
+  assert.equal(first.statusCode, 200, first.body);
+  await system.teamsScan!.settled();
+  await system.inboxSorter!.settled();
+  assert.match(scanner.asked[0]!, /Checkout squad/);
+
+  const inbox = (await app.inject({ method: 'GET', url: '/api/inbox' })).json() as InboxPayload;
+  assert.equal(inbox.drops.length, 1);
+  assert.deepEqual(inbox.drops[0]!.teams, { chat: 'Checkout squad' });
+  assert.equal(inbox.drops[0]!.status, 'sorted');
+  const status = inbox.teams as TeamsScanStatus;
+  assert.notEqual(status.lastScanAt, null);
+  assert.equal(status.failure, null);
+
+  system.teamsScan!.scanNow();
+  await system.teamsScan!.settled();
+  assert.equal(system.inbox.list().length, 1, 'a message already saved is not saved twice');
+  assert.match(scanner.asked[1]!, new RegExp(`after ${status.lastScanAt!.replace(/\./g, '\\.')}`));
+  await app.close();
+  system.store.close();
+});
+
+test('a failed Teams scan keeps its reason and saves nothing', async () => {
+  const system = build(new ScriptedScanner([() => ({ kind: 'failed', why: 'server down', usage: null })]));
+  system.teamsScan!.scanNow();
+  await system.teamsScan!.settled();
+  assert.equal(system.teamsScan!.status().failure, 'server down');
+  assert.equal(system.teamsScan!.status().lastScanAt, null, 'the next scan reads from the same point');
+  assert.equal(system.inbox.list().length, 0);
+  system.store.close();
+});
+
+test('Teams stays off without read tools, and the route says why', async () => {
+  const system = build(new ScriptedScanner([]), { mcpConfig: 'x.json', readTools: [], chats: ['a'] });
+  assert.equal(system.teamsScan, null);
+  const { app } = await buildApp(system);
+  const res = await app.inject({ method: 'POST', url: '/api/inbox/teams/scan' });
+  assert.equal(res.statusCode, 409);
+  assert.match(res.body, /readTools/);
+  await app.close();
+  system.store.close();
+});
+
+test('the Teams settings refuse a tool that is not an MCP tool', () => {
+  assert.deepEqual(teamsSettings(undefined), null);
+  const bad = teamsSettings({ mcpConfig: 'x', readTools: ['Bash'], chats: ['a'] });
+  assert.ok(bad !== null && 'off' in bad);
+  const good = teamsSettings({ mcpConfig: 'x', readTools: ['mcp__t__read'], chats: ['a'] });
+  assert.ok(good !== null && 'ok' in good && good.ok.everyMinutes === 30);
+});
+
+test('the scan answer keeps only drops with text', () => {
+  const parsed = parseScan('noise {"drops":[{"chat":"c","text":"hi","ids":["1"]},{"chat":"c","text":""}]}');
+  assert.ok(parsed.ok);
+  assert.equal(parsed.drops.length, 1);
+});
+
+test('an inbox entry is private: no agent is handed it until the operator shares it', async () => {
+  const system = build(undefined, undefined);
+  const { app } = await buildApp(system);
+  await app.inject({ method: 'POST', url: '/api/inbox', payload: { text: 'finance says no' } });
+  await system.inboxSorter!.settled();
+  const drop = system.inbox.list()[0]!;
+  const accepted = await app.inject({
+    method: 'POST',
+    url: `/api/inbox/${drop.id}/items/${drop.items[0]!.id}`,
+    payload: { action: 'accept' },
+  });
+  assert.equal(accepted.statusCode, 200, accepted.body);
+  const before = system.discussions.read(412)!;
+  const entry = before.entries.at(-1)!;
+  assert.equal(entry.private, true);
+  assert.doesNotMatch(discussionSection(before, null), /No new payment providers/);
+
+  const shared = await app.inject({ method: 'POST', url: `/api/discussions/412/entries/${entry.id}/share` });
+  assert.equal(shared.statusCode, 200, shared.body);
+  const after = system.discussions.read(412)!;
+  assert.equal(after.entries.at(-1)!.private, false);
+  assert.match(discussionSection(after, null), /No new payment providers/);
+
+  const again = await app.inject({ method: 'POST', url: `/api/discussions/412/entries/${entry.id}/share` });
+  assert.equal(again.statusCode, 409, 'an entry already shared is not shared twice');
+  await app.close();
+  system.store.close();
+});
