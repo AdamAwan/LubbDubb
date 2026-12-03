@@ -301,10 +301,10 @@ export function withMissingIds(text: string, mint: (kind: DiscussionKind) => str
   return changed ? split.lines.join('\n') : text;
 }
 
-export function restateEntry(
+function rewriteHeading(
   text: string,
   id: string,
-  state: DiscussionEntryState,
+  patch: (entry: DiscussionEntry) => { state: DiscussionEntryState | null; author: string },
   appended: string | null,
 ): string | null {
   const split = splitLines(text);
@@ -314,8 +314,7 @@ export function restateEntry(
   if (entry.unreadable || entry.date === null || entry.author === null) return null;
   const { lines } = split;
   const cr = lines[block.headingLine]!.endsWith('\r') ? '\r' : '';
-  lines[block.headingLine] =
-    formatHeading({ kind: entry.kind, state, date: entry.date, author: entry.author, id }) + cr;
+  lines[block.headingLine] = formatHeading({ kind: entry.kind, date: entry.date, id, ...patch(entry) }) + cr;
   if (appended !== null) {
     let last = block.end - 1;
     while (last > block.headingLine && bare(lines[last]!).trim() === '') last -= 1;
@@ -325,15 +324,15 @@ export function restateEntry(
   return lines.join('\n');
 }
 
+export function restateEntry(
+  text: string,
+  id: string,
+  state: DiscussionEntryState,
+  appended: string | null,
+): string | null {
+  return rewriteHeading(text, id, (entry) => ({ state, author: entry.author! }), appended);
+}
+
 export function reauthorEntry(text: string, id: string, author: string): string | null {
-  const split = splitLines(text);
-  const block = blocks(split).find((b) => entryOf(split.lines, b).id === id);
-  if (block === undefined) return null;
-  const entry = entryOf(split.lines, block);
-  if (entry.unreadable || entry.date === null) return null;
-  const { lines } = split;
-  const cr = lines[block.headingLine]!.endsWith('\r') ? '\r' : '';
-  lines[block.headingLine] =
-    formatHeading({ kind: entry.kind, state: entry.state, date: entry.date, author: cleanAuthor(author), id }) + cr;
-  return lines.join('\n');
+  return rewriteHeading(text, id, (entry) => ({ state: entry.state, author: cleanAuthor(author) }), null);
 }

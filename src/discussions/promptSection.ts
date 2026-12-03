@@ -43,12 +43,13 @@ function notesWithin(notes: string[], used: number, path: string): string {
 export function discussionSection(story: DiscussionDocument | null, feature: DiscussionDocument | null): string {
   const subject = story ?? feature;
   if (subject === null) return '';
-  const all = story?.entries ?? [];
-  const own = sharedEntries(all);
+  const own = sharedEntries(story?.entries ?? []);
   const decisions = [
-    ...sharedEntries(standingDecisions(all)).map((e) => entryBlock(e)),
-    ...sharedEntries(standingDecisions(feature?.entries ?? [])).map((e) => entryBlock(e, 'the feature')),
+    ...standingDecisions(own).map((e) => entryBlock(e)),
+    ...standingDecisions(sharedEntries(feature?.entries ?? [])).map((e) => entryBlock(e, 'the feature')),
   ];
+  const held = [story, feature].some((doc) => doc?.entries.some((e) => e.private) === true);
+  const where = held ? 'the operator’s discussion file' : subject.path;
   const ideas = acceptedIdeas(own).map((e) => entryBlock(e));
   const answered = answeredQuestions(own).map((e) => entryBlock(e));
   const notes = notesNewestFirst(own).map((e) => entryBlock(e));
@@ -56,13 +57,13 @@ export function discussionSection(story: DiscussionDocument | null, feature: Dis
 
   const fixed =
     `\n\n---\n\n**Discussion** — what has been settled and said about this work so far, kept by the operator in ` +
-    `${subject.path}. Standing decisions are the operator's and stand: build on them rather than re-deciding. ` +
+    `${where}. Standing decisions are the operator's and stand: build on them rather than re-deciding. ` +
     `To leave a note, an idea or a question for the operator, call discussion_add; an open question holds the ` +
     `next dispatch on this story until it is answered, so ask rather than build on a guess.` +
     group('Standing decisions', decisions) +
     group('Accepted ideas', ideas) +
     group('Answered questions', answered);
-  return fixed + notesWithin(notes, fixed.length, subject.path);
+  return fixed + notesWithin(notes, fixed.length, where);
 }
 
 export function discussionNoteFor(

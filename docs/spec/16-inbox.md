@@ -138,7 +138,9 @@ Every entry the inbox writes into a discussion file — an item added, a parked 
 in — is authored `operator (via the inbox)`, and that author makes it **private**
 (`DiscussionEntry.private`, set by the parser). `discussionSection` (`src/discussions/promptSection.ts`)
 leaves private entries out of every agent's prompt, standing decisions included, so nothing an agent
-writes — a pull request, a ticket, a tracker or review comment — can carry it. This changes what v1's
+writes — a pull request, a ticket, a tracker or review comment — can carry it. While a story's or
+its feature's file holds a private entry, the section names "the operator's discussion file" in
+place of its path, so an agent is not pointed at the file to read it whole. This changes what v1's
 [40](../v1/40-discussions.md#what-agents-read) says agents read.
 
 - **Share with agents**, on the entry in the Discussion tab

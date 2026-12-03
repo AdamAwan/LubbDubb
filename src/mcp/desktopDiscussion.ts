@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { DISCUSSION_AUTHORS, DISCUSSIONS_OFF, type DiscussionSettlement } from '../discussions/discussionFile.js';
 import { failure } from '../primitives.js';
-import { isPrivateEntry, openQuestions } from '../discussions/entries.js';
+import { openQuestions } from '../discussions/entries.js';
 import { DISCUSSION_KINDS, isOneOf } from '../discussions/parse.js';
 import { readDiscussion } from '../discussions/related.js';
 import { knownDiscussionSubject } from '../discussions/subject.js';
@@ -33,7 +33,7 @@ function entryLine(entry: DiscussionEntry): Record<string, unknown> {
     body: entry.body,
     answer: entry.answer,
     supersedes: entry.supersedes,
-    ...(isPrivateEntry(entry) ? { private: true } : {}),
+    ...(entry.private ? { private: true } : {}),
     ...(entry.unreadable ? { unreadable: true, heading: entry.heading } : {}),
   };
 }

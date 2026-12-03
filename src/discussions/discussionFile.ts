@@ -23,7 +23,7 @@ import type {
   DiscussionKind,
   DiscussionSubjectKind,
 } from '../types.js';
-import { INBOX_PRIVATE_AUTHOR, isPrivateEntry } from './entries.js';
+import { INBOX_PRIVATE_AUTHOR } from './entries.js';
 import {
   appendBlock,
   cleanAuthor,
@@ -252,7 +252,7 @@ export class DiscussionFiles {
       const text = this.withIds(readFileSync(path, 'utf8'));
       const entry = parseDiscussion(text).entries.find((e) => e.id === id && !e.unreadable);
       if (entry === undefined) return { ok: false, error: `#${number}'s discussion has no readable entry ^${id}.` };
-      if (!isPrivateEntry(entry)) return { ok: false, error: `^${id} is not a private inbox entry.` };
+      if (!entry.private) return { ok: false, error: `^${id} is not a private inbox entry.` };
       const next = reauthorEntry(text, id, DISCUSSION_AUTHORS.inboxShared);
       if (next === null) return { ok: false, error: `^${id} could not be rewritten.` };
       return this.commit(path, next, id);

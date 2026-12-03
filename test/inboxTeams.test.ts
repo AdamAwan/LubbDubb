@@ -7,7 +7,7 @@ import { buildApp } from '../src/server/app.js';
 import type { TurnOutcome } from '../src/agents/headlessTurn.js';
 import { discussionSection } from '../src/discussions/promptSection.js';
 import type { InboxBrain } from '../src/inbox/runner.js';
-import { parseScan, teamsSettings, type TeamsScanner } from '../src/inbox/teams.js';
+import { parseScan, TeamsScanDesk, teamsSettings, type TeamsScanner } from '../src/inbox/teams.js';
 import type { InboxTeamsConfig } from '../src/config/config.js';
 import type { Issue, TeamsScanStatus } from '../src/types.js';
 import type { InboxPayload } from '../src/wire.js';
@@ -43,6 +43,11 @@ const TEAMS: InboxTeamsConfig = {
   readTools: ['mcp__teams__list_messages'],
   chats: ['Checkout squad'],
 };
+
+function desk(system: System): TeamsScanDesk {
+  assert.ok(system.teams instanceof TeamsScanDesk);
+  return system.teams;
+}
 
 function build(scanner: TeamsScanner | undefined, teams: InboxTeamsConfig | undefined = TEAMS): System {
   const root = mkdtempSync(join(tmpdir(), 'lubbdubb-teams-'));
@@ -85,7 +90,7 @@ test('a Teams scan saves what it finds as drops, sorted like any other, and skip
   const { app } = await buildApp(system);
   const first = await app.inject({ method: 'POST', url: '/api/inbox/teams/scan' });
   assert.equal(first.statusCode, 200, first.body);
-  await system.teamsScan!.settled();
+  await desk(system).settled();
   await system.inboxSorter!.settled();
   assert.match(scanner.asked[0]!, /Checkout squad/);
 
@@ -97,8 +102,8 @@ test('a Teams scan saves what it finds as drops, sorted like any other, and skip
   assert.notEqual(status.lastScanAt, null);
   assert.equal(status.failure, null);
 
-  system.teamsScan!.scanNow();
-  await system.teamsScan!.settled();
+  desk(system).scanNow();
+  await desk(system).settled();
   assert.equal(system.inbox.list().length, 1, 'a message already saved is not saved twice');
   assert.match(scanner.asked[1]!, new RegExp(`after ${status.lastScanAt!.replace(/\./g, '\\.')}`));
   await app.close();
@@ -107,17 +112,17 @@ test('a Teams scan saves what it finds as drops, sorted like any other, and skip
 
 test('a failed Teams scan keeps its reason and saves nothing', async () => {
   const system = build(new ScriptedScanner([() => ({ kind: 'failed', why: 'server down', usage: null })]));
-  system.teamsScan!.scanNow();
-  await system.teamsScan!.settled();
-  assert.equal(system.teamsScan!.status().failure, 'server down');
-  assert.equal(system.teamsScan!.status().lastScanAt, null, 'the next scan reads from the same point');
+  desk(system).scanNow();
+  await desk(system).settled();
+  assert.equal(desk(system).status().failure, 'server down');
+  assert.equal(desk(system).status().lastScanAt, null, 'the next scan reads from the same point');
   assert.equal(system.inbox.list().length, 0);
   system.store.close();
 });
 
 test('Teams stays off without read tools, and the route says why', async () => {
   const system = build(new ScriptedScanner([]), { mcpConfig: 'x.json', readTools: [], chats: ['a'] });
-  assert.equal(system.teamsScan, null);
+  assert.ok(system.teams !== null && 'off' in system.teams);
   const { app } = await buildApp(system);
   const res = await app.inject({ method: 'POST', url: '/api/inbox/teams/scan' });
   assert.equal(res.statusCode, 409);
@@ -152,15 +157,27 @@ test('an inbox entry is private: no agent is handed it until the operator shares
     payload: { action: 'accept' },
   });
   assert.equal(accepted.statusCode, 200, accepted.body);
+  system.discussions.add(
+    { number: 412, title: 'Checkout revamp', kind: 'feature' },
+    { kind: 'note', body: 'A shared note', author: 'operator (via Claude)' },
+  );
   const before = system.discussions.read(412)!;
-  const entry = before.entries.at(-1)!;
+  const entry = before.entries.find((e) => e.private)!;
   assert.equal(entry.private, true);
+  assert.match(discussionSection(before, null), /A shared note/);
   assert.doesNotMatch(discussionSection(before, null), /No new payment providers/);
+  assert.ok(
+    !discussionSection(before, null).includes(before.path),
+    'an agent is not pointed at a file holding a private entry',
+  );
 
   const shared = await app.inject({ method: 'POST', url: `/api/discussions/412/entries/${entry.id}/share` });
   assert.equal(shared.statusCode, 200, shared.body);
   const after = system.discussions.read(412)!;
-  assert.equal(after.entries.at(-1)!.private, false);
+  assert.equal(
+    after.entries.some((e) => e.private),
+    false,
+  );
   assert.match(discussionSection(after, null), /No new payment providers/);
 
   const again = await app.inject({ method: 'POST', url: `/api/discussions/412/entries/${entry.id}/share` });

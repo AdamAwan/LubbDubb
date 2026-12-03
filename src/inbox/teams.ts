@@ -6,7 +6,7 @@ import type { InboxTeamsConfig } from '../config/config.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import { failure } from '../primitives.js';
 import { lastJsonObject } from '../priorities/answer.js';
-import type { TeamsScanStatus } from '../types.js';
+import type { TeamsScanState, TeamsScanStatus } from '../types.js';
 import type { InboxFiles } from './inboxFiles.js';
 
 // → docs/spec/16-inbox.md#teams
@@ -28,12 +28,16 @@ export interface TeamsSettings {
   everyMinutes: number;
 }
 
+function names(list: readonly string[] | undefined): string[] {
+  return (list ?? []).map((n) => n.trim()).filter((n) => n !== '');
+}
+
 /** The usable Teams settings, or why Teams stays off; null where nothing about Teams is configured. */
 export function teamsSettings(config: InboxTeamsConfig | undefined): { ok: TeamsSettings } | { off: string } | null {
   if (config === undefined) return null;
   const mcpConfig = config.mcpConfig?.trim() ?? '';
-  const readTools = (config.readTools ?? []).map((t) => t.trim()).filter((t) => t !== '');
-  const chats = (config.chats ?? []).map((c) => c.trim()).filter((c) => c !== '');
+  const readTools = names(config.readTools);
+  const chats = names(config.chats);
   if (mcpConfig === '') return { off: 'inboxTeams.mcpConfig is not set' };
   if (readTools.length === 0) return { off: 'inboxTeams.readTools names no tool' };
   const bad = readTools.find((t) => !t.startsWith('mcp__'));
@@ -149,10 +153,12 @@ export class TeamsScanDesk {
   private running: Promise<void> | null = null;
   private pausedUntil = 0;
   private stopped = false;
+  private state: TeamsScanState;
   private readonly now: () => number;
 
   constructor(private readonly d: TeamsScanDeskDeps) {
     this.now = d.now ?? Date.now;
+    this.state = d.files.readTeamsState();
   }
 
   stop(): void {
@@ -166,20 +172,18 @@ export class TeamsScanDesk {
   }
 
   status(): TeamsScanStatus {
-    const state = this.d.files.readTeamsState();
+    const { seen: _seen, ...state } = this.state;
     return {
+      ...state,
       chats: this.d.settings.chats,
       everyMinutes: this.d.settings.everyMinutes,
-      lastScanAt: state.lastScanAt,
-      lastTriedAt: state.lastTriedAt,
-      failure: state.failure,
       scanning: this.running !== null,
     };
   }
 
   /** On the cycle: scans when the last try is older than the interval. */
   run(): void {
-    const last = this.d.files.readTeamsState().lastTriedAt;
+    const last = this.state.lastTriedAt;
     const due = last === null || this.now() - Date.parse(last) >= this.d.settings.everyMinutes * 60_000;
     if (due) this.scanNow();
   }
@@ -188,11 +192,9 @@ export class TeamsScanDesk {
   scanNow(): boolean {
     if (this.running !== null || this.stopped || !this.d.files.enabled || this.now() < this.pausedUntil) return false;
     const started = new Date(this.now());
-    let since: string | null;
+    const since = this.state.lastScanAt;
     try {
-      const state = this.d.files.readTeamsState();
-      since = state.lastScanAt;
-      this.d.files.saveTeamsState({ ...state, lastTriedAt: started.toISOString() });
+      this.save({ lastTriedAt: started.toISOString() });
     } catch (error) {
       this.d.errors.record({ source: 'cycle', message: 'Starting a Teams scan failed.', detail: failure(error) });
       return false;
@@ -213,20 +215,19 @@ export class TeamsScanDesk {
 
   private record(outcome: TurnOutcome, started: Date): void {
     if (this.stopped) return;
-    const state = this.d.files.readTeamsState();
     if (outcome.kind === 'limited') {
       const reset = outcome.resetsAt === null ? NaN : Date.parse(outcome.resetsAt);
       this.pausedUntil = Number.isFinite(reset) ? reset : this.now() + HOUR_MS;
-      this.d.files.saveTeamsState({ ...state, failure: 'paused for a usage limit' });
+      this.save({ failure: 'paused for a usage limit' });
       return;
     }
     const parsed = outcome.kind === 'failed' ? { ok: false as const, why: outcome.why } : parseScan(outcome.text ?? '');
     if (!parsed.ok) {
-      this.d.files.saveTeamsState({ ...state, failure: parsed.why });
+      this.save({ failure: parsed.why });
       this.d.errors.record({ source: 'cycle', message: `A Teams scan failed: ${parsed.why}`, detail: null });
       return;
     }
-    const seen = new Set(state.seen);
+    const seen = new Set(this.state.seen);
     let saved = 0;
     for (const drop of parsed.drops) {
       if (drop.ids.length > 0 && drop.ids.every((id) => seen.has(id))) continue;
@@ -234,12 +235,13 @@ export class TeamsScanDesk {
       this.d.files.create({ text: drop.text, from: drop.from, about: null, images: [], teams: { chat: drop.chat } });
       saved++;
     }
-    this.d.files.saveTeamsState({
-      ...state,
-      lastScanAt: started.toISOString(),
-      failure: null,
-      seen: [...seen].slice(-SEEN_KEPT),
-    });
+    this.save({ lastScanAt: started.toISOString(), failure: null, seen: [...seen].slice(-SEEN_KEPT) });
     if (saved > 0) this.d.saved();
+  }
+
+  private save(change: Partial<TeamsScanState>): void {
+    const next = { ...this.state, ...change };
+    this.d.files.saveTeamsState(next);
+    this.state = next;
   }
 }

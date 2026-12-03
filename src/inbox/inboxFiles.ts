@@ -244,8 +244,9 @@ export class InboxFiles {
   }
 
   saveTeamsState(state: TeamsScanState): void {
-    mkdirSync(this.require(), { recursive: true });
-    this.replace(join(this.require(), TEAMS_FILE), `${JSON.stringify(state, null, 2)}\n`);
+    const folder = this.require();
+    mkdirSync(folder, { recursive: true });
+    this.replace(join(folder, TEAMS_FILE), `${JSON.stringify(state)}\n`);
   }
 
   private laterPath(): string | null {

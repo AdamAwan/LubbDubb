@@ -52,12 +52,9 @@ export interface TeamsScanState {
   seen: string[];
 }
 
-export interface TeamsScanStatus {
+export interface TeamsScanStatus extends Omit<TeamsScanState, 'seen'> {
   chats: string[];
   everyMinutes: number;
-  lastScanAt: string | null;
-  lastTriedAt: string | null;
-  failure: string | null;
   scanning: boolean;
 }
 

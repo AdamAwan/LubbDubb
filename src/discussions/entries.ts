@@ -4,14 +4,9 @@ import type { DiscussionEntry } from '../types.js';
 
 export const INBOX_PRIVATE_AUTHOR = 'operator (via the inbox)';
 
-/** An entry the inbox wrote, which no agent is handed until the operator shares it. */
-export function isPrivateEntry(entry: DiscussionEntry): boolean {
-  return entry.private;
-}
-
 /** What an agent may be handed: every entry but the private inbox ones. */
 export function sharedEntries(entries: readonly DiscussionEntry[]): DiscussionEntry[] {
-  return entries.filter((entry) => !isPrivateEntry(entry));
+  return entries.filter((entry) => !entry.private);
 }
 
 export function standingDecisions(entries: readonly DiscussionEntry[]): DiscussionEntry[] {

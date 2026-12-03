@@ -26,19 +26,30 @@ export function buildInbox(
     channels: { prompts: PromptTemplates };
     runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
   },
-): { inbox: InboxFiles; inboxSorter: InboxSortDesk | null; teamsScan: TeamsScanDesk | null; teamsOff: string | null } {
+): { inbox: InboxFiles; inboxSorter: InboxSortDesk | null; teams: TeamsScanDesk | { off: string } | null } {
   const inbox = new InboxFiles({ dir: config.discussionsDir, repo: discussionRepoFolder(config), errors: base.errors });
   const brain = opts.inboxBrain ?? realBrain(config, wiring.channels.prompts, wiring.runtime);
   const sorter = brain === null || !inbox.enabled ? null : buildSorter(config, base, wiring, inbox, brain);
+  const teams = inbox.enabled ? buildTeams(config, opts, base, wiring, inbox, sorter) : null;
+  return { inbox, inboxSorter: sorter, teams };
+}
+
+function buildTeams(
+  config: Config,
+  opts: Pick<BuildOptions, 'teamsScanner'>,
+  base: Pick<Foundation, 'errors'>,
+  wiring: Parameters<typeof buildInbox>[3],
+  inbox: InboxFiles,
+  sorter: InboxSortDesk | null,
+): TeamsScanDesk | { off: string } | null {
   const settings = teamsSettings(config.inboxTeams);
-  if (settings === null || !inbox.enabled) return { inbox, inboxSorter: sorter, teamsScan: null, teamsOff: null };
+  if (settings === null) return null;
   if ('off' in settings) {
     base.errors.record({ source: 'cycle', message: `The Teams inbox source is off: ${settings.off}.`, detail: null });
-    return { inbox, inboxSorter: sorter, teamsScan: null, teamsOff: settings.off };
+    return settings;
   }
   const scanner = opts.teamsScanner ?? realScanner(config, settings.ok, wiring.channels.prompts, wiring.runtime);
-  if (scanner === null)
-    return { inbox, inboxSorter: sorter, teamsScan: null, teamsOff: 'no claude turn may launch here' };
+  if (scanner === null) return { off: 'no claude turn may launch here' };
   const desk = new TeamsScanDesk({
     files: inbox,
     scanner,
@@ -47,7 +58,7 @@ export function buildInbox(
     saved: () => sorter?.nudge(),
   });
   wiring.harness.on('cycle:end', () => desk.run());
-  return { inbox, inboxSorter: sorter, teamsScan: desk, teamsOff: null };
+  return desk;
 }
 
 function buildSorter(
