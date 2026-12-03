@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import type { JSX } from 'react';
+import type { JSX, RefObject } from 'react';
 import { nextPulseIn, type CockpitView } from '../view/viewModel.js';
 import type { CockpitActions, ConsoleTab } from '../cockpit/actions.js';
 import { BareButton } from '../components/button.js';
 import { FleetControl } from '../components/FleetControl.js';
 import { Icon } from '../components/icons.js';
+import { Tip, useTip } from '../components/tip.js';
+import { PulseTipBody } from './PulseTip.js';
 import { Logo } from '../components/Logo.js';
 import { ExtLink } from '../components/util.js';
 import { ControlButton } from '../components/controls.js';
@@ -185,6 +187,7 @@ function Environments({ view, actions }: { view: CockpitView; actions: CockpitAc
 
 function Scan({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const now = useNow(1000);
+  const tip = useTip();
   const next = nextPulseIn(view.state.config.heartbeatIntervalMs, view.lastPulseAt, now);
   const stopped = view.pulseHeld || view.state.control.paused;
   const reading = view.pulseHeld ? 'held' : view.state.control.paused ? 'paused' : `${next}s`;
@@ -198,10 +201,19 @@ function Scan({ view, actions }: { view: CockpitView; actions: CockpitActions })
       usage="scan.create"
       className={`cn-countdown ${stopped ? 'cn-quiet' : ''}`}
       onClick={() => void actions.pulse()}
-      title={title}
+      buttonRef={tip.anchor as RefObject<HTMLButtonElement | null>}
+      onMouseEnter={tip.open}
+      onFocus={tip.open}
+      onMouseLeave={tip.close}
+      onBlur={tip.close}
       aria-label={title}
     >
       {reading}
+      {tip.at !== null && (
+        <Tip at={tip.at}>
+          <PulseTipBody pulse={view.state.pulse} heading={title} now={now} />
+        </Tip>
+      )}
     </BareButton>
   );
 }

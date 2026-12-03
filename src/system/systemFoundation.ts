@@ -20,6 +20,7 @@ import { GitCliObserver, type GitObserver } from '../git/gitObserver.js';
 import { CloneUpkeepDesk, GitCloneKeeper, type CloneKeeper } from '../git/cloneUpkeep.js';
 import { HistoryRetentionDesk } from '../retention/historyRetention.js';
 import { RecordingRetentionDesk } from '../retention/recordingRetention.js';
+import { PulseLedger } from './pulseLedger.js';
 import { AreaPathDirectory } from '../intake/areaPaths.js';
 import { AgentManager } from '../agents/agentManager.js';
 import { buildClaudeStreamArgs, buildInitialMessage, buildResumeMessage } from '../agents/agentProtocol.js';
@@ -246,8 +247,9 @@ export function buildPluginDesk(config: Config, opts: BuildOptions, errors: Erro
 
 export type Foundation = ReturnType<typeof buildFoundation>;
 
-export function foundationParts({ worktrees, cloneUpkeep, retention, discussions, discussionPulls }: Foundation) {
-  return { worktrees, cloneUpkeep, retention, discussions, discussionPulls };
+export function foundationParts(base: Foundation) {
+  const { worktrees, cloneUpkeep, retention, discussions, discussionPulls, pulseLedger } = base;
+  return { worktrees, cloneUpkeep, retention, discussions, discussionPulls, pulseLedger };
 }
 
 // A test faking any of git or the agent transport gets no housekeeping on the checkout it runs in.
@@ -299,6 +301,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   const errors = new ErrorLog(store, opts.errorMirror);
   const extensions = buildExtensionHost(config, opts.extensions, errors);
   const timings = new TimingLedger(opts.timingClock);
+  const pulseLedger = new PulseLedger();
   const runtimeHealth = new RuntimeHealthWatch({ errors, reads, timings, sampler: opts.loopDelaySampler });
   const integrations = buildIntegrations(config.integrations, { store, config, now, errors });
   const connector = new CompositeConnector(integrations, now, {
@@ -344,6 +347,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
     ...buildReviewSeams(config, { host: extensions, store, errors, prober: opts.reviewProber }),
     runtimeHealth,
     timings,
+    pulseLedger,
     connector,
     sink: recordIssueComments(opts.sink ?? connector, (issue, ref) =>
       store.issueComments.recordIssueCommentSent(issue, ref),

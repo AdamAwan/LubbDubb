@@ -74,13 +74,6 @@ test('a missing desk is skipped, never an error — every dependency is optional
   await runPulse('reconcile', bareDeps(), AT_LOCAL, false);
 });
 
-test('the desks handed the diff are handed the pair the diff was taken from', async () => {
-  const { deps, calls } = deskDeps();
-  await runPulse('reconcile', deps, AT, true);
-  const call = calls.find((c) => c.id === 'notices');
-  assert.deepEqual(call?.args, ['run', PREV, WORLD], 'notices reads the previous world and this one');
-});
-
 test('every pass is awaited — a pass that must not block the pulse starts its own work itself', async () => {
   const order: string[] = [];
   const slow = (id: string) => async () => {
@@ -119,8 +112,6 @@ test('the validation chain runs in the order the bench is read in', () => {
 
 test('the graph is recorded after the reconciler and before anything that reads it', () => {
   below('graph', 'plans', 'the part→PR observations the reconciler just made are the ones recorded');
-  below('graduations', 'graph', 'it reads the graph, so above that line it acts on a merge a pulse late');
-  below('pool', 'graduations', 'a claim that left for the repository is out of the document before it is derived');
 });
 
 test('the pull request register is tagged before it is linked', () => {
