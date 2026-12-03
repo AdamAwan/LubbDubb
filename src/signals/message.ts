@@ -1,6 +1,6 @@
 import type { ProjectSignal } from '../types.js';
 
-// → docs/spec/18-signals.md#what-it-is-shown
+// → docs/spec/20-signals.md#what-it-is-shown
 
 export interface SignalsView {
   why: string;

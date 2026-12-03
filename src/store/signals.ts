@@ -1,7 +1,7 @@
 import type { ProjectSignal, SignalRefresh, SignalRefreshStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/18-signals.md#the-record
+// → docs/spec/20-signals.md#the-record
 
 interface SignalRow {
   name: string;

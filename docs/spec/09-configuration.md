@@ -39,6 +39,7 @@ the product default for a test of the supervisor.
 | `supervisor.maxWatchMs`         | 21 days                                              | The longest a goal may be watched ([04](04-post-merge.md)).                                            |
 | `supervisor.feedRetentionDays`  | `30`                                                 | How long feed rows are kept ([06](06-feed.md)).                                                        |
 | `supervisor.shelveAfterMinutes` | `30`                                                 | How long a worker waits on the operator before its supervisor hears ([15](15-shelving.md)); `0` never. |
+| `supervisor.fleet`              | `true`                                               | Whether the fleet supervisor is woken for news no goal owns ([19](19-fleet-supervisor.md)).            |
 
 The default model is the small one because a supervisor's turn is short and frequent, its usage
 comes out of the same subscription windows the workers need, and a wrong choice is contained by the
@@ -78,7 +79,7 @@ The `standup.*` keys are specified with the turn they configure, in
 ## signals
 
 The `signals.*` keys are specified with the turn they configure, in
-[18](18-signals.md#configuration).
+[20](20-signals.md#configuration).
 
 ## inbox
 

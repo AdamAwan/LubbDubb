@@ -9,7 +9,7 @@ it in order, with a reason for each place.
 LubbDubb supplies the role, the queue and the guard rails. **What to weigh is the project's** — its
 `lubbdubb-priorities` skill says how much each of its signals (customer insights, application logs,
 company objectives) counts. The signals themselves are fetched by their own turn and stored
-([18](18-signals.md)); the ranking turn is handed their summaries with the queue, so it reasons over
+([20](20-signals.md)); the ranking turn is handed their summaries with the queue, so it reasons over
 one short message instead of fetching them each time. LubbDubb never knows what the signals mean.
 
 ## Invariants
@@ -33,7 +33,7 @@ an Up next list. It starts a turn when all of these hold:
   contention every ready item already dispatches and order does not matter.
 - **The ranking is out of date**: a `waiting` item is not in the current ranking, the operator's
   priority flags or Up next order changed since the last turn started, or the current ranking is
-  older than `priorities.refreshMinutes`, or **a signals refresh ([18](18-signals.md)) wrote a
+  older than `priorities.refreshMinutes`, or **a signals refresh ([20](20-signals.md)) wrote a
   signal after the current ranking started** (the newest stored fetched time is later than its
   start) and no ranking turn has been shown it yet, so the order has not yet seen what it brought. A refresh that kept nothing does not count, and a ranking turn that failed after being shown it does not wake again for it — it waits for the age rule, as any failed turn does. A held item the ranking left out does not count: the
   answer may leave out what it does not care about. A ranking that already covers the queue is
@@ -58,7 +58,7 @@ The wake message (`src/priorities/message.ts`) is the turn's user message, sent 
   on from it.
 - **The free slots** and the fleet's cap.
 - **The last ranking's order and reasons**, so a new one stays consistent unless something changed.
-- **The project's signals** ([18](18-signals.md)), after everything above: the time, then every
+- **The project's signals** ([20](20-signals.md)), after everything above: the time, then every
   stored signal by name with its summary, when it was fetched and how long ago, and either
   **stale** since its fresh-until time or fresh until it; or a line saying none is stored yet. The
   ranking runs on what is stored: it never waits for a refresh, and a stale summary is shown rather

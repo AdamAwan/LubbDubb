@@ -70,7 +70,7 @@ function unheld(summary: string): string {
   return oneLine(summary).replace(/ \(held: [^)]*\)$/, '');
 }
 
-function eventLines(events: readonly SupervisorEvent[]): string[] {
+export function eventLines(events: readonly SupervisorEvent[]): string[] {
   if (events.length === 0) return ['- Nothing new: you were woken to look again.'];
   return events.map((e) => {
     const payload = compactPayload(eventPayload(e));
@@ -105,7 +105,7 @@ function pickLines(picks: readonly SupervisorPick[], cards: readonly WakeCard[])
   return lines.length > 0 ? lines : ['- Nothing.'];
 }
 
-function timerLines(timers: readonly SupervisorTimer[]): string[] {
+export function timerLines(timers: readonly SupervisorTimer[]): string[] {
   if (timers.length === 0) return ['- None set.'];
   return timers.map((t) => `- Due ${t.dueAt}: ${oneLine(t.note)}`);
 }

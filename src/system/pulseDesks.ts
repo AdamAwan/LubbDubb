@@ -91,6 +91,7 @@ export interface PulseDeps {
   localValidationTickets?: { run(): Promise<void> };
   tickets?: { run(): Promise<void> };
   supervisorTimers?: { run(): void };
+  supervisorAppErrors?: { run(): void };
   supervisors?: { run(): void };
 }
 
@@ -163,6 +164,7 @@ const ENTRIES = [
     { id: 'pool', readWorld: true, run: (d) => d.pool?.run() },
     { id: 'discussionPulls', readWorld: true, run: (d, at) => d.discussionPulls?.run(at.world) },
     { id: 'supervisorTimers', readWorld: false, run: (d) => d.supervisorTimers?.run() },
+    { id: 'supervisorAppErrors', readWorld: false, run: (d) => d.supervisorAppErrors?.run() },
   ]),
   ...phase('open', [
     { id: 'parks', readWorld: false, run: (d) => resumeExpiredParks(d) },

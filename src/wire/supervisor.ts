@@ -57,7 +57,10 @@ interface SupervisorBudget {
 export interface SupervisorSection {
   /** The newest rows, newest first. */
   feed: SupervisorFeedRow[];
+  /** Every goal's supervisor; the fleet supervisor is `fleet`. */
   supervisors: SupervisorLine[];
+  /** The fleet supervisor, once born. → docs/spec/19-fleet-supervisor.md */
+  fleet: SupervisorLine | null;
   budget: SupervisorBudget;
   /** Every pending timer, soonest first. */
   timers: SupervisorTimer[];

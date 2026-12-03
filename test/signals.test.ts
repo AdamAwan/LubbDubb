@@ -14,7 +14,7 @@ import { loadConfig } from './support/config.js';
 import { workedAsOnePart } from './support/plans.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/18-signals.md
+// → docs/spec/20-signals.md
 
 const FRESH = { minFreshMinutes: 15, maxFreshMinutes: 10_080 };
 

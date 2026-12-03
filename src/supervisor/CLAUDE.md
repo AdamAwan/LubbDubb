@@ -24,6 +24,13 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   a turn takes up to ten minutes, and a cycle that waited for one would stall the fleet.
   → [02](../../docs/spec/02-supervisor.md#the-wake)
 
+## The fleet supervisor
+
+- **Goal `0` is the fleet supervisor, not an issue.** It lives in every supervisor table, so anything
+  that lists supervisors as goals — a retirement pass, a cockpit list, a source sorting news to goals —
+  must skip `isFleet(goal)`, or it draws an issue `#0`, retires it, or hands it a goal's news. Its feed
+  rows are written with `goal` null for the same reason. → [19](../../docs/spec/19-fleet-supervisor.md#one-more-supervisor)
+
 ## Shelving
 
 - **A worker's question is handed to the supervisor _before_ the worker is killed.** The kill dismisses

@@ -159,4 +159,10 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     access: 'advanced',
     why: 'Days a signal no refresh returned is kept before it is removed.',
   },
+  {
+    path: 'supervisor.fleet',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Whether the fleet supervisor watches what belongs to no goal: errors on no goal, a stalled fleet.',
+  },
 ];

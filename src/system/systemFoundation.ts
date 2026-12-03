@@ -133,7 +133,7 @@ export interface BuildOptions {
   prioritiesBrain?: PrioritiesBrain;
   /** What writes the standup update; a headless `claude` where one may launch. → docs/spec/17-standup.md#the-turn */
   standupBrain?: StandupBrain;
-  /** What refreshes the project signals; a headless `claude` where one may launch. → docs/spec/18-signals.md#the-turn */
+  /** What refreshes the project signals; a headless `claude` where one may launch. → docs/spec/20-signals.md#the-turn */
   signalsBrain?: SignalsBrain;
   /** What runs the inbox sorting turn; a headless `claude` where one may launch. → docs/spec/16-inbox.md#sorting-a-drop */
   inboxBrain?: InboxBrain;

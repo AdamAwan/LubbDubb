@@ -1,4 +1,4 @@
-# 18 — Signals
+# 20 — Signals
 
 The priorities turn ([14](14-priorities.md)) and the standup turn ([17](17-standup.md)) weigh the
 same slow-moving facts about the project: what the company is aiming for, how much each feature is

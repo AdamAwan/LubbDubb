@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import type { Store } from '../store/store.js';
 import type { FeedKind, FeedRow } from '../types.js';
+import { isFleet } from './fleet.js';
 
 // → docs/spec/06-feed.md
 
@@ -25,7 +26,9 @@ export class SupervisorFeed extends EventEmitter {
   }
 
   append(input: { goal: number | null; wakeId: string | null; kind: FeedKind; text: string }): FeedRow {
-    const row = this.store.supervisor.appendFeed(input);
+    const row = this.store.supervisor.appendFeed(
+      input.goal !== null && isFleet(input.goal) ? { ...input, goal: null } : input,
+    );
     this.emit('appended', row);
     return row;
   }

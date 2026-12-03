@@ -53,7 +53,7 @@ or the last 24 hours when there is none, and never more than seven days. It carr
 - **Supervisors now**: each one not retired, idle or waking, and its next look.
 - **Running now** and **waiting for an agent**: the Up next items dispatching and waiting.
 - **The last update's text**, so the new one does not repeat what has not changed.
-- **The project's signals** ([18](18-signals.md)), last: the time, then every stored signal by name
+- **The project's signals** ([20](20-signals.md)), last: the time, then every stored signal by name
   with its summary, when it was fetched and how long ago, and either when it stays fresh until or that
   it is **stale**; or a line saying none is stored. The turn never waits for a refresh: stale beats
   none. They are context for why a goal matters or who a blocked bug hits, not news of their own.

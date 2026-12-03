@@ -21,7 +21,7 @@ All optional, all in the project repository:
 | Path                                  | What it is                                                                                        |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `.claude/skills/lubbdubb-supervisor/` | [The judgement skill](#the-judgement-skill)                                                       |
-| `.claude/skills/lubbdubb-signals/`    | The project's signals: where each is, how long it stays fresh, what to keep ([18](18-signals.md)) |
+| `.claude/skills/lubbdubb-signals/`    | The project's signals: where each is, how long it stays fresh, what to keep ([20](20-signals.md)) |
 | `.claude/skills/lubbdubb-priorities/` | What to weigh when ordering work, and where to find it ([14](14-priorities.md))                   |
 | `.claude/skills/lubbdubb-standup/`    | The style and content of the daily standup update ([17](17-standup.md))                           |
 | `.claude/skills/proof-plan/`          | How to write a proof plan for this product                                                        |

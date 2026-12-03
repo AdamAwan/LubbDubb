@@ -3,6 +3,7 @@ import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Listener } from '../listen/listener.js';
 import type { Store } from '../store/store.js';
 import type { MenuItem } from '../types.js';
+import type { AppErrorsPayload } from '../wire.js';
 import type { SupervisorEvents } from './events.js';
 import type { SupervisorFeed } from './feed.js';
 import type { ShelfAgents } from './shelves.js';
@@ -25,4 +26,6 @@ export interface SupervisorDeps {
   listener: Listener;
   goalView: (goal: number) => unknown;
   agents: ShelfAgents;
+  /** The linked app errors, as the Errors tab reads them; what the fleet supervisor reads. */
+  appErrors: { read(now: number): Promise<AppErrorsPayload> };
 }

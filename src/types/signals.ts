@@ -1,4 +1,4 @@
-// → docs/spec/18-signals.md
+// → docs/spec/20-signals.md
 
 export type SignalRefreshStatus = 'running' | 'ok' | 'failed' | 'limited';
 

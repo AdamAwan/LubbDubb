@@ -16,6 +16,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **No timer is set past the goal's maximum watch**, and at the limit the supervisor must propose a verdict or ask. → [§](#the-maximum-watch) · `test/supervisorPostMerge.test.ts`
 - **A verdict closes nothing**; the operator signs it off and the ticket stays theirs to close. → [§](#the-verdict) · `test/supervisorWalk.test.ts`
 - **An arrival is a supervisor event and never a `WorldEvent`**, which would un-park the goal. → [§](#arrival) · `test/supervisorPostMerge.test.ts`
+- **An app error reaches a supervisor only when it is put on its goal by a link or by a guess of `medium` or above**, once per episode; a `low` guess, an unlinked error or a goal with no supervisor wakes nothing. → [§](#an-error-on-the-goal) · `test/supervisorAppErrors.test.ts`
 
 ## The proof plan
 
@@ -97,6 +98,32 @@ enqueues for goals with a live supervisor; the event queue's key is what makes a
 so the arrival table carries no stamp of its own. An arrival for a goal with no supervisor is
 skipped, so history does not open supervisors. The existing arrival consumers (the announcement, the
 watch, the sheet) are untouched.
+
+## An error on the goal
+
+An app error put on the goal ([v1 39](../v1/39-app-errors.md#on-the-goal)) is news the supervisor
+needs while it watches a release: it may be the harm the proof plan looks for. An `app_error` event is
+enqueued for the goal: _<state> error on <environment>: <title> (<count>, <basis>)_, carrying the
+environment, the group's key, state, count, first and last sighting, how it was put on the goal — the
+link's `how` and `why`, or the triage agent's confidence and reason — and what the tracker holds under
+its key. It is keyed `app_error:<goal>:<environment>:<fingerprint>:<state>:<anchor>`, the anchor
+being the episode's ([v1 39](../v1/39-app-errors.md#agent-triage)), so one episode is raised once and
+a group that returns, or spikes after a later deploy, is raised again.
+
+- **Which errors.** The ones Needs you asks about: put on the goal by a link, or by a triage guess at
+  `medium` confidence or above. A `low` guess is drawn on the goal and never wakes its supervisor.
+  A "Not it" takes the goal off the error, as everywhere.
+- **The source.** `SupervisorAppErrors` (`src/supervisor/appErrors.ts`) is a pulse desk
+  (`supervisorAppErrors`, in the reconcile phase, below `supervisorTimers`). It does nothing unless
+  some environment declares `errors` and some goal has a live supervisor. It reads the linked payload
+  (`CurrentAppErrors.readLinked`) only when something the payload is built from has moved — a read,
+  the link basis, a triage verdict, a dismissal or the set of supervised goals — and never waits on
+  it: the read runs beside the cycle and the next pass starts none while one is out.
+- **An error on no goal** goes to the fleet supervisor instead ([19](19-fleet-supervisor.md#what-wakes-it)),
+  from the same read.
+- **What it does not do.** It files nothing and presses nothing; the error's tracker presses stay the
+  operator's. The supervisor decides what the error means for its goal: a `regressed` verdict, a
+  conversation, a worker to investigate, or a hold.
 
 A project with no environments configured gets no `arrived` event. Its supervisor learns of the merge
 from the `world` event and asks the project's own skill whether the release is out; its watch starts

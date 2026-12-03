@@ -1,7 +1,7 @@
 import { lastJsonObject } from '../agents/jsonAnswer.js';
 import type { KeptSignal } from '../store/signals.js';
 
-// → docs/spec/18-signals.md#the-answer
+// → docs/spec/20-signals.md#the-answer
 
 const SUMMARY_MAX = 2_000;
 const LINE_MAX = 300;

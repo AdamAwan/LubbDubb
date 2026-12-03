@@ -1,4 +1,5 @@
 import { prRefStyle } from '../pr/prRef.js';
+import { SupervisorAppErrors } from '../supervisor/appErrors.js';
 import { configFilePath, projectConfigFilePath, type Config } from '../config/config.js';
 import { Store } from '../store/store.js';
 import { CompositeConnector } from '../integrations/compositeConnector.js';
@@ -194,7 +195,7 @@ export interface System {
   priorities: PrioritiesDesk | null;
   /** Writes the daily standup update; null where no standup turn may launch. → docs/spec/17-standup.md */
   standup: StandupDesk | null;
-  /** Keeps the project signals' summaries current; null where no signals turn may launch. → docs/spec/18-signals.md */
+  /** Keeps the project signals' summaries current; null where no signals turn may launch. → docs/spec/20-signals.md */
   signals: SignalsDesk | null;
   /** The inbox's drops and Later file. → docs/spec/16-inbox.md */
   inbox: InboxFiles;
@@ -219,10 +220,10 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     ...buildBenchDesks(config, opts, base, channels, fleet),
     graph: new WorkGraphRecorder({ store: base.store, errors: base.errors }),
   };
-  const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime });
+  const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime, envs });
   const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late, supervisor });
   const pulse = wirePulse(config, base, fleet, harness);
-  wireSupervisor(supervisor, base, { cycles: pulse.localCycles, harness, agents: fleet.agents, fleet });
+  wireSupervisor(supervisor, base, { pulse, harness, agents: fleet.agents, fleet });
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
   const system: System = {
     config,
@@ -426,6 +427,7 @@ function buildHarness(
     pool: bench.pool,
     discussionPulls: base.discussionPulls,
     supervisorTimers: { run: () => late.get().postMerge.timers.run() },
+    supervisorAppErrors: new SupervisorAppErrors({ deps: supervisor.deps, current: envs.appErrorPayloads, errors }),
     heartbeatIntervalMs: config.heartbeatIntervalMs,
     idleHeartbeatIntervalMs: config.idleHeartbeatIntervalMs,
     stuckCycleAfterMs: opts.stuckCycleAfterMs,

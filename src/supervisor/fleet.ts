@@ -1,0 +1,103 @@
+import type { ErrorRecorder } from '../errorLog.js';
+import type { FleetStall, SupervisorEvent, SupervisorTimer } from '../types.js';
+import type { SupervisorDeps } from './deps.js';
+import { eventLines, timerLines } from './wakeMessage.js';
+
+// → docs/spec/19-fleet-supervisor.md
+
+/** The fleet supervisor's row in every supervisor table: no issue is numbered 0. */
+export const FLEET_GOAL = 0;
+
+export function isFleet(goal: number): boolean {
+  return goal === FLEET_GOAL;
+}
+
+/** How a supervisor is named in a feed row or a card. */
+export function supervisorName(goal: number): string {
+  return isFleet(goal) ? 'the fleet' : `#${goal}`;
+}
+
+/** Whether the fleet supervisor may be born and woken. */
+function fleetOn(deps: Pick<SupervisorDeps, 'config'>): boolean {
+  return deps.config.supervisor.fleet;
+}
+
+interface FleetWakeInput {
+  events: readonly SupervisorEvent[];
+  cards: readonly { id: string; prompt: string }[];
+  timers: readonly SupervisorTimer[];
+  notes: string;
+  renewed: boolean;
+}
+
+const RENEWED = [
+  '## You are resuming from notes',
+  '',
+  'This is a fresh session. Your earlier conversation is not loaded: your notes below are what you kept ' +
+    'of it. Call fleet_read before you choose, and rewrite your notes if anything in them is out of date.',
+  '',
+];
+
+const CLOSING =
+  'Call fleet_read for the state of the fleet. Then choose: tell the supervisor of a goal what it should ' +
+  'know with notify_supervisor, raise a card, set a timer, or hold. Give each a one-line reason for the ' +
+  'operator, and end your turn.';
+
+export function renderFleetWakeMessage(input: FleetWakeInput): string {
+  const cards = input.cards.map((c) => `- Card ${c.id} to the operator, unanswered: ${c.prompt.split('\n')[0]}`);
+  return [
+    '# Wake: the fleet',
+    '',
+    ...(input.renewed ? RENEWED : []),
+    `## What happened (${input.events.length})`,
+    '',
+    ...eventLines(input.events),
+    '',
+    '## Your cards',
+    '',
+    ...(cards.length > 0 ? cards : ['- None open.']),
+    '',
+    '## Your timers',
+    '',
+    ...timerLines(input.timers),
+    '',
+    '## Your notes',
+    '',
+    input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
+    '',
+    CLOSING,
+  ].join('\n');
+}
+
+interface FleetStallDeps {
+  deps: Pick<SupervisorDeps, 'events' | 'config'>;
+  stall: { reading(): FleetStall | null };
+  errors: ErrorRecorder;
+}
+
+/** Tells the fleet supervisor when the fleet stops dispatching, once per stall. */
+export class FleetStallSource {
+  constructor(private readonly d: FleetStallDeps) {}
+
+  run(): void {
+    if (!fleetOn(this.d.deps)) return;
+    try {
+      const stall = this.d.stall.reading();
+      if (stall === null) return;
+      this.d.deps.events.enqueue({
+        goal: FLEET_GOAL,
+        kind: 'fleet_stall',
+        summary:
+          `the fleet has started nothing for ${String(stall.cycles)} cycles, with ` +
+          `${String(stall.candidates.length)} waiting above the cut-line`,
+        payload: { since: stall.since, candidates: stall.candidates, refusal: stall.refusal },
+        dedupeKey: `fleet_stall:${stall.since}`,
+      });
+    } catch (err) {
+      this.d.errors.record({
+        source: 'cycle',
+        message: `telling the fleet supervisor of a stall failed: ${(err as Error).message}`,
+      });
+    }
+  }
+}

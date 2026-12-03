@@ -85,7 +85,7 @@ export class HistoryRetentionDesk {
     }
   }
 
-  /** → docs/spec/14-priorities.md#the-record, 17-standup.md#the-record, 18-signals.md#the-record */
+  /** → docs/spec/14-priorities.md#the-record, 17-standup.md#the-record, 20-signals.md#the-record */
   private sweepHistory(label: string, deleteBefore: (iso: string) => number): void {
     if (!this.feedWindow.enabled || !this.deps.store.open) return;
     try {

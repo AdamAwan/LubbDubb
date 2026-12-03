@@ -15,6 +15,7 @@ import type { SupervisorBrain } from '../supervisor/brain.js';
 import type { SupervisorDeps } from '../supervisor/deps.js';
 import { SupervisorEvents } from '../supervisor/events.js';
 import { SupervisorFeed } from '../supervisor/feed.js';
+import { FleetStallSource, isFleet } from '../supervisor/fleet.js';
 import { supervisorGoalView } from '../supervisor/goalView.js';
 import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
@@ -23,6 +24,8 @@ import { SupervisorDesk } from '../supervisor/supervisorDesk.js';
 import { type ShelfAgents, wireShelves, wireWaitingWorkers } from '../supervisor/shelves.js';
 import { ClaudeSessionTranscripts, type SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
+import type { EnvironmentDesks } from './systemDesks.js';
+import type { FleetStallWatch } from '../fleetStall.js';
 
 // → docs/spec/02-supervisor.md
 
@@ -41,6 +44,7 @@ interface SupervisorWiring {
   listener: Listener;
   channels: { prompts: PromptTemplates };
   runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
+  envs: Pick<EnvironmentDesks, 'appErrorPayloads'>;
 }
 
 export function buildSupervisor(
@@ -72,6 +76,8 @@ export function buildSupervisor(
     goalView: (goal) => supervisorGoalView({ store, environments: config.environments }, goal),
 
     agents: wiring.fleet.agents,
+
+    appErrors: wiring.envs.appErrorPayloads,
   };
 
   const channel = new SupervisorChannel({
@@ -125,7 +131,10 @@ function realBrain(
     cwd: config.repoRoot,
     model: config.supervisor.model,
     effort: config.supervisor.effort,
-    systemPrompt: () => wiring.channels.prompts.render('supervisor', { skill: config.supervisor.skill }),
+    systemPrompt: (goal) =>
+      wiring.channels.prompts.render(isFleet(goal) ? 'fleet-supervisor' : 'supervisor', {
+        skill: config.supervisor.skill,
+      }),
     channel,
     spawn,
     reap: wiring.runtime.reapTree,
@@ -137,13 +146,15 @@ export function wireSupervisor(
   parts: SupervisorParts,
   base: Pick<Foundation, 'store' | 'errors'>,
   late: {
-    cycles: { request(): void };
+    pulse: { localCycles: { request(): void }; fleetStall: Pick<FleetStallWatch, 'reading'> };
     harness: Harness;
     agents: Parameters<typeof wireSources>[2];
     fleet: { escalations: EscalationInbox; supervised: SupervisedDispatcher };
   },
 ): void {
-  parts.deps.triggerCycle = () => late.cycles.request();
+  parts.deps.triggerCycle = () => late.pulse.localCycles.request();
+  const stall = new FleetStallSource({ deps: parts.deps, stall: late.pulse.fleetStall, errors: base.errors });
+  late.harness.on('cycle:end', () => stall.run());
   wireOperatorAnswers(base.store, late.fleet.escalations, parts.events);
   late.fleet.supervised.connect(late.harness, parts.events);
   wireSources({ store: base.store, events: parts.events, errors: base.errors }, late.harness, late.agents);

@@ -1,6 +1,6 @@
 export const SIGNALS_SCHEMA = `
 -- The project's signals as the signals turn last summarised them, and each refresh turn.
--- → docs/spec/18-signals.md#the-record
+-- → docs/spec/20-signals.md#the-record
 CREATE TABLE IF NOT EXISTS project_signals (
   name        TEXT PRIMARY KEY,
   summary     TEXT NOT NULL,

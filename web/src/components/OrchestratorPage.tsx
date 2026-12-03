@@ -416,16 +416,49 @@ function SupervisorCard({
   );
 }
 
+function FleetCard({ line, view }: { line: SupervisorLine; view: CockpitView }): JSX.Element {
+  const { budget } = view.state.supervisor;
+  return (
+    <article className={line.failedWakes > 0 ? 'cn-card orc-sup sf-failing' : 'cn-card orc-sup'}>
+      <HeadRow>
+        <strong>The fleet</strong>
+        {statusTag(line, budget)}
+      </HeadRow>
+      <div className="orc-word">
+        {line.lastWord === null ? (
+          <span className="sf-faint">It has not decided anything yet.</span>
+        ) : (
+          <>
+            <span className="orc-word-head">
+              <FeedKindMark kind={line.lastWord.kind} />
+              <span className="sf-faint">{relTime(line.lastWord.at, view.now)}</span>
+            </span>
+            <span>{line.lastWord.text}</span>
+          </>
+        )}
+      </div>
+      <p className="orc-facts">
+        <span>
+          wakes {line.wakesThisHour}/{budget.wakesPerHour} this hour
+        </span>
+        <span>{line.nextTimerAt === null ? 'no timer' : `next look ${aheadOf(line.nextTimerAt, view.now)}`}</span>
+        {line.queuedEvents > 0 && <span>{plural(line.queuedEvents, 'event')} waiting</span>}
+      </p>
+    </article>
+  );
+}
+
 function SupervisorsView({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const { supervisors, budget } = view.state.supervisor;
+  const { supervisors, budget, fleet } = view.state.supervisor;
   const order = (line: SupervisorLine) => WAKE_ORDER[wakeState(line, budget)];
   const lines = [...supervisors].sort((a, b) => order(a) - order(b) || a.goal - b.goal);
   const offered = new Map<number, number>();
   for (const o of view.state.upcoming?.offered ?? []) offered.set(o.goal, (offered.get(o.goal) ?? 0) + 1);
-  if (lines.length === 0)
+  if (lines.length === 0 && fleet === null)
     return <p className="empty">No supervisor has been born yet. One is, with each watched goal’s first event.</p>;
   return (
     <div className="orc-sups">
+      {fleet !== null && <FleetCard line={fleet} view={view} />}
       {lines.map((line) => (
         <SupervisorCard
           key={line.goal}

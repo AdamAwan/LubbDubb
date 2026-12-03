@@ -21,7 +21,7 @@ import { LAST_WORD_KINDS } from '../../src/store/rows/supervisor.js';
 
 // → docs/spec/06-feed.md, docs/spec/19-development.md#the-demo-cockpit
 
-type Script = [minsAgo: number, goal: number, kind: FeedKind, text: string][];
+type Script = [minsAgo: number, goal: number | null, kind: FeedKind, text: string][];
 
 const WAKES: Record<number, string> = { 364: 'wake-364-b', 390: 'wake-390-c', 395: 'wake-395-a' };
 
@@ -36,6 +36,15 @@ const SCRIPT: Script = [
   [95, 395, 'decided', 'hold — waiting on the reviewer; nothing to do until the thread moves'],
   [95, 395, 'slept', 'No timer set'],
   [58, 364, 'woke', 'arrived: #364 reached production'],
+  [47, null, 'woke', 'app_error: new error on production, on no goal: TimeoutException in Billing.Charge (40)'],
+  [47, null, 'read', 'the fleet: 3 supervisors, 1 error on no goal'],
+  [
+    46,
+    null,
+    'decided',
+    'told #364: a TimeoutException in Billing.Charge started on production with your release; the link tied it with #395 — it may be yours',
+  ],
+  [46, null, 'slept', 'next look in 1h 10m: is the Billing timeout still climbing'],
   [58, 364, 'decided', 'proof_plan_write v2 — one release test and one watch on the shelf-order job'],
   [57, 364, 'action', 'run_agent “Run the release smoke on production” — the plan’s test item needs a reading'],
   [57, 364, 'slept', 'Next timer in 3h 2m: read the weekly-sales job after its next run'],
@@ -60,13 +69,13 @@ function rows(now: number): SupervisorFeedRow[] {
     id: 1000 + i,
     at: iso(now, mins),
     goal,
-    wakeId: WAKES[goal] ?? null,
+    wakeId: goal === null ? 'wake-fleet-a' : (WAKES[goal] ?? null),
     kind,
     text,
   })).reverse();
 }
 
-function lastWord(now: number, goal: number): SupervisorFeedRow | null {
+function lastWord(now: number, goal: number | null): SupervisorFeedRow | null {
   return rows(now).find((r) => r.goal === goal && LAST_WORD_KINDS.includes(r.kind)) ?? null;
 }
 
@@ -114,9 +123,33 @@ function lines(now: number): SupervisorLine[] {
   ];
 }
 
+function fleetLine(now: number): SupervisorLine {
+  return {
+    goal: 0,
+    status: 'idle',
+    lastWakeAt: iso(now, 47),
+    turns: 3,
+    sessionTurns: 3,
+    failedWakes: 0,
+    nextTimerAt: iso(now, -70),
+    pendingPicks: 0,
+    wakesThisHour: 1,
+    queuedEvents: 0,
+    lastWord: lastWord(now, null),
+  };
+}
+
 function allTimers(now: number): SupervisorTimer[] {
   return [
     ...timers(now, 364),
+    {
+      id: 9,
+      goal: 0,
+      dueAt: iso(now, -70),
+      note: 'See whether the Billing timeout is still climbing',
+      createdAt: iso(now, 46),
+      firedAt: null,
+    },
     {
       id: 6,
       goal: 390,
@@ -132,6 +165,7 @@ export function fixtureSupervisorSection(now: number): SupervisorSection {
   return {
     feed: rows(now),
     supervisors: lines(now),
+    fleet: fleetLine(now),
     budget: { maxWakes: 3, wakesPerHour: 6, fleetWakesPerHour: 60, fleetWakesThisHour: 9, turnsPerSession: 40 },
     timers: allTimers(now),
   };

@@ -1,6 +1,6 @@
 import type { TemplateDef } from '../dispatcher/promptTemplates.js';
 
-// → docs/spec/18-signals.md#the-turn
+// → docs/spec/20-signals.md#the-turn
 
 const SIGNALS_TEMPLATE = `You keep the project's signals for a team of coding agents. LubbDubb runs the team: it finds the work, a supervisor per goal chooses each goal's next step, a fleet-wide turn orders the work waiting for an agent, and another writes the daily standup update. Those turns weigh what the company is aiming for, what customers are hitting and how much a feature is used. They do not look these up themselves: they read the summaries you keep. Your one job is to keep those summaries current.
 
@@ -43,7 +43,7 @@ export const SIGNALS_PROMPTS = {
     placeholders: ['skill'],
     template: SIGNALS_TEMPLATE,
     doc:
-      'The system prompt of the signals turn (docs/spec/18-signals.md#the-turn), which refreshes the stored summaries ' +
+      'The system prompt of the signals turn (docs/spec/20-signals.md#the-turn), which refreshes the stored summaries ' +
       'of the project’s signals. The stored signals are sent after it as the turn’s user message, never interpolated. ' +
       'Placeholders: {skill} (the project’s signals skill, `signals.skill`).',
   },

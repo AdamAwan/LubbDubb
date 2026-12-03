@@ -9,7 +9,7 @@ import type { SupervisorFeed } from '../supervisor/feed.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
 
-// → docs/spec/18-signals.md
+// → docs/spec/20-signals.md
 
 export function buildSignals(
   config: Config,

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isFleet } from '../supervisor/fleet.js';
 import type { TurnOutcome } from '../agents/headlessTurn.js';
 import type { QueueItem } from '../dispatcher/dispatcher.js';
 import type { ErrorRecorder } from '../errorLog.js';
@@ -123,7 +124,7 @@ export class StandupDesk {
       issueTitle: (n) => issues.get(n) ?? null,
       supervisors: store.supervisor
         .list()
-        .filter((s) => s.status !== 'retired')
+        .filter((s) => s.status !== 'retired' && !isFleet(s.goal))
         .map((s) => ({
           goal: s.goal,
           status: s.status,
