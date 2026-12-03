@@ -123,9 +123,10 @@ test('the source enqueues each episode once for the goal’s supervisor, and nev
       },
       errors: sys.errors,
     });
+    sys.config.supervisor.fleet = false;
     source.run();
     await source.settled();
-    assert.equal(reads, 0, 'no supervisor yet: nothing is read');
+    assert.equal(reads, 0, 'no supervisor yet, and no fleet supervisor: nothing is read');
 
     sys.supervisor.events.enqueue({ goal: GOAL, kind: 'goal_opened', summary: 'open' });
     source.run();

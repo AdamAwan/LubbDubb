@@ -3,7 +3,10 @@ import type { McpTool, ToolCallResult } from '../../mcp/protocol.js';
 import { toolError, toolJson } from '../../mcp/protocol.js';
 import type { FeedKind } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
+import type { FleetToolName } from '../fleetTools.js';
 import type { SupervisorToolName } from '../tools.js';
+
+type ToolName = SupervisorToolName | FleetToolName;
 
 // → docs/spec/02-supervisor.md#tools
 
@@ -29,7 +32,7 @@ export function feedRow(ctx: SupervisorToolContext, kind: FeedKind, text: string
   ctx.deps.feed.append({ goal: ctx.caller.goal, wakeId: ctx.caller.wakeId, kind, text });
 }
 
-export function refuse(ctx: SupervisorToolContext, tool: SupervisorToolName, why: string): ToolCallResult {
+export function refuse(ctx: SupervisorToolContext, tool: ToolName, why: string): ToolCallResult {
   feedRow(ctx, 'refused', `${tool}: ${why}`);
   return toolError(`${tool} refused: ${why}`);
 }
@@ -46,7 +49,7 @@ function issueText(issue: z.core.$ZodIssue): string {
 
 export function parseArgs<T extends z.ZodType>(
   ctx: SupervisorToolContext,
-  tool: SupervisorToolName,
+  tool: ToolName,
   schema: T,
   args: Record<string, unknown>,
 ): { ok: true; value: z.output<T> } | { ok: false; result: ToolCallResult } {

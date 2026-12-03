@@ -56,6 +56,7 @@ type PromptId =
   | 'bot-pr-risk'
   | 'pr-title'
   | 'supervisor'
+  | 'fleet-supervisor'
   | 'priorities'
   | 'standup'
   | 'inbox-sort'

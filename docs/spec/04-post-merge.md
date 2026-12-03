@@ -119,6 +119,8 @@ a group that returns, or spikes after a later deploy, is raised again.
   (`CurrentAppErrors.readLinked`) only when something the payload is built from has moved — a read,
   the link basis, a triage verdict, a dismissal or the set of supervised goals — and never waits on
   it: the read runs beside the cycle and the next pass starts none while one is out.
+- **An error on no goal** goes to the fleet supervisor instead ([19](19-fleet-supervisor.md#what-wakes-it)),
+  from the same read.
 - **What it does not do.** It files nothing and presses nothing; the error's tracker presses stay the
   operator's. The supervisor decides what the error means for its goal: a `regressed` verdict, a
   conversation, a worker to investigate, or a hold.

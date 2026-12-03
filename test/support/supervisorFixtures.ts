@@ -132,6 +132,7 @@ export function fixtureSupervisorSection(now: number): SupervisorSection {
   return {
     feed: rows(now),
     supervisors: lines(now),
+    fleet: null,
     budget: { maxWakes: 3, wakesPerHour: 6, fleetWakesPerHour: 60, fleetWakesThisHour: 9, turnsPerSession: 40 },
     timers: allTimers(now),
   };

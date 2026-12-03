@@ -4,6 +4,8 @@ import { issueOriginRef } from '../issueOrigins.js';
 import type { ToolCallResult } from '../mcp/protocol.js';
 import type { Escalation } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
+import { isFleet, supervisorName } from './fleet.js';
+import type { FleetToolName } from './fleetTools.js';
 import type { SupervisorToolName } from './tools.js';
 import { feedRow, refuse, type SupervisorToolContext } from './tools/context.js';
 
@@ -16,7 +18,7 @@ const CARD_KINDS: ReadonlySet<string> = new Set(['card', 'conversation_fallback'
 type CardKind = 'card' | 'conversation_fallback';
 
 interface CardInput {
-  tool: SupervisorToolName;
+  tool: SupervisorToolName | FleetToolName;
   kind: CardKind;
   prompt: string;
   options?: string[];
@@ -46,7 +48,7 @@ function cardRefusal(ctx: SupervisorToolContext, input: CardInput): string | nul
   const open = openCards(ctx.deps, ctx.caller.goal);
   if (open.length < MAX_OPEN_CARDS) return null;
   const listed = open.map((e) => `${e.id} "${oneLine(e.prompt)}"`).join('; ');
-  return `#${ctx.caller.goal} already holds ${open.length} open cards: ${listed}`;
+  return `${supervisorName(ctx.caller.goal)} already holds ${open.length} open cards: ${listed}`;
 }
 
 export function raiseCard(
@@ -60,7 +62,7 @@ export function raiseCard(
     type: 'answer_question',
     prompt: cardPrompt(input.prompt, input.options, input.recommend),
     context: {
-      originRef: issueOriginRef('root', goal),
+      ...(isFleet(goal) ? {} : { originRef: issueOriginRef('root', goal) }),
       supervisor: { goal, kind: input.kind },
       ...(input.options === undefined ? {} : { options: input.options }),
       ...(input.recommend === undefined ? {} : { recommend: input.recommend }),

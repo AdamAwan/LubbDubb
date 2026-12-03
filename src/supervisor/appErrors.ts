@@ -4,6 +4,7 @@ import { issueOriginNumber } from '../issueOrigins.js';
 import type { AppErrorOnGoal } from '../types.js';
 import type { AppErrorGroupView, AppErrorsPayload } from '../wire.js';
 import type { SupervisorDeps } from './deps.js';
+import { FLEET_GOAL, isFleet } from './fleet.js';
 
 // → docs/spec/04-post-merge.md#an-error-on-the-goal
 
@@ -70,6 +71,32 @@ export function appErrorEvents(payload: AppErrorsPayload, goals: ReadonlySet<num
   return out;
 }
 
+/** Every moved, unmuted error put on no goal, once per episode, for the fleet supervisor. */
+export function fleetAppErrorEvents(payload: AppErrorsPayload): AppErrorEvent[] {
+  const out: AppErrorEvent[] = [];
+  for (const view of payload.environments)
+    for (const group of view.groups) {
+      const anchor = group.onGoal === null ? episodeAnchor(group, view.head) : null;
+      if (anchor === null) continue;
+      out.push({
+        goal: FLEET_GOAL,
+        summary: `${group.state} error on ${view.environment}, on no goal: ${group.title} (${String(group.count)})`,
+        payload: {
+          environment: view.environment,
+          key: group.key,
+          state: group.state,
+          count: group.count,
+          lastSeen: group.lastSeen,
+          why: group.link?.why ?? null,
+          tied: group.link?.tied ?? [],
+          tracker: group.tracker?.status ?? null,
+        },
+        dedupeKey: `app_error:${String(FLEET_GOAL)}:${view.environment}:${group.fingerprint}:${group.state}:${anchor}`,
+      });
+    }
+  return out;
+}
+
 interface AppErrorSourceDeps {
   deps: Pick<SupervisorDeps, 'store' | 'events' | 'config'>;
   current: { readLinked(now: number): Promise<{ payload: AppErrorsPayload }>; linkBasis(): string };
@@ -77,7 +104,10 @@ interface AppErrorSourceDeps {
   now?: () => number;
 }
 
-/** Hands each goal's supervisor the errors put on its goal. Starts a read and never waits on it. */
+/**
+ * Hands each goal's supervisor the errors put on its goal, and the fleet supervisor the ones put on none.
+ * Starts a read and never waits on it.
+ */
 export class SupervisorAppErrors {
   private reading: Promise<void> | null = null;
   private seen: string | null = null;
@@ -90,18 +120,19 @@ export class SupervisorAppErrors {
     const goals = new Set(
       store.supervisor
         .list()
-        .filter((s) => s.status !== 'retired')
+        .filter((s) => s.status !== 'retired' && !isFleet(s.goal))
         .map((s) => s.goal),
     );
-    if (goals.size === 0) return;
-    const mark = this.mark(goals);
+    const fleet = config.supervisor.fleet;
+    if (goals.size === 0 && !fleet) return;
+    const mark = `${this.mark(goals)}\nfleet ${String(fleet)}`;
     if (mark === this.seen) return;
     const now = this.source.now?.() ?? Date.now();
     this.reading = this.source.current
       .readLinked(now)
       .then(({ payload }) => {
-        for (const event of appErrorEvents(payload, goals))
-          this.source.deps.events.enqueue({ kind: 'app_error', ...event });
+        const events = [...appErrorEvents(payload, goals), ...(fleet ? fleetAppErrorEvents(payload) : [])];
+        for (const event of events) this.source.deps.events.enqueue({ kind: 'app_error', ...event });
         this.seen = mark;
       })
       .catch((err: unknown) => {
