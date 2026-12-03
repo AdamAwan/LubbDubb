@@ -336,3 +336,22 @@ test('a signals refresh that kept nothing does not re-rank the queue', async () 
   await system.priorities!.settled();
   assert.equal(brain.calls.length, 1);
 });
+
+test('a ranking turn that failed after seeing a refresh does not wake again for it', async () => {
+  let fail = false;
+  const brain = new ScriptedRanker((input) => (fail ? { kind: 'failed', why: 'boom', usage: null } : reversing(input)));
+  const system = fleet(brain);
+  await threeParts(system);
+  assert.equal(brain.calls.length, 1);
+
+  fail = true;
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  seedSignal(system, 'live-bugs', 'Export timeout hits 40 customers', 60);
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 2);
+
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 2, 'the failed turn already saw the refresh');
+});

@@ -57,14 +57,14 @@ Set up, the harness reads named Teams chats and saves what is worth keeping as d
 sorted like any pasted drop (`TeamsScanDesk`, `src/inbox/teams.ts`). Teams is reached through an
 MCP server the operator configures — LubbDubb holds no Microsoft credential:
 
-| Key                       | Meaning                                                                                                                       |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `inboxTeams.mcpConfig`    | An MCP config file (`{ "mcpServers": … }`) naming the Teams server, resolved against `repoRoot`. `fileOnly`.                  |
-| `inboxTeams.readTools`    | The server's tools the scan may call, each `mcp__<server>__<tool>` — only reading ones. Anything else is refused. `fileOnly`. |
-| `inboxTeams.chats`        | The chats and channels to read, by name.                                                                                      |
-| `inboxTeams.everyMinutes` | How often to read them; default 30, raised to 5 if lower.                                                                     |
-| `inboxTeams.model`        | The scan's model; default `"sonnet"`, and an empty one is the default.                                                        |
-| `inboxTeams.effort`       | The scan's effort; default `"low"`. Empty passes no `--effort` ([09](09-configuration.md#effort)).                            |
+| Key                       | Meaning                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `inboxTeams.mcpConfig`    | An MCP config file (`{ "mcpServers": … }`) naming the Teams server, resolved against `repoRoot`. `fileOnly`.                         |
+| `inboxTeams.readTools`    | The server's tools the scan may call, each `mcp__<server>__<tool>` — only reading ones. Anything else is refused. `fileOnly`.        |
+| `inboxTeams.chats`        | The chats and channels to read, by name.                                                                                             |
+| `inboxTeams.everyMinutes` | How often to read them; default 30, raised to 5 if lower.                                                                            |
+| `inboxTeams.model`        | The scan's model; default `"sonnet"`, and an empty one is the default.                                                               |
+| `inboxTeams.effort`       | The scan's effort; default `"low"`. Empty passes no `--effort` ([09](09-configuration.md#effort)); an unknown level turns Teams off. |
 
 - **Off** unless all three of `mcpConfig`, `readTools` and `chats` are set, and the inbox is on. A
   half-set block is recorded through `errors.record` and the Inbox page says what is missing; a

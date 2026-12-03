@@ -35,7 +35,7 @@ an Up next list. It starts a turn when all of these hold:
   priority flags or Up next order changed since the last turn started, or the current ranking is
   older than `priorities.refreshMinutes`, or **a signals refresh ([18](18-signals.md)) wrote a
   signal after the current ranking started** (the newest stored fetched time is later than its
-  start), so the order has not yet seen what it brought. A refresh that kept nothing does not count. A held item the ranking left out does not count: the
+  start) and no ranking turn has been shown it yet, so the order has not yet seen what it brought. A refresh that kept nothing does not count, and a ranking turn that failed after being shown it does not wake again for it — it waits for the age rule, as any failed turn does. A held item the ranking left out does not count: the
   answer may leave out what it does not care about. A ranking that already covers the queue is
   reused, cycle after cycle, at no cost. The operator's signals are compared in memory, so a change
   made while LubbDubb was down waits for the refresh.

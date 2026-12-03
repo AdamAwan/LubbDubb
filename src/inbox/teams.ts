@@ -1,4 +1,4 @@
-import { modelArgs, STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
+import { EFFORT_LEVELS, modelArgs, STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
 import { DISALLOWED_TOOLS, HeadlessTurns, type TurnOutcome } from '../agents/headlessTurn.js';
 import type { ProcessReaper } from '../agents/processTree.js';
 import type { Spawner } from '../agents/streamJsonSession.js';
@@ -49,9 +49,20 @@ export function teamsSettings(config: InboxTeamsConfig | undefined): { ok: Teams
   if (chats.length === 0) return { off: 'inboxTeams.chats names no chat' };
   const every = config.everyMinutes ?? DEFAULT_EVERY_MINUTES;
   const everyMinutes = Number.isFinite(every) ? Math.max(5, every) : DEFAULT_EVERY_MINUTES;
-  const model = config.model?.trim() || TEAMS_SCAN_MODEL;
+  const turn = scanModel(config);
+  if ('off' in turn) return turn;
+  return { ok: { mcpConfig, readTools, chats, everyMinutes, ...turn } };
+}
+
+function scanModel(config: InboxTeamsConfig): { model: string; effort: string } | { off: string } {
+  if (config.model !== undefined && typeof config.model !== 'string')
+    return { off: `inboxTeams.model must be a model name; got ${JSON.stringify(config.model)}` };
   const effort = config.effort ?? TEAMS_SCAN_EFFORT;
-  return { ok: { mcpConfig, readTools, chats, everyMinutes, model, effort } };
+  if (typeof effort !== 'string' || (effort.trim() !== '' && !EFFORT_LEVELS.includes(effort)))
+    return {
+      off: `inboxTeams.effort must be one of ${EFFORT_LEVELS.join(', ')}, or empty; got ${JSON.stringify(effort)}`,
+    };
+  return { model: config.model?.trim() || TEAMS_SCAN_MODEL, effort };
 }
 
 export interface TeamsScanner {

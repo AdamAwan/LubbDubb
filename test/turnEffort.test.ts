@@ -89,6 +89,11 @@ test('every fleet-wide turn accepts an empty effort, and refuses one that is not
       () => loadConfig({ [block]: { effort: 3 } } as unknown as Partial<Config>),
       new RegExp(`${block}\\.effort`),
     );
+  for (const block of ['supervisor', 'priorities', 'standup', 'signals', 'inbox'])
+    assert.throws(
+      () => loadConfig({ [block]: { effort: 'hgih' } } as unknown as Partial<Config>),
+      new RegExp(`${block}\\.effort`),
+    );
   assert.throws(() => loadConfig({ inbox: { model: '' } } as unknown as Partial<Config>), /inbox\.model/);
 });
 
@@ -115,6 +120,10 @@ test('the Teams scan runs on inboxTeams.model and .effort, sonnet at low by defa
   assert.ok(plain !== null && 'ok' in plain);
   assert.equal(plain.ok.model, 'sonnet');
   assert.equal(plain.ok.effort, 'low');
+  for (const bad of [{ effort: 'hgih' }, { effort: 3 }, { model: 3 }]) {
+    const off = teamsSettings({ ...base, ...bad } as unknown as typeof base);
+    assert.ok(off !== null && 'off' in off, JSON.stringify(bad));
+  }
   const set = teamsSettings({ ...base, model: 'haiku', effort: '' });
   assert.ok(set !== null && 'ok' in set);
   const rec = recording();

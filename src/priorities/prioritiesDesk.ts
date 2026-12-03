@@ -37,6 +37,7 @@ export class PrioritiesDesk {
   private pausedUntil = 0;
   private budgetHeld = false;
   private signalsRanked: string | null = null;
+  private fetchedShown: string | null = null;
   private stopped = false;
 
   constructor(private readonly d: PrioritiesDeskDeps) {}
@@ -110,7 +111,7 @@ export class PrioritiesDesk {
     if (this.operatorSignals() !== this.signalsRanked)
       return 'the operator changed their priority flags or Up next order';
     const written = this.d.store.signals.lastFetchedAt();
-    if (written !== null && Date.parse(written) > Date.parse(current.startedAt))
+    if (written !== null && written !== this.fetchedShown && Date.parse(written) > Date.parse(current.startedAt))
       return 'project signals were refreshed since your last order';
     const { refreshMinutes } = this.d.policy();
     if (now.getTime() - Date.parse(current.startedAt) >= refreshMinutes * 60_000)
@@ -129,6 +130,7 @@ export class PrioritiesDesk {
   private wake(queue: Queue, last: PriorityRanking | null, why: string): void {
     const { store } = this.d;
     this.signalsRanked = this.operatorSignals();
+    this.fetchedShown = this.d.store.signals.lastFetchedAt();
     const id = (this.d.newId ?? randomUUID)();
     const slots = this.d.slots();
     const issues = new Map((store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i.title]));

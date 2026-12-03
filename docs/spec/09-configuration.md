@@ -10,7 +10,7 @@ form in `src/config/configFieldsSupervisor.ts`).
 
 - **v2 never opens v1's database by default**, so trying v2 cannot migrate a schema that main still has to read. → [§](#the-database) · `test/config.test.ts`
 - **A goal's supervisor always decides; there is no rules mode.** → [§](#decider) · `test/config.test.ts`
-- **An empty `effort` on a fleet-wide turn launches with no `--effort` flag**; `model` and `skill` may not be empty. → [§](#effort) · `test/turnEffort.test.ts`
+- **An empty `effort` on a fleet-wide turn launches with no `--effort` flag**, and a set one must be a known level; `model` and `skill` may not be empty. → [§](#effort) · `test/turnEffort.test.ts`
 - **No secret is a configuration key**, as in v1. → [§](#supervisor) · _no test_
 - **A v1 database migrates by copy, and v2 rewrites none of its rows on boot**; the original file is only read, so v1 can go back to it. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 - **Work v1 left in flight holds the pulse until the operator settles each orphaned run**, so a migrated goal moves only after that. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
@@ -48,7 +48,8 @@ magnitude more per wake.
 All are read at boot. None carries a credential: a supervisor's turn uses the same Claude login the
 workers do. `supervisor` is deep-merged across layers, so a file may set one key of it alone. The
 whole numbers must be at least 1, except `shelveAfterMinutes`, which may be 0, and `model` and `skill`
-may not be empty. `effort` may be.
+may not be empty. `effort` may be; set, it must be a known level (`low`, `medium`, `high`, `xhigh`,
+`max`), refused at boot like an `agentModels` profile's.
 
 ### Effort
 
