@@ -44,6 +44,18 @@ export interface DeployedHead {
   changedAt: string | null;
 }
 
+/**
+ * One deploy: a head the environment moved to, and the release it went out as where the probe named
+ * one. `deployedAt` is null for the first head ever read, which is no deploy. → docs/spec/18-releases.md
+ */
+export interface EnvironmentDeploy {
+  environment: string;
+  sha: string;
+  release: string | null;
+  observedAt: string;
+  deployedAt: string | null;
+}
+
 export type GoalReachStatus = 'reached' | 'partial' | 'absent' | 'unknown';
 
 export interface GoalEnvironmentReach {

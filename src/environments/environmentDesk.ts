@@ -3,7 +3,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { GitObserver } from '../git/gitObserver.js';
 import type { ActionSink } from '../sink/actionSink.js';
 import type { Store } from '../store/store.js';
-import type { EnvironmentReachStatus, GoalLanding, WorldSnapshot } from '../types.js';
+import type { EnvironmentReachStatus, GoalArrival, GoalLanding, WorldSnapshot } from '../types.js';
 import { announceableArrivals, arrivalComment, newArrivals } from './arrival.js';
 import type { EnvironmentHealthProber } from './healthProber.js';
 import { carriedLandings, unrecordedLandings } from './landings.js';
@@ -161,7 +161,11 @@ export class EnvironmentDesk {
     this.headAskedAt.set(environment.name, this.now());
     try {
       const head = await this.deps.prober.at(environment.name, atCommand(environment));
-      if (head.commits !== null) store.environments.recordEnvironmentHead(environment.name, head.commits.join(' '));
+      if (head.commits !== null) {
+        const sha = head.commits.join(' ');
+        store.environments.recordEnvironmentDeploy(environment.name, sha, head.release ?? null);
+        store.environments.recordEnvironmentHead(environment.name, sha);
+      }
       const detail = head.detail;
       const held =
         head.commits === null
@@ -236,7 +240,7 @@ export class EnvironmentDesk {
     const { store, errors } = this.deps;
     const closed = new Set(world.issues.filter((i) => i.state === 'closed').map((i) => i.number));
     const landings = store.environments.listGoalLandings();
-    for (const { arrival, comment, workItemState, said } of announceableArrivals({
+    for (const { arrival, comment, workItemState, tagRelease, said } of announceableArrivals({
       arrivals: store.environments.listGoalArrivals(),
       environments: this.deps.environments,
       readings: store.environments.listEnvironmentReach(),
@@ -245,6 +249,7 @@ export class EnvironmentDesk {
       now: this.now(),
     })) {
       const number = issueNumber(arrival.goalRef);
+      if (tagRelease && number !== null && !(await this.tagRelease(arrival, number, said))) continue;
       if (comment && number !== null) {
         try {
           await this.deps.sink.upsertIssueComment({
@@ -279,6 +284,26 @@ export class EnvironmentDesk {
       }
       store.environments.markArrivalAnnounced(arrival.goalRef, arrival.environment);
     }
+  }
+
+  /** Tags the work item with the release it arrived in; false leaves the arrival for the next pulse. */
+  private async tagRelease(arrival: GoalArrival, number: number, said: string): Promise<boolean> {
+    const release = this.deps.store.environments.deployAt(arrival.environment, arrival.arrivedAt)?.release ?? null;
+    if (release === null) return true;
+    try {
+      const sent = await this.deps.sink.setIssueLabel({ number, label: release, present: true });
+      if (sent.ok) return true;
+      this.deps.errors?.record({
+        source: 'cycle',
+        message: `tagging ${arrival.goalRef} with release ${release} on reaching ${said} was refused`,
+      });
+    } catch (err) {
+      this.deps.errors?.record({
+        source: 'cycle',
+        message: `tagging ${arrival.goalRef} with release ${release} on reaching ${said} failed: ${(err as Error).message}`,
+      });
+    }
+    return false;
   }
 }
 

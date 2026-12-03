@@ -1,5 +1,6 @@
 import type {
   DeployedHead,
+  EnvironmentDeploy,
   EnvironmentGateRelease,
   EnvironmentHealthReading,
   EnvironmentHealthState,
@@ -230,6 +231,50 @@ export class EnvironmentStore {
       .run({ environment, sha, at: this.ctx.now() });
   }
 
+  /**
+   * A head unlike the latest deploy's is a new row; the same head again only fills in a release name
+   * the deploy was read without. Called before `recordEnvironmentHead`: only a head that differs from
+   * the one held there is a deploy with a time.
+   */
+  recordEnvironmentDeploy(environment: string, sha: string, release: string | null): void {
+    const latest = this.latestDeployRow(environment);
+    if (latest !== undefined && latest.sha === sha) {
+      if (release !== null && latest.release !== release)
+        this.ctx.prep(`UPDATE environment_deploys SET release = ? WHERE id = ?`).run(release, latest.id);
+      return;
+    }
+    const at = this.ctx.now();
+    const held = this.getEnvironmentHead(environment);
+    const moved = held !== null && held.sha !== sha;
+    this.ctx
+      .prep(
+        `INSERT INTO environment_deploys (environment, sha, release, observed_at, deployed_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(environment, sha, release, at, moved ? at : null);
+  }
+
+  listEnvironmentDeploys(environment: string): EnvironmentDeploy[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM environment_deploys WHERE environment = ? ORDER BY id DESC`)
+      .all(environment) as DeployRow[];
+    return rows.map(deployOf);
+  }
+
+  /** The deploy an environment was on at `at`: the latest one read no later than it. */
+  deployAt(environment: string, at: string): EnvironmentDeploy | null {
+    const row = this.ctx
+      .prep(`SELECT * FROM environment_deploys WHERE environment = ? AND observed_at <= ? ORDER BY id DESC LIMIT 1`)
+      .get(environment, at) as DeployRow | undefined;
+    return row === undefined ? null : deployOf(row);
+  }
+
+  private latestDeployRow(environment: string): DeployRow | undefined {
+    return this.ctx
+      .prep(`SELECT * FROM environment_deploys WHERE environment = ? ORDER BY id DESC LIMIT 1`)
+      .get(environment) as DeployRow | undefined;
+  }
+
   getEnvironmentHead(environment: string): DeployedHead | null {
     const row = this.ctx.prep(`SELECT * FROM environment_heads WHERE environment = ?`).get(environment) as
       HeadRow | undefined;
@@ -319,6 +364,25 @@ function headOf(r: HeadRow): DeployedHead {
     previousSha: r.previous_sha,
     observedAt: r.observed_at,
     changedAt: r.changed_at,
+  };
+}
+
+interface DeployRow {
+  id: number;
+  environment: string;
+  sha: string;
+  release: string | null;
+  observed_at: string;
+  deployed_at: string | null;
+}
+
+function deployOf(r: DeployRow): EnvironmentDeploy {
+  return {
+    environment: r.environment,
+    sha: r.sha,
+    release: r.release,
+    observedAt: r.observed_at,
+    deployedAt: r.deployed_at,
   };
 }
 

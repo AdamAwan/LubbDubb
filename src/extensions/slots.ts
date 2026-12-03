@@ -24,7 +24,7 @@ interface ReviewedPr {
 export type ExtensionSlots = {
   ensureTenant: { input: { environment: string; tenant: string | null }; output: { tenant: string } };
   reseedTenant: { input: { environment: string; tenant: string }; output: undefined };
-  deployedCommits: { input: { environment: string }; output: { commits: string[] } };
+  deployedCommits: { input: { environment: string }; output: { commits: string[]; release?: string } };
   appErrors: { input: { environment: string; since: string }; output: unknown };
   appErrorDetail: {
     input: { environment: string; fingerprint: string; since: string };
@@ -141,5 +141,8 @@ function deployedCommitsRefusal(value: unknown): string | null {
     return 'it must answer { commits: ["<sha>", …] } naming at least one commit — not knowing is a throw';
   if (!commits.every((c) => typeof c === 'string' && c.trim() !== '' && !/\s/.test(c)))
     return 'each entry of "commits" must be one commit, a non-blank token with no spaces';
+  const release = (value as { release?: unknown }).release;
+  if (release !== undefined && (typeof release !== 'string' || release.trim() === '' || /[\r\n]/.test(release)))
+    return '"release" must be the one-line name of the release these commits went out as, or left out';
   return null;
 }

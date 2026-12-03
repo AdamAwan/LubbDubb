@@ -6,6 +6,8 @@ import { firstLine } from '../primitives.js';
 export interface EnvironmentHead {
   commits: string[] | null;
   detail: string | null;
+  /** The release these commits went out as, where the prober can name one. → docs/spec/18-releases.md */
+  release?: string;
 }
 
 export interface EnvironmentProber {

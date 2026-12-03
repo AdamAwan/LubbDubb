@@ -69,6 +69,20 @@ CREATE TABLE IF NOT EXISTS environment_heads (
   changed_at   TEXT
 );
 
+-- Every head an environment has moved to, and the release it went out as where the probe
+-- named one (see EnvironmentStore). environment_heads holds only the latest two, so this
+-- is the history: a hotfix is a second row under the same release name. deployed_at is
+-- NULL for the first head ever read, which is no deploy.
+CREATE TABLE IF NOT EXISTS environment_deploys (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  environment TEXT NOT NULL,
+  sha         TEXT NOT NULL,      -- the probe's commits, joined by a space
+  release     TEXT,               -- the probe's release name; NULL where it named none
+  observed_at TEXT NOT NULL,      -- when the harness first read this head
+  deployed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS environment_deploys_by_environment ON environment_deploys (environment, id);
+
 -- Goals the operator has said are not waiting on an environment: a docs change, a
 -- config change, work whose deployment nothing here can see. Lifts every gate on
 -- that goal, and is cleared by deleting the row so "not released" has one shape.

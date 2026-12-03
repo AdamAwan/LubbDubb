@@ -50,12 +50,16 @@ export default {
     },
 
     // Which commit an environment with "atExtension": true is running. Several services: one commit each.
-    // Not knowing is a throw, never an empty list.
-    async deployedCommits(input: { environment: string }, { signal }: SlotContext): Promise<{ commits: string[] }> {
+    // Not knowing is a throw, never an empty list. `release`, optional, names the release it went out as.
+    async deployedCommits(
+      input: { environment: string },
+      { signal }: SlotContext,
+    ): Promise<{ commits: string[]; release?: string }> {
       const response = await fetch(`${API}/environments/${encodeURIComponent(input.environment)}/version`, { signal });
       if (!response.ok) throw new Error(`the version API answered ${response.status}`);
-      const { commit } = (await response.json()) as { commit: string };
-      return { commits: [commit] };
+      const { commit, branch } = (await response.json()) as { commit: string; branch?: string };
+      const release = branch?.replace(/^(refs\/heads\/)?live\//, '');
+      return release === undefined ? { commits: [commit] } : { commits: [commit], release };
     },
 
     // The error groups since `since`, for an environment with "errors": { "extension": true }. Return the
