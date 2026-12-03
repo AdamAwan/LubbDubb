@@ -11,9 +11,6 @@ const FIXTURES = resolve(import.meta.dirname, '../test/support/cockpitFixtures.t
 const SUPERVISOR_FIXTURES = resolve(import.meta.dirname, '../test/support/supervisorFixtures.ts');
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
-type FixtureModule = Pick<DemoFixtures, 'buildFixtureState'>;
-type SupervisorFixtureModule = Pick<DemoFixtures, 'fixtureSupervisorGoal'>;
-
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;
   res.setHeader('content-type', 'application/json');
@@ -21,8 +18,10 @@ function send(res: ServerResponse, status: number, body: unknown): void {
 }
 
 async function loadFixtures(vite: ViteDevServer): Promise<DemoFixtures> {
-  const { buildFixtureState } = (await vite.ssrLoadModule(FIXTURES)) as FixtureModule;
-  const { fixtureSupervisorGoal } = (await vite.ssrLoadModule(SUPERVISOR_FIXTURES)) as SupervisorFixtureModule;
+  const [{ buildFixtureState }, { fixtureSupervisorGoal }] = (await Promise.all([
+    vite.ssrLoadModule(FIXTURES),
+    vite.ssrLoadModule(SUPERVISOR_FIXTURES),
+  ])) as [Pick<DemoFixtures, 'buildFixtureState'>, Pick<DemoFixtures, 'fixtureSupervisorGoal'>];
   return { buildFixtureState, fixtureSupervisorGoal };
 }
 

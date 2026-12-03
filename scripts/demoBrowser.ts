@@ -18,32 +18,21 @@ globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Respo
   );
 };
 
-class SilentSocket extends EventTarget {
-  static readonly CONNECTING = 0;
+class SilentSocket {
   static readonly OPEN = 1;
-  static readonly CLOSING = 2;
-  static readonly CLOSED = 3;
-  readyState = SilentSocket.CONNECTING;
+  readyState = 0;
   onopen: ((ev: Event) => void) | null = null;
-  onmessage: ((ev: MessageEvent) => void) | null = null;
-  onclose: ((ev: CloseEvent) => void) | null = null;
-  onerror: ((ev: Event) => void) | null = null;
 
-  constructor(readonly url: string) {
-    super();
+  constructor() {
     setTimeout(() => {
       this.readyState = SilentSocket.OPEN;
-      const ev = new Event('open');
-      this.dispatchEvent(ev);
-      this.onopen?.(ev);
+      this.onopen?.(new Event('open'));
     }, 0);
   }
 
   send(): void {}
 
-  close(): void {
-    this.readyState = SilentSocket.CLOSED;
-  }
+  close(): void {}
 }
 
 globalThis.WebSocket = SilentSocket as unknown as typeof WebSocket;

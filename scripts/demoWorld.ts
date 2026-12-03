@@ -1,13 +1,15 @@
-import type { AppState } from '../web/src/types.js';
+import type { AppState, SupervisorFeedPage, SupervisorGoalPayload } from '../web/src/types.js';
 
 // → docs/spec/19-development.md#the-demo-cockpit
 
 export type DemoFixtures = {
   buildFixtureState: () => AppState;
-  fixtureSupervisorGoal: (now: number, goal: number) => unknown;
+  fixtureSupervisorGoal: (now: number, goal: number) => SupervisorGoalPayload;
 };
 
-export type DemoAnswer = { status: number; body: unknown };
+const EMPTY_FEED: SupervisorFeedPage = { rows: [], more: false };
+
+type DemoAnswer = { status: number; body: unknown };
 
 const SHOWCASE_ASKS = ['esc-7', 'esc-3', 'esc-6', 'esc-9', 'esc-1', 'esc-8', 'esc-2', 'upgrade', 'assigned:pr:415'];
 const MERGE_ASK = { id: 'esc-7', prNumber: 413 };
@@ -63,10 +65,8 @@ export function demoAnswer(fixtures: DemoFixtures, method: string, url: URL): De
     };
   }
   if (url.pathname === '/api/state') return { status: 200, body: showcase(fixtures.buildFixtureState()) };
-  if (url.pathname.startsWith('/api/supervisor/')) {
-    const goal = /^\/api\/supervisor\/goal\/(\d+)$/.exec(url.pathname)?.[1];
-    if (goal !== undefined) return { status: 200, body: fixtures.fixtureSupervisorGoal(Date.now(), Number(goal)) };
-    return { status: 200, body: { rows: [], more: false } };
-  }
+  const goal = /^\/api\/supervisor\/goal\/(\d+)$/.exec(url.pathname)?.[1];
+  if (goal !== undefined) return { status: 200, body: fixtures.fixtureSupervisorGoal(Date.now(), Number(goal)) };
+  if (url.pathname.startsWith('/api/supervisor/')) return { status: 200, body: EMPTY_FEED };
   return { status: 404, body: { error: `The demo world has no data for ${url.pathname}` } };
 }

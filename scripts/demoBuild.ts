@@ -4,16 +4,20 @@ import { build, type Plugin } from 'vite';
 // → docs/spec/10-development.md#the-hosted-demo
 
 const ENTRY = '/demo-entry.ts';
+const MAIN = 'src="/src/main.tsx"';
 const RESOLVED = '\0demo-entry.ts';
 const SHIM = resolve(import.meta.dirname, 'demoBrowser.ts');
 const OUT = resolve(import.meta.dirname, '../dist-demo');
 
 const staticDemo: Plugin = {
   name: 'lubbdubb-static-demo',
-  enforce: 'pre',
   transformIndexHtml: {
     order: 'pre',
-    handler: (html) => html.replace('src="/src/main.tsx"', `src="${ENTRY}"`),
+    handler: (html) => {
+      if (!html.includes(MAIN))
+        throw new Error(`web/index.html no longer has ${MAIN}; the demo shim cannot be injected`);
+      return html.replace(MAIN, `src="${ENTRY}"`);
+    },
   },
   resolveId: (id) => (id === ENTRY ? RESOLVED : null),
   load: (id) => (id === RESOLVED ? `import ${JSON.stringify(SHIM)};\nimport '/src/main.tsx';\n` : null),
