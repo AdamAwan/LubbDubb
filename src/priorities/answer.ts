@@ -35,7 +35,7 @@ export function parseRanking(text: string, shown: ReadonlySet<string>): ParsedRa
   return { ok: true, summary, entries, dropped };
 }
 
-function lastJsonObject(text: string): unknown {
+export function lastJsonObject(text: string): unknown {
   const fences = [...text.matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)].map((m) => m[1]!);
   for (const body of fences.reverse()) {
     const parsed = tryParse(body);

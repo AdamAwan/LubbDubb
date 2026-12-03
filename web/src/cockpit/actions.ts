@@ -54,6 +54,7 @@ export type ConsoleTab =
   | 'features'
   | 'bots'
   | 'handled'
+  | 'inbox'
   | 'reviewers'
   | 'errors'
   | 'insights'

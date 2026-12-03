@@ -31,6 +31,9 @@ import type {
   BotPrsPayload,
   HandledAction,
   HandledPayload,
+  InboxDrop,
+  InboxPayload,
+  LaterMatchesPayload,
   AppErrorsPayload,
   AppErrorDetail,
   AppErrorDismissPayload,
@@ -207,6 +210,37 @@ export const api = {
   checkHandled: (ids: number[]) => post<{ ok: true }>('/api/handled/check', { ids }),
   revertHandled: (id: number, direction: 'undo' | 'redo') =>
     post<{ ok: true; action: HandledAction }>(`/api/handled/${id}/${direction}`),
+  getInbox: () => authFetch('/api/inbox').then((r) => json<InboxPayload>(r)),
+  dropInInbox: (body: {
+    text: string;
+    from?: string;
+    about?: number;
+    attachments?: { name: string; data: string }[];
+  }) => post<{ ok: true; drop: InboxDrop }>('/api/inbox', body),
+  sortInboxAgain: (id: string) => post<{ ok: true }>(`/api/inbox/${encodeURIComponent(id)}/again`),
+  removeInboxDrop: (id: string) => post<{ ok: true }>(`/api/inbox/${encodeURIComponent(id)}/remove`),
+  settleInboxItem: (
+    id: string,
+    item: string,
+    action: 'accept' | 'park' | 'drop' | 'ticketed' | 'reopen',
+    home?: number,
+  ) =>
+    post<{ ok: true; drop: InboxDrop }>(
+      `/api/inbox/${encodeURIComponent(id)}/items/${encodeURIComponent(item)}`,
+      home === undefined ? { action } : { action, home },
+    ),
+  settleLaterItem: (id: string, action: 'move' | 'drop' | 'not-related', number?: number) =>
+    post<{ ok: true }>(
+      `/api/inbox/later/${encodeURIComponent(id)}`,
+      number === undefined ? { action } : { action, number },
+    ),
+  getLaterMatches: (number: number) =>
+    authFetch(`/api/inbox/related/${number}`).then((r) => json<LaterMatchesPayload>(r)),
+  getInboxImage: (id: string, file: string) =>
+    authFetch(`/api/inbox/${encodeURIComponent(id)}/images/${encodeURIComponent(file)}`).then(async (r) => {
+      if (!r.ok) throw new Error(`${r.status}`);
+      return URL.createObjectURL(await r.blob());
+    }),
   getBotPrs: () => authFetch('/api/bot-prs').then((r) => json<BotPrsPayload>(r)),
   getAppErrors: () => authFetch('/api/app-errors').then((r) => json<AppErrorsPayload>(r)),
   getAppErrorDetail: (environment: string, fingerprint: string) =>

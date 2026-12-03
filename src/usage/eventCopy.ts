@@ -261,6 +261,16 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   },
   'handled.undo': { label: 'Undid a handled ask', blurb: 'Something the harness did without asking was put back' },
   'handled.accept': { label: 'Checked handled asks', blurb: 'A group the harness answered itself was marked checked' },
+  'inbox.view': { label: 'Opened the Inbox', blurb: 'The page of drops and parked items was reached' },
+  'inbox.create': { label: 'Dropped something in', blurb: 'Notes, a chat or a screenshot were saved to the inbox' },
+  'inbox.accept': { label: 'Filed an inbox item', blurb: 'An item went into a story or feature’s discussion' },
+  'inbox.defer': { label: 'Parked an inbox item', blurb: 'An item went to Later, to come back with related work' },
+  'inbox.reject': { label: 'Dropped an inbox item', blurb: 'An item, drop or parked item was let go' },
+  'inbox.undo': { label: 'Undid an inbox choice', blurb: 'An item was put back to be decided again' },
+  'inbox.open': {
+    label: 'Made a ticket from the inbox',
+    blurb: 'An item was taken into Claude Code to be filed as a ticket',
+  },
   'feed.view': {
     label: 'Opened Orchestrator',
     blurb: 'The tab of the cycles, the supervisors and every supervisor decision was reached',

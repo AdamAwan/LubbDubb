@@ -37,6 +37,7 @@ Read in order; each builds on the ones before it.
 | [13 — Store reads](spec/13-store-reads.md)                     | The read memo, narrow reads on indexes, and the Windows port lister   |
 | [14 — Priorities](spec/14-priorities.md)                       | One fleet-wide turn that orders the work waiting for a slot, and why  |
 | [15 — Shelving](spec/15-shelving.md)                           | A supervisor frees a slot a worker holds waiting on an unanswered ask |
+| [16 — The inbox](spec/16-inbox.md)                             | Capture now, work later: drops, sorting, Later, and coming back       |
 
 ## What v2 inherits: `v1/`
 
@@ -72,8 +73,7 @@ proposal that is declined is deleted too; the rest is in the git history. Two of
 follow-ups to the validation page an operator answers once ([36](v1/36-remote-validation.md#the-ok)):
 [`proposals/watch-length.md`](proposals/watch-length.md) and
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
-[`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run. A fourth,
-[`proposals/inbox.md`](proposals/inbox.md), captures work from conversations to come back to later.
+[`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run.
 
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same

@@ -109,6 +109,15 @@ function announceExtensions(system: System): void {
   for (const name of system.extensions.names()) console.log(`[lubbdubb] extension "${name}" loaded`);
 }
 
+function stopDesks(system: System): void {
+  system.harness.stop();
+  system.localCycles.stop();
+  system.supervisor.desk.stop();
+  system.priorities?.stop();
+  system.inboxSorter?.stop();
+  system.runtimeHealth.stop();
+}
+
 async function main(): Promise<void> {
   const config = loadDeploymentConfig();
   const extensions = await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS });
@@ -165,11 +174,7 @@ async function main(): Promise<void> {
     console.log(
       exitCode === UPGRADE_EXIT_CODE ? '\n[lubbdubb] going down for an upgrade...' : '\n[lubbdubb] shutting down...',
     );
-    system.harness.stop();
-    system.localCycles.stop();
-    system.supervisor.desk.stop();
-    system.priorities?.stop();
-    system.runtimeHealth.stop();
+    stopDesks(system);
     stopConfigWatch();
     stopProjectConfigWatch();
     system.agents.interruptAll();
