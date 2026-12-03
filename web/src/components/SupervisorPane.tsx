@@ -59,6 +59,7 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
           <tr>
             <th>Item</th>
             <th>Kind</th>
+            <th>Looks for</th>
             <th>What</th>
             <th>Passes when</th>
             <th>Seen when</th>
@@ -69,6 +70,7 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
             <tr key={item.id}>
               <td className="sf-mono">{item.id}</td>
               <td>{item.kind}</td>
+              <td>{item.looksFor ?? 'harm'}</td>
               <td>
                 {item.what}
                 <div className="sf-faint">{item.how}</div>

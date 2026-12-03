@@ -42,6 +42,10 @@ folders into its repository's `.claude/skills/` and replaces the placeholders, w
 - `reading.mjs` reaches telemetry through one function, `runQuery()`, which the team replaces; a
   commented Azure Monitor / Log Analytics example is in the file. Until it is replaced, every
   reading is `unknown` with `seen` 0 and a summary saying the query is not configured.
+- `reading.mjs` has one query for each thing an item looks for ([04](04-post-merge.md#what-an-item-looks-for)):
+  `operation-health` (harm), `operation-effect` (effect: the failure rate since the release against
+  the same span before it) and `operation-usage` (usage: runs and distinct users against an expected
+  number).
 - Where a hands-on engineer writes a proof plan, and where results are posted, are left as marked
   choices for the team.
 - LubbDubb itself reads none of this folder. It is documentation a team copies, not code the harness

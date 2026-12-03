@@ -84,10 +84,18 @@ function lastFeed(sys: System): string {
 
 const PLAN = {
   items: [
-    { id: 'smoke', kind: 'test', what: 'The export downloads', how: 'test-release', passWhen: 'a 200 with a file' },
+    {
+      id: 'smoke',
+      kind: 'test',
+      looksFor: 'effect',
+      what: 'The export downloads',
+      how: 'test-release',
+      passWhen: 'a 200 with a file',
+    },
     {
       id: 'exports',
       kind: 'watch',
+      looksFor: 'harm',
       what: 'Exports keep succeeding',
       how: 'watch-release',
       passWhen: 'no new errors',
@@ -252,6 +260,8 @@ test('proof_plan_write validates, versions, raises one card, and a newer one sup
     });
     assert.match(text(unseen), /watch item needs seenWhen/);
     assert.equal((await call(b.sys, 'proof_plan_write', { ...PLAN, items: [] })).isError, true);
+    const harmOnly = await call(b.sys, 'proof_plan_write', { ...PLAN, items: [PLAN.items[1]] });
+    assert.match(text(harmOnly), /every item looks for harm/);
     assert.equal(b.sys.store.supervisor.newestProofPlan(GOAL), null);
 
     const first = await call(b.sys, 'proof_plan_write', PLAN);
@@ -262,7 +272,7 @@ test('proof_plan_write validates, versions, raises one card, and a newer one sup
     assert.deepEqual(cards[0]?.context.supervisor, { goal: GOAL, kind: 'proof_plan', version: 1 });
     assert.equal(cards[0]?.context.originRef, 'issue:12');
     assert.match(cards[0]?.prompt ?? '', /^Accept the proof plan for #12 \(version 1\)\?/);
-    assert.match(cards[0]?.prompt ?? '', /- watch exports: Exports keep succeeding/);
+    assert.match(cards[0]?.prompt ?? '', /- watch exports, for harm: Exports keep succeeding/);
     assert.match(cards[0]?.prompt ?? '', /Done when: Both hold for a week/);
     assert.equal(lastFeed(b.sys), 'proof plan v1 proposed, 2 items: what proves the export fix');
 
@@ -437,11 +447,11 @@ test('proven is refused until the plan is accepted and every item holds, and the
     assert.equal(ok.isError, undefined, text(ok));
     const tasks = b.sys.store.humanTasks.listHumanTasksOfKind('outcome');
     assert.equal(tasks.length, 1);
-    assert.equal(tasks[0]?.title, 'Sign off the verdict on #12: proven');
+    assert.equal(tasks[0]?.title, 'Sign off the verdict on #12: proven, usage not measured');
     assert.equal(tasks[0]?.originRef, 'issue:12');
     assert.match(tasks[0]?.detail ?? '', /the export works/);
     assert.equal((tasks[0]?.detail ?? '').split('\n').filter((l) => l.startsWith('- ')).length, 4);
-    assert.match(lastFeed(b.sys), /^verdict proven: the export works — all readings pass$/);
+    assert.match(lastFeed(b.sys), /^verdict proven, usage not measured: the export works — all readings pass$/);
     assert.equal(b.sys.store.supervisor.get(GOAL)?.status, 'idle', 'the supervisor is not retired');
 
     const regressed = await call(b.sys, 'verdict_propose', { outcome: 'regressed', summary: 's', reason: 'r' });
@@ -449,7 +459,39 @@ test('proven is refused until the plan is accepted and every item holds, and the
     const after = b.sys.store.humanTasks.listHumanTasksOfKind('outcome');
     assert.deepEqual(
       after.filter((t) => t.status === 'open').map((t) => t.title),
-      ['Sign off the verdict on #12: regressed'],
+      ['Sign off the verdict on #12: regressed, usage not measured'],
+    );
+  } finally {
+    b.close();
+  }
+});
+
+test('a verdict tells the operator whether usage met expectations, with the evidence grouped by what it looks for', async () => {
+  const b = bench();
+  try {
+    const usage = {
+      id: 'exports-used',
+      kind: 'watch',
+      looksFor: 'usage',
+      what: 'People export',
+      how: 'watch-release',
+      passWhen: 'at least 20 distinct users a day',
+      seenWhen: 'an export ran',
+    };
+    await call(b.sys, 'proof_plan_write', { ...PLAN, items: [...PLAN.items, usage] });
+    b.sys.escalations.answer(b.sys.store.escalations.listOpenEscalations()[0]!.id, 'Accept');
+    b.sys.store.supervisor.ensure(GOAL);
+    b.sys.store.supervisor.setWatch(GOAL, '2000-01-01T00:00:00.000Z', '2100-01-01T00:00:00.000Z');
+    record(b.sys, 'smoke', 'pass', 1);
+    record(b.sys, 'exports', 'pass', 4);
+    record(b.sys, 'exports-used', 'fail', 3);
+    const ok = await call(b.sys, 'verdict_propose', { outcome: 'proven', summary: 'works', reason: 'r' });
+    assert.equal(ok.isError, undefined, text(ok));
+    const task = b.sys.store.humanTasks.listHumanTasksOfKind('outcome')[0];
+    assert.equal(task?.title, 'Sign off the verdict on #12: proven, usage below expectations');
+    assert.match(
+      task?.detail ?? '',
+      /Effect — [^\n]*\n- smoke[\s\S]*Usage — [^\n]*\n- exports-used[\s\S]*Harm — [^\n]*\n- exports/,
     );
   } finally {
     b.close();

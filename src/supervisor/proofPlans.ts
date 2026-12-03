@@ -1,9 +1,13 @@
 import type { ErrorRecorder } from '../errorLog.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
-import type { Escalation, ProofItem, ProofPlanStatus } from '../types.js';
+import type { Escalation, ProofItem, ProofLooksFor, ProofPlanStatus } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 
 // → docs/spec/04-post-merge.md#the-proof-plan
+
+export function looksFor(item: Pick<ProofItem, 'looksFor'>): ProofLooksFor {
+  return item.looksFor ?? 'harm';
+}
 
 export function proofPlanProblems(items: readonly ProofItem[]): string[] {
   const out: string[] = [];
@@ -16,7 +20,13 @@ export function proofPlanProblems(items: readonly ProofItem[]): string[] {
       if (item[field].trim() === '') out.push(`${item.id}: ${field} is empty`);
     if (item.kind === 'watch' && (item.seenWhen ?? '').trim() === '')
       out.push(`${item.id}: a watch item needs seenWhen, what counts as the changed path having run`);
+    if (looksFor(item) === 'usage' && item.kind !== 'watch')
+      out.push(`${item.id}: a usage item is a watch, because use is read over time`);
   }
+  if (items.length > 0 && items.every((item) => looksFor(item) === 'harm'))
+    out.push(
+      'every item looks for harm: add at least one that looks for the good the change should do (effect) or how much it is used (usage)',
+    );
   return out;
 }
 
@@ -29,7 +39,7 @@ export function proofPlanPrompt(input: {
   const lines = input.items.map((item) => {
     const where = item.environment === undefined ? '' : ` (${item.environment})`;
     const seen = item.seenWhen === undefined ? '' : `; seen when ${item.seenWhen}`;
-    return `- ${item.kind} ${item.id}${where}: ${item.what} — by ${item.how}; passes when ${item.passWhen}${seen}`;
+    return `- ${item.kind} ${item.id}${where}, for ${looksFor(item)}: ${item.what} — by ${item.how}; passes when ${item.passWhen}${seen}`;
   });
   return [
     `Accept the proof plan for #${input.goal} (version ${input.version})?`,

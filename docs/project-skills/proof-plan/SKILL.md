@@ -17,6 +17,7 @@ Each item has exactly these fields:
 | ------------- | --------------------------------------------------------------------------------------------------------- |
 | `id`          | A short slug, unique in the plan: `export-smoke`, `export-errors`.                                        |
 | `kind`        | `test` (run once after release) or `watch` (read repeatedly).                                             |
+| `looksFor`    | `harm` (nothing went wrong), `effect` (the good it should do is seen) or `usage` (how much it is used).   |
 | `what`        | What is being shown, in one sentence.                                                                     |
 | `how`         | The skill or script that shows it: `/test-release`, `/watch-release`, or a script path and its arguments. |
 | `passWhen`    | What counts as a pass, measurable.                                                                        |
@@ -30,6 +31,10 @@ And one field for the whole plan:
 
 ## Rules
 
+- Look for good as well as harm. Every plan has at least one `effect` or `usage` item: errors alone
+  cannot say whether a change landed well or is used. A `usage` item is a `watch`, and its
+  `passWhen` names the use expected (`≥ 20 distinct users a day`); a fail there means unpopular, not
+  broken.
 - Every `watch` item says in `seenWhen` how we will know the changed path actually ran. A reading of
   a path that never ran proves nothing, and is never a pass.
 - `passWhen` and `seenWhen` name a number or an observable fact, not "looks fine".
@@ -47,6 +52,7 @@ And one field for the whole plan:
     {
       "id": "export-smoke",
       "kind": "test",
+      "looksFor": "effect",
       "what": "An empty account's export downloads an empty CSV instead of a 500.",
       "how": "/test-release, step 'export empty account'",
       "passWhen": "HTTP 200 and a CSV with only the header row",
@@ -55,14 +61,25 @@ And one field for the whole plan:
     {
       "id": "export-errors",
       "kind": "watch",
+      "looksFor": "harm",
       "what": "Exports stop failing in production.",
       "how": "node .claude/skills/watch-release/scripts/reading.mjs operation-health --since <RELEASE TIME> --param operation=ExportAccount",
       "passWhen": "failures at or under 1% of runs",
       "seenWhen": "ExportAccount ran at least 20 times since the release",
       "environment": "<PRODUCTION>"
+    },
+    {
+      "id": "export-usage",
+      "kind": "watch",
+      "looksFor": "usage",
+      "what": "People use the export now that it works for empty accounts.",
+      "how": "node .claude/skills/watch-release/scripts/reading.mjs operation-usage --since <RELEASE TIME> --param operation=ExportAccount --param expect=50",
+      "passWhen": "at least 50 distinct users exported in the first week",
+      "seenWhen": "ExportAccount ran at least once since the release",
+      "environment": "<PRODUCTION>"
     }
   ],
-  "doneWhen": "The smoke passed and 20+ production exports ran with failures at or under 1%."
+  "doneWhen": "The smoke passed, 20+ production exports ran with failures at or under 1%, and we know how many people export."
 }
 ```
 
