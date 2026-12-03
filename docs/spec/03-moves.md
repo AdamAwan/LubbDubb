@@ -90,7 +90,11 @@ goal, which is what post-merge testing and watching are ([04](04-post-merge.md))
 
 The other free moves act at once and are not dispatches: `ask_operator`, `open_conversation`
 ([05](05-reaching-the-operator.md)), `timer_set`, `proof_plan_write`, `verdict_propose`
-([04](04-post-merge.md)).
+([04](04-post-merge.md)) and `shelve_worker` ([15](15-shelving.md#shelving)).
+
+One free pick is the harness's, not the supervisor's: answering a shelved worker's question adds a
+pick that resumes it, carrying `shelf`; the resumed worker keeps its own rule
+([15](15-shelving.md#resuming)).
 
 ## Picks
 

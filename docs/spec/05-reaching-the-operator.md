@@ -91,7 +91,7 @@ beside the page's button and sending by itself.
 of these into an `operator_answered` event for the goal. Like every source it only enqueues.
 
 - **A card** — any escalation whose context carries the `supervisor` mark: `card`,
-  `conversation_fallback`, a proof plan's `proof_plan`, the budget's `not_waking` — answered or
+  `conversation_fallback`, a proof plan's `proof_plan`, the budget's `not_waking`, a shelf's `shelved` — answered or
   dismissed. The summary is `<kind> answered: <response>` or `<kind> dismissed`; the payload carries
   the kind, the response and the context; the dedupe key is `escalation:<id>:answered|dismissed`.
   `EscalationInbox.answer` routes such an escalation `settled_by_event`: it is never typed into a
@@ -111,3 +111,5 @@ of these into an `operator_answered` event for the goal. Like every source it on
   `verdict declined: <note>`, keyed `human_task:<id>`.
 - **A proof plan** decided by the operator is a card of kind `proof_plan`, above
   ([04](04-post-merge.md)).
+- **A shelved worker's question** is the worker's own card, handed to the supervisor as kind `shelved`.
+  Its summary says the resume is queued, or that the work is released ([15](15-shelving.md#shelving)).

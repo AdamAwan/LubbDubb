@@ -54,7 +54,8 @@ export type SupervisorEventKind =
   | 'arrived'
   | 'evidence'
   | 'timer'
-  | 'watch_limit';
+  | 'watch_limit'
+  | 'worker_waiting';
 
 export interface SupervisorEvent {
   id: number;
@@ -180,4 +181,31 @@ export interface TranscriptEntry {
   truncated?: true;
   /** On the first entry of a model call: what that call read and wrote. */
   usage?: TranscriptUsage;
+}
+
+export type ShelfStatus = 'shelved' | 'answered' | 'resumed' | 'dropped';
+
+/**
+ * A worker its supervisor stopped while it waited on the operator, so its slot could go to other work.
+ * Holds the origin, the branch and the worktree until it is resumed or dropped.
+ * → docs/spec/15-shelving.md
+ */
+export interface Shelf {
+  id: string;
+  goal: number;
+  originRef: string;
+  branch: string | null;
+  cwd: string;
+  agentId: string;
+  taskId: string;
+  sessionId: string | null;
+  question: string;
+  escalationId: string | null;
+  reason: string;
+  status: ShelfStatus;
+  answer: string | null;
+  resumedTaskId: string | null;
+  shelvedAt: string;
+  answeredAt: string | null;
+  settledAt: string | null;
 }

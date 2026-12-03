@@ -5,6 +5,7 @@ import type { Store } from '../store/store.js';
 import type { MenuItem } from '../types.js';
 import type { SupervisorEvents } from './events.js';
 import type { SupervisorFeed } from './feed.js';
+import type { ShelfAgents } from './shelves.js';
 
 // → docs/spec/02-supervisor.md#tools
 
@@ -23,4 +24,5 @@ export interface SupervisorDeps {
   escalations: EscalationInbox;
   listener: Listener;
   goalView: (goal: number) => unknown;
+  agents: ShelfAgents;
 }

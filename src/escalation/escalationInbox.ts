@@ -79,6 +79,13 @@ export class EscalationInbox extends EventEmitter {
     return updated;
   }
 
+  /** Moves an open question onto an agent, or off every agent: a dead agent's sweep dismisses only its own. */
+  reassign(id: string, agentId: string | null, context: EscalationContext): Escalation {
+    const updated = this.store.escalations.reassignEscalation(id, agentId, context);
+    this.emit('restated', updated);
+    return updated;
+  }
+
   dismiss(id: string, note?: string): Escalation {
     const esc = this.store.escalations.getEscalation(id);
     if (!esc) throw new Error(`Escalation ${id} not found`);

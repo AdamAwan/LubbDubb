@@ -23,3 +23,10 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 - **Nothing on the cycle's path may await a wake.** `SupervisorDesk.run` starts turns and returns;
   a turn takes up to ten minutes, and a cycle that waited for one would stall the fleet.
   → [02](../../docs/spec/02-supervisor.md#the-wake)
+
+## Shelving
+
+- **A worker's question is handed to the supervisor _before_ the worker is killed.** The kill dismisses
+  every open escalation still carrying the agent, so `shelveWorker` detaches the question first; in the
+  other order the operator's question vanishes from Needs you and the shelf can never be answered.
+  → [15](../../docs/spec/15-shelving.md#shelving)

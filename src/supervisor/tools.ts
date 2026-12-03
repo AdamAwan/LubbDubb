@@ -9,6 +9,7 @@ import { notesWrite } from './tools/notesWrite.js';
 import { openConversation } from './tools/openConversation.js';
 import { proofPlanWrite } from './tools/proofPlanWrite.js';
 import { runAgent } from './tools/runAgent.js';
+import { shelveWorker } from './tools/shelveWorker.js';
 import { timerSet } from './tools/timerSet.js';
 import { verdictPropose } from './tools/verdictPropose.js';
 
@@ -24,6 +25,7 @@ export const SUPERVISOR_TOOL_NAMES = [
   'proof_plan_write',
   'verdict_propose',
   'notes_write',
+  'shelve_worker',
   'hold',
 ] as const;
 
@@ -39,6 +41,7 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   proof_plan_write: proofPlanWrite,
   verdict_propose: verdictPropose,
   notes_write: notesWrite,
+  shelve_worker: shelveWorker,
   hold,
 };
 

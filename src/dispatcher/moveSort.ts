@@ -27,6 +27,8 @@ export class MoveSort implements DispatchGate {
   readonly broken: SupervisorPick[] = [];
   private readonly picked = new Map<string, SupervisorPick>();
   private readonly free: SupervisorPick[] = [];
+  /** Origins whose answered shelf is queued to resume: a rule's fresh dispatch of one is not offered. */
+  private readonly resuming: ReadonlySet<string>;
 
   constructor(
     private readonly ctx: DispatchContext,
@@ -34,6 +36,7 @@ export class MoveSort implements DispatchGate {
     private readonly passThrough: ReadonlySet<string>,
     private readonly containerTypes: readonly string[] | undefined,
   ) {
+    this.resuming = new Set((ctx.shelves ?? []).filter((x) => x.status === 'answered').map((x) => x.originRef));
     for (const pick of picks) {
       if (pick.key === null) this.free.push(pick);
       else this.picked.set(`${pick.goal}\n${pick.key}`, pick);
@@ -73,7 +76,8 @@ export class MoveSort implements DispatchGate {
     if (this.passThrough.has(String(act.type))) return act;
     const goal = goalOfAct(act, this.ctx, this.containerTypes);
     if (goal === null) return act;
-    if (candidate !== null && s.activeOrigins.has(candidate.origin)) return null;
+    if (candidate !== null && (s.activeOrigins.has(candidate.origin) || this.resuming.has(candidate.origin)))
+      return null;
     const key = moveKey(act);
     const menu = this.menus.get(goal) ?? [];
     if (!menu.some((item) => item.key === key))

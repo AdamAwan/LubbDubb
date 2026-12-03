@@ -21,6 +21,7 @@ export interface GoalBrief {
   plan: { status: string; parts: { slug: string; title: string; status: string }[] } | null;
   pullRequests: { number: number; state: string; ci: string; title: string }[];
   workers: { title: string; status: string }[];
+  shelved?: { title: string; status: string; question: string }[];
   asks: { type: string; prompt: string }[];
   proofPlan: { version: number; status: string; items: number } | null;
   evidence: number;
@@ -79,6 +80,11 @@ export function goalBrief(store: Store, goal: number): GoalBrief {
     plan: planBrief(store, goal),
     pullRequests: mine.map((pr) => ({ number: pr.number, state: prState(pr), ci: pr.ciStatus, title: pr.title })),
     workers: workers.map((t) => ({ title: t.title.split('\n')[0] ?? t.title, status: t.status })),
+    shelved: store.shelves.open(goal).map((s) => ({
+      title: store.tasks.getTask(s.taskId)?.title.split('\n')[0] ?? s.originRef,
+      status: s.status === 'answered' ? 'answered, resume queued' : 'awaiting the operator',
+      question: s.question,
+    })),
     asks: operatorAsks(store, goal),
     ...postMergeBrief(store, goal),
   };
@@ -117,6 +123,10 @@ export function briefLines(goal: number, brief: GoalBrief): string[] {
       ? '- Workers on it now: none.'
       : `- Workers on it now: ${brief.workers.map((w) => `${w.title} (${w.status})`).join('; ')}`,
   );
+  if (brief.shelved !== undefined && brief.shelved.length > 0)
+    lines.push(
+      `- Shelved workers: ${brief.shelved.map((w) => `${w.title} (${w.status}) asked "${shortened(w.question)}"`).join('; ')}`,
+    );
   lines.push(
     brief.asks.length === 0
       ? '- Waiting on the operator: nothing.'

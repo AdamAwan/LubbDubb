@@ -12,6 +12,7 @@ export interface SupervisorPolicy {
   passThrough: string[];
   maxWatchMs: number;
   feedRetentionDays: number;
+  shelveAfterMinutes: number;
 }
 
 export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
@@ -26,6 +27,7 @@ export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
   passThrough: ['set_work_item_state', 'respond_to_agent', 'no_op'],
   maxWatchMs: 21 * 24 * 60 * 60 * 1000,
   feedRetentionDays: 30,
+  shelveAfterMinutes: 30,
 };
 
 const WHOLE_AT_LEAST_ONE = [
@@ -47,6 +49,10 @@ export function validateSupervisorPolicy(policy: SupervisorPolicy): void {
     if (typeof policy[key] !== 'string' || policy[key].trim() === '')
       throw new Error(`supervisor.${key}: must be a non-empty string. Got ${JSON.stringify(policy[key])}.`);
   }
+  if (!Number.isInteger(policy.shelveAfterMinutes) || policy.shelveAfterMinutes < 0)
+    throw new Error(
+      `supervisor.shelveAfterMinutes: must be a whole number of minutes, 0 to never offer a shelf. Got ${JSON.stringify(policy.shelveAfterMinutes)}.`,
+    );
   if (typeof policy.conversationSkill !== 'string')
     throw new Error(
       `supervisor.conversationSkill: must be a string, empty for /lubbdubb:ask. Got ${JSON.stringify(policy.conversationSkill)}.`,

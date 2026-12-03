@@ -12,6 +12,7 @@ import { PauseStore } from './pauses.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
 import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
+import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
 import { RankingStore } from './rankings.js';
 import { ProfileOverrideStore } from './profileOverrides.js';
@@ -145,6 +146,7 @@ function migrate(db: Database.Database, clock: Clock): void {
     SCRATCH_COLUMNS,
     SEQUENCE_COLUMNS,
     EJECTION_COLUMNS,
+    SHELF_COLUMNS,
     PR_DESCRIPTION_COLUMNS,
     APP_ERROR_COLUMNS,
     SUPERVISOR_COLUMNS,
@@ -189,6 +191,7 @@ export class Store {
   readonly handled: HandledStore;
   readonly supervisor: SupervisorStore;
   readonly ejections: EjectionStore;
+  readonly shelves: ShelfStore;
   readonly profileOverrides: ProfileOverrideStore;
   readonly remedies: RemedyStore;
   readonly mcpCalls: McpCallStore;
@@ -262,6 +265,7 @@ export class Store {
     this.handled = new HandledStore(ctx);
     this.supervisor = new SupervisorStore(ctx);
     this.ejections = new EjectionStore(ctx);
+    this.shelves = new ShelfStore(ctx);
     this.profileOverrides = new ProfileOverrideStore(ctx);
     this.pool = new PoolStore(ctx);
     this.remedies = new RemedyStore(ctx);

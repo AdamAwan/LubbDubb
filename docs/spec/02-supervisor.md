@@ -51,26 +51,27 @@ so a source that re-reads the same fact enqueues it once), when it was created, 
 claimed it and when it was delivered. A wake claims a goal's unclaimed events, and either
 acknowledges them when its turn ends or releases them for the next wake.
 
-| Kind                | Raised when                                                                      |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `goal_opened`       | The supervisor is born. Carries the issue.                                       |
-| `menu_changed`      | The set of moves offered for the goal differs from the last set offered.         |
-| `world`             | A `WorldEvent` concerns the goal's issue or one of its pull requests.            |
-| `agent_finished`    | A worker on the goal ended: its task, how it ended, what it concluded.           |
-| `move_outcome`      | A move the supervisor chose was executed, rejected, skipped or dropped.          |
-| `operator_answered` | The operator answered a card, settled a task, decided a proposal or left a note. |
-| `arrived`           | The goal's merged work reached an environment.                                   |
-| `evidence`          | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).       |
-| `timer`             | A timer the supervisor set came due.                                             |
-| `watch_limit`       | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).        |
+| Kind                | Raised when                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `goal_opened`       | The supervisor is born. Carries the issue.                                         |
+| `menu_changed`      | The set of moves offered for the goal differs from the last set offered.           |
+| `world`             | A `WorldEvent` concerns the goal's issue or one of its pull requests.              |
+| `agent_finished`    | A worker on the goal ended: its task, how it ended, what it concluded.             |
+| `move_outcome`      | A move the supervisor chose was executed, rejected, skipped or dropped.            |
+| `operator_answered` | The operator answered a card, settled a task, decided a proposal or left a note.   |
+| `arrived`           | The goal's merged work reached an environment.                                     |
+| `evidence`          | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).         |
+| `timer`             | A timer the supervisor set came due.                                               |
+| `watch_limit`       | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).          |
+| `worker_waiting`    | A worker has waited long on the operator while work queues ([15](15-shelving.md)). |
 
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).
 
 Every kind above has a source. `menu_changed` and `move_outcome` are raised by the supervised dispatcher
 ([03](03-moves.md)), `operator_answered` by `wireOperatorAnswers` ([05](05-reaching-the-operator.md#the-answer)),
-`arrived`, `timer` and `watch_limit` by the timer desk and `evidence` by `evidence_record`
-([04](04-post-merge.md)). The two in `src/supervisor/sources.ts`:
+`arrived`, `timer` and `watch_limit` by the timer desk, `evidence` by `evidence_record`
+([04](04-post-merge.md)) and `worker_waiting` by `wireWaitingWorkers` ([15](15-shelving.md)). The two in `src/supervisor/sources.ts`:
 
 - **`world`.** The `WorldEvent`s a cycle records are held until that cycle ends, when the world
   baseline is the one they were diffed into, and then sorted to goals: an `issue:<n>` ref is goal
@@ -136,7 +137,7 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
   `CLAUDE.md` are loaded. It is the same directory every turn, because a session resumes only in the
   directory it was created in.
 - Tools: `--mcp-config` names the supervisor's channel alone (`--strict-mcp-config`); allowed are its
-  ten tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
+  eleven tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
   are disallowed.
 - The wake message is written as one stream-JSON user message. The first `result` event ends the
   turn: standard input is closed and the process exits, and is reaped if it has not within 30
@@ -205,6 +206,7 @@ refused. `main` starts it at boot.
 | `proof_plan_write`  | Proposes the goal's proof plan ([04](04-post-merge.md#the-proof-plan)).                    |
 | `verdict_propose`   | Proposes the goal's verdict ([04](04-post-merge.md#the-verdict)).                          |
 | `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                               |
+| `shelve_worker`     | Stops a worker waiting on the operator to free its slot ([15](15-shelving.md#shelving)).   |
 | `hold`              | Decides to do nothing now, and says why.                                                   |
 
 Every tool but `goal_read` requires `reason`. Each call writes a feed row ([06](06-feed.md)). A

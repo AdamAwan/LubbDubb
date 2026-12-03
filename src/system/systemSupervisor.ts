@@ -20,6 +20,7 @@ import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
 import { wireSupervisorSources as wireSources } from '../supervisor/sources.js';
 import { SupervisorDesk } from '../supervisor/supervisorDesk.js';
+import { type ShelfAgents, wireShelves, wireWaitingWorkers } from '../supervisor/shelves.js';
 import { ClaudeSessionTranscripts, type SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 
@@ -36,7 +37,7 @@ export interface SupervisorParts {
 }
 
 interface SupervisorWiring {
-  fleet: { escalations: EscalationInbox };
+  fleet: { escalations: EscalationInbox; agents: ShelfAgents };
   listener: Listener;
   channels: { prompts: PromptTemplates };
   runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
@@ -69,6 +70,8 @@ export function buildSupervisor(
     listener: wiring.listener,
 
     goalView: (goal) => supervisorGoalView({ store, environments: config.environments }, goal),
+
+    agents: wiring.fleet.agents,
   };
 
   const channel = new SupervisorChannel({
@@ -144,4 +147,18 @@ export function wireSupervisor(
   wireOperatorAnswers(base.store, late.fleet.escalations, parts.events);
   late.fleet.supervised.connect(late.harness, parts.events);
   wireSources({ store: base.store, events: parts.events, errors: base.errors }, late.harness, late.agents);
+  wireShelves(base.store, late.fleet.escalations, base.errors);
+  wireWaitingWorkers(
+    {
+      store: base.store,
+      escalations: late.fleet.escalations,
+      agents: parts.deps.agents,
+      events: parts.events,
+      errors: base.errors,
+      minutes: () => parts.deps.config.supervisor.shelveAfterMinutes,
+      upcoming: () => late.harness.upcoming?.items ?? null,
+      now: () => parts.deps.now(),
+    },
+    late.harness,
+  );
 }

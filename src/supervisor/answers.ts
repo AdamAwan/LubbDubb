@@ -53,10 +53,18 @@ function escalationSettled(
   events.enqueue({
     goal: mark.goal,
     kind: 'operator_answered',
-    summary: how === 'answered' ? `${mark.kind} answered: ${oneLine(escalation.response)}` : `${mark.kind} dismissed`,
+    summary: markSummary(mark.kind, escalation, how),
     payload: { kind: mark.kind, escalation: escalation.id, response: escalation.response, context: escalation.context },
     dedupeKey: `escalation:${escalation.id}:${how}`,
   });
+}
+
+function markSummary(kind: string, escalation: Escalation, how: 'answered' | 'dismissed'): string {
+  if (kind === 'shelved')
+    return how === 'answered'
+      ? `shelved worker's question answered: ${oneLine(escalation.response)} — its resume is queued`
+      : 'shelved worker dismissed: its work is released to the fleet';
+  return how === 'answered' ? `${kind} answered: ${oneLine(escalation.response)}` : `${kind} dismissed`;
 }
 
 function outcomeSettled(events: SupervisorEvents, task: HumanTask): void {

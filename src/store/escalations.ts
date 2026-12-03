@@ -53,6 +53,14 @@ export class EscalationStore {
     return { ...existing, prompt, context };
   }
 
+  /** Moves an open question onto an agent, or off every agent, so that agent's ending no longer dismisses it. */
+  reassignEscalation(id: string, agentId: string | null, context: EscalationContext): Escalation {
+    const existing = this.getEscalation(id);
+    if (!existing) throw new Error(`Escalation ${id} not found`);
+    this.ctx.prep(`UPDATE escalations SET agent_id=?, context=? WHERE id=?`).run(agentId, JSON.stringify(context), id);
+    return { ...existing, agentId, context };
+  }
+
   getEscalation(id: string): Escalation | null {
     const row = this.ctx.prep(`SELECT * FROM escalations WHERE id=?`).get(id) as EscalationRow | undefined;
     return row ? rowToEscalation(row) : null;
