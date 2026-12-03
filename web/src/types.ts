@@ -266,6 +266,7 @@ export type {
   EvidenceVerdict,
   FeedKind,
   GoalEvidence,
+  GoalEvidenceView,
   ProofPlan,
   SupervisorFeedRow,
   SupervisorGoalPayload,

@@ -23,6 +23,7 @@ All optional, all in the project repository:
 | `.claude/skills/lubbdubb-priorities/` | What to weigh when ordering work, and where to find it ([14](14-priorities.md)) |
 | `.claude/skills/lubbdubb-standup/`    | The style and content of the daily standup update ([17](17-standup.md))         |
 | `.claude/skills/proof-plan/`          | How to write a proof plan for this product                                      |
+| `.claude/skills/test-local/`          | How to start the product from a checkout and test a branch before merge         |
 | `.claude/skills/test-release/`        | How to test a release: environments, sign-in, steps                             |
 | `.claude/skills/watch-release/`       | What to read after a release and what normal looks like                         |
 | Scripts beside those skills           | The checks themselves ([the script contract](#the-script-contract))             |
@@ -32,14 +33,21 @@ checkout of the same repository and get them the same way.
 
 ## The starting set
 
-A copyable starting set is kept in `docs/project-skills/`: the six skills above, and two example
-scripts that keep [the contract](#the-script-contract), `test-release/scripts/smoke.mjs` (one HTTP
-check) and `watch-release/scripts/reading.mjs` (one telemetry reading). A team copies the six
+A copyable starting set is kept in `docs/project-skills/`: the seven skills above, and three example
+scripts that keep [the contract](#the-script-contract), `test-local/scripts/record.mjs` (start the
+product on a free port and drive it in a recorded browser), `test-release/scripts/smoke.mjs` (one
+HTTP check) and `watch-release/scripts/reading.mjs` (one telemetry reading). A team copies the seven
 folders into its repository's `.claude/skills/` and replaces the placeholders, which are written
 `<LIKE THIS>`; the folder's `README.md` says which to edit first.
 
 - The scripts are Node `.mjs` with no dependencies, so they run on the mix of machines a team has,
-  Windows included.
+  Windows included. `record.mjs` drives a browser with the project's own Playwright, resolved from
+  the working directory; where there is none its verdict is `unknown`.
+- `record.mjs` picks a free port, passes it in the variable the app reads (`--port-env`, default
+  `PORT`), waits for `--ready`, visits each `--visit` path, checks each `--contains` text, and stops
+  the app whatever happens. Its output adds `video` and `screenshot`, the files it saved under
+  `--out`. A path that did not load is not counted in `seen`, so a run where nothing loaded is never
+  a pass.
 - `reading.mjs` reaches telemetry through one function, `runQuery()`, which the team replaces; a
   commented Azure Monitor / Log Analytics example is in the file. Until it is replaced, every
   reading is `unknown` with `seen` 0 and a summary saying the query is not configured.
@@ -90,7 +98,8 @@ the object through as the detail.
 
 An engineer working hands-on in Claude Code runs the same skills:
 
-- `/test-release` after a deploy, and `/watch-release` for a reading. Each reports a table and
+- `/test-local` on a branch before merge, `/test-release` after a deploy, and `/watch-release` for a
+  reading. Each reports a table and
   offers to post it; a LubbDubb worker records the same results with `evidence_record` instead.
 - A local scheduled task in the Claude Code desktop app repeats the watch: created with **Only on
   this computer** and the repository's folder, hourly at most, run only while the app is open and

@@ -1,7 +1,7 @@
 # Project skills: a starting set
 
-Six Claude Code skills and two example scripts that say how to prove a change to **your product**
-works after it is released, how to order the work, and how the daily standup update reads. They live in your product's repository, not in LubbDubb, so a LubbDubb
+Seven Claude Code skills and three example scripts that say how to prove a change to **your product**
+works, on its branch before merge and after it is released, how to order the work, and how the daily standup update reads. They live in your product's repository, not in LubbDubb, so a LubbDubb
 supervisor and an engineer working by hand in Claude Code use the same ones. The specification is
 [07 — Project knowledge](../spec/07-project-knowledge.md).
 
@@ -11,28 +11,31 @@ supervisor and an engineer working by hand in Claude Code use the same ones. The
 | `lubbdubb-priorities/` | read by priorities  | What to weigh when ordering work, and where to find it.           |
 | `lubbdubb-standup/`    | read by standup     | The style and content of the daily standup update.                |
 | `proof-plan/`          | `/proof-plan`       | How to write a goal's proof plan.                                 |
+| `test-local/`          | `/test-local`       | How to test a branch locally; `scripts/record.mjs` records video. |
 | `test-release/`        | `/test-release`     | How to test a release; `scripts/smoke.mjs` is an example check.   |
 | `watch-release/`       | `/watch-release`    | One telemetry reading; `scripts/reading.mjs` is an example query. |
 
 ## Install
 
-1. Copy the six folders into your product repository's `.claude/skills/`.
+1. Copy the seven folders into your product repository's `.claude/skills/`.
 2. Commit them. Everyone who opens the repository in Claude Code now has them.
 
 The scripts need Node 18 or later and nothing else, so they run on Windows, macOS and Linux.
+`record.mjs` also needs Playwright in your project (`npm i -D playwright`) to drive a browser.
 
 ## Edit first
 
 Every placeholder is written `<LIKE THIS>`. Search for `<` and replace each one, in this order:
 
-1. `test-release/SKILL.md` — your environments, how to sign in, how to tell what is deployed.
-2. `watch-release/scripts/reading.mjs` — `runQuery()` (your telemetry source; a commented Azure
+1. `test-local/SKILL.md` — how your app installs and starts, the variable it reads its port from.
+2. `test-release/SKILL.md` — your environments, how to sign in, how to tell what is deployed.
+3. `watch-release/scripts/reading.mjs` — `runQuery()` (your telemetry source; a commented Azure
    Monitor / Log Analytics example is in the file) and `QUERIES`. Then the table in
    `watch-release/SKILL.md`.
-3. `proof-plan/SKILL.md` — where a hands-on engineer writes the plan (the `TEAM CHOICE`).
-4. `lubbdubb-supervisor/SKILL.md` — your policy. Only LubbDubb reads it.
-5. `lubbdubb-priorities/SKILL.md` — your signals and how much each counts. Only LubbDubb reads it.
-6. `lubbdubb-standup/SKILL.md` — how your team's standup update reads. Only LubbDubb reads it.
+4. `proof-plan/SKILL.md` — where a hands-on engineer writes the plan (the `TEAM CHOICE`).
+5. `lubbdubb-supervisor/SKILL.md` — your policy. Only LubbDubb reads it.
+6. `lubbdubb-priorities/SKILL.md` — your signals and how much each counts. Only LubbDubb reads it.
+7. `lubbdubb-standup/SKILL.md` — how your team's standup update reads. Only LubbDubb reads it.
 
 Write no secret in any of them. Name where a credential comes from instead.
 
@@ -40,9 +43,10 @@ Write no secret in any of them. Name where a credential comes from instead.
 
 - **By LubbDubb.** A goal's supervisor runs in your repository's root, so Claude Code loads these
   skills. It follows `lubbdubb-supervisor`, writes a proof plan with `proof-plan`, and dispatches
-  workers whose brief names `test-release` or `watch-release`. A worker records each result with
+  workers whose brief names `test-local` (before merge), `test-release` or `watch-release`. A worker records each result with
   `evidence_record`.
-- **By hand.** An engineer runs `/proof-plan`, `/test-release` and `/watch-release` in Claude Code.
+- **By hand.** An engineer runs `/proof-plan`, `/test-local`, `/test-release` and `/watch-release` in
+  Claude Code.
 
 ## The script contract
 
