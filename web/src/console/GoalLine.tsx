@@ -45,6 +45,8 @@ interface Placed {
   open: boolean;
   parts: { part: LineTrain; y: number }[];
   urgent: boolean;
+  /** Parts left off an urgent goal so only its stopped branches show. */
+  hidden: number;
   /** A heading drawn above this row: the start of the urgent goals, or of the rest after them. */
   band?: { label: string; urgent: boolean; y: number };
 }
@@ -56,7 +58,21 @@ function folded(goal: LineGoal): LineGoal {
   return { ...goal, asks, working, ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }) };
 }
 
-function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>): { rows: Placed[]; height: number } {
+interface Zone {
+  top: number;
+  height: number;
+}
+
+/** An urgent goal shows only its stopped branches until the operator opens it themselves. */
+function shownParts(goal: LineGoal, urgent: boolean, pressed: ReadonlyMap<string, boolean>): LineTrain[] {
+  if (!urgent || pressed.get(goal.ref) === true) return goal.parts;
+  return goal.parts.filter((part) => part.asks.length > 0);
+}
+
+function place(
+  goals: readonly LineGoal[],
+  pressed: ReadonlyMap<string, boolean>,
+): { rows: Placed[]; height: number; zone: Zone | null } {
   let y = HEAD + ROW / 2;
   const anyUrgent = goals.some((g) => urgentAsk(g) !== undefined);
   let last: boolean | null = null;
@@ -72,16 +88,21 @@ function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>
     last = urgent;
     const at = y;
     y += ROW;
+    const shown = open ? shownParts(goal, urgent, pressed) : [];
     const parts = open
-      ? goal.parts.map((part) => {
+      ? shown.map((part) => {
           const row = { part, y };
           y += ROW;
           return row;
         })
       : [];
-    return { goal, y: at, open, parts, urgent, ...(band === undefined ? {} : { band }) };
+    const hidden = open ? goal.parts.length - shown.length : 0;
+    return { goal, y: at, open, parts, urgent, hidden, ...(band === undefined ? {} : { band }) };
   });
-  return { rows, height: y - ROW / 2 + 6 };
+  const height = y - ROW / 2 + 6;
+  const start = rows.find((r) => r.band?.urgent === true)?.band?.y;
+  const end = rows.find((r) => r.band?.urgent === false)?.band?.y ?? height;
+  return { rows, height, zone: start === undefined ? null : { top: start, height: end - start } };
 }
 
 function branch(yGoal: number, yPart: number, to: number | null): string {
@@ -138,7 +159,12 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
               return (
                 <g key={part.key}>
                   <path className="cn-gl-track" d={branch(y, yPart, null)} />
-                  {goal.at > 0 && <path className={`cn-gl-run cn-gl-${part.state}`} d={run} />}
+                  {goal.at > 0 && (
+                    <path
+                      className={`cn-gl-run cn-gl-${part.asks.some((a) => a.priority !== undefined) ? 'urgent' : part.state}`}
+                      d={run}
+                    />
+                  )}
                   {goal.at > 0 && <Pulse train={part} d={run} length={length} />}
                 </g>
               );
@@ -268,7 +294,7 @@ function Labels({
   const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
   return (
     <div className="cn-gl-labels cn-plainrefs" style={{ paddingTop: HEAD }}>
-      {rows.map(({ goal, open, parts, urgent, band }) => (
+      {rows.map(({ goal, open, parts, urgent, band, hidden }) => (
         <div key={goal.ref}>
           {band !== undefined && (
             <div className={classes('cn-gl-band', band.urgent && 'cn-gl-band-urgent')} style={{ height: BAND }}>
@@ -299,6 +325,11 @@ function Labels({
             </span>
             <GoalTitle goal={goal} onPick={onPick} />
             {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
+            {hidden > 0 && (
+              <BareButton usage="escalation.expand" className="cn-gl-more" onClick={() => onToggle(goal, true)}>
+                +{hidden} more
+              </BareButton>
+            )}
             {goal.state === 'watching' && <em className="cn-gl-watching">watching</em>}
           </div>
           {parts.map(({ part }) => (
@@ -408,7 +439,7 @@ export function GoalLineStrip({
   callout: ReactNode;
   control: CalloutControl;
 }): JSX.Element {
-  const { rows, height } = place(line.goals, pressed);
+  const { rows, height, zone } = place(line.goals, pressed);
   const anchor = callout === null ? null : anchorOf(rows, selected);
   const drawGoal = (row: Placed): boolean =>
     !row.open || row.goal.at === 0 || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
@@ -418,6 +449,7 @@ export function GoalLineStrip({
         <p className="cn-empty">No goal is in flight.</p>
       ) : (
         <div className="cn-gl-grid">
+          {zone !== null && <i className="cn-gl-zone" style={{ top: zone.top, height: zone.height }} />}
           <Labels rows={rows} selected={selected} onToggle={onToggle} onPick={onPick} />
           <div className="cn-gl-map" style={{ height }}>
             <Tracks rows={rows} height={height} />

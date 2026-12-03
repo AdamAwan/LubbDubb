@@ -9422,3 +9422,28 @@ span.cn-gl-dot {
   color: var(--cn-on-red);
   background: var(--cn-red);
 }
+.cn-gl-grid {
+  position: relative;
+}
+.cn-gl-zone {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  border-radius: var(--cn-r-sm);
+  background: var(--cn-red-bg);
+  pointer-events: none;
+}
+.cn-gl-labels,
+.cn-gl-map {
+  position: relative;
+}
+.cn-gl-more {
+  flex: none;
+  font: 500 11px var(--cn-mono);
+  color: var(--cn-fg-faint);
+  cursor: pointer;
+}
+.cn-gl-more:hover {
+  color: var(--cn-fg);
+  text-decoration: underline;
+}
