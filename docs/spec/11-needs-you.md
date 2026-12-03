@@ -12,6 +12,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
+- **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason is drawn above the rest, and that ask is in front before any other. → [§](#urgent-asks) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: the ask in front floats over the rows under its train rather than pushing them down. → [§](#the-callout) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -77,9 +78,29 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
   the goal's name folds or opens it, and the operator's choice then stands for that goal. Folded, the row says how many parts it has, and the goal's own train carries its
   parts' asks and agents, so a stop on a branch still shows as a signal and a worker on one as the logo.
 
+## Urgent asks
+
+An ask can carry a **priority**: one line saying why it should be handled before the rest — customers
+hit now, or unverified work about to reach them behind a flag. Urgency is about exposure, never the
+calendar: a release date alone makes nothing urgent, because flagged work ships dark. The page adds
+no alert of its own; it reorders and marks what is already there.
+
+- **Not yet built: nothing on the server sets `priority`** (`AskRow.priority`, `src/asks/askRow.ts`).
+  Only the demo fixtures mark two asks. The reason is meant to come from the project's judgement, as
+  [Priorities](14-priorities.md) gives one for the queue of work.
+- **The line.** `goalLine` puts every goal holding an urgent ask (`urgentAsk`) first, the rest after,
+  each in its own order. An "Urgent · handle first" heading stands above them on a faint red ground,
+  and "Everything else" above the rest; with no urgent ask neither heading is drawn.
+- **The goal.** Its name, its run and the signal of the urgent ask are red, and the reason is written
+  beside the signal. Its tree opens on the stopped branches only (`shownParts`), with "+N more" to
+  open the rest; the operator's own fold still stands.
+- **The ask in front.** The queue is walked urgent first (`urgentFirst`, `web/src/view/needsYou.ts`),
+  so the page opens on an urgent ask, and the callout leads with "Why first:" and its reason.
+- **The tab.** Needs you carries a red "N urgent" badge in the top bar.
+
 ## The ask in front
 
-- The first ask in the queue's order ([`docs/v1/44-needs-you.md`](../v1/44-needs-you.md)) is in front
+- The first ask in the queue's order ([`docs/v1/44-needs-you.md`](../v1/44-needs-you.md)), [urgent ones first](#urgent-asks), is in front
   until the operator picks another. Previous and Next step through the queue and wrap.
 - It is drawn as the ask card v1 describes, opened: its body, its answer controls and the control
   that hands it to a Claude conversation ([05](05-reaching-the-operator.md)). Its fold control folds

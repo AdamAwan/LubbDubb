@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
-import { allWorking, branchesOpen, goalLine } from '../web/src/view/goalLine.js';
+import { allWorking, branchesOpen, goalLine, shownParts, urgentAsk } from '../web/src/view/goalLine.js';
+import { urgentFirst } from '../web/src/view/needsYou.js';
 import { withAsks } from './support/asks.js';
 
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
@@ -113,4 +114,50 @@ test('a goal whose open pull requests a person wrote, with no agent out, is watc
     ).goals.find((g) => g.ref === 'issue:396');
   assert.equal(onBranch('feature/admin-header-bar')?.state, 'watching', 'a person’s branch');
   assert.equal(onBranch('issue/396')?.state, 'moving', 'the fleet’s own branch');
+});
+
+function prioritise(state: State): void {
+  state.asks = state.asks.map((ask) =>
+    ask.id === 'esc-1' || ask.id === 'esc-7' ? { ...ask, priority: { reason: 'customers hit' } } : ask,
+  );
+}
+
+test('goals holding an ask with a priority reason come first on the line, the rest keep their order', () => {
+  const plain = goalLine(view()).goals.map((goal) => goal.ref);
+  const goals = goalLine(view(prioritise)).goals;
+  const urgent = goals.filter((goal) => urgentAsk(goal) !== undefined).map((goal) => goal.ref);
+  assert.deepEqual([...urgent].sort(), ['issue:376', 'issue:390']);
+  assert.deepEqual(
+    goals.map((goal) => goal.ref),
+    [...plain.filter((ref) => urgent.includes(ref)), ...plain.filter((ref) => !urgent.includes(ref))],
+  );
+});
+
+test('an urgent goal shows only its stopped parts until the operator opens it', () => {
+  const goal = goalLine(
+    view((state) => {
+      prioritise(state);
+      state.asks = state.asks.map((ask) => (ask.id === 'esc-7' ? { ...ask, prNumber: 413 } : ask));
+    }),
+  ).goals.find((g) => g.ref === 'issue:390');
+  assert.ok(goal !== undefined && goal.parts.length > 1);
+  assert.deepEqual(
+    shownParts(goal, true, new Map()).map((part) => part.label),
+    ['payment'],
+  );
+  assert.equal(shownParts(goal, true, new Map([[goal.ref, true]])).length, goal.parts.length);
+  assert.equal(shownParts(goal, false, new Map()).length, goal.parts.length);
+});
+
+test('the queue puts asks with a priority reason first, each half in its own order', () => {
+  const asks = view(prioritise).needsYou;
+  const ordered = urgentFirst(asks);
+  assert.deepEqual(
+    ordered.slice(0, 2).map((ask) => ask.id),
+    asks.filter((ask) => ask.priority !== undefined).map((ask) => ask.id),
+  );
+  assert.deepEqual(
+    ordered.slice(2).map((ask) => ask.id),
+    asks.filter((ask) => ask.priority === undefined).map((ask) => ask.id),
+  );
 });

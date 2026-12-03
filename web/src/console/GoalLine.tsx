@@ -5,6 +5,7 @@ import {
   LINE_STATIONS,
   allAsks,
   allWorking,
+  shownParts,
   urgentAsk,
   branchesOpen,
   type GoalLine,
@@ -61,12 +62,6 @@ function folded(goal: LineGoal): LineGoal {
 interface Zone {
   top: number;
   height: number;
-}
-
-/** An urgent goal shows only its stopped branches until the operator opens it themselves. */
-function shownParts(goal: LineGoal, urgent: boolean, pressed: ReadonlyMap<string, boolean>): LineTrain[] {
-  if (!urgent || pressed.get(goal.ref) === true) return goal.parts;
-  return goal.parts.filter((part) => part.asks.length > 0);
 }
 
 function place(

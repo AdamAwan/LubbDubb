@@ -29,3 +29,9 @@ export function needsYouOf(asks: readonly AskRow[], applied: readonly AppliedFix
   }
   return rows;
 }
+
+/** The queue with the asks that carry a priority reason first, each half in its own order. */
+export const urgentFirst = (rows: readonly NeedRow[]): NeedRow[] => [
+  ...rows.filter((r) => r.priority !== undefined),
+  ...rows.filter((r) => r.priority === undefined),
+];

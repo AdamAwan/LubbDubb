@@ -2,7 +2,7 @@ import { useMemo, useState, type JSX, type ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
-import type { NeedRow } from '../view/needsYou.js';
+import { urgentFirst, type NeedRow } from '../view/needsYou.js';
 import { goalLine } from '../view/goalLine.js';
 import { askContext, type AskContext } from '../view/askContext.js';
 import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
@@ -219,11 +219,6 @@ function WhyFirst({ row }: { row: NeedRow | undefined }): JSX.Element | null {
 }
 
 const indexOfAsk = (asks: readonly NeedRow[], id: string | null): number => asks.findIndex((row) => row.id === id);
-
-const urgentFirst = (rows: readonly NeedRow[]): NeedRow[] => [
-  ...rows.filter((r) => r.priority !== undefined),
-  ...rows.filter((r) => r.priority === undefined),
-];
 
 // → docs/spec/11-needs-you.md
 function Signals({

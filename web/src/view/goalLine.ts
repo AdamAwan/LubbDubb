@@ -157,3 +157,9 @@ export function asksByPr(asks: readonly NeedRow[]): ReadonlyMap<number, NeedRow>
 export function branchesOpen(goal: LineGoal, pressed: ReadonlyMap<string, boolean>): boolean {
   return goal.parts.length > 0 && (pressed.get(goal.ref) ?? goal.stopped);
 }
+
+/** An urgent goal shows only its stopped branches until the operator opens it themselves. */
+export function shownParts(goal: LineGoal, urgent: boolean, pressed: ReadonlyMap<string, boolean>): LineTrain[] {
+  if (!urgent || pressed.get(goal.ref) === true) return goal.parts;
+  return goal.parts.filter((part) => part.asks.length > 0);
+}
