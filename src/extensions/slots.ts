@@ -24,7 +24,7 @@ interface ReviewedPr {
 export type ExtensionSlots = {
   ensureTenant: { input: { environment: string; tenant: string | null }; output: { tenant: string } };
   reseedTenant: { input: { environment: string; tenant: string }; output: undefined };
-  deployedCommits: { input: { environment: string }; output: { commits: string[] } };
+  deployedCommits: { input: { environment: string }; output: { commits: string[]; release?: string } };
   appErrors: { input: { environment: string; since: string }; output: unknown };
   appErrorDetail: {
     input: { environment: string; fingerprint: string; since: string };
@@ -68,7 +68,7 @@ export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
     check: (value) => {
       if (typeof value !== 'object' || value === null) return 'it must answer { tenant: "<name>" }';
       const { tenant } = value as { tenant?: unknown };
-      if (typeof tenant !== 'string' || tenant.trim() === '' || /[\r\n]/.test(tenant))
+      if (!isOneLineName(tenant))
         return '"tenant" must be the one-line name of the tenant it provisioned — the harness never invents one';
       return null;
     },
@@ -128,12 +128,21 @@ export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
       if (typeof value !== 'object' || value === null) return 'it must answer { thread: "<id>" } or { thread: null }';
       const { thread } = value as { thread?: unknown };
       if (thread === null) return null;
-      return typeof thread === 'string' && thread.trim() !== '' && !/[\r\n]/.test(thread)
-        ? null
-        : '"thread" must be the one-line id of the thread it published into, or null';
+      return isOneLineName(thread) ? null : '"thread" must be the one-line id of the thread it published into, or null';
     },
   },
 };
+
+function isOneLineName(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value);
+}
+
+/** A release name becomes a tracker label: GitHub caps one at 50 characters, Azure DevOps splits tags on ";". */
+const RELEASE_NAME_MAX = 50;
+
+function isReleaseName(value: unknown): boolean {
+  return isOneLineName(value) && value === value.trim() && value.length <= RELEASE_NAME_MAX && !/[;,]/.test(value);
+}
 
 function deployedCommitsRefusal(value: unknown): string | null {
   const commits = (value as { commits?: unknown } | null)?.commits;
@@ -141,5 +150,11 @@ function deployedCommitsRefusal(value: unknown): string | null {
     return 'it must answer { commits: ["<sha>", …] } naming at least one commit — not knowing is a throw';
   if (!commits.every((c) => typeof c === 'string' && c.trim() !== '' && !/\s/.test(c)))
     return 'each entry of "commits" must be one commit, a non-blank token with no spaces';
+  const release = (value as { release?: unknown }).release;
+  if (release !== undefined && !isReleaseName(release))
+    return (
+      `"release" must be the name of the release these commits went out as — one line, no surrounding spaces, ` +
+      `no ";" or ",", at most ${RELEASE_NAME_MAX} characters — or be left out`
+    );
   return null;
 }

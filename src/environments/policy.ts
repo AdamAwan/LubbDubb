@@ -2,7 +2,7 @@ import type { EnvironmentGate, RemoteRowKind } from '../types.js';
 import { QUERY_URL_TOKENS } from './watchQueryUrl.js';
 import { SINCE_TOKEN } from '../appErrors/report.js';
 import { FINGERPRINT_TOKEN } from '../appErrors/detailCommand.js';
-import { validateAt, validateErrorsExtension, validateWatchExtension } from './readingPolicy.js';
+import { validateAt, validateErrorsExtension, validateTagRelease, validateWatchExtension } from './readingPolicy.js';
 import { WATCH_SOURCE_LANGUAGES, WATCH_SOURCE_RUNNERS, type WatchSourceConfig } from './watchSource.js';
 
 // → docs/spec/24-environments.md
@@ -84,6 +84,7 @@ interface EnvironmentArrival {
   opens?: EnvironmentGate[];
   comment?: boolean;
   workItemState?: string;
+  tagRelease?: boolean;
 }
 
 /**
@@ -146,6 +147,7 @@ export function validateEnvironments(environments: EnvironmentConfig[]): void {
           'read as, or be left out, and this environment stands on its own.',
       );
     validateErrors(env.errors, `${where} ("${env.name}")`);
+    validateTagRelease(env, `${where} ("${env.name}")`);
     validateArrival(env.arrival, `${where} ("${env.name}")`);
     validateWatch(env, `${where} ("${env.name}")`);
     validateValidate(env.validate, `${where} ("${env.name}")`);
@@ -238,10 +240,16 @@ function validateArrival(arrival: EnvironmentArrival | undefined, where: string)
         'when its goal arrives here — or be left out.',
     );
   if (arrival.opens !== undefined) validateArrivalOpens(arrival.opens, where);
-  if (arrival.opens === undefined && arrival.comment !== true && arrival.workItemState === undefined)
+  if (
+    arrival.opens === undefined &&
+    arrival.comment !== true &&
+    arrival.workItemState === undefined &&
+    arrival.tagRelease !== true
+  )
     throw new Error(
-      `${where}: "arrival" declares nothing. Name what arriving here opens, set "comment": true, or name the ` +
-        '"workItemState" a work item moves to — or drop it, and the environment is observed and nothing more.',
+      `${where}: "arrival" declares nothing. Name what arriving here opens, set "comment": true, name the ` +
+        '"workItemState" a work item moves to, or set "tagRelease": true — or drop it, and the environment is ' +
+        'observed and nothing more.',
     );
 }
 
