@@ -1,7 +1,10 @@
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
-import type { Supervisor, SupervisorSession } from '../types.js';
-import type { SupervisorGoalPayload, SupervisorLine, SupervisorSection } from '../wire.js';
+import type { GoalEvidence, Supervisor, SupervisorSession } from '../types.js';
+import { mediaKind } from '../validation/media.js';
+import type { EvidenceCaptureSigner } from './routes/artifacts.js';
+import { signed } from './stateEnvironmentViews.js';
+import type { GoalEvidenceView, SupervisorGoalPayload, SupervisorLine, SupervisorSection } from '../wire.js';
 
 // → docs/spec/06-feed.md#streaming
 
@@ -52,7 +55,7 @@ export function supervisorSection(store: Store, config: Pick<Config, 'supervisor
   };
 }
 
-export function supervisorGoal(store: Store, goal: number): SupervisorGoalPayload {
+export function supervisorGoal(store: Store, goal: number, signer?: EvidenceCaptureSigner): SupervisorGoalPayload {
   const supervisor = store.supervisor.get(goal);
   return {
     goal,
@@ -60,12 +63,18 @@ export function supervisorGoal(store: Store, goal: number): SupervisorGoalPayloa
     picks: store.supervisor.pendingPicks(goal),
     timers: store.supervisor.pendingTimers(goal),
     proofPlan: store.supervisor.newestProofPlan(goal),
-    evidence: store.supervisor.listEvidence(goal),
+    evidence: store.supervisor.listEvidence(goal).map((e) => evidenceView(e, signer)),
     feed: store.supervisor.listFeed({ limit: GOAL_FEED_ROWS, goal }),
     notes: supervisor?.notes ?? '',
     wakes: store.supervisor.listWakes(goal, GOAL_WAKES),
     sessions: goalSessions(store, goal),
   };
+}
+
+function evidenceView(row: GoalEvidence, signer?: EvidenceCaptureSigner): GoalEvidenceView {
+  if (row.capture === null) return { ...row, captureUrl: null, captureKind: null };
+  const url = signed(`/validation-captures/evidence/${row.goal}/${row.id}`, signer?.(row.goal, row.id));
+  return { ...row, captureUrl: url, captureKind: mediaKind(row.capture) };
 }
 
 /** A goal's sessions, newest first; wakes from before the session was recorded fall back to the supervisor's own. */

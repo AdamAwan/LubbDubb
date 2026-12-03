@@ -20,6 +20,8 @@ export function proofPlanProblems(items: readonly ProofItem[]): string[] {
       if (item[field].trim() === '') out.push(`${item.id}: ${field} is empty`);
     if (item.kind === 'watch' && (item.seenWhen ?? '').trim() === '')
       out.push(`${item.id}: a watch item needs seenWhen, what counts as the changed path having run`);
+    if (item.kind === 'local' && item.environment !== undefined)
+      out.push(`${item.id}: a local item runs on the goal's branch, not in an environment`);
     if (looksFor(item) === 'usage' && item.kind !== 'watch')
       out.push(`${item.id}: a usage item is a watch, because use is read over time`);
   }

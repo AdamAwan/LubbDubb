@@ -12,7 +12,12 @@ const item = z.object({
     .string()
     .regex(/^[a-z0-9][a-z0-9-]*$/)
     .describe('A short slug, unique in the plan.'),
-  kind: z.enum(['test', 'watch']).describe('`test`: run once after release. `watch`: read repeatedly.'),
+  kind: z
+    .enum(['local', 'test', 'watch'])
+    .describe(
+      '`local`: run once on the goal’s branch before merge, the app started from a checkout. ' +
+        '`test`: run once after release. `watch`: read repeatedly.',
+    ),
   looksFor: z
     .enum(['harm', 'effect', 'usage'])
     .describe(
@@ -24,7 +29,10 @@ const item = z.object({
   how: z.string().trim().min(1).describe('The project skill or script that shows it.'),
   passWhen: z.string().trim().min(1).describe('What counts as a pass.'),
   seenWhen: z.string().optional().describe('What counts as the changed path having run. Required for a `watch`.'),
-  environment: z.string().optional().describe('Where, when the project has more than one environment.'),
+  environment: z
+    .string()
+    .optional()
+    .describe('Where, when the project has more than one environment. Never on a `local` item.'),
 });
 
 const schema = z.object({
@@ -50,9 +58,9 @@ function cleanItem(raw: z.output<typeof item>): ProofItem {
 
 export const proofPlanWrite: SupervisorToolFactory = (ctx) => ({
   description:
-    "Propose your goal's proof plan: what must be shown once it is released, and how. Look for good as well as " +
-    'harm: at least one item must look for the effect the change should have or how much it is used. A new call ' +
-    'is a new version, and only the newest counts. The operator accepts it or sends it back.',
+    "Propose your goal's proof plan: what must be shown on its branch before merge and once it is released, " +
+    'and how. Look for good as well as harm: at least one item must look for the effect the change should ' +
+    'have or how much it is used. A new call is a new version, and only the newest counts. The operator accepts it or sends it back.',
   inputSchema: toolSchema(schema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'proof_plan_write', schema, args);

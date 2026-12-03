@@ -8,6 +8,7 @@ import type {
   SupervisorTimer,
   SupervisorWake,
   TranscriptEntry,
+  ValidationMediaKind,
 } from '../types.js';
 
 // → docs/spec/06-feed.md
@@ -68,6 +69,12 @@ export interface SupervisorFeedPage {
   more: boolean;
 }
 
+/** A reading, plus where its capture can be looked at. Null where it has none. → docs/spec/04-post-merge.md#evidence */
+export interface GoalEvidenceView extends GoalEvidence {
+  captureUrl: string | null;
+  captureKind: ValidationMediaKind | null;
+}
+
 /** `GET /api/supervisor/goal/:goal`: everything the goal page's Supervisor pane draws. */
 export interface SupervisorGoalPayload {
   goal: number;
@@ -75,7 +82,7 @@ export interface SupervisorGoalPayload {
   picks: SupervisorPick[];
   timers: SupervisorTimer[];
   proofPlan: ProofPlan | null;
-  evidence: GoalEvidence[];
+  evidence: GoalEvidenceView[];
   feed: SupervisorFeedRow[];
   /** The supervisor's own memory of the goal. */
   notes: string;

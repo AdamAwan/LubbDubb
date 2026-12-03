@@ -3,7 +3,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { SUPERVISOR_VIEW_LABEL, SUPERVISOR_VIEWS } from '../cockpit/orchPlace.js';
 import type {
   EvidenceVerdict,
-  GoalEvidence,
+  GoalEvidenceView,
   ProofPlan,
   SupervisorGoalPayload,
   SupervisorPick,
@@ -85,7 +85,17 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
   );
 }
 
-function Evidence({ rows, now }: { rows: readonly GoalEvidence[]; now: number }): JSX.Element {
+function Capture({ e }: { e: GoalEvidenceView & { captureUrl: string } }): JSX.Element {
+  if (e.captureKind === 'video')
+    return <video className="cn-recording" src={e.captureUrl} controls preload="metadata" />;
+  return (
+    <a href={e.captureUrl} target="_blank" rel="noreferrer" title="Open the capture">
+      {e.captureKind === 'image' ? <img src={e.captureUrl} alt={`The capture for ${e.item}`} /> : e.capture}
+    </a>
+  );
+}
+
+function Evidence({ rows, now }: { rows: readonly GoalEvidenceView[]; now: number }): JSX.Element {
   if (rows.length === 0) return <p className="muted">No evidence recorded yet.</p>;
   return (
     <ul className="sf-evidence">
@@ -104,6 +114,7 @@ function Evidence({ rows, now }: { rows: readonly GoalEvidence[]; now: number })
               {e.environment ?? ''} {relTime(e.createdAt, now)}
             </span>
           </HeadRow>
+          {e.captureUrl !== null && <Capture e={{ ...e, captureUrl: e.captureUrl }} />}
           <Collapsible subject="feed" title="raw output">
             <pre className="sf-raw">{e.detail}</pre>
           </Collapsible>

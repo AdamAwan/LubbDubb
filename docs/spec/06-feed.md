@@ -89,7 +89,8 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
   - **Wakes**, the default: the goal's rows grouped by wake, newest first, each wake headed with how
     long it ran, its input, the share of it read from the cache, its output and its cost; beside
     them what it has picked and its timers, the newest proof plan (its items, its status and the
-    operator's note) and the evidence with each reading's raw output folded.
+    operator's note) and the evidence with each reading's raw output folded and its capture, a
+    video played in place or an image ([04](04-post-merge.md#evidence)).
   - **Transcript**: [the transcript](#the-transcript), turn by turn, beside its context and cache.
   - **Notes**: the supervisor's notes as it last wrote them, and its sessions.
     It polls the goal route and reads it again as soon as a row for the goal streams in.

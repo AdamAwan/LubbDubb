@@ -451,4 +451,10 @@ export class SupervisorStore {
     const rows = this.ctx.prep(`SELECT * FROM goal_evidence WHERE goal = ? ORDER BY id ASC`).all(goal) as EvidenceRow[];
     return rows.map(evidenceFrom);
   }
+
+  evidenceCapture(goal: number, id: number): string | null {
+    const row = this.ctx.prep(`SELECT capture FROM goal_evidence WHERE goal = ? AND id = ?`).get(goal, id) as
+      { capture: string | null } | undefined;
+    return row?.capture ?? null;
+  }
 }
