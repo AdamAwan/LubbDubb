@@ -303,7 +303,6 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   const errors = new ErrorLog(store, opts.errorMirror);
   const extensions = buildExtensionHost(config, opts.extensions, errors);
   const timings = new TimingLedger(opts.timingClock);
-  const pulseLedger = new PulseLedger();
   const runtimeHealth = new RuntimeHealthWatch({ errors, reads, timings, sampler: opts.loopDelaySampler });
   const integrations = buildIntegrations(config.integrations, { store, config, now, errors });
   const connector = new CompositeConnector(integrations, now, {
@@ -349,7 +348,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
     ...buildReviewSeams(config, { host: extensions, store, errors, prober: opts.reviewProber }),
     runtimeHealth,
     timings,
-    pulseLedger,
+    pulseLedger: new PulseLedger(),
     connector,
     sink: recordIssueComments(opts.sink ?? connector, (issue, ref) =>
       store.issueComments.recordIssueCommentSent(issue, ref),
