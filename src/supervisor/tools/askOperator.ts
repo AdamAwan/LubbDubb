@@ -1,10 +1,20 @@
 import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { oneLine } from '../../asks/lines.js';
-import { raiseCard } from '../cards.js';
-import { done, parseArgs, reasonField, type SupervisorToolFactory } from './context.js';
+import { cardLimitRefusal, raiseCard } from '../cards.js';
+import { liveFeatureOf } from '../feature/features.js';
+import {
+  done,
+  feedRow,
+  parseArgs,
+  reasonField,
+  refuse,
+  type SupervisorToolContext,
+  type SupervisorToolFactory,
+} from './context.js';
+import type { ToolCallResult } from '../../mcp/protocol.js';
 
-// → docs/spec/05-reaching-the-operator.md#a-card
+// → docs/spec/05-reaching-the-operator.md#a-card, docs/spec/22-feature-supervisor.md#questions
 
 const schema = z.object({
   prompt: z.string().trim().min(1).describe('The question, answerable in one tap.'),
@@ -13,15 +23,57 @@ const schema = z.object({
   reason: reasonField,
 });
 
+type Ask = z.output<typeof schema>;
+
+/** A goal under a live feature supervisor asks it first; only what it cannot answer reaches the operator. */
+function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): ToolCallResult {
+  const { deps, caller } = ctx;
+  if (ask.recommend !== undefined && ask.options !== undefined && !ask.options.includes(ask.recommend))
+    return refuse(ctx, 'ask_operator', `recommend "${ask.recommend}" is not one of the options`);
+  const full = cardLimitRefusal(deps, caller.goal);
+  if (full !== null) return refuse(ctx, 'ask_operator', full);
+  const question = deps.store.features.ask({
+    feature,
+    goal: caller.goal,
+    prompt: ask.prompt,
+    options: ask.options ?? null,
+    recommend: ask.recommend ?? null,
+    reason: ask.reason,
+  });
+  deps.events.enqueue({
+    goal: feature,
+    kind: 'goal_question',
+    summary: `#${caller.goal} asks: ${oneLine(ask.prompt)}`,
+    payload: {
+      question: question.id,
+      goal: caller.goal,
+      ...(ask.options === undefined ? {} : { options: ask.options }),
+      ...(ask.recommend === undefined ? {} : { recommend: ask.recommend }),
+      why: ask.reason,
+    },
+    dedupeKey: `feature_question:${question.id}`,
+  });
+  feedRow(ctx, 'asked', `question to feature #${feature}: ${oneLine(ask.prompt)} — ${ask.reason}`);
+  return done({
+    question: question.id,
+    means:
+      `Put to the supervisor of feature #${feature} first. Its answer, or the operator's if it passes the ` +
+      'question on, reaches you as an event.',
+  });
+}
+
 export const askOperator: SupervisorToolFactory = (ctx) => ({
   description:
     'Raise one card for the operator on your goal. The answer reaches you as an operator_answered event. ' +
-    'A goal holds at most three open cards.',
+    'Where your goal belongs to a feature with a supervisor, the question goes to that supervisor first and ' +
+    'its answer reaches you as feature_answered. A goal holds at most three open cards and questions together.',
   inputSchema: toolSchema(schema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'ask_operator', schema, args);
     if (!parsed.ok) return parsed.result;
     const { prompt, options, recommend, reason } = parsed.value;
+    const feature = liveFeatureOf(ctx.deps, ctx.caller.goal);
+    if (feature !== null && feature !== ctx.caller.goal) return askFeature(ctx, feature, parsed.value);
     const card = raiseCard(ctx, {
       tool: 'ask_operator',
       kind: 'card',

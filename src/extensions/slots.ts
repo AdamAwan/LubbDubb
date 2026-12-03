@@ -20,6 +20,16 @@ interface ReviewedPr {
   body: string | null;
 }
 
+const FEATURE_OF_TIMEOUT_MS = 60 * 1000;
+
+interface FeatureItem {
+  number: number;
+  title: string;
+  type: string | null;
+  labels: string[];
+  parent: { number: number; title: string; type: string | null } | null;
+}
+
 // A type alias, not an interface: `ExtensionHost` asks for a `SlotMap`, and only an alias meets its index signature.
 export type ExtensionSlots = {
   ensureTenant: { input: { environment: string; tenant: string | null }; output: { tenant: string } };
@@ -60,6 +70,7 @@ export type ExtensionSlots = {
     };
     output: { thread: string | null };
   };
+  featureOf: { input: { item: FeatureItem }; output: { feature: number | null } };
 };
 
 export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
@@ -129,6 +140,15 @@ export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
       const { thread } = value as { thread?: unknown };
       if (thread === null) return null;
       return isOneLineName(thread) ? null : '"thread" must be the one-line id of the thread it published into, or null';
+    },
+  },
+  featureOf: {
+    timeoutMs: FEATURE_OF_TIMEOUT_MS,
+    check: (value) => {
+      const feature = (value as { feature?: unknown } | null)?.feature;
+      return feature === null || (typeof feature === 'number' && Number.isInteger(feature) && feature > 0)
+        ? null
+        : 'it must answer { feature: <the Feature work item number> } or { feature: null } where it has none';
     },
   },
 };

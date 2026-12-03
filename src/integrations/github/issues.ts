@@ -2,6 +2,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { ErrorRecorder } from '../../errorLog.js';
 import type {
   IssueCloseInput,
+  IssueBodyInput,
   IssueCommentInput,
   IssueCreateInput,
   IssueKeyHit,
@@ -19,6 +20,7 @@ import type {
   IssueCreateCapable,
   IssueKeySearchCapable,
   IssueLabelCapable,
+  IssueBodyCapable,
   IssueReopenCapable,
   RefResolvable,
   TicketHistoryCapable,
@@ -57,6 +59,7 @@ export class GitHubIssuesIntegration
     IssueCommentReadable,
     IssueKeySearchCapable,
     IssueReopenCapable,
+    IssueBodyCapable,
     TicketHistoryCapable
 {
   readonly id = 'issues:github';
@@ -122,6 +125,16 @@ export class GitHubIssuesIntegration
   async reopenIssue(number: number): Promise<SendResult> {
     await this.opts.api.reopenIssue(number);
     return { ok: true, ref: issueOriginRef('root', number) };
+  }
+
+  canSetIssueBody(): boolean {
+    return this.opts.api.setIssueBody !== undefined;
+  }
+
+  async setIssueBody(input: IssueBodyInput): Promise<SendResult> {
+    if (this.opts.api.setIssueBody === undefined) throw new Error('this GitHub client cannot write a description');
+    await this.opts.api.setIssueBody(input.number, input.body);
+    return { ok: true, ref: issueOriginRef('root', input.number) };
   }
 
   async setIssueLabel(input: IssueLabelInput): Promise<SendResult> {

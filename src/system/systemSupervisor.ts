@@ -21,6 +21,11 @@ import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
 import { wireSupervisorSources as wireSources } from '../supervisor/sources.js';
 import { SupervisorDesk } from '../supervisor/supervisorDesk.js';
+import { FeatureDesk } from '../supervisor/feature/featureDesk.js';
+import { type FeatureOf, routedFeatureOf } from '../supervisor/feature/featureOf.js';
+import { wireFeatureInbox } from '../supervisor/feature/featureInbox.js';
+import { wireStoryChanges } from '../supervisor/feature/storyChanges.js';
+import { toolNamesFor } from '../supervisor/tools.js';
 import { type ShelfAgents, wireShelves, wireWaitingWorkers } from '../supervisor/shelves.js';
 import { ClaudeSessionTranscripts, type SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
@@ -34,6 +39,9 @@ export interface SupervisorParts {
   events: SupervisorEvents;
   deps: SupervisorDeps;
   desk: SupervisorDesk;
+  featureOf: FeatureOf;
+  /** Places goals under their features and passes on questions left too long. → docs/spec/22-feature-supervisor.md */
+  features: FeatureDesk;
   channel: SupervisorChannel;
   /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
   transcripts: SupervisorTranscripts;
@@ -50,7 +58,7 @@ interface SupervisorWiring {
 export function buildSupervisor(
   config: Config,
   opts: Pick<BuildOptions, 'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts'>,
-  base: Pick<Foundation, 'store' | 'errors'>,
+  base: Pick<Foundation, 'store' | 'errors' | 'extensions'>,
   wiring: SupervisorWiring,
 ): SupervisorParts {
   const { store, errors } = base;
@@ -86,13 +94,17 @@ export function buildSupervisor(
     deps: () => deps,
     errors,
   });
-  const brain = opts.supervisorBrain ?? realBrain(config, wiring, channel, supervisorSpawner(opts, wiring.runtime));
+  const brain =
+    opts.supervisorBrain ?? realBrain(config, store, wiring, channel, supervisorSpawner(opts, wiring.runtime));
   const desk = new SupervisorDesk({ deps, brain, errors });
   desk.start();
 
   const transcripts = opts.supervisorTranscripts ?? new ClaudeSessionTranscripts(config.repoRoot, errors);
 
-  return { feed, events, deps, desk, channel, transcripts };
+  const featureOf = routedFeatureOf(config.supervisor.featureExtension, { host: base.extensions, errors });
+  const features = new FeatureDesk({ deps, featureOf, errors });
+
+  return { feed, events, deps, desk, features, featureOf, channel, transcripts };
 }
 
 const refuseSupervisorSpawn: Spawner = (command) => {
@@ -122,6 +134,7 @@ export function launchableSpawner(
 
 function realBrain(
   config: Config,
+  store: Foundation['store'],
   wiring: SupervisorWiring,
   channel: SupervisorChannel,
   spawn: Spawner,
@@ -132,9 +145,11 @@ function realBrain(
     model: config.supervisor.model,
     effort: config.supervisor.effort,
     systemPrompt: (goal) =>
-      wiring.channels.prompts.render(isFleet(goal) ? 'fleet-supervisor' : 'supervisor', {
-        skill: config.supervisor.skill,
-      }),
+      wiring.channels.prompts.render(
+        isFleet(goal) ? 'fleet-supervisor' : store.features.isFeature(goal) ? 'feature-supervisor' : 'supervisor',
+        { skill: config.supervisor.skill },
+      ),
+    toolNames: (goal) => toolNamesFor(goal, store.features.isFeature(goal)),
     channel,
     spawn,
     reap: wiring.runtime.reapTree,
@@ -144,7 +159,7 @@ function realBrain(
 /** What only exists once the harness does: the local-cycle trigger, and the sources it emits. */
 export function wireSupervisor(
   parts: SupervisorParts,
-  base: Pick<Foundation, 'store' | 'errors'>,
+  base: Pick<Foundation, 'store' | 'errors' | 'discussions' | 'connector' | 'sink'>,
   late: {
     pulse: { localCycles: { request(): void }; fleetStall: Pick<FleetStallWatch, 'reading'> };
     harness: Harness;
@@ -155,6 +170,19 @@ export function wireSupervisor(
   parts.deps.triggerCycle = () => late.pulse.localCycles.request();
   const stall = new FleetStallSource({ deps: parts.deps, stall: late.pulse.fleetStall, errors: base.errors });
   late.harness.on('cycle:end', () => stall.run());
+  late.harness.on('cycle:end', () => parts.features.run());
+  wireFeatureInbox(base.discussions, { deps: parts.deps, featureOf: parts.featureOf, errors: base.errors });
+  wireStoryChanges({
+    store: base.store,
+    escalations: late.fleet.escalations,
+    events: parts.events,
+    errors: base.errors,
+    writer: {
+      canSetIssueBody: () => base.connector.canSetIssueBody(),
+      setIssueBody: (input) => base.connector.setIssueBody(input),
+      upsertIssueComment: (input) => base.sink.upsertIssueComment(input),
+    },
+  });
   wireOperatorAnswers(base.store, late.fleet.escalations, parts.events);
   late.fleet.supervised.connect(late.harness, parts.events);
   wireSources({ store: base.store, events: parts.events, errors: base.errors }, late.harness, late.agents);

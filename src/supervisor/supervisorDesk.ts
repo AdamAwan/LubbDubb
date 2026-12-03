@@ -8,6 +8,8 @@ import { toolsFor } from './tools.js';
 import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { retireIfDone } from './retire.js';
+import { featureNotesFor, forwardUnhandled, isFeature, liveGoalsOf } from './feature/features.js';
+import { renderFeatureWakeMessage } from './feature/featureWake.js';
 
 // → docs/spec/02-supervisor.md#the-wake
 
@@ -113,11 +115,11 @@ export class SupervisorDesk {
   }
 
   private tryWake(goal: number): void {
-    const { store, config, now } = this.d.deps;
+    const { store, now } = this.d.deps;
     const supervisor = store.supervisor.get(goal);
     if (!supervisor || supervisor.status !== 'idle' || this.waking.has(goal)) return;
     const since = new Date(now().getTime() - HOUR_MS).toISOString();
-    if (store.supervisor.countWakesSince(goal, since) >= config.supervisor.wakesPerHour) {
+    if (store.supervisor.countWakesSince(goal, since) >= this.perHour(goal)) {
       this.holdForBudget(goal);
       return;
     }
@@ -129,6 +131,11 @@ export class SupervisorDesk {
       if (wake.again) this.run();
     });
     this.inflight.add(running);
+  }
+
+  private perHour(goal: number): number {
+    const { supervisor } = this.d.deps.config;
+    return isFeature(this.d.deps, goal) ? supervisor.featureWakesPerHour : supervisor.wakesPerHour;
   }
 
   private fleetSpent(): boolean {
@@ -153,7 +160,7 @@ export class SupervisorDesk {
   private holdForBudget(goal: number): void {
     if (this.budgetHeld.has(goal)) return;
     this.budgetHeld.add(goal);
-    const perHour = this.d.deps.config.supervisor.wakesPerHour;
+    const perHour = this.perHour(goal);
     this.d.deps.feed.append({
       goal,
       wakeId: null,
@@ -237,8 +244,11 @@ export class SupervisorDesk {
         notes: supervisor?.notes ?? '',
         renewed: wake.renewed,
       });
+    if (isFeature(this.d.deps, wake.goal)) return this.featureMessage(wake, supervisor?.notes ?? '');
     return renderWakeMessage({
       goal: wake.goal,
+      feature: featureNotesFor(this.d.deps, wake.goal),
+      questions: store.features.openQuestionsOfGoal(wake.goal),
       brief: goalBrief(store, wake.goal),
       events: wake.events,
       menu: menu.menuFor(wake.goal),
@@ -246,6 +256,27 @@ export class SupervisorDesk {
       cards: openCards(this.d.deps, wake.goal),
       timers: store.supervisor.pendingTimers(wake.goal),
       notes: supervisor?.notes ?? '',
+      renewed: wake.renewed,
+    });
+  }
+
+  private featureMessage(wake: Wake, notes: string): string {
+    const { store } = this.d.deps;
+    const issues = store.world.getWorldBaseline()?.issues ?? [];
+    const issue = (n: number) => issues.find((i) => i.number === n) ?? null;
+    return renderFeatureWakeMessage({
+      feature: wake.goal,
+      issue: issue(wake.goal),
+      goals: liveGoalsOf(this.d.deps, wake.goal).map((goal) => ({
+        goal,
+        title: issue(goal)?.title ?? null,
+        state: issue(goal)?.state ?? null,
+      })),
+      questions: store.features.openQuestions(wake.goal),
+      events: wake.events,
+      cards: openCards(this.d.deps, wake.goal),
+      timers: store.supervisor.pendingTimers(wake.goal),
+      notes,
       renewed: wake.renewed,
     });
   }
@@ -262,6 +293,7 @@ export class SupervisorDesk {
     const { store, feed } = this.d.deps;
     const goal = wake.goal;
     store.supervisor.acknowledgeEvents(wake.wakeId);
+    if (isFeature(this.d.deps, goal)) forwardUnhandled(this.d.deps, wake.events);
     store.supervisor.recordWakeSuccess(goal);
     store.supervisor.bumpTurns(goal);
     store.supervisor.setStatus(goal, 'idle');

@@ -9132,6 +9132,11 @@ span.cn-gl-dot {
   background: var(--cn-panel-2);
   font-size: 13px;
 }
+.orc-notes {
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+}
 .orc-word-head {
   display: flex;
   align-items: center;

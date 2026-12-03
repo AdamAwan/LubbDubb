@@ -126,6 +126,14 @@ export interface IssueCloseInput {
   reason: 'completed' | 'not_planned';
 }
 
+/** A story's description replaced whole, on the operator's accept. → docs/spec/22-feature-supervisor.md#suggesting-a-change */
+export interface IssueBodyInput {
+  number: number;
+  /** The item's type, which on Azure DevOps decides the field the description lives in. */
+  type: string | null;
+  body: string;
+}
+
 export interface IssueCommentInput {
   number: number;
   body: string;

@@ -5,6 +5,7 @@ import type {
   SupervisorFeedRow,
   SupervisorGoalPayload,
   SupervisorLine,
+  FeatureSupervisorLine,
   SupervisorPick,
   SupervisorSection,
   SupervisorSession,
@@ -139,6 +140,21 @@ function fleetLine(now: number): SupervisorLine {
   };
 }
 
+function featureLine(now: number): FeatureSupervisorLine {
+  return {
+    ...fleetLine(now),
+    goal: 350,
+    nextTimerAt: null,
+    lastWord: null,
+    title: 'Checkout and payments',
+    notes:
+      'Refunds keep working on the old provider until every payment has moved (decided on the 2 Dec call).\n' +
+      'A failed charge is retried once, never twice — finance asked, after the double-charge in October.',
+    goals: [390],
+    openQuestions: 1,
+  };
+}
+
 function allTimers(now: number): SupervisorTimer[] {
   return [
     ...timers(now, 364),
@@ -166,7 +182,15 @@ export function fixtureSupervisorSection(now: number): SupervisorSection {
     feed: rows(now),
     supervisors: lines(now),
     fleet: fleetLine(now),
-    budget: { maxWakes: 3, wakesPerHour: 6, fleetWakesPerHour: 60, fleetWakesThisHour: 9, turnsPerSession: 40 },
+    features: [featureLine(now)],
+    budget: {
+      maxWakes: 3,
+      wakesPerHour: 6,
+      fleetWakesPerHour: 60,
+      fleetWakesThisHour: 9,
+      featureWakesPerHour: 6,
+      turnsPerSession: 40,
+    },
     timers: allTimers(now),
   };
 }

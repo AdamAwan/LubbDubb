@@ -31,6 +31,17 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   must skip `isFleet(goal)`, or it draws an issue `#0`, retires it, or hands it a goal's news. Its feed
   rows are written with `goal` null for the same reason. → [19](../../docs/spec/19-fleet-supervisor.md#one-more-supervisor)
 
+## Feature supervisors
+
+- **A feature's supervisor lives under the Feature's issue number, in the same tables as a goal's.**
+  Only `feature_supervisors` says it is not a goal, so anything that lists supervisors as goals — a
+  cockpit list, `fleet_read`, a source sorting news to goals — must skip `store.features.isFeature`,
+  or it treats a feature as a goal; `SupervisorEvents.enqueue` drops every kind outside
+  `FEATURE_EVENT_KINDS` for it. → [22](../../docs/spec/22-feature-supervisor.md#one-more-supervisor)
+- **A goal's question is never lost.** `ask_operator` under a feature stores a question and raises no
+  card; every path that leaves one open must reach `forwardQuestion` — the end of a feature wake, the
+  desk's wait, a feature with no live supervisor. → [22](../../docs/spec/22-feature-supervisor.md#questions)
+
 ## Shelving
 
 - **A worker's question is handed to the supervisor _before_ the worker is killed.** The kill dismisses
