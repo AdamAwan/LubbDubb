@@ -84,6 +84,76 @@ to every feature supervisor in the module and, through them, to each goal.
 Budget: `supervisor.moduleWakesPerHour`, default 4 — below a feature's 6, since merges and the weekly
 look add wakes.
 
+### Sources: each boss queries them itself
+
+[Signals](../spec/20-signals.md) keep one summary per signal, at most 2,000 characters, written by one
+fleet-wide turn for the ranking and standup turns. That is right for ordering work and wrong for an
+owner. A boss that keeps requirements, suggests a change to a story or raises a conflict with a
+company goal needs the source itself: the whole objective, the customer's own words, the errors in
+its own module. It must also name that source on every card ([mission](../mission.md#what-the-harness-does)).
+One summary shared by every feature and module cannot carry that. A busy module's errors crowd out a
+quiet one's, and a feature that needs the detail behind an objective gets a line.
+
+So the bosses above a goal query the project's sources themselves, while they are awake.
+
+| Level                     | Queries sources | Why                                                                                                            |
+| ------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
+| ModuleBoss                | Yes             | Weighs a module against company goals and across its features.                                                 |
+| FeatureBoss               | Yes             | Keeps a feature's requirements current from what customers, usage and goals say.                               |
+| GoalBoss                  | No              | Works from its brief: its feature's notes and its ticket. What it lacks, it asks up, and the boss looks it up. |
+| Ranking and standup turns | No              | Keep reading the signals' summaries: they need a headline per signal, fast and cheap.                          |
+
+Keeping goals off the sources keeps each goal's context small, and keeps what a goal is told passing
+through an owner who knows what it needs.
+
+#### How a boss reaches them
+
+- **The project's MCP servers move from `signals.mcpConfig` to `sources.mcpConfig`.** A feature or
+  module supervisor's turn gets them beside its own channel, still with `--strict-mcp-config`. The
+  signals turn reads the same file. Empty: no boss reaches a source, and everything works as today.
+- **Read only, by allowlist.** `sources.tools` lists the MCP tool names a boss may call. Any tool not
+  listed is disallowed, so a server that can also write never writes through a boss. A skill cannot
+  enforce this; config can.
+- **The project says where things are.** The `lubbdubb-signals` skill already names each source and
+  the query that reads it. The bosses read the same skill, and the skill says how to narrow a query
+  to one module or one feature.
+- **A card names what it read**: the source and the record within it, so the overseer can open it.
+
+#### What wakes a boss on a source
+
+A boss queries only while awake, and none of its wakes today is a source changing. The signals turn
+becomes the watcher:
+
+- A signal's answer may split into **entries**, each naming the feature or module it concerns, as
+  `moduleOf` and `featureOf` name them. An entry with no scope concerns everyone, e.g. company goals.
+- When a refresh changes an entry, its owner is sent a **`source_changed`** event with the signal's
+  name and the entry's headline. A module's entry wakes its ModuleBoss. A feature's entry wakes its
+  feature supervisor. An unscoped entry wakes every ModuleBoss, which hands down what matters in its
+  notes. Where no module exists, it wakes the feature supervisors.
+- The headline is only the cue. The boss queries the source for the rest.
+
+`source_changed` joins the ModuleBoss's wakes above and `FEATURE_EVENT_KINDS`
+([22](../spec/22-feature-supervisor.md#what-wakes-it)).
+
+#### Privacy
+
+An inbox entry reaches a boss only once the overseer shares it
+([16](../spec/16-inbox.md#private-until-shared)), so nothing private reaches a boss's notes and from
+there a goal or a worker. A source can hold the same kind of thing: a customer's details, a private
+call. So:
+
+- **Listing a tool in `sources.tools` is sharing it.** The overseer decides which sources the bosses
+  may read, as they decide which inbox entries are shared.
+- **A boss never copies a person's details into its notes or a card**, as the signals prompt already
+  says for summaries. What it hands down is its own account of what it read, plus the reference.
+
+#### Cost
+
+A query runs inside the boss's wake, so the wake is slower and costs more. It counts against the
+level's wake budget, and the ten-minute turn limit holds. A source that refuses or rate-limits a query
+is reported in the turn and not retried by the harness. Rarely-changing sources, such as company
+goals, cost little: the boss reads them when it wakes, not on a schedule.
+
 ## Options weighed
 
 - **A FeatureBoss only.** Built. Gives features an owner and covers most course-correcting, but
@@ -95,6 +165,12 @@ look add wakes.
 
 ## Open questions
 
+- **Sources for the fleet supervisor.** It owns news no module owns. Whether it queries sources too,
+  or stays on the signals' summaries.
+- **One allowlist or one per level.** A ModuleBoss may need sources a feature does not, such as
+  company-wide error rates.
+- **One skill or two.** Whether the sources a boss queries and the signals the watcher keeps stay in
+  `lubbdubb-signals`, or split into a `lubbdubb-sources` skill.
 - **Overriding a boss.** The overseer should be able to correct any boss's notes directly; a
   correction there is also a gap. Today a feature supervisor's notes are shown read only.
 - **Names and personas.** ModuleBoss, FeatureBoss and GoalBoss are placeholders; the levels may get
