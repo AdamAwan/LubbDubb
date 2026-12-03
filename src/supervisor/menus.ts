@@ -7,22 +7,37 @@ import type { MenuReader } from './deps.js';
 
 export class SupervisorMenus implements MenuReader {
   private menus: ReadonlyMap<number, MenuItem[]> = new Map();
+  private since = new Map<string, string>();
 
   menuFor(goal: number): MenuItem[] {
     return this.menus.get(goal) ?? [];
   }
 
-  replace(next: ReadonlyMap<number, MenuItem[]>): void {
+  /** `at` is the cycle's time: an item keeps the time it was first offered for as long as it stays on the menu. */
+  replace(next: ReadonlyMap<number, MenuItem[]>, at: string): void {
+    const since = new Map<string, string>();
+    for (const [goal, menu] of next)
+      for (const item of menu) {
+        const key = menuKey(goal, item.key);
+        since.set(key, this.since.get(key) ?? at);
+      }
     this.menus = next;
+    this.since = since;
   }
 
   /** Every goal's menu items that no pending pick has chosen. */
   offered(pending: readonly SupervisorPick[]): OfferedMove[] {
-    const chosen = new Set(pending.map((p) => `${p.goal}\n${p.key}`));
+    const chosen = new Set(pending.map((p) => menuKey(p.goal, p.key)));
     return [...this.menus].flatMap(([goal, menu]) =>
-      menu.filter((item) => !chosen.has(`${goal}\n${item.key}`)).map((item) => ({ goal, ...item })),
+      menu
+        .filter((item) => !chosen.has(menuKey(goal, item.key)))
+        .map((item) => ({ goal, ...item, since: this.since.get(menuKey(goal, item.key)) ?? null })),
     );
   }
+}
+
+function menuKey(goal: number, key: string | null): string {
+  return `${goal}\n${key}`;
 }
 
 /** Up next with each goal's unpicked menu beside it. → docs/spec/03-moves.md#the-arbiter */

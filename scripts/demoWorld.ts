@@ -1,10 +1,19 @@
-import type { AppState, SupervisorFeedPage, SupervisorGoalPayload } from '../web/src/types.js';
+import type {
+  AppState,
+  CockpitDecision,
+  OfferedMove,
+  SupervisorFeedPage,
+  SupervisorGoalPayload,
+  SupervisorTranscriptPayload,
+} from '../web/src/types.js';
 
 // → docs/spec/19-development.md#the-demo-cockpit
 
 export type DemoFixtures = {
   buildFixtureState: () => AppState;
   fixtureSupervisorGoal: (now: number, goal: number) => SupervisorGoalPayload;
+  fixtureSupervisorTranscript: (now: number, goal: number, session: string | null) => SupervisorTranscriptPayload;
+  fixtureOrchestration: (now: number) => { decisions: CockpitDecision[]; offered: OfferedMove[] };
 };
 
 const EMPTY_FEED: SupervisorFeedPage = { rows: [], more: false };
@@ -48,12 +57,19 @@ function watchedPr(state: AppState): Pick<AppState, 'world'> {
   return { world: { ...state.world, pullRequests } };
 }
 
+/** A few more cycles' decisions and each goal's unpicked menu, so the Orchestrator tab has something to show. */
+function orchestration(state: AppState, fixtures: DemoFixtures): Pick<AppState, 'decisions' | 'upcoming'> {
+  const extra = fixtures.fixtureOrchestration(Date.now());
+  const upcoming = state.upcoming === null ? null : { ...state.upcoming, offered: extra.offered };
+  return { decisions: [...extra.decisions, ...state.decisions], upcoming };
+}
+
 /** The fixture world cut down to a queue an operator would really face, with the merge ask on its part. */
-function showcase(state: AppState): AppState {
+function showcase(state: AppState, fixtures: DemoFixtures): AppState {
   const asks = state.asks
     .filter((ask) => SHOWCASE_ASKS.includes(ask.id))
     .map((ask) => (ask.id === MERGE_ASK.id ? { ...ask, prNumber: MERGE_ASK.prNumber } : ask));
-  return { ...state, asks, ...partAgent(state), ...watchedPr(state) };
+  return { ...state, asks, ...partAgent(state), ...watchedPr(state), ...orchestration(state, fixtures) };
 }
 
 /** What the demo answers a cockpit request with — the dev server and the static build share it. */
@@ -64,9 +80,14 @@ export function demoAnswer(fixtures: DemoFixtures, method: string, url: URL): De
       body: { error: 'Demo cockpit — nothing is saved. Edit test/support/cockpitFixtures.ts instead.' },
     };
   }
-  if (url.pathname === '/api/state') return { status: 200, body: showcase(fixtures.buildFixtureState()) };
+  if (url.pathname === '/api/state') return { status: 200, body: showcase(fixtures.buildFixtureState(), fixtures) };
   const goal = /^\/api\/supervisor\/goal\/(\d+)$/.exec(url.pathname)?.[1];
   if (goal !== undefined) return { status: 200, body: fixtures.fixtureSupervisorGoal(Date.now(), Number(goal)) };
+  const talk = /^\/api\/supervisor\/goal\/(\d+)\/transcript$/.exec(url.pathname)?.[1];
+  if (talk !== undefined) {
+    const session = url.searchParams.get('session');
+    return { status: 200, body: fixtures.fixtureSupervisorTranscript(Date.now(), Number(talk), session) };
+  }
   if (url.pathname.startsWith('/api/supervisor/')) return { status: 200, body: EMPTY_FEED };
   return { status: 404, body: { error: `The demo world has no data for ${url.pathname}` } };
 }

@@ -65,10 +65,7 @@ export function FeedPage({
   };
   return (
     <div className="bp sf">
-      <div className="bp-head">
-        <h2>Feed</h2>
-        <p className="bp-blurb">Every supervisor decision as it is written, newest first.</p>
-      </div>
+      <p className="bp-blurb">Every supervisor decision as it is written, newest first.</p>
       <Strip section={section} now={now} onFilter={onFilter} />
       {goal !== null && (
         <div className="bp-strip sf-filter">

@@ -75,6 +75,7 @@ import type { Fleet } from './systemFleet.js';
 import type { BenchDesks, EnvironmentDesks, IntakeDesks, LessonDesks } from './systemDesks.js';
 import type { LocalRuns } from './systemLocalRuns.js';
 import type { ListenClock } from '../listen/listener.js';
+import type { SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { SupervisorBrain } from '../supervisor/brain.js';
 
 // → docs/spec/01-overview.md
@@ -123,6 +124,8 @@ export interface BuildOptions {
    * faked and no test runner is present; anywhere else a launch is refused. → docs/spec/08-runtime.md#fakes
    */
   supervisorSpawner?: Spawner;
+  /** Where a supervisor's saved conversation is read; Claude Code's own session files unless a test injects one. */
+  supervisorTranscripts?: SupervisorTranscripts;
 }
 
 /** Components a later phase builds, reached only from closures that run after that phase. */

@@ -8947,3 +8947,365 @@ span.cn-gl-dot {
   border-radius: var(--r-sm);
   background: var(--cn-panel-2);
 }
+
+/* The Orchestrator tab → docs/spec/06-feed.md#the-orchestrator-tab */
+.bp.orc {
+  max-width: 1360px;
+}
+.orc-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.orc-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-md);
+  background: var(--cn-panel);
+}
+.orc-seg > button {
+  padding: 5px 12px;
+  border-radius: var(--r-sm);
+  color: var(--cn-fg-dim);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.orc-seg > button.cn-on {
+  background: var(--cn-panel-2);
+  color: var(--cn-fg);
+}
+.orc-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.orc-reading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
+  background: var(--cn-panel);
+}
+.orc-reading-label {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.orc-reading-value {
+  font-size: 20px;
+  font-weight: 700;
+}
+.orc-reading-value small {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--cn-fg-dim);
+}
+.orc-meter {
+  display: block;
+  height: 5px;
+  border-radius: var(--r-xs);
+  background: var(--cn-line-soft);
+  overflow: hidden;
+}
+.orc-meter > i {
+  display: block;
+  height: 100%;
+  background: var(--cn-accent);
+}
+.orc-card {
+  padding: 0;
+}
+.orc-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--cn-line-soft);
+}
+.orc-card-head h3 {
+  margin: 0;
+  font-size: 13.5px;
+}
+.orc-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 84px;
+  padding: 12px 16px;
+}
+.orc-bars-small {
+  height: 56px;
+}
+.orc-bar {
+  flex: 1;
+  height: 100%;
+  min-width: 6px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: var(--r-xs);
+}
+.orc-bar > i {
+  display: block;
+  width: 100%;
+  border-radius: var(--r-xs);
+  background: var(--cn-line);
+}
+.orc-bar.cn-on > i {
+  background: var(--cn-accent);
+}
+.orc-bar-held > i {
+  outline: 1px dashed var(--cn-amber);
+}
+.orc-scroll {
+  overflow-x: auto;
+}
+.orc-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.orc-col {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.orc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.orc-list > li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--cn-line-soft);
+  font-size: 12.5px;
+}
+.orc-list > li:first-child {
+  border-top: 0;
+}
+.orc-grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.orc-when {
+  min-width: 64px;
+}
+.orc-empty {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 12.5px;
+  color: var(--cn-fg-dim);
+}
+.orc-sups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 12px;
+}
+.orc-sup {
+  gap: 10px;
+  padding: 14px 16px;
+}
+.orc-sup.sf-failing {
+  border-color: var(--cn-red);
+}
+.orc-sup-foot {
+  margin-top: auto;
+}
+.orc-word {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--cn-panel-2);
+  font-size: 13px;
+}
+.orc-word-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.orc-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.orc-pane .orc-top {
+  align-items: center;
+}
+.orc-wakes,
+.orc-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.orc-wake {
+  padding: 10px 12px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-md);
+  background: var(--cn-panel);
+}
+.orc-wake-live {
+  border-color: var(--cn-accent);
+}
+.orc-wake-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+.orc-wake-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.orc-wake-rows > li {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: baseline;
+  gap: 8px;
+}
+.orc-entries {
+  gap: 6px;
+}
+.orc-entry-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+.orc-entry-text {
+  max-height: 260px;
+}
+.orc-entry-assistant .orc-entry-text {
+  background: transparent;
+  border: 0;
+  padding: 4px 0 0;
+  font-family: inherit;
+  font-size: 13px;
+}
+.orc-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 12.5px;
+}
+.orc-dl dt {
+  color: var(--cn-fg-dim);
+}
+.orc-dl dd {
+  margin: 0;
+}
+.orc-notes {
+  max-height: none;
+  font-size: 12.5px;
+}
+@media (max-width: 900px) {
+  .orc-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Needs you's way into the orchestrator → docs/spec/11-needs-you.md#the-orchestrator-strip */
+.cn-ny-orc {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.cn-ny-orc-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 16px;
+  border-right: 1px solid var(--cn-line-soft);
+  font-size: 13px;
+}
+.cn-ny-orc-cell {
+  flex: 1 1 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  border-right: 1px solid var(--cn-line-soft);
+  text-align: left;
+}
+.cn-ny-orc-cell:last-child {
+  border-right: 0;
+}
+.cn-ny-orc-cell:hover {
+  background: var(--cn-panel-2);
+}
+.cn-ny-orc-label {
+  font-size: 11.5px;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-orc-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cn-fg);
+}
+.cn-ny-orc-value small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-orc-value small.cn-ny-orc-bad {
+  color: var(--cn-red);
+}
+.cn-ny-below {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.cn-ny-coming-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--cn-line-soft);
+}
+.cn-ny-coming-head h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.cn-ny-thinks-links {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.cn-ny-thinks-links > button {
+  color: var(--cn-accent);
+}
+@media (max-width: 900px) {
+  .cn-ny-below {
+    grid-template-columns: 1fr;
+  }
+}

@@ -18,11 +18,12 @@ function send(res: ServerResponse, status: number, body: unknown): void {
 }
 
 async function loadFixtures(vite: ViteDevServer): Promise<DemoFixtures> {
-  const [{ buildFixtureState }, { fixtureSupervisorGoal }] = (await Promise.all([
+  const [{ buildFixtureState }, supervisor] = (await Promise.all([
     vite.ssrLoadModule(FIXTURES),
     vite.ssrLoadModule(SUPERVISOR_FIXTURES),
-  ])) as [Pick<DemoFixtures, 'buildFixtureState'>, Pick<DemoFixtures, 'fixtureSupervisorGoal'>];
-  return { buildFixtureState, fixtureSupervisorGoal };
+  ])) as [Pick<DemoFixtures, 'buildFixtureState'>, Omit<DemoFixtures, 'buildFixtureState'>];
+  const { fixtureSupervisorGoal, fixtureSupervisorTranscript, fixtureOrchestration } = supervisor;
+  return { buildFixtureState, fixtureSupervisorGoal, fixtureSupervisorTranscript, fixtureOrchestration };
 }
 
 function demoApi(vite: ViteDevServer) {
@@ -63,9 +64,9 @@ const demoPlugin: Plugin = {
     vite.httpServer?.on('upgrade', (req: IncomingMessage, socket: Duplex) => {
       if (new URL(req.url ?? '/', 'http://demo').pathname === '/ws') acceptSocket(req, socket);
     });
-    vite.watcher.add(FIXTURES);
+    vite.watcher.add([FIXTURES, SUPERVISOR_FIXTURES]);
     vite.watcher.on('change', (file) => {
-      if (file === FIXTURES) vite.ws.send({ type: 'full-reload' });
+      if (file === FIXTURES || file === SUPERVISOR_FIXTURES) vite.ws.send({ type: 'full-reload' });
     });
   },
 };

@@ -1,4 +1,6 @@
 import { useEffect, useRef, type JSX } from 'react';
+import type { CockpitActions } from '../cockpit/actions.js';
+import { SUPERVISOR_VIEW_LABEL, SUPERVISOR_VIEWS } from '../cockpit/orchPlace.js';
 import type {
   EvidenceVerdict,
   GoalEvidence,
@@ -6,15 +8,22 @@ import type {
   SupervisorGoalPayload,
   SupervisorPick,
   SupervisorTimer,
+  SupervisorWake,
 } from '../types.js';
+import type { CockpitView } from '../view/viewModel.js';
+import { cacheShare, wakeGroups, type WakeGroup } from '../view/orchestrator.js';
+import { plural } from '../view/plural.js';
+import { fmtPct } from './spendTrendFormat.js';
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
 import { feedFor, supervisorFeed, useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { Collapsible } from './collapsible.js';
+import { Transcript } from './SupervisorTranscript.js';
 import { HeadRow } from './panel.js';
-import { aheadOf, FeedList, SupervisorLineView } from './FeedRows.js';
+import { aheadOf, FeedKindMark, SupervisorLineView } from './FeedRows.js';
+import { Segmented } from './segmented.js';
 import { Tag, type TagTone } from './tag.js';
-import { relTime } from './util.js';
+import { elapsed, fmtTokens, fmtUsd, relTime } from './util.js';
 
 // → docs/spec/06-feed.md#in-the-cockpit
 
@@ -147,40 +156,159 @@ function useGoalSupervisor(goal: number) {
   return { ...polled, rows };
 }
 
-export function SupervisorPane({ goal, now }: { goal: number; now: number }): JSX.Element {
+function WakeFacts({ wake }: { wake: SupervisorWake }): JSX.Element {
+  const share = cacheShare(wake);
+  return (
+    <span className="sf-faint">
+      {wake.endedAt === null ? 'running' : elapsed(wake.startedAt, wake.endedAt)}
+      {wake.inputTokens !== null && ` · ${fmtTokens(wake.inputTokens)} in`}
+      {share !== null && ` · ${fmtPct(share)} from cache`}
+      {wake.outputTokens !== null && ` · ${fmtTokens(wake.outputTokens)} out`}
+      {wake.costUsd !== null && ` · ${fmtUsd(wake.costUsd)}`}
+    </span>
+  );
+}
+
+function WakeCard({ group, now }: { group: WakeGroup; now: number }): JSX.Element {
+  const { wake } = group;
+  const first = group.rows[0];
+  const at = wake?.startedAt ?? first?.at ?? null;
+  return (
+    <li className={wake?.endedAt === null ? 'orc-wake orc-wake-live' : 'orc-wake'}>
+      <div className="orc-wake-head">
+        <b>{wake === null ? 'A row with no wake' : 'Wake'}</b>
+        {at !== null && <span className="sf-faint">{relTime(at, now)}</span>}
+        {wake !== null && <WakeFacts wake={wake} />}
+        {wake?.outcome === 'failed' && (
+          <Tag tone="red" fill>
+            failed
+          </Tag>
+        )}
+        {wake?.outcome === 'limited' && <Tag tone="amber">usage limit</Tag>}
+      </div>
+      <ul className="orc-wake-rows">
+        {group.rows.map((row) => (
+          <li key={row.id} className={`sf-k-${row.kind}`}>
+            <FeedKindMark kind={row.kind} />
+            <span className="sf-text">{row.text}</span>
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+function Wakes({
+  reading,
+  rows,
+  now,
+}: {
+  reading: SupervisorGoalPayload;
+  rows: SupervisorGoalPayload['feed'];
+  now: number;
+}) {
+  const groups = wakeGroups(rows, reading.wakes);
+  return (
+    <div className="orc-split">
+      <section>
+        <h3>Wakes</h3>
+        {groups.length === 0 ? (
+          <p className="muted">Nothing written for this goal yet.</p>
+        ) : (
+          <ol className="orc-wakes">
+            {groups.map((g, i) => (
+              <WakeCard key={g.wakeId ?? `row-${g.rows[0]?.id ?? i}`} group={g} now={now} />
+            ))}
+          </ol>
+        )}
+      </section>
+      <div className="orc-col">
+        <section>
+          <h3>Waiting</h3>
+          <Waiting picks={reading.picks} timers={reading.timers} now={now} />
+        </section>
+        <section>
+          <h3>Proof plan</h3>
+          <Plan plan={reading.proofPlan} />
+        </section>
+        <section>
+          <h3>Evidence</h3>
+          <Evidence rows={reading.evidence} now={now} />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Notes({ reading, now }: { reading: SupervisorGoalPayload; now: number }): JSX.Element {
+  return (
+    <div className="orc-split">
+      <section>
+        <h3>Notes</h3>
+        <p className="sf-faint">
+          The supervisor’s own memory of the goal, replaced whole when it writes them. A renewed session starts from
+          these.
+        </p>
+        {reading.notes === '' ? (
+          <p className="muted">It has written no notes yet.</p>
+        ) : (
+          <pre className="sf-raw orc-notes">{reading.notes}</pre>
+        )}
+      </section>
+      <section className="cn-card orc-card">
+        <header className="orc-card-head">
+          <h3>Sessions</h3>
+          <span className="sf-faint">Newest first</span>
+        </header>
+        <ul className="orc-list">
+          {reading.sessions.map((s, i) => (
+            <li key={s.sessionId}>
+              <span className="orc-grow">{i === 0 ? 'In use' : 'Renewed from its notes after this one'}</span>
+              <span className="sf-faint">
+                {plural(s.wakes, 'wake')} · last {relTime(s.lastAt, now)}
+              </span>
+            </li>
+          ))}
+          {reading.sessions.length === 0 && <li className="sf-faint">No session yet.</li>}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+export function SupervisorPane({
+  goal,
+  view,
+  actions,
+}: {
+  goal: number;
+  view: CockpitView;
+  actions: CockpitActions;
+}): JSX.Element {
   const { reading, failed, rows } = useGoalSupervisor(goal);
+  const now = view.now;
   if (failed && reading === null) return <p className="empty">This goal’s supervisor could not be read.</p>;
   if (reading === null) return <p className="empty">Reading the supervisor…</p>;
   return (
-    <div className="sf sf-pane">
-      <section>
-        <h3>Supervisor</h3>
+    <div className="sf sf-pane orc-pane">
+      <section className="orc-top">
         {reading.line === null ? (
           <p className="muted">No supervisor has woken for this goal yet. One is born with the goal’s first event.</p>
         ) : (
           <SupervisorLineView line={reading.line} now={now} goal={false} />
         )}
+        <Segmented
+          label="Supervisor view"
+          segments={SUPERVISOR_VIEWS.map((v) => ({ value: v, label: SUPERVISOR_VIEW_LABEL[v] }))}
+          value={view.supervisorView}
+          onPick={(v) => actions.setSupervisorView(v)}
+        />
       </section>
-      <section>
-        <h3>Waiting</h3>
-        <Waiting picks={reading.picks} timers={reading.timers} now={now} />
-      </section>
-      <section>
-        <h3>Proof plan</h3>
-        <Plan plan={reading.proofPlan} />
-      </section>
-      <section>
-        <h3>Evidence</h3>
-        <Evidence rows={reading.evidence} now={now} />
-      </section>
-      <section>
-        <h3>Feed</h3>
-        {rows.length === 0 ? (
-          <p className="muted">Nothing written for this goal yet.</p>
-        ) : (
-          <FeedList rows={rows} now={now} goal={false} />
-        )}
-      </section>
+      {view.supervisorView === 'wakes' && <Wakes reading={reading} rows={rows} now={now} />}
+      {view.supervisorView === 'transcript' && (
+        <Transcript goal={goal} reading={reading} view={view} actions={actions} />
+      )}
+      {view.supervisorView === 'notes' && <Notes reading={reading} now={now} />}
     </div>
   );
 }

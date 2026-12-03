@@ -265,7 +265,13 @@ export type {
   SupervisorLine,
   SupervisorPick,
   SupervisorSection,
+  SupervisorSession,
   SupervisorTimer,
+  SupervisorTranscriptPayload,
+  SupervisorWake,
+  TranscriptEntry,
+  TranscriptRole,
+  OfferedMove,
 } from '../../src/wire.js';
 
 // → docs/spec/16-http-api.md

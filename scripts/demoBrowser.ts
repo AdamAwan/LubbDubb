@@ -1,11 +1,15 @@
 import { buildFixtureState } from '../test/support/cockpitFixtures.js';
-import { fixtureSupervisorGoal } from '../test/support/supervisorFixtures.js';
+import {
+  fixtureOrchestration,
+  fixtureSupervisorGoal,
+  fixtureSupervisorTranscript,
+} from '../test/support/supervisorFixtures.js';
 import { demoAnswer } from './demoWorld.js';
 
 // The static demo's backend, run in the page before the cockpit loads.
 // → docs/spec/10-development.md#the-hosted-demo
 
-const fixtures = { buildFixtureState, fixtureSupervisorGoal };
+const fixtures = { buildFixtureState, fixtureSupervisorGoal, fixtureSupervisorTranscript, fixtureOrchestration };
 const realFetch = globalThis.fetch.bind(globalThis);
 
 globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {

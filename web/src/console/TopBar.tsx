@@ -37,7 +37,7 @@ export const TAB_LABEL: Record<ConsoleTab, string> = {
   insights: 'Insights',
   pets: 'Pets',
   config: 'Config',
-  feed: 'Feed',
+  feed: 'Orchestrator',
 };
 
 function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {

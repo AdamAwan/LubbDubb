@@ -41,7 +41,8 @@ A supervisor row (`src/store/supervisor.ts`, table `supervisors`) holds the goal
 session id, the status (`idle`, `waking`, `retired`), the notes, the turn count overall and in the
 current session, the failed wakes in a row, the last wake, and the start and limit of the goal's
 watch ([04](04-post-merge.md#the-maximum-watch)). Each wake started is a row in `supervisor_wakes`,
-which is what the hourly budget counts.
+which is what the hourly budget counts. The row names the session the wake ran in, so a goal's
+sessions, renewals included, can be listed and read ([06](06-feed.md#the-transcript)).
 
 ## Events
 
@@ -144,7 +145,8 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
 - A `result` that is an error fails the turn, as does an exit before any `result`.
 - It writes no task row and no agent row, holds no slot and is not a live agent. Its cost and tokens,
   read from the `result` as a worker's are, are recorded on its `supervisor_wakes` row with how it
-  ended.
+  ended — its input, of which the tokens read from and written to the prompt cache are kept apart,
+  and its output.
 - A rejected `rate_limit_event` makes the turn `limited`: every supervisor's wakes pause until the
   reset it names (an hour when it names none), the events are released, and one `error` feed row
   says so. It is not counted as a failed wake.

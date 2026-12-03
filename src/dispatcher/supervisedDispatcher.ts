@@ -44,7 +44,7 @@ export class SupervisedDispatcher implements Dispatcher {
     const sort = new MoveSort(ctx, picks, new Set(config.supervisor.passThrough), config.issueContainerTypes);
     const result = await this.deps.rules.decide(ctx, sort);
     this.admitted = sort.admitted;
-    this.deps.menus.replace(sort.menus);
+    this.deps.menus.replace(sort.menus, ctx.world.takenAt);
     this.announce(sort.menus, ctx.world.takenAt);
     for (const pick of sort.broken) this.close(pick, 'dropped', 'Its action is not a valid supervisor-run dispatch.');
     this.dropUnoffered(picks, sort);

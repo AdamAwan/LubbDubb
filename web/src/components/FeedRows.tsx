@@ -23,7 +23,7 @@ const KIND_MARK: Record<FeedKind, { label: string; tone: TagTone; fill?: boolean
   slept: { label: 'slept', tone: 'grey', dashed: true, title: 'The wake ended' },
 };
 
-function FeedKindMark({ kind }: { kind: FeedKind }): JSX.Element {
+export function FeedKindMark({ kind }: { kind: FeedKind }): JSX.Element {
   const mark = KIND_MARK[kind];
   return (
     <Tag tone={mark.tone} fill={mark.fill} dashed={mark.dashed} title={mark.title}>

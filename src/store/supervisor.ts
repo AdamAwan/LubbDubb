@@ -1,19 +1,42 @@
 import type {
-  EvidenceVerdict,
   FeedKind,
-  FeedRow,
-  GoalEvidence,
   ProofItem,
-  ProofPlan,
   ProofPlanStatus,
   Supervisor,
-  SupervisorEvent,
   SupervisorEventKind,
+  SupervisorStatus,
+  SupervisorSession,
+  SupervisorTimer,
+  SupervisorWake,
+  SupervisorWakeOutcome,
+  EvidenceVerdict,
+  FeedRow,
+  GoalEvidence,
+  ProofPlan,
+  SupervisorEvent,
   SupervisorPick,
   SupervisorPickStatus,
-  SupervisorStatus,
-  SupervisorTimer,
 } from '../types.js';
+import {
+  supervisorFrom,
+  eventFrom,
+  pickFrom,
+  timerFrom,
+  feedFrom,
+  wakeFrom,
+  proofPlanFrom,
+  evidenceFrom,
+  LAST_WORD_SQL,
+  type SupervisorRow,
+  type EventRow,
+  type PickRow,
+  type TimerRow,
+  type FeedDbRow,
+  type WakeRow,
+  type ProofPlanRow,
+  type EvidenceRow,
+} from './rows/supervisor.js';
+import type { AgentUsage } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
@@ -26,170 +49,11 @@ export const SUPERVISOR_COLUMNS: ColumnMigrations = {
     cost_usd: 'REAL',
     input_tokens: 'INTEGER',
     output_tokens: 'INTEGER',
+    session_id: 'TEXT',
+    cache_read_tokens: 'INTEGER',
+    cache_creation_tokens: 'INTEGER',
   },
 };
-
-interface SupervisorRow {
-  goal: number;
-  session_id: string | null;
-  status: SupervisorStatus;
-  notes: string;
-  turns: number;
-  session_turns: number;
-  failed_wakes: number;
-  last_wake_at: string | null;
-  watch_started_at: string | null;
-  watch_limit_at: string | null;
-  created_at: string;
-}
-
-function supervisorFrom(r: SupervisorRow): Supervisor {
-  return {
-    goal: r.goal,
-    sessionId: r.session_id,
-    status: r.status,
-    notes: r.notes,
-    turns: r.turns,
-    sessionTurns: r.session_turns,
-    failedWakes: r.failed_wakes,
-    lastWakeAt: r.last_wake_at,
-    watchStartedAt: r.watch_started_at,
-    watchLimitAt: r.watch_limit_at,
-    createdAt: r.created_at,
-  };
-}
-
-interface EventRow {
-  id: number;
-  goal: number;
-  kind: SupervisorEventKind;
-  summary: string;
-  payload: string;
-  dedupe_key: string | null;
-  created_at: string;
-  wake_id: string | null;
-  delivered_at: string | null;
-}
-
-function eventFrom(r: EventRow): SupervisorEvent {
-  return {
-    id: r.id,
-    goal: r.goal,
-    kind: r.kind,
-    summary: r.summary,
-    payload: JSON.parse(r.payload) as Record<string, unknown>,
-    dedupeKey: r.dedupe_key,
-    createdAt: r.created_at,
-    wakeId: r.wake_id,
-    deliveredAt: r.delivered_at,
-  };
-}
-
-interface PickRow {
-  id: number;
-  goal: number;
-  menu_key: string | null;
-  action: string | null;
-  note: string | null;
-  reason: string;
-  status: SupervisorPickStatus;
-  detail: string | null;
-  created_at: string;
-  closed_at: string | null;
-}
-
-function pickFrom(r: PickRow): SupervisorPick {
-  return {
-    id: r.id,
-    goal: r.goal,
-    key: r.menu_key,
-    action: r.action === null ? null : (JSON.parse(r.action) as unknown),
-    note: r.note,
-    reason: r.reason,
-    status: r.status,
-    detail: r.detail,
-    createdAt: r.created_at,
-    closedAt: r.closed_at,
-  };
-}
-
-interface TimerRow {
-  id: number;
-  goal: number;
-  due_at: string;
-  note: string;
-  created_at: string;
-  fired_at: string | null;
-}
-
-function timerFrom(r: TimerRow): SupervisorTimer {
-  return { id: r.id, goal: r.goal, dueAt: r.due_at, note: r.note, createdAt: r.created_at, firedAt: r.fired_at };
-}
-
-interface FeedDbRow {
-  id: number;
-  at: string;
-  goal: number | null;
-  wake_id: string | null;
-  kind: FeedKind;
-  text: string;
-}
-
-function feedFrom(r: FeedDbRow): FeedRow {
-  return { id: r.id, at: r.at, goal: r.goal, wakeId: r.wake_id, kind: r.kind, text: r.text };
-}
-
-interface ProofPlanRow {
-  goal: number;
-  version: number;
-  items: string;
-  done_when: string;
-  status: ProofPlanStatus;
-  note: string | null;
-  created_at: string;
-}
-
-function proofPlanFrom(r: ProofPlanRow): ProofPlan {
-  return {
-    goal: r.goal,
-    version: r.version,
-    items: JSON.parse(r.items) as ProofItem[],
-    doneWhen: r.done_when,
-    status: r.status,
-    note: r.note,
-    createdAt: r.created_at,
-  };
-}
-
-interface EvidenceRow {
-  id: number;
-  goal: number;
-  item: string;
-  environment: string | null;
-  verdict: EvidenceVerdict;
-  seen: number;
-  summary: string;
-  detail: string;
-  capture: string | null;
-  by_agent: string | null;
-  created_at: string;
-}
-
-function evidenceFrom(r: EvidenceRow): GoalEvidence {
-  return {
-    id: r.id,
-    goal: r.goal,
-    item: r.item,
-    environment: r.environment,
-    verdict: r.verdict,
-    seen: r.seen,
-    summary: r.summary,
-    detail: r.detail,
-    capture: r.capture,
-    byAgent: r.by_agent,
-    createdAt: r.created_at,
-  };
-}
 
 export class SupervisorStore {
   constructor(private readonly ctx: StoreContext) {}
@@ -254,21 +118,19 @@ export class SupervisorStore {
     this.setStatus(goal, 'retired');
   }
 
-  startWake(goal: number, wakeId: string): void {
+  startWake(goal: number, wakeId: string, sessionId: string | null = null): void {
     const at = this.ctx.now();
-    this.ctx.prep(`INSERT INTO supervisor_wakes (wake_id, goal, started_at) VALUES (?, ?, ?)`).run(wakeId, goal, at);
+    this.ctx
+      .prep(`INSERT INTO supervisor_wakes (wake_id, goal, started_at, session_id) VALUES (?, ?, ?, ?)`)
+      .run(wakeId, goal, at, sessionId);
     this.ctx.prep(`UPDATE supervisors SET last_wake_at = ? WHERE goal = ?`).run(at, goal);
   }
 
-  endWake(
-    wakeId: string,
-    outcome: 'ok' | 'failed' | 'limited',
-    usage: { costUsd: number | null; inputTokens: number | null; outputTokens: number | null } | null,
-  ): void {
+  endWake(wakeId: string, outcome: SupervisorWakeOutcome, usage: Omit<AgentUsage, 'numTurns'> | null): void {
     this.ctx
       .prep(
-        `UPDATE supervisor_wakes SET ended_at = ?, outcome = ?, cost_usd = ?, input_tokens = ?, output_tokens = ?
-         WHERE wake_id = ?`,
+        `UPDATE supervisor_wakes SET ended_at = ?, outcome = ?, cost_usd = ?, input_tokens = ?, output_tokens = ?,
+         cache_read_tokens = ?, cache_creation_tokens = ? WHERE wake_id = ?`,
       )
       .run(
         this.ctx.now(),
@@ -276,8 +138,44 @@ export class SupervisorStore {
         usage?.costUsd ?? null,
         usage?.inputTokens ?? null,
         usage?.outputTokens ?? null,
+        usage?.cacheReadTokens ?? null,
+        usage?.cacheCreationTokens ?? null,
         wakeId,
       );
+  }
+
+  /** Newest first. */
+  listWakes(goal: number, limit: number): SupervisorWake[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisor_wakes WHERE goal = ? ORDER BY started_at DESC, rowid DESC LIMIT ?`)
+      .all(goal, limit) as WakeRow[];
+    return rows.map(wakeFrom);
+  }
+
+  /** The goal's sessions, newest first, each with the wakes it took. */
+  listSessions(goal: number): SupervisorSession[] {
+    return this.ctx
+      .prep(
+        `SELECT session_id AS sessionId, COUNT(*) AS wakes, MIN(started_at) AS firstAt, MAX(started_at) AS lastAt
+         FROM supervisor_wakes WHERE goal = ? AND session_id IS NOT NULL
+         GROUP BY session_id ORDER BY MAX(started_at) DESC, MAX(rowid) DESC`,
+      )
+      .all(goal) as SupervisorSession[];
+  }
+
+  countUndeliveredEvents(goal: number): number {
+    const row = this.ctx
+      .prep(`SELECT COUNT(*) AS n FROM supervisor_events WHERE goal = ? AND delivered_at IS NULL`)
+      .get(goal) as { n: number };
+    return row.n;
+  }
+
+  /** Every pending timer, soonest first. */
+  allPendingTimers(limit: number): SupervisorTimer[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisor_timers WHERE fired_at IS NULL ORDER BY due_at ASC, id ASC LIMIT ?`)
+      .all(limit) as TimerRow[];
+    return rows.map(timerFrom);
   }
 
   countWakesSince(goal: number | null, sinceIso: string): number {
@@ -450,6 +348,17 @@ export class SupervisorStore {
         query.limit,
       ) as FeedDbRow[];
     return rows.map(feedFrom);
+  }
+
+  /** The newest row in which the goal's supervisor chose, asked, decided or was refused. */
+  lastWord(goal: number): FeedRow | null {
+    const row = this.ctx
+      .prep(
+        `SELECT * FROM supervisor_feed WHERE goal = ? AND kind IN (${LAST_WORD_SQL})
+         ORDER BY id DESC LIMIT 1`,
+      )
+      .get(goal) as FeedDbRow | undefined;
+    return row ? feedFrom(row) : null;
   }
 
   deleteFeedBefore(iso: string): number {

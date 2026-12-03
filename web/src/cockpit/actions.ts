@@ -17,6 +17,7 @@ import type {
   ListenItem,
 } from '../types.js';
 import type { FeatureMode, OverviewShape, Place } from './place.js';
+import type { OrchView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
 // → docs/spec/17-cockpit.md#the-address-bar
@@ -211,6 +212,14 @@ export interface CockpitActions {
   showBlendedPets(show: boolean): void;
   /** The Feed tab, narrowed to one goal or none — a place, never a useState. */
   filterFeed(goal: number | null): void;
+  /** The Orchestrator tab on one of its views — a place, never a useState. */
+  openOrchestrator(view: OrchView): void;
+  /** The Orchestrator tab with one cycle's decisions open. */
+  openCycle(cycleId: string): void;
+  /** A goal's page on its Supervisor tab, on one of that tab's views. */
+  openSupervisor(goal: number, view: SupervisorView): void;
+  /** The goal page's Supervisor tab, switched to another of its views, and to a saved session's transcript. */
+  setSupervisorView(view: SupervisorView, session?: string | null): void;
   /** The Work tab's open row and whether it draws the goals not in flight — a place, never a useState. */
   setWork(next: Partial<Pick<Place, 'workRow' | 'workLater'>>): void;
   /** Needs you's ask in front, its fold and the line's opened and folded goals — a place, never a useState. */

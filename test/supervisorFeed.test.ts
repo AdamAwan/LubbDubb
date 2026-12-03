@@ -50,11 +50,21 @@ test('the supervisor section holds the newest 200 rows and a line per live super
       status: 'idle',
       lastWakeAt: null,
       turns: 0,
+      sessionTurns: 0,
       failedWakes: 0,
       nextTimerAt: '2030-01-01T00:00:00.000Z',
       pendingPicks: 1,
+      wakesThisHour: 0,
+      queuedEvents: 2,
+      lastWord: null,
     },
   ]);
+  assert.deepEqual(
+    supervisor.timers.map((t) => t.note),
+    ['sooner', 'later'],
+    'every pending timer, soonest first',
+  );
+  assert.equal(supervisor.budget.fleetWakesThisHour, 0);
   assert.deepEqual(Object.keys(buildStateSections(system, new Set(['supervisor']))).sort(), ['refUrls', 'supervisor']);
   system.store.close();
 });
