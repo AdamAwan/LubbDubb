@@ -130,3 +130,45 @@ test('POST /api/standups writes one now, even when the daily one is off, and ref
   assert.equal((await app.inject({ method: 'GET', url: '/api/standups?limit=0' })).statusCode, 400);
   await app.close();
 });
+
+function seedSignal(system: System, name: string, summary: string, minutes: number): void {
+  system.store.signals.startRefresh(`seed-${name}`);
+  system.store.signals.endRefresh(`seed-${name}`, {
+    status: 'ok',
+    summary: 'seeded',
+    costUsd: null,
+    signals: [{ name, summary, freshForMinutes: minutes }],
+  });
+}
+
+const signalsSection = (message: string) => message.split('## Project signals')[1] ?? '';
+
+test('the update is written from the stored signals, stale ones marked, without waiting for a refresh', async () => {
+  const brain = new ScriptedStandup(written);
+  const system = fleet(brain);
+  seedSignal(system, 'company-goals', 'Q4: exports first', 1_440);
+  seedSignal(system, 'live-bugs', 'Export timeout hits 12 customers', -60);
+  await system.harness.runCycle('manual');
+  await system.standup!.settled();
+
+  assert.equal(brain.calls.length, 1, 'a stale signal does not hold the update');
+  const section = signalsSection(brain.calls[0]!.message);
+  assert.match(section, /^ \(2; 1 stale\)/);
+  assert.match(
+    section,
+    /### `company-goals`\n\nFetched [^\n]+ \(0 min ago\); fresh until [^\n]+\.\n\nQ4: exports first/,
+  );
+  assert.match(
+    section,
+    /### `live-bugs`\n\nFetched [^\n]+; \*\*stale\*\* since [^\n]+\.\n\nExport timeout hits 12 customers/,
+  );
+});
+
+test('with no signal stored the update is still written, and says none is stored', async () => {
+  const brain = new ScriptedStandup(written);
+  const system = fleet(brain);
+  await system.harness.runCycle('manual');
+  await system.standup!.settled();
+  assert.equal(brain.calls.length, 1);
+  assert.match(signalsSection(brain.calls[0]!.message), /^ \(0; 0 stale\)[\s\S]*None stored yet/);
+});

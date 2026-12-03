@@ -109,6 +109,7 @@ function realBrain(
     command: config.claudeCommand,
     cwd: config.repoRoot,
     systemPrompt: () => prompts.render('inbox-sort', {}),
+    policy: config.inbox,
     spawn,
     reap: runtime.reapTree,
   });

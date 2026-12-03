@@ -9633,8 +9633,11 @@ span.cn-gl-dot {
 .su-body {
   font-size: 13.5px;
 }
+.sg-summary {
+  white-space: pre-wrap;
+}
 
-/* ---------- the roadmap panel ---------- → docs/spec/20-roadmap.md */
+/* ---------- the roadmap panel ---------- → docs/spec/21-roadmap.md */
 
 .cn-rm-lede {
   margin: 0 0 14px;

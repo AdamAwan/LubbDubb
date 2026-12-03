@@ -61,8 +61,10 @@ export class HistoryRetentionDesk {
   run(): void {
     if (this.feedWindow.due()) {
       this.sweepFeed();
-      this.sweepRankings();
-      this.sweepStandups();
+      const { store } = this.deps;
+      this.sweepHistory('priorities ranking', (iso) => store.rankings.deleteRankingsBefore(iso));
+      this.sweepHistory('standup', (iso) => store.standups.deleteStandupsBefore(iso));
+      this.sweepHistory('signals refresh', (iso) => store.signals.deleteRefreshesBefore(iso));
     }
     if (this.running || !this.window.due()) return;
     void this.sweep();
@@ -83,29 +85,15 @@ export class HistoryRetentionDesk {
     }
   }
 
-  /** → docs/spec/14-priorities.md#the-record */
-  private sweepRankings(): void {
+  /** → docs/spec/14-priorities.md#the-record, 17-standup.md#the-record, 20-signals.md#the-record */
+  private sweepHistory(label: string, deleteBefore: (iso: string) => number): void {
     if (!this.feedWindow.enabled || !this.deps.store.open) return;
     try {
-      this.deps.store.rankings.deleteRankingsBefore(this.feedWindow.cutoff());
+      deleteBefore(this.feedWindow.cutoff());
     } catch (err) {
       this.deps.errors.record({
         source: 'cycle',
-        message: `The priorities ranking retention sweep failed: ${(err as Error).message}`,
-        detail: (err as Error).stack ?? null,
-      });
-    }
-  }
-
-  /** → docs/spec/17-standup.md#the-record */
-  private sweepStandups(): void {
-    if (!this.feedWindow.enabled || !this.deps.store.open) return;
-    try {
-      this.deps.store.standups.deleteStandupsBefore(this.feedWindow.cutoff());
-    } catch (err) {
-      this.deps.errors.record({
-        source: 'cycle',
-        message: `The standup retention sweep failed: ${(err as Error).message}`,
+        message: `The ${label} retention sweep failed: ${(err as Error).message}`,
         detail: (err as Error).stack ?? null,
       });
     }

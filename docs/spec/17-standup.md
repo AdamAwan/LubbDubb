@@ -15,6 +15,7 @@ to leave out and where to look for more — is the project's**: its `lubbdubb-st
 - **At most one scheduled update a day**, written once the day's `standup.time` has passed, and none on a weekend while `standup.weekdaysOnly` is on. → [§](#when-it-is-written) · `test/standup.test.ts`
 - **The operator can always ask for one now**, whatever `standup.enabled` says, but never while one is being written. → [§](#asking-for-one-now) · `test/standup.test.ts`
 - **Every update, including a failed one, is stored**, with why it failed. → [§](#the-record) · `test/standup.test.ts`
+- **An update never waits for the signals**: it is handed whatever summaries are stored, stale or none, each marked with its age. → [§](#what-it-is-shown) · `test/standup.test.ts`
 - **Nothing on a cycle's path waits for the standup turn.** → [§](#when-it-is-written) · _no test_
 
 ## When it is written
@@ -52,6 +53,10 @@ or the last 24 hours when there is none, and never more than seven days. It carr
 - **Supervisors now**: each one not retired, idle or waking, and its next look.
 - **Running now** and **waiting for an agent**: the Up next items dispatching and waiting.
 - **The last update's text**, so the new one does not repeat what has not changed.
+- **The project's signals** ([20](20-signals.md)), last: the time, then every stored signal by name
+  with its summary, when it was fetched and how long ago, and either when it stays fresh until or that
+  it is **stale**; or a line saying none is stored. The turn never waits for a refresh: stale beats
+  none. They are context for why a goal matters or who a blocked bug hits, not news of their own.
 
 ## The turn
 
@@ -62,8 +67,8 @@ One headless Claude Code turn (`src/standup/runner.ts`, on the reading turn in `
 - The system prompt is the `PromptId` `standup` (`src/standup/prompt.ts`, sample in
   `docs/prompt-templates/standup.md`), operator-overridable. Its one placeholder is `{skill}`,
   `standup.skill`. It tells the turn what a good update is — written for people who were not
-  watching, done / doing / blocked, short, true to the record — and that the project's skill wins on
-  style and content.
+  watching, done / doing / blocked, short, true to the record, signals as context and not news — and
+  that the project's skill wins on style and content.
 - Tools: reading (`Read`, `Grep`, `Glob`, `Skill`) and, where `standup.mcpConfig` names a file, that
   file's MCP servers, with `--strict-mcp-config`. `Bash`, `Edit`, `Write` and `NotebookEdit` are
   disallowed.
@@ -116,5 +121,5 @@ runs. When the newest standup failed, the view says why above the last good one.
 | `standup.skill`        | `"lubbdubb-standup"` | The project's skill that sets the update's style and content ([07](07-project-knowledge.md)). |
 | `standup.mcpConfig`    | `""`                 | Path, relative to `repoRoot`, of an MCP config whose servers the turn may use. Empty: none.   |
 
-`standup` is deep-merged across layers. `time` must be `HH:MM`, and `model`, `effort` and `skill`
-may not be empty. None is a credential.
+`standup` is deep-merged across layers. `time` must be `HH:MM`, and `model` and `skill` may not be
+empty. An empty `effort` passes no `--effort` ([09](09-configuration.md#effort)). None is a credential.

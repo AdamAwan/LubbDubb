@@ -41,7 +41,8 @@ Read in order; each builds on the ones before it.
 | [17 — Standup](spec/17-standup.md)                             | The daily update the supervisors and orchestrator write for standup   |
 | [18 — Releases](spec/18-releases.md)                           | Every deploy kept, its release name, and work items tagged with it    |
 | [19 — The fleet supervisor](spec/19-fleet-supervisor.md)       | One supervisor for news no goal owns: errors on no goal, stalls       |
-| [20 — The roadmap panel](spec/20-roadmap.md)                   | The roadmap in the cockpit: stages, features, and why each exists     |
+| [20 — Signals](spec/20-signals.md)                             | One turn that keeps summaries of the project's slow-moving signals    |
+| [21 — The roadmap panel](spec/21-roadmap.md)                   | The roadmap in the cockpit: stages, features, and why each exists     |
 
 ## What v2 inherits: `v1/`
 

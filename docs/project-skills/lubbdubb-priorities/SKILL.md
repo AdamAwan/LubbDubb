@@ -1,6 +1,6 @@
 ---
 name: lubbdubb-priorities
-description: This project's policy for ordering the work LubbDubb's agents pick up next — which signals to weigh, where to find them, and how much each counts. Use whenever you are acting as LubbDubb's priorities turn in this repository.
+description: This project's policy for ordering the work LubbDubb's agents pick up next — which signals to weigh and how much each counts. Use whenever you are acting as LubbDubb's priorities turn in this repository.
 ---
 
 # Ordering work in <YOUR PRODUCT>
@@ -13,20 +13,12 @@ It is advice only. It changes the order and nothing else: caps, holds and approv
 Replace every `<...>` and every example below with your team's own. Delete an example you do not
 agree with rather than leaving it.
 
-## Where the signals are
+## The signals
 
-Name each source and the tool that reaches it. The tools come from the MCP config the operator named
-in `priorities.mcpConfig`; nothing else is loaded.
-
-| Signal                       | Where                                    | How to read it                           |
-| ---------------------------- | ---------------------------------------- | ---------------------------------------- |
-| Customers hitting a bug      | <application logs MCP, e.g. `logs`>      | <query: distinct customers, last 7 days> |
-| Feature usage on live        | <customer insights MCP, e.g. `insights`> | <query: weekly active accounts>          |
-| Customer value and size      | <customer insights MCP>                  | <field: ARR, seats>                      |
-| Company goals and objectives | <where they live, e.g. a shared doc>     | <how to find the current quarter's>      |
-| Release dates                | <release calendar>                       | <how to tell what ships next>            |
-
-Write no secret here. The MCP config holds what its servers need.
+The signals to weigh — customers hitting a bug, feature usage, customer value, company goals,
+release dates — are named in the `lubbdubb-signals` skill, which says where each is and how long it
+stays fresh; LubbDubb's signals turn keeps a summary of each. Refer to a signal here by its name in
+that skill. Where and how each is read belongs there, not here.
 
 ## How much each counts
 

@@ -1,3 +1,5 @@
+import { validateModelArgs } from '../agents/agentProtocol.js';
+
 // → docs/spec/09-configuration.md
 
 export interface SupervisorPolicy {
@@ -47,10 +49,9 @@ export function validateSupervisorPolicy(policy: SupervisorPolicy): void {
     if (!Number.isInteger(value) || value < 1)
       throw new Error(`supervisor.${key}: must be a whole number of at least 1. Got ${JSON.stringify(value)}.`);
   }
-  for (const key of ['model', 'effort', 'skill'] as const) {
-    if (typeof policy[key] !== 'string' || policy[key].trim() === '')
-      throw new Error(`supervisor.${key}: must be a non-empty string. Got ${JSON.stringify(policy[key])}.`);
-  }
+  validateModelArgs('supervisor', policy);
+  if (typeof policy.skill !== 'string' || policy.skill.trim() === '')
+    throw new Error(`supervisor.skill: must be a non-empty string. Got ${JSON.stringify(policy.skill)}.`);
   if (!Number.isInteger(policy.shelveAfterMinutes) || policy.shelveAfterMinutes < 0)
     throw new Error(
       `supervisor.shelveAfterMinutes: must be a whole number of minutes, 0 to never offer a shelf. Got ${JSON.stringify(policy.shelveAfterMinutes)}.`,

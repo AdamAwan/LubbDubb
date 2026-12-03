@@ -1,4 +1,18 @@
 import type { Config } from './config.js';
+import { validateInboxPolicy } from '../inbox/policy.js';
+import { validatePrioritiesPolicy } from '../priorities/policy.js';
+import { validateSignalsPolicy } from '../signals/policy.js';
+import { validateStandupPolicy } from '../standup/policy.js';
+import { validateSupervisorPolicy } from '../supervisor/policy.js';
+
+/** The fleet-wide model turns' own blocks. */
+export function validateTurnPolicies(merged: Config): void {
+  validateSupervisorPolicy(merged.supervisor);
+  validatePrioritiesPolicy(merged.priorities);
+  validateStandupPolicy(merged.standup);
+  validateSignalsPolicy(merged.signals);
+  validateInboxPolicy(merged.inbox);
+}
 
 export function validatePool(merged: Config): void {
   const path = merged.pool?.path ?? '';

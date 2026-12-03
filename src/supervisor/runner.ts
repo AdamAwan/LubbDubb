@@ -1,4 +1,4 @@
-import { appendSessionFlags, STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
+import { appendSessionFlags, modelArgs, STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
 import type { ProcessReaper } from '../agents/processTree.js';
 import type { Spawner } from '../agents/streamJsonSession.js';
 import { DISALLOWED_TOOLS, HeadlessTurns, READING_TOOLS, type TurnOutcome } from '../agents/headlessTurn.js';
@@ -36,7 +36,7 @@ function supervisorArgs(deps: RunnerDeps, input: TurnInput, mcpConfigPath: strin
   const allowed = [...toolNamesFor(input.goal).map((name) => `mcp__${MCP_SERVER_ID}__${name}`), ...READING_TOOLS];
   args.push('--allowedTools', allowed.join(','));
   args.push('--disallowedTools', DISALLOWED_TOOLS.join(','));
-  args.push('--model', deps.model, '--effort', deps.effort);
+  args.push(...modelArgs(deps.model, deps.effort));
   return args;
 }
 

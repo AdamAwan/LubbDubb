@@ -2,7 +2,7 @@ import { useState, type JSX } from 'react';
 import { BareButton } from './button.js';
 import { ROADMAP, STATUS_LABEL, currentStage, type RoadmapFeature, type RoadmapStage } from '../console/roadmap.js';
 
-// → docs/spec/20-roadmap.md
+// → docs/spec/21-roadmap.md
 
 export function RoadmapPanel(): JSX.Element {
   const here = currentStage(ROADMAP);

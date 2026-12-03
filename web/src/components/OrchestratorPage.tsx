@@ -20,6 +20,7 @@ import { Segmented, SupervisorLinks } from './segmented.js';
 import { TraceView } from './TraceView.js';
 import { FeedPage } from './FeedPage.js';
 import { StandupView } from './StandupView.js';
+import { SignalsView } from './SignalsView.js';
 import { HeadRow } from './panel.js';
 import { aheadOf, FeedKindMark } from './FeedRows.js';
 import { Ref } from './refs.js';
@@ -34,6 +35,7 @@ const VIEW_LABEL: Record<OrchView, string> = {
   trace: 'Trace',
   feed: 'Feed',
   standup: 'Standup',
+  signals: 'Signals',
 };
 const ORCH_VIEWS = Object.keys(VIEW_LABEL) as OrchView[];
 
@@ -497,6 +499,7 @@ export function OrchestratorPage({ view, actions }: { view: CockpitView; actions
         <FeedPage section={view.state.supervisor} goal={view.feedGoal} now={view.now} onFilter={actions.filterFeed} />
       )}
       {view.orchView === 'standup' && <StandupView now={view.now} />}
+      {view.orchView === 'signals' && <SignalsView now={view.now} />}
     </div>
   );
 }

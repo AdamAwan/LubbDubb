@@ -1,4 +1,4 @@
-# 20 — The roadmap panel
+# 21 — The roadmap panel
 
 The cockpit carries the [roadmap](../roadmap.md) itself, so anyone using the harness can see where it
 has been, where it is going, and why each feature exists, without leaving it. It is a panel behind

@@ -1,3 +1,5 @@
+import { validateModelArgs } from '../agents/agentProtocol.js';
+
 // → docs/spec/14-priorities.md#configuration
 
 export interface PrioritiesPolicy {
@@ -13,7 +15,7 @@ export interface PrioritiesPolicy {
 export const DEFAULT_PRIORITIES: PrioritiesPolicy = {
   enabled: true,
   model: 'sonnet',
-  effort: 'medium',
+  effort: 'low',
   skill: 'lubbdubb-priorities',
   mcpConfig: '',
   wakesPerHour: 6,
@@ -28,10 +30,9 @@ export function validatePrioritiesPolicy(policy: PrioritiesPolicy): void {
     if (!Number.isInteger(value) || value < 1)
       throw new Error(`priorities.${key}: must be a whole number of at least 1. Got ${JSON.stringify(value)}.`);
   }
-  for (const key of ['model', 'effort', 'skill'] as const) {
-    if (typeof policy[key] !== 'string' || policy[key].trim() === '')
-      throw new Error(`priorities.${key}: must be a non-empty string. Got ${JSON.stringify(policy[key])}.`);
-  }
+  validateModelArgs('priorities', policy);
+  if (typeof policy.skill !== 'string' || policy.skill.trim() === '')
+    throw new Error(`priorities.skill: must be a non-empty string. Got ${JSON.stringify(policy.skill)}.`);
   if (typeof policy.mcpConfig !== 'string')
     throw new Error(`priorities.mcpConfig: must be a path, or empty. Got ${JSON.stringify(policy.mcpConfig)}.`);
 }

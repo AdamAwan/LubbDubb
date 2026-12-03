@@ -1,6 +1,7 @@
 import type { QueueItem } from '../dispatcher/dispatcher.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
-import type { PriorityRanking } from '../types.js';
+import { projectSignalLines } from '../signals/message.js';
+import type { PriorityRanking, ProjectSignal } from '../types.js';
 
 // → docs/spec/14-priorities.md#what-it-is-shown
 
@@ -13,6 +14,8 @@ export interface QueueView {
   cap: number;
   last: PriorityRanking | null;
   why: string;
+  signals: readonly ProjectSignal[];
+  now: Date;
 }
 
 export function rankable(items: readonly QueueItem[]): QueueItem[] {
@@ -38,6 +41,7 @@ export function renderQueueMessage(view: QueueView): string {
     lines.push(`Given ${view.last.startedAt}: ${view.last.summary ?? ''}`);
     for (const e of view.last.entries) lines.push(`${e.rank + 1}. \`${e.origin}\` — ${e.reason}`);
   }
+  lines.push(...projectSignalLines(view.signals, view.now, 'Weigh the queue on what it shows here.'));
   lines.push('', 'Answer with the JSON object your instructions describe.');
   return lines.join('\n');
 }

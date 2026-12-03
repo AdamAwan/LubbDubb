@@ -1,4 +1,5 @@
-import type { FeedKind, FeedRow } from '../types.js';
+import { projectSignalLines } from '../signals/message.js';
+import type { FeedKind, FeedRow, ProjectSignal } from '../types.js';
 
 // → docs/spec/17-standup.md#what-it-is-shown
 
@@ -15,6 +16,7 @@ export interface StandupView {
   running: readonly { origin: string; title: string }[];
   waiting: readonly { origin: string; title: string }[];
   last: { startedAt: string; text: string } | null;
+  signals: readonly ProjectSignal[];
 }
 
 export function renderStandupMessage(view: StandupView): string {
@@ -55,6 +57,7 @@ export function renderStandupMessage(view: StandupView): string {
     '## Your last update',
     '',
     ...(view.last === null ? ['- None yet.'] : [`Written ${view.last.startedAt}:`, '', view.last.text]),
+    ...projectSignalLines(view.signals, new Date(view.now), 'Write from the record above.'),
     '',
     'Write the update your instructions describe.',
   ].join('\n');
