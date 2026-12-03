@@ -14,6 +14,10 @@ const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 type FixtureModule = { buildFixtureState: () => AppState };
 type SupervisorFixtureModule = {
   fixtureSupervisorGoal: (now: number, goal: number) => unknown;
+  fixtureSupervisorTranscript: (now: number, goal: number, session: string | null) => unknown;
+  fixtureOrchestration: (now: number) => Pick<AppState, 'decisions'> & {
+    offered: NonNullable<NonNullable<AppState['upcoming']>['offered']>;
+  };
 };
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -59,23 +63,42 @@ function watchedPr(state: AppState): Pick<AppState, 'world'> {
   return { world: { ...state.world, pullRequests } };
 }
 
+/** A few more cycles' decisions and each goal's unpicked menu, so the Orchestrator tab has something to show. */
+function orchestration(
+  state: AppState,
+  extra: ReturnType<SupervisorFixtureModule['fixtureOrchestration']>,
+): Pick<AppState, 'decisions' | 'upcoming'> {
+  const upcoming = state.upcoming === null ? null : { ...state.upcoming, offered: extra.offered };
+  return { decisions: [...extra.decisions, ...state.decisions], upcoming };
+}
+
 /** The fixture world cut down to a queue an operator would really face, with the merge ask on its part. */
-function showcase(state: AppState): AppState {
+function showcase(state: AppState, supervisor: SupervisorFixtureModule): AppState {
   const asks = state.asks
     .filter((ask) => SHOWCASE_ASKS.includes(ask.id))
     .map((ask) => (ask.id === MERGE_ASK.id ? { ...ask, prNumber: MERGE_ASK.prNumber } : ask));
-  return { ...state, asks, ...partAgent(state), ...watchedPr(state) };
+  return {
+    ...state,
+    asks,
+    ...partAgent(state),
+    ...watchedPr(state),
+    ...orchestration(state, supervisor.fixtureOrchestration(Date.now())),
+  };
 }
 
 async function demoState(vite: ViteDevServer): Promise<AppState> {
   const { buildFixtureState } = (await vite.ssrLoadModule(FIXTURES)) as FixtureModule;
-  return showcase(buildFixtureState());
+  const supervisor = (await vite.ssrLoadModule(SUPERVISOR_FIXTURES)) as SupervisorFixtureModule;
+  return showcase(buildFixtureState(), supervisor);
 }
 
 async function demoSupervisor(vite: ViteDevServer, url: URL): Promise<unknown> {
   const fixtures = (await vite.ssrLoadModule(SUPERVISOR_FIXTURES)) as SupervisorFixtureModule;
   const goal = /^\/api\/supervisor\/goal\/(\d+)$/.exec(url.pathname)?.[1];
   if (goal !== undefined) return fixtures.fixtureSupervisorGoal(Date.now(), Number(goal));
+  const talk = /^\/api\/supervisor\/goal\/(\d+)\/transcript$/.exec(url.pathname)?.[1];
+  if (talk !== undefined)
+    return fixtures.fixtureSupervisorTranscript(Date.now(), Number(talk), url.searchParams.get('session'));
   return { rows: [], more: false };
 }
 
@@ -129,9 +152,9 @@ const demoPlugin: Plugin = {
     vite.httpServer?.on('upgrade', (req: IncomingMessage, socket: Duplex) => {
       if (new URL(req.url ?? '/', 'http://demo').pathname === '/ws') acceptSocket(req, socket);
     });
-    vite.watcher.add(FIXTURES);
+    vite.watcher.add([FIXTURES, SUPERVISOR_FIXTURES]);
     vite.watcher.on('change', (file) => {
-      if (file === FIXTURES) vite.ws.send({ type: 'full-reload' });
+      if (file === FIXTURES || file === SUPERVISOR_FIXTURES) vite.ws.send({ type: 'full-reload' });
     });
   },
 };

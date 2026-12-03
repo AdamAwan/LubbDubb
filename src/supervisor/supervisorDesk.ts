@@ -177,7 +177,7 @@ export class SupervisorDesk {
     }
     let picksBefore: Set<number>;
     try {
-      store.supervisor.startWake(goal, wakeId);
+      store.supervisor.startWake(goal, wakeId, sessionId);
       if (fresh) store.supervisor.setSession(goal, sessionId);
       this.budgetHeld.delete(goal);
       this.d.deps.feed.append({ goal, wakeId, kind: 'woke', text: eventsInBrief(events) });

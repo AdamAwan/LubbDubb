@@ -19,12 +19,13 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **No key answers an ask**: keys only move between asks, fold the one in front and close its callout, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
 - **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
+- **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
 
 ## Home
 
 - A cockpit address that names no tab opens Needs you, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
-- The top bar offers Needs you, PRs, Work, Feed, Tickets and Insights
+- The top bar offers Needs you, PRs, Work, Orchestrator, Tickets and Insights
   ([06](06-feed.md#navigation)). The overview is not among them. Its page still opens at
   `?tab=overview`.
 - The page's links that led to the overview lead to Work.
@@ -110,7 +111,8 @@ there and scrolls it into view.
 on the line has nothing beside it.
 
 - **What the supervisor thinks.** Under the ask's headline, the newest `asked`, `decided` or
-  `action` row the goal's supervisor wrote to the feed ([06](06-feed.md#rows)), with its age. Nothing
+  `action` row the goal's supervisor wrote to the feed ([06](06-feed.md#rows)), with its age, and
+  three ways into that supervisor on the goal page: its wakes, its transcript and its notes. Nothing
   is drawn where no supervisor has written one.
 - **If you say yes.** A panel beside the card, for the kinds whose yes the line can follow: a merge
   ("If you say merge") and a plan ("If you approve the plan"). A merge on a part says the part
@@ -121,6 +123,25 @@ on the line has nothing beside it.
 - **Waiting on this.** The agents out on the goal and its supervisor, where there are any.
 - The panel sits beside the card where there is room and drops under it where there is not. It is
   drawn only while the ask is open.
+
+## The orchestrator strip
+
+Under the page's heading, one strip (`web/src/console/orchestratorStrip.tsx`) says what the
+orchestrator and the supervisors are doing, so the operator can dig in from home. It is the
+Orchestrator's name and when its last cycle decided, then five readings, each a button that opens the
+[Orchestrator tab](06-feed.md#the-orchestrator-tab) on the view behind it:
+
+- **Last cycle** — what it ran, and how many moves are up next. Opens Cycles.
+- **Supervisors** — how many are waking, and how many are failing (else how many there are). Opens
+  Supervisors.
+- **Offered, not picked** — the moves no supervisor has picked, and the oldest one's age. Opens
+  Cycles.
+- **Wake budget** — the fleet's supervisor wakes this hour against `supervisor.fleetWakesPerHour`.
+  Opens Supervisors.
+- **Next look** — the goal whose timer is due soonest, and when. Opens Supervisors.
+
+Beside the fleet's tiles, **Coming up** lists the six soonest supervisor timers — when, the goal and
+the timer's note — with a way to the Supervisors view.
 
 ## Opening in place
 

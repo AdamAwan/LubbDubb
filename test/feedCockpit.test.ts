@@ -19,14 +19,14 @@ const row = (id: number, goal: number | null = 7): SupervisorFeedRow => ({
   text: `row ${id}`,
 });
 
-test('Feed is a tab on Place, and its goal filter survives the address bar', () => {
+test('the Orchestrator is a tab on Place, and its feed filter survives the address bar', () => {
   const place = readPlace('?tab=feed&fgoal=390');
   assert.equal(place.tab, 'feed');
   assert.equal(place.feedGoal, 390);
   assert.equal(readPlace(placeQuery(place).slice(1)).feedGoal, 390);
   assert.equal(readPlace('?tab=feed&fgoal=abc').feedGoal, null);
   assert.equal(placeQuery({ ...NOWHERE, tab: 'feed' }), '?tab=feed', 'no filter writes nothing');
-  assert.equal(TAB_LABEL.feed, 'Feed');
+  assert.equal(TAB_LABEL.feed, 'Orchestrator');
   assert.deepEqual(tabUsage('feed'), { counted: 'feed.view' });
 });
 

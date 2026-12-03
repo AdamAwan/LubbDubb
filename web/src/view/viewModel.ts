@@ -35,6 +35,7 @@ import type {
   OverviewShape,
   Place,
 } from '../cockpit/place.js';
+import type { OrchView, SupervisorView } from '../cockpit/orchPlace.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -94,6 +95,10 @@ export interface CockpitView {
   featureMode: FeatureMode;
   featurePrs: FeaturePrFilter;
   feedGoal: number | null;
+  orchView: OrchView;
+  orchCycle: string | null;
+  supervisorView: SupervisorView;
+  supervisorSession: string | null;
   needsAsk: string | null;
   needsFolded: boolean;
   needsOpen: readonly string[];
@@ -212,6 +217,10 @@ interface StateInputs {
   featureMode?: FeatureMode;
   featurePrs?: FeaturePrFilter;
   feedGoal?: number | null;
+  orchView?: OrchView;
+  orchCycle?: string | null;
+  supervisorView?: SupervisorView;
+  supervisorSession?: string | null;
   needsAsk?: string | null;
   needsFolded?: boolean;
   needsOpen?: readonly string[];
@@ -365,6 +374,10 @@ function workView(input: StateInputs) {
     workRow: input.workRow ?? null,
     workLater: input.workLater ?? false,
     feedGoal: input.feedGoal ?? null,
+    orchView: input.orchView ?? 'cycles',
+    orchCycle: input.orchCycle ?? null,
+    supervisorView: input.supervisorView ?? 'wakes',
+    supervisorSession: input.supervisorSession ?? null,
     needsAsk: input.needsAsk ?? null,
     needsFolded: input.needsFolded ?? false,
     needsOpen: input.needsOpen ?? [],

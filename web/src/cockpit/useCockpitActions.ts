@@ -251,7 +251,17 @@ function placeActions(go: Go) {
     setTicketQuery: (next) => go(next),
     setFeatureQuery: (next) => go(next),
     showBlendedPets: (petsBlended) => go({ petsBlended }),
-    filterFeed: (feedGoal) => go({ tab: 'feed', goal: null, pr: null, feedGoal }),
+    filterFeed: (feedGoal) => go({ tab: 'feed', goal: null, pr: null, feedGoal, orchView: 'feed' }),
+    openOrchestrator: (orchView) => go({ tab: 'feed', goal: null, pr: null, orchView }),
+    openCycle: (orchCycle) => go({ tab: 'feed', orchView: 'cycles', orchCycle }),
+    openSupervisor: (goal, supervisorView) =>
+      go((current) => ({
+        ...goalMove(current, `issue:${goal}`),
+        goalTab: 'supervisor',
+        supervisorView,
+        supervisorSession: null,
+      })),
+    setSupervisorView: (supervisorView, supervisorSession = null) => go({ supervisorView, supervisorSession }),
     setWork: (next) => go(next),
     setNeeds: (next) => go(next),
     openAsk: (id) => go({ tab: 'needs', needsAsk: id, needsFolded: false }),

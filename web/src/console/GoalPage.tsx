@@ -111,7 +111,7 @@ export function GoalPage({
         {tab === 'validate' && <ValidatePane page={page} view={view} actions={actions} folds={folds} />}
         {tab === 'close' && <ClosePane page={page} view={view} actions={actions} folds={folds} />}
         {tab === 'watch' && <WatchPane page={page} view={view} actions={actions} folds={folds} />}
-        {tab === 'supervisor' && <SupervisorPane goal={page.issue.number} now={view.now} />}
+        {tab === 'supervisor' && <SupervisorPane goal={page.issue.number} view={view} actions={actions} />}
       </TabbedPanel>
     </div>
   );

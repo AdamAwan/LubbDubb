@@ -40,7 +40,10 @@ CREATE TABLE IF NOT EXISTS supervisor_wakes (
   outcome       TEXT,
   cost_usd      REAL,
   input_tokens  INTEGER,
-  output_tokens INTEGER
+  output_tokens INTEGER,
+  session_id    TEXT,
+  cache_read_tokens     INTEGER,
+  cache_creation_tokens INTEGER
 );
 CREATE INDEX IF NOT EXISTS supervisor_wakes_goal ON supervisor_wakes (goal, started_at);
 

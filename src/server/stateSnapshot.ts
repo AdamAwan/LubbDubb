@@ -76,7 +76,7 @@ export function buildStateSections(
   if (want.has('queue')) Object.assign(out, queueSection(r));
   if (want.has('inbox')) Object.assign(out, inboxSection(r));
   if (want.has('activity')) Object.assign(out, activitySection(r));
-  if (want.has('supervisor')) out.supervisor = supervisorSection(system.store);
+  if (want.has('supervisor')) out.supervisor = supervisorSection(system.store, system.config);
   Object.assign(out, askSections(system, r, want, out, opts?.setup ?? null));
   return out;
 }

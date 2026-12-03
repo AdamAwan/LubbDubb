@@ -23,6 +23,7 @@ import { ClaudeButton, ListenerStatus, SentLine } from './listenControls.js';
 import { ErrorProblemItem } from '../components/ErrorProblem.js';
 import { useAppErrors } from '../components/useAppErrors.js';
 import { needsYouProblems, type ErrorProblem } from '../view/appErrors.js';
+import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
 
 // → docs/spec/11-needs-you.md
 
@@ -42,12 +43,16 @@ export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: Co
         <span className="cn-ny-counts">{plural(view.needsYou.length, 'ask')}</span>
         <ListenerStatus asks={view.needsYou} listener={listener} folder={folder} />
       </header>
+      <OrchestratorStrip view={view} actions={actions} />
       {view.state.config.appErrors ? (
         <SignalsWithErrors view={view} actions={actions} />
       ) : (
         <Signals view={view} actions={actions} problems={NO_PROBLEMS} onPressed={() => undefined} />
       )}
-      <FleetPanel view={view} actions={actions} />
+      <div className="cn-ny-below">
+        <FleetPanel view={view} actions={actions} />
+        <ComingUp view={view} actions={actions} />
+      </div>
     </div>
   );
 }
@@ -365,11 +370,30 @@ function LooseAndWrong({
   );
 }
 
-function Thinks({ said, now }: { said: NonNullable<AskContext['thinks']>; now: number }): JSX.Element {
+function Thinks({
+  said,
+  now,
+  actions,
+}: {
+  said: NonNullable<AskContext['thinks']>;
+  now: number;
+  actions: CockpitActions;
+}): JSX.Element {
   return (
     <div className="cn-ny-thinks">
       <span className="cn-ny-thinks-who">The supervisor · {relTime(said.at, now)}</span>
       <p>{said.text}</p>
+      <span className="cn-ny-thinks-links">
+        <BareButton usage="feed.open" onClick={() => actions.openSupervisor(said.goal, 'wakes')}>
+          Its wakes
+        </BareButton>
+        <BareButton usage="feed.open" onClick={() => actions.openSupervisor(said.goal, 'transcript')}>
+          Transcript
+        </BareButton>
+        <BareButton usage="feed.open" onClick={() => actions.openSupervisor(said.goal, 'notes')}>
+          Notes
+        </BareButton>
+      </span>
     </div>
   );
 }
@@ -425,7 +449,7 @@ function FocusedAsk({
           onExpand={onFold}
           actions={actions}
           claude={<ClaudeButton item={item} view={view} actions={actions} />}
-          lead={context.thinks !== null && <Thinks said={context.thinks} now={view.now} />}
+          lead={context.thinks !== null && <Thinks said={context.thinks} now={view.now} actions={actions} />}
         />
         <SentLine item={item} view={view} />
       </div>

@@ -1,6 +1,7 @@
 import type { ConfigTab, ConsolePanel, ConsoleTab, InsightsScope, InsightsView } from './actions.js';
 import { GOAL_SECTIONS, GOAL_TABS, type GoalTab } from '../view/goalPage.js';
 import { readNeeds, writeNeeds } from './needsPlace.js';
+import { ORCH_NOWHERE, readOrch, writeOrch, type OrchPlace } from './orchPlace.js';
 import type {
   DiscussionEntryState,
   DiscussionKind,
@@ -14,7 +15,7 @@ import type {
 
 // → docs/spec/17-cockpit.md#the-address-bar
 
-export interface Place {
+export interface Place extends OrchPlace {
   tab: ConsoleTab;
   goal: string | null;
   pr: number | null;
@@ -83,8 +84,6 @@ export interface Place {
   errorsText: string | null;
   /** Whether the feature board is read as a board or worked one Feature at a time. */
   featureMode: FeatureMode;
-  /** The goal the Feed tab is narrowed to, as its issue number, or null for every goal. → docs/spec/06-feed.md#in-the-cockpit */
-  feedGoal: number | null;
   /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/11-needs-you.md#the-ask-in-front */
   needsAsk: string | null;
   /** Whether the operator folded the ask in front. */
@@ -250,7 +249,7 @@ export const NOWHERE: Place = {
   errorsSort: 'state',
   errorsShow: 'all',
   errorsText: null,
-  feedGoal: null,
+  ...ORCH_NOWHERE,
   needsAsk: null,
   needsFolded: false,
   needsOpen: [],
@@ -431,7 +430,7 @@ export function readPlace(search: string): Place {
     ...readTicketFilters(query),
     ...readFeatureBoard(query),
     ...readErrors(query),
-    feedGoal: readPrNumber(param(query, 'fgoal')),
+    ...readOrch(query),
     ...readNeeds(query),
   };
 }
@@ -602,7 +601,7 @@ export function placeQuery(place: Place): string {
   writeTicketFilters(query, place);
   writeFeatureBoard(query, place);
   writeErrors(query, place);
-  if (place.feedGoal !== null) query.set('fgoal', String(place.feedGoal));
+  writeOrch(query, place);
   writeNeeds(query, place);
   const encoded = query.toString();
   return encoded === '' ? '' : `?${encoded}`;

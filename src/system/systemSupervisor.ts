@@ -20,6 +20,7 @@ import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
 import { wireSupervisorSources as wireSources } from '../supervisor/sources.js';
 import { SupervisorDesk } from '../supervisor/supervisorDesk.js';
+import { ClaudeSessionTranscripts, type SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 
 // → docs/spec/02-supervisor.md
@@ -30,6 +31,8 @@ export interface SupervisorParts {
   deps: SupervisorDeps;
   desk: SupervisorDesk;
   channel: SupervisorChannel;
+  /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
+  transcripts: SupervisorTranscripts;
 }
 
 interface SupervisorWiring {
@@ -41,7 +44,7 @@ interface SupervisorWiring {
 
 export function buildSupervisor(
   config: Config,
-  opts: Pick<BuildOptions, 'supervisorBrain' | 'supervisorSpawner'>,
+  opts: Pick<BuildOptions, 'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts'>,
   base: Pick<Foundation, 'store' | 'errors'>,
   wiring: SupervisorWiring,
 ): SupervisorParts {
@@ -78,7 +81,9 @@ export function buildSupervisor(
   const desk = new SupervisorDesk({ deps, brain, errors });
   desk.start();
 
-  return { feed, events, deps, desk, channel };
+  const transcripts = opts.supervisorTranscripts ?? new ClaudeSessionTranscripts(config.repoRoot);
+
+  return { feed, events, deps, desk, channel, transcripts };
 }
 
 const refuseSupervisorSpawn: Spawner = (command) => {

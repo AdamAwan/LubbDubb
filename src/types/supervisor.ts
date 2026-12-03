@@ -16,6 +16,26 @@ export interface Supervisor {
   createdAt: string;
 }
 
+export type SupervisorWakeOutcome = 'ok' | 'failed' | 'limited';
+
+/** One wake: when it ran, in which session, how it ended and what it cost. → docs/spec/02-supervisor.md#the-turn */
+export interface SupervisorWake {
+  wakeId: string;
+  goal: number;
+  sessionId: string | null;
+  startedAt: string;
+  endedAt: string | null;
+  outcome: SupervisorWakeOutcome | null;
+  costUsd: number | null;
+  /** Every input token the turn read, cached or not. */
+  inputTokens: number | null;
+  outputTokens: number | null;
+  /** Of `inputTokens`, those read from the prompt cache. */
+  cacheReadTokens: number | null;
+  /** Of `inputTokens`, those written to the prompt cache. */
+  cacheCreationTokens: number | null;
+}
+
 export type SupervisorEventKind =
   | 'goal_opened'
   | 'menu_changed'
@@ -124,4 +144,30 @@ export interface MenuItem {
 
 export interface OfferedMove extends MenuItem {
   goal: number;
+  /** When the item was first offered in this run of the harness, or null where it is not known. */
+  since: string | null;
+}
+
+/** Tokens one model call read and wrote, as Claude Code saved them. */
+export interface TranscriptUsage {
+  /** Every input token the call read: fresh, read from the cache and written to it. */
+  input: number;
+  cacheRead: number;
+  cacheCreation: number;
+  output: number;
+}
+
+export type TranscriptRole = 'wake' | 'assistant' | 'thinking' | 'tool_call' | 'tool_result' | 'compaction';
+
+/** One entry of a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
+export interface TranscriptEntry {
+  at: string | null;
+  role: TranscriptRole;
+  text: string;
+  /** The tool's name, on a `tool_call`. */
+  tool?: string;
+  /** The text was cut to fit. */
+  truncated?: true;
+  /** On the first entry of a model call: what that call read and wrote. */
+  usage?: TranscriptUsage;
 }
