@@ -12,9 +12,12 @@ names each one, where it is, the query that reads it, how long it stays fresh an
 it. **When to refresh, where the summaries are kept and who is handed them is LubbDubb's.** LubbDubb
 never knows a signal's name or source.
 
-> **Not yet built:** handing the summaries to the priorities and standup turns, the ranking turn
-> dropping its own MCP servers by default, and the cockpit's signals panel with its **Refresh now**.
-> Until then the summaries are kept and refreshed, and nothing reads them but the feed.
+The ranking turn is handed every stored summary with its queue, stale ones marked, and is woken
+again when a refresh succeeds after its current order started ([14](14-priorities.md#what-it-is-shown)).
+It never waits for a refresh: stale beats none.
+
+> **Not yet built:** handing the summaries to the standup turn, and the cockpit's signals panel with
+> its **Refresh now**.
 
 ## Invariants
 

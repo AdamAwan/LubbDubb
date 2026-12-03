@@ -109,6 +109,9 @@ export class PrioritiesDesk {
     if (unplaced > 0) return `${unplaced} ready item(s) are not in your last order`;
     if (this.operatorSignals() !== this.signalsRanked)
       return 'the operator changed their priority flags or Up next order';
+    const refreshed = this.d.store.signals.lastOk()?.endedAt ?? null;
+    if (refreshed !== null && Date.parse(refreshed) > Date.parse(current.startedAt))
+      return 'project signals were refreshed since your last order';
     const { refreshMinutes } = this.d.policy();
     if (now.getTime() - Date.parse(current.startedAt) >= refreshMinutes * 60_000)
       return `your last order is more than ${refreshMinutes} minutes old`;
@@ -137,6 +140,8 @@ export class PrioritiesDesk {
       cap: slots.cap,
       last,
       why,
+      signals: store.signals.listSignals(),
+      now: this.now,
     });
     store.rankings.startRanking(id, queue.waiting.length);
     this.post('woke', id, `ranking ${queue.waiting.length} waiting item(s), because ${why}.`);

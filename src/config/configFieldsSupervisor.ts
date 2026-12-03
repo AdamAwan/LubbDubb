@@ -79,7 +79,7 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     path: 'priorities.mcpConfig',
     type: 'string',
     access: 'plain',
-    why: 'An MCP config file, relative to the repository, whose servers a ranking turn may use. Empty: none.',
+    why: 'Optional: an MCP config file, relative to the repository, whose servers a ranking turn may use to look up live what a stale or missing signal leaves open. Empty: none.',
   },
   { path: 'priorities.wakesPerHour', type: 'number', access: 'advanced', why: 'Ranking turns in any hour.' },
   {

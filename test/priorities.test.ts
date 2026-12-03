@@ -260,3 +260,65 @@ test('retention keeps the current ranking, however old', async () => {
   assert.equal(system.store.rankings.currentRanking()?.id, current.id);
   assert.equal(system.store.rankings.currentRanking()?.entries.length, 2);
 });
+
+function seedSignal(system: System, name: string, summary: string, minutes: number): void {
+  system.store.signals.startRefresh(`seed-${name}`);
+  system.store.signals.endRefresh(`seed-${name}`, {
+    status: 'ok',
+    summary: 'seeded',
+    costUsd: null,
+    signals: [{ name, summary, freshForMinutes: minutes }],
+  });
+}
+
+const signalsSection = (message: string) => message.split('## Project signals')[1] ?? '';
+
+test('the queue arrives with the stored signals, stale ones marked, and ranks without waiting for a refresh', async () => {
+  const brain = new ScriptedRanker(reversing);
+  const system = fleet(brain);
+  seedSignal(system, 'company-goals', 'Q4: exports first', 1_440);
+  seedSignal(system, 'live-bugs', 'Export timeout hits 12 customers', -60);
+  await threeParts(system);
+
+  assert.equal(brain.calls.length, 1, 'a stale signal does not hold the ranking');
+  const section = signalsSection(brain.calls[0]!.message);
+  assert.match(section, /^ \(2; 1 stale\)/);
+  assert.match(
+    section,
+    /### `company-goals`\n\nFetched [^\n]+ \(0 min ago\); fresh until [^\n]+\.\n\nQ4: exports first/,
+  );
+  assert.match(
+    section,
+    /### `live-bugs`\n\nFetched [^\n]+; \*\*stale\*\* since [^\n]+\.\n\nExport timeout hits 12 customers/,
+  );
+  assert.equal(system.store.rankings.currentRanking()?.status, 'ok');
+});
+
+test('with no signal stored the queue is still ranked, and says none is stored', async () => {
+  const brain = new ScriptedRanker(reversing);
+  const system = fleet(brain);
+  await threeParts(system);
+  assert.equal(brain.calls.length, 1);
+  assert.match(signalsSection(brain.calls[0]!.message), /None stored yet/);
+});
+
+test('a signals refresh that ends after the current order re-ranks the queue', async () => {
+  const brain = new ScriptedRanker(reversing);
+  const system = fleet(brain);
+  await threeParts(system);
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 1, 'nothing new: the order is reused');
+
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  seedSignal(system, 'live-bugs', 'Export timeout hits 40 customers', 60);
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 2);
+  assert.match(brain.calls[1]!.message, /project signals were refreshed since your last order/);
+  assert.match(brain.calls[1]!.message, /Export timeout hits 40 customers/);
+
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 2, 'the new order has seen the refresh');
+});

@@ -13,7 +13,7 @@ export interface PrioritiesPolicy {
 export const DEFAULT_PRIORITIES: PrioritiesPolicy = {
   enabled: true,
   model: 'sonnet',
-  effort: 'medium',
+  effort: 'low',
   skill: 'lubbdubb-priorities',
   mcpConfig: '',
   wakesPerHour: 6,
