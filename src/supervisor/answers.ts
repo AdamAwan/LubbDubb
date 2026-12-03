@@ -7,7 +7,6 @@ import { issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
 import type { Escalation, HumanTask, IssueInstruction } from '../types.js';
 import type { SupervisorEvents } from './events.js';
-import { dismissedByShelving } from './shelves.js';
 
 // → docs/spec/05-reaching-the-operator.md#the-answer
 
@@ -29,7 +28,6 @@ function goalAskSettled(
   const task = escalation.taskId === null ? null : store.tasks.getTask(escalation.taskId);
   const goal = issueSubtreeNumber(escalation.context.originRef ?? task?.originRef ?? null);
   if (goal === null) return;
-  if (how === 'dismissed' && dismissedByShelving(store, escalation)) return;
   const asked = oneLine(escalation.prompt).slice(0, PROMPT_MAX);
   events.enqueue({
     goal,

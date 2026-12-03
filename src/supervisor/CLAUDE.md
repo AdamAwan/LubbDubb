@@ -26,7 +26,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 
 ## Shelving
 
-- **A shelf row is written before its worker is killed.** The kill dismisses the worker's card
-  synchronously, and `dismissedByShelving` reads the row to keep that dismissal from reaching the
-  supervisor as the operator's; killed first, the supervisor is told the operator dismissed a question
-  they never saw go. → [15](../../docs/spec/15-shelving.md#shelving)
+- **A worker's question is handed to the supervisor _before_ the worker is killed.** The kill dismisses
+  every open escalation still carrying the agent, so `shelveWorker` detaches the question first; in the
+  other order the operator's question vanishes from Needs you and the shelf can never be answered.
+  → [15](../../docs/spec/15-shelving.md#shelving)

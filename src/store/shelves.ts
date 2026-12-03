@@ -37,14 +37,23 @@ export class ShelfStore {
   shelve(
     input: Pick<
       Shelf,
-      'goal' | 'originRef' | 'branch' | 'cwd' | 'agentId' | 'taskId' | 'sessionId' | 'question' | 'reason'
+      | 'goal'
+      | 'originRef'
+      | 'branch'
+      | 'cwd'
+      | 'agentId'
+      | 'taskId'
+      | 'sessionId'
+      | 'question'
+      | 'escalationId'
+      | 'reason'
     >,
   ): Shelf {
     const id = `shf_${nanoid(10)}`;
     this.ctx
       .prep(
-        `INSERT INTO shelves (id, goal, origin_ref, branch, cwd, agent_id, task_id, session_id, question, reason, shelved_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO shelves (id, goal, origin_ref, branch, cwd, agent_id, task_id, session_id, question, escalation_id, reason, shelved_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -56,6 +65,7 @@ export class ShelfStore {
         input.taskId,
         input.sessionId,
         input.question,
+        input.escalationId,
         input.reason,
         this.ctx.now(),
       );
@@ -75,6 +85,11 @@ export class ShelfStore {
     return rows.map(hydrate);
   }
 
+  countOpen(): number {
+    const row = this.ctx.prep(`SELECT COUNT(*) AS n FROM shelves WHERE ${OPEN}`).get() as { n: number };
+    return row.n;
+  }
+
   openForOrigin(originRef: string): Shelf | null {
     const row = this.ctx.prep(`SELECT * FROM shelves WHERE ${OPEN} AND origin_ref = ?`).get(originRef) as
       Row | undefined;
@@ -87,28 +102,17 @@ export class ShelfStore {
     return row ? hydrate(row) : null;
   }
 
-  ofAgent(agentId: string): Shelf | null {
-    const row = this.ctx
-      .prep(`SELECT * FROM shelves WHERE agent_id = ? ORDER BY shelved_at DESC LIMIT 1`)
-      .get(agentId) as Row | undefined;
-    return row ? hydrate(row) : null;
-  }
-
   ofEscalation(escalationId: string): Shelf | null {
     const row = this.ctx.prep(`SELECT * FROM shelves WHERE escalation_id = ?`).get(escalationId) as Row | undefined;
     return row ? hydrate(row) : null;
   }
 
-  setEscalation(id: string, escalationId: string): void {
-    this.ctx.prep(`UPDATE shelves SET escalation_id = ? WHERE id = ?`).run(escalationId, id);
-  }
-
   /** The operator answered: the shelf stays open, holding its origin, until the resume dispatches. */
-  answer(id: string, answer: string): Shelf | null {
-    this.ctx
+  answer(id: string, answer: string): boolean {
+    const changed = this.ctx
       .prep(`UPDATE shelves SET status = 'answered', answer = ?, answered_at = ? WHERE id = ? AND status = 'shelved'`)
       .run(answer, this.ctx.now(), id);
-    return this.get(id);
+    return changed.changes > 0;
   }
 
   resumed(id: string, taskId: string): void {

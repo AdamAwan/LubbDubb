@@ -28,7 +28,7 @@ import { isActiveTask } from '../tasks.js';
 import type { Action, CheckDecline, DecisionOutcome, Proposal, ProposalKind, Task } from '../types.js';
 import type { FeatureBoardFacts } from '../featureSummaries/featureRecord.js';
 import { ciEvidenceFor, dispatchPrompt, type DispatchAction } from './dispatchBriefing.js';
-import { resumeShelved, shelfHold } from './shelfResume.js';
+import { resumeShelved, shelfHold, shelfOnBranch } from './shelfResume.js';
 import {
   mergeEscalation,
   proposePlan,
@@ -229,6 +229,8 @@ export class ActionExecutor {
           `Deferred: branch ${branch} is held by an ejection (${ejected.id}); an operator has its ` +
           'worktree at their own keyboard. Will retry when they hand it back.',
       };
+    const shelved = shelfOnBranch(store, branch);
+    if (shelved) return shelved;
     const held = store.tasks.findActiveTaskByBranch(branch);
     if (held)
       return {
@@ -240,19 +242,12 @@ export class ActionExecutor {
     return null;
   }
 
-  private async resumeShelf(action: DispatchAction, shelfId: string, run: ActionRun): Promise<void> {
-    await resumeShelved(
-      {
-        store: this.deps.store,
-        agents: this.deps.agents,
-        headroom: () => this.headroomRefusal(run.live.count),
-        workingDirectory: (a) => this.codeWorkingDirectory(a),
-        abandon: (task) => this.abandonUnstarted(task),
-      },
-      action,
-      shelfId,
-      run,
-    );
+  private resumeShelf(action: DispatchAction, shelfId: string, run: ActionRun): Promise<void> {
+    const { store, agents } = this.deps;
+    const headroom = () => this.headroomRefusal(run.live.count);
+    const abandon = (task: Task) => this.abandonUnstarted(task);
+    const deps = { store, agents, headroom, abandon, workingDirectory: this.codeWorkingDirectory.bind(this) };
+    return resumeShelved(deps, action, shelfId, run);
   }
 
   private async inheritedSession(

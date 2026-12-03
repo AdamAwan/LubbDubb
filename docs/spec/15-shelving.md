@@ -14,7 +14,7 @@ answers, the worker resumes in its own conversation with the answer.
 - **The supervisor is told about a waiting worker only once it has waited `supervisor.shelveAfterMinutes` and other work waits for a slot**, once per question; an idle fleet loses nothing by waiting. → [§](#when-the-supervisor-hears) · `test/supervisorShelve.test.ts`
 - **Only the supervisor shelves, and only a live worker on its own goal parked on a question of its own**: never a usage-limit park, an unannounced stop, a permission request or a block. → [§](#shelving) · `test/supervisorShelve.test.ts`
 - **A shelf holds its origin, its branch and its worktree until it resumes or is dropped**, so no other agent lands on the work or in the directory meanwhile, and the pool grows by the open shelves. → [§](#what-a-shelf-holds) · `test/supervisorShelve.test.ts`
-- **The question survives the shelving**: it is raised again as a card of the supervisor's, and the worker's own card leaving is not reported to the supervisor as the operator's dismissal. → [§](#shelving) · `test/supervisorShelve.test.ts`
+- **The question survives the shelving**: the worker's own card is handed to the supervisor before the worker is killed, so it stays on Needs you and nothing is dismissed. → [§](#shelving) · `test/supervisorShelve.test.ts`
 - **An answered shelf resumes through a pick, ranked and cut to headroom like any other move**, in the worker's own conversation, under its own rule. → [§](#resuming) · `test/supervisorShelve.test.ts`
 - **A dismissed shelf releases its origin to the fleet.** → [§](#dropping) · `test/supervisorShelve.test.ts`
 
@@ -43,15 +43,15 @@ than one is waiting; otherwise it is refused with the list. With none waiting it
 `shelveWorker` (`src/supervisor/shelves.ts`) then, synchronously:
 
 1. Writes the shelf row: the goal, origin, branch, working directory, agent, task, session id, the
-   question and the reason.
-2. Kills the agent through `AgentManager.kill`, which reaps its process subtree and settles its task
+   question, its escalation and the reason.
+2. Hands the question to the supervisor (`EscalationInbox.detach`): the escalation keeps its type,
+   prompt and context (options, detail, questions), loses its agent, and gains
+   `supervisor: { goal, kind: 'shelved' }`. It is the same card on Needs you, but no dead-agent sweep
+   dismisses it any more, and it does not count toward the goal's three open cards
+   ([05](05-reaching-the-operator.md#a-card)). This comes before the kill, because the kill dismisses
+   every open escalation still carrying the agent.
+3. Kills the agent through `AgentManager.kill`, which reaps its process subtree and settles its task
    `interrupted` ([`docs/v1/10-agent-runtimes.md`](../v1/10-agent-runtimes.md#kill-vs-interrupt-vs-interruptall)).
-   The kill dismisses the worker's own card as it dismisses any dead agent's; because the shelf row
-   already names the agent, `wireOperatorAnswers` does not report that dismissal to the supervisor.
-3. Raises the question again: an escalation of the same type and prompt, with the worker's context
-   (options, detail, questions) and `supervisor: { goal, kind: 'shelved' }`, `shelf` and
-   `shelvedBecause`. It carries the task and no agent, so no dead-agent sweep dismisses it, and it does
-   not count toward the goal's three open cards ([05](05-reaching-the-operator.md#a-card)).
 4. Records a decision under cycle `shelf:<agent id>`, and the tool writes an `action` feed row
    `shelved <title> after <n>m waiting — <reason>` and asks for a local cycle, so the freed slot is
    used at once.
@@ -65,7 +65,7 @@ open shelf exists per origin (a partial unique index). An open shelf holds, as a
 
 - **The origin.** A `shelved` origin is in the dispatcher's active origins, so no rule proposes it.
   The executor defers any dispatch on an open shelf's origin that is not the shelf's own resume.
-- **The branch.** The executor defers a dispatch onto an open shelf's branch.
+- **The branch.** The executor's branch check defers a dispatch onto an open shelf's branch.
 - **The worktree.** The pool counts an open shelf's branch as held, so its slot is never handed to
   another branch and wiped, and the pool's size grows by the open shelves rather than sharing the
   cap's bound. Uncommitted work stays where the worker left it.
@@ -78,8 +78,8 @@ The shelved card is a supervisor card, so answering it is `settled_by_event`: no
 anywhere, and the supervisor gets `operator_answered` with the summary
 `shelved worker's question answered: <answer> — its resume is queued`. `wireShelves` marks the shelf
 `answered` with the answer and adds a free pick ([03](03-moves.md#free-moves)) for the goal: a
-dispatch of the task's own kind, title, branch and rule, carrying `shelf: { id }`. `MoveSort` admits
-a free pick with a shelf whatever its rule.
+dispatch of the task's own kind, title and branch under `supervisor-run`, as every free pick is,
+carrying `shelf: { id }`. The resumed task takes the worker's own rule, not the pick's.
 
 The pick is ranked and cut to headroom with everything else, so it waits in Up next while the fleet
 is full. **To have it first, the operator flags the goal** — the same priority flag that puts any of a

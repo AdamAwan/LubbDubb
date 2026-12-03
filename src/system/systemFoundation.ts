@@ -306,7 +306,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
           // Grown by the ejections and shelves, not shared with them: a held slot the cap did not
           // account for is a dispatch refused for want of a directory, forever.
           return (
-            defaultPoolSize(runtimeControl.cap) + store.ejections.liveEjections().length + store.shelves.open().length
+            defaultPoolSize(runtimeControl.cap) + store.ejections.liveEjections().length + store.shelves.countOpen()
           );
         },
         held: (branch) =>

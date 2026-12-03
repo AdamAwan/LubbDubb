@@ -4,6 +4,7 @@ import type { ValidatedAction } from '../dispatcher/actions.js';
 import type { Store } from '../store/store.js';
 import type { Shelf, Task } from '../types.js';
 import type { DispatchAction } from './dispatchBriefing.js';
+import { quote } from '../escalation/questionnaire.js';
 import type { RecordOutcome } from './proposalActs.js';
 
 // → docs/spec/15-shelving.md#resuming
@@ -21,7 +22,7 @@ interface ResumeRun {
   record: RecordOutcome;
 }
 
-/** An open shelf holds its origin and its branch against every dispatch but its own resume. */
+/** An open shelf holds its origin against every dispatch but its own resume, which never reaches admission. */
 export function shelfHold(store: Store, action: DispatchAction): { outcome: 'deferred'; detail: string } | null {
   const origin = action.originRef;
   const onOrigin = origin ? store.shelves.openForOrigin(origin) : null;
@@ -30,15 +31,17 @@ export function shelfHold(store: Store, action: DispatchAction): { outcome: 'def
       outcome: 'deferred',
       detail: `Deferred: ${origin} is shelved (${onOrigin.id}) until the operator answers its worker, which then resumes it.`,
     };
-  const onBranch = action.type === 'dispatch_code_agent' ? store.shelves.openOnBranch(action.branch) : null;
-  if (onBranch)
-    return {
-      outcome: 'deferred',
-      detail:
-        `Deferred: branch ${onBranch.branch} is held by a shelved worker (${onBranch.id}, ${onBranch.originRef}) ` +
-        'until the operator answers it and it resumes.',
-    };
   return null;
+}
+
+/** An open shelf holds its branch, and so its worktree, against every other dispatch. */
+export function shelfOnBranch(store: Store, branch: string): { outcome: 'deferred'; detail: string } | null {
+  const shelved = store.shelves.openOnBranch(branch);
+  if (shelved === null) return null;
+  return {
+    outcome: 'deferred',
+    detail: `Deferred: branch ${branch} is held by a shelved worker (${shelved.id}) until it is answered and resumes.`,
+  };
 }
 
 /** Why an answered shelf cannot resume now, or the task it resumes. */
@@ -125,11 +128,4 @@ function shelfResumePrompt(shelf: Shelf, previous: Task, warm: boolean): string 
     'back before you build on it: the branch may have moved while you were away.';
   if (warm) return head;
   return `${head}\n\n## Your task, as you were first given it\n\n${previous.prompt}`;
-}
-
-function quote(text: string): string {
-  return text
-    .split('\n')
-    .map((line) => `> ${line}`)
-    .join('\n');
 }

@@ -136,14 +136,14 @@ test('shelving frees the slot, holds the origin, and keeps the question on Needs
 
   const open = system.store.escalations.listOpenEscalations();
   const card = open.find((e) => e.id === shelf!.escalationId);
-  assert.ok(card, 'the question is raised again');
+  assert.ok(card, 'the worker’s own question stays open');
   assert.deepEqual(supervisorMark(card.context), { goal: 961, kind: 'shelved' });
-  assert.equal(card.agentId, null, 'no dead agent to dismiss it for');
-  assert.equal(open.filter((e) => e.prompt === card.prompt).length, 1, 'the worker’s own card is gone');
+  assert.equal(card.agentId, null, 'it is the supervisor’s now, so the kill does not dismiss it');
+  assert.equal(open.filter((e) => e.prompt === card.prompt).length, 1, 'and it is not asked twice');
   assert.equal(
     events(system, 961, 'operator_answered').length,
     0,
-    'the shelving’s own dismissal is not news that the operator dismissed anything',
+    'the shelving dismisses nothing, so the supervisor hears nothing from the operator',
   );
 
   await system.harness.runCycle('manual');

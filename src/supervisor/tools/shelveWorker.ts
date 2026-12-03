@@ -27,14 +27,14 @@ export const shelveWorker: SupervisorToolFactory = (ctx) => ({
     if (!parsed.ok) return parsed.result;
     const { goal } = ctx.caller;
     const { deps } = ctx;
-    const waiting = waitingWorkers(deps.store, deps.agents, goal, deps.now());
+    const waiting = waitingWorkers(deps.store, deps.agents, deps.now(), goal);
     const { agent, reason } = parsed.value;
     if (waiting.length === 0)
       return refuse(ctx, 'shelve_worker', `no worker on #${goal} is waiting on a question of its own`);
     const worker =
-      agent === undefined ? (waiting.length === 1 ? waiting[0] : undefined) : waiting.find((w) => w.agentId === agent);
+      agent === undefined ? (waiting.length === 1 ? waiting[0] : undefined) : waiting.find((w) => w.agent.id === agent);
     if (worker === undefined) {
-      const listed = waiting.map((w) => `${w.agentId} "${w.title}" (${w.waitedMinutes}m)`).join('; ');
+      const listed = waiting.map((w) => `${w.agent.id} "${w.title}" (${w.waitedMinutes}m)`).join('; ');
       return refuse(
         ctx,
         'shelve_worker',
@@ -43,7 +43,7 @@ export const shelveWorker: SupervisorToolFactory = (ctx) => ({
           : `${agent} is not a worker waiting on #${goal}; waiting now: ${listed}`,
       );
     }
-    const shelved = shelve(deps, worker, goal, reason);
+    const shelved = shelve(deps, worker, reason);
     if (!shelved.ok) return refuse(ctx, 'shelve_worker', shelved.error);
     feedRow(ctx, 'action', `shelved ${worker.title} after ${worker.waitedMinutes}m waiting — ${reason}`);
     deps.triggerCycle();

@@ -53,6 +53,14 @@ export class EscalationStore {
     return { ...existing, prompt, context };
   }
 
+  /** Takes an open question off the agent that asked it, so the agent's ending leaves it standing. */
+  detachEscalation(id: string, context: EscalationContext): Escalation {
+    const existing = this.getEscalation(id);
+    if (!existing) throw new Error(`Escalation ${id} not found`);
+    this.ctx.prep(`UPDATE escalations SET agent_id=NULL, context=? WHERE id=?`).run(JSON.stringify(context), id);
+    return { ...existing, agentId: null, context };
+  }
+
   getEscalation(id: string): Escalation | null {
     const row = this.ctx.prep(`SELECT * FROM escalations WHERE id=?`).get(id) as EscalationRow | undefined;
     return row ? rowToEscalation(row) : null;

@@ -79,6 +79,13 @@ export class EscalationInbox extends EventEmitter {
     return updated;
   }
 
+  /** Hands an open question from its agent to the goal's supervisor: the agent's ending no longer dismisses it. */
+  detach(id: string, context: EscalationContext): Escalation {
+    const updated = this.store.escalations.detachEscalation(id, context);
+    this.emit('restated', updated);
+    return updated;
+  }
+
   dismiss(id: string, note?: string): Escalation {
     const esc = this.store.escalations.getEscalation(id);
     if (!esc) throw new Error(`Escalation ${id} not found`);

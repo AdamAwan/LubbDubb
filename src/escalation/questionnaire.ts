@@ -14,7 +14,7 @@ export function formatAnswers(questions: AgentAskQuestion[], answers: readonly (
     .join('\n\n');
 }
 
-function quote(text: string): string {
+export function quote(text: string): string {
   return text
     .split('\n')
     .map((line) => (line.trim() === '' ? '>' : `> ${line}`))

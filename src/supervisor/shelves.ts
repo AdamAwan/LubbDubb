@@ -1,12 +1,13 @@
 import type { AgentManager } from '../agents/agentManager.js';
 import { oneLine } from '../asks/lines.js';
+import type { QueueItem } from '../dispatcher/dispatcher.js';
 import { supervisorMark } from '../escalation/context.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
+import { firstLine } from '../primitives.js';
 import type { Store } from '../store/store.js';
-import type { QueueItem } from '../dispatcher/dispatcher.js';
-import type { Escalation, Shelf } from '../types.js';
+import type { Agent, Escalation, Shelf, Task } from '../types.js';
 import type { SupervisorEvents } from './events.js';
 
 // → docs/spec/15-shelving.md
@@ -14,15 +15,15 @@ import type { SupervisorEvents } from './events.js';
 export type ShelfAgents = Pick<AgentManager, 'kill' | 'isLive' | 'limitedAgentIds' | 'stallDeadlines'>;
 
 export interface WaitingWorker {
-  agentId: string;
-  taskId: string;
+  goal: number;
+  agent: Agent;
+  task: Task & { originRef: string };
   title: string;
-  originRef: string;
   escalation: Escalation;
   waitedMinutes: number;
 }
 
-const PROMPT_MAX = 160;
+const PROMPT_MAX = 120;
 
 /** A worker's own question: not a permission request, a block, or a card of a supervisor's. */
 function isWorkerQuestion(e: Escalation): boolean {
@@ -34,30 +35,32 @@ function isWorkerQuestion(e: Escalation): boolean {
   );
 }
 
-/** The live workers on a goal parked on a question of their own, longest waiting first. */
-export function waitingWorkers(store: Store, agents: ShelfAgents, goal: number, now: Date): WaitingWorker[] {
-  const limited = new Set(agents.limitedAgentIds());
-  const stalled = new Set(agents.stallDeadlines().map((s) => s.agentId));
-  const out: WaitingWorker[] = [];
-  for (const e of store.escalations.listOpenEscalations()) {
-    if (!isWorkerQuestion(e)) continue;
-    const agentId = e.agentId!;
-    if (limited.has(agentId) || stalled.has(agentId) || !agents.isLive(agentId)) continue;
-    const agent = store.agents.getAgent(agentId);
-    if (agent?.status !== 'waiting') continue;
-    const task = store.tasks.getTask(agent.taskId);
-    if (!task?.originRef || issueSubtreeNumber(task.originRef) !== goal) continue;
-    const waitedMinutes = Math.max(0, Math.floor((now.getTime() - Date.parse(e.createdAt)) / 60_000));
-    out.push({
-      agentId,
-      taskId: task.id,
-      title: task.title.split('\n')[0]?.trim() ?? task.title,
-      originRef: task.originRef,
-      escalation: e,
-      waitedMinutes,
-    });
-  }
-  return out.sort((a, b) => b.waitedMinutes - a.waitedMinutes);
+/** The worker behind a question, when it is live, parked on it, and on a goal. */
+function workerOf(store: Store, agents: ShelfAgents, e: Escalation, now: Date): WaitingWorker | null {
+  const agent = store.agents.getAgent(e.agentId!);
+  if (agent?.status !== 'waiting' || !agents.isLive(agent.id)) return null;
+  const task = store.tasks.getTask(agent.taskId);
+  const goal = issueSubtreeNumber(task?.originRef ?? null);
+  if (!task?.originRef || goal === null) return null;
+  return {
+    goal,
+    agent,
+    task: { ...task, originRef: task.originRef },
+    title: firstLine(task.title) ?? task.title,
+    escalation: e,
+    waitedMinutes: Math.max(0, Math.floor((now.getTime() - Date.parse(e.createdAt)) / 60_000)),
+  };
+}
+
+/** The live workers parked on a question of their own, on one goal or every goal, longest waiting first. */
+export function waitingWorkers(store: Store, agents: ShelfAgents, now: Date, goal?: number): WaitingWorker[] {
+  const parked = new Set([...agents.limitedAgentIds(), ...agents.stallDeadlines().map((s) => s.agentId)]);
+  return store.escalations
+    .listOpenEscalations()
+    .filter((e) => isWorkerQuestion(e) && !parked.has(e.agentId!))
+    .map((e) => workerOf(store, agents, e, now))
+    .filter((w): w is WaitingWorker => w !== null && (goal === undefined || w.goal === goal))
+    .sort((a, b) => b.waitedMinutes - a.waitedMinutes);
 }
 
 interface ShelveDeps {
@@ -67,59 +70,43 @@ interface ShelveDeps {
 }
 
 /**
- * Stops a waiting worker and holds its work: the shelf row first, so the kill's dismissal of its question
- * is known to be a shelving, then the kill, then the question again as a card of the supervisor's.
+ * Stops a waiting worker and holds its work. Its question is handed to the supervisor before the kill,
+ * so the kill, which dismisses a dead agent's questions, leaves it standing.
  */
 export function shelveWorker(
   deps: ShelveDeps,
   worker: WaitingWorker,
-  goal: number,
   reason: string,
 ): { ok: true; shelf: Shelf } | { ok: false; error: string } {
   const { store } = deps;
-  const agent = store.agents.getAgent(worker.agentId);
-  const task = store.tasks.getTask(worker.taskId);
-  if (!agent || !task) return { ok: false, error: `worker ${worker.agentId} has no record` };
-  if (store.shelves.openForOrigin(worker.originRef))
-    return { ok: false, error: `${worker.originRef} is already shelved` };
-  const asked = worker.escalation;
+  const { agent, task, escalation, goal } = worker;
+  if (store.shelves.openForOrigin(task.originRef)) return { ok: false, error: `${task.originRef} is already shelved` };
   const shelf = store.shelves.shelve({
     goal,
-    originRef: worker.originRef,
+    originRef: task.originRef,
     branch: task.branch,
     cwd: agent.cwd,
     agentId: agent.id,
     taskId: task.id,
     sessionId: agent.sessionId,
-    question: asked.prompt,
+    question: escalation.prompt,
+    escalationId: escalation.id,
     reason,
   });
+  deps.escalations.detach(escalation.id, { ...escalation.context, supervisor: { goal, kind: 'shelved' } });
   if (!deps.agents.kill(agent.id)) {
     store.shelves.drop(shelf.id);
     return { ok: false, error: `worker ${agent.id} could not be stopped; it is no longer live` };
   }
-  const card = deps.escalations.create({
-    type: asked.type,
-    prompt: asked.prompt,
-    context: {
-      ...asked.context,
-      originRef: worker.originRef,
-      supervisor: { goal, kind: 'shelved' },
-      shelf: shelf.id,
-      shelvedBecause: reason,
-    },
-    taskId: task.id,
-  });
-  store.shelves.setEscalation(shelf.id, card.id);
   store.decisions.recordDecision({
     cycleId: `shelf:${agent.id}`,
-    action: { type: 'no_op', reason: `goal #${goal}'s supervisor shelved ${worker.originRef}: ${reason}` },
+    action: { type: 'no_op', reason: `goal #${goal}'s supervisor shelved ${task.originRef}: ${reason}` },
     outcome: 'executed',
     detail:
       `Shelved worker ${agent.id} after ${worker.waitedMinutes}m waiting on the operator. Its origin, branch and ` +
-      `worktree ${agent.cwd} are held; answering card ${card.id} resumes it.`,
+      `worktree ${agent.cwd} are held; answering ${escalation.id} resumes it.`,
   });
-  return { ok: true, shelf: store.shelves.get(shelf.id)! };
+  return { ok: true, shelf };
 }
 
 /** The free pick that resumes an answered shelf, ranked and cut to headroom like any other. */
@@ -131,7 +118,7 @@ function resumeAction(store: Store, shelf: Shelf): Record<string, unknown> | nul
     prompt: 'Resume the shelved worker with the operator’s answer.',
     originRef: shelf.originRef,
     originTitle: task.originTitle,
-    rule: task.rule ?? null,
+    rule: 'supervisor-run',
     reason: 'the operator answered the shelved worker’s question',
     shelf: { id: shelf.id },
   };
@@ -147,20 +134,13 @@ function shelfSettled(store: Store, escalation: Escalation, how: 'answered' | 'd
     store.shelves.drop(shelf.id);
     return;
   }
-  const answered = store.shelves.answer(shelf.id, escalation.response ?? '');
-  const action = answered?.status === 'answered' ? resumeAction(store, answered) : null;
-  if (answered === null || action === null) {
-    if (answered !== null) store.shelves.drop(answered.id);
+  if (!store.shelves.answer(shelf.id, escalation.response ?? '')) return;
+  const action = resumeAction(store, shelf);
+  if (action === null) {
+    store.shelves.drop(shelf.id);
     return;
   }
   store.supervisor.addPick({ goal: shelf.goal, key: null, action, note: null, reason: action.reason as string });
-}
-
-/** True when this escalation is a shelved worker's question the shelving itself dismissed. */
-export function dismissedByShelving(store: Store, escalation: Escalation): boolean {
-  if (escalation.agentId === null) return false;
-  const shelf = store.shelves.ofAgent(escalation.agentId);
-  return shelf !== null && shelf.escalationId !== escalation.id;
 }
 
 /** An answered shelf queues its resume; a dismissed one lets its origin go. */
@@ -188,7 +168,7 @@ interface WaitSourceDeps {
   errors: ErrorRecorder;
   minutes: () => number;
   upcoming: () => readonly QueueItem[] | null;
-  now?: () => Date;
+  now: () => Date;
 }
 
 /**
@@ -217,30 +197,21 @@ function enqueueWaiting(deps: WaitSourceDeps): void {
   if (minutes <= 0) return;
   const queued = (deps.upcoming() ?? []).filter((item) => item.status === 'waiting').length;
   if (queued === 0) return;
-  const now = (deps.now ?? (() => new Date()))();
-  const goals = new Set<number>();
-  for (const e of deps.store.escalations.listOpenEscalations()) {
-    if (e.agentId === null || e.taskId === null) continue;
-    const goal = issueSubtreeNumber(deps.store.tasks.getTask(e.taskId)?.originRef ?? null);
-    if (goal !== null && deps.store.supervisor.get(goal) !== null) goals.add(goal);
-  }
-  for (const goal of goals) {
-    for (const w of waitingWorkers(deps.store, deps.agents, goal, now)) {
-      if (w.waitedMinutes < minutes) continue;
-      deps.events.enqueue({
-        goal,
-        kind: 'worker_waiting',
-        summary:
-          `${w.title} has waited ${w.waitedMinutes}m on the operator, and ${queued} item(s) wait for a slot: ` +
-          `"${oneLine(w.escalation.prompt).slice(0, PROMPT_MAX)}"`,
-        payload: {
-          agentId: w.agentId,
-          escalation: w.escalation.id,
-          waitedMinutes: w.waitedMinutes,
-          waitingForSlot: queued,
-        },
-        dedupeKey: `waiting:${w.escalation.id}`,
-      });
-    }
+  for (const w of waitingWorkers(deps.store, deps.agents, deps.now())) {
+    if (w.waitedMinutes < minutes || deps.store.supervisor.get(w.goal) === null) continue;
+    deps.events.enqueue({
+      goal: w.goal,
+      kind: 'worker_waiting',
+      summary:
+        `${w.title} has waited ${w.waitedMinutes}m on the operator, and ${queued} item(s) wait for a slot: ` +
+        `"${oneLine(w.escalation.prompt).slice(0, PROMPT_MAX)}"`,
+      payload: {
+        agentId: w.agent.id,
+        escalation: w.escalation.id,
+        waitedMinutes: w.waitedMinutes,
+        waitingForSlot: queued,
+      },
+      dedupeKey: `waiting:${w.escalation.id}`,
+    });
   }
 }

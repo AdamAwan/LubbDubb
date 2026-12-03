@@ -111,6 +111,5 @@ of these into an `operator_answered` event for the goal. Like every source it on
   `verdict declined: <note>`, keyed `human_task:<id>`.
 - **A proof plan** decided by the operator is a card of kind `proof_plan`, above
   ([04](04-post-merge.md)).
-- **A shelved worker's question** is a card of kind `shelved`. Its summary says the resume is queued, or
-  that the work is released, and the worker's own card that the shelving dismissed is not reported
-  ([15](15-shelving.md#shelving)).
+- **A shelved worker's question** is the worker's own card, handed to the supervisor as kind `shelved`.
+  Its summary says the resume is queued, or that the work is released ([15](15-shelving.md#shelving)).
