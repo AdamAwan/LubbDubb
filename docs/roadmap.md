@@ -114,11 +114,23 @@ placeholders.
   module supervisor. → [20](spec/20-signals.md#who-it-wakes)
 - The bosses above a goal suggest and advise; they never dispatch.
 
+Next, in order:
+
+1. **Prove sources on a real `claude`.** Two `--mcp-config` files and an unlisted tool refused under
+   `--permission-mode dontAsk` are tested only against a fake spawner.
+2. **Hand the signals turn the live features and modules**, so it can scope entries without the
+   project's skill naming them. Until then the watcher wakes few owners.
+3. **Correct a boss's notes from the cockpit**: today a feature's and a module's notes are read only.
+4. **Tidy the ModuleBoss**: retire a module's supervisor, including after a rename in the extension,
+   which today leaves the old one live; and decide whether a question may wait up to an hour (30
+   minutes at the feature, 30 at the module) before it reaches the overseer.
+
 ## 5 — Close the gaps
 
 **Not started.** Every correction the overseer makes is treated as a missing source.
 
 - **Record a correction as a gap**: what the agent did not know, and where it should have come from.
+  First: a question a boss passes on to the overseer, recorded with what was missing.
 - **Show the gaps**: which sources are missing most often, so the overseer knows what to connect
   next.
 - **Check a gap is closed**: a correction made twice for the same reason is surfaced, not repeated.
