@@ -1,13 +1,15 @@
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { GoalEvidence, Supervisor, SupervisorSession } from '../types.js';
-import { FLEET_GOAL, isFleet } from '../supervisor/fleet.js';
+import { FLEET_GOAL, isIssueKey } from '../supervisor/fleet.js';
+import { moduleKey } from '../supervisor/module/moduleKey.js';
 import { mediaKind } from '../validation/media.js';
 import type { EvidenceCaptureSigner } from './routes/artifacts.js';
 import { signed } from './stateEnvironmentViews.js';
 import type {
   FeatureSupervisorLine,
   GoalEvidenceView,
+  ModuleSupervisorLine,
   SupervisorGoalPayload,
   SupervisorLine,
   SupervisorSection,
@@ -69,22 +71,46 @@ function featureLines(store: Store): FeatureSupervisorLine[] {
     }));
 }
 
+/** Every module supervisor born, its notes and features, read only. → docs/spec/23-module-supervisor.md#in-the-cockpit */
+function moduleLines(store: Store): ModuleSupervisorLine[] {
+  return store.modules.list().flatMap((module) => {
+    const row = store.supervisor.get(moduleKey(module.id));
+    if (row === null) return [];
+    return [
+      {
+        ...supervisorLine(store, row),
+        name: module.name,
+        doc: module.doc,
+        notes: row.notes,
+        features: store.modules.featuresOf(module.id).filter((f) => {
+          const feature = store.supervisor.get(f);
+          return feature !== null && feature.status !== 'retired' && store.features.isFeature(f);
+        }),
+        openQuestions: store.modules.openQuestions(module.id).length,
+      },
+    ];
+  });
+}
+
 export function supervisorSection(store: Store, config: Pick<Config, 'supervisor'>): SupervisorSection {
-  const { maxWakes, wakesPerHour, fleetWakesPerHour, featureWakesPerHour, turnsPerSession } = config.supervisor;
+  const { maxWakes, wakesPerHour, fleetWakesPerHour, featureWakesPerHour, moduleWakesPerHour, turnsPerSession } =
+    config.supervisor;
   return {
     feed: store.supervisor.listFeed({ limit: SECTION_FEED_ROWS }),
     supervisors: store.supervisor
       .list()
-      .filter((s) => !isFleet(s.goal) && !store.features.isFeature(s.goal))
+      .filter((s) => isIssueKey(s.goal) && !store.features.isFeature(s.goal))
       .map((s) => supervisorLine(store, s)),
     fleet: fleetLine(store),
     features: featureLines(store),
+    modules: moduleLines(store),
     budget: {
       maxWakes,
       wakesPerHour,
       fleetWakesPerHour,
       fleetWakesThisHour: store.supervisor.countWakesSince(null, hourAgo()),
       featureWakesPerHour,
+      moduleWakesPerHour,
       turnsPerSession,
     },
     timers: store.supervisor.allPendingTimers(SECTION_TIMERS),

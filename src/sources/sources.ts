@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { MCP_SERVER_ID } from '../mcp/names.js';
 
-// → docs/spec/22-feature-supervisor.md#sources
+// → docs/spec/22-feature-supervisor.md#sources, docs/spec/23-module-supervisor.md#sources
 
 export interface SourcesPolicy {
   mcpConfig: string;
@@ -51,9 +51,9 @@ export interface ProjectSources {
 }
 
 /** Which supervisors query the project's sources themselves. */
-export type SupervisorKind = 'goal' | 'feature' | 'fleet';
+export type SupervisorKind = 'goal' | 'feature' | 'module' | 'fleet';
 
-const QUERIES_SOURCES: Record<SupervisorKind, boolean> = { goal: false, feature: true, fleet: false };
+const QUERIES_SOURCES: Record<SupervisorKind, boolean> = { goal: false, feature: true, module: true, fleet: false };
 
 /** The project's sources a supervisor of this kind may read, or null: none for its kind, or none configured. */
 export function sourcesFor(kind: SupervisorKind, policy: SourcesPolicy, repoRoot: string): ProjectSources | null {

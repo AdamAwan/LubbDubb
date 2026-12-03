@@ -1,9 +1,9 @@
 # Proposal — bosses: ownership at every level
 
-**Status: ModuleBoss agreed, not built.** The first level, the FeatureBoss, is built as the
-[feature supervisor](../spec/22-feature-supervisor.md), and it queries the project's sources itself
-([22](../spec/22-feature-supervisor.md#sources)); what follows is what is left, and the ModuleBoss
-design below is agreed. The names are placeholders.
+**Status: ModuleBoss built, first slice.** The FeatureBoss is built as the
+[feature supervisor](../spec/22-feature-supervisor.md), and the ModuleBoss as the
+[module supervisor](../spec/23-module-supervisor.md); both query the project's sources themselves.
+What is left is in each spec's _Not built yet_, and the watcher below. The names are placeholders.
 
 ## The problem
 
@@ -19,7 +19,7 @@ features, individuals own goals:
 
 | Level       | Owns                                                     | Decides                                                                                              | Built                                                           |
 | ----------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| ModuleBoss  | One module: its architecture and conventions             | How things are built in the module, so every feature in it is consistent; conflicts between features | No                                                              |
+| ModuleBoss  | One module: its architecture and conventions             | How things are built in the module, so every feature in it is consistent; conflicts between features | The module supervisor ([23](../spec/23-module-supervisor.md))   |
 | FeatureBoss | One feature: its requirements and the reasoning for them | What the feature must do, kept current as information arrives                                        | The feature supervisor ([22](../spec/22-feature-supervisor.md)) |
 | GoalBoss    | One goal — today's supervisor                            | How the goal is delivered and proven                                                                 | The supervisor ([02](../spec/02-supervisor.md))                 |
 
@@ -87,9 +87,9 @@ look add wakes.
 
 ### Sources: each boss queries them itself
 
-**Built for the FeatureBoss**: `sources.mcpConfig`, `sources.tools` and the privacy rule in its wake
-message ([22](../spec/22-feature-supervisor.md#sources)). The ModuleBoss and the watcher below are
-not built.
+**Built for the FeatureBoss and the ModuleBoss**: `sources.mcpConfig`, `sources.tools` and the
+privacy rule in their wake messages ([22](../spec/22-feature-supervisor.md#sources),
+[23](../spec/23-module-supervisor.md#sources)). The watcher below is not built.
 
 [Signals](../spec/20-signals.md) keep one summary per signal, at most 2,000 characters, written by one
 fleet-wide turn for the ranking and standup turns. That is right for ordering work and wrong for an

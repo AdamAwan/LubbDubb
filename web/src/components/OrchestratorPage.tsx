@@ -25,6 +25,7 @@ import { HeadRow } from './panel.js';
 import { aheadOf, FeedKindMark } from './FeedRows.js';
 import { Ref } from './refs.js';
 import { FeatureSupervisorCard } from './featureSupervisorCard.js';
+import { ModuleSupervisorCard } from './moduleSupervisorCard.js';
 import { Tag, type TagTone } from './tag.js';
 import { age, relTime } from './util.js';
 
@@ -450,16 +451,19 @@ function FleetCard({ line, view }: { line: SupervisorLine; view: CockpitView }):
 }
 
 function SupervisorsView({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const { supervisors, budget, fleet, features } = view.state.supervisor;
+  const { supervisors, budget, fleet, features, modules } = view.state.supervisor;
   const order = (line: SupervisorLine) => WAKE_ORDER[wakeState(line, budget)];
   const lines = [...supervisors].sort((a, b) => order(a) - order(b) || a.goal - b.goal);
   const offered = new Map<number, number>();
   for (const o of view.state.upcoming?.offered ?? []) offered.set(o.goal, (offered.get(o.goal) ?? 0) + 1);
-  if (lines.length === 0 && fleet === null && features.length === 0)
+  if (lines.length === 0 && fleet === null && features.length === 0 && modules.length === 0)
     return <p className="empty">No supervisor has been born yet. One is, with each watched goal’s first event.</p>;
   return (
     <div className="orc-sups">
       {fleet !== null && <FleetCard line={fleet} view={view} />}
+      {modules.map((line) => (
+        <ModuleSupervisorCard key={line.goal} line={line} view={view} />
+      ))}
       {features.map((line) => (
         <FeatureSupervisorCard key={line.goal} line={line} view={view} />
       ))}

@@ -6,6 +6,7 @@ import type {
   SupervisorGoalPayload,
   SupervisorLine,
   FeatureSupervisorLine,
+  ModuleSupervisorLine,
   SupervisorPick,
   SupervisorSection,
   SupervisorSession,
@@ -155,6 +156,22 @@ function featureLine(now: number): FeatureSupervisorLine {
   };
 }
 
+function moduleLine(now: number): ModuleSupervisorLine {
+  return {
+    ...fleetLine(now),
+    goal: -1,
+    nextTimerAt: null,
+    lastWord: null,
+    name: 'payments',
+    doc: 'docs/architecture/payments.md',
+    notes:
+      'Every provider call goes through the payment client; no feature calls a provider directly.\n' +
+      'Watching: checkout and refunds both want their own retry policy — raised as a card on 3 Dec.',
+    features: [350],
+    openQuestions: 0,
+  };
+}
+
 function allTimers(now: number): SupervisorTimer[] {
   return [
     ...timers(now, 364),
@@ -183,12 +200,14 @@ export function fixtureSupervisorSection(now: number): SupervisorSection {
     supervisors: lines(now),
     fleet: fleetLine(now),
     features: [featureLine(now)],
+    modules: [moduleLine(now)],
     budget: {
       maxWakes: 3,
       wakesPerHour: 6,
       fleetWakesPerHour: 60,
       fleetWakesThisHour: 9,
       featureWakesPerHour: 6,
+      moduleWakesPerHour: 4,
       turnsPerSession: 40,
     },
     timers: allTimers(now),

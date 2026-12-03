@@ -159,7 +159,8 @@ place of its path, so an agent is not pointed at the file to read it whole. This
   without them unless the operator names one: publishing is the operator's own say-so.
 - Making a ticket from an item is the operator's own press in their own Claude, so it is not held back.
 - **Shared, an entry on a story reaches the story's feature supervisor** as an `inbox_shared` event,
-  and never before ([22](22-feature-supervisor.md#inbox-entries)).
+  and never before ([22](22-feature-supervisor.md#inbox-entries)); so does its feature's module
+  supervisor, where it has one ([23](23-module-supervisor.md#what-wakes-it)).
 
 ## Later
 

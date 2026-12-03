@@ -25,24 +25,27 @@ the product default for a test of the supervisor.
 
 ## supervisor
 
-| Key                              | Default                                              | Meaning                                                                                                             |
-| -------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `supervisor.model`               | `"haiku"`                                            | The model a supervisor's turn runs on.                                                                              |
-| `supervisor.effort`              | `"medium"`                                           | Its effort; empty passes no `--effort` ([§](#effort)).                                                              |
-| `supervisor.maxWakes`            | `2`                                                  | Turns that may run at once across the fleet.                                                                        |
-| `supervisor.wakesPerHour`        | `12`                                                 | Wakes one goal may have in any hour.                                                                                |
-| `supervisor.fleetWakesPerHour`   | `60`                                                 | Wakes every supervisor together may have in any hour ([02](02-supervisor.md#budget)).                               |
-| `supervisor.turnsPerSession`     | `40`                                                 | Turns before a session is renewed from its notes.                                                                   |
-| `supervisor.skill`               | `"lubbdubb-supervisor"`                              | The project's judgement skill ([07](07-project-knowledge.md)).                                                      |
-| `supervisor.conversationSkill`   | `""`                                                 | The skill line a conversation runs ([05](05-reaching-the-operator.md)).                                             |
-| `supervisor.passThrough`         | `["set_work_item_state","respond_to_agent","no_op"]` | Action types executed without a supervisor ([03](03-moves.md#pass-through)).                                        |
-| `supervisor.maxWatchMs`          | 21 days                                              | The longest a goal may be watched ([04](04-post-merge.md)).                                                         |
-| `supervisor.feedRetentionDays`   | `30`                                                 | How long feed rows are kept ([06](06-feed.md)).                                                                     |
-| `supervisor.shelveAfterMinutes`  | `30`                                                 | How long a worker waits on the operator before its supervisor hears ([15](15-shelving.md)); `0` never.              |
-| `supervisor.fleet`               | `true`                                               | Whether the fleet supervisor is woken for news no goal owns ([19](19-fleet-supervisor.md)).                         |
-| `supervisor.feature`             | `true`                                               | Whether each feature with supervised goals gets a supervisor ([22](22-feature-supervisor.md)).                      |
-| `supervisor.featureWakesPerHour` | `6`                                                  | Wakes one feature supervisor may have in any hour.                                                                  |
-| `supervisor.featureExtension`    | `false`                                              | Ask the `featureOf` extension slot which feature an item belongs to ([22](22-feature-supervisor.md#which-feature)). |
+| Key                              | Default                                              | Meaning                                                                                                                            |
+| -------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `supervisor.model`               | `"haiku"`                                            | The model a supervisor's turn runs on.                                                                                             |
+| `supervisor.effort`              | `"medium"`                                           | Its effort; empty passes no `--effort` ([§](#effort)).                                                                             |
+| `supervisor.maxWakes`            | `2`                                                  | Turns that may run at once across the fleet.                                                                                       |
+| `supervisor.wakesPerHour`        | `12`                                                 | Wakes one goal may have in any hour.                                                                                               |
+| `supervisor.fleetWakesPerHour`   | `60`                                                 | Wakes every supervisor together may have in any hour ([02](02-supervisor.md#budget)).                                              |
+| `supervisor.turnsPerSession`     | `40`                                                 | Turns before a session is renewed from its notes.                                                                                  |
+| `supervisor.skill`               | `"lubbdubb-supervisor"`                              | The project's judgement skill ([07](07-project-knowledge.md)).                                                                     |
+| `supervisor.conversationSkill`   | `""`                                                 | The skill line a conversation runs ([05](05-reaching-the-operator.md)).                                                            |
+| `supervisor.passThrough`         | `["set_work_item_state","respond_to_agent","no_op"]` | Action types executed without a supervisor ([03](03-moves.md#pass-through)).                                                       |
+| `supervisor.maxWatchMs`          | 21 days                                              | The longest a goal may be watched ([04](04-post-merge.md)).                                                                        |
+| `supervisor.feedRetentionDays`   | `30`                                                 | How long feed rows are kept ([06](06-feed.md)).                                                                                    |
+| `supervisor.shelveAfterMinutes`  | `30`                                                 | How long a worker waits on the operator before its supervisor hears ([15](15-shelving.md)); `0` never.                             |
+| `supervisor.fleet`               | `true`                                               | Whether the fleet supervisor is woken for news no goal owns ([19](19-fleet-supervisor.md)).                                        |
+| `supervisor.feature`             | `true`                                               | Whether each feature with supervised goals gets a supervisor ([22](22-feature-supervisor.md)).                                     |
+| `supervisor.featureWakesPerHour` | `6`                                                  | Wakes one feature supervisor may have in any hour.                                                                                 |
+| `supervisor.featureExtension`    | `false`                                              | Ask the `featureOf` extension slot which feature an item belongs to ([22](22-feature-supervisor.md#which-feature)).                |
+| `supervisor.module`              | `true`                                               | Whether each module the project's extension names gets a supervisor ([23](23-module-supervisor.md)).                               |
+| `supervisor.moduleWakesPerHour`  | `4`                                                  | Wakes one module supervisor may have in any hour.                                                                                  |
+| `supervisor.moduleExtension`     | `false`                                              | Ask the `moduleOf` extension slot which module a feature belongs to; off, no modules ([23](23-module-supervisor.md#which-module)). |
 
 The default model is the small one because a supervisor's turn is short and frequent, its usage
 comes out of the same subscription windows the workers need, and a wrong choice is contained by the
@@ -87,7 +90,7 @@ The `signals.*` keys are specified with the turn they configure, in
 ## sources
 
 The `sources.*` keys — the MCP config naming the project's sources, and the tools on it a feature
-supervisor may call — are specified in [22](22-feature-supervisor.md#configuration). The signals
+or module supervisor may call — are specified in [22](22-feature-supervisor.md#configuration). The signals
 turn uses the same file ([20](20-signals.md#the-turn)).
 
 ## inbox

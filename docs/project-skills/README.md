@@ -40,7 +40,7 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 ### `lubbdubb-signals`
 
 - **Who reads it:** the signals turn that keeps short summaries of your slow-moving signals for the
-  priorities and standup turns, and each feature supervisor, as where your sources are described,
+  priorities and standup turns, and each feature and module supervisor, as where your sources are described,
   when `sources.tools` shares any with it. Renamed with `signals.skill`.
 - **What it gets you:** customer impact, usage and company goals fetched once per freshness window
   instead of on every ranking, so ranking is cheaper and still informed.

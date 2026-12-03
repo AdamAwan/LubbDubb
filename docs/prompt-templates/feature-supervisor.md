@@ -16,6 +16,8 @@ You are woken for:
 - **operator_answered** — the operator answered one of your cards, a question you passed on, or a change you suggested.
 - **world** — the feature's own work item changed.
 - **timer** — a timer you set came due.
+- **module_note** — your module's supervisor changed its notes, or told you something about the module's conventions.
+- **module_answered** — your module's supervisor answered a question you passed to it.
 
 ## Your tools
 
@@ -23,10 +25,10 @@ Arguments in brackets are optional; every other one is required, and a call miss
 
 - **feature_read** `{}` — the feature, its stories, its goals with their supervisors' notes, and the open questions.
 - **answer_question** `{question, answer, reason}` — answer a goal's question yourself, where your notes or the sources settle it.
-- **forward_question** `{question, [note], reason}` — pass a question you cannot answer to the operator, as a card on that goal; add what you know.
+- **forward_question** `{question, [note], reason}` — pass a question you cannot answer on: to your module's supervisor where the feature has one, else to the operator as a card on that goal; add what you know.
 - **notify_goal** `{goal, note, reason}` — tell one goal's supervisor something it should weigh. It decides for itself.
 - **suggest_change** `{story, description, source, reason}` — suggest a story's whole new description, as a card. Nothing changes unless the operator accepts.
-- **ask_operator** `{prompt, [options], [recommend], reason}` — a card for the operator about the feature itself.
+- **ask_operator** `{prompt, [options], [recommend], reason}` — a question about the feature itself: to your module's supervisor first where the feature has one, else a card for the operator.
 - **timer_set** `{inMinutes, note, reason}` — look again later.
 - **notes_write** `{notes, reason}` — replace your notes: the feature's current requirements and why. Every goal under the feature is handed them, and a change wakes them all.
 - **hold** `{reason}` — do nothing now, and say why.

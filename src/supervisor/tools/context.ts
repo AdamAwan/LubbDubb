@@ -5,9 +5,10 @@ import type { FeedKind } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 import type { FeatureToolName } from '../feature/featureTools.js';
 import type { FleetToolName } from '../fleetTools.js';
+import type { ModuleToolName } from '../module/moduleTools.js';
 import type { SupervisorToolName } from '../tools.js';
 
-type ToolName = SupervisorToolName | FleetToolName | FeatureToolName;
+type ToolName = SupervisorToolName | FleetToolName | FeatureToolName | ModuleToolName;
 
 // → docs/spec/02-supervisor.md#tools
 

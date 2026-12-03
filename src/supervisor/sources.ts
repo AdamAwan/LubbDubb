@@ -2,9 +2,11 @@ import type { ErrorRecorder } from '../errorLog.js';
 import { prGoalIndex } from '../graph/prGoals.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import { prNumberOf } from '../primitives.js';
+import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { WorldEvent, WorldSnapshot } from '../types.js';
 import type { SupervisorEvents } from './events.js';
+import { tellModuleOfGoal } from './module/modules.js';
 
 // → docs/spec/02-supervisor.md#events
 
@@ -22,6 +24,7 @@ interface AgentSource {
 
 interface SourceDeps {
   store: Store;
+  config: Config;
   events: SupervisorEvents;
   errors: ErrorRecorder;
 }
@@ -51,6 +54,13 @@ function enqueueWorld(deps: SourceDeps, pending: WorldEvent[]): void {
       payload: { kind: event.kind, ref: event.ref },
       dedupeKey: `world:${event.id}`,
     });
+    if (event.kind === 'pr_merged')
+      tellModuleOfGoal(deps, goal, {
+        kind: 'pr_merged',
+        summary: event.summary,
+        payload: { ref: event.ref },
+        dedupeKey: `world:${event.id}`,
+      });
   }
 }
 

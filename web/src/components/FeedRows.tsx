@@ -49,7 +49,11 @@ function FeedRowLine({ row, now, goal }: { row: SupervisorFeedRow; now: number; 
       <time className="sf-at" dateTime={row.at} title={clock(row.at)}>
         {relTime(row.at, now)}
       </time>
-      {goal && <span className="sf-goal cn-refs">{row.goal === null ? '—' : <Ref to={`issue:${row.goal}`} />}</span>}
+      {goal && (
+        <span className="sf-goal cn-refs">
+          {row.goal === null ? '—' : row.goal < 0 ? 'module' : <Ref to={`issue:${row.goal}`} />}
+        </span>
+      )}
       <span className="sf-kind">
         <FeedKindMark kind={row.kind} />
       </span>

@@ -1,6 +1,6 @@
 import { oneLine } from '../../asks/lines.js';
 import { issueOriginRef } from '../../issueOrigins.js';
-import type { FeatureQuestion, SupervisorEvent, SupervisorEventKind } from '../../types.js';
+import type { FeatureQuestion, SupervisorEventKind } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 
 // → docs/spec/22-feature-supervisor.md
@@ -14,6 +14,8 @@ export const FEATURE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([
   'operator_answered',
   'timer',
   'world',
+  'module_note',
+  'module_answered',
 ]);
 
 /** A question left this long without its feature supervisor answering or forwarding it reaches the operator. */
@@ -85,17 +87,6 @@ export function forwardQuestion(deps: ForwardDeps, question: FeatureQuestion, wh
     text: `card: ${oneLine(question.prompt)} — passed on by feature #${question.feature}: ${why}`,
   });
   return true;
-}
-
-/** A feature turn that ended leaving a question it was woken for open passes it on, so none is lost. */
-export function forwardUnhandled(deps: ForwardDeps, events: readonly SupervisorEvent[]): void {
-  for (const event of events) {
-    if (event.kind !== 'goal_question') continue;
-    const id = event.payload.question;
-    if (typeof id !== 'number') continue;
-    const question = deps.store.features.question(id);
-    if (question?.status === 'open') forwardQuestion(deps, question, 'its turn ended without an answer');
-  }
 }
 
 /** Tells every live goal under a feature something its feature supervisor decided. */

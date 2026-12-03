@@ -59,6 +59,7 @@ type PromptId =
   | 'supervisor'
   | 'fleet-supervisor'
   | 'feature-supervisor'
+  | 'module-supervisor'
   | 'priorities'
   | 'standup'
   | 'signals'

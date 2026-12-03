@@ -53,6 +53,7 @@ import { checkReadingExtensions } from '../environments/readingExtensions.js';
 import { ExtensionAppErrorDetailRunner, RoutedAppErrorDetail } from '../appErrors/extensionReader.js';
 import { buildReviewSeams, checkReviewExtension } from '../review/extensionReview.js';
 import { checkFeatureExtension } from '../supervisor/feature/featureOf.js';
+import { checkModuleExtension } from '../supervisor/module/moduleOf.js';
 import { ClaudePluginCli, PluginDesk, type PluginCli } from '../plugin/desk.js';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { PERMISSION_PROMPT_TOOL } from '../mcp/names.js';
@@ -293,6 +294,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   checkReadingExtensions(config.environments, opts.extensions);
   checkReviewExtension(config.review, opts.extensions);
   checkFeatureExtension(config.supervisor.featureExtension, opts.extensions);
+  checkModuleExtension(config.supervisor.moduleExtension, opts.extensions);
   const reads = new SlowReadTally(opts.timingClock);
   const store = new Store(config.dbPath, systemClock, reads);
   store.mcpCalls.compactMcpCallArgs(config.mcpArgsRetentionDays, true);

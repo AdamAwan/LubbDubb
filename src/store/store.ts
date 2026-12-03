@@ -12,6 +12,7 @@ import { PauseStore } from './pauses.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
 import { FeatureSupervisorStore } from './featureSupervisors.js';
+import { ModuleSupervisorStore } from './moduleSupervisors.js';
 import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
 import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
@@ -196,6 +197,7 @@ export class Store {
   readonly handled: HandledStore;
   readonly supervisor: SupervisorStore;
   readonly features: FeatureSupervisorStore;
+  readonly modules: ModuleSupervisorStore;
   readonly ejections: EjectionStore;
   readonly shelves: ShelfStore;
   readonly profileOverrides: ProfileOverrideStore;
@@ -273,6 +275,7 @@ export class Store {
     this.handled = new HandledStore(ctx);
     this.supervisor = new SupervisorStore(ctx);
     this.features = new FeatureSupervisorStore(ctx);
+    this.modules = new ModuleSupervisorStore(ctx);
     this.ejections = new EjectionStore(ctx);
     this.shelves = new ShelfStore(ctx);
     this.profileOverrides = new ProfileOverrideStore(ctx);

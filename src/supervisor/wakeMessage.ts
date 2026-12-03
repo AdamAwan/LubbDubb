@@ -1,4 +1,11 @@
-import type { FeatureQuestion, MenuItem, SupervisorEvent, SupervisorPick, SupervisorTimer } from '../types.js';
+import type {
+  FeatureQuestion,
+  MenuItem,
+  ModuleQuestion,
+  SupervisorEvent,
+  SupervisorPick,
+  SupervisorTimer,
+} from '../types.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
 
 // → docs/spec/02-supervisor.md#the-wake
@@ -16,6 +23,8 @@ interface WakeMessageInput {
   /** The feature the goal belongs to and its supervisor's notes. → docs/spec/22-feature-supervisor.md#context-flows-down */
   feature?: { feature: number; notes: string } | null;
   questions?: readonly FeatureQuestion[];
+  /** Its questions its feature passed up to the feature's module. → docs/spec/23-module-supervisor.md#questions */
+  passedUp?: readonly ModuleQuestion[];
   brief: GoalBrief;
   events: readonly SupervisorEvent[];
   menu: readonly MenuItem[];
@@ -102,6 +111,7 @@ function pickLines(
   picks: readonly SupervisorPick[],
   cards: readonly WakeCard[],
   questions: readonly FeatureQuestion[],
+  passedUp: readonly ModuleQuestion[],
 ): string[] {
   const lines = [
     ...picks.map(
@@ -109,6 +119,9 @@ function pickLines(
     ),
     ...cards.map((c) => `- Card ${c.id} to the operator, unanswered: ${oneLine(c.prompt)}`),
     ...questions.map((q) => `- Question ${q.id} to feature #${q.feature}, unanswered: ${oneLine(q.prompt)}`),
+    ...passedUp.map(
+      (q) => `- Question passed up by feature #${q.feature} to its module, unanswered: ${oneLine(q.prompt)}`,
+    ),
   ];
   return lines.length > 0 ? lines : ['- Nothing.'];
 }
@@ -166,7 +179,7 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     '## Already chosen and waiting',
     '',
-    ...pickLines(input.picks, input.cards, input.questions ?? []),
+    ...pickLines(input.picks, input.cards, input.questions ?? [], input.passedUp ?? []),
     '',
     '## Your timers',
     '',

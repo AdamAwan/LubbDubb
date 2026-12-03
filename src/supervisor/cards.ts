@@ -5,8 +5,10 @@ import type { ToolCallResult } from '../mcp/protocol.js';
 import type { Escalation } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 import { isFleet, supervisorName } from './fleet.js';
+import { isModuleKey } from './module/moduleKey.js';
 import type { FeatureToolName } from './feature/featureTools.js';
 import type { FleetToolName } from './fleetTools.js';
+import type { ModuleToolName } from './module/moduleTools.js';
 import type { SupervisorToolName } from './tools.js';
 import { feedRow, refuse, type SupervisorToolContext } from './tools/context.js';
 
@@ -19,7 +21,7 @@ const CARD_KINDS: ReadonlySet<string> = new Set(['card', 'conversation_fallback'
 type CardKind = 'card' | 'conversation_fallback';
 
 interface CardInput {
-  tool: SupervisorToolName | FleetToolName | FeatureToolName;
+  tool: SupervisorToolName | FleetToolName | FeatureToolName | ModuleToolName;
   kind: CardKind;
   prompt: string;
   options?: string[];
@@ -53,12 +55,15 @@ function cardRefusal(ctx: SupervisorToolContext, input: CardInput): string | nul
 export function cardLimitRefusal(deps: Pick<SupervisorDeps, 'store'>, goal: number): string | null {
   const open = openCards(deps, goal);
   const asked = deps.store.features.openQuestionsOfGoal(goal);
-  if (open.length + asked.length < MAX_OPEN_CARDS) return null;
+  const up = deps.store.modules.openQuestionsAsking(goal);
+  const held = open.length + asked.length + up.length;
+  if (held < MAX_OPEN_CARDS) return null;
   const listed = [
     ...open.map((e) => `${e.id} "${oneLine(e.prompt)}"`),
     ...asked.map((q) => `question ${q.id} to feature #${q.feature} "${oneLine(q.prompt)}"`),
+    ...up.map((q) => `a question with feature #${q.feature}'s module "${oneLine(q.prompt)}"`),
   ].join('; ');
-  return `${supervisorName(goal)} already holds ${open.length + asked.length} open cards: ${listed}`;
+  return `${supervisorName(goal)} already holds ${held} open cards: ${listed}`;
 }
 
 export function raiseCard(
@@ -72,7 +77,7 @@ export function raiseCard(
     type: 'answer_question',
     prompt: cardPrompt(input.prompt, input.options, input.recommend),
     context: {
-      ...(isFleet(goal) ? {} : { originRef: issueOriginRef('root', goal) }),
+      ...(isFleet(goal) || isModuleKey(goal) ? {} : { originRef: issueOriginRef('root', goal) }),
       supervisor: { goal, kind: input.kind },
       ...(input.options === undefined ? {} : { options: input.options }),
       ...(input.recommend === undefined ? {} : { recommend: input.recommend }),

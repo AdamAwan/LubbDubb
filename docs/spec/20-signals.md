@@ -23,9 +23,9 @@ signal to be refreshed at once ([in the cockpit](#in-the-cockpit)).
 
 Signals are a headline per source, for turns that need one fast and cheap. They are not how an owner
 learns a source in depth: a feature supervisor queries the project's sources itself, through the
-same MCP config ([22](22-feature-supervisor.md#sources)). The module supervisor querying them too, and
-signals becoming the watcher that wakes an owner when a source changes, are agreed and not built
-([not built yet](#not-built-yet)).
+same MCP config ([22](22-feature-supervisor.md#sources)), and so does a module supervisor
+([23](23-module-supervisor.md#sources)). Signals becoming the watcher that wakes an owner when a
+source changes is agreed and not built ([not built yet](#not-built-yet)).
 
 ## Invariants
 
@@ -184,14 +184,12 @@ nothing warns that it is set ([09](09-configuration.md#old-keys)). Move its valu
 
 Agreed in [proposals/bosses.md](../proposals/bosses.md#sources-each-boss-queries-them-itself):
 
-- **The ModuleBoss queries sources too**, as the feature supervisor does
-  ([22](22-feature-supervisor.md#sources)), through the same `sources` keys.
 - **A signal splits into entries, each naming the feature or module it concerns**, or none for what
   concerns everyone, such as company goals. The 2,000-character cut applies per entry, so one busy
   module's entries no longer crowd out another's.
 - **A refresh that changes an entry wakes its owner** with a `source_changed` event carrying the
-  signal's name and the entry's headline: a module's entry its ModuleBoss, a feature's its feature
-  supervisor, an unscoped one every ModuleBoss (or, with no modules, every feature supervisor). The
+  signal's name and the entry's headline: a module's entry its module supervisor ([23](23-module-supervisor.md)), a feature's its feature
+  supervisor, an unscoped one every module supervisor (or, with no modules, every feature supervisor). The
   headline is the cue; the boss queries the source for the rest.
 - **A boss needing fresh news becomes a consumer** for [when it wakes](#when-it-wakes), beside the
   ranking and standup turns, so a watched source is refreshed while no ranking or standup is due.
