@@ -24,6 +24,7 @@ import { ErrorProblemItem } from '../components/ErrorProblem.js';
 import { useAppErrors } from '../components/useAppErrors.js';
 import { needsYouProblems, type ErrorProblem } from '../view/appErrors.js';
 import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
+import { SupervisorLinks } from '../components/segmented.js';
 
 // → docs/spec/11-needs-you.md
 
@@ -384,15 +385,7 @@ function Thinks({
       <span className="cn-ny-thinks-who">The supervisor · {relTime(said.at, now)}</span>
       <p>{said.text}</p>
       <span className="cn-ny-thinks-links">
-        <BareButton usage="feed.open" onClick={() => actions.openSupervisor(said.goal, 'wakes')}>
-          Its wakes
-        </BareButton>
-        <BareButton usage="feed.open" onClick={() => actions.openSupervisor(said.goal, 'transcript')}>
-          Transcript
-        </BareButton>
-        <BareButton usage="feed.open" onClick={() => actions.openSupervisor(said.goal, 'notes')}>
-          Notes
-        </BareButton>
+        <SupervisorLinks goal={said.goal} actions={actions} />
       </span>
     </div>
   );

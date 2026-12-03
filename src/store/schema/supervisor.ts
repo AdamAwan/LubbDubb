@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS supervisor_wakes (
   cache_creation_tokens INTEGER
 );
 CREATE INDEX IF NOT EXISTS supervisor_wakes_goal ON supervisor_wakes (goal, started_at);
+CREATE INDEX IF NOT EXISTS supervisor_wakes_started ON supervisor_wakes (started_at);
 
 -- What a supervisor chose, standing until it is executed or dropped. → docs/spec/03-moves.md#picks
 CREATE TABLE IF NOT EXISTS supervisor_picks (
@@ -85,6 +86,8 @@ CREATE TABLE IF NOT EXISTS supervisor_feed (
 );
 CREATE INDEX IF NOT EXISTS supervisor_feed_goal ON supervisor_feed (goal, id);
 CREATE INDEX IF NOT EXISTS supervisor_feed_at ON supervisor_feed (at);
+CREATE INDEX IF NOT EXISTS supervisor_feed_word ON supervisor_feed (goal, id)
+  WHERE kind IN ('action', 'asked', 'decided', 'refused', 'error');
 
 -- A goal's proof plan, one row per version; only the newest counts.
 -- → docs/spec/04-post-merge.md#the-proof-plan

@@ -265,6 +265,7 @@ export type {
   SupervisorLine,
   SupervisorPick,
   SupervisorSection,
+  SupervisorSession,
   SupervisorTimer,
   SupervisorTranscriptPayload,
   SupervisorWake,

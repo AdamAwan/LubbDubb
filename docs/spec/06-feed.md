@@ -64,7 +64,8 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 - `GET /api/supervisor/goal/:goal` answers the goal's line (null where no supervisor was born), its
   pending picks and timers, its newest proof plan, its evidence, its newest 100 rows, its notes and
   its newest 50 wakes (`SupervisorWake`: when, in which session, how it ended, its cost and tokens,
-  cache reads and writes apart). The goal page's pane reads it.
+  cache reads and writes apart) and every session it has run (`SupervisorSession`, newest first, the
+  one in use first). The goal page's pane reads it.
 - `GET /api/supervisor/goal/:goal/transcript?session=<id>` answers [the transcript](#the-transcript).
   The routes are in `src/server/routes/supervisor.ts`.
 
@@ -110,7 +111,8 @@ moves offered and not picked with the oldest one's age.
   the executor's detail. Beside it stand Up next (the arbiter's ranked list), the moves offered and
   not picked, longest waiting first, the wake queue (supervisors waking, failing, over their hourly
   budget or with events waiting) and the supervisors' refused rows of the last hour.
-- **Supervisors** is one card per supervisor, failing first, then waking, then with news: its
+- **Supervisors** is one card per supervisor, in the wake queue's order (`wakeState`) and then the
+  idle ones: its
   status, its last word with its age, its menu and picks, its wakes this hour against its budget, its
   session's turn against `supervisor.turnsPerSession`, its next look, and buttons to its wakes,
   transcript and notes on the goal page.
@@ -129,9 +131,12 @@ for `repoRoot` with every character that is not a letter or a digit made a `-`, 
 `<session id>.jsonl`. A test injects its own reader as the `supervisorTranscripts` build option.
 
 - Each wake records its session id on `supervisor_wakes`, so a goal's sessions are the distinct ids
-  of its wakes, newest first. The route answers them, the session asked for (the newest where none
-  is named) and its entries; a session that is not one of the goal's is refused by name, and a
-  session with no file on this machine answers `entries: null`.
+  of its wakes, newest first; the goal route ships them. The transcript route answers the session
+  asked for (the newest where none is named) and its entries; a session that is not one of the
+  goal's is refused by name, and a session with no file on this machine answers `entries: null`.
+- The reader keeps the last file it parsed while the file's size and modified time are unchanged,
+  since the cockpit re-reads the session in use. The cockpit reads the session in use again whenever
+  the goal's newest wake starts or ends, and otherwise every five minutes.
 - `parseTranscript` reads the file into entries: a wake message, the supervisor's text, its
   thinking, a tool call (its name and arguments), a tool's result, and a compaction where Claude
   Code compacted the conversation. A line that does not parse is skipped, so a file being written
@@ -144,6 +149,9 @@ for `repoRoot` with every character that is not a letter or a digit made a `-`, 
   against `supervisor.turnsPerSession`, the cache hit rate and cost over the session's wakes, about
   how many tokens the wake messages sent, the compactions, and a bar per turn of the context at its
   end. The session read is `Place.supervisorSession` (`?ss=`), the one in use where it is null.
+- Switching a view of the tab, of a supervisor or of the transcript's session counts as
+  `orchestrator.filter`; a way into them from another page or tab counts as `orchestrator.open`.
+  `feed.filter` stays narrowing the feed to a goal.
 
 ## Navigation
 

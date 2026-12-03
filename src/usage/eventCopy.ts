@@ -265,16 +265,17 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     label: 'Opened Orchestrator',
     blurb: 'The tab of the cycles, the supervisors and every supervisor decision was reached',
   },
-  'feed.filter': {
-    label: 'Narrowed the orchestrator',
-    blurb: 'The feed was cut to one goal or widened back, or a view of the orchestrator or a supervisor was switched',
-  },
+  'feed.filter': { label: 'Narrowed the feed', blurb: 'The feed was cut to one goal, or widened back to every goal' },
   'feed.expand': {
     label: 'Read further into the feed',
     blurb: 'Older rows were loaded, the held new rows were shown, or a reading’s raw output was opened',
   },
   'feed.close': { label: 'Folded a reading', blurb: 'A piece of evidence’s raw output was folded away again' },
-  'feed.open': {
+  'orchestrator.filter': {
+    label: 'Switched an orchestrator view',
+    blurb: 'The Orchestrator tab’s view, a supervisor’s view or the transcript’s session was switched',
+  },
+  'orchestrator.open': {
     label: 'Opened the orchestrator or a supervisor',
     blurb: 'A view of the orchestrator, or a goal’s supervisor, was opened from another page or tab',
   },

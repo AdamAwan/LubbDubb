@@ -63,7 +63,7 @@ export function register(app: FastifyInstance, { system }: RouteContext): void {
         return reply.code(400).send({ error: `session ${query.session} is not one of goal #${params.goal}'s` });
       }
       const entries = session === null ? null : await system.supervisor.transcripts.read(session);
-      const payload: SupervisorTranscriptPayload = { goal: params.goal, sessions, session, entries };
+      const payload: SupervisorTranscriptPayload = { goal: params.goal, session, entries };
       return payload;
     }),
   );

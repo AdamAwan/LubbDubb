@@ -8,32 +8,28 @@ import {
   refusedSince,
   supervisorTally,
   waitingOffers,
+  WAKE_ORDER,
   wakeQueue,
+  wakeState,
   type CycleSummary,
   type WakeQueueState,
 } from '../view/orchestrator.js';
-import { BareButton, Button } from './button.js';
+import { plural } from '../view/plural.js';
+import { BareButton } from './button.js';
+import { Segmented, SupervisorLinks } from './segmented.js';
 import { FeedPage } from './FeedPage.js';
 import { HeadRow } from './panel.js';
 import { aheadOf, FeedKindMark } from './FeedRows.js';
 import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
-import { relTime } from './util.js';
+import { age, relTime } from './util.js';
 
 // → docs/spec/06-feed.md#the-orchestrator-tab
 
 const VIEW_LABEL: Record<OrchView, string> = { cycles: 'Cycles', supervisors: 'Supervisors', feed: 'Feed' };
+const ORCH_VIEWS = Object.keys(VIEW_LABEL) as OrchView[];
 
 const HOUR_MS = 3_600_000;
-
-/** A decision's subject as a reference the cockpit can open: the goal or the pull request it names. */
-function subjectRef(ref: string | null): string | null {
-  if (ref === null) return null;
-  const goal = /^issue:(\d+)/.exec(ref)?.[1];
-  if (goal !== undefined) return `issue:${goal}`;
-  const pr = /^pr:(\d+)/.exec(ref)?.[1];
-  return pr === undefined ? null : `pr:${pr}`;
-}
 
 const OUTCOME_TONE: Record<CockpitDecision['outcome'], TagTone> = {
   executed: 'green',
@@ -104,7 +100,7 @@ function Readings({ view }: { view: CockpitView }): JSX.Element {
       <Reading
         label="Offered, not picked"
         value={offers.length}
-        sub={oldest === null ? 'moves' : `oldest ${relTime(oldest, view.now).replace(' ago', '')}`}
+        sub={oldest === null ? 'moves' : `oldest ${age(oldest, view.now)}`}
       />
     </div>
   );
@@ -164,25 +160,22 @@ function CycleTable({ cycle, now }: { cycle: CycleSummary; now: number }): JSX.E
             </tr>
           </thead>
           <tbody>
-            {cycle.decisions.map((d) => {
-              const ref = subjectRef(d.subjectRef);
-              return (
-                <tr key={d.id}>
-                  <td>
-                    <Tag tone={OUTCOME_TONE[d.outcome]} fill={d.outcome === 'executed'}>
-                      {OUTCOME_LABEL[d.outcome]}
-                    </Tag>
-                  </td>
-                  <td>
-                    <span className="sf-mono">{d.action.type}</span>
-                    <div>{d.action.reason}</div>
-                  </td>
-                  <td className="cn-refs">{ref === null ? '—' : <Ref to={ref} />}</td>
-                  <td className="sf-mono">{d.rule ?? '—'}</td>
-                  <td>{d.detail}</td>
-                </tr>
-              );
-            })}
+            {cycle.decisions.map((d) => (
+              <tr key={d.id}>
+                <td>
+                  <Tag tone={OUTCOME_TONE[d.outcome]} fill={d.outcome === 'executed'}>
+                    {OUTCOME_LABEL[d.outcome]}
+                  </Tag>
+                </td>
+                <td>
+                  <span className="sf-mono">{d.action.type}</span>
+                  <div>{d.action.reason}</div>
+                </td>
+                <td className="cn-refs">{d.subjectRef === null ? '—' : <Ref to={d.subjectRef} />}</td>
+                <td className="sf-mono">{d.rule ?? '—'}</td>
+                <td>{d.detail}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -238,7 +231,7 @@ function Offered({ offers, now }: { offers: readonly OfferedMove[]; now: number 
                 {o.summary}
                 {o.held !== undefined && <span className="sf-faint"> · held: {o.held}</span>}
               </span>
-              {o.since !== null && <span className="sf-faint">{relTime(o.since, now).replace(' ago', '')}</span>}
+              {o.since !== null && <span className="sf-faint">{age(o.since, now)}</span>}
             </li>
           ))}
         </ul>
@@ -269,9 +262,7 @@ function WakeQueue({ view }: { view: CockpitView }): JSX.Element {
                   {QUEUE_WORDS[r.state].label}
                 </Tag>
               </span>
-              <span className="sf-faint">
-                {r.events} event{r.events === 1 ? '' : 's'}
-              </span>
+              <span className="sf-faint">{plural(r.events, 'event')}</span>
             </li>
           ))}
         </ul>
@@ -335,20 +326,15 @@ function CyclesView({ view, actions }: { view: CockpitView; actions: CockpitActi
 }
 
 function statusTag(line: SupervisorLine, wakesPerHour: number): JSX.Element {
-  if (line.status === 'waking')
-    return (
-      <Tag tone="blue" fill>
-        waking
-      </Tag>
-    );
-  if (line.failedWakes > 0)
-    return (
-      <Tag tone="red" fill>
-        {`failing · ${line.failedWakes}`}
-      </Tag>
-    );
-  if (line.queuedEvents > 0 && line.wakesThisHour >= wakesPerHour) return <Tag tone="amber">over budget</Tag>;
-  return <Tag tone="grey">idle</Tag>;
+  const state = wakeState(line, wakesPerHour);
+  if (state === 'idle') return <Tag tone="grey">idle</Tag>;
+  const { tone } = QUEUE_WORDS[state];
+  const label = state === 'failing' ? `failing · ${line.failedWakes}` : state.replace('-', ' ');
+  return (
+    <Tag tone={tone} fill={state === 'waking' || state === 'failing'}>
+      {label}
+    </Tag>
+  );
 }
 
 function SupervisorCard({
@@ -396,34 +382,19 @@ function SupervisorCard({
           session turn {line.sessionTurns}/{budget.turnsPerSession}
         </span>
         <span>{line.nextTimerAt === null ? 'no timer' : `next look ${aheadOf(line.nextTimerAt, view.now)}`}</span>
-        {line.queuedEvents > 0 && <span>{line.queuedEvents} events waiting</span>}
+        {line.queuedEvents > 0 && <span>{plural(line.queuedEvents, 'event')} waiting</span>}
       </p>
       <HeadRow className="orc-sup-foot">
-        <Button usage="feed.open" size="small" onClick={() => actions.openSupervisor(line.goal, 'wakes')}>
-          Wakes
-        </Button>
-        <Button usage="feed.open" size="small" onClick={() => actions.openSupervisor(line.goal, 'transcript')}>
-          Transcript
-        </Button>
-        <Button usage="feed.open" size="small" onClick={() => actions.openSupervisor(line.goal, 'notes')}>
-          Notes
-        </Button>
+        <SupervisorLinks goal={line.goal} actions={actions} small />
       </HeadRow>
     </article>
   );
 }
 
-function needsAttention(line: SupervisorLine): number {
-  if (line.failedWakes > 0) return 0;
-  if (line.status === 'waking') return 1;
-  if (line.queuedEvents > 0) return 2;
-  return 3;
-}
-
 function SupervisorsView({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const lines = [...view.state.supervisor.supervisors].sort(
-    (a, b) => needsAttention(a) - needsAttention(b) || a.goal - b.goal,
-  );
+  const { supervisors, budget } = view.state.supervisor;
+  const order = (line: SupervisorLine) => WAKE_ORDER[wakeState(line, budget.wakesPerHour)];
+  const lines = [...supervisors].sort((a, b) => order(a) - order(b) || a.goal - b.goal);
   const offered = new Map<number, number>();
   for (const o of view.state.upcoming?.offered ?? []) offered.set(o.goal, (offered.get(o.goal) ?? 0) + 1);
   if (lines.length === 0)
@@ -452,23 +423,15 @@ export function OrchestratorPage({ view, actions }: { view: CockpitView; actions
           <h2>Orchestrator</h2>
           <p className="bp-blurb">
             What the harness did each cycle — what the rules offered, what the supervisors picked and what ran — and
-            what each goal’s supervisor is doing. {tally.total} supervisor{tally.total === 1 ? '' : 's'} awake or
-            asleep.
+            what each goal’s supervisor is doing. {plural(tally.total, 'supervisor')} awake or asleep.
           </p>
         </div>
-        <div className="orc-seg" role="group" aria-label="View">
-          {(Object.keys(VIEW_LABEL) as OrchView[]).map((v) => (
-            <BareButton
-              key={v}
-              usage="feed.filter"
-              className={v === view.orchView ? 'cn-on' : undefined}
-              aria-pressed={v === view.orchView}
-              onClick={() => actions.openOrchestrator(v)}
-            >
-              {VIEW_LABEL[v]}
-            </BareButton>
-          ))}
-        </div>
+        <Segmented
+          label="View"
+          segments={ORCH_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }))}
+          value={view.orchView}
+          onPick={actions.openOrchestrator}
+        />
       </div>
       <Readings view={view} />
       {view.orchView === 'cycles' && <CyclesView view={view} actions={actions} />}

@@ -18,7 +18,7 @@ export class SupervisorMenus implements MenuReader {
     const since = new Map<string, string>();
     for (const [goal, menu] of next)
       for (const item of menu) {
-        const key = `${goal}\n${item.key}`;
+        const key = menuKey(goal, item.key);
         since.set(key, this.since.get(key) ?? at);
       }
     this.menus = next;
@@ -27,13 +27,17 @@ export class SupervisorMenus implements MenuReader {
 
   /** Every goal's menu items that no pending pick has chosen. */
   offered(pending: readonly SupervisorPick[]): OfferedMove[] {
-    const chosen = new Set(pending.map((p) => `${p.goal}\n${p.key}`));
+    const chosen = new Set(pending.map((p) => menuKey(p.goal, p.key)));
     return [...this.menus].flatMap(([goal, menu]) =>
       menu
-        .filter((item) => !chosen.has(`${goal}\n${item.key}`))
-        .map((item) => ({ goal, ...item, since: this.since.get(`${goal}\n${item.key}`) ?? null })),
+        .filter((item) => !chosen.has(menuKey(goal, item.key)))
+        .map((item) => ({ goal, ...item, since: this.since.get(menuKey(goal, item.key)) ?? null })),
     );
   }
+}
+
+function menuKey(goal: number, key: string | null): string {
+  return `${goal}\n${key}`;
 }
 
 /** Up next with each goal's unpicked menu beside it. → docs/spec/03-moves.md#the-arbiter */

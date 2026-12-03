@@ -4,6 +4,7 @@ import type {
   ProofPlan,
   Supervisor,
   SupervisorPick,
+  SupervisorSession,
   SupervisorTimer,
   SupervisorWake,
   TranscriptEntry,
@@ -18,6 +19,7 @@ export type {
   OfferedMove,
   ProofPlan,
   SupervisorPick,
+  SupervisorSession,
   SupervisorTimer,
   SupervisorWake,
   TranscriptEntry,
@@ -79,21 +81,14 @@ export interface SupervisorGoalPayload {
   notes: string;
   /** The newest wakes, newest first. */
   wakes: SupervisorWake[];
+  /** Every saved conversation, newest first; the first is the one in use. */
+  sessions: SupervisorSession[];
 }
 
 /** One saved conversation of a goal's supervisor. */
-interface SupervisorSessionView {
-  sessionId: string;
-  wakes: number;
-  firstAt: string;
-  lastAt: string;
-}
-
 /** `GET /api/supervisor/goal/:goal/transcript`: one session's saved conversation. → docs/spec/06-feed.md#the-transcript */
 export interface SupervisorTranscriptPayload {
   goal: number;
-  /** Newest first; the first is the one in use. */
-  sessions: SupervisorSessionView[];
   session: string | null;
   /** Null where no transcript is saved on this machine for the session. */
   entries: TranscriptEntry[] | null;

@@ -7,6 +7,7 @@ import type {
   SupervisorLine,
   SupervisorPick,
   SupervisorSection,
+  SupervisorSession,
   SupervisorTimer,
   SupervisorTranscriptPayload,
   SupervisorWake,
@@ -14,6 +15,7 @@ import type {
   CockpitDecision,
   OfferedMove,
 } from '../../web/src/types.js';
+import { LAST_WORD_KINDS } from '../../src/store/rows/supervisor.js';
 
 // → docs/spec/06-feed.md, docs/spec/19-development.md#the-demo-cockpit
 
@@ -63,10 +65,7 @@ function rows(now: number): SupervisorFeedRow[] {
 }
 
 function lastWord(now: number, goal: number): SupervisorFeedRow | null {
-  return (
-    rows(now).find((r) => r.goal === goal && ['action', 'asked', 'decided', 'refused', 'error'].includes(r.kind)) ??
-    null
-  );
+  return rows(now).find((r) => r.goal === goal && LAST_WORD_KINDS.includes(r.kind)) ?? null;
 }
 
 function lines(now: number): SupervisorLine[] {
@@ -290,6 +289,7 @@ export function fixtureSupervisorGoal(now: number, goal: number): SupervisorGoal
     feed: rows(now).filter((r) => r.goal === goal),
     notes: NOTES[goal] ?? '',
     wakes: wakes(now, goal),
+    sessions: sessions(now, goal),
   };
 }
 
@@ -377,12 +377,8 @@ function transcript(now: number, goal: number): TranscriptEntry[] {
   ];
 }
 
-export function fixtureSupervisorTranscript(
-  now: number,
-  goal: number,
-  session: string | null,
-): SupervisorTranscriptPayload {
-  const sessions = (SESSIONS[goal] ?? []).map((sessionId, i) => {
+function sessions(now: number, goal: number): SupervisorSession[] {
+  return (SESSIONS[goal] ?? []).map((sessionId, i) => {
     const mine = wakes(now, goal).filter((w) => w.sessionId === sessionId);
     return {
       sessionId,
@@ -391,12 +387,19 @@ export function fixtureSupervisorTranscript(
       lastAt: mine[0]?.startedAt ?? iso(now, 30),
     };
   });
-  const chosen = session ?? sessions[0]?.sessionId ?? null;
+}
+
+export function fixtureSupervisorTranscript(
+  now: number,
+  goal: number,
+  session: string | null,
+): SupervisorTranscriptPayload {
+  const inUse = sessions(now, goal)[0]?.sessionId ?? null;
+  const chosen = session ?? inUse;
   return {
     goal,
-    sessions,
     session: chosen,
-    entries: chosen === null ? null : chosen === sessions[0]?.sessionId ? transcript(now, goal) : null,
+    entries: chosen === null ? null : chosen === inUse ? transcript(now, goal) : null,
   };
 }
 

@@ -109,6 +109,13 @@ test('the transcript route reads only the goal’s own sessions, and each wake r
   const goal = (await app.inject({ method: 'GET', url: '/api/supervisor/goal/12' })).json() as SupervisorGoalPayload;
   assert.equal(goal.notes, 'remember this');
   assert.deepEqual(
+    goal.sessions.map((s) => [s.sessionId, s.wakes]),
+    [
+      [SESSION_A, 1],
+      [SESSION_B, 1],
+    ],
+  );
+  assert.deepEqual(
     goal.wakes.map((w) => [w.wakeId, w.sessionId, w.cacheReadTokens]),
     [
       ['w2', SESSION_A, null],
@@ -120,10 +127,6 @@ test('the transcript route reads only the goal’s own sessions, and each wake r
     await app.inject({ method: 'GET', url: '/api/supervisor/goal/12/transcript' })
   ).json() as SupervisorTranscriptPayload;
   assert.equal(newest.session, SESSION_A, 'the session in use when none is named');
-  assert.deepEqual(
-    newest.sessions.map((s) => s.sessionId),
-    [SESSION_A, SESSION_B],
-  );
   assert.equal(newest.entries?.length, 1);
 
   const older = (

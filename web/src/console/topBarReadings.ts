@@ -1,7 +1,7 @@
 import type { CockpitView } from '../view/viewModel.js';
 import type { ControlUsage, EnvironmentHealthReading } from '../types.js';
 import type { CockpitActions } from '../cockpit/actions.js';
-import { fmtUsd, relTime } from '../components/util.js';
+import { age, fmtUsd, relTime } from '../components/util.js';
 import { panelUsage } from '../cockpit/usage.js';
 import { signalRows } from './WorldSignals.js';
 
@@ -35,7 +35,7 @@ export function environmentsReading(readings: readonly EnvironmentHealthReading[
   const title =
     rank === 3
       ? `Every environment answered well — ${read}.`
-      : `${worst.environment} ${worst.state === 'unknown' ? 'did not answer' : 'is not well'} — ${word} since ${relTime(worst.changedAt, now).replace(' ago', '')}, ${read}.${said === null || said === '' ? '' : ` ${said}`}`;
+      : `${worst.environment} ${worst.state === 'unknown' ? 'did not answer' : 'is not well'} — ${word} since ${age(worst.changedAt, now)}, ${read}.${said === null || said === '' ? '' : ` ${said}`}`;
   return {
     value: `${count} ${word}`,
     quiet: rank === 3,

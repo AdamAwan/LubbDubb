@@ -1,6 +1,6 @@
 import { useEffect, useRef, type JSX } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
-import type { SupervisorView } from '../cockpit/orchPlace.js';
+import { SUPERVISOR_VIEW_LABEL, SUPERVISOR_VIEWS } from '../cockpit/orchPlace.js';
 import type {
   EvidenceVerdict,
   GoalEvidence,
@@ -11,7 +11,9 @@ import type {
   SupervisorWake,
 } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
-import { cacheShare, kTokens, percent, wakeGroups, type WakeGroup } from '../view/orchestrator.js';
+import { cacheShare, wakeGroups, type WakeGroup } from '../view/orchestrator.js';
+import { plural } from '../view/plural.js';
+import { fmtPct } from './spendTrendFormat.js';
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
 import { feedFor, supervisorFeed, useSupervisorFeed } from '../cockpit/supervisorFeed.js';
@@ -19,9 +21,9 @@ import { Collapsible } from './collapsible.js';
 import { Transcript } from './SupervisorTranscript.js';
 import { HeadRow } from './panel.js';
 import { aheadOf, FeedKindMark, SupervisorLineView } from './FeedRows.js';
-import { BareButton } from './button.js';
+import { Segmented } from './segmented.js';
 import { Tag, type TagTone } from './tag.js';
-import { relTime } from './util.js';
+import { elapsed, fmtTokens, fmtUsd, relTime } from './util.js';
 
 // → docs/spec/06-feed.md#in-the-cockpit
 
@@ -37,8 +39,6 @@ function loaderFor(goal: number): () => Promise<SupervisorGoalPayload> {
   }
   return load;
 }
-
-const VIEW_LABEL: Record<SupervisorView, string> = { wakes: 'Wakes', transcript: 'Transcript', notes: 'Notes' };
 
 const VERDICT_TONE: Record<EvidenceVerdict, TagTone> = { pass: 'green', fail: 'red', unknown: 'amber' };
 
@@ -156,21 +156,15 @@ function useGoalSupervisor(goal: number) {
   return { ...polled, rows };
 }
 
-function took(wake: SupervisorWake): string {
-  if (wake.endedAt === null) return 'running';
-  const secs = Math.max(0, Math.round((new Date(wake.endedAt).getTime() - new Date(wake.startedAt).getTime()) / 1000));
-  return secs < 120 ? `${secs}s` : `${Math.round(secs / 60)}m`;
-}
-
 function WakeFacts({ wake }: { wake: SupervisorWake }): JSX.Element {
   const share = cacheShare(wake);
   return (
     <span className="sf-faint">
-      {took(wake)}
-      {wake.inputTokens !== null && ` · ${kTokens(wake.inputTokens)} in`}
-      {share !== null && ` · ${percent(share)} from cache`}
-      {wake.outputTokens !== null && ` · ${kTokens(wake.outputTokens)} out`}
-      {wake.costUsd !== null && ` · $${wake.costUsd.toFixed(2)}`}
+      {wake.endedAt === null ? 'running' : elapsed(wake.startedAt, wake.endedAt)}
+      {wake.inputTokens !== null && ` · ${fmtTokens(wake.inputTokens)} in`}
+      {share !== null && ` · ${fmtPct(share)} from cache`}
+      {wake.outputTokens !== null && ` · ${fmtTokens(wake.outputTokens)} out`}
+      {wake.costUsd !== null && ` · ${fmtUsd(wake.costUsd)}`}
     </span>
   );
 }
@@ -247,11 +241,6 @@ function Wakes({
 }
 
 function Notes({ reading, now }: { reading: SupervisorGoalPayload; now: number }): JSX.Element {
-  const sessions = new Map<string, SupervisorWake[]>();
-  for (const w of reading.wakes) {
-    if (w.sessionId === null) continue;
-    sessions.set(w.sessionId, [...(sessions.get(w.sessionId) ?? []), w]);
-  }
   return (
     <div className="orc-split">
       <section>
@@ -272,15 +261,15 @@ function Notes({ reading, now }: { reading: SupervisorGoalPayload; now: number }
           <span className="sf-faint">Newest first</span>
         </header>
         <ul className="orc-list">
-          {[...sessions].map(([id, ws], i) => (
-            <li key={id}>
+          {reading.sessions.map((s, i) => (
+            <li key={s.sessionId}>
               <span className="orc-grow">{i === 0 ? 'In use' : 'Renewed from its notes after this one'}</span>
               <span className="sf-faint">
-                {ws.length} wake{ws.length === 1 ? '' : 's'} · last {relTime(ws[0]!.startedAt, now)}
+                {plural(s.wakes, 'wake')} · last {relTime(s.lastAt, now)}
               </span>
             </li>
           ))}
-          {sessions.size === 0 && <li className="sf-faint">No session yet.</li>}
+          {reading.sessions.length === 0 && <li className="sf-faint">No session yet.</li>}
         </ul>
       </section>
     </div>
@@ -308,19 +297,12 @@ export function SupervisorPane({
         ) : (
           <SupervisorLineView line={reading.line} now={now} goal={false} />
         )}
-        <span className="orc-seg" role="group" aria-label="Supervisor view">
-          {(Object.keys(VIEW_LABEL) as SupervisorView[]).map((v) => (
-            <BareButton
-              key={v}
-              usage="feed.filter"
-              className={v === view.supervisorView ? 'cn-on' : undefined}
-              aria-pressed={v === view.supervisorView}
-              onClick={() => actions.setSupervisorView(v)}
-            >
-              {VIEW_LABEL[v]}
-            </BareButton>
-          ))}
-        </span>
+        <Segmented
+          label="Supervisor view"
+          segments={SUPERVISOR_VIEWS.map((v) => ({ value: v, label: SUPERVISOR_VIEW_LABEL[v] }))}
+          value={view.supervisorView}
+          onPick={(v) => actions.setSupervisorView(v)}
+        />
       </section>
       {view.supervisorView === 'wakes' && <Wakes reading={reading} rows={rows} now={now} />}
       {view.supervisorView === 'transcript' && (

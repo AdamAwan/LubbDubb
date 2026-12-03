@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { TranscriptEntry, TranscriptUsage } from '../types.js';
@@ -136,6 +136,9 @@ export function sessionFile(configDir: string, cwd: string, sessionId: string): 
 }
 
 export class ClaudeSessionTranscripts implements SupervisorTranscripts {
+  /** The last session read, kept while its file is unchanged: the cockpit re-reads the session in use often. */
+  private last: { path: string; mtimeMs: number; size: number; entries: TranscriptEntry[] } | null = null;
+
   constructor(
     private readonly cwd: string,
     private readonly configDir: string = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
@@ -143,13 +146,17 @@ export class ClaudeSessionTranscripts implements SupervisorTranscripts {
 
   async read(sessionId: string): Promise<TranscriptEntry[] | null> {
     if (!SESSION_ID.test(sessionId)) return null;
-    let text: string;
+    const path = sessionFile(this.configDir, this.cwd, sessionId);
     try {
-      text = await readFile(sessionFile(this.configDir, this.cwd, sessionId), 'utf8');
+      const { mtimeMs, size } = await stat(path);
+      const last = this.last;
+      if (last !== null && last.path === path && last.mtimeMs === mtimeMs && last.size === size) return last.entries;
+      const entries = parseTranscript(await readFile(path, 'utf8'));
+      this.last = { path, mtimeMs, size, entries };
+      return entries;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw err;
     }
-    return parseTranscript(text);
   }
 }

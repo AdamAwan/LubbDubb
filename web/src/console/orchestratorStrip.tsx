@@ -2,11 +2,11 @@ import type { JSX, ReactNode } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { OrchView } from '../cockpit/orchPlace.js';
 import type { CockpitView } from '../view/viewModel.js';
-import { comingUp, cycleSummaries, supervisorTally, waitingOffers } from '../view/orchestrator.js';
+import { cycleSummaries, supervisorTally, waitingOffers } from '../view/orchestrator.js';
 import { BareButton } from '../components/button.js';
 import { aheadOf } from '../components/FeedRows.js';
 import { Ref } from '../components/refs.js';
-import { relTime } from '../components/util.js';
+import { age, relTime } from '../components/util.js';
 
 // → docs/spec/11-needs-you.md#the-orchestrator-strip
 
@@ -24,7 +24,12 @@ function Cell({
   title: string;
 }): JSX.Element {
   return (
-    <BareButton usage="feed.open" className="cn-ny-orc-cell" title={title} onClick={() => actions.openOrchestrator(to)}>
+    <BareButton
+      usage="orchestrator.open"
+      className="cn-ny-orc-cell"
+      title={title}
+      onClick={() => actions.openOrchestrator(to)}
+    >
       <span className="cn-ny-orc-label">{label}</span>
       <span className="cn-ny-orc-value">{children}</span>
     </BareButton>
@@ -45,7 +50,7 @@ function supervisorsSaid(tally: ReturnType<typeof supervisorTally>): ReactNode {
 }
 
 function since(iso: string | null, now: number): string {
-  return iso === null ? '' : ` · oldest ${relTime(iso, now).replace(' ago', '')}`;
+  return iso === null ? '' : ` · oldest ${age(iso, now)}`;
 }
 
 /** One line over the page: what the orchestrator and the supervisors are doing, each reading a way into it. */
@@ -53,7 +58,7 @@ export function OrchestratorStrip({ view, actions }: { view: CockpitView; action
   const { supervisor, upcoming } = view.state;
   const last = cycleSummaries(view.state.decisions)[0] ?? null;
   const offers = waitingOffers(upcoming?.offered ?? []);
-  const next = comingUp(supervisor, 1)[0] ?? null;
+  const next = supervisor.timers[0] ?? null;
   const { budget } = supervisor;
   return (
     <nav className="cn-card cn-ny-orc" aria-label="The orchestrator">
@@ -88,7 +93,7 @@ export function OrchestratorStrip({ view, actions }: { view: CockpitView; action
       </Cell>
       <Cell label="Next look" to="supervisors" actions={actions} title="The next supervisor timer due">
         {next === null ? 'none set' : `#${next.goal}`}
-        <small>{next === null ? '' : ` ${aheadOf(next.at, view.now)}`}</small>
+        <small>{next === null ? '' : ` ${aheadOf(next.dueAt, view.now)}`}</small>
       </Cell>
     </nav>
   );
@@ -96,13 +101,13 @@ export function OrchestratorStrip({ view, actions }: { view: CockpitView; action
 
 /** What is due next: the supervisors' timers, soonest first. */
 export function ComingUp({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const rows = comingUp(view.state.supervisor, 6);
+  const rows = view.state.supervisor.timers.slice(0, 6);
   return (
     <section className="cn-card cn-ny-coming">
       <header className="cn-ny-coming-head">
         <h3>Coming up</h3>
         <BareButton
-          usage="feed.open"
+          usage="orchestrator.open"
           className="cn-ny-fleet-open"
           onClick={() => actions.openOrchestrator('supervisors')}
         >
@@ -114,12 +119,12 @@ export function ComingUp({ view, actions }: { view: CockpitView; actions: Cockpi
       ) : (
         <ul className="orc-list">
           {rows.map((r) => (
-            <li key={`${r.goal}|${r.at}`}>
-              <span className="sf-faint orc-when">{aheadOf(r.at, view.now)}</span>
+            <li key={r.id}>
+              <span className="sf-faint orc-when">{aheadOf(r.dueAt, view.now)}</span>
               <span className="cn-refs">
                 <Ref to={`issue:${r.goal}`} />
               </span>
-              <span className="orc-grow">{r.what}</span>
+              <span className="orc-grow">{r.note}</span>
             </li>
           ))}
         </ul>

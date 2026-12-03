@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useEffect, useMemo, type JSX } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type {
   SupervisorGoalPayload,
@@ -8,17 +8,20 @@ import type {
   TranscriptRole,
 } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
-import { cacheHitRate, kTokens, percent, transcriptTurns, type TranscriptTurn } from '../view/orchestrator.js';
+import { cacheHitRate, transcriptTurns, type TranscriptTurn } from '../view/orchestrator.js';
+import { plural } from '../view/plural.js';
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
-import { BareButton } from './button.js';
 import { Collapsible } from './collapsible.js';
+import { Segmented } from './segmented.js';
+import { fmtPct } from './spendTrendFormat.js';
 import { Tag, type TagTone } from './tag.js';
-import { relTime } from './util.js';
+import { fmtTokens, fmtUsd, relTime } from './util.js';
 
 // → docs/spec/06-feed.md#the-transcript
 
-const REFRESH_MS = 30_000;
+/** A fallback: the transcript is read again whenever the goal's newest wake changes. */
+const REFRESH_MS = 300_000;
 
 const transcriptLoaders = new Map<string, () => Promise<SupervisorTranscriptPayload>>();
 
@@ -58,8 +61,8 @@ function Entry({ entry }: { entry: TranscriptEntry }): JSX.Element {
         {entry.tool !== undefined && <span className="sf-mono">{shortTool(entry.tool)}</span>}
         {entry.usage !== undefined && (
           <span className="sf-faint">
-            {kTokens(entry.usage.input)} in · {kTokens(entry.usage.cacheRead)} from cache ·{' '}
-            {kTokens(entry.usage.output)} out
+            {fmtTokens(entry.usage.input)} in · {fmtTokens(entry.usage.cacheRead)} from cache ·{' '}
+            {fmtTokens(entry.usage.output)} out
           </span>
         )}
       </div>
@@ -81,8 +84,8 @@ function TurnCard({ turn, now }: { turn: TranscriptTurn; now: number }): JSX.Ele
         <b>Turn {turn.index}</b>
         {turn.at !== null && <span className="sf-faint">{relTime(turn.at, now)}</span>}
         <span className="sf-faint">
-          {kTokens(turn.input)} in · {turn.input === 0 ? '—' : percent(turn.cacheRead / turn.input)} from cache ·{' '}
-          {kTokens(turn.output)} out
+          {fmtTokens(turn.input)} in · {turn.input === 0 ? '—' : fmtPct(turn.cacheRead / turn.input)} from cache ·{' '}
+          {fmtTokens(turn.output)} out
         </span>
       </div>
       <ol className="orc-entries">
@@ -118,19 +121,17 @@ function ContextCard({
       </header>
       <dl className="orc-dl">
         <dt>Context at the last call</dt>
-        <dd>{last === null ? '—' : `${kTokens(last)} tokens`}</dd>
+        <dd>{last === null ? '—' : `${fmtTokens(last)} tokens`}</dd>
         <dt>Session</dt>
         <dd>
           {sessionTurns === null ? '—' : `turn ${sessionTurns} of ${turnsPerSession}, then renewed from its notes`}
         </dd>
         <dt>Cache hit rate</dt>
-        <dd>
-          {rate === null ? '—' : `${percent(rate)} of input read from cache, over the last ${wakes.length} wakes`}
-        </dd>
+        <dd>{rate === null ? '—' : `${fmtPct(rate)} of input read from cache, over the last ${wakes.length} wakes`}</dd>
         <dt>Cost</dt>
-        <dd>${cost.toFixed(2)} over those wakes</dd>
+        <dd>{fmtUsd(cost)} over those wakes</dd>
         <dt>Wake messages</dt>
-        <dd>about {kTokens(Math.round(wakeChars / 4))} tokens sent in this session</dd>
+        <dd>about {fmtTokens(Math.round(wakeChars / 4))} tokens sent in this session</dd>
         <dt>Compactions</dt>
         <dd>{compactions === 0 ? 'none' : compactions}</dd>
       </dl>
@@ -140,7 +141,7 @@ function ContextCard({
             <span
               key={t.index}
               className="orc-bar"
-              title={`Turn ${t.index}: ${t.context === null ? 'not known' : kTokens(t.context)}`}
+              title={`Turn ${t.index}: ${t.context === null ? 'not known' : fmtTokens(t.context)}`}
             >
               <i style={{ height: `${Math.max(4, Math.round(((t.context ?? 0) / most) * 100))}%` }} />
             </span>
@@ -162,32 +163,35 @@ export function Transcript({
   view: CockpitView;
   actions: CockpitActions;
 }): JSX.Element {
-  const { reading: talk, failed } = usePolled(transcriptLoaderFor(goal, view.supervisorSession), REFRESH_MS);
+  const { reading: talk, failed, reload } = usePolled(transcriptLoaderFor(goal, view.supervisorSession), REFRESH_MS);
+  const newest = reading.wakes[0];
+  const newestKey = newest === undefined ? null : `${newest.wakeId}|${newest.endedAt ?? ''}`;
+  const following = view.supervisorSession === null;
+  useEffect(() => {
+    if (following) reload();
+  }, [newestKey, following, reload]);
+  const turns = useMemo(() => transcriptTurns(talk?.entries ?? []), [talk]);
   if (talk === null)
     return <p className="empty">{failed ? 'The transcript could not be read.' : 'Reading the transcript…'}</p>;
-  const turns = transcriptTurns(talk.entries ?? []);
-  const inUse = talk.sessions[0]?.sessionId ?? null;
+  const { sessions } = reading;
+  const inUse = sessions[0]?.sessionId ?? null;
   const wakes = reading.wakes.filter((w) => w.sessionId === talk.session);
   return (
     <div className="orc-split">
       <section>
         <div className="orc-card-head">
           <h3>Transcript</h3>
-          {talk.sessions.length > 1 && (
-            <span className="orc-seg" role="group" aria-label="Session">
-              {talk.sessions.map((s, i) => (
-                <BareButton
-                  key={s.sessionId}
-                  usage="feed.filter"
-                  className={s.sessionId === talk.session ? 'cn-on' : undefined}
-                  aria-pressed={s.sessionId === talk.session}
-                  title={`${s.wakes} wakes, ${relTime(s.firstAt, view.now)} to ${relTime(s.lastAt, view.now)}`}
-                  onClick={() => actions.setSupervisorView('transcript', s.sessionId === inUse ? null : s.sessionId)}
-                >
-                  {i === 0 ? 'Session in use' : `Session ${talk.sessions.length - i}`}
-                </BareButton>
-              ))}
-            </span>
+          {sessions.length > 1 && (
+            <Segmented
+              label="Session"
+              segments={sessions.map((s, i) => ({
+                value: s.sessionId,
+                label: i === 0 ? 'Session in use' : `Session ${sessions.length - i}`,
+                title: `${plural(s.wakes, 'wake')}, ${relTime(s.firstAt, view.now)} to ${relTime(s.lastAt, view.now)}`,
+              }))}
+              value={talk.session}
+              onPick={(id) => actions.setSupervisorView('transcript', id === inUse ? null : id)}
+            />
           )}
         </div>
         {talk.session === null ? (

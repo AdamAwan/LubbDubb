@@ -36,6 +36,14 @@ export interface SupervisorWake {
   cacheCreationTokens: number | null;
 }
 
+/** One saved conversation of a goal's supervisor, from the wakes it ran. */
+export interface SupervisorSession {
+  sessionId: string;
+  wakes: number;
+  firstAt: string;
+  lastAt: string;
+}
+
 export type SupervisorEventKind =
   | 'goal_opened'
   | 'menu_changed'

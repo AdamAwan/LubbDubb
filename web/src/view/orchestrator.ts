@@ -43,7 +43,11 @@ export function waitingOffers(offered: readonly OfferedMove[]): OfferedMove[] {
   return [...offered].sort((a, b) => (a.since ?? '￿').localeCompare(b.since ?? '￿'));
 }
 
-export type WakeQueueState = 'waking' | 'failing' | 'over-budget' | 'queued';
+export type WakeState = 'waking' | 'failing' | 'over-budget' | 'queued' | 'idle';
+export type WakeQueueState = Exclude<WakeState, 'idle'>;
+
+/** Most in need of a look first. */
+export const WAKE_ORDER: Record<WakeState, number> = { waking: 0, failing: 1, 'over-budget': 2, queued: 3, idle: 4 };
 
 export interface WakeQueueRow {
   goal: number;
@@ -56,19 +60,18 @@ export interface WakeQueueRow {
  * events waiting for the next wake.
  */
 export function wakeQueue(section: SupervisorSection): WakeQueueRow[] {
-  const order: Record<WakeQueueState, number> = { waking: 0, failing: 1, 'over-budget': 2, queued: 3 };
   return section.supervisors
     .flatMap((line): WakeQueueRow[] => {
       const state = wakeState(line, section.budget.wakesPerHour);
-      return state === null ? [] : [{ goal: line.goal, state, events: line.queuedEvents }];
+      return state === 'idle' ? [] : [{ goal: line.goal, state, events: line.queuedEvents }];
     })
-    .sort((a, b) => order[a.state] - order[b.state] || a.goal - b.goal);
+    .sort((a, b) => WAKE_ORDER[a.state] - WAKE_ORDER[b.state] || a.goal - b.goal);
 }
 
-function wakeState(line: SupervisorLine, wakesPerHour: number): WakeQueueState | null {
+export function wakeState(line: SupervisorLine, wakesPerHour: number): WakeState {
   if (line.status === 'waking') return 'waking';
   if (line.failedWakes > 0) return 'failing';
-  if (line.queuedEvents === 0) return null;
+  if (line.queuedEvents === 0) return 'idle';
   return line.wakesThisHour >= wakesPerHour ? 'over-budget' : 'queued';
 }
 
@@ -80,29 +83,16 @@ export function refusedSince(feed: readonly SupervisorFeedRow[], since: number):
 export interface SupervisorTally {
   waking: number;
   failing: number;
-  overBudget: number;
   total: number;
 }
 
 export function supervisorTally(section: SupervisorSection): SupervisorTally {
-  const rows = wakeQueue(section);
-  return {
-    waking: rows.filter((r) => r.state === 'waking').length,
-    failing: rows.filter((r) => r.state === 'failing').length,
-    overBudget: rows.filter((r) => r.state === 'over-budget').length,
-    total: section.supervisors.length,
-  };
-}
-
-/** What happens next, soonest first: the supervisors' timers. */
-export interface ComingUp {
-  at: string;
-  goal: number;
-  what: string;
-}
-
-export function comingUp(section: SupervisorSection, limit: number): ComingUp[] {
-  return section.timers.slice(0, limit).map((t) => ({ at: t.dueAt, goal: t.goal, what: t.note }));
+  const tally = { waking: 0, failing: 0, total: section.supervisors.length };
+  for (const line of section.supervisors) {
+    const state = wakeState(line, section.budget.wakesPerHour);
+    if (state === 'waking' || state === 'failing') tally[state] += 1;
+  }
+  return tally;
 }
 
 /** Of a wake's input, the share read from the prompt cache, 0 to 1; null where it is not known. */
@@ -191,14 +181,4 @@ export function transcriptTurns(entries: readonly TranscriptEntry[]): Transcript
     }
   }
   return turns;
-}
-
-/** Thousands of tokens, to one decimal under ten thousand. */
-export function kTokens(n: number): string {
-  if (n < 1000) return String(n);
-  return n < 10_000 ? `${(n / 1000).toFixed(1)}k` : `${Math.round(n / 1000)}k`;
-}
-
-export function percent(share: number): string {
-  return `${Math.round(share * 100)}%`;
 }

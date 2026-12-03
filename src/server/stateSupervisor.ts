@@ -64,5 +64,6 @@ export function supervisorGoal(store: Store, goal: number): SupervisorGoalPayloa
     feed: store.supervisor.listFeed({ limit: GOAL_FEED_ROWS, goal }),
     notes: supervisor?.notes ?? '',
     wakes: store.supervisor.listWakes(goal, GOAL_WAKES),
+    sessions: store.supervisor.listSessions(goal),
   };
 }

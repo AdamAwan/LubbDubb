@@ -210,3 +210,6 @@ export function evidenceFrom(r: EvidenceRow): GoalEvidence {
     createdAt: r.created_at,
   };
 }
+
+/** The rows in which a supervisor speaks for itself: what the cockpit shows as its last word. */
+export const LAST_WORD_KINDS: readonly FeedKind[] = ['action', 'asked', 'decided', 'refused', 'error'];

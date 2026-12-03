@@ -3,7 +3,12 @@
 export type OrchView = 'cycles' | 'supervisors' | 'feed';
 const ORCH_VIEWS: readonly OrchView[] = ['cycles', 'supervisors', 'feed'];
 export type SupervisorView = 'wakes' | 'transcript' | 'notes';
-const SUPERVISOR_VIEWS: readonly SupervisorView[] = ['wakes', 'transcript', 'notes'];
+export const SUPERVISOR_VIEWS: readonly SupervisorView[] = ['wakes', 'transcript', 'notes'];
+export const SUPERVISOR_VIEW_LABEL: Record<SupervisorView, string> = {
+  wakes: 'Wakes',
+  transcript: 'Transcript',
+  notes: 'Notes',
+};
 
 /** Where the Orchestrator tab and the goal page's Supervisor tab are: their views, the open cycle and the session read. */
 export interface OrchPlace {

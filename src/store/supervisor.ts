@@ -5,6 +5,7 @@ import type {
   Supervisor,
   SupervisorEventKind,
   SupervisorStatus,
+  SupervisorSession,
   SupervisorTimer,
   SupervisorWake,
   SupervisorWakeOutcome,
@@ -25,6 +26,7 @@ import {
   wakeFrom,
   proofPlanFrom,
   evidenceFrom,
+  LAST_WORD_KINDS,
   type SupervisorRow,
   type EventRow,
   type PickRow,
@@ -34,6 +36,7 @@ import {
   type ProofPlanRow,
   type EvidenceRow,
 } from './rows/supervisor.js';
+import type { AgentUsage } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
@@ -123,17 +126,7 @@ export class SupervisorStore {
     this.ctx.prep(`UPDATE supervisors SET last_wake_at = ? WHERE goal = ?`).run(at, goal);
   }
 
-  endWake(
-    wakeId: string,
-    outcome: SupervisorWakeOutcome,
-    usage: {
-      costUsd: number | null;
-      inputTokens: number | null;
-      outputTokens: number | null;
-      cacheReadTokens?: number | null;
-      cacheCreationTokens?: number | null;
-    } | null,
-  ): void {
+  endWake(wakeId: string, outcome: SupervisorWakeOutcome, usage: Omit<AgentUsage, 'numTurns'> | null): void {
     this.ctx
       .prep(
         `UPDATE supervisor_wakes SET ended_at = ?, outcome = ?, cost_usd = ?, input_tokens = ?, output_tokens = ?,
@@ -160,14 +153,14 @@ export class SupervisorStore {
   }
 
   /** The goal's sessions, newest first, each with the wakes it took. */
-  listSessions(goal: number): { sessionId: string; wakes: number; firstAt: string; lastAt: string }[] {
+  listSessions(goal: number): SupervisorSession[] {
     return this.ctx
       .prep(
         `SELECT session_id AS sessionId, COUNT(*) AS wakes, MIN(started_at) AS firstAt, MAX(started_at) AS lastAt
          FROM supervisor_wakes WHERE goal = ? AND session_id IS NOT NULL
          GROUP BY session_id ORDER BY MAX(started_at) DESC, MAX(rowid) DESC`,
       )
-      .all(goal) as { sessionId: string; wakes: number; firstAt: string; lastAt: string }[];
+      .all(goal) as SupervisorSession[];
   }
 
   countUndeliveredEvents(goal: number): number {
@@ -361,7 +354,7 @@ export class SupervisorStore {
   lastWord(goal: number): FeedRow | null {
     const row = this.ctx
       .prep(
-        `SELECT * FROM supervisor_feed WHERE goal = ? AND kind IN ('action', 'asked', 'decided', 'refused', 'error')
+        `SELECT * FROM supervisor_feed WHERE goal = ? AND kind IN (${LAST_WORD_KINDS.map((k) => `'${k}'`).join(', ')})
          ORDER BY id DESC LIMIT 1`,
       )
       .get(goal) as FeedDbRow | undefined;
