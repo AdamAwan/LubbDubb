@@ -4,6 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Config } from '../src/config/config.js';
+import { buildApp } from '../src/server/app.js';
 import { parseSignals } from '../src/signals/answer.js';
 import type { RefreshInput, SignalsBrain } from '../src/signals/brain.js';
 import { Store } from '../src/store/store.js';
@@ -249,4 +250,98 @@ test('a signal no refresh returned since the cutoff is removed; a running refres
     ['running'],
   );
   store.close();
+});
+
+class HeldRefresher implements SignalsBrain {
+  readonly calls: RefreshInput[] = [];
+  release: (o: TurnOutcome) => void = () => {};
+  refresh(input: RefreshInput): Promise<TurnOutcome> {
+    this.calls.push(input);
+    return new Promise<TurnOutcome>((resolve) => (this.release = resolve));
+  }
+}
+
+test('GET /api/signals shows each stored signal with whether it is stale, and the newest refreshes', async () => {
+  const system = fleet(new ScriptedRefresher(goals), { maxConcurrentAgents: 5 });
+  seed(system, 'company-goals', 'Q3: imports', -1);
+  seed(system, 'feature-usage', '40 accounts a week', 60);
+  const { app } = await buildApp(system);
+  const res = await app.inject({ method: 'GET', url: '/api/signals?limit=1' });
+  assert.equal(res.statusCode, 200);
+  const body = res.json() as {
+    available: boolean;
+    signals: { name: string; stale: boolean; summary: string }[];
+    refreshes: { id: string }[];
+  };
+  assert.equal(body.available, true);
+  assert.deepEqual(
+    body.signals.map((s) => [s.name, s.stale]),
+    [
+      ['company-goals', true],
+      ['feature-usage', false],
+    ],
+  );
+  assert.deepEqual(
+    body.refreshes.map((r) => r.id),
+    ['seed-feature-usage'],
+  );
+  assert.equal((await app.inject({ method: 'GET', url: '/api/signals?limit=51' })).statusCode, 400);
+  await app.close();
+});
+
+test('POST /api/signals/refresh asks for every signal now, even fresh ones with nobody waiting, and refuses while one runs', async () => {
+  const brain = new HeldRefresher();
+  const system = fleet(brain, { maxConcurrentAgents: 5, signals: { enabled: false } as never });
+  seed(system, 'feature-usage', '40 accounts a week', 60);
+  const { app } = await buildApp(system);
+  const first = await app.inject({ method: 'POST', url: '/api/signals/refresh' });
+  assert.equal(first.statusCode, 202);
+  const busy = await app.inject({ method: 'POST', url: '/api/signals/refresh' });
+  assert.equal(busy.statusCode, 409);
+  assert.match((busy.json() as { error: string }).error, /already/);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(brain.calls.length, 1);
+  assert.match(brain.calls[0]!.message, /operator asked for every signal/);
+  assert.doesNotMatch(brain.calls[0]!.message, /leave it out/);
+  brain.release(goals());
+  await system.signals!.settled();
+  const [refresh] = system.store.signals.listRefreshes(1);
+  assert.equal(refresh?.id, (first.json() as { id: string }).id);
+  assert.equal(refresh?.status, 'ok');
+  await app.close();
+});
+
+test('POST /api/signals/refresh is refused while refreshes are paused on a usage limit, and where no turn can launch', async () => {
+  const resetsAt = new Date(Date.now() + 3 * 60 * 60_000).toISOString();
+  const brain = new ScriptedRefresher(() => ({ kind: 'limited', resetsAt, usage: null }));
+  const system = fleet(brain, { maxConcurrentAgents: 5 });
+  const { app } = await buildApp(system);
+  assert.equal((await app.inject({ method: 'POST', url: '/api/signals/refresh' })).statusCode, 202);
+  await system.signals!.settled();
+  const paused = await app.inject({ method: 'POST', url: '/api/signals/refresh' });
+  assert.equal(paused.statusCode, 409);
+  assert.match((paused.json() as { error: string }).error, /usage limit/);
+  assert.equal(brain.calls.length, 1);
+  await app.close();
+
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-signals-'));
+  const bare = buildSystem(
+    loadConfig({
+      selfUpdate: { enabled: false } as never,
+      dbPath: ':memory:',
+      deskRoot: join(dir, 'desk'),
+      worktreeRoot: join(dir, 'wt'),
+      heartbeatIntervalMs: 999_999,
+      auth: { enabled: false } as never,
+    }),
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
+  );
+  assert.equal(bare.signals, null);
+  const none = await buildApp(bare);
+  assert.equal((await none.app.inject({ method: 'POST', url: '/api/signals/refresh' })).statusCode, 409);
+  assert.equal(
+    ((await none.app.inject({ method: 'GET', url: '/api/signals' })).json() as { available: boolean }).available,
+    false,
+  );
+  await none.app.close();
 });

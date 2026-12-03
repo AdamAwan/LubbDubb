@@ -26,6 +26,8 @@ interface SignalsDeskDeps {
   newId?: () => string;
 }
 
+type SignalsStart = { ok: true; id: string } | { ok: false; why: string };
+
 export class SignalsDesk {
   private running: Promise<void> | null = null;
   private pausedUntil = 0;
@@ -51,6 +53,31 @@ export class SignalsDesk {
   run(): void {
     if (this.running !== null || !this.d.policy().enabled) return;
     this.guarded('Deciding whether to refresh the project signals', () => this.maybeWake());
+  }
+
+  /** The operator's ask: every signal, whatever its freshness or who needs it. */
+  refreshNow(): SignalsStart {
+    if (this.stopped || !this.d.store.open) return { ok: false, why: 'LubbDubb is shutting down.' };
+    if (this.running !== null) return { ok: false, why: 'The project signals are being refreshed already.' };
+    const now = this.now;
+    if (now.getTime() < this.pausedUntil)
+      return {
+        ok: false,
+        why: `Signals refreshes are paused on a usage limit until ${new Date(this.pausedUntil).toISOString()}.`,
+      };
+    try {
+      return {
+        ok: true,
+        id: this.wake(this.d.store.signals.listSignals(), 'the operator asked for every signal now', now, true),
+      };
+    } catch (err) {
+      this.d.errors.record({
+        source: 'cycle',
+        message: `Starting the signals refresh failed: ${(err as Error).message}`,
+        detail: (err as Error).stack ?? null,
+      });
+      return { ok: false, why: `Starting the signals refresh failed: ${(err as Error).message}` };
+    }
   }
 
   private get now(): Date {
@@ -104,9 +131,9 @@ export class SignalsDesk {
     return `${stale.length} signal(s) are stale (${stale.join(', ')})`;
   }
 
-  private wake(signals: readonly ProjectSignal[], why: string, now: Date): void {
+  private wake(signals: readonly ProjectSignal[], why: string, now: Date, all = false): string {
     const id = (this.d.newId ?? randomUUID)();
-    const message = renderSignalsMessage({ why, now, signals });
+    const message = renderSignalsMessage({ why, now, signals, all });
     this.d.store.signals.startRefresh(id);
     this.post('woke', id, `refreshing, because ${why}.`);
     this.running = Promise.resolve()
@@ -116,6 +143,7 @@ export class SignalsDesk {
       .finally(() => {
         this.running = null;
       });
+    return id;
   }
 
   private record(id: string, outcome: TurnOutcome): void {

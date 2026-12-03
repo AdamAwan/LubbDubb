@@ -13,7 +13,7 @@ You are woken for one short turn. The message after this one lists every signal 
 The project says which signals exist, where each is, how long it stays fresh and what to keep of it. It is in a skill named `{skill}`: read it before you fetch anything and follow it. Use the tools it points at. Where it and these instructions differ, it wins.
 
 - Refresh every signal the message marks **stale**, and every signal the skill names that the message does not list.
-- Leave out a signal that is still fresh: it keeps the summary it has. Fetching it again wastes the turn.
+- Leave out a signal that is still fresh: it keeps the summary it has. Fetching it again wastes the turn. The one exception: when the message says the operator asked for every signal, refresh the fresh ones too.
 - If a source cannot be reached, leave that signal out rather than guess; its old summary stands and it is tried again later.
 - If there is no skill, or it names no signal, answer with an empty list.
 

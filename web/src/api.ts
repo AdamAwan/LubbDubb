@@ -33,6 +33,8 @@ import type {
   HandledPayload,
   StandupsPage,
   StandupStarted,
+  SignalsPage,
+  SignalsRefreshStarted,
   InboxDrop,
   InboxPayload,
   LaterMatchesPayload,
@@ -200,6 +202,8 @@ export const api = {
   getHandled: () => authFetch('/api/handled').then((r) => json<HandledPayload>(r)),
   getStandups: () => authFetch('/api/standups?limit=10').then((r) => json<StandupsPage>(r)),
   writeStandup: () => post<StandupStarted>('/api/standups'),
+  getSignals: () => authFetch('/api/signals?limit=5').then((r) => json<SignalsPage>(r)),
+  refreshSignals: () => post<SignalsRefreshStarted>('/api/signals/refresh'),
   getSupervisorFeed: (query: { goal: number | null; before: number }) =>
     authFetch(
       `/api/supervisor/feed?before=${query.before}${query.goal === null ? '' : `&goal=${query.goal}`}&limit=100`,

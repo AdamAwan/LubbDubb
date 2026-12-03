@@ -6,6 +6,8 @@ export interface SignalsView {
   why: string;
   now: Date;
   signals: readonly ProjectSignal[];
+  /** Asked for by the operator: every signal, the fresh ones too. */
+  all?: boolean;
 }
 
 export function isStale(signal: ProjectSignal, now: Date): boolean {
@@ -51,7 +53,7 @@ export function renderSignalsMessage(view: SignalsView): string {
   for (const s of view.signals) {
     const state = isStale(s, view.now)
       ? `**stale** since ${s.freshUntil}`
-      : `fresh until ${s.freshUntil}, leave it out`;
+      : `fresh until ${s.freshUntil}${view.all === true ? '' : ', leave it out'}`;
     lines.push(
       `### \`${s.name}\``,
       '',
@@ -61,7 +63,9 @@ export function renderSignalsMessage(view: SignalsView): string {
     lines.push(s.summary, '');
   }
   lines.push(
-    'Refresh the stale signals, and any your skill names that are not listed. A signal you leave out keeps the summary above.',
+    view.all === true
+      ? 'The operator asked for every signal now: refresh every signal your skill names, the fresh ones too. A signal you cannot reach keeps the summary above.'
+      : 'Refresh the stale signals, and any your skill names that are not listed. A signal you leave out keeps the summary above.',
     '',
     'Answer with the JSON object your instructions describe.',
   );

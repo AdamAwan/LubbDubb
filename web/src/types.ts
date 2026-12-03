@@ -14,6 +14,7 @@ export type {
   HandledAction,
   HandledKind,
   StandupsPage,
+  SignalsPage,
   InboxDrop,
   InboxItem,
   InboxItemKind,

@@ -18,7 +18,8 @@ It never waits for a refresh: stale beats none. The standup turn is handed the s
 end of its record ([17](17-standup.md#what-it-is-shown)), as context for why a goal matters, and
 never waits for a refresh either.
 
-> **Not yet built:** the cockpit's signals panel with its **Refresh now**.
+The operator sees the summaries on the Orchestrator tab's **Signals** view and can ask for every
+signal to be refreshed at once ([in the cockpit](#in-the-cockpit)).
 
 ## Invariants
 
@@ -27,6 +28,7 @@ never waits for a refresh either.
 - **A refresh that fails, or hits a usage limit, keeps every old summary**; only an answer that parses writes one. → [§](#the-record) · `test/signals.test.ts`
 - **Only well-formed signals are kept**: a kebab-case name, a non-empty summary, each name once, at most thirty, each summary cut to 2,000 characters, each freshness clamped to the configured range. → [§](#the-answer) · `test/signals.test.ts`
 - **Every refresh, including a failed one, is stored**, and a refresh a restart left `running` is marked `failed` on boot. → [§](#the-record) · `test/signals.test.ts`
+- **An operator's ask refreshes every signal, fresh or stale, whoever needs them**, and is refused while a turn runs, while refreshes are paused on a usage limit, or where no turn can launch. → [§](#asking-for-a-refresh) · `test/signals.test.ts`
 - **Nothing on a cycle's path waits for a signals turn.** → [§](#when-it-wakes) · _no test_
 - **The project's MCP servers are reachable only when the operator names their file in config.** → [§](#the-turn) · _no test_
 
@@ -49,13 +51,24 @@ all of these hold:
 
 The turn runs beside the cycle and is never awaited by it.
 
+### Asking for a refresh
+
+`POST /api/signals/refresh` (`SignalsDesk.refreshNow`) starts a turn at once and answers
+`202 { id }`, whatever the summaries' freshness, whether a consumer needs them soon, the hourly
+budget or `signals.enabled` — the operator asked. Its wake message says the operator asked for
+every signal, and asks for the fresh ones too. It is refused with `409` and why while a signals turn
+runs, while refreshes are paused on a usage limit, or where there is no brain. The turn it starts
+counts against `signals.wakesPerHour` for the turns the desk starts itself.
+
 ## What it is shown
 
 The wake message (`src/signals/message.ts`) is the turn's user message, sent after the `signals`
 prompt and never interpolated into it. It carries why it woke, the time, and every stored signal by
 name with its summary, when it was fetched and how long ago, and either **stale** since its
 fresh-until time or fresh until it. It asks for the stale ones and any the skill names that are not
-listed, and says a signal left out keeps its summary. The **Project signals** section the ranking and
+listed, and says a signal left out keeps its summary; when the operator asked, it asks for every
+signal the skill names, the fresh ones too, and the prompt says that is the one time to fetch a
+fresh one. The **Project signals** section the ranking and
 standup turns are handed is rendered by the same module, so both read the signals alike.
 
 ## The turn
@@ -114,6 +127,20 @@ boot, a refresh a restart left `running` is marked `failed`.
 Each refresh writes feed rows with no goal ([06](06-feed.md#rows)), its id as their wake: `woke`
 (why it woke), then `decided` with how many signals it kept, how many it dropped or removed, and
 its summary, or `error` with why it failed.
+
+## In the cockpit
+
+`GET /api/signals?limit=<1..50>` answers `{ signals, refreshes, available }` (`SignalsPage`,
+`src/wire/signals.ts`): every stored signal by name with its summary, fetched and fresh-until times
+and `stale`, worked out by the server when it answers; the newest refreshes, newest first (ten by
+default); and whether a signals turn can launch here at all.
+
+The Orchestrator tab's **Signals** view (`web/src/components/SignalsView.tsx`,
+[06](06-feed.md#the-orchestrator-tab)) reads it every 30 seconds. It draws each signal's name, its
+summary, how long ago it was fetched, and a **stale** badge or when it goes stale; above them, the
+newest refresh — running, or when it ran, its cost and its summary, or why it failed or was limited.
+A **Refresh now** button asks for every signal ([above](#asking-for-a-refresh)); it reads
+_Refreshing…_ while a turn runs, and a refusal is shown beside it with the server's reason.
 
 ## Configuration
 
