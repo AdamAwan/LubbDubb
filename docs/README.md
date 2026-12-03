@@ -27,7 +27,7 @@ Read in order; each builds on the ones before it.
 | [03 — Moves](spec/03-moves.md)                                 | The menu the rules offer, free moves, picks, and the arbiter          |
 | [04 — After the merge](spec/04-post-merge.md)                  | The proof plan, evidence, timers, the maximum watch, the verdict      |
 | [05 — Reaching the operator](spec/05-reaching-the-operator.md) | A card or a conversation, chosen by the supervisor                    |
-| [06 — The feed](spec/06-feed.md)                               | The streaming record of every wake and decision                       |
+| [06 — The feed](spec/06-feed.md)                               | Every wake and decision streamed; the Orchestrator tab, transcripts   |
 | [07 — Project knowledge](spec/07-project-knowledge.md)         | The skills and scripts a project supplies, with or without LubbDubb   |
 | [08 — The agent runtime](spec/08-runtime.md)                   | One stream-JSON runtime; the terminal runtime removed                 |
 | [09 — Configuration](spec/09-configuration.md)                 | The `supervisor.*` keys, the v2 database                              |

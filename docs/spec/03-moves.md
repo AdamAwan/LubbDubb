@@ -121,8 +121,10 @@ rank after it. The gate is `DispatchGate` (`src/dispatcher/dispatcher.ts`): `Rul
 calls it after each stage and once before ranking, and in `rules` mode there is none.
 
 **Up next** is that ranked list. Each goal's unpicked menu is shipped beside it as `offered` on
-`UpcomingPlan` (`OfferedMove`: a menu item and its goal), added by `withOffered` where the server
-sends the queue, so the cockpit can show what a supervisor has not yet chosen.
+`UpcomingPlan` (`OfferedMove`: a menu item, its goal and `since`), added by `withOffered` where the
+server sends the queue, so the cockpit can show what a supervisor has not yet chosen and for how
+long. `since` is the cycle time at which the menu board first offered the item; the board keeps it
+while the item stays on the goal's menu and forgets it when the item leaves or the harness restarts.
 
 ## Pass-through
 

@@ -341,6 +341,7 @@ test('a pane and its folds belong to the goal they were picked on, and do not fo
   assert.deepEqual(next.goalOpen, []);
   assert.deepEqual(next.goalShut, []);
   assert.equal(next.goal, 'issue:988');
+  assert.equal(next.supervisorSession, null, 'a session read belongs to its own goal');
 
   assert.deepEqual(goalMove(reading, null), { goal: null, pr: null }, 'closing a goal page changes nothing else');
 });

@@ -16,7 +16,7 @@ const YES: Partial<Record<AskKind, string>> = { merge: 'say merge', plan: 'appro
 
 export interface AskContext {
   /** The supervisor's newest reason on the ask's goal, or null where none has written one. */
-  thinks: { text: string; at: string } | null;
+  thinks: { text: string; at: string; goal: number } | null;
   /** What answering yes moves, or null where the line cannot say. */
   ifYes: { words: string; outcomes: string[] } | null;
   /** Who is waiting on the goal, in a line, or null for nobody. */
@@ -67,7 +67,7 @@ export function askContext(
   if (goal === undefined || number === null) return NOTHING;
   const said = feed.find((r) => r.goal === number && THINKING.has(r.kind));
   return {
-    thinks: said === undefined ? null : { text: said.text, at: said.at },
+    thinks: said === undefined ? null : { text: said.text, at: said.at, goal: number },
     ifYes: yes(row, goal, `#${String(number)}`),
     waiting: waitingOn(view, goal, number),
   };

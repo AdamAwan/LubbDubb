@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { checked } from '../validation.js';
 import type { RouteContext } from './context.js';
-import type { SupervisorFeedPage, SupervisorGoalPayload } from '../../wire.js';
-import { SECTION_FEED_ROWS, supervisorGoal } from '../stateSupervisor.js';
+import type { SupervisorFeedPage, SupervisorGoalPayload, SupervisorTranscriptPayload } from '../../wire.js';
+import { goalSessions, SECTION_FEED_ROWS, supervisorGoal } from '../stateSupervisor.js';
 
 // → docs/spec/06-feed.md#streaming
 
@@ -33,6 +33,10 @@ const GoalParams = z.object({
     .transform(Number),
 });
 
+const TranscriptQuery = z.object({
+  session: z.string().optional(),
+});
+
 export function register(app: FastifyInstance, { system }: RouteContext): void {
   const { store } = system;
 
@@ -48,5 +52,19 @@ export function register(app: FastifyInstance, { system }: RouteContext): void {
   app.get(
     '/api/supervisor/goal/:goal',
     checked({ params: GoalParams }, ({ params }): SupervisorGoalPayload => supervisorGoal(store, params.goal)),
+  );
+
+  app.get(
+    '/api/supervisor/goal/:goal/transcript',
+    checked({ params: GoalParams, query: TranscriptQuery }, async ({ params, query, reply }) => {
+      const sessions = goalSessions(store, params.goal);
+      const session = query.session ?? sessions[0]?.sessionId ?? null;
+      if (query.session !== undefined && !sessions.some((s) => s.sessionId === query.session)) {
+        return reply.code(400).send({ error: `session ${query.session} is not one of goal #${params.goal}'s` });
+      }
+      const entries = session === null ? null : await system.supervisor.transcripts.read(session);
+      const payload: SupervisorTranscriptPayload = { goal: params.goal, session, entries };
+      return payload;
+    }),
   );
 }

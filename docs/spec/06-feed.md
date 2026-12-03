@@ -12,7 +12,8 @@ supervisor, and how a bad decision is traced.
 - **Rows older than `supervisor.feedRetentionDays` are removed by the retention desk**, at most once a day. → [§](#retention) · `test/supervisorFeed.test.ts`
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
-- **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Feed, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
+- **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Orchestrator, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
+- **A transcript is read from Claude Code's own saved session, never stored or shipped by the harness on its own**; only a request for one goal's session reads it, and a session that is not the goal's is refused. → [§](#the-transcript) · `test/supervisorTranscript.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
 - **The goal page's Supervisor tab is not an obligation**: no environment carries it, and it is drawn only where supervisors decide. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
 
@@ -50,9 +51,11 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 - The hub (`src/server/hub.ts`) broadcasts each appended row as a typed event, `supervisor:feed`,
   carrying the row. Nothing else is refetched for it.
 - The snapshot has a section, `supervisor` (`src/server/stateSupervisor.ts`, wire shapes in
-  `src/wire/supervisor.ts`): the newest 200 rows, newest first, and one line per
-  supervisor that is not retired — its goal, status, last wake, turns, failed wakes in a row, next
-  timer and pending picks. A client that
+  `src/wire/supervisor.ts`): the newest 200 rows, newest first; one line per
+  supervisor that is not retired — its goal, status, last wake, turns overall and in its session,
+  failed wakes in a row, next timer, pending picks, wakes in the last hour, undelivered events and
+  its last word (the newest `action`, `asked`, `decided`, `refused` or `error` row); the wake budget
+  with the fleet's wakes in the last hour; and the 20 soonest pending timers. A client that
   connects late reads the section and then follows the events.
 - A line changes when a wake starts or ends, a move or a decision is made, or an event is enqueued.
   The hub dirties the `supervisor` section on a `woke`, `action`, `decided`, `error` or `slept` row
@@ -61,12 +64,16 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 - `GET /api/supervisor/feed?goal=<n>&before=<id>&limit=<1..200>` pages back through older rows,
   newest first, answering `{ rows, more }`. Each parameter refuses by name.
 - `GET /api/supervisor/goal/:goal` answers the goal's line (null where no supervisor was born), its
-  pending picks and timers, its newest proof plan, its evidence and its newest 100 rows. The goal
-  page's pane reads it. Both routes are in `src/server/routes/supervisor.ts`.
+  pending picks and timers, its newest proof plan, its evidence, its newest 100 rows, its notes and
+  its newest 50 wakes (`SupervisorWake`: when, in which session, how it ended, its cost and tokens,
+  cache reads and writes apart) and every session it has run (`SupervisorSession`, newest first, the
+  one in use first). The goal page's pane reads it.
+- `GET /api/supervisor/goal/:goal/transcript?session=<id>` answers [the transcript](#the-transcript).
+  The routes are in `src/server/routes/supervisor.ts`.
 
 ## In the cockpit
 
-- **Feed**, a top-level tab (`web/src/components/FeedPage.tsx`): every goal's rows, newest first,
+- **Feed**, a view of [the Orchestrator tab](#the-orchestrator-tab) (`web/src/components/FeedPage.tsx`): every goal's rows, newest first,
   each a time, a goal reference, a kind mark and the text. A kind mark is a tag whose label names
   the kind and whose tone, fill and dash differ, so it reads without colour. A strip above the rows
   holds one line per supervisor — the goal, idle or waking, the next look, the picks waiting, and a
@@ -76,19 +83,86 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
   newest one then in view are held back and a "N new" control shows how many; pressing it draws
   them and returns to the top, so the page never jumps under a reader.
 - With no rows, the tab says supervisors write here as they wake.
-- **On the goal page**, a Supervisor tab (`web/src/components/SupervisorPane.tsx`), never an obligation: the supervisor's line, what it has picked and
-  its timers, the newest proof plan (its items, its status and the operator's note), the evidence
-  with each reading's raw output folded, and the goal's rows. It polls the goal route and reads it
-  again as soon as a row for the goal streams in.
+- **On the goal page**, a Supervisor tab (`web/src/components/SupervisorPane.tsx`), never an obligation: the supervisor's line and three views, held on
+  `Place.supervisorView` (`?sv=`):
+  - **Wakes**, the default: the goal's rows grouped by wake, newest first, each wake headed with how
+    long it ran, its input, the share of it read from the cache, its output and its cost; beside
+    them what it has picked and its timers, the newest proof plan (its items, its status and the
+    operator's note) and the evidence with each reading's raw output folded.
+  - **Transcript**: [the transcript](#the-transcript), turn by turn, beside its context and cache.
+  - **Notes**: the supervisor's notes as it last wrote them, and its sessions.
+    It polls the goal route and reads it again as soon as a row for the goal streams in.
 - Streamed rows are held in `SupervisorFeedStore` (`web/src/cockpit/supervisorFeed.ts`), outside the
   root state, as agent output is: the snapshot's rows, the streamed ones and older pages are merged
   there by id, and only the components that draw rows subscribe.
+
+## The Orchestrator tab
+
+The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`, so links saved to
+the Feed still land) shows what the harness decided and what each supervisor is doing. Its view is
+`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors** and **Feed**. Over every view
+stand five readings: worker slots busy, supervisor turns running against `supervisor.maxWakes`, the
+fleet's wakes this hour against `supervisor.fleetWakesPerHour`, the picks waiting to run, and the
+moves offered and not picked with the oldest one's age.
+
+- **Cycles** reads the decision log already in the snapshot (`decisions`), grouped by cycle
+  (`cycleSummaries`, `web/src/view/orchestrator.ts`). A row of bars, one per recent cycle, is as
+  tall as the cycle's decisions, outlined where one waited; pressing one opens that cycle
+  (`Place.orchCycle`, `?oc=`), the newest otherwise. The open cycle is a table of what the executor
+  did with each action — ran, waited, refused or skipped — its subject as a reference, its rule and
+  the executor's detail. Beside it stand Up next (the arbiter's ranked list), the moves offered and
+  not picked, longest waiting first, the wake queue (supervisors waking, failing, over their hourly
+  budget or with events waiting) and the supervisors' refused rows of the last hour.
+- **Supervisors** is one card per supervisor, in the wake queue's order (`wakeState`) and then the
+  idle ones: its
+  status, its last word with its age, its menu and picks, its wakes this hour against its budget, its
+  session's turn against `supervisor.turnsPerSession`, its next look, and buttons to its wakes,
+  transcript and notes on the goal page.
+- **Feed** is the feed, as [above](#in-the-cockpit).
+
+An offered move carries `since` (`OfferedMove`), the time the menu board first offered it in this run
+of the harness ([03](03-moves.md#the-menu)); it is null where it is not known, and the board forgets
+it at a restart.
+
+## The transcript
+
+A supervisor's conversation is Claude Code's own saved session: the harness stores no copy of it.
+`ClaudeSessionTranscripts` (`src/supervisor/transcript.ts`) reads the session's file from Claude
+Code's config folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), under `projects/` in the folder named
+for `repoRoot`, its symlinks resolved, with every character that is not a letter or a digit made a `-`, as
+`<session id>.jsonl`. A test injects its own reader as the `supervisorTranscripts` build option.
+
+- Each wake records its session id on `supervisor_wakes`, so a goal's sessions are the distinct ids
+  of its wakes, newest first; the goal route ships them. Where no wake names one (wakes from before
+  the column), the supervisor's own session stands as the only one. The transcript route answers the session
+  asked for (the newest where none is named) and its entries; a session that is not one of the
+  goal's is refused by name, and a session with no file on this machine answers `entries: null`.
+- The reader keeps the last file it parsed while the file's size and modified time are unchanged,
+  since the cockpit re-reads the session in use. The cockpit reads the session in use again whenever
+  the goal's newest wake starts or ends, and otherwise every five minutes.
+- `parseTranscript` reads the file into entries: a wake message, the supervisor's text, its
+  thinking, a tool call (its name and arguments), a tool's result, and a compaction where Claude
+  Code compacted the conversation. A line that does not parse is skipped, so a file being written
+  reads. A line that does not parse anywhere but last is recorded through `errors.record`, once
+  per session. An entry's text is cut at 8,000 characters and says so. A model call's usage — its
+  input, cache reads, cache writes and output — is kept on its first entry only, as the message's
+  last line gives it, because Claude Code saves a streamed message one block per line, each
+  repeating its usage as it then stood.
+- The cockpit cuts the entries into turns at each wake message (`transcriptTurns`) and draws them
+  newest first, each turn headed with its input, its share read from the cache and its output, wake
+  messages and tool results folded. Beside them: the context at the last call, the session's turn
+  against `supervisor.turnsPerSession`, the cache hit rate and cost over the session's wakes, about
+  how many tokens the wake messages sent, the compactions, and a bar per turn of the context at its
+  end. The session read is `Place.supervisorSession` (`?ss=`), the one in use where it is null.
+- Switching a view of the tab, of a supervisor or of the transcript's session counts as
+  `orchestrator.filter`; a way into them from another page or tab counts as `orchestrator.open`.
+  `feed.filter` stays narrowing the feed to a goal.
 
 ## Navigation
 
 This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
-- The top bar offers Needs you, PRs ([11](11-needs-you.md#pull-requests)), Work, Feed, Tickets and Insights. The overview
+- The top bar offers Needs you, PRs ([11](11-needs-you.md#pull-requests)), Work, Orchestrator, Tickets and Insights. The overview
   ([11](11-needs-you.md#home)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
 - **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
   other page uses the full width. An ask with no goal page still opens in the ask panel.
@@ -99,4 +173,5 @@ This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
 Rows are drawn through the cockpit's own tokens and its reference component, like every other
 surface (`web/CLAUDE.md`). The demo world (`npm run demo`) carries three supervisors, their rows,
-and a goal with a proof plan and evidence (`test/support/supervisorFixtures.ts`).
+wakes, notes and transcripts, a goal with a proof plan and evidence, a few more cycles' decisions
+and each goal's unpicked menu (`test/support/supervisorFixtures.ts`).

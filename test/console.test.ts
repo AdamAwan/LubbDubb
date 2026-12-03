@@ -226,7 +226,7 @@ test('the two ways out ride the readings, together, online and off', () => {
 test('the bar offers the six v2 tabs and the shell draws no pets strip', () => {
   const html = render(view());
   const nav = html.split('</nav>')[0] ?? '';
-  for (const label of ['Needs you', 'PRs', 'Work', 'Feed', 'Tickets', 'Insights']) {
+  for (const label of ['Needs you', 'PRs', 'Work', 'Orchestrator', 'Tickets', 'Insights']) {
     assert.ok(nav.includes(`>${label}`), `${label} is missing from the bar`);
   }
   for (const label of ['Overview', 'Pets', 'Features', 'Errors', 'Bot PRs']) {

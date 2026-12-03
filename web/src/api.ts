@@ -71,6 +71,7 @@ import type {
   TenantCommandOutput,
   SupervisorFeedPage,
   SupervisorGoalPayload,
+  SupervisorTranscriptPayload,
 } from '../../src/wire.js';
 import { authFetch, del, json, post, put } from './apiTransport.js';
 
@@ -197,6 +198,10 @@ export const api = {
     ).then((r) => json<SupervisorFeedPage>(r)),
   getSupervisorGoal: (goal: number) =>
     authFetch(`/api/supervisor/goal/${goal}`).then((r) => json<SupervisorGoalPayload>(r)),
+  getSupervisorTranscript: (goal: number, session: string | null) =>
+    authFetch(
+      `/api/supervisor/goal/${goal}/transcript${session === null ? '' : `?session=${encodeURIComponent(session)}`}`,
+    ).then((r) => json<SupervisorTranscriptPayload>(r)),
   checkHandled: (ids: number[]) => post<{ ok: true }>('/api/handled/check', { ids }),
   revertHandled: (id: number, direction: 'undo' | 'redo') =>
     post<{ ok: true; action: HandledAction }>(`/api/handled/${id}/${direction}`),
