@@ -1,28 +1,29 @@
 ---
 name: proof-plan
-description: Write the proof plan for a goal in this product — the tests to run once after release and the readings to watch, each with what counts as a pass and how we know the changed path ran. Use when a goal's work is planned, or when asked "how will we know this works in production?".
+description: Write the proof plan for a goal in this product — the tests to run on its branch before merge and once after release, and the readings to watch, each with what counts as a pass and how we know the changed path ran. Use when a goal's work is planned, or when asked "how will we know this works in production?".
 argument-hint: '<ticket>'
 ---
 
 # Writing a proof plan
 
-A proof plan says what will show that a goal's change works once it is released. Write it when the
+A proof plan says what will show that a goal's change works, on its branch before merge and once
+it is released. Write it when the
 work is planned, so it is read together with the plan.
 
 ## Items
 
 Each item has exactly these fields:
 
-| Field         | What to put                                                                                               |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| `id`          | A short slug, unique in the plan: `export-smoke`, `export-errors`.                                        |
-| `kind`        | `test` (run once after release) or `watch` (read repeatedly).                                             |
-| `looksFor`    | `harm` (nothing went wrong), `effect` (the good it should do is seen) or `usage` (how much it is used).   |
-| `what`        | What is being shown, in one sentence.                                                                     |
-| `how`         | The skill or script that shows it: `/test-release`, `/watch-release`, or a script path and its arguments. |
-| `passWhen`    | What counts as a pass, measurable.                                                                        |
-| `seenWhen`    | What counts as the changed path having run. **Required for every `watch` item.**                          |
-| `environment` | Where, when there is more than one: `<ACCEPTANCE>`, `<PRODUCTION>`.                                       |
+| Field         | What to put                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `id`          | A short slug, unique in the plan: `export-smoke`, `export-errors`.                                           |
+| `kind`        | `local` (run once on the branch before merge), `test` (run once after release) or `watch` (read repeatedly). |
+| `looksFor`    | `harm` (nothing went wrong), `effect` (the good it should do is seen) or `usage` (how much it is used).      |
+| `what`        | What is being shown, in one sentence.                                                                        |
+| `how`         | The skill or script that shows it: `/test-local`, `/test-release`, `/watch-release`, or a script path.       |
+| `passWhen`    | What counts as a pass, measurable.                                                                           |
+| `seenWhen`    | What counts as the changed path having run. **Required for every `watch` item.**                             |
+| `environment` | Where, when there is more than one: `<ACCEPTANCE>`, `<PRODUCTION>`. Never on a `local` item.                 |
 
 And one field for the whole plan:
 
@@ -41,6 +42,8 @@ And one field for the whole plan:
 - `how` names something in this repository that exists. If nothing can check an item, say so in
   `what` and keep it: the operator decides whether that is acceptable.
 - Prefer one good `watch` item over three vague ones.
+- Add a `local` item when the change can be seen running from a checkout: it catches a broken
+  change before merge, and its video lets a reviewer see it working.
 - Our environments and telemetry are listed in the `test-release` and `watch-release` skills. Use
   their names.
 
@@ -49,6 +52,14 @@ And one field for the whole plan:
 ```json
 {
   "items": [
+    {
+      "id": "export-local",
+      "kind": "local",
+      "looksFor": "effect",
+      "what": "On the branch, an empty account's export page offers a download instead of an error.",
+      "how": "/test-local, visit /accounts/empty/export",
+      "passWhen": "the page loads and shows 'Download CSV'"
+    },
     {
       "id": "export-smoke",
       "kind": "test",
@@ -79,7 +90,7 @@ And one field for the whole plan:
       "environment": "<PRODUCTION>"
     }
   ],
-  "doneWhen": "The smoke passed, 20+ production exports ran with failures at or under 1%, and we know how many people export."
+  "doneWhen": "The branch showed the download, the smoke passed, 20+ production exports ran with failures at or under 1%, and we know how many people export."
 }
 ```
 

@@ -52,7 +52,11 @@ export function supervisorSection(store: Store, config: Pick<Config, 'supervisor
   };
 }
 
-export function supervisorGoal(store: Store, goal: number): SupervisorGoalPayload {
+export function supervisorGoal(
+  store: Store,
+  goal: number,
+  signer?: (goal: number, id: number) => string,
+): SupervisorGoalPayload {
   const supervisor = store.supervisor.get(goal);
   return {
     goal,
@@ -60,12 +64,21 @@ export function supervisorGoal(store: Store, goal: number): SupervisorGoalPayloa
     picks: store.supervisor.pendingPicks(goal),
     timers: store.supervisor.pendingTimers(goal),
     proofPlan: store.supervisor.newestProofPlan(goal),
-    evidence: store.supervisor.listEvidence(goal),
+    evidence: store.supervisor.listEvidence(goal).map((e) => ({ ...e, captureUrl: evidenceCaptureUrl(e, signer) })),
     feed: store.supervisor.listFeed({ limit: GOAL_FEED_ROWS, goal }),
     notes: supervisor?.notes ?? '',
     wakes: store.supervisor.listWakes(goal, GOAL_WAKES),
     sessions: goalSessions(store, goal),
   };
+}
+
+function evidenceCaptureUrl(
+  row: { goal: number; id: number; capture: string | null },
+  signer?: (goal: number, id: number) => string,
+): string | null {
+  if (row.capture === null) return null;
+  const base = `/validation-captures/evidence/${row.goal}/${row.id}`;
+  return signer ? `${base}?tk=${encodeURIComponent(signer(row.goal, row.id))}` : base;
 }
 
 /** A goal's sessions, newest first; wakes from before the session was recorded fall back to the supervisor's own. */

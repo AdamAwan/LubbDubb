@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { checked, IdParams } from '../validation.js';
 import { localValidationOutputDir } from '../../validation/local/origin.js';
 import { validationGoalDir, validationResourcePath } from '../../validation/resources.js';
+import { issueOriginRef } from '../../issueOrigins.js';
 import type { RouteContext } from './context.js';
 
 // → docs/spec/16-http-api.md
@@ -167,6 +168,39 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
       );
     }),
   );
+
+  /**
+   * A supervisor worker's capture, a screenshot or a video. The file name is read off the evidence
+   * row, so a caller names only a goal and a row. → docs/spec/04-post-merge.md#evidence
+   */
+  app.get(
+    '/validation-captures/evidence/:goal/:id',
+    { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } },
+    checked({ params: EvidenceCaptureParams }, async ({ params, req, reply }) => {
+      const { goal, id } = params;
+      if (capabilityRefused(artifactKey, req, evidenceCaptureSubject(goal, id)))
+        return reply.code(401).send({ error: 'missing or invalid capture capability' });
+      const row = store.supervisor.listEvidence(goal).find((e) => e.id === id);
+      if (!row?.capture) return reply.code(404).send({ error: 'capture not found' });
+      return (
+        sendGoalFile(req, reply, config.validationRoot, issueOriginRef('root', goal), row.capture) ??
+        reply.code(404).send({ error: 'capture not found' })
+      );
+    }),
+  );
+}
+
+const EvidenceCaptureParams = z.object({
+  goal: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().positive(),
+});
+
+function evidenceCaptureSubject(goal: number, id: number): string {
+  return `evidence-capture:${goal}:${id}`;
+}
+
+export function evidenceCaptureSignerFor(key: Buffer): (goal: number, id: number) => string {
+  return (goal, id) => bucketedCapability(key, evidenceCaptureSubject(goal, id));
 }
 
 const RemoteRecordingParams = z.object({ runId: z.string().min(1).max(200) });

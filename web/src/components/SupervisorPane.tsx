@@ -3,7 +3,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { SUPERVISOR_VIEW_LABEL, SUPERVISOR_VIEWS } from '../cockpit/orchPlace.js';
 import type {
   EvidenceVerdict,
-  GoalEvidence,
+  GoalEvidenceView,
   ProofPlan,
   SupervisorGoalPayload,
   SupervisorPick,
@@ -85,7 +85,16 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
   );
 }
 
-function Evidence({ rows, now }: { rows: readonly GoalEvidence[]; now: number }): JSX.Element {
+function Capture({ url, name }: { url: string; name: string }): JSX.Element {
+  if (/\.(webm|mp4|mov)$/i.test(name)) return <video className="cn-recording" src={url} controls preload="metadata" />;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" title="Open the capture">
+      {name}
+    </a>
+  );
+}
+
+function Evidence({ rows, now }: { rows: readonly GoalEvidenceView[]; now: number }): JSX.Element {
   if (rows.length === 0) return <p className="muted">No evidence recorded yet.</p>;
   return (
     <ul className="sf-evidence">
@@ -104,6 +113,7 @@ function Evidence({ rows, now }: { rows: readonly GoalEvidence[]; now: number })
               {e.environment ?? ''} {relTime(e.createdAt, now)}
             </span>
           </HeadRow>
+          {e.captureUrl !== null && <Capture url={e.captureUrl} name={e.capture ?? ''} />}
           <Collapsible subject="feed" title="raw output">
             <pre className="sf-raw">{e.detail}</pre>
           </Collapsible>

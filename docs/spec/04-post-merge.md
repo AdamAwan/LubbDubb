@@ -1,7 +1,8 @@
 # 04 — After the merge
 
-What a change must be shown to do once it is released depends on the product and on the goal. So the
-supervisor writes a proof plan for its goal, has it run using the project's own skills, watches on
+What a change must be shown to do, on its branch and once it is released, depends on the product and
+on the goal. So the supervisor writes a proof plan for its goal, has it run using the project's own
+skills, watches on
 timers it sets itself, and proposes a verdict only when there is evidence.
 
 ## Invariants
@@ -9,6 +10,8 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **A proof plan looks for good as well as harm**: one with every item looking for `harm` is refused, so a goal cannot be signed off knowing only that nothing broke. → [§](#what-an-item-looks-for) · `test/supervisorVerdict.test.ts`
 - **A verdict of `proven` is refused unless every `harm` and `effect` item of the accepted proof plan has evidence that passed, every `usage` item has a reading that answered (`pass` or `fail`), and every watch saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
 - **A supervisor cannot record evidence**; evidence is recorded by a worker, with the raw output it rests on. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
+- **A `local` item names no environment**: it runs on the goal's branch, in a checkout, before the merge. → [§](#local-items) · `test/supervisorLocalProof.test.ts`
+- **A capture is served only by naming a goal and an evidence row**, never a file name. → [§](#evidence) · `test/supervisorLocalProof.test.ts`
 - **Evidence is append-only**; a later reading never overwrites an earlier one. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
 - **No timer is set past the goal's maximum watch**, and at the limit the supervisor must propose a verdict or ask. → [§](#the-maximum-watch) · `test/supervisorPostMerge.test.ts`
 - **A verdict closes nothing**; the operator signs it off and the ticket stays theirs to close. → [§](#the-verdict) · `test/supervisorWalk.test.ts`
@@ -18,22 +21,22 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 
 `proof_plan_write { items, doneWhen, reason }` proposes the plan. An item is:
 
-| Field         | Meaning                                                                          |
-| ------------- | -------------------------------------------------------------------------------- |
-| `id`          | A short slug, unique in the plan.                                                |
-| `kind`        | `test` (run once after release) or `watch` (read repeatedly).                    |
-| `looksFor`    | `harm`, `effect` or `usage` ([what an item looks for](#what-an-item-looks-for)). |
-| `what`        | What is being shown, in one sentence.                                            |
-| `how`         | The project skill or script that shows it ([07](07-project-knowledge.md)).       |
-| `passWhen`    | What counts as a pass.                                                           |
-| `seenWhen`    | What counts as the changed path having run. Required for a `watch`.              |
-| `environment` | Where, when the project has more than one.                                       |
+| Field         | Meaning                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `id`          | A short slug, unique in the plan.                                                                            |
+| `kind`        | `local` (run once on the branch before merge), `test` (run once after release) or `watch` (read repeatedly). |
+| `looksFor`    | `harm`, `effect` or `usage` ([what an item looks for](#what-an-item-looks-for)).                             |
+| `what`        | What is being shown, in one sentence.                                                                        |
+| `how`         | The project skill or script that shows it ([07](07-project-knowledge.md)).                                   |
+| `passWhen`    | What counts as a pass.                                                                                       |
+| `seenWhen`    | What counts as the changed path having run. Required for a `watch`.                                          |
+| `environment` | Where, when the project has more than one. Never on a `local` item.                                          |
 
 Table `proof_plans`: goal, version, the items, `doneWhen`, a status (`proposed`, `accepted`,
 `sent_back`) and the operator's note.
 
 - The items are refused unless each `id` is unique, `what`, `how` and `passWhen` are not empty, a
-  `watch` item has `seenWhen`, a `usage` item is a `watch`, at least one item looks for `effect` or
+  `watch` item has `seenWhen`, a `local` item has no `environment`, a `usage` item is a `watch`, at least one item looks for `effect` or
   `usage`, and there is at least one. A refused plan writes nothing.
 - A proposed plan raises one card for the operator (`EscalationInbox.create`, type
   `approve_change`, options _Accept_ and _Send back_). Its prompt names the goal and the version,
@@ -48,6 +51,22 @@ Table `proof_plans`: goal, version, the items, `doneWhen`, a status (`proposed`,
   for an older version, which leaves that version `proposed`.
 - The supervisor is told to write the plan when the goal's work is planned, so the operator reads
   both together. Nothing enforces when.
+
+### Local items
+
+A `local` item is shown on the goal's branch before it merges: a worker starts the product from a
+checkout and drives it, usually recording a video (the project's `test-local` skill,
+[07](07-project-knowledge.md#the-starting-set)). v1 tried this inside the harness and could not
+structure it for every product; here how to start and drive the product is the project's, and the
+harness only dispatches the worker and keeps what it records.
+
+- The supervisor runs it with `run_agent { kind: 'code', readOnly: true }`, a detached checkout of
+  the goal's working branch ([03](03-moves.md#free-moves)).
+- It counts toward [the verdict](#the-verdict) like a `test`: its newest reading must pass. A push
+  after it ran does not void that reading; the supervisor is told to run it again when the push
+  changes what it tests. Nothing enforces that.
+- Nothing gates the merge on it. A failing `local` reading is an `evidence` event like any other,
+  and the supervisor decides what to do.
 
 ### What an item looks for
 
@@ -99,12 +118,22 @@ Evidence is recorded by the worker tool `evidence_record`, available under `supe
   (`validationGoalDir(validationRoot, issue:<n>)`), named relative to it. A path that resolves
   outside it, through `..`, an absolute path or a symbolic link, is refused. The relative name is
   stored.
+- A worker's brief names where to save captures: `<goal's validation directory>/<run id>/`. The
+  run id is the worker's own, so two workers never write the same file, and the capture is given
+  as `<run id>/<file>`.
 - `item` should name an item of the newest proof plan. When there is no plan or no such item the
   reading is still recorded and the answer says so.
 - Each recording enqueues an `evidence` event, _<item>: <verdict>, seen <n> — <summary>_, keyed
   `evidence:<id>`.
 
 The supervisor reads evidence with `goal_read`. It has no tool that writes it.
+
+The goal page's Supervisor pane shows each reading's capture: a video (`.webm`, `.mp4`, `.mov`)
+plays in place, anything else is a link. The file is served by
+`GET /validation-captures/evidence/:goal/:id`, which reads the name off the evidence row, so a
+caller can name only a goal and a row, and is confined to the goal's validation directory. Where the
+deployment has an artifact key, the URL carries a capability minted for that row
+(`evidenceCaptureSignerFor`, `src/server/routes/artifacts.ts`).
 
 ## Timers
 
