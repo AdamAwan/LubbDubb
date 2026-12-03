@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { DISCUSSIONS_OFF } from '../../discussions/discussionFile.js';
-import { actOnItem, actOnLater, type InboxActionDeps } from '../../inbox/actions.js';
+import { actOnItem, resortDrop, actOnLater, type InboxActionDeps } from '../../inbox/actions.js';
 import { relatedLater } from '../../inbox/related.js';
 import { ATTACHMENT_BODY_LIMIT, AttachmentsField, prepareAttachments } from '../../jobs/attachments.js';
 import { failure } from '../../primitives.js';
@@ -88,7 +88,7 @@ function registerDrops(app: FastifyInstance, ctx: RouteContext): void {
             about: body.about ?? null,
             images: prepared.files,
           });
-          system.inboxSorter?.run();
+          system.inboxSorter?.nudge();
           return { ok: true, drop };
         },
         reply,
@@ -117,12 +117,9 @@ function registerDropChanges(app: FastifyInstance, ctx: RouteContext): void {
       written(
         'sort the drop again',
         () => {
-          const drop = inbox.get(params.id);
-          if (!drop) return reply.code(404).send({ error: 'There is no such drop.' });
-          if (drop.items.some((i) => i.state !== 'open'))
-            return reply.code(409).send({ error: 'Some items are already settled; sorting again would lose them.' });
-          inbox.save({ ...drop, status: 'new', failure: null, items: [] });
-          system.inboxSorter?.run();
+          const done = resortDrop(inbox, params.id);
+          if (!done.ok) return reply.code(done.status).send({ error: done.error });
+          system.inboxSorter?.nudge();
           return { ok: true };
         },
         reply,

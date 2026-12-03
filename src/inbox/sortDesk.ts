@@ -24,8 +24,12 @@ export class InboxSortDesk {
   private running: Promise<void> | null = null;
   private pausedUntil = 0;
   private stopped = false;
+  private maybeNew = true;
+  private readonly now: () => number;
 
-  constructor(private readonly d: InboxSortDeskDeps) {}
+  constructor(private readonly d: InboxSortDeskDeps) {
+    this.now = d.now ?? Date.now;
+  }
 
   /** A drop left `sorting` by a restart is sorted again. */
   start(): void {
@@ -45,15 +49,22 @@ export class InboxSortDesk {
     while (this.running !== null) await this.running;
   }
 
+  /** A drop was saved or set back to `new`: the next run looks for it. */
+  nudge(): void {
+    this.maybeNew = true;
+    this.run();
+  }
+
   run(): void {
-    if (this.running !== null || this.stopped || !this.d.files.enabled) return;
-    if ((this.d.now ?? Date.now)() < this.pausedUntil) return;
+    if (this.running !== null || this.stopped || !this.maybeNew || !this.d.files.enabled) return;
+    if (this.now() < this.pausedUntil) return;
     this.guarded('Starting an inbox sort', () => {
       const next = this.d.files
         .list()
         .reverse()
         .find((drop) => drop.status === 'new');
-      if (next !== undefined) this.sort(next);
+      if (next === undefined) this.maybeNew = false;
+      else this.sort(next);
     });
   }
 
@@ -90,7 +101,7 @@ export class InboxSortDesk {
     const fail = (why: string): void => this.d.files.save({ ...current, status: 'failed', failure: why });
     if (outcome.kind === 'limited') {
       const reset = outcome.resetsAt === null ? NaN : Date.parse(outcome.resetsAt);
-      this.pausedUntil = Number.isFinite(reset) ? reset : (this.d.now ?? Date.now)() + HOUR_MS;
+      this.pausedUntil = Number.isFinite(reset) ? reset : this.now() + HOUR_MS;
       this.d.files.save({ ...current, status: 'new' });
       return;
     }

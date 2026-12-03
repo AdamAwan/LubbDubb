@@ -113,6 +113,16 @@ function reopen(deps: InboxActionDeps, item: InboxItem): Done<InboxItem> {
   return { ok: true, value: { ...item, state: 'open', outcome: null, laterId: null } };
 }
 
+/** Sets a drop back to `new` for sorting again, while none of its items is settled. */
+export function resortDrop(inbox: InboxFiles, id: string): Done<null> {
+  const drop = inbox.get(id);
+  if (!drop) return { ok: false, status: 404, error: 'There is no such drop.' };
+  if (drop.items.some((i) => i.state !== 'open'))
+    return { ok: false, status: 409, error: 'Some items are already settled; sorting again would lose them.' };
+  inbox.save({ ...drop, status: 'new', failure: null, items: [] });
+  return { ok: true, value: null };
+}
+
 export function actOnLater(
   deps: InboxActionDeps,
   id: string,

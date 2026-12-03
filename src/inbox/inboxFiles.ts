@@ -207,17 +207,18 @@ export class InboxFiles {
     return this.folder === null ? null : join(this.folder, LATER_FILE);
   }
 
+  private require(): string {
+    if (this.folder === null) throw new Error('the inbox is off: discussionsDir is not set');
+    return this.folder;
+  }
+
   private requireDrops(): string {
-    const root = this.dropsFolder;
-    if (root === null) throw new Error('the inbox is off: discussionsDir is not set');
-    return root;
+    return join(this.require(), 'inbox');
   }
 
   private requireLater(): string {
-    const path = this.laterPath();
-    if (path === null) throw new Error('the inbox is off: discussionsDir is not set');
-    mkdirSync(dirname(path), { recursive: true });
-    return path;
+    mkdirSync(this.require(), { recursive: true });
+    return join(this.require(), LATER_FILE);
   }
 
   private replace(path: string, text: string): void {

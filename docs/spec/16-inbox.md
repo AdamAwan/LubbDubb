@@ -48,7 +48,8 @@ drop with neither text nor an image is refused. Saving a drop asks the sorter to
 `InboxSortDesk` (`src/inbox/sortDesk.ts`) sorts **one drop at a time, oldest first**, at the end of
 every cycle and whenever a drop is saved. It marks the drop `sorting`, sends one headless `claude`
 turn (`ClaudeInboxBrain`, `src/inbox/runner.ts`) and records the answer. A restart finds any drop
-left `sorting` and sets it back to `new`.
+left `sorting` and sets it back to `new`. Once a look finds no `new` drop, the cycle-end runs skip the
+folder until a drop is saved or sorted again (`nudge`).
 
 - **The system prompt** is the `inbox-sort` template (`src/inbox/prompt.ts`), operator-overridable like
   every other. **The user message** (`renderSortMessage`, `src/inbox/sortMessage.ts`) is the drop as
@@ -58,7 +59,7 @@ left `sorting` and sets it back to `new`.
   directory so it can open the screenshots; `Bash`, `Edit` and `Write` are refused and no MCP server
   is loaded. The model is Sonnet at low effort, fixed in code.
 - **A usage limit** puts the drop back to `new` and pauses sorting until the reset. **A failed turn or
-  an unreadable answer** leaves the drop `failed` with the reason, and **Sort again** sets it back to
+  an unreadable answer** leaves the drop `failed` with the reason, and **Sort again** (`resortDrop`) sets it back to
   `new` — only while none of its items has been settled, since re-sorting replaces them.
 - Where no real `claude` may launch (a test, a faked runtime), there is no sorter: drops wait `new`
   and the page says so.

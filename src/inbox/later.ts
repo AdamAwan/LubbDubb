@@ -18,7 +18,7 @@ const WORD_KIND = new Map(Object.entries(KIND_WORD).map(([kind, word]) => [word.
 const HEADING = /^## (\w+)(?: · (\d{4}-\d{2}-\d{2}))?.*\^(l-[0-9a-f]+)\s*$/;
 
 interface Section {
-  id: string | null;
+  heading: RegExpExecArray | null;
   start: number;
   end: number;
 }
@@ -29,7 +29,7 @@ function sections(lines: readonly string[]): Section[] {
     if (!line.startsWith('## ')) return;
     const last = found.at(-1);
     if (last) last.end = index;
-    found.push({ id: HEADING.exec(line)?.[3] ?? null, start: index, end: lines.length });
+    found.push({ heading: HEADING.exec(line), start: index, end: lines.length });
   });
   return found;
 }
@@ -38,7 +38,7 @@ export function parseLater(text: string): LaterItem[] {
   const lines = text.split('\n');
   const items: LaterItem[] = [];
   for (const section of sections(lines)) {
-    const match = HEADING.exec(lines[section.start]!);
+    const match = section.heading;
     const kind = match ? WORD_KIND.get(match[1]!.toLowerCase()) : undefined;
     if (!match || kind === undefined) continue;
     items.push(readBody(match[3]!, kind, match[2] ?? null, lines.slice(section.start + 1, section.end)));
@@ -85,8 +85,8 @@ export function appendLater(text: string, item: LaterItem): string {
 /** Replaces or removes the section with `id`, keeping every other line as written; null where there is none. */
 export function rewriteLater(text: string, id: string, next: LaterItem | null): string | null {
   const lines = text.split('\n');
-  const section = sections(lines).find((s) => s.id === id);
+  const section = sections(lines).find((s) => s.heading?.[3] === id);
   if (section === undefined) return null;
-  const replacement = next === null ? [] : [...formatLater(next).split('\n')];
+  const replacement = next === null ? [] : formatLater(next).split('\n');
   return [...lines.slice(0, section.start), ...replacement, ...lines.slice(section.end)].join('\n');
 }

@@ -324,15 +324,17 @@ function DropActions({ drop, reload }: { drop: InboxDrop; reload: () => void }):
 
 function Shots({ drop }: { drop: InboxDrop }): JSX.Element {
   const [urls, setUrls] = useState<Record<string, string>>({});
+  const id = drop.id;
+  const files = drop.images.map((image) => image.file).join('\n');
   useEffect(() => {
     let live = true;
     const made: string[] = [];
-    for (const image of drop.images) {
+    for (const file of files.split('\n')) {
       void api
-        .getInboxImage(drop.id, image.file)
+        .getInboxImage(id, file)
         .then((url) => {
           made.push(url);
-          if (live) setUrls((current) => ({ ...current, [image.file]: url }));
+          if (live) setUrls((current) => ({ ...current, [file]: url }));
         })
         .catch(() => undefined);
     }
@@ -340,7 +342,7 @@ function Shots({ drop }: { drop: InboxDrop }): JSX.Element {
       live = false;
       for (const url of made) URL.revokeObjectURL(url);
     };
-  }, [drop.id, drop.images]);
+  }, [id, files]);
   return (
     <ul className="ib-thumbs">
       {drop.images.map((image) => (
