@@ -37,7 +37,8 @@ text.
 A row has no goal only when the fleet's wake budget held every goal ([02](02-supervisor.md#budget)), or
 when it is the priorities turn's ([14](14-priorities.md#the-record)): its `woke`, `decided`, `error`
 and `refused` rows carry the ranking's id as their wake. The standup turn's rows have no goal either
-([17](17-standup.md#the-record)), and carry the standup's id.
+([17](17-standup.md#the-record)), and carry the standup's id; nor do the signals turn's
+([18](18-signals.md#the-record)), which carry the refresh's id.
 The `slept` row names the next timer's time and the first line of its note.
 
 `SupervisorFeed` (`src/supervisor/feed.ts`) is the one writer. It emits `appended` with the row.

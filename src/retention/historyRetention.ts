@@ -63,6 +63,7 @@ export class HistoryRetentionDesk {
       this.sweepFeed();
       this.sweepRankings();
       this.sweepStandups();
+      this.sweepSignalRefreshes();
     }
     if (this.running || !this.window.due()) return;
     void this.sweep();
@@ -106,6 +107,20 @@ export class HistoryRetentionDesk {
       this.deps.errors.record({
         source: 'cycle',
         message: `The standup retention sweep failed: ${(err as Error).message}`,
+        detail: (err as Error).stack ?? null,
+      });
+    }
+  }
+
+  /** → docs/spec/18-signals.md#the-record */
+  private sweepSignalRefreshes(): void {
+    if (!this.feedWindow.enabled || !this.deps.store.open) return;
+    try {
+      this.deps.store.signals.deleteRefreshesBefore(this.feedWindow.cutoff());
+    } catch (err) {
+      this.deps.errors.record({
+        source: 'cycle',
+        message: `The signals refresh retention sweep failed: ${(err as Error).message}`,
         detail: (err as Error).stack ?? null,
       });
     }

@@ -65,6 +65,7 @@ import { HANDLED_SCHEMA } from './schema/handled.js';
 import { SUPERVISOR_SCHEMA } from './schema/supervisor.js';
 import { SHELVES_SCHEMA } from './schema/shelves.js';
 import { STANDUPS_SCHEMA } from './schema/standups.js';
+import { SIGNALS_SCHEMA } from './schema/signals.js';
 
 export const SCHEMA =
   TASKS_SCHEMA +
@@ -131,4 +132,5 @@ export const SCHEMA =
   HANDLED_SCHEMA +
   SUPERVISOR_SCHEMA +
   SHELVES_SCHEMA +
-  STANDUPS_SCHEMA;
+  STANDUPS_SCHEMA +
+  SIGNALS_SCHEMA;

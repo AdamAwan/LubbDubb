@@ -39,6 +39,7 @@ Read in order; each builds on the ones before it.
 | [15 — Shelving](spec/15-shelving.md)                           | A supervisor frees a slot a worker holds waiting on an unanswered ask |
 | [16 — The inbox](spec/16-inbox.md)                             | Capture now, work later: drops, sorting, Later, and coming back       |
 | [17 — Standup](spec/17-standup.md)                             | The daily update the supervisors and orchestrator write for standup   |
+| [18 — Signals](spec/18-signals.md)                             | One turn that keeps summaries of the project's slow-moving signals    |
 
 ## What v2 inherits: `v1/`
 

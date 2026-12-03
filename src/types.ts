@@ -7,6 +7,7 @@ export type * from './types/workGraph.js';
 export type * from './types/goals.js';
 export type * from './types/priorities.js';
 export type * from './types/standup.js';
+export type * from './types/signals.js';
 export type * from './types/agents.js';
 export type * from './types/remedies.js';
 export type * from './types/asks.js';

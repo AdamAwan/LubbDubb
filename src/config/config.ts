@@ -24,9 +24,10 @@ import { validateEnvironments, validateOperatorTenants, type EnvironmentConfig }
 import { DEFAULT_READ_LANES } from '../world/readPlan.js';
 import type { IssueSequencing } from '../sequence/readiness.js';
 import { DEFAULT_SEQUENCE_MAX_CHILDREN } from '../sequence/sequence.js';
-import { DEFAULT_SUPERVISOR, validateSupervisorPolicy, type SupervisorPolicy } from '../supervisor/policy.js';
-import { DEFAULT_PRIORITIES, validatePrioritiesPolicy, type PrioritiesPolicy } from '../priorities/policy.js';
-import { DEFAULT_STANDUP, validateStandupPolicy, type StandupPolicy } from '../standup/policy.js';
+import { DEFAULT_SUPERVISOR, type SupervisorPolicy } from '../supervisor/policy.js';
+import { DEFAULT_PRIORITIES, type PrioritiesPolicy } from '../priorities/policy.js';
+import { DEFAULT_STANDUP, type StandupPolicy } from '../standup/policy.js';
+import { DEFAULT_SIGNALS, type SignalsPolicy } from '../signals/policy.js';
 import {
   validateAppErrors,
   validateExtensions,
@@ -34,6 +35,7 @@ import {
   validateLessons,
   validatePool,
   validateReview,
+  validateTurnPolicies,
   validateWorkItemStates,
 } from './configChecks.js';
 
@@ -43,6 +45,7 @@ export interface Config {
   supervisor: SupervisorPolicy;
   priorities: PrioritiesPolicy;
   standup: StandupPolicy;
+  signals: SignalsPolicy;
   heartbeatIntervalMs: number;
   idleHeartbeatIntervalMs: number;
   hotReadMaxAgeMs: number;
@@ -234,6 +237,7 @@ const DEFAULTS: Config = {
   supervisor: DEFAULT_SUPERVISOR,
   priorities: DEFAULT_PRIORITIES,
   standup: DEFAULT_STANDUP,
+  signals: DEFAULT_SIGNALS,
   heartbeatIntervalMs: 30 * 1000,
   idleHeartbeatIntervalMs: 5 * 60 * 1000,
   hotReadMaxAgeMs: DEFAULT_READ_LANES.hotMaxAgeMs,
@@ -372,6 +376,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.supervisor = { ...DEFAULTS.supervisor, ...overrides.supervisor };
   merged.priorities = { ...DEFAULTS.priorities, ...overrides.priorities };
   merged.standup = { ...DEFAULTS.standup, ...overrides.standup };
+  merged.signals = { ...DEFAULTS.signals, ...overrides.signals };
   merged.spendBurn = { ...DEFAULTS.spendBurn, ...overrides.spendBurn };
   merged.runway = { ...DEFAULTS.runway, ...overrides.runway };
   merged.selfUpdate = { ...DEFAULTS.selfUpdate, ...overrides.selfUpdate };
@@ -404,6 +409,7 @@ export const DEEP_MERGED_BLOCKS = [
   'supervisor',
   'priorities',
   'standup',
+  'signals',
   'spendBurn',
   'runway',
   'selfUpdate',
@@ -512,9 +518,7 @@ export function loadConfigFromText(text: string, filePath = configFilePath()): C
 export function loadConfig(overrides: Partial<Config> = {}): Config {
   const merged = mergeConfig(overrides);
 
-  validateSupervisorPolicy(merged.supervisor);
-  validatePrioritiesPolicy(merged.priorities);
-  validateStandupPolicy(merged.standup);
+  validateTurnPolicies(merged);
 
   validateCiPolicy(merged.ci);
 

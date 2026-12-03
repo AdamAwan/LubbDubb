@@ -120,4 +120,43 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     access: 'plain',
     why: 'An MCP config file, relative to the repository, whose servers the standup turn may use. Empty: none.',
   },
+  {
+    path: 'signals.enabled',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Whether a model turn keeps summaries of the project’s signals for the ranking and standup turns.',
+  },
+  { path: 'signals.model', type: 'string', access: 'plain', why: 'The model the signals turn runs on.' },
+  { path: 'signals.effort', type: 'string', access: 'plain', why: 'The effort the signals turn runs at.' },
+  {
+    path: 'signals.skill',
+    type: 'string',
+    access: 'plain',
+    why: 'The project’s skill that names its signals, where each is and how long it stays fresh.',
+  },
+  {
+    path: 'signals.mcpConfig',
+    type: 'string',
+    access: 'plain',
+    why: 'An MCP config file, relative to the repository, whose servers the signals turn may use. Empty: none.',
+  },
+  { path: 'signals.wakesPerHour', type: 'number', access: 'advanced', why: 'Signals turns in any hour.' },
+  {
+    path: 'signals.minFreshMinutes',
+    type: 'number',
+    access: 'advanced',
+    why: 'The shortest time a signal’s summary is kept before it is refreshed.',
+  },
+  {
+    path: 'signals.maxFreshMinutes',
+    type: 'number',
+    access: 'advanced',
+    why: 'The longest time a signal’s summary is kept before it is refreshed.',
+  },
+  {
+    path: 'signals.dropAfterDays',
+    type: 'number',
+    access: 'advanced',
+    why: 'Days a signal no refresh returned is kept before it is removed.',
+  },
 ];

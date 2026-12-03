@@ -1,23 +1,24 @@
 # Project skills: a starting set
 
-Seven Claude Code skills and three example scripts that say how to prove a change to **your product**
-works, on its branch before merge and after it is released, how to order the work, and how the daily standup update reads. They live in your product's repository, not in LubbDubb, so a LubbDubb
+Eight Claude Code skills and three example scripts that say how to prove a change to **your product**
+works, on its branch before merge and after it is released, which signals the work is weighed by, how to order the work, and how the daily standup update reads. They live in your product's repository, not in LubbDubb, so a LubbDubb
 supervisor and an engineer working by hand in Claude Code use the same ones. The specification is
 [07 — Project knowledge](../spec/07-project-knowledge.md).
 
-| Folder                 | Skill               | What it is                                                        |
-| ---------------------- | ------------------- | ----------------------------------------------------------------- |
-| `lubbdubb-supervisor/` | read by supervisors | Your team's policy for supervisors: what to decide, what to ask.  |
-| `lubbdubb-priorities/` | read by priorities  | What to weigh when ordering work, and where to find it.           |
-| `lubbdubb-standup/`    | read by standup     | The style and content of the daily standup update.                |
-| `proof-plan/`          | `/proof-plan`       | How to write a goal's proof plan.                                 |
-| `test-local/`          | `/test-local`       | How to test a branch locally; `scripts/record.mjs` records video. |
-| `test-release/`        | `/test-release`     | How to test a release; `scripts/smoke.mjs` is an example check.   |
-| `watch-release/`       | `/watch-release`    | One telemetry reading; `scripts/reading.mjs` is an example query. |
+| Folder                 | Skill               | What it is                                                          |
+| ---------------------- | ------------------- | ------------------------------------------------------------------- |
+| `lubbdubb-supervisor/` | read by supervisors | Your team's policy for supervisors: what to decide, what to ask.    |
+| `lubbdubb-signals/`    | read by signals     | Your signals: where each is, how long it stays fresh, what to keep. |
+| `lubbdubb-priorities/` | read by priorities  | How much each signal counts when ordering work.                     |
+| `lubbdubb-standup/`    | read by standup     | The style and content of the daily standup update.                  |
+| `proof-plan/`          | `/proof-plan`       | How to write a goal's proof plan.                                   |
+| `test-local/`          | `/test-local`       | How to test a branch locally; `scripts/record.mjs` records video.   |
+| `test-release/`        | `/test-release`     | How to test a release; `scripts/smoke.mjs` is an example check.     |
+| `watch-release/`       | `/watch-release`    | One telemetry reading; `scripts/reading.mjs` is an example query.   |
 
 ## Install
 
-1. Copy the seven folders into your product repository's `.claude/skills/`.
+1. Copy the eight folders into your product repository's `.claude/skills/`.
 2. Commit them. Everyone who opens the repository in Claude Code now has them.
 
 The scripts need Node 18 or later and nothing else, so they run on Windows, macOS and Linux.
@@ -34,8 +35,9 @@ Every placeholder is written `<LIKE THIS>`. Search for `<` and replace each one,
    `watch-release/SKILL.md`.
 4. `proof-plan/SKILL.md` — where a hands-on engineer writes the plan (the `TEAM CHOICE`).
 5. `lubbdubb-supervisor/SKILL.md` — your policy. Only LubbDubb reads it.
-6. `lubbdubb-priorities/SKILL.md` — your signals and how much each counts. Only LubbDubb reads it.
-7. `lubbdubb-standup/SKILL.md` — how your team's standup update reads. Only LubbDubb reads it.
+6. `lubbdubb-signals/SKILL.md` — your signals, where each is and how long it stays fresh. Only LubbDubb reads it.
+7. `lubbdubb-priorities/SKILL.md` — how much each signal counts. Only LubbDubb reads it.
+8. `lubbdubb-standup/SKILL.md` — how your team's standup update reads. Only LubbDubb reads it.
 
 Write no secret in any of them. Name where a credential comes from instead.
 

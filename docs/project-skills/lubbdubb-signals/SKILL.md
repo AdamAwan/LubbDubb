@@ -1,0 +1,39 @@
+---
+name: lubbdubb-signals
+description: This project's signals — company goals, customer usage, live bugs — with where each is, how long it stays fresh and what to keep of it. Use whenever you are acting as LubbDubb's signals turn in this repository.
+---
+
+# Signals for <YOUR PRODUCT>
+
+You are refreshing the summaries LubbDubb keeps of this project's signals. The ranking turn and the
+standup turn read those summaries instead of looking anything up, so what you keep is all they know.
+Follow this where it speaks; where it is silent, use the built-in prompt's rules.
+
+Replace every `<...>` and every example below with your team's own. Delete an example you do not
+agree with rather than leaving it.
+
+## The signals
+
+One row per signal. The name is how the other skills (`lubbdubb-priorities`, `lubbdubb-standup`)
+refer to it: lowercase words joined by hyphens, and never renamed lightly — a signal no refresh
+returns for `signals.dropAfterDays` days is removed. The tools come from the MCP config the
+operator named in `signals.mcpConfig`; nothing else is loaded.
+
+| Name             | Where                                    | Query                                    | Fresh for | What to keep                                   |
+| ---------------- | ---------------------------------------- | ---------------------------------------- | --------- | ---------------------------------------------- |
+| `company-goals`  | <where they live, e.g. a shared doc>     | <how to find the current quarter's>      | 7 days    | <each objective in one line, with its owner>   |
+| `feature-usage`  | <customer insights MCP, e.g. `insights`> | <query: weekly active accounts>          | 1 day     | <top features by use, and which are falling>   |
+| `live-bugs`      | <application logs MCP, e.g. `logs`>      | <query: distinct customers, last 7 days> | 1 hour    | <each error with how many customers it hit>    |
+| `customer-value` | <customer insights MCP>                  | <field: ARR, seats>                      | 7 days    | <the accounts that matter most, by label>      |
+| `release-dates`  | <release calendar>                       | <how to tell what ships next>            | 1 day     | <the next release, its date and what is in it> |
+
+Answer `freshForMinutes` from the "Fresh for" column: a day is 1440, a week 10080.
+
+## What never goes in a summary
+
+A summary is stored in LubbDubb's database and shown in its cockpit.
+
+- No secret, token or connection string. The MCP config holds what its servers need.
+- No person's or customer's personal details: no names, emails or account numbers of individuals.
+  Name an account by <the label your team uses, e.g. its tier or its anonymised id>.
+- <Anything else your team keeps out, e.g. revenue figures for a single customer.>

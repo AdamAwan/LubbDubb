@@ -77,6 +77,7 @@ import type { LocalRuns } from './systemLocalRuns.js';
 import type { ListenClock } from '../listen/listener.js';
 import type { PrioritiesBrain } from '../priorities/brain.js';
 import type { StandupBrain } from '../standup/brain.js';
+import type { SignalsBrain } from '../signals/brain.js';
 import type { InboxBrain } from '../inbox/runner.js';
 import type { TeamsScanner } from '../inbox/teams.js';
 import type { SupervisorTranscripts } from '../supervisor/transcript.js';
@@ -132,6 +133,8 @@ export interface BuildOptions {
   prioritiesBrain?: PrioritiesBrain;
   /** What writes the standup update; a headless `claude` where one may launch. → docs/spec/17-standup.md#the-turn */
   standupBrain?: StandupBrain;
+  /** What refreshes the project signals; a headless `claude` where one may launch. → docs/spec/18-signals.md#the-turn */
+  signalsBrain?: SignalsBrain;
   /** What runs the inbox sorting turn; a headless `claude` where one may launch. → docs/spec/16-inbox.md#sorting-a-drop */
   inboxBrain?: InboxBrain;
   /** What reads Teams for the inbox; a headless `claude` with the Teams MCP server where one may launch. → docs/spec/16-inbox.md#teams */

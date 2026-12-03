@@ -1,0 +1,155 @@
+import { randomUUID } from 'node:crypto';
+import type { TurnOutcome } from '../agents/headlessTurn.js';
+import type { ErrorRecorder } from '../errorLog.js';
+import type { Store } from '../store/store.js';
+import type { SupervisorFeed } from '../supervisor/feed.js';
+import type { FeedKind, ProjectSignal, SignalRefreshStatus } from '../types.js';
+import { parseSignals } from './answer.js';
+import type { SignalsBrain } from './brain.js';
+import { isStale, renderSignalsMessage } from './message.js';
+import type { SignalsPolicy } from './policy.js';
+
+// → docs/spec/18-signals.md#when-it-wakes
+
+const HOUR_MS = 60 * 60_000;
+const DAY_MS = 24 * HOUR_MS;
+
+interface SignalsDeskDeps {
+  store: Store;
+  feed: SupervisorFeed;
+  errors: ErrorRecorder;
+  brain: SignalsBrain;
+  policy: () => SignalsPolicy;
+  /** Why a turn that reads the signals will run soon, or null when none will. */
+  neededSoon: () => string | null;
+  now?: () => Date;
+  newId?: () => string;
+}
+
+export class SignalsDesk {
+  private running: Promise<void> | null = null;
+  private pausedUntil = 0;
+  private budgetHeld = false;
+  private stopped = false;
+
+  constructor(private readonly d: SignalsDeskDeps) {}
+
+  start(): void {
+    this.d.store.signals.failRunning('LubbDubb restarted while the signals turn ran.');
+  }
+
+  stop(): void {
+    this.stopped = true;
+    this.d.brain.stop?.();
+  }
+
+  /** @public awaited by tests: resolves once no signals turn is running. */
+  async settled(): Promise<void> {
+    while (this.running !== null) await this.running;
+  }
+
+  run(): void {
+    if (this.running !== null || !this.d.policy().enabled) return;
+    this.guarded('Deciding whether to refresh the project signals', () => this.maybeWake());
+  }
+
+  private get now(): Date {
+    return (this.d.now ?? (() => new Date()))();
+  }
+
+  private guarded(what: string, fn: () => void): void {
+    if (this.stopped || !this.d.store.open) return;
+    try {
+      fn();
+    } catch (err) {
+      this.d.errors.record({
+        source: 'cycle',
+        message: `${what} failed: ${(err as Error).message}`,
+        detail: (err as Error).stack ?? null,
+      });
+    }
+  }
+
+  private post(kind: FeedKind, wakeId: string | null, text: string): void {
+    this.d.feed.append({ goal: null, wakeId, kind, text: `Signals: ${text}` });
+  }
+
+  private maybeWake(): void {
+    const now = this.now;
+    if (now.getTime() < this.pausedUntil) return;
+    const signals = this.d.store.signals.listSignals();
+    const stale = this.whyStale(signals, now);
+    if (stale === null) return;
+    const needed = this.d.neededSoon();
+    if (needed === null) return;
+    const { wakesPerHour } = this.d.policy();
+    if (this.d.store.signals.countStartedSince(new Date(now.getTime() - HOUR_MS).toISOString()) >= wakesPerHour) {
+      if (!this.budgetHeld)
+        this.post('refused', null, `not refreshed, because ${wakesPerHour} turns already ran this hour.`);
+      this.budgetHeld = true;
+      return;
+    }
+    this.budgetHeld = false;
+    this.wake(signals, `${stale}, and ${needed}`, now);
+  }
+
+  private whyStale(signals: readonly ProjectSignal[], now: Date): string | null {
+    if (signals.length === 0) {
+      const last = this.d.store.signals.lastOk();
+      if (last !== null && now.getTime() - Date.parse(last.startedAt) < DAY_MS) return null;
+      return 'no project signal is stored';
+    }
+    const stale = signals.filter((s) => isStale(s, now)).map((s) => s.name);
+    if (stale.length === 0) return null;
+    return `${stale.length} signal(s) are stale (${stale.join(', ')})`;
+  }
+
+  private wake(signals: readonly ProjectSignal[], why: string, now: Date): void {
+    const id = (this.d.newId ?? randomUUID)();
+    const message = renderSignalsMessage({ why, now, signals });
+    this.d.store.signals.startRefresh(id);
+    this.post('woke', id, `refreshing, because ${why}.`);
+    this.running = Promise.resolve()
+      .then(() => this.d.brain.refresh({ refreshId: id, message }))
+      .catch((err: unknown): TurnOutcome => ({ kind: 'failed', why: (err as Error).message, usage: null }))
+      .then((outcome) => this.guarded('Recording the signals refresh', () => this.record(id, outcome)))
+      .finally(() => {
+        this.running = null;
+      });
+  }
+
+  private record(id: string, outcome: TurnOutcome): void {
+    const costUsd = outcome.usage?.costUsd ?? null;
+    const { signals } = this.d.store;
+    const fail = (status: Exclude<SignalRefreshStatus, 'running' | 'ok'>, summary: string, text: string): void => {
+      signals.endRefresh(id, { status, summary, costUsd });
+      this.post('error', id, text);
+    };
+    if (outcome.kind === 'limited') {
+      const reset = outcome.resetsAt === null ? NaN : Date.parse(outcome.resetsAt);
+      this.pausedUntil = Math.max(this.pausedUntil, Number.isFinite(reset) ? reset : this.now.getTime() + HOUR_MS);
+      const why = `hit a usage limit; refreshes pause until ${new Date(this.pausedUntil).toISOString()}`;
+      fail('limited', why, `the signals turn ${why}.`);
+      return;
+    }
+    if (outcome.kind === 'failed') {
+      fail('failed', outcome.why, `the signals turn failed: ${outcome.why}`);
+      return;
+    }
+    const policy = this.d.policy();
+    const parsed = parseSignals(outcome.text ?? '', policy);
+    if (!parsed.ok) {
+      fail('failed', parsed.why, `no signal was kept: ${parsed.why}.`);
+      return;
+    }
+    signals.endRefresh(id, { status: 'ok', summary: parsed.summary, costUsd, signals: parsed.signals });
+    const cutoff = new Date(this.now.getTime() - policy.dropAfterDays * DAY_MS).toISOString();
+    const gone = signals.dropSignalsFetchedBefore(cutoff);
+    const notes = [
+      parsed.dropped.length > 0 ? `${parsed.dropped.length} dropped` : null,
+      gone > 0 ? `${gone} not returned for ${policy.dropAfterDays} days removed` : null,
+    ].filter((n): n is string => n !== null);
+    const extra = notes.length > 0 ? ` (${notes.join('; ')})` : '';
+    this.post('decided', id, `kept ${parsed.signals.length} signal(s)${extra}. ${parsed.summary}`);
+  }
+}
