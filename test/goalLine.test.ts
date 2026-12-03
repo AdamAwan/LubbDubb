@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
-import { allWorking, branchesOpen, goalLine, shownParts, urgentAsk } from '../web/src/view/goalLine.js';
-import { urgentFirst } from '../web/src/view/needsYou.js';
+import { allWorking, branchesOpen, goalLine, shownParts } from '../web/src/view/goalLine.js';
+import { buildAskQueue } from '../src/asks/queue.js';
 import { withAsks } from './support/asks.js';
 
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
@@ -125,7 +125,7 @@ function prioritise(state: State): void {
 test('goals holding an ask with a priority reason come first on the line, the rest keep their order', () => {
   const plain = goalLine(view()).goals.map((goal) => goal.ref);
   const goals = goalLine(view(prioritise)).goals;
-  const urgent = goals.filter((goal) => urgentAsk(goal) !== undefined).map((goal) => goal.ref);
+  const urgent = goals.filter((goal) => goal.urgent).map((goal) => goal.ref);
   assert.deepEqual([...urgent].sort(), ['issue:376', 'issue:390']);
   assert.deepEqual(
     goals.map((goal) => goal.ref),
@@ -142,22 +142,24 @@ test('an urgent goal shows only its stopped parts until the operator opens it', 
   ).goals.find((g) => g.ref === 'issue:390');
   assert.ok(goal !== undefined && goal.parts.length > 1);
   assert.deepEqual(
-    shownParts(goal, true, new Map()).map((part) => part.label),
+    shownParts(goal, new Map()).map((part) => part.label),
     ['payment'],
   );
-  assert.equal(shownParts(goal, true, new Map([[goal.ref, true]])).length, goal.parts.length);
-  assert.equal(shownParts(goal, false, new Map()).length, goal.parts.length);
+  assert.equal(shownParts(goal, new Map([[goal.ref, true]])).length, goal.parts.length);
+  assert.equal(shownParts({ ...goal, urgent: false }, new Map()).length, goal.parts.length);
 });
 
-test('the queue puts asks with a priority reason first, each half in its own order', () => {
-  const asks = view(prioritise).needsYou;
-  const ordered = urgentFirst(asks);
+test('the queue puts asks with a priority reason first, as answer-now, in both orders', () => {
+  const state = buildFixtureState();
+  const plain = buildAskQueue(state);
+  const asks = buildAskQueue(state, null, undefined, new Map([['esc-3', 'customers hit']]));
+  const urgent = asks.find((ask) => ask.id === 'esc-3');
+  assert.equal(asks[0]?.id, 'esc-3');
+  assert.equal(urgent?.focusRank, 0);
+  assert.equal(urgent?.urgency, 'now');
+  assert.deepEqual(urgent?.priority, { reason: 'customers hit' });
   assert.deepEqual(
-    ordered.slice(0, 2).map((ask) => ask.id),
-    asks.filter((ask) => ask.priority !== undefined).map((ask) => ask.id),
-  );
-  assert.deepEqual(
-    ordered.slice(2).map((ask) => ask.id),
-    asks.filter((ask) => ask.priority === undefined).map((ask) => ask.id),
+    asks.slice(1).map((ask) => ask.id),
+    plain.filter((ask) => ask.id !== 'esc-3').map((ask) => ask.id),
   );
 });

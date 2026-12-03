@@ -2,7 +2,7 @@ import { useMemo, useState, type JSX, type ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
-import { urgentFirst, type NeedRow } from '../view/needsYou.js';
+import type { NeedRow } from '../view/needsYou.js';
 import { goalLine } from '../view/goalLine.js';
 import { askContext, type AskContext } from '../view/askContext.js';
 import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
@@ -227,7 +227,7 @@ function Signals({
   problems,
   onPressed,
 }: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
-  const asks = urgentFirst(view.needsYou);
+  const asks = view.needsYou;
   const line = goalLine(view);
   const index = Math.max(0, indexOfAsk(asks, view.needsAsk));
   const row = asks[index];

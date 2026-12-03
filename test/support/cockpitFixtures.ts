@@ -222,6 +222,12 @@ function fixturePart(seed: PartSeed): PlanPartView {
 // → docs/spec/17-cockpit.md#the-fixture-world
 const FIXTURE_FEATURE_SUMMARIES = false;
 
+/** The demo's urgent asks and why, until something on the server judges them. */
+const DEMO_PRIORITIES = new Map([
+  ['esc-1', '~2,300 customers / hr seeing wrong prices'],
+  ['esc-7', 'flag to 25% Fri · 3 checks unverified'],
+]);
+
 export function buildFixtureState(): AppState {
   const now = Date.now();
   const ago = (mins: number) => new Date(now - mins * 60_000).toISOString();
@@ -5065,14 +5071,6 @@ export function buildFixtureState(): AppState {
     };
   }
 
-  state.asks = buildAskQueue(state);
-  const PRIORITY: Record<string, string> = {
-    'esc-1': '~2,300 customers / hr seeing wrong prices',
-    'esc-7': 'flag to 25% Fri · 3 checks unverified',
-  };
-  for (const ask of state.asks) {
-    const reason = PRIORITY[ask.id];
-    if (reason !== undefined) ask.priority = { reason };
-  }
+  state.asks = buildAskQueue(state, null, undefined, DEMO_PRIORITIES);
   return state;
 }

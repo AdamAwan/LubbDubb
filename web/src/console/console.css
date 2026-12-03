@@ -8606,6 +8606,7 @@ button.cn-grow {
   color: var(--cn-fg-faint);
 }
 .cn-gl-grid {
+  position: relative;
   display: grid;
   width: 100%;
   grid-template-columns: minmax(180px, 320px) minmax(520px, 1fr);
@@ -9381,7 +9382,7 @@ span.cn-gl-dot {
   background: var(--cn-line-soft);
 }
 .cn-gl-band-rule.cn-gl-band-urgent {
-  background: var(--red-line);
+  background: var(--cn-red-line);
 }
 .cn-gl-label-urgent .cn-gl-title {
   color: var(--cn-red);
@@ -9402,8 +9403,8 @@ span.cn-gl-dot {
 }
 .cn-gl-signal.cn-gl-signal-urgent:hover,
 .cn-gl-signal.cn-gl-signal-urgent.cn-on {
-  border-color: var(--red-line);
-  background: var(--red-fill);
+  border-color: var(--cn-red-line);
+  background: var(--cn-red-fill);
 }
 .cn-gl-why {
   margin-left: 4px;
@@ -9422,9 +9423,6 @@ span.cn-gl-dot {
   color: var(--cn-on-red);
   background: var(--cn-red);
 }
-.cn-gl-grid {
-  position: relative;
-}
 .cn-gl-zone {
   position: absolute;
   left: -10px;
@@ -9433,8 +9431,7 @@ span.cn-gl-dot {
   background: var(--cn-red-bg);
   pointer-events: none;
 }
-.cn-gl-labels,
-.cn-gl-map {
+.cn-gl-labels {
   position: relative;
 }
 .cn-gl-more {

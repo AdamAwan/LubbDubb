@@ -1,5 +1,5 @@
 import type { CockpitView } from './viewModel.js';
-import type { NeedRow } from './needsYou.js';
+import { isUrgent, type NeedRow } from './needsYou.js';
 import { goalsOfWork, inFlight, workParts, NO_GOAL, type GoalWork, type WorkStage } from './workPage.js';
 import { standsFor } from './goalRefs.js';
 import type { Agent } from '../types.js';
@@ -35,6 +35,8 @@ export interface LineGoal extends LineTrain {
   stopped: boolean;
   /** How many agents are out on the goal. */
   agents: number;
+  /** Whether any of its asks, its own or a part's, is urgent. */
+  urgent: boolean;
 }
 
 export interface GoalLine {
@@ -112,6 +114,7 @@ function lineGoal(work: GoalWork, originOf: OriginOf): LineGoal {
     parts,
     stopped: work.asks.length > 0,
     agents: work.agents.length,
+    urgent: work.asks.some(isUrgent),
   };
 }
 
@@ -125,17 +128,14 @@ export function goalLine(view: CockpitView): GoalLine {
     goals.push(lineGoal(work, originOf));
     for (const ask of work.asks) onLine.add(ask.id);
   }
-  const urgent = goals.filter((g) => urgentAsk(g) !== undefined);
-  const rest = goals.filter((g) => urgentAsk(g) === undefined);
-  return { goals: [...urgent, ...rest], loose: view.needsYou.filter((row) => !onLine.has(row.id)) };
+  return {
+    goals: [...goals.filter((g) => g.urgent), ...goals.filter((g) => !g.urgent)],
+    loose: view.needsYou.filter((row) => !onLine.has(row.id)),
+  };
 }
 
 /** Every ask a goal holds, its own train's first. */
 export const allAsks = (goal: LineGoal): NeedRow[] => [...goal.asks, ...goal.parts.flatMap((part) => part.asks)];
-
-/** The first ask on a goal that carries a priority reason. */
-export const urgentAsk = (goal: LineGoal): NeedRow | undefined =>
-  allAsks(goal).find((ask) => ask.priority !== undefined);
 
 /** Every agent out on a goal, its own train's first. */
 export const allWorking = (goal: LineGoal): string[] => [
@@ -159,7 +159,7 @@ export function branchesOpen(goal: LineGoal, pressed: ReadonlyMap<string, boolea
 }
 
 /** An urgent goal shows only its stopped branches until the operator opens it themselves. */
-export function shownParts(goal: LineGoal, urgent: boolean, pressed: ReadonlyMap<string, boolean>): LineTrain[] {
-  if (!urgent || pressed.get(goal.ref) === true) return goal.parts;
+export function shownParts(goal: LineGoal, pressed: ReadonlyMap<string, boolean>): LineTrain[] {
+  if (!goal.urgent || pressed.get(goal.ref) === true) return goal.parts;
   return goal.parts.filter((part) => part.asks.length > 0);
 }

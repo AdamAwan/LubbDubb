@@ -85,22 +85,25 @@ hit now, or unverified work about to reach them behind a flag. Urgency is about 
 calendar: a release date alone makes nothing urgent, because flagged work ships dark. The page adds
 no alert of its own; it reorders and marks what is already there.
 
-- **Not yet built: nothing on the server sets `priority`** (`AskRow.priority`, `src/asks/askRow.ts`).
-  Only the demo fixtures mark two asks. The reason is meant to come from the project's judgement, as
-  [Priorities](14-priorities.md) gives one for the queue of work.
+- **The queue.** `buildAskQueue` (`src/asks/queue.ts`) takes the reasons as a map from ask id and
+  sets `AskRow.priority`. An urgent ask is answer-now (`urgency: 'now'`) and stands first in both the
+  rail's order and the one-at-a-time order, so the cockpit, Focus mode and Claude Code read the same
+  order. **Not yet built: nothing on the server supplies the reasons**; only the demo fixtures mark
+  two asks. They are meant to come from the project's judgement, as [Priorities](14-priorities.md)
+  gives one for the queue of work.
 - **The line.** `goalLine` puts every goal holding an urgent ask (`urgentAsk`) first, the rest after,
   each in its own order. An "Urgent · handle first" heading stands above them on a faint red ground,
   and "Everything else" above the rest; with no urgent ask neither heading is drawn.
-- **The goal.** Its name, its run and the signal of the urgent ask are red, and the reason is written
+- **The goal.** `LineGoal.urgent` is set once in `goalLine`. Its name, its run and the signal of the urgent ask are red, and the reason is written
   beside the signal. Its tree opens on the stopped branches only (`shownParts`), with "+N more" to
   open the rest; the operator's own fold still stands.
-- **The ask in front.** The queue is walked urgent first (`urgentFirst`, `web/src/view/needsYou.ts`),
-  so the page opens on an urgent ask, and the callout leads with "Why first:" and its reason.
+- **The ask in front.** The queue already puts urgent asks first, so the page opens on one, and the
+  callout leads with "Why first:" and its reason.
 - **The tab.** Needs you carries a red "N urgent" badge in the top bar.
 
 ## The ask in front
 
-- The first ask in the queue's order ([`docs/v1/44-needs-you.md`](../v1/44-needs-you.md)), [urgent ones first](#urgent-asks), is in front
+- The first ask in the queue's order ([`docs/v1/44-needs-you.md`](../v1/44-needs-you.md); [urgent ones first](#urgent-asks)) is in front
   until the operator picks another. Previous and Next step through the queue and wrap.
 - It is drawn as the ask card v1 describes, opened: its body, its answer controls and the control
   that hands it to a Claude conversation ([05](05-reaching-the-operator.md)). Its fold control folds

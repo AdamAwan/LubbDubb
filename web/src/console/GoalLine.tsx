@@ -1,12 +1,11 @@
 import { useEffect, useRef, type CSSProperties, type JSX, type ReactNode } from 'react';
-import type { NeedRow } from '../view/needsYou.js';
+import { isUrgent, type NeedRow } from '../view/needsYou.js';
 import {
   LINE_JOIN,
   LINE_STATIONS,
   allAsks,
   allWorking,
   shownParts,
-  urgentAsk,
   branchesOpen,
   type GoalLine,
   type LineGoal,
@@ -45,11 +44,8 @@ interface Placed {
   y: number;
   open: boolean;
   parts: { part: LineTrain; y: number }[];
-  urgent: boolean;
-  /** Parts left off an urgent goal so only its stopped branches show. */
-  hidden: number;
-  /** A heading drawn above this row: the start of the urgent goals, or of the rest after them. */
-  band?: { label: string; urgent: boolean; y: number };
+  /** Where a heading stands above this row: the start of the urgent goals, or of the rest after them. */
+  band?: number;
 }
 
 /** A folded goal's own train carries its parts' asks and agents, so a stop or a worker on a branch still shows. */
@@ -69,35 +65,34 @@ function place(
   pressed: ReadonlyMap<string, boolean>,
 ): { rows: Placed[]; height: number; zone: Zone | null } {
   let y = HEAD + ROW / 2;
-  const anyUrgent = goals.some((g) => urgentAsk(g) !== undefined);
+  const anyUrgent = goals.some((g) => g.urgent);
   let last: boolean | null = null;
+  const span: { top?: number; end?: number } = {};
   const rows = goals.map((whole): Placed => {
     const open = branchesOpen(whole, pressed);
     const goal = open ? whole : folded(whole);
-    const urgent = urgentAsk(whole) !== undefined;
-    let band: Placed['band'];
-    if (anyUrgent && urgent !== last) {
-      band = { label: urgent ? 'Urgent · handle first' : 'Everything else', urgent, y: y - ROW / 2 };
+    let band: number | undefined;
+    if (anyUrgent && whole.urgent !== last) {
+      band = y - ROW / 2;
+      if (whole.urgent) span.top = band;
+      else span.end = band;
       y += BAND;
     }
-    last = urgent;
+    last = whole.urgent;
     const at = y;
     y += ROW;
-    const shown = open ? shownParts(goal, urgent, pressed) : [];
     const parts = open
-      ? shown.map((part) => {
+      ? shownParts(goal, pressed).map((part) => {
           const row = { part, y };
           y += ROW;
           return row;
         })
       : [];
-    const hidden = open ? goal.parts.length - shown.length : 0;
-    return { goal, y: at, open, parts, urgent, hidden, ...(band === undefined ? {} : { band }) };
+    return { goal, y: at, open, parts, ...(band === undefined ? {} : { band }) };
   });
   const height = y - ROW / 2 + 6;
-  const start = rows.find((r) => r.band?.urgent === true)?.band?.y;
-  const end = rows.find((r) => r.band?.urgent === false)?.band?.y ?? height;
-  return { rows, height, zone: start === undefined ? null : { top: start, height: end - start } };
+  const zone = span.top === undefined ? null : { top: span.top, height: (span.end ?? height) - span.top };
+  return { rows, height, zone };
 }
 
 function branch(yGoal: number, yPart: number, to: number | null): string {
@@ -129,9 +124,9 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
       {LINE_STATIONS.map((name, i) => (
         <path key={name} className="cn-gl-station" d={`M${x(i)},${HEAD} V${height}`} />
       ))}
-      {rows.map(({ goal, y, open, parts, urgent }) => {
+      {rows.map(({ goal, y, open, parts }) => {
         const end = x(goal.at);
-        const tone = urgent ? 'urgent' : goal.state;
+        const tone = goal.urgent ? 'urgent' : goal.state;
         return (
           <g key={goal.ref}>
             <path className="cn-gl-track" d={`M${x(0)},${y} H${x(LINE_STATIONS.length - 1)}`} />
@@ -155,10 +150,7 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
                 <g key={part.key}>
                   <path className="cn-gl-track" d={branch(y, yPart, null)} />
                   {goal.at > 0 && (
-                    <path
-                      className={`cn-gl-run cn-gl-${part.asks.some((a) => a.priority !== undefined) ? 'urgent' : part.state}`}
-                      d={run}
-                    />
+                    <path className={`cn-gl-run cn-gl-${part.asks.some(isUrgent) ? 'urgent' : part.state}`} d={run} />
                   )}
                   {goal.at > 0 && <Pulse train={part} d={run} length={length} />}
                 </g>
@@ -213,7 +205,7 @@ function Train({
   }
   const on = train.asks.find((ask) => ask.id === selected);
   const next = on === undefined ? first : (train.asks[(train.asks.indexOf(on) + 1) % train.asks.length] ?? first);
-  const priority = train.asks.find((ask) => ask.priority !== undefined)?.priority;
+  const priority = train.asks.find(isUrgent)?.priority;
   return (
     <BareButton
       usage="escalation.expand"
@@ -275,6 +267,23 @@ function GoalTitle({ goal, onPick }: { goal: LineGoal; onPick: (row: NeedRow) =>
   );
 }
 
+function Band({ urgent }: { urgent: boolean }): JSX.Element {
+  return (
+    <div className={classes('cn-gl-band', urgent && 'cn-gl-band-urgent')} style={{ height: BAND }}>
+      {urgent ? 'Urgent · handle first' : 'Everything else'}
+    </div>
+  );
+}
+
+function MoreParts({ hidden, onOpen }: { hidden: number; onOpen: () => void }): JSX.Element | null {
+  if (hidden === 0) return null;
+  return (
+    <BareButton usage="escalation.expand" className="cn-gl-more" onClick={onOpen}>
+      +{hidden} more
+    </BareButton>
+  );
+}
+
 function Labels({
   rows,
   selected,
@@ -289,15 +298,11 @@ function Labels({
   const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
   return (
     <div className="cn-gl-labels cn-plainrefs" style={{ paddingTop: HEAD }}>
-      {rows.map(({ goal, open, parts, urgent, band, hidden }) => (
+      {rows.map(({ goal, open, parts, band }) => (
         <div key={goal.ref}>
-          {band !== undefined && (
-            <div className={classes('cn-gl-band', band.urgent && 'cn-gl-band-urgent')} style={{ height: BAND }}>
-              {band.label}
-            </div>
-          )}
+          {band !== undefined && <Band urgent={goal.urgent} />}
           <div
-            className={classes('cn-gl-label', has(goal) && 'cn-on', urgent && 'cn-gl-label-urgent')}
+            className={classes('cn-gl-label', has(goal) && 'cn-on', goal.urgent && 'cn-gl-label-urgent')}
             style={{ height: ROW }}
           >
             {goal.parts.length > 0 ? (
@@ -320,11 +325,7 @@ function Labels({
             </span>
             <GoalTitle goal={goal} onPick={onPick} />
             {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
-            {hidden > 0 && (
-              <BareButton usage="escalation.expand" className="cn-gl-more" onClick={() => onToggle(goal, true)}>
-                +{hidden} more
-              </BareButton>
-            )}
+            {open && <MoreParts hidden={goal.parts.length - parts.length} onOpen={() => onToggle(goal, true)} />}
             {goal.state === 'watching' && <em className="cn-gl-watching">watching</em>}
           </div>
           {parts.map(({ part }) => (
@@ -457,8 +458,8 @@ export function GoalLineStrip({
               <span key={row.goal.ref}>
                 {row.band !== undefined && (
                   <i
-                    className={classes('cn-gl-band-rule', row.band.urgent && 'cn-gl-band-urgent')}
-                    style={{ top: row.band.y + BAND - 1 }}
+                    className={classes('cn-gl-band-rule', row.goal.urgent && 'cn-gl-band-urgent')}
+                    style={{ top: row.band + BAND - 1 }}
                   />
                 )}
                 {drawGoal(row) && <Train train={row.goal} y={row.y} selected={selected} onPick={onPick} />}
