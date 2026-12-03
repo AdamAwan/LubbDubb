@@ -434,6 +434,14 @@ export class RestAzureDevOpsApi implements AzureDevOpsApi {
     });
   }
 
+  async setWorkItemField(id: number, field: string, value: string): Promise<void> {
+    await this.http.request(withApiVersion(`${this.orgUrl}/_apis/wit/workitems/${id}`), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json-patch+json' },
+      body: JSON.stringify([{ op: 'add', path: `/fields/${field}`, value }]),
+    });
+  }
+
   async setWorkItemAreaPath(id: number, areaPath: string): Promise<void> {
     await this.http.request(withApiVersion(`${this.orgUrl}/_apis/wit/workitems/${id}`), {
       method: 'PATCH',

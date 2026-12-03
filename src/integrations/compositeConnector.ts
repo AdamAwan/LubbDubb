@@ -4,6 +4,7 @@ import type {
   BranchDeleteInput,
   CiCheckRequeueInput,
   IssueCloseInput,
+  IssueBodyInput,
   IssueCommentInput,
   IssueImageInput,
   IssueImageResult,
@@ -57,6 +58,7 @@ import {
   isIssueImageCapable,
   isIssueKeySearchCapable,
   isWorkItemReadCapable,
+  isIssueBodyCapable,
   isIssueReopenCapable,
   isLessonPrReadable,
   isIssueLabelCapable,
@@ -374,6 +376,16 @@ export class CompositeConnector
     const handler = this.integrations.find(isIssueReopenCapable);
     if (!handler) throw new Error('no integration can reopen issues (no issues provider is IssueReopenCapable)');
     return handler.reopenIssue(number);
+  }
+
+  canSetIssueBody(): boolean {
+    return this.integrations.some(isIssueBodyCapable);
+  }
+
+  async setIssueBody(input: IssueBodyInput): Promise<SendResult> {
+    const handler = this.integrations.find(isIssueBodyCapable);
+    if (!handler) throw new Error('no integration can write a description (no issues provider is IssueBodyCapable)');
+    return handler.setIssueBody(input);
   }
 
   async upsertIssueComment(input: IssueCommentInput): Promise<SendResult> {

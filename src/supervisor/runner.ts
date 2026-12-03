@@ -1,3 +1,4 @@
+import { toolNamesFor } from './tools.js';
 import { appendSessionFlags, modelArgs, STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
 import type { ProcessReaper } from '../agents/processTree.js';
 import type { Spawner } from '../agents/streamJsonSession.js';
@@ -6,7 +7,6 @@ import { MCP_SERVER_ID } from '../mcp/names.js';
 import type { SupervisorCredential } from '../mcp/supervisorChannel.js';
 import type { SupervisorBrain, TurnInput } from './brain.js';
 import type { SupervisorCaller } from './tools/context.js';
-import { toolNamesFor } from './tools.js';
 
 // → docs/spec/02-supervisor.md#the-turn
 
@@ -22,6 +22,8 @@ interface RunnerDeps {
   effort: string;
   /** The prompt for a goal's supervisor, or for the fleet's. */
   systemPrompt: (goal: number) => string;
+  /** The tool names a supervisor's turn is allowed; a goal's or the fleet's where left out. */
+  toolNames?: (goal: number) => readonly string[];
   channel: ChannelPort;
   spawn: Spawner;
   reap: ProcessReaper;
@@ -33,7 +35,10 @@ function supervisorArgs(deps: RunnerDeps, input: TurnInput, mcpConfigPath: strin
   const args = [...STREAM_TRANSPORT_ARGS, '--append-system-prompt', deps.systemPrompt(input.goal)];
   appendSessionFlags(args, { sessionId: input.sessionId, resume: input.resume });
   args.push('--mcp-config', mcpConfigPath, '--strict-mcp-config');
-  const allowed = [...toolNamesFor(input.goal).map((name) => `mcp__${MCP_SERVER_ID}__${name}`), ...READING_TOOLS];
+  const allowed = [
+    ...(deps.toolNames ?? toolNamesFor)(input.goal).map((name) => `mcp__${MCP_SERVER_ID}__${name}`),
+    ...READING_TOOLS,
+  ];
   args.push('--allowedTools', allowed.join(','));
   args.push('--disallowedTools', DISALLOWED_TOOLS.join(','));
   args.push(...modelArgs(deps.model, deps.effort));

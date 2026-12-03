@@ -9,7 +9,7 @@ deciding what belongs on it.
 | [1 — Work through the list](#1--work-through-the-list) | delivers agreed work, gated by a person at each step | Done        |
 | [2 — Decide how](#2--decide-how)                       | decides how each goal is delivered and proven        | Done        |
 | [3 — Suggest what](#3--suggest-what)                   | reads the company and suggests what should change    | Started     |
-| [4 — Owners at every level](#4--owners-at-every-level) | owns features and modules, not only goals            | Proposed    |
+| [4 — Owners at every level](#4--owners-at-every-level) | owns features and modules, not only goals            | Started     |
 | [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Not started |
 | [6 — Earn autonomy](#6--earn-autonomy)                 | acts without sign-off where it has proven it can     | Not started |
 
@@ -68,16 +68,20 @@ moves into the product's repository.
 **Started.** The harness reads the company, not only the tracker, and brings the overseer
 suggestions to validate. Agreed work still comes from the tracker; anything new is a suggestion.
 
-Built: priorities that read the project's sources, and the inbox capturing conversations onto
-stories.
+Built: priorities that read the project's sources, the inbox capturing conversations onto stories,
+and suggested changes to stories from a feature's supervisor.
+
+- **More sources** — partly built. Company goals and usage logs are standing sources: the signals
+  turn keeps a summary of each for the priorities and standup turns ([20](spec/20-signals.md)).
+  Still to build: email and meeting transcripts into the inbox.
+  → [16](spec/16-inbox.md#not-built-yet)
+- **Suggested changes to stories** — started. A feature's supervisor suggests a story's new
+  description with its source, as a card; accepted, the tracker is updated and a comment says why
+  ([22](spec/22-feature-supervisor.md#suggesting-a-change)). Suggestions from other sources, and
+  changes beyond the description, are still to build.
 
 To build:
 
-- **More sources.** Email and meeting transcripts into the inbox, and company goals and usage logs
-  reachable as standing sources, not only through a priorities skill.
-  → [16](spec/16-inbox.md#not-built-yet)
-- **Suggested changes to stories.** A proposed edit to an existing story — a tweak to satisfy a
-  customer request — with its source, for the overseer to accept into the tracker.
 - **Concerns and conflicts.** Stories that pull against each other, against a company goal, or
   against what a customer asked for, raised before the work starts.
 - **Ideas.** Work the sources point to that is not on the tracker yet, proposed with its reason.
@@ -86,15 +90,19 @@ To build:
 
 ## 4 — Owners at every level
 
-**Proposed.** → [proposals/bosses.md](proposals/bosses.md)
+**Started.** → [22](spec/22-feature-supervisor.md), [proposals/bosses.md](proposals/bosses.md)
 
-Today only a goal has an owner. A **FeatureBoss** owns a feature's requirements and keeps its goals on
-course; a **ModuleBoss** owns a module's architecture so its features stay consistent. Context flows
-down to the goals, questions flow up before they reach the overseer, and new information goes to
-whoever owns it. Which module and feature an item belongs to is an extension slot — Azure DevOps
-area paths and parent Features by default. Names are placeholders.
+A **FeatureBoss** owns a feature's requirements and keeps its goals on course; a **ModuleBoss** owns a
+module's architecture so its features stay consistent. Context flows down to the goals, questions
+flow up before they reach the overseer, and new information goes to whoever owns it. Names are
+placeholders.
 
-- FeatureBoss first, then ModuleBoss.
+- **FeatureBoss** — done, as the feature supervisor. Its notes are handed to every goal under it, a
+  goal's question goes to it first, a shared inbox entry on one of its stories reaches it, and it
+  suggests story changes. → [22](spec/22-feature-supervisor.md)
+- **Who owns what** — the feature is an extension slot, the parent Feature by default; the module is
+  still to build.
+- **ModuleBoss** — proposed.
 - The bosses above a goal suggest and advise; they never dispatch.
 
 ## 5 — Close the gaps

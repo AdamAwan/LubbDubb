@@ -158,6 +158,8 @@ place of its path, so an agent is not pointed at the file to read it whole. This
 - `discussion_read` marks a private entry `private: true`, and `discussion_publish` drafts its summary
   without them unless the operator names one: publishing is the operator's own say-so.
 - Making a ticket from an item is the operator's own press in their own Claude, so it is not held back.
+- **Shared, an entry on a story reaches the story's feature supervisor** as an `inbox_shared` event,
+  and never before ([22](22-feature-supervisor.md#inbox-entries)).
 
 ## Later
 

@@ -11,6 +11,7 @@ import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
 import { PauseStore } from './pauses.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
+import { FeatureSupervisorStore } from './featureSupervisors.js';
 import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
 import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
@@ -194,6 +195,7 @@ export class Store {
   readonly pauses: PauseStore;
   readonly handled: HandledStore;
   readonly supervisor: SupervisorStore;
+  readonly features: FeatureSupervisorStore;
   readonly ejections: EjectionStore;
   readonly shelves: ShelfStore;
   readonly profileOverrides: ProfileOverrideStore;
@@ -270,6 +272,7 @@ export class Store {
     this.pauses = new PauseStore(ctx);
     this.handled = new HandledStore(ctx);
     this.supervisor = new SupervisorStore(ctx);
+    this.features = new FeatureSupervisorStore(ctx);
     this.ejections = new EjectionStore(ctx);
     this.shelves = new ShelfStore(ctx);
     this.profileOverrides = new ProfileOverrideStore(ctx);

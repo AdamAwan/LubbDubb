@@ -59,7 +59,7 @@ function supervisorsView(deps: SupervisorDeps): unknown[] {
   const titles = new Map((deps.store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i.title]));
   return deps.store.supervisor
     .list()
-    .filter((s) => !isFleet(s.goal) && s.status !== 'retired')
+    .filter((s) => !isFleet(s.goal) && !deps.store.features.isFeature(s.goal) && s.status !== 'retired')
     .map((s) => ({
       goal: s.goal,
       title: titles.get(s.goal) ?? null,

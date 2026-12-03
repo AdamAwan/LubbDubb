@@ -62,6 +62,24 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     why: 'How long a worker may wait on your answer, while other work waits for a slot, before its supervisor may shelve it. 0 never.',
   },
   {
+    path: 'supervisor.feature',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Whether each feature with supervised goals under it gets a feature supervisor, which answers their questions first.',
+  },
+  {
+    path: 'supervisor.featureWakesPerHour',
+    type: 'number',
+    access: 'plain',
+    why: 'Wakes one feature supervisor may have in any hour.',
+  },
+  {
+    path: 'supervisor.featureExtension',
+    type: 'boolean',
+    access: 'advanced',
+    why: 'Ask the project’s extension which feature a work item belongs to, in place of its parent Feature.',
+  },
+  {
     path: 'priorities.enabled',
     type: 'boolean',
     access: 'plain',

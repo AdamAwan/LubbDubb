@@ -1,0 +1,221 @@
+# 22 — The feature supervisor
+
+A goal's supervisor ([02](02-supervisor.md)) owns one piece of work. Nothing owned what sits above a
+goal: a feature's requirements and the reasoning behind them. So each goal started from its ticket
+alone, two goals in one feature could drift apart, and anything new reached the operator instead of
+whoever should own it.
+
+**The feature supervisor** is one more supervisor per feature that has supervised goals under it.
+It keeps the feature's current requirements, and why, as its notes; those notes are handed to every
+goal under it on each wake. A goal's question goes to it first, and only what it cannot answer
+reaches the operator. A shared inbox entry on one of its stories reaches it as news. It may suggest a
+change to a story, as a card; nothing changes in the tracker unless the operator accepts. It never
+dispatches work and never picks a goal's move.
+
+It was proposed as the _FeatureBoss_ ([proposals/bosses.md](../proposals/bosses.md)), whose
+remaining levels are still a proposal. The name in code, config and the cockpit is _feature
+supervisor_; personas for the levels are for later.
+
+## Invariants
+
+- **A feature supervisor is a supervisor**: it is woken, renewed and recorded exactly as a goal's is ([02](02-supervisor.md)), under the Feature work item's number, and budgeted by `supervisor.featureWakesPerHour`. → [§](#one-more-supervisor) · `test/featureSupervisor.test.ts`
+- **It never dispatches and never picks a goal's move**: it is served the feature tools, which hold no `menu_pick`, `run_agent` or goal tool. → [§](#tools) · `test/featureSupervisor.test.ts`
+- **It hears only its own kinds of news**; any other source's event for its number is dropped. → [§](#what-wakes-it) · `test/featureSupervisor.test.ts`
+- **A goal's question reaches the operator unless its feature supervisor answers it**: passed on by the supervisor, at the end of the turn it was woken for, after `QUESTION_WAIT_MS`, or at once where the feature has no live supervisor. → [§](#questions) · `test/featureSupervisor.test.ts`
+- **A goal holds at most three open cards and questions to its feature together.** → [§](#questions) · `test/featureSupervisor.test.ts`
+- **Nothing changes in the tracker unless the operator accepts**, and an accepted change is not written over a description that changed since it was suggested. → [§](#suggesting-a-change) · `test/featureSupervisor.test.ts`
+- **An inbox entry reaches it only once the operator shares it**, so nothing private ([16](16-inbox.md#private-until-shared)) reaches its notes and from there a goal or a worker. → [§](#inbox-entries) · `test/featureSupervisor.test.ts`
+- **Without `supervisor.featureExtension` the extension is not asked**: the feature is the item's parent Feature. → [§](#which-feature) · `test/featureSupervisor.test.ts`
+- **With `supervisor.feature` off none is born**, and every question is a card at once. → [§](#configuration) · `test/featureSupervisor.test.ts`
+
+## Which feature
+
+`FeatureOf` (`src/supervisor/feature/featureOf.ts`) answers, for a work item, the number of the
+Feature work item it belongs to, or none.
+
+- **Built in**: the item's parent, where the parent's type is `Feature` (`parentFeature`).
+- **From the project's extension**, with `supervisor.featureExtension: true`: the `featureOf` slot.
+  Its input is `{ item: { number, title, type, labels, parent } }`, its answer
+  `{ feature: <number> }` or `{ feature: null }`. A throw, a timeout (one minute) or a wrong-shaped
+  answer is recorded through `errors.record` and reads as _unknown_, which leaves the item where it
+  was last placed. Opted in with no loaded extension filling the slot, the harness refuses to start
+  (`checkFeatureExtension`). This is a slot beyond those [v1 42](../v1/42-extensions.md#the-slots)
+  lists; the plugin's extension skill teaches it.
+
+The answer is a Feature work item, so a project whose features are labels or folders answers with
+the work item that stands for each.
+
+`FeatureDesk` (`src/supervisor/feature/featureDesk.ts`) runs at the end of every cycle. For each live
+goal supervisor it asks `FeatureOf` once, then again once its answer is an hour old, never twice at
+once, and records the answer in `feature_goals`. The call is not awaited by the cycle. An answer that
+names the goal itself is no feature.
+
+## One more supervisor
+
+A feature's supervisor is the `supervisors` row whose goal is the Feature's number, marked as a
+feature's in `feature_supervisors`. A Feature is a container: it never has a goal supervisor of its
+own ([03](03-moves.md#pass-through)), so the number is free. A row already some goal's is never
+marked.
+
+- **Birth.** The first goal placed under the feature marks the row and enqueues `goal_joined`, which
+  creates it with its `goal_opened` event ([02](02-supervisor.md#events)). Each goal placed under it
+  later is another `goal_joined`, once per goal and feature.
+- **Death.** As for any goal: the Feature's issue is closed and nothing is owed on it
+  (`src/supervisor/retire.ts`). A goal placed under a retired feature has no feature supervisor.
+- **Its feed rows** are written under the Feature's number, so they read as that issue's.
+
+### What wakes it
+
+| Kind                | Raised when                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `goal_joined`       | A supervised goal was placed under the feature.                                             |
+| `goal_question`     | A goal's supervisor asked something ([questions](#questions)).                              |
+| `inbox_shared`      | The operator shared an inbox entry on one of its stories ([inbox entries](#inbox-entries)). |
+| `operator_answered` | Its card, a question it passed on, or a change it suggested was answered.                   |
+| `world`             | A `WorldEvent` concerns the Feature's own work item ([02](02-supervisor.md#events)).        |
+| `timer`             | A timer it set came due.                                                                    |
+
+`FEATURE_EVENT_KINDS` (`src/supervisor/feature/features.ts`) is that list; `SupervisorEvents.enqueue`
+drops any other kind for a feature, so a worker on Feature-level work, which passes through
+([03](03-moves.md#pass-through)), wakes no one.
+
+## The wake
+
+`SupervisorDesk` wakes it as any supervisor. Its message (`renderFeatureWakeMessage`,
+`src/supervisor/feature/featureWake.ts`) is: the feature (title, state, the start of its
+description), its live goals, the events, the questions put to it, its own open cards, its timers and
+its notes, then a closing line on how to choose. There is no menu. Its prompt is the `PromptId`
+`feature-supervisor` (`src/dispatcher/supervisorPrompts.ts`, sample in
+`docs/prompt-templates/feature-supervisor.md`), operator-overridable like every other, with the one
+placeholder `{skill}`. Its turn is launched as a goal's is, with the feature tool names allowed.
+
+## Context flows down
+
+The notes are the feature's current requirements and why, at most 4,000 characters. A goal's wake
+message carries them under **Your feature: #N** (`renderWakeMessage`, `src/supervisor/wakeMessage.ts`)
+on every wake of a goal placed under a live feature supervisor.
+
+When `notes_write` changes them, every live goal under the feature is enqueued a `feature_note`
+(`notifyGoals`). A write that leaves them as they were wakes no one.
+
+## Questions
+
+A goal placed under a live feature supervisor that calls `ask_operator`
+(`src/supervisor/tools/askOperator.ts`) raises no card. Its question is stored in
+`feature_questions` and a `goal_question` event goes to the feature. The goal's feed reads
+`question to feature #N: …`, and its wake message lists the question under what is waiting, as it
+lists its cards. Open cards and open questions count together toward the goal's three
+(`cardLimitRefusal`, `src/supervisor/cards.ts`).
+
+The feature settles it one of two ways:
+
+- **`answer_question`** — a `feature_answered` event for the goal, with the answer.
+- **`forward_question`** — a card on the goal, exactly as the goal's own `ask_operator` would have
+  raised (`forwardQuestion`): its `originRef` is the goal's, its mark is `{ goal, kind: 'card' }`, it
+  carries the options and the recommendation, and the feature's note is added to the prompt. Its
+  context also carries `feature`, so when it is answered or dismissed the feature hears it too, as
+  `operator_answered` ([05](05-reaching-the-operator.md#the-answer)).
+
+A question is never lost. One left open is passed on the same way:
+
+- at the end of a successful feature wake that carried it, with the reason _its turn ended without
+  an answer_ (`forwardUnhandled`);
+- by `FeatureDesk` once it is `QUESTION_WAIT_MS` (30 minutes) old, which covers a feature over its
+  budget or failing to wake;
+- by `FeatureDesk` at once where the feature has no live supervisor, or feature supervisors are off.
+
+`open_conversation` is not routed: something to talk through reaches the operator as before.
+
+Recording a question that reached the operator as a **gap** — what was missing and where it should
+have come from — is not built ([roadmap, stage 5](../roadmap.md#5--close-the-gaps)).
+
+## Inbox entries
+
+An entry the inbox writes into a discussion file is private until the operator shares it
+([16](16-inbox.md#private-until-shared)). When it is shared (`DiscussionFiles.share`, which tells its
+`onShared` listeners), `wireFeatureInbox` (`src/supervisor/feature/featureInbox.ts`) finds the
+feature of the entry's number — the number itself where it is a feature, else where its goal was
+placed, else `FeatureOf` on the world's issue — and enqueues `inbox_shared` with the entry's kind,
+heading and body, keyed by number and entry id. Nothing is enqueued for a feature with no live
+supervisor; an entry does not give birth to one.
+
+A private entry never reaches it, so nothing private can reach its notes and from them a goal or a
+worker. Sharing by editing the entry's author in the file, rather than the cockpit's **Share with
+agents**, tells no one.
+
+## Suggesting a change
+
+`suggest_change { story, description, source, reason }` puts a story's whole new description to the
+operator as a card: an `answer_question` escalation on the story (`originRef` its root), marked
+`{ goal: <feature>, kind: 'story_change' }`, with the options **Accept** and **Decline**, and the
+change — the story, its type, the description as it read when suggested, the new one, the source and
+the reason — in its context. It is refused for a story not open in the world, not placed under the
+feature and not its child, or one whose description already reads that way. It counts toward the
+feature's three open cards.
+
+`wireStoryChanges` (`src/supervisor/feature/storyChanges.ts`) acts on an answer that starts with
+_accept_. It writes nothing when the story's description in the world is no longer the one the
+suggestion was made against, or when no tracker can write a description. Otherwise it replaces the
+description (`setIssueBody` — `PATCH` the issue's body on GitHub; on Azure DevOps the field the
+item's type keeps its body in, `workItemBodyField`) and posts a comment saying it was changed at the
+operator's word, why, and the source. The feature hears the outcome as `operator_answered`
+(`applied`, `not_applied` or `failed`), beside the card's own answer. A decline writes nothing. The
+write is not retried: a restart between the accept and the write loses it, and the feature can
+suggest it again.
+
+The description is written in the tracker's own format; on Azure DevOps that is HTML, as the world
+reads it.
+
+## Tools
+
+`toolsFor` (`src/supervisor/tools.ts`) serves a feature's supervisor `buildFeatureTools`
+(`src/supervisor/feature/featureTools.ts`).
+
+| Tool               | Does                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `feature_read`     | The feature, its stories, its goals with their supervisors' notes, its open questions. |
+| `answer_question`  | Answers a goal's question ([questions](#questions)).                                   |
+| `forward_question` | Passes a goal's question to the operator as the goal's card.                           |
+| `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                |
+| `suggest_change`   | A card suggesting a story's new description ([§](#suggesting-a-change)).               |
+| `ask_operator`     | A card about the feature itself ([05](05-reaching-the-operator.md#a-card)).            |
+| `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                         |
+| `notes_write`      | Replaces its notes and tells its goals ([context](#context-flows-down)).               |
+| `hold`             | Decides to do nothing now.                                                             |
+
+Like `notify_supervisor` ([19](19-fleet-supervisor.md#tools)), `notify_goal`, `answer_question` and
+`forward_question` name a goal without acting on it: each writes an event or a card, refused for a
+goal or question not under its own feature, and the goal's supervisor decides on its own turn.
+
+## In the cockpit
+
+The Supervisors view draws a card per feature supervisor after the fleet's
+(`FeatureSupervisorCard`, `web/src/components/featureSupervisorCard.tsx`): the feature, its notes
+in full, wakes this hour against `featureWakesPerHour`, its goals as references, and how many
+questions wait on it. `SupervisorSection.features` carries them; `SupervisorSection.supervisors`
+lists goals only. The notes are read only: correcting them from the cockpit is not built. The demo
+cockpit's fixture world has one.
+
+A suggested change is a card on Needs you under its story, with **Accept** and **Decline** as its
+one-tap answers.
+
+## Configuration
+
+| Key                              | Default | Meaning                                                                           |
+| -------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `supervisor.feature`             | `true`  | Whether features get supervisors. Off, none is born and every question is a card. |
+| `supervisor.featureWakesPerHour` | `6`     | Wakes one feature supervisor may have in any hour, in place of `wakesPerHour`.    |
+| `supervisor.featureExtension`    | `false` | Ask the `featureOf` slot which feature an item belongs to.                        |
+
+Its wakes count toward `supervisor.fleetWakesPerHour` and `supervisor.maxWakes` with every other
+supervisor's. Its model, effort and session renewal are the `supervisor.*` keys every supervisor
+shares. Turned off, a feature supervisor already born keeps its row and history and hears nothing
+more.
+
+## Not built yet
+
+- **The ModuleBoss**, and context and questions flowing between levels above the feature.
+  → [proposals/bosses.md](../proposals/bosses.md)
+- **Recording a passed-on question as a gap.**
+- **Correcting a feature supervisor's notes from the cockpit.**
+- **Changes to a story other than its description** — title, acceptance criteria as its own field.

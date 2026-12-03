@@ -153,5 +153,19 @@ export default {
       const { id } = (await response.json()) as { id: string };
       return { thread: id };
     },
+
+    // Say which feature a work item belongs to: a Feature work item's number, or null.
+    featureOf(input: {
+      item: {
+        number: number;
+        title: string;
+        type: string | null;
+        labels: string[];
+        parent: { number: number; title: string; type: string | null } | null;
+      };
+    }): { feature: number | null } {
+      const { parent } = input.item;
+      return { feature: parent?.type === 'Feature' ? parent.number : null };
+    },
   },
 };

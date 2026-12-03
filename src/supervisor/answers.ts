@@ -57,6 +57,29 @@ function escalationSettled(
     payload: { kind: mark.kind, escalation: escalation.id, response: escalation.response, context: escalation.context },
     dedupeKey: `escalation:${escalation.id}:${how}`,
   });
+  featureHears(events, escalation, mark.goal, how);
+}
+
+/** A goal's question its feature passed on: the feature hears the operator's answer too. → docs/spec/22-feature-supervisor.md#questions */
+function featureHears(
+  events: SupervisorEvents,
+  escalation: Escalation,
+  goal: number,
+  how: 'answered' | 'dismissed',
+): void {
+  const feature = escalation.context.feature;
+  if (typeof feature !== 'number' || feature === goal) return;
+  const asked = oneLine(escalation.prompt).slice(0, PROMPT_MAX);
+  events.enqueue({
+    goal: feature,
+    kind: 'operator_answered',
+    summary:
+      how === 'answered'
+        ? `#${goal}'s question "${asked}" answered: ${oneLine(escalation.response)}`
+        : `#${goal}'s question "${asked}" dismissed`,
+    payload: { kind: 'question', goal, escalation: escalation.id, response: escalation.response },
+    dedupeKey: `escalation:${escalation.id}:${how}:feature`,
+  });
 }
 
 function markSummary(kind: string, escalation: Escalation, how: 'answered' | 'dismissed'): string {

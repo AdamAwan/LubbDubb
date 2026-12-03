@@ -1,0 +1,148 @@
+import type { FeatureQuestion, FeatureQuestionStatus } from '../types.js';
+import type { StoreContext } from './context.js';
+
+// → docs/spec/22-feature-supervisor.md
+
+interface QuestionRow {
+  id: number;
+  feature: number;
+  goal: number;
+  prompt: string;
+  options: string | null;
+  recommend: string | null;
+  reason: string;
+  status: FeatureQuestionStatus;
+  answer: string | null;
+  escalation_id: string | null;
+  created_at: string;
+  settled_at: string | null;
+}
+
+function questionFrom(row: QuestionRow): FeatureQuestion {
+  return {
+    id: row.id,
+    feature: row.feature,
+    goal: row.goal,
+    prompt: row.prompt,
+    options: row.options === null ? null : (JSON.parse(row.options) as string[]),
+    recommend: row.recommend,
+    reason: row.reason,
+    status: row.status,
+    answer: row.answer,
+    escalationId: row.escalation_id,
+    createdAt: row.created_at,
+    settledAt: row.settled_at,
+  };
+}
+
+interface AskInput {
+  feature: number;
+  goal: number;
+  prompt: string;
+  options: string[] | null;
+  recommend: string | null;
+  reason: string;
+}
+
+export class FeatureSupervisorStore {
+  constructor(private readonly ctx: StoreContext) {}
+
+  isFeature(goal: number): boolean {
+    return this.ctx.prep(`SELECT 1 FROM feature_supervisors WHERE feature = ?`).get(goal) !== undefined;
+  }
+
+  /** Marks a supervisor row as a feature's. The caller first checks the row is not already some goal's own. */
+  mark(feature: number): void {
+    this.ctx
+      .prep(`INSERT INTO feature_supervisors (feature, created_at) VALUES (?, ?) ON CONFLICT(feature) DO NOTHING`)
+      .run(feature, this.ctx.now());
+  }
+
+  features(): number[] {
+    return (
+      this.ctx.prep(`SELECT feature FROM feature_supervisors ORDER BY feature`).all() as { feature: number }[]
+    ).map((r) => r.feature);
+  }
+
+  /** The feature a goal belongs to as last answered: undefined where never asked, null where it has none. */
+  featureOf(goal: number): { feature: number | null; askedAt: string } | undefined {
+    const row = this.ctx.prep(`SELECT feature, asked_at FROM feature_goals WHERE goal = ?`).get(goal) as
+      { feature: number | null; asked_at: string } | undefined;
+    return row === undefined ? undefined : { feature: row.feature, askedAt: row.asked_at };
+  }
+
+  /** Records the answer; true where it changed what was held. */
+  setFeatureOf(goal: number, feature: number | null): boolean {
+    const before = this.featureOf(goal);
+    this.ctx
+      .prep(
+        `INSERT INTO feature_goals (goal, feature, asked_at) VALUES (?, ?, ?)
+         ON CONFLICT(goal) DO UPDATE SET feature = excluded.feature, asked_at = excluded.asked_at`,
+      )
+      .run(goal, feature, this.ctx.now());
+    return before?.feature !== feature;
+  }
+
+  goalsOf(feature: number): number[] {
+    return (
+      this.ctx.prep(`SELECT goal FROM feature_goals WHERE feature = ? ORDER BY goal`).all(feature) as { goal: number }[]
+    ).map((r) => r.goal);
+  }
+
+  ask(input: AskInput): FeatureQuestion {
+    const row = this.ctx
+      .prep(
+        `INSERT INTO feature_questions (feature, goal, prompt, options, recommend, reason, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+      )
+      .get(
+        input.feature,
+        input.goal,
+        input.prompt,
+        input.options === null ? null : JSON.stringify(input.options),
+        input.recommend,
+        input.reason,
+        this.ctx.now(),
+      ) as QuestionRow;
+    return questionFrom(row);
+  }
+
+  question(id: number): FeatureQuestion | null {
+    const row = this.ctx.prep(`SELECT * FROM feature_questions WHERE id = ?`).get(id) as QuestionRow | undefined;
+    return row === undefined ? null : questionFrom(row);
+  }
+
+  openQuestions(feature: number): FeatureQuestion[] {
+    return (
+      this.ctx
+        .prep(`SELECT * FROM feature_questions WHERE feature = ? AND status = 'open' ORDER BY id`)
+        .all(feature) as QuestionRow[]
+    ).map(questionFrom);
+  }
+
+  openQuestionsOfGoal(goal: number): FeatureQuestion[] {
+    return (
+      this.ctx
+        .prep(`SELECT * FROM feature_questions WHERE goal = ? AND status = 'open' ORDER BY id`)
+        .all(goal) as QuestionRow[]
+    ).map(questionFrom);
+  }
+
+  allOpenQuestions(): FeatureQuestion[] {
+    return (
+      this.ctx.prep(`SELECT * FROM feature_questions WHERE status = 'open' ORDER BY id`).all() as QuestionRow[]
+    ).map(questionFrom);
+  }
+
+  /** Settles an open question; false where it was already settled. */
+  settle(id: number, status: 'answered' | 'forwarded', answer: string | null, escalationId: string | null): boolean {
+    return (
+      this.ctx
+        .prep(
+          `UPDATE feature_questions SET status = ?, answer = ?, escalation_id = ?, settled_at = ?
+           WHERE id = ? AND status = 'open'`,
+        )
+        .run(status, answer, escalationId, this.ctx.now(), id).changes > 0
+    );
+  }
+}

@@ -50,15 +50,16 @@ The v1 `rules` mode, where the pipeline decided with no supervisors, is removed.
 
 What a supervisor cannot do, whatever it decides:
 
-| Guard                     | Where                                                             |
-| ------------------------- | ----------------------------------------------------------------- |
-| A bounded set of moves    | [03](03-moves.md#validation)                                      |
-| The operator's approval   | Outbound acts are authorized as in v1 (`docs/v1/09-execution.md`) |
-| Attempt caps and cooldown | The menu is built by the rules, cooldown included                 |
-| A wake budget             | [02](02-supervisor.md#budget)                                     |
-| Silence is never a pass   | [04](04-post-merge.md#the-verdict)                                |
-| A maximum watch           | [04](04-post-merge.md#the-maximum-watch)                          |
-| A record of every choice  | [06](06-feed.md)                                                  |
+| Guard                      | Where                                                                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| A bounded set of moves     | [03](03-moves.md#validation)                                                                                                |
+| The operator's approval    | Outbound acts are authorized as in v1 (`docs/v1/09-execution.md`)                                                           |
+| Attempt caps and cooldown  | The menu is built by the rules, cooldown included                                                                           |
+| A wake budget              | [02](02-supervisor.md#budget)                                                                                               |
+| Silence is never a pass    | [04](04-post-merge.md#the-verdict)                                                                                          |
+| A maximum watch            | [04](04-post-merge.md#the-maximum-watch)                                                                                    |
+| A record of every choice   | [06](06-feed.md)                                                                                                            |
+| No owner above a goal acts | The fleet's and features' supervisors never dispatch or pick ([19](19-fleet-supervisor.md), [22](22-feature-supervisor.md)) |
 
 ## What v2 inherits
 
