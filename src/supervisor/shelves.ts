@@ -93,8 +93,9 @@ export function shelveWorker(
     escalationId: escalation.id,
     reason,
   });
-  deps.escalations.detach(escalation.id, { ...escalation.context, supervisor: { goal, kind: 'shelved' } });
+  deps.escalations.reassign(escalation.id, null, { ...escalation.context, supervisor: { goal, kind: 'shelved' } });
   if (!deps.agents.kill(agent.id)) {
+    deps.escalations.reassign(escalation.id, agent.id, escalation.context);
     store.shelves.drop(shelf.id);
     return { ok: false, error: `worker ${agent.id} could not be stopped; it is no longer live` };
   }
@@ -122,8 +123,12 @@ function resumeAction(store: Store, shelf: Shelf): Record<string, unknown> | nul
     reason: 'the operator answered the shelved worker’s question',
     shelf: { id: shelf.id },
   };
-  if (task.kind === 'code' && task.branch !== null)
-    return { type: 'dispatch_code_agent', branch: task.branch, ...common };
+  if (task.kind === 'code' && task.branch !== null) {
+    const first = store.decisions.decisionForTask(task.id)?.action as
+      { readOnly?: unknown; base?: unknown } | undefined;
+    const checkout = { readOnly: first?.readOnly === true, base: typeof first?.base === 'string' ? first.base : null };
+    return { type: 'dispatch_code_agent', branch: task.branch, ...checkout, ...common };
+  }
   return { type: 'dispatch_desk_agent', ...common };
 }
 
@@ -163,6 +168,7 @@ export function wireShelves(store: Store, escalations: EscalationInbox, errors: 
 
 interface WaitSourceDeps {
   store: Store;
+  escalations: Pick<EscalationInbox, 'dismiss'>;
   agents: ShelfAgents;
   events: SupervisorEvents;
   errors: ErrorRecorder;
@@ -181,6 +187,7 @@ export function wireWaitingWorkers(
 ): void {
   cycles.on('cycle:end', () => {
     try {
+      releaseClosed(deps);
       enqueueWaiting(deps);
     } catch (err) {
       deps.errors.record({
@@ -190,6 +197,17 @@ export function wireWaitingWorkers(
       });
     }
   });
+}
+
+/** A shelf whose goal's issue has closed is let go: its card is dismissed, which drops it. */
+function releaseClosed(deps: WaitSourceDeps): void {
+  const issues = deps.store.world.getWorldBaseline()?.issues ?? [];
+  for (const shelf of deps.store.shelves.open()) {
+    if (issues.find((i) => i.number === shelf.goal)?.state !== 'closed') continue;
+    if (shelf.escalationId !== null && deps.store.escalations.getEscalation(shelf.escalationId)?.status === 'open')
+      deps.escalations.dismiss(shelf.escalationId, `goal #${shelf.goal} closed while its worker was shelved`);
+    else deps.store.shelves.drop(shelf.id);
+  }
 }
 
 function enqueueWaiting(deps: WaitSourceDeps): void {

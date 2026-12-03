@@ -79,9 +79,9 @@ export class EscalationInbox extends EventEmitter {
     return updated;
   }
 
-  /** Hands an open question from its agent to the goal's supervisor: the agent's ending no longer dismisses it. */
-  detach(id: string, context: EscalationContext): Escalation {
-    const updated = this.store.escalations.detachEscalation(id, context);
+  /** Moves an open question onto an agent, or off every agent: a dead agent's sweep dismisses only its own. */
+  reassign(id: string, agentId: string | null, context: EscalationContext): Escalation {
+    const updated = this.store.escalations.reassignEscalation(id, agentId, context);
     this.emit('restated', updated);
     return updated;
   }

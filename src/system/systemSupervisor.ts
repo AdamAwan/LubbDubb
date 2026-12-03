@@ -151,6 +151,7 @@ export function wireSupervisor(
   wireWaitingWorkers(
     {
       store: base.store,
+      escalations: late.fleet.escalations,
       agents: parts.deps.agents,
       events: parts.events,
       errors: base.errors,

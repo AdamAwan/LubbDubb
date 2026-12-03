@@ -175,6 +175,10 @@ test('answering the shelved question resumes the worker in its own conversation 
 
   await system.harness.runCycle('manual');
   assert.equal(system.store.shelves.get(shelf!.id)?.status, 'answered', 'the slot is still #962’s');
+  assert.ok(
+    !system.supervisor.deps.menu.menuFor(961).some((m) => m.key.includes(ORIGIN)),
+    'a fresh dispatch of the resuming origin is not offered',
+  );
   assert.equal(
     system.harness.upcoming?.items.find((i) => i.origin === ORIGIN)?.status,
     'waiting',
@@ -206,6 +210,17 @@ test('dismissing the shelved question drops the shelf and lets the origin go', a
   assert.equal(system.store.shelves.get(shelf!.id)?.status, 'dropped');
   assert.equal(system.store.shelves.openForOrigin(ORIGIN), null);
   assert.match(events(system, 961, 'operator_answered')[0]?.summary ?? '', /released to the fleet/);
+  system.store.close();
+});
+
+test('a shelf whose goal closes is let go, with its card', async () => {
+  const { system } = await waitingWithContention();
+  await call(system, 961, 'shelve_worker', { reason: 'away' });
+  const [shelf] = system.store.shelves.open(961);
+  system.connector.inject({ kind: 'issue_state', number: 961, state: 'closed' });
+  await system.harness.runCycle('manual');
+  assert.equal(system.store.shelves.get(shelf!.id)?.status, 'dropped');
+  assert.equal(system.store.escalations.getEscalation(shelf!.escalationId!)?.status, 'dismissed');
   system.store.close();
 });
 

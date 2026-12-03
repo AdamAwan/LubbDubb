@@ -202,7 +202,8 @@ export class ActionExecutor {
       return { outcome: 'skipped', detail: `Skipped: an operator holds ${origin} at their own keyboard.` };
     const held = shelfHold(store, action);
     if (held) return held;
-    const branchHeld = action.type === 'dispatch_code_agent' ? this.branchRefusal(action.branch) : null;
+    const branchHeld =
+      action.type === 'dispatch_code_agent' ? this.branchRefusal(action.branch, action.shelf?.id ?? null) : null;
     if (branchHeld) return branchHeld;
     return this.headroomRefusal(liveCount);
   }
@@ -219,7 +220,7 @@ export class ActionExecutor {
     return null;
   }
 
-  private branchRefusal(branch: string): AdmissionRefusal | null {
+  private branchRefusal(branch: string, ownShelf: string | null = null): AdmissionRefusal | null {
     const { store } = this.deps;
     const ejected = store.ejections.ejectionOnBranch(branch);
     if (ejected)
@@ -229,7 +230,7 @@ export class ActionExecutor {
           `Deferred: branch ${branch} is held by an ejection (${ejected.id}); an operator has its ` +
           'worktree at their own keyboard. Will retry when they hand it back.',
       };
-    const shelved = shelfOnBranch(store, branch);
+    const shelved = shelfOnBranch(store, branch, ownShelf);
     if (shelved) return shelved;
     const held = store.tasks.findActiveTaskByBranch(branch);
     if (held)
@@ -244,9 +245,9 @@ export class ActionExecutor {
 
   private resumeShelf(action: DispatchAction, shelfId: string, run: ActionRun): Promise<void> {
     const { store, agents } = this.deps;
-    const headroom = () => this.headroomRefusal(run.live.count);
+    const admission = () => this.admissionRefusal(action, run.live.count);
     const abandon = (task: Task) => this.abandonUnstarted(task);
-    const deps = { store, agents, headroom, abandon, workingDirectory: this.codeWorkingDirectory.bind(this) };
+    const deps = { store, agents, admission, abandon, workingDirectory: this.codeWorkingDirectory.bind(this) };
     return resumeShelved(deps, action, shelfId, run);
   }
 

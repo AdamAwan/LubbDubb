@@ -85,8 +85,11 @@ export class ShelfStore {
     return rows.map(hydrate);
   }
 
-  countOpen(): number {
-    const row = this.ctx.prep(`SELECT COUNT(*) AS n FROM shelves WHERE ${OPEN}`).get() as { n: number };
+  /** The open shelves holding a worktree slot. */
+  countOpenWithBranch(): number {
+    const row = this.ctx.prep(`SELECT COUNT(*) AS n FROM shelves WHERE ${OPEN} AND branch IS NOT NULL`).get() as {
+      n: number;
+    };
     return row.n;
   }
 

@@ -16,7 +16,7 @@ answers, the worker resumes in its own conversation with the answer.
 - **A shelf holds its origin, its branch and its worktree until it resumes or is dropped**, so no other agent lands on the work or in the directory meanwhile, and the pool grows by the open shelves. → [§](#what-a-shelf-holds) · `test/supervisorShelve.test.ts`
 - **The question survives the shelving**: the worker's own card is handed to the supervisor before the worker is killed, so it stays on Needs you and nothing is dismissed. → [§](#shelving) · `test/supervisorShelve.test.ts`
 - **An answered shelf resumes through a pick, ranked and cut to headroom like any other move**, in the worker's own conversation, under its own rule. → [§](#resuming) · `test/supervisorShelve.test.ts`
-- **A dismissed shelf releases its origin to the fleet.** → [§](#dropping) · `test/supervisorShelve.test.ts`
+- **A dismissed shelf, or one whose goal closes, releases its origin to the fleet.** → [§](#dropping) · `test/supervisorShelve.test.ts`
 
 ## When the supervisor hears
 
@@ -44,7 +44,7 @@ than one is waiting; otherwise it is refused with the list. With none waiting it
 
 1. Writes the shelf row: the goal, origin, branch, working directory, agent, task, session id, the
    question, its escalation and the reason.
-2. Hands the question to the supervisor (`EscalationInbox.detach`): the escalation keeps its type,
+2. Hands the question to the supervisor (`EscalationInbox.reassign`): the escalation keeps its type,
    prompt and context (options, detail, questions), loses its agent, and gains
    `supervisor: { goal, kind: 'shelved' }`. It is the same card on Needs you, but no dead-agent sweep
    dismisses it any more, and it does not count toward the goal's three open cards
@@ -52,6 +52,8 @@ than one is waiting; otherwise it is refused with the list. With none waiting it
    every open escalation still carrying the agent.
 3. Kills the agent through `AgentManager.kill`, which reaps its process subtree and settles its task
    `interrupted` ([`docs/v1/10-agent-runtimes.md`](../v1/10-agent-runtimes.md#kill-vs-interrupt-vs-interruptall)).
+   A kill that finds the agent already gone gives the question back to it, as it was, drops the shelf
+   and refuses the call.
 4. Records a decision under cycle `shelf:<agent id>`, and the tool writes an `action` feed row
    `shelved <title> after <n>m waiting — <reason>` and asks for a local cycle, so the freed slot is
    used at once.
@@ -63,12 +65,14 @@ Table `shelves` (`src/store/shelves.ts`, reached as `store.shelves`); its status
 open shelf exists per origin (a partial unique index). An open shelf holds, as a live ejection does
 ([`docs/v1/35-ejection.md`](../v1/35-ejection.md#holding-the-slot)):
 
-- **The origin.** A `shelved` origin is in the dispatcher's active origins, so no rule proposes it.
-  The executor defers any dispatch on an open shelf's origin that is not the shelf's own resume.
+- **The origin.** A `shelved` origin is in the dispatcher's active origins, so no rule proposes it. An
+  `answered` one is not, so that its resume can be ranked, but `MoveSort` does not offer a rule's fresh
+  dispatch of it. The executor defers any dispatch on an open shelf's origin that is not the shelf's
+  own resume.
 - **The branch.** The executor's branch check defers a dispatch onto an open shelf's branch.
 - **The worktree.** The pool counts an open shelf's branch as held, so its slot is never handed to
-  another branch and wiped, and the pool's size grows by the open shelves rather than sharing the
-  cap's bound. Uncommitted work stays where the worker left it.
+  another branch and wiped, and the pool's size grows by the open shelves that have a branch rather
+  than sharing the cap's bound. Uncommitted work stays where the worker left it.
 
 The goal's wake message lists its open shelves, each with its status and question.
 
@@ -87,18 +91,23 @@ goal's work first ([`docs/v1/05-dispatcher.md`](../v1/05-dispatcher.md)) — whi
 because it is the goal's work.
 
 The executor resumes it (`resumeShelved`, `src/executor/shelfResume.ts`) rather than dispatching
-afresh: a shelf that is not `answered`, or whose origin is somehow in flight, is skipped; otherwise,
-within headroom, a new task copies the old one's rule, model profile, branch, CI checks and MCP
-servers, and the agent is spawned in the worktree `ensure` returns for the branch, inheriting the
-shelved session where that is the directory it was shelved in. The first message
-(`shelfResumePrompt`, `src/executor/shelfResume.ts`) gives the question and the answer and says the
-worker was stopped to free its slot; a resume that cannot inherit the session also gets the original
-task prompt. The shelf is then `resumed`, naming the new task. A failed spawn drops the shelf, so the
-origin is not held for nothing.
+afresh. A shelf that is not `answered`, or whose origin is somehow in flight, is skipped. Otherwise the
+resume passes the same admission as any dispatch — a standing job or ejection on its origin, another
+task or an ejection on its branch, the pause and the cap — with its own shelf's holds exempt. It takes
+the worktree `ensure` returns for the branch, read-only and from the same base where the original
+dispatch was; failing to get one defers it, and the pick is retried next cycle. A new task copies the
+old one's rule, model profile, branch, CI checks and MCP servers, and the agent inherits the shelved
+session where its directory is the one it was shelved in. The first message
+(`shelfResumePrompt`) gives the question and the answer and says the worker was stopped to free its
+slot; a resume that cannot inherit the session is also told its uncommitted work is not there, and
+given the original task prompt. The shelf is then `resumed`, naming the new task. A failed spawn drops
+the shelf, so the origin is not held for nothing.
 
 ## Dropping
 
 Dismissing the shelved card drops the shelf: its origin, branch and worktree are released to the
-fleet, and the supervisor is told `shelved worker dismissed: its work is released to the fleet`. A
+fleet, and the supervisor is told `shelved worker dismissed: its work is released to the fleet`. At the
+end of each cycle, a shelf whose goal's issue has closed has its card dismissed the same way, so a
+closed goal does not hold a worktree for good. A
 resume that finds nothing to resume drops it too. The interrupted task and the worker's conversation
 stay as records.

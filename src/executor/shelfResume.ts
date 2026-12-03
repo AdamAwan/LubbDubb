@@ -12,7 +12,7 @@ import type { RecordOutcome } from './proposalActs.js';
 interface ResumeDeps {
   store: Store;
   agents: Pick<AgentManager, 'spawn'>;
-  headroom: () => { outcome: 'skipped' | 'deferred'; detail: string } | null;
+  admission: () => { outcome: 'skipped' | 'deferred'; detail: string } | null;
   workingDirectory: (action: ValidatedAction & { type: 'dispatch_code_agent' }) => Promise<string>;
   abandon: (task: Task) => void;
 }
@@ -22,11 +22,11 @@ interface ResumeRun {
   record: RecordOutcome;
 }
 
-/** An open shelf holds its origin against every dispatch but its own resume, which never reaches admission. */
+/** An open shelf holds its origin against every dispatch but its own resume. */
 export function shelfHold(store: Store, action: DispatchAction): { outcome: 'deferred'; detail: string } | null {
   const origin = action.originRef;
   const onOrigin = origin ? store.shelves.openForOrigin(origin) : null;
-  if (onOrigin)
+  if (onOrigin && onOrigin.id !== action.shelf?.id)
     return {
       outcome: 'deferred',
       detail: `Deferred: ${origin} is shelved (${onOrigin.id}) until the operator answers its worker, which then resumes it.`,
@@ -35,9 +35,13 @@ export function shelfHold(store: Store, action: DispatchAction): { outcome: 'def
 }
 
 /** An open shelf holds its branch, and so its worktree, against every other dispatch. */
-export function shelfOnBranch(store: Store, branch: string): { outcome: 'deferred'; detail: string } | null {
+export function shelfOnBranch(
+  store: Store,
+  branch: string,
+  own: string | null,
+): { outcome: 'deferred'; detail: string } | null {
   const shelved = store.shelves.openOnBranch(branch);
-  if (shelved === null) return null;
+  if (shelved === null || shelved.id === own) return null;
   return {
     outcome: 'deferred',
     detail: `Deferred: branch ${branch} is held by a shelved worker (${shelved.id}) until it is answered and resumes.`,
@@ -92,16 +96,25 @@ export async function resumeShelved(
     run.record('skipped', found.skip);
     return;
   }
-  const refusal = deps.headroom();
+  const refusal = deps.admission();
   if (refusal) {
     run.record(refusal.outcome, refusal.detail);
     return;
   }
   const { shelf, previous } = found;
+  let cwd: string;
+  try {
+    cwd = action.type === 'dispatch_code_agent' ? await deps.workingDirectory(action) : shelf.cwd;
+    if (action.type !== 'dispatch_code_agent') mkdirSync(cwd, { recursive: true });
+  } catch (err) {
+    run.record(
+      'deferred',
+      `Deferred: no working directory for shelved worker ${shelf.agentId} yet: ${(err as Error).message}`,
+    );
+    return;
+  }
   let task: Task | null = null;
   try {
-    const cwd = action.type === 'dispatch_code_agent' ? await deps.workingDirectory(action) : shelf.cwd;
-    if (action.type !== 'dispatch_code_agent') mkdirSync(cwd, { recursive: true });
     const inherit = cwd === shelf.cwd ? shelf.sessionId : null;
     task = resumedTask(store, shelf, previous, action.reason, inherit !== null);
     const agent = deps.agents.spawn(task, cwd, inherit);
@@ -123,9 +136,15 @@ function shelfResumePrompt(shelf: Shelf, previous: Task, warm: boolean): string 
     '## Your question was answered\n\n' +
     'While you waited for an answer, your supervisor stopped you so your slot could go to other work. ' +
     'The operator has answered now, and you have been started again on the same branch.\n\n' +
-    `You asked:\n\n${quote(shelf.question)}\n\nThe answer:\n\n${quote(answer)}\n\n` +
-    'Carry on from where you stopped. Anything you had not committed is still in the worktree, but read a file ' +
-    'back before you build on it: the branch may have moved while you were away.';
-  if (warm) return head;
-  return `${head}\n\n## Your task, as you were first given it\n\n${previous.prompt}`;
+    `You asked:\n\n${quote(shelf.question)}\n\nThe answer:\n\n${quote(answer)}`;
+  if (warm)
+    return (
+      `${head}\n\nCarry on from where you stopped. Anything you had not committed is still in the worktree, but ` +
+      'read a file back before you build on it: the branch may have moved while you were away.'
+    );
+  return (
+    `${head}\n\nYou are starting in a fresh checkout of the branch, so anything the earlier run left uncommitted ` +
+    'is not here: read the branch back before you build on it.\n\n' +
+    `## Your task, as you were first given it\n\n${previous.prompt}`
+  );
 }
