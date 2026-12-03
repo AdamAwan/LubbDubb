@@ -151,6 +151,7 @@ const TABS: readonly ConsoleTab[] = [
   'features',
   'bots',
   'handled',
+  'inbox',
   'reviewers',
   'errors',
   'insights',

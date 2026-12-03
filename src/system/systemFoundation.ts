@@ -76,6 +76,7 @@ import type { BenchDesks, EnvironmentDesks, IntakeDesks, LessonDesks } from './s
 import type { LocalRuns } from './systemLocalRuns.js';
 import type { ListenClock } from '../listen/listener.js';
 import type { PrioritiesBrain } from '../priorities/brain.js';
+import type { InboxBrain } from '../inbox/runner.js';
 import type { SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { SupervisorBrain } from '../supervisor/brain.js';
 
@@ -127,6 +128,8 @@ export interface BuildOptions {
   supervisorSpawner?: Spawner;
   /** What runs the priorities turn; a headless `claude` where one may launch. → docs/spec/14-priorities.md#the-turn */
   prioritiesBrain?: PrioritiesBrain;
+  /** What runs the inbox sorting turn; a headless `claude` where one may launch. → docs/spec/16-inbox.md#sorting-a-drop */
+  inboxBrain?: InboxBrain;
   /** Where a supervisor's saved conversation is read; Claude Code's own session files unless a test injects one. */
   supervisorTranscripts?: SupervisorTranscripts;
 }

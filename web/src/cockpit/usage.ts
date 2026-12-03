@@ -132,6 +132,7 @@ const TAB_REACH: Record<ConsoleTab, { key: PlaceKey; view: TabView }> = {
   features: { key: 'features', view: 'feature.view' },
   bots: { key: 'bots', view: 'bot-pr.view' },
   handled: { key: 'handled', view: 'handled.view' },
+  inbox: { key: 'inbox', view: 'inbox.view' },
   reviewers: { key: 'reviewers', view: 'pr-assignee.view' },
   errors: { key: 'errors', view: 'app-error.view' },
   insights: { key: 'insights', view: 'insights.view' },

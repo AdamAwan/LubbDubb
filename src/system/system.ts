@@ -79,6 +79,9 @@ import { buildLocalRuns } from './systemLocalRuns.js';
 import { buildSupervisor, type SupervisorParts, wireSupervisor } from './systemSupervisor.js';
 import { buildPriorities } from './systemPriorities.js';
 import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
+import type { InboxFiles } from '../inbox/inboxFiles.js';
+import type { InboxSortDesk } from '../inbox/sortDesk.js';
+import { buildInbox } from './systemInbox.js';
 import type { buildExtensionHost } from '../extensions/host.js';
 import { watchHintRequired } from '../plans/planning.js';
 import {
@@ -186,6 +189,10 @@ export interface System {
   supervisor: SupervisorParts;
   /** Orders the work waiting for a slot; null where no ranking turn may launch. → docs/spec/14-priorities.md */
   priorities: PrioritiesDesk | null;
+  /** The inbox's drops and Later file. → docs/spec/16-inbox.md */
+  inbox: InboxFiles;
+  /** Sorts new drops; null where no sorting turn may launch or the inbox is off. */
+  inboxSorter: InboxSortDesk | null;
 }
 
 export function buildSystem(config: Config, opts: BuildOptions = {}): System {
@@ -262,6 +269,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     runtimeHealth: base.runtimeHealth,
     supervisor,
     priorities,
+    ...buildInbox(config, opts, base, { harness, channels, runtime }),
   };
   late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads: lateReads(system) }));
   wireAutoSend(system);

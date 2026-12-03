@@ -43,6 +43,7 @@ export const DISCUSSION_AUTHORS = {
   operatorViaClaude: 'operator (via Claude)',
   claudeSuggested: 'Claude (suggested)',
   watch: 'LubbDubb (watch)',
+  inbox: 'operator (via the inbox)',
   agent: (rule: string, taskId: string): string => `agent ${rule}#${taskId}`,
   tracker: (login: string): string => `@${login} (tracker)`,
 } as const;

@@ -13,6 +13,7 @@ export type * from './wire/appErrors.js';
 export type * from './wire/settings.js';
 export type * from './wire/pets.js';
 export type * from './wire/handled.js';
+export type * from './wire/inbox.js';
 export type * from './wire/observability.js';
 export type * from './wire/supervisor.js';
 export type * from './wire/priorities.js';
@@ -33,6 +34,11 @@ export type {
   BugFiling,
   HandledAction,
   HandledKind,
+  InboxDrop,
+  InboxItem,
+  InboxItemKind,
+  LaterItem,
+  LaterMatch,
   CheckDecline,
   CiCheck,
   DescriptionFindingKind,

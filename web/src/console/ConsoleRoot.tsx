@@ -25,6 +25,7 @@ import { InsightsPage } from '../components/InsightsPage.js';
 import { BotPrsPage } from '../components/BotPrsPage.js';
 import { ReviewersPage } from './ReviewersPage.js';
 import { HandledPage } from '../components/HandledPage.js';
+import { InboxPage } from '../components/InboxPage.js';
 import { OrchestratorPage } from '../components/OrchestratorPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
 import { Ref } from '../components/refs.js';
@@ -179,6 +180,8 @@ function quieterTab(
       return <ReviewersPage view={view} actions={actions} />;
     case 'handled':
       return <HandledPage now={view.now} />;
+    case 'inbox':
+      return <InboxPage view={view} />;
     case 'feed':
       return <OrchestratorPage view={view} actions={actions} />;
     case 'errors':

@@ -17,6 +17,7 @@ import { DesktopLink } from './DesktopLink.js';
 import { renderMarkdown } from './markdown.js';
 import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
+import { LaterMatches } from './LaterMatches.js';
 
 // → docs/spec/40-discussions.md#in-the-cockpit
 
@@ -112,6 +113,7 @@ export function DiscussionPane({
           explain="which reads this discussion first, talks it through with you, and writes down only what you agree."
         />
       </h3>
+      <LaterMatches number={number} world={view.state.world} />
       {reading.related.length > 0 && <Related related={reading.related} refUrls={view.state.refUrls} />}
       {reading.entries.length > 0 && <Filters view={view} actions={actions} />}
       {reading.entries.length === 0 ? (
