@@ -5,6 +5,7 @@ import {
   LINE_STATIONS,
   allAsks,
   allWorking,
+  urgentAsk,
   branchesOpen,
   type GoalLine,
   type LineGoal,
@@ -28,6 +29,7 @@ const x = (station: number): number => (station + 0.5) * STEP;
 const FORK = x(0) + 35;
 const JOIN = x(LINE_JOIN) - 35;
 const BEND = 25;
+const BAND = 26;
 
 const STATE_WORD: Record<LineTrain['state'], string> = {
   stopped: 'stopped on you',
@@ -42,6 +44,9 @@ interface Placed {
   y: number;
   open: boolean;
   parts: { part: LineTrain; y: number }[];
+  urgent: boolean;
+  /** A heading drawn above this row: the start of the urgent goals, or of the rest after them. */
+  band?: { label: string; urgent: boolean; y: number };
 }
 
 /** A folded goal's own train carries its parts' asks and agents, so a stop or a worker on a branch still shows. */
@@ -53,9 +58,18 @@ function folded(goal: LineGoal): LineGoal {
 
 function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>): { rows: Placed[]; height: number } {
   let y = HEAD + ROW / 2;
+  const anyUrgent = goals.some((g) => urgentAsk(g) !== undefined);
+  let last: boolean | null = null;
   const rows = goals.map((whole): Placed => {
     const open = branchesOpen(whole, pressed);
     const goal = open ? whole : folded(whole);
+    const urgent = urgentAsk(whole) !== undefined;
+    let band: Placed['band'];
+    if (anyUrgent && urgent !== last) {
+      band = { label: urgent ? 'Urgent · handle first' : 'Everything else', urgent, y: y - ROW / 2 };
+      y += BAND;
+    }
+    last = urgent;
     const at = y;
     y += ROW;
     const parts = open
@@ -65,7 +79,7 @@ function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>
           return row;
         })
       : [];
-    return { goal, y: at, open, parts };
+    return { goal, y: at, open, parts, urgent, ...(band === undefined ? {} : { band }) };
   });
   return { rows, height: y - ROW / 2 + 6 };
 }
@@ -99,12 +113,13 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
       {LINE_STATIONS.map((name, i) => (
         <path key={name} className="cn-gl-station" d={`M${x(i)},${HEAD} V${height}`} />
       ))}
-      {rows.map(({ goal, y, open, parts }) => {
+      {rows.map(({ goal, y, open, parts, urgent }) => {
         const end = x(goal.at);
+        const tone = urgent ? 'urgent' : goal.state;
         return (
           <g key={goal.ref}>
             <path className="cn-gl-track" d={`M${x(0)},${y} H${x(LINE_STATIONS.length - 1)}`} />
-            {!open && end > x(0) && <path className={`cn-gl-run cn-gl-${goal.state}`} d={`M${x(0)},${y} H${end}`} />}
+            {!open && end > x(0) && <path className={`cn-gl-run cn-gl-${tone}`} d={`M${x(0)},${y} H${end}`} />}
             {!open && end > x(0) && <Pulse train={goal} d={`M${x(0)},${y} H${end}`} length={end - x(0)} />}
             {open && goal.at > 0 && <path className="cn-gl-run cn-gl-done" d={`M${x(0)},${y} H${FORK}`} />}
             {open && goal.at > 0 && goal.at < LINE_JOIN && (
@@ -112,7 +127,7 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
             )}
             {open && goal.at >= LINE_JOIN && (
               <>
-                <path className={`cn-gl-run cn-gl-${goal.state}`} d={`M${JOIN},${y} H${end}`} />
+                <path className={`cn-gl-run cn-gl-${tone}`} d={`M${JOIN},${y} H${end}`} />
                 <Pulse train={goal} d={`M${JOIN},${y} H${end}`} length={end - JOIN} />
               </>
             )}
@@ -134,6 +149,9 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
     </svg>
   );
 }
+
+const signalClass = (on: boolean, busy: boolean, urgent: boolean): string =>
+  classes('cn-gl-signal', on && 'cn-on', busy && 'cn-gl-signal-busy', urgent && 'cn-gl-signal-urgent');
 
 function Train({
   train,
@@ -174,10 +192,11 @@ function Train({
   }
   const on = train.asks.find((ask) => ask.id === selected);
   const next = on === undefined ? first : (train.asks[(train.asks.indexOf(on) + 1) % train.asks.length] ?? first);
+  const priority = train.asks.find((ask) => ask.priority !== undefined)?.priority;
   return (
     <BareButton
       usage="escalation.expand"
-      className={classes('cn-gl-signal', on !== undefined && 'cn-on', busy && 'cn-gl-signal-busy')}
+      className={signalClass(on !== undefined, busy, priority !== undefined)}
       style={style}
       aria-pressed={on !== undefined}
       title={`${train.label} — ${(on ?? first).summary ?? (on ?? first).title}`}
@@ -186,6 +205,7 @@ function Train({
       <i className="cn-gl-dot cn-gl-stopped" />
       <span className="cn-gl-kind">{KIND_LABEL[(on ?? first).kind]}</span>
       {train.asks.length > 1 && <b>{train.asks.length}</b>}
+      {priority !== undefined && <span className="cn-gl-why">{priority.reason}</span>}
     </BareButton>
   );
 }
@@ -248,9 +268,17 @@ function Labels({
   const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
   return (
     <div className="cn-gl-labels cn-plainrefs" style={{ paddingTop: HEAD }}>
-      {rows.map(({ goal, open, parts }) => (
+      {rows.map(({ goal, open, parts, urgent, band }) => (
         <div key={goal.ref}>
-          <div className={classes('cn-gl-label', has(goal) && 'cn-on')} style={{ height: ROW }}>
+          {band !== undefined && (
+            <div className={classes('cn-gl-band', band.urgent && 'cn-gl-band-urgent')} style={{ height: BAND }}>
+              {band.label}
+            </div>
+          )}
+          <div
+            className={classes('cn-gl-label', has(goal) && 'cn-on', urgent && 'cn-gl-label-urgent')}
+            style={{ height: ROW }}
+          >
             {goal.parts.length > 0 ? (
               <BareButton
                 usage="escalation.expand"
@@ -400,6 +428,12 @@ export function GoalLineStrip({
             ))}
             {rows.map((row) => (
               <span key={row.goal.ref}>
+                {row.band !== undefined && (
+                  <i
+                    className={classes('cn-gl-band-rule', row.band.urgent && 'cn-gl-band-urgent')}
+                    style={{ top: row.band.y + BAND - 1 }}
+                  />
+                )}
                 {drawGoal(row) && <Train train={row.goal} y={row.y} selected={selected} onPick={onPick} />}
                 <Worker train={row.goal} y={row.y} onAgent={onAgent} />
                 {row.parts.map(({ part, y }) => {

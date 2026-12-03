@@ -5066,5 +5066,13 @@ export function buildFixtureState(): AppState {
   }
 
   state.asks = buildAskQueue(state);
+  const PRIORITY: Record<string, string> = {
+    'esc-1': '~2,300 customers / hr seeing wrong prices',
+    'esc-7': 'flag to 25% Fri · 3 checks unverified',
+  };
+  for (const ask of state.asks) {
+    const reason = PRIORITY[ask.id];
+    if (reason !== undefined) ask.priority = { reason };
+  }
   return state;
 }

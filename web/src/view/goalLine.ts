@@ -125,11 +125,17 @@ export function goalLine(view: CockpitView): GoalLine {
     goals.push(lineGoal(work, originOf));
     for (const ask of work.asks) onLine.add(ask.id);
   }
-  return { goals, loose: view.needsYou.filter((row) => !onLine.has(row.id)) };
+  const urgent = goals.filter((g) => urgentAsk(g) !== undefined);
+  const rest = goals.filter((g) => urgentAsk(g) === undefined);
+  return { goals: [...urgent, ...rest], loose: view.needsYou.filter((row) => !onLine.has(row.id)) };
 }
 
 /** Every ask a goal holds, its own train's first. */
 export const allAsks = (goal: LineGoal): NeedRow[] => [...goal.asks, ...goal.parts.flatMap((part) => part.asks)];
+
+/** The first ask on a goal that carries a priority reason. */
+export const urgentAsk = (goal: LineGoal): NeedRow | undefined =>
+  allAsks(goal).find((ask) => ask.priority !== undefined);
 
 /** Every agent out on a goal, its own train's first. */
 export const allWorking = (goal: LineGoal): string[] => [

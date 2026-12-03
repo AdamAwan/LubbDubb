@@ -9359,3 +9359,66 @@ span.cn-gl-dot {
   margin: 4px 0 0;
   overflow-wrap: anywhere;
 }
+
+/* Priority: urgent goals rise above a heading, their run and signal turn red, and the reason rides beside the signal. */
+.cn-gl-band {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 6px 4px;
+  font: 600 10.5px var(--cn-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-fg-faint);
+}
+.cn-gl-band.cn-gl-band-urgent {
+  color: var(--cn-red);
+}
+.cn-gl-band-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--cn-line-soft);
+}
+.cn-gl-band-rule.cn-gl-band-urgent {
+  background: var(--red-line);
+}
+.cn-gl-label-urgent .cn-gl-title {
+  color: var(--cn-red);
+  font-weight: 600;
+}
+.cn-gl-run.cn-gl-urgent {
+  stroke: var(--cn-red);
+  stroke-width: 4;
+}
+.cn-gl-signal.cn-gl-signal-urgent .cn-gl-dot {
+  border-color: var(--cn-red);
+  background: var(--cn-red);
+}
+.cn-gl-signal.cn-gl-signal-urgent .cn-gl-kind,
+.cn-gl-signal.cn-gl-signal-urgent b {
+  color: var(--cn-red);
+  font-weight: 700;
+}
+.cn-gl-signal.cn-gl-signal-urgent:hover,
+.cn-gl-signal.cn-gl-signal-urgent.cn-on {
+  border-color: var(--red-line);
+  background: var(--red-fill);
+}
+.cn-gl-why {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-red);
+  white-space: nowrap;
+}
+.cn-gl-callout-why {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cn-red);
+}
+.cn-nav .cn-badge.cn-badge-urgent {
+  color: var(--cn-on-red);
+  background: var(--cn-red);
+}
