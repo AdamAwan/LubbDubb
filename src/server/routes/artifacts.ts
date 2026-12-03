@@ -199,7 +199,9 @@ function evidenceCaptureSubject(goal: number, id: number): string {
   return `evidence-capture:${goal}:${id}`;
 }
 
-export function evidenceCaptureSignerFor(key: Buffer): (goal: number, id: number) => string {
+export type EvidenceCaptureSigner = (goal: number, id: number) => string;
+
+export function evidenceCaptureSignerFor(key: Buffer): EvidenceCaptureSigner {
   return (goal, id) => bucketedCapability(key, evidenceCaptureSubject(goal, id));
 }
 

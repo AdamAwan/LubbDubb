@@ -108,11 +108,9 @@ export interface SupervisorTimer {
 
 export type ProofLooksFor = 'harm' | 'effect' | 'usage';
 
-type ProofKind = 'local' | 'test' | 'watch';
-
 export interface ProofItem {
   id: string;
-  kind: ProofKind;
+  kind: 'local' | 'test' | 'watch';
   /** Absent on plans written before it existed, and read as `harm`. */
   looksFor?: ProofLooksFor;
   what: string;

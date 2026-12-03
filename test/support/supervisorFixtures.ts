@@ -288,7 +288,7 @@ export function fixtureSupervisorGoal(now: number, goal: number): SupervisorGoal
     picks: picks(now, goal),
     timers: timers(now, goal),
     proofPlan: goal === 364 ? proofPlan(now) : null,
-    evidence: goal === 364 ? evidence(now).map((e) => ({ ...e, captureUrl: null })) : [],
+    evidence: goal === 364 ? evidence(now).map((e) => ({ ...e, captureUrl: null, captureKind: null })) : [],
     feed: rows(now).filter((r) => r.goal === goal),
     notes: NOTES[goal] ?? '',
     wakes: wakes(now, goal),

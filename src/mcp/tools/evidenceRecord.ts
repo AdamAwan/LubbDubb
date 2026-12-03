@@ -27,11 +27,11 @@ const schema = z.object({
 });
 
 function captureWithin(dir: string, capture: string): { ok: true; name: string } | { ok: false; error: string } {
+  const root = resolve(dir);
   const refused = {
     ok: false,
-    error: `capture "${capture}" is not a file in the goal's validation directory`,
+    error: `capture "${capture}" is not a file in the goal's validation directory, ${root}`,
   } as const;
-  const root = resolve(dir);
   const target = isAbsolute(capture) ? resolve(capture) : resolve(root, capture);
   if (!target.startsWith(root + sep) || !existsSync(target) || !existsSync(root)) return refused;
   const real = realpathSync(target);

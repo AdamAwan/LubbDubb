@@ -58,10 +58,9 @@ function cleanItem(raw: z.output<typeof item>): ProofItem {
 
 export const proofPlanWrite: SupervisorToolFactory = (ctx) => ({
   description:
-    "Propose your goal's proof plan: what must be shown on its branch before merge and once it is released, and " +
-    'how. Look for good as well as ' +
-    'harm: at least one item must look for the effect the change should have or how much it is used. A new call ' +
-    'is a new version, and only the newest counts. The operator accepts it or sends it back.',
+    "Propose your goal's proof plan: what must be shown on its branch before merge and once it is released, " +
+    'and how. Look for good as well as harm: at least one item must look for the effect the change should ' +
+    'have or how much it is used. A new call is a new version, and only the newest counts. The operator accepts it or sends it back.',
   inputSchema: toolSchema(schema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'proof_plan_write', schema, args);

@@ -85,11 +85,12 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
   );
 }
 
-function Capture({ url, name }: { url: string; name: string }): JSX.Element {
-  if (/\.(webm|mp4|mov)$/i.test(name)) return <video className="cn-recording" src={url} controls preload="metadata" />;
+function Capture({ e }: { e: GoalEvidenceView & { captureUrl: string } }): JSX.Element {
+  if (e.captureKind === 'video')
+    return <video className="cn-recording" src={e.captureUrl} controls preload="metadata" />;
   return (
-    <a href={url} target="_blank" rel="noreferrer" title="Open the capture">
-      {name}
+    <a href={e.captureUrl} target="_blank" rel="noreferrer" title="Open the capture">
+      {e.captureKind === 'image' ? <img src={e.captureUrl} alt={`The capture for ${e.item}`} /> : e.capture}
     </a>
   );
 }
@@ -113,7 +114,7 @@ function Evidence({ rows, now }: { rows: readonly GoalEvidenceView[]; now: numbe
               {e.environment ?? ''} {relTime(e.createdAt, now)}
             </span>
           </HeadRow>
-          {e.captureUrl !== null && <Capture url={e.captureUrl} name={e.capture ?? ''} />}
+          {e.captureUrl !== null && <Capture e={{ ...e, captureUrl: e.captureUrl }} />}
           <Collapsible subject="feed" title="raw output">
             <pre className="sf-raw">{e.detail}</pre>
           </Collapsible>

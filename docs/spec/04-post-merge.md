@@ -128,8 +128,8 @@ Evidence is recorded by the worker tool `evidence_record`, available under `supe
 
 The supervisor reads evidence with `goal_read`. It has no tool that writes it.
 
-The goal page's Supervisor pane shows each reading's capture: a video (`.webm`, `.mp4`, `.mov`)
-plays in place, anything else is a link. The file is served by
+The goal page's Supervisor pane shows each reading's capture: a video plays in place and an
+image shows, as `mediaKind` (`src/validation/media.ts`) classes the file name; anything else is a link. The file is served by
 `GET /validation-captures/evidence/:goal/:id`, which reads the name off the evidence row, so a
 caller can name only a goal and a row, and is confined to the goal's validation directory. Where the
 deployment has an artifact key, the URL carries a capability minted for that row

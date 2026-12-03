@@ -100,7 +100,6 @@ app.stderr.on('data', keepTail);
 
 const rows = [];
 let seen = 0;
-let broke = null;
 let video = null;
 let screenshot = null;
 try {
@@ -118,9 +117,9 @@ try {
   for (const path of visits) {
     const res = await page.goto(base + path, { waitUntil: 'networkidle' }).catch((err) => ({ err }));
     const status = res?.status?.() ?? null;
-    const loaded = status !== null && status < 400;
-    if (loaded) seen += 1;
-    rows.push({ path, status, error: res?.err ? String(res.err.message) : null });
+    const ok = status !== null && status < 400;
+    if (ok) seen += 1;
+    rows.push({ path, status, ok, error: res?.err ? String(res.err.message) : null });
   }
   const text = await page.content();
   for (const needle of args.contains) rows.push({ contains: needle, found: text.includes(needle) });
@@ -134,22 +133,13 @@ try {
     renameSync(join(out, webm), video);
   }
 } catch (err) {
-  broke = err;
-} finally {
   stop(app);
-}
-
-if (broke !== null) {
-  report('unknown', seen, `the browser run broke: ${String(broke.message).split('\n')[0]}`, rows, {
-    video,
-    screenshot,
-  });
+  report('unknown', seen, `the browser run broke: ${String(err.message).split('\n')[0]}`, rows, { video, screenshot });
   process.exit(0);
 }
+stop(app);
 
-const failed = rows.filter(
-  (r) => (r.path !== undefined && (r.status === null || r.status >= 400)) || r.found === false,
-);
+const failed = rows.filter((r) => r.ok === false || r.found === false);
 const verdict = failed.length === 0 ? 'pass' : 'fail';
 const summary =
   failed.length === 0
