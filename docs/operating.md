@@ -15,7 +15,7 @@ next, and puts agents on it — and hands you back the handful of decisions that
 
 The whole shift is one sentence:
 
-> **You stop producing the change and start owning the verdicts.**
+> **You stop producing the change and start owning the direction and the verdicts.**
 
 Everything below is what that means in practice.
 
@@ -23,6 +23,7 @@ Everything below is what that means in practice.
 
 | You used to                                | Now                                                                     |
 | ------------------------------------------ | ----------------------------------------------------------------------- |
+| Keep up with customers, goals and logs     | The harness reads what it can reach and suggests; you approve           |
 | Pick the next ticket                       | The dispatcher ranks every candidate; you re-order **Up next** if wrong |
 | Cut the branch, open the PR                | An agent does, per part, in its own worktree                            |
 | Chase red CI                               | Each failing check is classified and worked, or held if it isn't ours   |
@@ -31,7 +32,8 @@ Everything below is what that means in practice.
 | Decide whether the goal was even clear     | **Still you**, when the appraisal says it isn't                         |
 | Decide whether this may leave the building | **Still you.** No comment, merge or ticket goes out unauthorized        |
 
-The pattern is that **the harness owns the loop and you own the judgement**. Where a step needs a
+The pattern is that **the harness owns the loop and you own the judgement** — and your other job is
+making sure it can see what it needs to judge well ([mission](mission.md#what-the-overseer-does)). Where a step needs a
 call — is this goal clear, is this plan right, is this failure ours, may this go out — it is a human
 decision or a configured rule, never a branch buried in the code.
 
@@ -40,7 +42,7 @@ decision or a configured rule, never a branch buried in the code.
 This is the first habit to break. You do not think in branches any more; the harness cuts them and
 reaps them. You think in **goals**, and a goal is a ticket.
 
-Two ways to start one, converging on the same path:
+Three ways to start one, converging on the same path:
 
 - **Write the ticket** in GitHub or Azure DevOps, tag it watched, and it enters the funnel on the next
   pulse.
@@ -48,6 +50,9 @@ Two ways to start one, converging on the same path:
   watched ticket_ and enters the same funnel — it is not coded straight off your prompt. That is
   deliberate: work started from a sentence you typed is then as recoverable, reviewable and reportable
   as work started from the tracker.
+- **Accept a suggestion.** An item the inbox pulled from a call or a chat becomes a ticket when you
+  press **Make a ticket** ([16](spec/16-inbox.md#checking-what-it-found)). Suggestions the harness
+  makes from its own reading of the sources are the direction ([roadmap](roadmap.md)).
 
 A **desk** job is the exception — a question, a report, a sweep. It runs as asked, with no ticket and
 no branch, and its deliverable is prose.
@@ -125,8 +130,8 @@ way, and **you can type into it**. That is the escape hatch for "you're going th
 killing the run.
 
 Use it when the agent is heading somewhere wrong. Do not use it to code by proxy, one instruction at
-a time — if you are doing that, the ticket was underspecified and you should say so, kill the run,
-and fix the goal. Steering every agent is the single most common way people fail to get value out of
+a time — if you are doing that, the agent is missing something. Say what, kill the run, and put it
+where the next agent will find it: in the goal, or in a source the fleet can read. Steering every agent is the single most common way people fail to get value out of
 this: it converts a fleet back into one pair of hands.
 
 ### 4. Judge what was delivered
@@ -145,7 +150,9 @@ Your part is the header controls on the goal page:
   looks finished — a `delivered` verdict is retracted, and a plan whose parts have all landed is sent
   back to a planner, which draws a new one and asks you to approve it as usual. Several stand at once,
   they are drawn on the goal page until an agent concludes it, and any of them can be withdrawn. The
-  agent amends the ticket itself when what you said changes what the goal asks for.
+  agent amends the ticket itself when what you said changes what the goal asks for. If what you said
+  is something the agent could have known, it is also a gap: connect where it lives, so it is not
+  said twice.
 - **File a new bug** when you ran the thing and it does not do what you expect. That is the one fact
   about a goal no agent on it can derive, because none of them ran it. Your words become the new
   goal.
