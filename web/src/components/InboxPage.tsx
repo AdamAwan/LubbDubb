@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { inboxTicketPrompt } from '../cockpit/desktopLink.js';
 import { usePolled } from '../hooks.js';
 import type { CockpitView } from '../view/viewModel.js';
-import type { InboxDrop, InboxItem } from '../types.js';
+import type { InboxDrop, InboxItem, InboxPayload } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Button, ButtonRow } from './button.js';
 import { DesktopLink } from './DesktopLink.js';
@@ -67,6 +67,7 @@ export function InboxPage({ view }: { view: CockpitView }): JSX.Element {
         </p>
       </header>
       <Capture onSaved={reload} />
+      {data.teams !== null && <TeamsLine teams={data.teams} now={view.now} reload={reload} />}
       {!data.sorter && (
         <p className="muted ib-note">
           No sorting turn can run here, so drops wait unsorted. They are kept, and sorted once one can.
@@ -106,6 +107,35 @@ export function InboxPage({ view }: { view: CockpitView }): JSX.Element {
         )}
       </section>
     </div>
+  );
+}
+
+function TeamsLine({
+  teams,
+  now,
+  reload,
+}: {
+  teams: NonNullable<InboxPayload['teams']>;
+  now: number;
+  reload: () => void;
+}): JSX.Element {
+  if ('off' in teams) return <p className="muted ib-note">Teams is set up but cannot be read: {teams.off}.</p>;
+  const last = teams.lastScanAt === null ? 'not read yet' : `last read ${relTime(teams.lastScanAt, now)}`;
+  return (
+    <p className="muted ib-note">
+      Teams: {teams.chats.join(', ')} — {teams.scanning ? 'reading now…' : last}, every {teams.everyMinutes} min. Read
+      only; nothing is posted to Teams.
+      {teams.failure !== null && <span> The last read failed: {teams.failure}.</span>}{' '}
+      <AsyncButton
+        size="small"
+        ghost
+        usage="inbox.refresh"
+        disabled={teams.scanning}
+        onClick={() => api.scanTeams().then(reload)}
+      >
+        Read Teams now
+      </AsyncButton>
+    </p>
   );
 }
 
@@ -276,6 +306,7 @@ function Drop({
             {drop.images.length} screenshot{drop.images.length === 1 ? '' : 's'}
           </span>
         )}
+        {drop.teams && <Tag tone="blue">Teams · {drop.teams.chat}</Tag>}
         <span className="muted">
           {drop.from ? `${drop.from} · ` : ''}
           {relTime(drop.createdAt, now)}

@@ -23,6 +23,7 @@ import type {
   DiscussionKind,
   DiscussionSubjectKind,
 } from '../types.js';
+import { INBOX_PRIVATE_AUTHOR } from './entries.js';
 import {
   appendBlock,
   cleanAuthor,
@@ -30,6 +31,7 @@ import {
   formatEntry,
   ID_PREFIX,
   parseDiscussion,
+  reauthorEntry,
   restateEntry,
   setFrontMatterKeys,
   withMissingIds,
@@ -43,7 +45,8 @@ export const DISCUSSION_AUTHORS = {
   operatorViaClaude: 'operator (via Claude)',
   claudeSuggested: 'Claude (suggested)',
   watch: 'LubbDubb (watch)',
-  inbox: 'operator (via the inbox)',
+  inbox: INBOX_PRIVATE_AUTHOR,
+  inboxShared: 'operator (via the inbox, shared)',
   agent: (rule: string, taskId: string): string => `agent ${rule}#${taskId}`,
   tracker: (login: string): string => `@${login} (tracker)`,
 } as const;
@@ -236,6 +239,21 @@ export class DiscussionFiles {
       const restated = this.restate(entry, settlement);
       if (!restated.ok) return restated;
       const next = restateEntry(text, id, restated.state, restated.appended);
+      if (next === null) return { ok: false, error: `^${id} could not be rewritten.` };
+      return this.commit(path, next, id);
+    });
+  }
+
+  /** Lets agents read a private inbox entry, by changing its author to the shared one. */
+  share(number: number, id: string): DiscussionWrite {
+    return this.write(number, 'share an entry in', () => {
+      const path = this.locate(number);
+      if (path === null) return { ok: false, error: `There is no discussion file for #${number}.` };
+      const text = this.withIds(readFileSync(path, 'utf8'));
+      const entry = parseDiscussion(text).entries.find((e) => e.id === id && !e.unreadable);
+      if (entry === undefined) return { ok: false, error: `#${number}'s discussion has no readable entry ^${id}.` };
+      if (!entry.private) return { ok: false, error: `^${id} is not a private inbox entry.` };
+      const next = reauthorEntry(text, id, DISCUSSION_AUTHORS.inboxShared);
       if (next === null) return { ok: false, error: `^${id} could not be rewritten.` };
       return this.commit(path, next, id);
     });

@@ -16,6 +16,7 @@ export type {
   InboxDrop,
   InboxItem,
   InboxItemKind,
+  InboxPayload,
   LaterItem,
   LaterMatch,
   CiCheck,

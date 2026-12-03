@@ -133,12 +133,24 @@ export interface Config {
   validationRoot: string;
   localRunRoot: string;
   discussionsDir?: string;
+  /** Teams as an inbox source, read through an MCP server. → docs/spec/16-inbox.md#teams */
+  inboxTeams?: InboxTeamsConfig;
   repoRoot: string;
   defaultBranch: string;
   dbPath: string;
   port: number;
   host: string;
   auth: AuthConfig;
+}
+
+export interface InboxTeamsConfig {
+  /** An MCP config file (`{ "mcpServers": … }`) naming the Teams server; relative to repoRoot. */
+  mcpConfig?: string;
+  /** The Teams server's tools the scan may call — reading ones only. */
+  readTools?: string[];
+  /** The chats and channels to read, by name. */
+  chats?: string[];
+  everyMinutes?: number;
 }
 
 interface RemoteValidationPolicy {
@@ -338,6 +350,10 @@ function resolveRootPaths(merged: Config): void {
     merged.discussionsDir = resolve(merged.repoRoot, merged.discussionsDir);
   } else delete merged.discussionsDir;
 
+  const teamsMcp = merged.inboxTeams?.mcpConfig;
+  if (teamsMcp !== undefined && teamsMcp.trim() !== '')
+    merged.inboxTeams = { ...merged.inboxTeams, mcpConfig: resolve(merged.repoRoot, teamsMcp) };
+
   merged.promptTemplatesDir = resolve(merged.repoRoot, merged.promptTemplatesDir);
   merged.extensions = merged.extensions.map((path) => resolve(merged.repoRoot, path));
 }
@@ -399,6 +415,7 @@ export const DEEP_MERGED_BLOCKS = [
   'github',
   'azureDevOps',
   'pool',
+  'inboxTeams',
 ] as const;
 
 const DEEP_MERGED_SUBBLOCKS: Partial<Record<(typeof DEEP_MERGED_BLOCKS)[number], readonly string[]>> = {

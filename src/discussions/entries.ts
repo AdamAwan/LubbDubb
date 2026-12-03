@@ -1,6 +1,13 @@
 import type { DiscussionEntry } from '../types.js';
 
-// → docs/spec/40-discussions.md#what-agents-read
+// → docs/spec/40-discussions.md#what-agents-read, docs/spec/16-inbox.md#private-until-shared
+
+export const INBOX_PRIVATE_AUTHOR = 'operator (via the inbox)';
+
+/** What an agent may be handed: every entry but the private inbox ones. */
+export function sharedEntries(entries: readonly DiscussionEntry[]): DiscussionEntry[] {
+  return entries.filter((entry) => !entry.private);
+}
 
 export function standingDecisions(entries: readonly DiscussionEntry[]): DiscussionEntry[] {
   const superseded = new Set(entries.flatMap((entry) => (entry.kind === 'decision' ? entry.supersedes : [])));

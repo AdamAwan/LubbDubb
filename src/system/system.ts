@@ -81,6 +81,7 @@ import { buildPriorities } from './systemPriorities.js';
 import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
 import type { InboxFiles } from '../inbox/inboxFiles.js';
 import type { InboxSortDesk } from '../inbox/sortDesk.js';
+import type { TeamsScanDesk } from '../inbox/teams.js';
 import { buildInbox } from './systemInbox.js';
 import type { buildExtensionHost } from '../extensions/host.js';
 import { watchHintRequired } from '../plans/planning.js';
@@ -193,6 +194,8 @@ export interface System {
   inbox: InboxFiles;
   /** Sorts new drops; null where no sorting turn may launch or the inbox is off. */
   inboxSorter: InboxSortDesk | null;
+  /** Reads the Teams chats for the inbox; `off` says why a configured one cannot run; null where none is. → docs/spec/16-inbox.md#teams */
+  teams: TeamsScanDesk | { off: string } | null;
 }
 
 export function buildSystem(config: Config, opts: BuildOptions = {}): System {

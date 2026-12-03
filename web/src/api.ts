@@ -217,6 +217,7 @@ export const api = {
     about?: number;
     attachments?: { name: string; data: string }[];
   }) => post<{ ok: true; drop: InboxDrop }>('/api/inbox', body),
+  scanTeams: () => post<{ ok: true; started: boolean }>('/api/inbox/teams/scan'),
   sortInboxAgain: (id: string) => post<{ ok: true }>(`/api/inbox/${encodeURIComponent(id)}/again`),
   removeInboxDrop: (id: string) => post<{ ok: true }>(`/api/inbox/${encodeURIComponent(id)}/remove`),
   settleInboxItem: (
@@ -402,6 +403,8 @@ export const api = {
     ),
   extendWatch: (issueNumber: number, environment: string) =>
     post<{ ok: true }>(`/api/issues/${issueNumber}/watch/${encodeURIComponent(environment)}/extend`),
+  shareDiscussionEntry: (issueNumber: number, id: string) =>
+    post<{ ok: true }>(`/api/discussions/${issueNumber}/entries/${encodeURIComponent(id)}/share`),
   discussWatchOutcome: (issueNumber: number) => post<{ ok: true }>(`/api/discussions/${issueNumber}/watch-outcome`),
   getPlanHistory: (planId: string) => authFetch(`/api/plans/${planId}/history`).then((r) => json<PlanHistory>(r)),
   passValidation: (issueNumber: number, checkIds: string[]) =>

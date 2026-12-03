@@ -21,6 +21,7 @@ export function renderSortMessage(
   const shown = new Set(open.map((i) => i.number));
   const lines = ['# One drop to sort', ''];
   if (drop.from) lines.push(`From: ${drop.from}`);
+  if (drop.teams) lines.push(`Read from the Teams chat: ${drop.teams.chat}`);
   if (drop.about !== null) {
     const about = issues.find((i) => i.number === drop.about);
     lines.push(`The engineer says it is about: #${drop.about}${about ? ` ${about.title}` : ''}`);

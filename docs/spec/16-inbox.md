@@ -9,7 +9,10 @@ which most of this has no story yet.
 The **inbox** is where it goes. The operator drops it in; a short model turn splits it into items and
 suggests where each belongs; the operator checks each one; what has no home yet is **parked in
 Later**, and is offered back on the goal page of any goal it looks related to. **Nothing in the inbox
-ever starts work.**
+ever starts work**, and **nothing in it leaves the operator's machine until they say so**: the
+harness can read Teams for it, but never posts there, and what the inbox writes into a discussion
+file is private — kept from every agent, and so from every pull request, ticket and comment an agent
+writes — until the operator shares it.
 
 ## Invariants
 
@@ -19,7 +22,10 @@ ever starts work.**
 - **Every write to Later re-reads the file and replaces only its own section**, keeping every line the operator wrote. → [§](#later) · `test/inbox.test.ts`
 - **An item already written to a discussion file is not undone from the inbox**; it is changed in the file, which is the record ([40](../v1/40-discussions.md#what-it-is-not)). → [§](#checking-what-it-found) · `test/inbox.test.ts`
 - **A suggestion that a parked item is related never holds a goal.** It is a box on the Discussion tab, not an ask and not a hold. → [§](#coming-back) · _no test_
-- **The raw drop never reaches a worker's prompt.** Only what the operator accepts, written as a discussion entry, is handed to agents. → [§](#checking-what-it-found) · _no test_
+- **The raw drop never reaches a worker's prompt.** Only what the operator accepts, written as a discussion entry, is handed to agents — and only once shared. → [§](#checking-what-it-found) · _no test_
+- **An entry the inbox writes is private until the operator shares it**: `discussionSection` hands no agent an entry authored `operator (via the inbox)`. → [§](#private-until-shared) · `test/inboxTeams.test.ts`
+- **The Teams scan can only read.** It may call only the MCP tools `inboxTeams.readTools` names, under `--permission-mode dontAsk`, so any other tool — sending, replying, reacting — is refused, not asked. → [§](#teams) · `test/inboxTeams.test.ts`
+- **A Teams message already saved is not saved again**: its id is kept in `teams.json`. → [§](#teams) · `test/inboxTeams.test.ts`
 
 ## Where it is kept
 
@@ -31,6 +37,8 @@ same Obsidian vault. `InboxFiles` (`src/inbox/inboxFiles.ts`) owns both:
   is the local time it was saved plus four hex digits. A `drop.json` that cannot be parsed, or lacks
   its `createdAt`, `text`, `images` or `items`, is left out of the list and recorded through `errors.record`.
 - **Later is one Markdown file**, `later.md` ([below](#later)).
+- **The Teams scan's state** is `teams.json`: when the last answered scan started, when one was last
+  tried, its failure, and the message ids already saved ([below](#teams)).
 - Neither is read as a discussion file: the discussion listing takes only `.md` files whose name leads
   with an issue number.
 
@@ -42,6 +50,37 @@ No store table holds any of it, for the reason discussion files have none: the f
 images as `attachments`, under the same checks and size limits as a job brief's
 ([13](../v1/13-jobs-and-tickets.md)): PNG, JPEG, GIF or WebP, 5 MB each, recognised by their bytes. A
 drop with neither text nor an image is refused. Saving a drop asks the sorter to run straight away.
+
+## Teams
+
+Set up, the harness reads named Teams chats and saves what is worth keeping as drops, which are then
+sorted like any pasted drop (`TeamsScanDesk`, `src/inbox/teams.ts`). Teams is reached through an
+MCP server the operator configures — LubbDubb holds no Microsoft credential:
+
+| Key                       | Meaning                                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `inboxTeams.mcpConfig`    | An MCP config file (`{ "mcpServers": … }`) naming the Teams server, resolved against `repoRoot`. `fileOnly`.                  |
+| `inboxTeams.readTools`    | The server's tools the scan may call, each `mcp__<server>__<tool>` — only reading ones. Anything else is refused. `fileOnly`. |
+| `inboxTeams.chats`        | The chats and channels to read, by name.                                                                                      |
+| `inboxTeams.everyMinutes` | How often to read them; default 30, raised to 5 if lower.                                                                     |
+
+- **Off** unless all three of `mcpConfig`, `readTools` and `chats` are set, and the inbox is on. A
+  half-set block is recorded through `errors.record` and the Inbox page says what is missing; a
+  `readTools` entry that is not one named MCP tool — a bare server (`mcp__teams`) or a `*` — turns
+  it off the same way, since either would allow the server's sending tools too.
+- **The turn** is one headless `claude` turn, Sonnet at low effort, with the `inbox-teams-scan`
+  template as its system prompt and only the Teams server loaded (`--strict-mcp-config`). No
+  settings file is loaded (`--setting-sources ''`), so no allow rule or hook the operator keeps for
+  their own sessions reaches it. Its allowed tools are `readTools` alone, under `--permission-mode dontAsk`; `Bash`, `Edit`, `Write`,
+  `Read` and the web tools are refused. The user message names the chats and the time to read from:
+  the start of the last scan that answered, or the last 24 hours on the first.
+- **The answer** is one JSON object, `{ "drops": [{ chat, from, text, ids }] }` (`parseScan`), at most
+  20 drops. Each becomes a drop carrying `teams: { chat }`. A drop whose every message id is already
+  in `teams.json` is skipped; the last 2,000 ids are kept. An answer with more than 20 keeps the
+  read-from point where it was and says so, so the next read covers the same time again.
+- **When**: at the end of a cycle once `everyMinutes` have passed since the last try, and on **Read
+  Teams now** (`POST /api/inbox/teams/scan`). A failed turn keeps its reason and leaves the read-from
+  point where it was; a usage limit pauses scanning until the reset.
 
 ## Sorting a drop
 
@@ -95,6 +134,25 @@ Each item waits `open` until the operator settles it (`actOnItem`, `src/inbox/ac
   item whose Later section is gone — moved into a discussion or dropped from Later — since adding it
   again could write it twice.
 - A drop whose items are all settled can be removed, which deletes its folder and screenshots.
+
+## Private until shared
+
+Every entry the inbox writes into a discussion file — an item added, a parked item moved or pulled
+in — is authored `operator (via the inbox)`, and that author makes it **private**
+(`DiscussionEntry.private`, set by the parser). `discussionSection` (`src/discussions/promptSection.ts`)
+leaves private entries out of every agent's prompt, standing decisions included, so nothing an agent
+writes — a pull request, a ticket, a tracker or review comment — can carry it. While a story's or
+its feature's file holds a private entry, the section names "the operator's discussion file" in
+place of its path, so an agent is not pointed at the file to read it whole. This changes what v1's
+[40](../v1/40-discussions.md#what-agents-read) says agents read.
+
+- **Share with agents**, on the entry in the Discussion tab
+  (`POST /api/discussions/:number/entries/:id/share`, `DiscussionFiles.share`), rewrites its author to
+  `operator (via the inbox, shared)`; from then on it is handed over like any other entry. Editing
+  the heading's author in the file does the same.
+- `discussion_read` marks a private entry `private: true`, and `discussion_publish` drafts its summary
+  without them unless the operator names one: publishing is the operator's own say-so.
+- Making a ticket from an item is the operator's own press in their own Claude, so it is not held back.
 
 ## Later
 
@@ -150,28 +208,31 @@ safe direction — a missed match leaves the item in Later, and a false one cost
   sorted), its text, its screenshots (read through `GET /api/inbox/:id/images/:file` with the
   operator's token), and its items with their presses.
 - **Later**, every parked item with Move, Make a ticket and Drop.
+- **A Teams line**, where Teams is set up: the chats, when they were last read, the last failure and
+  **Read Teams now**. A drop the scan saved is tagged with its chat.
 
 The page polls every ten seconds. The "From Later" box on the Discussion tab is `LaterMatches`
 (`web/src/components/LaterMatches.tsx`).
 
 ## Routes
 
-| Route                             | What it does                                                   |
-| --------------------------------- | -------------------------------------------------------------- |
-| `GET /api/inbox`                  | `InboxPayload`: on or off, whether a sorter runs, drops, Later |
-| `POST /api/inbox`                 | Saves a drop                                                   |
-| `GET /api/inbox/:id/images/:file` | One screenshot's bytes                                         |
-| `POST /api/inbox/:id/again`       | Sorts a drop again                                             |
-| `POST /api/inbox/:id/remove`      | Deletes a drop and its screenshots                             |
-| `POST /api/inbox/:id/items/:item` | `accept`, `park`, `drop`, `ticketed` or `reopen` an item       |
-| `POST /api/inbox/later/:id`       | `move`, `drop` or `not-related` a parked item                  |
-| `GET /api/inbox/related/:number`  | The parked items that look related to a goal                   |
+| Route                             | What it does                                                  |
+| --------------------------------- | ------------------------------------------------------------- |
+| `GET /api/inbox`                  | `InboxPayload`: on or off, sorter, drops, Later, Teams status |
+| `POST /api/inbox`                 | Saves a drop                                                  |
+| `GET /api/inbox/:id/images/:file` | One screenshot's bytes                                        |
+| `POST /api/inbox/:id/again`       | Sorts a drop again                                            |
+| `POST /api/inbox/:id/remove`      | Deletes a drop and its screenshots                            |
+| `POST /api/inbox/:id/items/:item` | `accept`, `park`, `drop`, `ticketed` or `reopen` an item      |
+| `POST /api/inbox/later/:id`       | `move`, `drop` or `not-related` a parked item                 |
+| `GET /api/inbox/related/:number`  | The parked items that look related to a goal                  |
+| `POST /api/inbox/teams/scan`      | Reads Teams now; 409 where Teams is not set up                |
 
 A write with the inbox off answers 409; one that fails on the disk is recorded and answers 500.
 
 ## Not built yet
 
-- **Teams, email and meeting transcripts as sources.** They would arrive as drops like any other,
-  read on demand from the chats the operator names. Pasting is the only source today.
+- **Email and meeting transcripts as sources.** They would arrive as drops like Teams does. Pasting
+  and Teams are the only sources today.
 - **A model-judged match** in place of the word overlap, or the supervisor pulling in a strong match
   itself when a goal is planned.
