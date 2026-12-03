@@ -114,6 +114,7 @@ function stopDesks(system: System): void {
   system.localCycles.stop();
   system.supervisor.desk.stop();
   system.priorities?.stop();
+  system.standup?.stop();
   system.inboxSorter?.stop();
   if (system.teams !== null && !('off' in system.teams)) system.teams.stop();
   system.runtimeHealth.stop();

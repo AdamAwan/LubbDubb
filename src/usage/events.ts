@@ -87,6 +87,7 @@ export const VERBS_BY_SUBJECT = {
   code: ['copy'],
   menu: ['expand', 'close'],
   reason: ['expand'],
+  standup: ['create', 'copy'],
 } as const satisfies Record<string, readonly UsageVerb[]>;
 
 export type UsageSubject = keyof typeof VERBS_BY_SUBJECT;
@@ -348,6 +349,8 @@ const EVENT_SOURCE = {
   'menu.expand': 'ui',
   'menu.close': 'ui',
   'reason.expand': 'ui',
+  'standup.create': 'ui',
+  'standup.copy': 'ui',
 } as const satisfies Record<UsageEvent, UsageEventSource>;
 
 export type UiUsageEvent = {
@@ -456,6 +459,7 @@ export const SUBJECT_LABEL: Record<UsageSubject, string> = {
   code: 'Code blocks',
   menu: 'The bar menu',
   reason: 'Row reasons',
+  standup: 'Standup updates',
 };
 
 export const VERB_LABEL: Record<UsageVerb, string> = {

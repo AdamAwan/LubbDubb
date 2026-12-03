@@ -38,6 +38,7 @@ Read in order; each builds on the ones before it.
 | [14 — Priorities](spec/14-priorities.md)                       | One fleet-wide turn that orders the work waiting for a slot, and why  |
 | [15 — Shelving](spec/15-shelving.md)                           | A supervisor frees a slot a worker holds waiting on an unanswered ask |
 | [16 — The inbox](spec/16-inbox.md)                             | Capture now, work later: drops, sorting, Later, and coming back       |
+| [17 — Standup](spec/17-standup.md)                             | The daily update the supervisors and orchestrator write for standup   |
 
 ## What v2 inherits: `v1/`
 

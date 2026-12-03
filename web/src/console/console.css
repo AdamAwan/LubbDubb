@@ -9607,3 +9607,29 @@ span.cn-gl-dot {
 .ib-back > h4 {
   margin: 0;
 }
+.su {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.su-update {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--r-sm);
+  background: var(--cn-panel-2);
+}
+.su-update:not(.su-newest) {
+  opacity: 0.8;
+}
+.su-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.su-body {
+  font-size: 13.5px;
+}

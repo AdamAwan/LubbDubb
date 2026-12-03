@@ -62,6 +62,7 @@ export class HistoryRetentionDesk {
     if (this.feedWindow.due()) {
       this.sweepFeed();
       this.sweepRankings();
+      this.sweepStandups();
     }
     if (this.running || !this.window.due()) return;
     void this.sweep();
@@ -91,6 +92,20 @@ export class HistoryRetentionDesk {
       this.deps.errors.record({
         source: 'cycle',
         message: `The priorities ranking retention sweep failed: ${(err as Error).message}`,
+        detail: (err as Error).stack ?? null,
+      });
+    }
+  }
+
+  /** → docs/spec/17-standup.md#the-record */
+  private sweepStandups(): void {
+    if (!this.feedWindow.enabled || !this.deps.store.open) return;
+    try {
+      this.deps.store.standups.deleteStandupsBefore(this.feedWindow.cutoff());
+    } catch (err) {
+      this.deps.errors.record({
+        source: 'cycle',
+        message: `The standup retention sweep failed: ${(err as Error).message}`,
         detail: (err as Error).stack ?? null,
       });
     }

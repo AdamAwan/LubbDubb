@@ -88,4 +88,36 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     access: 'advanced',
     why: 'How old a ranking may get before the queue is ranked again.',
   },
+  {
+    path: 'standup.enabled',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Whether a model turn writes the daily standup update. Off, one is written only when you ask.',
+  },
+  {
+    path: 'standup.time',
+    type: 'string',
+    access: 'plain',
+    why: 'The local time of day the update is written, as HH:MM.',
+  },
+  {
+    path: 'standup.weekdaysOnly',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Whether the daily update skips Saturday and Sunday.',
+  },
+  { path: 'standup.model', type: 'string', access: 'plain', why: 'The model the standup turn runs on.' },
+  { path: 'standup.effort', type: 'string', access: 'plain', why: 'The effort the standup turn runs at.' },
+  {
+    path: 'standup.skill',
+    type: 'string',
+    access: 'plain',
+    why: 'The project’s skill that sets the update’s style and content.',
+  },
+  {
+    path: 'standup.mcpConfig',
+    type: 'string',
+    access: 'plain',
+    why: 'An MCP config file, relative to the repository, whose servers the standup turn may use. Empty: none.',
+  },
 ];
