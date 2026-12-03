@@ -24,19 +24,20 @@ the product default for a test of the supervisor.
 
 ## supervisor
 
-| Key                            | Default                                              | Meaning                                                                               |
-| ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `supervisor.model`             | `"haiku"`                                            | The model a supervisor's turn runs on.                                                |
-| `supervisor.effort`            | `"medium"`                                           | Its effort.                                                                           |
-| `supervisor.maxWakes`          | `2`                                                  | Turns that may run at once across the fleet.                                          |
-| `supervisor.wakesPerHour`      | `12`                                                 | Wakes one goal may have in any hour.                                                  |
-| `supervisor.fleetWakesPerHour` | `60`                                                 | Wakes every supervisor together may have in any hour ([02](02-supervisor.md#budget)). |
-| `supervisor.turnsPerSession`   | `40`                                                 | Turns before a session is renewed from its notes.                                     |
-| `supervisor.skill`             | `"lubbdubb-supervisor"`                              | The project's judgement skill ([07](07-project-knowledge.md)).                        |
-| `supervisor.conversationSkill` | `""`                                                 | The skill line a conversation runs ([05](05-reaching-the-operator.md)).               |
-| `supervisor.passThrough`       | `["set_work_item_state","respond_to_agent","no_op"]` | Action types executed without a supervisor ([03](03-moves.md#pass-through)).          |
-| `supervisor.maxWatchMs`        | 21 days                                              | The longest a goal may be watched ([04](04-post-merge.md)).                           |
-| `supervisor.feedRetentionDays` | `30`                                                 | How long feed rows are kept ([06](06-feed.md)).                                       |
+| Key                             | Default                                              | Meaning                                                                                                |
+| ------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `supervisor.model`              | `"haiku"`                                            | The model a supervisor's turn runs on.                                                                 |
+| `supervisor.effort`             | `"medium"`                                           | Its effort.                                                                                            |
+| `supervisor.maxWakes`           | `2`                                                  | Turns that may run at once across the fleet.                                                           |
+| `supervisor.wakesPerHour`       | `12`                                                 | Wakes one goal may have in any hour.                                                                   |
+| `supervisor.fleetWakesPerHour`  | `60`                                                 | Wakes every supervisor together may have in any hour ([02](02-supervisor.md#budget)).                  |
+| `supervisor.turnsPerSession`    | `40`                                                 | Turns before a session is renewed from its notes.                                                      |
+| `supervisor.skill`              | `"lubbdubb-supervisor"`                              | The project's judgement skill ([07](07-project-knowledge.md)).                                         |
+| `supervisor.conversationSkill`  | `""`                                                 | The skill line a conversation runs ([05](05-reaching-the-operator.md)).                                |
+| `supervisor.passThrough`        | `["set_work_item_state","respond_to_agent","no_op"]` | Action types executed without a supervisor ([03](03-moves.md#pass-through)).                           |
+| `supervisor.maxWatchMs`         | 21 days                                              | The longest a goal may be watched ([04](04-post-merge.md)).                                            |
+| `supervisor.feedRetentionDays`  | `30`                                                 | How long feed rows are kept ([06](06-feed.md)).                                                        |
+| `supervisor.shelveAfterMinutes` | `30`                                                 | How long a worker waits on the operator before its supervisor hears ([15](15-shelving.md)); `0` never. |
 
 The default model is the small one because a supervisor's turn is short and frequent, its usage
 comes out of the same subscription windows the workers need, and a wrong choice is contained by the
@@ -45,7 +46,7 @@ magnitude more per wake.
 
 All are read at boot. None carries a credential: a supervisor's turn uses the same Claude login the
 workers do. `supervisor` is deep-merged across layers, so a file may set one key of it alone. The
-whole numbers must be at least 1, and `model`, `effort` and `skill` may not be empty.
+whole numbers must be at least 1, except `shelveAfterMinutes`, which may be 0, and `model`, `effort` and `skill` may not be empty.
 
 ## priorities
 
@@ -74,7 +75,7 @@ exists, which means v1 is still running or did not shut down cleanly and the cop
 newest writes; when the target or its sidecars exist, since that is a v2 database with history of
 its own; and when the two paths are one file.
 
-v2 opens the copy as it opens any older database: the schema pass adds the supervisor and priorities tables, and no
+v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities and shelving tables, and no
 boot pass rewrites a v1 row. The original is never opened, so checking out main and starting v1 goes
 back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know),
 and sees the runs v2 started as orphans.

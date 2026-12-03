@@ -42,6 +42,7 @@ import type {
   WatchPlanRecord,
   PlanCaveatAnswer,
   Ejection,
+  Shelf,
   WorldEvent,
   WorldSnapshot,
 } from '../types.js';
@@ -75,6 +76,8 @@ export interface DispatchContext {
   queuedJobs: Job[];
   standingJobs?: Job[];
   ejections?: Ejection[];
+  /** Open shelves; a `shelved` one holds its origin. → docs/spec/15-shelving.md */
+  shelves?: Shelf[];
   plans?: Plan[];
   planParts?: PlanPart[];
   planAtoms?: PlanAtom[];

@@ -56,6 +56,12 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     why: 'How long supervisor feed rows are kept.',
   },
   {
+    path: 'supervisor.shelveAfterMinutes',
+    type: 'number',
+    access: 'plain',
+    why: 'How long a worker may wait on your answer, while other work waits for a slot, before its supervisor may shelve it. 0 never.',
+  },
+  {
     path: 'priorities.enabled',
     type: 'boolean',
     access: 'plain',

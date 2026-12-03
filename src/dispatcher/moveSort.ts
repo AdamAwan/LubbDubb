@@ -97,7 +97,7 @@ function freeCandidate(pick: SupervisorPick): Candidate | null {
   const action = actions[0];
   if (action === undefined) return null;
   if (action.type !== 'dispatch_code_agent' && action.type !== 'dispatch_desk_agent') return null;
-  if (action.originRef === null || action.rule !== 'supervisor-run') return null;
+  if (action.originRef === null || (action.rule !== 'supervisor-run' && !action.shelf)) return null;
   return {
     origin: action.originRef,
     rule: 'supervisor-run',

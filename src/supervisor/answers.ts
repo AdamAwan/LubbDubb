@@ -7,6 +7,7 @@ import { issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
 import type { Escalation, HumanTask, IssueInstruction } from '../types.js';
 import type { SupervisorEvents } from './events.js';
+import { dismissedByShelving } from './shelves.js';
 
 // → docs/spec/05-reaching-the-operator.md#the-answer
 
@@ -28,6 +29,7 @@ function goalAskSettled(
   const task = escalation.taskId === null ? null : store.tasks.getTask(escalation.taskId);
   const goal = issueSubtreeNumber(escalation.context.originRef ?? task?.originRef ?? null);
   if (goal === null) return;
+  if (how === 'dismissed' && dismissedByShelving(store, escalation)) return;
   const asked = oneLine(escalation.prompt).slice(0, PROMPT_MAX);
   events.enqueue({
     goal,
@@ -53,10 +55,18 @@ function escalationSettled(
   events.enqueue({
     goal: mark.goal,
     kind: 'operator_answered',
-    summary: how === 'answered' ? `${mark.kind} answered: ${oneLine(escalation.response)}` : `${mark.kind} dismissed`,
+    summary: markSummary(mark.kind, escalation, how),
     payload: { kind: mark.kind, escalation: escalation.id, response: escalation.response, context: escalation.context },
     dedupeKey: `escalation:${escalation.id}:${how}`,
   });
+}
+
+function markSummary(kind: string, escalation: Escalation, how: 'answered' | 'dismissed'): string {
+  if (kind === 'shelved')
+    return how === 'answered'
+      ? `shelved worker's question answered: ${oneLine(escalation.response)} — its resume is queued`
+      : 'shelved worker dismissed: its work is released to the fleet';
+  return how === 'answered' ? `${kind} answered: ${oneLine(escalation.response)}` : `${kind} dismissed`;
 }
 
 function outcomeSettled(events: SupervisorEvents, task: HumanTask): void {

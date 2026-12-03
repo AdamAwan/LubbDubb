@@ -26,6 +26,7 @@ const SUPERVISOR_TABLES = [
   'priority_ranking_entries',
   'priority_rankings',
   'proof_plans',
+  'shelves',
   'supervisor_events',
   'supervisor_feed',
   'supervisor_picks',

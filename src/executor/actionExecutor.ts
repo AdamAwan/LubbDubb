@@ -28,6 +28,7 @@ import { isActiveTask } from '../tasks.js';
 import type { Action, CheckDecline, DecisionOutcome, Proposal, ProposalKind, Task } from '../types.js';
 import type { FeatureBoardFacts } from '../featureSummaries/featureRecord.js';
 import { ciEvidenceFor, dispatchPrompt, type DispatchAction } from './dispatchBriefing.js';
+import { resumeShelved, shelfHold } from './shelfResume.js';
 import {
   mergeEscalation,
   proposePlan,
@@ -161,6 +162,7 @@ export class ActionExecutor {
   }
 
   private async dispatchAgent(action: DispatchAction, run: ActionRun): Promise<void> {
+    if (action.shelf?.id !== undefined) return this.resumeShelf(action, action.shelf.id, run);
     const { store } = this.deps;
     const { hold, live, record } = run;
     const refusal = this.admissionRefusal(action, live.count);
@@ -192,14 +194,21 @@ export class ActionExecutor {
   }
 
   private admissionRefusal(action: DispatchAction, liveCount: number): AdmissionRefusal | null {
-    const { store, runtime } = this.deps;
+    const { store } = this.deps;
     const origin = action.originRef;
     if (origin && (store.tasks.findActiveTaskByOrigin(origin) || store.jobs.findStandingJobByOrigin(origin)))
       return { outcome: 'skipped', detail: `Skipped: work for ${origin} is already in flight.` };
     if (origin && store.ejections.liveEjectionForOrigin(origin))
       return { outcome: 'skipped', detail: `Skipped: an operator holds ${origin} at their own keyboard.` };
+    const held = shelfHold(store, action);
+    if (held) return held;
     const branchHeld = action.type === 'dispatch_code_agent' ? this.branchRefusal(action.branch) : null;
     if (branchHeld) return branchHeld;
+    return this.headroomRefusal(liveCount);
+  }
+
+  private headroomRefusal(liveCount: number): AdmissionRefusal | null {
+    const { runtime } = this.deps;
     if (runtime.paused)
       return { outcome: 'deferred', detail: `Deferred: dispatch is paused; will retry when resumed.` };
     if (liveCount >= runtime.cap)
@@ -229,6 +238,21 @@ export class ActionExecutor {
           `${held.originRef ? ` (${held.originRef})` : ''}; a second agent would share its worktree. Will retry when it frees.`,
       };
     return null;
+  }
+
+  private async resumeShelf(action: DispatchAction, shelfId: string, run: ActionRun): Promise<void> {
+    await resumeShelved(
+      {
+        store: this.deps.store,
+        agents: this.deps.agents,
+        headroom: () => this.headroomRefusal(run.live.count),
+        workingDirectory: (a) => this.codeWorkingDirectory(a),
+        abandon: (task) => this.abandonUnstarted(task),
+      },
+      action,
+      shelfId,
+      run,
+    );
   }
 
   private async inheritedSession(

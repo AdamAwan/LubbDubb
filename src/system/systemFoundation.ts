@@ -303,12 +303,16 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
       config.worktreeRoot,
       {
         get size() {
-          // Grown by the ejections, not shared with them: a held slot the cap did not
+          // Grown by the ejections and shelves, not shared with them: a held slot the cap did not
           // account for is a dispatch refused for want of a directory, forever.
-          return defaultPoolSize(runtimeControl.cap) + store.ejections.liveEjections().length;
+          return (
+            defaultPoolSize(runtimeControl.cap) + store.ejections.liveEjections().length + store.shelves.open().length
+          );
         },
         held: (branch) =>
-          store.tasks.findActiveTaskByBranch(branch) !== null || store.ejections.ejectionOnBranch(branch) !== null,
+          store.tasks.findActiveTaskByBranch(branch) !== null ||
+          store.ejections.ejectionOnBranch(branch) !== null ||
+          store.shelves.openOnBranch(branch) !== null,
       },
       config.localRunRoot,
       errors,
