@@ -9,7 +9,7 @@ v2 changes.
 - **A change to behaviour updates the document in `docs/spec/` that owns it, in the same change**; a document in `docs/v1/` is never edited. → [§](#where-a-change-is-specified) · _no test_
 - **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A backticked repository path in a specification exists; a path not yet written is in italics.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
-- **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · _no test_
+- **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · `test/demoWorld.test.ts`
 
 ## Where a change is specified
 
@@ -59,7 +59,14 @@ already answers.
 - Both the dev server and the page answer through `demoAnswer` in `scripts/demoWorld.ts`, so they
   cannot disagree: the showcase cut of the fixture world, built per request so relative times stay
   fresh, with a few more cycles' decisions and each goal's offered moves; supervisor goal pages,
-  their transcripts and traces; 404 for any other read; 409 for any write.
+  their transcripts and traces; each page's own read from `demoRoutes` (below); 404 for any other
+  read; 409 for any write.
+- **Every tab has something to show.** `test/support/demoRoutes.ts` merges one module per area —
+  `demoInbox.ts`, `demoTickets.ts`, `demoDesks.ts` (bots, handled, app errors), `demoInsights.ts`,
+  `demoSettings.ts` (features, pets, config) — each a map from a read's path to its payload, typed
+  with the wire type the route ships. A path whose last segment is a number is also looked up with
+  that segment as `:n`. The showcase turns `discussions` on, so the Inbox tab and a goal's
+  Discussion tab are drawn. `test/demoWorld.test.ts` asserts each page's read answers.
 - `.github/workflows/pages.yml` builds and deploys it on every push to `v2`, and by hand. The
   repository's Pages source must be **GitHub Actions**, and the `github-pages` environment must
   allow `v2` to deploy.
