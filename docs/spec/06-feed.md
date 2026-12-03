@@ -33,7 +33,9 @@ text.
 | `error`   | A wake failed or wakes are paused on a limit        | What failed                           |
 | `slept`   | A wake ends                                         | The next timer, or that there is none |
 
-A row has no goal only when the fleet's wake budget held every goal ([02](02-supervisor.md#budget)).
+A row has no goal only when the fleet's wake budget held every goal ([02](02-supervisor.md#budget)), or
+when it is the priorities turn's ([14](14-priorities.md#the-record)): its `woke`, `decided`, `error`
+and `refused` rows carry the ranking's id as their wake.
 The `slept` row names the next timer's time and the first line of its note.
 
 `SupervisorFeed` (`src/supervisor/feed.ts`) is the one writer. It emits `appended` with the row.
@@ -108,7 +110,8 @@ moves offered and not picked with the oldest one's age.
   tall as the cycle's decisions, outlined where one waited; pressing one opens that cycle
   (`Place.orchCycle`, `?oc=`), the newest otherwise. The open cycle is a table of what the executor
   did with each action — ran, waited, refused or skipped — its subject as a reference, its rule and
-  the executor's detail. Beside it stand Up next (the arbiter's ranked list), the moves offered and
+  the executor's detail. Beside it stand Up next (the arbiter's ranked list, each item the priorities turn placed showing
+  its reason, [14](14-priorities.md#applying-the-order)), the moves offered and
   not picked, longest waiting first, the wake queue (supervisors waking, failing, over their hourly
   budget or with events waiting) and the supervisors' refused rows of the last hour.
 - **Supervisors** is one card per supervisor, in the wake queue's order (`wakeState`) and then the

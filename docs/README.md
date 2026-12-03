@@ -35,6 +35,7 @@ Read in order; each builds on the ones before it.
 | [11 — Needs you](spec/11-needs-you.md)                         | The home page: the line of goals, their signals, and the ask in front |
 | [12 — The look](spec/12-look.md)                               | How the cockpit is drawn: rounded corners, the calm palette, spacing  |
 | [13 — Store reads](spec/13-store-reads.md)                     | The read memo, narrow reads on indexes, and the Windows port lister   |
+| [14 — Priorities](spec/14-priorities.md)                       | One fleet-wide turn that orders the work waiting for a slot, and why  |
 
 ## What v2 inherits: `v1/`
 

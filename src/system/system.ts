@@ -77,6 +77,8 @@ import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
 import { harnessReads } from './systemHarnessReads.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
 import { buildSupervisor, type SupervisorParts, wireSupervisor } from './systemSupervisor.js';
+import { buildPriorities } from './systemPriorities.js';
+import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
 import type { buildExtensionHost } from '../extensions/host.js';
 import { watchHintRequired } from '../plans/planning.js';
 import {
@@ -182,6 +184,8 @@ export interface System {
   projectConfigFile: string;
   /** The supervisor's feed, its event queue and the bag every supervisor tool receives. → docs/spec/02-supervisor.md */
   supervisor: SupervisorParts;
+  /** Orders the work waiting for a slot; null where no ranking turn may launch. → docs/spec/14-priorities.md */
+  priorities: PrioritiesDesk | null;
 }
 
 export function buildSystem(config: Config, opts: BuildOptions = {}): System {
@@ -203,6 +207,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late, supervisor });
   const pulse = wirePulse(config, base, fleet, harness);
   wireSupervisor(supervisor, base, { cycles: pulse.localCycles, harness, agents: fleet.agents, fleet });
+  const priorities = buildPriorities(config, opts, base, { supervisor, harness, pulse, channels, runtime });
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
   const system: System = {
     config,
@@ -256,6 +261,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     errors: base.errors,
     runtimeHealth: base.runtimeHealth,
     supervisor,
+    priorities,
   };
   late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads: lateReads(system) }));
   wireAutoSend(system);

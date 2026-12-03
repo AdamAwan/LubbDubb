@@ -75,6 +75,7 @@ import type { Fleet } from './systemFleet.js';
 import type { BenchDesks, EnvironmentDesks, IntakeDesks, LessonDesks } from './systemDesks.js';
 import type { LocalRuns } from './systemLocalRuns.js';
 import type { ListenClock } from '../listen/listener.js';
+import type { PrioritiesBrain } from '../priorities/brain.js';
 import type { SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { SupervisorBrain } from '../supervisor/brain.js';
 
@@ -124,6 +125,8 @@ export interface BuildOptions {
    * faked and no test runner is present; anywhere else a launch is refused. → docs/spec/08-runtime.md#fakes
    */
   supervisorSpawner?: Spawner;
+  /** What runs the priorities turn; a headless `claude` where one may launch. → docs/spec/14-priorities.md#the-turn */
+  prioritiesBrain?: PrioritiesBrain;
   /** Where a supervisor's saved conversation is read; Claude Code's own session files unless a test injects one. */
   supervisorTranscripts?: SupervisorTranscripts;
 }

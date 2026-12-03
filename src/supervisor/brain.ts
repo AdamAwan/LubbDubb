@@ -1,5 +1,7 @@
 import type { McpTool } from '../mcp/protocol.js';
-import type { AgentUsage } from '../types.js';
+import type { TurnOutcome } from '../agents/headlessTurn.js';
+
+export type { TurnOutcome };
 
 // → docs/spec/02-supervisor.md#the-turn
 
@@ -11,11 +13,6 @@ export interface TurnInput {
   resume: boolean;
   tools: McpTool[];
 }
-
-export type TurnOutcome =
-  | { kind: 'ok'; usage: AgentUsage | null }
-  | { kind: 'failed'; why: string; usage: AgentUsage | null }
-  | { kind: 'limited'; resetsAt: string | null; usage: AgentUsage | null };
 
 export interface SupervisorBrain {
   runTurn(input: TurnInput): Promise<TurnOutcome>;

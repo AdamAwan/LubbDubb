@@ -55,4 +55,31 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     access: 'advanced',
     why: 'How long supervisor feed rows are kept.',
   },
+  {
+    path: 'priorities.enabled',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Whether a model turn orders the work waiting for a slot. Off, the rule pipeline’s order stands.',
+  },
+  { path: 'priorities.model', type: 'string', access: 'plain', why: 'The model a ranking turn runs on.' },
+  { path: 'priorities.effort', type: 'string', access: 'plain', why: 'The effort a ranking turn runs at.' },
+  {
+    path: 'priorities.skill',
+    type: 'string',
+    access: 'plain',
+    why: 'The project’s skill that says what to weigh when ordering work.',
+  },
+  {
+    path: 'priorities.mcpConfig',
+    type: 'string',
+    access: 'plain',
+    why: 'An MCP config file, relative to the repository, whose servers a ranking turn may use. Empty: none.',
+  },
+  { path: 'priorities.wakesPerHour', type: 'number', access: 'advanced', why: 'Ranking turns in any hour.' },
+  {
+    path: 'priorities.refreshMinutes',
+    type: 'number',
+    access: 'advanced',
+    why: 'How old a ranking may get before the queue is ranked again.',
+  },
 ];
