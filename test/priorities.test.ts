@@ -219,3 +219,44 @@ test('the turn may reach only the MCP servers in the file the operator named', a
   assert.ok(named.includes('--strict-mcp-config'));
   assert.equal(named[named.indexOf('--disallowedTools') + 1], 'Bash,Edit,Write,NotebookEdit');
 });
+
+test('turning priorities off ignores a ranking already stored', async () => {
+  const brain = new ScriptedRanker(reversing);
+  const system = fleet(brain);
+  await threeParts(system);
+  const ranked = waiting(system);
+  await system.harness.runCycle('manual');
+  assert.notDeepEqual(waiting(system), ranked, 'the ranking applies while on');
+
+  system.config.priorities.enabled = false;
+  await system.harness.runCycle('manual');
+  assert.deepEqual(waiting(system), ranked, 'off, the pipeline order is back');
+  assert.ok(system.harness.upcoming!.items.every((i) => i.ranked === undefined));
+});
+
+test('a new operator flag re-ranks the queue at once', async () => {
+  const brain = new ScriptedRanker(reversing);
+  const system = fleet(brain);
+  await threeParts(system);
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 1);
+
+  system.store.priority.setGoalPriority('issue:703', true);
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 2);
+  assert.match(brain.calls[1]!.message, /changed their priority flags/);
+  assert.match(brain.calls[1]!.message, /flagged its goal a priority/);
+});
+
+test('retention keeps the current ranking, however old', async () => {
+  const brain = new ScriptedRanker(reversing);
+  const system = fleet(brain);
+  await threeParts(system);
+  const current = system.store.rankings.currentRanking();
+  assert.ok(current);
+  system.store.rankings.deleteRankingsBefore('2999-01-01T00:00:00.000Z');
+  assert.equal(system.store.rankings.currentRanking()?.id, current.id);
+  assert.equal(system.store.rankings.currentRanking()?.entries.length, 2);
+});

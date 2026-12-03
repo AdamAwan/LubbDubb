@@ -29,9 +29,12 @@ an Up next list. It starts a turn when all of these hold:
 - `priorities.enabled` is on and no ranking turn is running.
 - **There is contention**: at least one Up next item is `waiting` — ready, with no slot. With no
   contention every ready item already dispatches and order does not matter.
-- **The ranking is out of date**: a waiting item is not in the current ranking, or the current
-  ranking is older than `priorities.refreshMinutes`. A ranking that already covers the queue is
-  reused, cycle after cycle, at no cost.
+- **The ranking is out of date**: a `waiting` item is not in the current ranking, the operator's
+  priority flags or Up next order changed since the last turn started, or the current ranking is
+  older than `priorities.refreshMinutes`. A held item the ranking left out does not count: the
+  answer may leave out what it does not care about. A ranking that already covers the queue is
+  reused, cycle after cycle, at no cost. The operator's signals are compared in memory, so a change
+  made while LubbDubb was down waits for the refresh.
 - Fewer than `priorities.wakesPerHour` turns started in the last hour.
 - Wakes are not paused on a usage limit.
 
@@ -77,7 +80,8 @@ One headless Claude Code turn (`src/priorities/runner.ts`), launched like a supe
 `PrioritiesBrain` (`src/priorities/brain.ts`) is the seam: `rank({ rankingId, message }) →
 Promise<TurnOutcome>`, the outcome carrying the result's text. A test injects one as the
 `prioritiesBrain` build option. Where none is injected and a real `claude` may not be launched (a
-test runner, or a faked transport, as for supervisors), there is no brain and the desk never wakes.
+test runner, or a faked transport), there is no brain and the desk never wakes. A test's
+`supervisorSpawner` is not used for it.
 
 ## The answer
 
@@ -98,7 +102,8 @@ answer leaves out keep their old order after the ones it placed.
 ## Applying the order
 
 The current ranking is the newest `ok` one. A failed turn changes nothing: the last good order
-stands. Its entries reach the dispatcher as
+stands. With `priorities.enabled` off, `SupervisedDispatcher` hands the pipeline no ranking, so a
+stored one stops applying at once. Its entries reach the dispatcher as
 `DispatchContext.priorityRanking`, and `rankByPriorityOverride`
 (`src/dispatcher/priorityOverride.ts`) sorts:
 
@@ -116,7 +121,8 @@ does.
 Table `priority_rankings` (`src/store/rankings.ts`, reached as `store.rankings`): an id, when it started and ended, its status
 (`running`, `ok`, `failed`, `limited`), the summary or why it failed, how many items it was shown,
 and its cost. Table `priority_ranking_entries`: the ranking, the origin, its rank and its reason.
-Rows older than `supervisor.feedRetentionDays` are removed with the feed. On boot, a ranking a
+Rows older than `supervisor.feedRetentionDays` are removed on the feed's window, except the current
+ranking, which is kept whatever its age. On boot, a ranking a
 restart left `running` is marked `failed`.
 
 Each ranking also writes feed rows with no goal ([06](06-feed.md#rows)), its id as their wake:

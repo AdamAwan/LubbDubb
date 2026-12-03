@@ -36,12 +36,14 @@ export class PrioritiesDesk {
   private running: Promise<void> | null = null;
   private pausedUntil = 0;
   private budgetHeld = false;
+  private signalsRanked: string | null = null;
   private stopped = false;
 
   constructor(private readonly d: PrioritiesDeskDeps) {}
 
   start(): void {
     this.d.store.rankings.failRunning('LubbDubb restarted while the ranking turn ran.');
+    this.signalsRanked = this.operatorSignals();
   }
 
   stop(): void {
@@ -103,16 +105,27 @@ export class PrioritiesDesk {
   private whyWake(waiting: readonly QueueItem[], current: PriorityRanking | null, now: Date): string | null {
     if (current === null) return 'there is no order yet';
     const placed = new Set(current.entries.map((e) => e.origin));
-    const unplaced = waiting.filter((item) => !placed.has(item.origin)).length;
-    if (unplaced > 0) return `${unplaced} item(s) in the queue are not in your last order`;
+    const unplaced = waiting.filter((item) => item.status === 'waiting' && !placed.has(item.origin)).length;
+    if (unplaced > 0) return `${unplaced} ready item(s) are not in your last order`;
+    if (this.operatorSignals() !== this.signalsRanked)
+      return 'the operator changed their priority flags or Up next order';
     const { refreshMinutes } = this.d.policy();
     if (now.getTime() - Date.parse(current.startedAt) >= refreshMinutes * 60_000)
       return `your last order is more than ${refreshMinutes} minutes old`;
     return null;
   }
 
+  private operatorSignals(): string {
+    const { priority } = this.d.store;
+    return JSON.stringify([
+      priority.listGoalPriorities().map((g) => g.originRef),
+      priority.listPriorityOverrides().map((o) => o.origin),
+    ]);
+  }
+
   private wake(queue: Queue, last: PriorityRanking | null, why: string): void {
     const { store } = this.d;
+    this.signalsRanked = this.operatorSignals();
     const id = (this.d.newId ?? randomUUID)();
     const slots = this.d.slots();
     const issues = new Map((store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i.title]));
@@ -128,8 +141,8 @@ export class PrioritiesDesk {
     store.rankings.startRanking(id, queue.waiting.length);
     this.post('woke', id, `ranking ${queue.waiting.length} waiting item(s), because ${why}.`);
     const shown = new Set(queue.waiting.map((item) => item.origin));
-    this.running = this.d.brain
-      .rank({ rankingId: id, message })
+    this.running = Promise.resolve()
+      .then(() => this.d.brain.rank({ rankingId: id, message }))
       .catch((err: unknown): TurnOutcome => ({ kind: 'failed', why: (err as Error).message, usage: null }))
       .then((outcome) => this.guarded('Recording the priorities ranking', () => this.record(id, outcome, shown)))
       .finally(() => {

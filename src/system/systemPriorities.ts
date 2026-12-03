@@ -12,7 +12,7 @@ import { launchableSpawner } from './systemSupervisor.js';
 
 export function buildPriorities(
   config: Config,
-  opts: Pick<BuildOptions, 'prioritiesBrain' | 'supervisorSpawner'>,
+  opts: Pick<BuildOptions, 'prioritiesBrain'>,
   base: Pick<Foundation, 'store' | 'errors' | 'runtimeControl'>,
   wiring: {
     supervisor: { feed: SupervisorFeed };
@@ -22,7 +22,7 @@ export function buildPriorities(
     runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
   },
 ): PrioritiesDesk | null {
-  const brain = opts.prioritiesBrain ?? realBrain(config, opts, wiring.channels.prompts, wiring.runtime);
+  const brain = opts.prioritiesBrain ?? realBrain(config, wiring.channels.prompts, wiring.runtime);
   if (brain === null) return null;
   const { store, errors, runtimeControl } = base;
   const desk = new PrioritiesDesk({
@@ -45,11 +45,10 @@ export function buildPriorities(
 
 function realBrain(
   config: Config,
-  opts: Pick<BuildOptions, 'supervisorSpawner'>,
   prompts: PromptTemplates,
   runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>,
 ): PrioritiesBrain | null {
-  const spawn = launchableSpawner(opts, runtime);
+  const spawn = launchableSpawner({}, runtime);
   if (spawn === null) return null;
   return new ClaudePrioritiesBrain({
     command: config.claudeCommand,

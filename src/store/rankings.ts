@@ -71,14 +71,16 @@ export class RankingStore {
     return row.n;
   }
 
+  /** Keeps the current ranking whatever its age: it is the order the fleet works in. */
   deleteRankingsBefore(iso: string): number {
+    const keep = this.currentRanking()?.id ?? '';
     const tx = this.ctx.db.transaction(() => {
       this.ctx
         .prep(
-          `DELETE FROM priority_ranking_entries WHERE ranking_id IN (SELECT id FROM priority_rankings WHERE started_at < ?)`,
+          `DELETE FROM priority_ranking_entries WHERE ranking_id IN (SELECT id FROM priority_rankings WHERE started_at < ? AND id <> ?)`,
         )
-        .run(iso);
-      return this.ctx.prep(`DELETE FROM priority_rankings WHERE started_at < ?`).run(iso).changes;
+        .run(iso, keep);
+      return this.ctx.prep(`DELETE FROM priority_rankings WHERE started_at < ? AND id <> ?`).run(iso, keep).changes;
     });
     return tx();
   }
