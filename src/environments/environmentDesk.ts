@@ -189,7 +189,7 @@ export class EnvironmentDesk {
   }
 
   private headDue(environment: EnvironmentConfig): boolean {
-    if (environment.errors === undefined) return false;
+    if (environment.errors === undefined && environment.arrival?.tagRelease !== true) return false;
     const asked = this.headAskedAt.get(environment.name);
     return asked === undefined || asked <= this.now() - this.deps.probeIntervalMs;
   }
@@ -246,7 +246,6 @@ export class EnvironmentDesk {
       now: this.now(),
     })) {
       const number = issueNumber(arrival.goalRef);
-      if (tagRelease && number !== null && !(await this.tagRelease(arrival, number, said))) continue;
       if (comment && number !== null) {
         try {
           await this.deps.sink.upsertIssueComment({
@@ -279,18 +278,19 @@ export class EnvironmentDesk {
           continue;
         }
       }
+      if (tagRelease && number !== null) await this.tagRelease(arrival, number, said);
       store.environments.markArrivalAnnounced(arrival.goalRef, arrival.environment);
     }
   }
 
-  /** Tags the work item with the release it arrived in; false leaves the arrival for the next pulse. */
-  private async tagRelease(arrival: GoalArrival, number: number, said: string): Promise<boolean> {
+  /** Tags the work item with the release it arrived in. A tag that does not land is recorded, never held for. */
+  private async tagRelease(arrival: GoalArrival, number: number, said: string): Promise<void> {
     const release = this.deps.store.environments.deployAt(arrival.environment, arrival.arrivedAt)?.release ?? null;
-    if (release === null) return true;
+    if (release === null) return;
     let why: string;
     try {
       const sent = await this.deps.sink.setIssueLabel({ number, label: release, present: true });
-      if (sent.ok) return true;
+      if (sent.ok) return;
       why = 'was refused';
     } catch (err) {
       why = `failed: ${(err as Error).message}`;
@@ -299,7 +299,6 @@ export class EnvironmentDesk {
       source: 'cycle',
       message: `tagging ${arrival.goalRef} with release ${release} on reaching ${said} ${why}`,
     });
-    return false;
   }
 }
 

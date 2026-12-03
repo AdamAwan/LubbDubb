@@ -58,7 +58,7 @@ export default {
       const response = await fetch(`${API}/environments/${encodeURIComponent(input.environment)}/version`, { signal });
       if (!response.ok) throw new Error(`the version API answered ${response.status}`);
       const { commit, branch } = (await response.json()) as { commit: string; branch?: string };
-      const release = branch?.replace(/^(refs\/heads\/)?live\//, '');
+      const release = /^(?:refs\/heads\/)?live\/(.+)$/.exec(branch ?? '')?.[1];
       return release === undefined ? { commits: [commit] } : { commits: [commit], release };
     },
 

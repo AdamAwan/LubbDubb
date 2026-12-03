@@ -58,6 +58,12 @@ test('a release name read late fills in the deploy it belongs to rather than add
   const deploys = store.environments.listEnvironmentDeploys('live');
   assert.equal(deploys.length, 1);
   assert.equal(deploys[0]?.release, '277.1', 'a probe that names nothing does not unname the deploy');
+  store.environments.recordEnvironmentHead('live', 'aaa', '277.3');
+  assert.equal(
+    store.environments.listEnvironmentDeploys('live')[0]?.release,
+    '277.1',
+    'a deploy keeps the name it went out as, even when the same build is promoted again',
+  );
 });
 
 test('a harness that held a head before deploys were kept does not count that head as a deploy', () => {
@@ -108,9 +114,11 @@ test('the extension names the release beside the commits, and a malformed name i
   const check = EXTENSION_SLOTS.deployedCommits.check;
   assert.equal(check({ commits: ['aaa'] }), null, 'a release is optional');
   assert.equal(check({ commits: ['aaa'], release: '277.2' }), null);
-  assert.match(check({ commits: ['aaa'], release: '  ' }) ?? '', /one-line name of the release/);
-  assert.match(check({ commits: ['aaa'], release: '277\n2' }) ?? '', /one-line name of the release/);
-  assert.match(check({ commits: ['aaa'], release: 277 }) ?? '', /one-line name of the release/);
+  assert.match(check({ commits: ['aaa'], release: '  ' }) ?? '', /name of the release/);
+  assert.match(check({ commits: ['aaa'], release: '277\n2' }) ?? '', /name of the release/);
+  assert.match(check({ commits: ['aaa'], release: 277 }) ?? '', /name of the release/);
+  for (const bad of [' 277.2', '277.2;hotfix', '277,2', 'x'.repeat(51)])
+    assert.match(check({ commits: ['aaa'], release: bad }) ?? '', /name of the release/, bad);
 
   const host = {
     call: async () => ({ ok: true as const, value: { commits: ['aaa'], release: '277.2' } }),
@@ -203,21 +211,29 @@ test('a deploy with no release name tags nothing and the arrival is still announ
   assert.notEqual(store.environments.listGoalArrivals()[0]?.announcedAt, null);
 });
 
-test('a refused tag leaves the arrival for the next pulse, and says nothing on the ticket until it lands', async () => {
-  let refuse = true;
-  const { store, desk, labels, comments, errors } = taggingDesk(async () => ({ ok: !refuse }));
+test('a tag that does not land is recorded, and holds back neither the comment nor the stamp', async () => {
+  const { store, desk, labels, comments, errors } = taggingDesk(async () => ({ ok: false }));
   arrive(store, '277.2');
 
   await desk.run(NO_WORLD);
-  assert.equal(store.environments.listGoalArrivals()[0]?.announcedAt, null);
-  assert.equal(comments.length, 0);
-  assert.match(errors.join('\n'), /tagging issue:12 with release 277.2 on reaching live was refused/);
-
-  refuse = false;
   await desk.run(NO_WORLD);
-  assert.equal(labels.length, 2);
+
+  assert.equal(labels.length, 1, 'tried once, with the announcement');
   assert.equal(comments.length, 1);
   assert.notEqual(store.environments.listGoalArrivals()[0]?.announcedAt, null);
+  assert.match(errors.join('\n'), /tagging issue:12 with release 277.2 on reaching live was refused/);
+});
+
+test('a throwing tracker is recorded the same way', async () => {
+  const { store, desk, comments, errors } = taggingDesk(async () => {
+    throw new Error('no integration can label issues');
+  });
+  arrive(store, '277.2');
+
+  await desk.run(NO_WORLD);
+
+  assert.equal(comments.length, 1);
+  assert.match(errors.join('\n'), /failed: no integration can label issues/);
 });
 
 test('an arrival the harness merely discovered is stamped without a tag', async () => {
@@ -233,4 +249,34 @@ test('an arrival the harness merely discovered is stamped without a tag', async 
   await desk.run(NO_WORLD);
 
   assert.equal(labels.length, 0, 'the freshness guard covers the tag as it covers the comment');
+});
+
+test('an environment that tags releases is read for its head with nothing pending, so no deploy is missed', async () => {
+  const prober = new FakeEnvironmentProber().deploy('live', ['aaa'], '277.1');
+  const store = new Store(':memory:');
+  let now = Date.parse('2026-12-08T09:00:00.000Z');
+  const desk = new EnvironmentDesk({
+    store,
+    environments: LIVE,
+    healthProber: new FakeEnvironmentHealthProber(),
+    healthIntervalMs: 60_000,
+    prober,
+    git: new FakeGitObserver(),
+    sink: {} as ActionSink,
+    integrationBranch: 'main',
+    probeIntervalMs: 60_000,
+    now: () => now,
+  });
+
+  await desk.run(NO_WORLD);
+  prober.deploy('live', ['bbb'], '277.2');
+  await desk.run(NO_WORLD);
+  assert.equal(prober.asked.length, 1, 'asked once an interval, not once a pulse');
+  now += 60_000;
+  await desk.run(NO_WORLD);
+
+  assert.deepEqual(
+    store.environments.listEnvironmentDeploys('live').map((d) => d.release),
+    ['277.2', '277.1'],
+  );
 });

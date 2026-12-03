@@ -229,7 +229,7 @@ export class EnvironmentStore {
   private recordDeploy(environment: string, sha: string, release: string | null): void {
     const latest = this.latestDeployRow(environment);
     if (latest !== undefined && latest.sha === sha) {
-      if (release !== null && latest.release !== release)
+      if (release !== null && latest.release === null)
         this.ctx.prep(`UPDATE environment_deploys SET release = ? WHERE id = ?`).run(release, latest.id);
       return;
     }

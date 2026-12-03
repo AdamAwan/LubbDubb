@@ -137,6 +137,13 @@ function isOneLineName(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value);
 }
 
+/** A release name becomes a tracker label: GitHub caps one at 50 characters, Azure DevOps splits tags on ";". */
+const RELEASE_NAME_MAX = 50;
+
+function isReleaseName(value: unknown): boolean {
+  return isOneLineName(value) && value === value.trim() && value.length <= RELEASE_NAME_MAX && !/[;,]/.test(value);
+}
+
 function deployedCommitsRefusal(value: unknown): string | null {
   const commits = (value as { commits?: unknown } | null)?.commits;
   if (!Array.isArray(commits) || commits.length === 0)
@@ -144,7 +151,10 @@ function deployedCommitsRefusal(value: unknown): string | null {
   if (!commits.every((c) => typeof c === 'string' && c.trim() !== '' && !/\s/.test(c)))
     return 'each entry of "commits" must be one commit, a non-blank token with no spaces';
   const release = (value as { release?: unknown }).release;
-  if (release !== undefined && !isOneLineName(release))
-    return '"release" must be the one-line name of the release these commits went out as, or left out';
+  if (release !== undefined && !isReleaseName(release))
+    return (
+      `"release" must be the name of the release these commits went out as — one line, no surrounding spaces, ` +
+      `no ";" or ",", at most ${RELEASE_NAME_MAX} characters — or be left out`
+    );
   return null;
 }

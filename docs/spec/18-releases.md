@@ -14,10 +14,10 @@ sentence of v1 24's [`workItemState`](../v1/24-environments.md#workitemstate): _
 
 ## Invariants
 
-- **Every head an environment moves to is a deploy row, and the same head again adds none.** The first head ever read is a row with no deploy time. → [§](#the-deploy-history) · `test/environmentReleases.test.ts`
+- **Every head the harness reads is a deploy row, and the same head again adds none.** The first head ever read is a row with no deploy time, and a row keeps the release name it was first given. → [§](#the-deploy-history) · `test/environmentReleases.test.ts`
 - **A release name comes only from the project's extension**, as an optional `release` beside `deployedCommits`' `commits`; an `at` command names none, and `arrival.tagRelease` without `atExtension` is refused at load. → [§](#naming-the-release) · `test/environmentReleases.test.ts`
 - **A tag rides the announce pass's freshness guard and stamp**, so switching it on tags the next goal to arrive, never every goal the deployment has shipped. → [§](#tagging-a-work-item) · `test/environmentReleases.test.ts`
-- **A failed tag leaves the arrival unstamped and posts no comment**, so the next pulse tries again rather than the ticket carrying a comment without its tag. → [§](#tagging-a-work-item) · `test/environmentReleases.test.ts`
+- **A tag that does not land is recorded on the error log and holds nothing back**: the comment, the state move and the stamp go ahead. → [§](#tagging-a-work-item) · `test/environmentReleases.test.ts`
 - **An environment without `tagRelease` writes no label**, as before. → [§](#tagging-a-work-item) · `test/environments.test.ts`
 
 ## The deploy history
@@ -35,8 +35,14 @@ environment desk writes it on every probe that answers, in the same transaction 
   arrived. That also covers a harness that held a head before this table existed: its current head
   is not counted as a deploy on the first pulse after the upgrade.
 - **The same head again adds no row.** If it now carries a release name the row was written without,
-  the name is filled in; a probe that names nothing never unnames a row.
+  the name is filled in. A row already named keeps its name: a probe that names nothing never unnames
+  it, and the same build promoted again under a later name does not rename the release it first went
+  out in.
 - A probe that could not answer writes nothing.
+- **A head is only recorded when it is read.** An environment is probed while it has landings pending,
+  and on `environmentProbeIntervalMs` whatever is pending where it declares `errors` or
+  `arrival.tagRelease` — the two readers that need its head over time. Anywhere else, two deploys in a
+  quiet spell are one row, and `deployed_at` is when the harness noticed, as for the head.
 
 A **release** is therefore a name with one or more deploys under it: `277.2` and each hotfix sent
 from `live/277.2` after it. A deploy with no name is still a deploy, kept by its commit.
@@ -50,9 +56,11 @@ The name is project knowledge — a branch, a pipeline run's name, a version fil
 form, so it comes from the project's extension, the place a project already answers "which commit is
 this environment at" ([v1 24](../v1/24-environments.md#from-the-projects-extension)).
 
-`deployedCommits` may answer `{ commits, release }`. `release` is optional and, where given, a
-non-blank one-line string; the slot's `check` refuses anything else and the reading is then not an
-answer, as any wrong-shaped answer is. The extension decides what the name is: for a team that
+`deployedCommits` may answer `{ commits, release }`. `release` is optional and, where given, becomes a
+tracker label, so it must be one a tracker takes as it is: one line, no surrounding spaces, no `;` or
+`,` (Azure DevOps splits tags on them), at most 50 characters (GitHub's label limit). The slot's
+`check` refuses anything else and the reading is then not an answer, as any wrong-shaped answer is —
+refused rather than trimmed, because the extension's author should see the name they actually sent. The extension decides what the name is: for a team that
 releases from `live/277.2`, reading the pipeline run's source branch and answering `277.2`.
 
 Adding `release` does **not** bump `EXTENSION_API_VERSION`. An existing extension never sends it, and
@@ -82,7 +90,9 @@ arrival takes the name it went out under, which is the release's.
   happen is stamped without a tag. A group's members agree on `arrival`, so a group tags once, from
   the member that completed it, with that member's release.
 - **A deploy with no name tags nothing**, and the arrival is announced as usual.
-- **The tag is written first**, before the comment and the state move. Setting a label is idempotent
-  and a comment is not, so a refused or failed tag — recorded on the error log — leaves the arrival
-  unstamped with nothing said on the ticket, and the next pulse tries the whole arrival again.
+- **The tag is best-effort, and asked once.** A refused or failed tag — a tracker that cannot label, a
+  label it will not take — is recorded on the error log, and the comment, the state move and the stamp
+  go ahead. Holding the arrival for it would hold those too, and the freshness guard would then stamp
+  the arrival with nothing said once the window passed: one broken label would cost a ticket the
+  announcement it had before `tagRelease` was switched on.
 - A closed work item is still tagged: a label does not reopen it, unlike a state move.
