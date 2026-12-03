@@ -2,7 +2,13 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { checked, positiveInteger } from '../validation.js';
 import type { RouteContext } from './context.js';
-import type { SupervisorFeedPage, SupervisorGoalPayload, SupervisorTranscriptPayload } from '../../wire.js';
+import type {
+  SupervisorFeedPage,
+  SupervisorGoalPayload,
+  SupervisorTranscriptPayload,
+  TracePayload,
+} from '../../wire.js';
+import { buildTrace } from '../trace.js';
 import { goalSessions, SECTION_FEED_ROWS, supervisorGoal } from '../stateSupervisor.js';
 
 // → docs/spec/06-feed.md#streaming
@@ -18,6 +24,12 @@ const GoalParams = z.object({
     .string()
     .refine((raw) => /^\d+$/.test(raw) && Number(raw) >= 1, 'invalid goal number')
     .transform(Number),
+});
+
+const TraceQuery = z.object({
+  of: z
+    .string({ error: 'of must name task:<id>, decision:<id> or pick:<id>' })
+    .regex(/^(task|decision|pick):.+$/, 'of must name task:<id>, decision:<id> or pick:<id>'),
 });
 
 const TranscriptQuery = z.object({
@@ -52,6 +64,15 @@ export function register(app: FastifyInstance, { system }: RouteContext): void {
       const entries = session === null ? null : await system.supervisor.transcripts.read(session);
       const payload: SupervisorTranscriptPayload = { goal: params.goal, session, entries };
       return payload;
+    }),
+  );
+
+  app.get(
+    '/api/trace',
+    checked({ query: TraceQuery }, ({ query, reply }) => {
+      const trace: TracePayload | null = buildTrace(store, query.of);
+      if (trace === null) return reply.code(404).send({ error: `nothing to trace for ${query.of}` });
+      return trace;
     }),
   );
 }

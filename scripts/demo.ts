@@ -22,8 +22,7 @@ async function loadFixtures(vite: ViteDevServer): Promise<DemoFixtures> {
     vite.ssrLoadModule(FIXTURES),
     vite.ssrLoadModule(SUPERVISOR_FIXTURES),
   ])) as [Pick<DemoFixtures, 'buildFixtureState'>, Omit<DemoFixtures, 'buildFixtureState'>];
-  const { fixtureSupervisorGoal, fixtureSupervisorTranscript, fixtureOrchestration } = supervisor;
-  return { buildFixtureState, fixtureSupervisorGoal, fixtureSupervisorTranscript, fixtureOrchestration };
+  return { buildFixtureState, ...supervisor };
 }
 
 function demoApi(vite: ViteDevServer) {

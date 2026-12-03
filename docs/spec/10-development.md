@@ -58,8 +58,8 @@ already answers.
   and stays silent.
 - Both the dev server and the page answer through `demoAnswer` in `scripts/demoWorld.ts`, so they
   cannot disagree: the showcase cut of the fixture world, built per request so relative times stay
-  fresh, with a few more cycles' decisions and each goal's offered moves; supervisor goal pages and
-  their transcripts; 404 for any other read; 409 for any write.
+  fresh, with a few more cycles' decisions and each goal's offered moves; supervisor goal pages,
+  their transcripts and traces; 404 for any other read; 409 for any write.
 - `.github/workflows/pages.yml` builds and deploys it on every push to `v2`, and by hand. The
   repository's Pages source must be **GitHub Actions**, and the `github-pages` environment must
   allow `v2` to deploy.

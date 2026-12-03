@@ -276,8 +276,8 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     blurb: 'The Orchestrator tab’s view, a supervisor’s view or the transcript’s session was switched',
   },
   'orchestrator.open': {
-    label: 'Opened the orchestrator or a supervisor',
-    blurb: 'A view of the orchestrator, or a goal’s supervisor, was opened from another page or tab',
+    label: 'Opened the orchestrator, a supervisor or a trace',
+    blurb: 'A view of the orchestrator, a goal’s supervisor or a trace was opened from another page or tab',
   },
   'work.view': { label: 'Opened Work', blurb: 'The tab of goals in flight, grouped by Feature, was reached' },
   'work.expand': {

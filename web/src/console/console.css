@@ -9309,3 +9309,53 @@ span.cn-gl-dot {
     grid-template-columns: 1fr;
   }
 }
+
+/* The Orchestrator tab's Trace view. → docs/spec/06-feed.md#the-trace */
+.orc-trace {
+  list-style: none;
+  margin: 0;
+  padding: 4px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.orc-trace-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 12px;
+}
+.orc-trace-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 22px;
+  bottom: -12px;
+  width: 2px;
+  background: var(--cn-line);
+}
+.orc-trace-dot {
+  width: 14px;
+  height: 14px;
+  margin-top: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--cn-inert);
+  background: var(--cn-panel);
+}
+.orc-trace-done .orc-trace-dot {
+  border-color: var(--cn-green);
+}
+.orc-trace-waiting .orc-trace-dot {
+  border-color: var(--cn-amber);
+}
+.orc-trace-refused .orc-trace-dot {
+  border-color: var(--cn-red);
+}
+.orc-trace-said {
+  margin: 4px 0 0;
+  color: var(--cn-fg);
+}
+.orc-trace-detail {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}

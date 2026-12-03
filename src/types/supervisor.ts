@@ -92,6 +92,8 @@ export interface SupervisorPick {
   detail: string | null;
   createdAt: string;
   closedAt: string | null;
+  /** The wake that picked it, where it was recorded. */
+  wakeId: string | null;
 }
 
 export interface SupervisorTimer {

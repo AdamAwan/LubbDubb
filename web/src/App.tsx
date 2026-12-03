@@ -163,6 +163,7 @@ function OpenAgent({
       onResume={() => actions.resumeAgent(agent.id)}
       profiles={state.config.profiles}
       onLift={(profile) => actions.liftAgentProfile(agent.id, profile)}
+      onTrace={agent.taskId === null ? undefined : () => actions.openTrace(`task:${agent.taskId}`)}
     />
   );
 }

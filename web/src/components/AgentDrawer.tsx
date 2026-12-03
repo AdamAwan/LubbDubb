@@ -10,7 +10,7 @@ import { Modal } from './Modal.js';
 import { EjectModal } from './Ejection.js';
 import { FilesList } from './FilesList.js';
 import { TranscriptPane } from './TranscriptPane.js';
-import { Button } from './button.js';
+import { BareButton, Button } from './button.js';
 import { Tag } from './tag.js';
 import { ProfilePicker } from './ProfilePicker.js';
 
@@ -36,6 +36,8 @@ type AgentDrawerProps = {
   onResume: () => Promise<unknown> | unknown;
   profiles: { name: string; description: string }[];
   onLift: (profile: string) => Promise<unknown>;
+  /** Opens the trace of the agent's task: why it was started. */
+  onTrace?: () => void;
 };
 
 export function AgentDrawer({
@@ -56,6 +58,7 @@ export function AgentDrawer({
   onResume,
   profiles,
   onLift,
+  onTrace,
 }: AgentDrawerProps) {
   const [ejecting, setEjecting] = useState(false);
   const [text, setText] = useState('');
@@ -79,6 +82,13 @@ export function AgentDrawer({
         onInterrupt={onInterrupt}
         onEjectOpen={onEject !== undefined ? () => setEjecting(true) : undefined}
       />
+      {onTrace !== undefined && (
+        <p className="muted small">
+          <BareButton usage="orchestrator.open" onClick={onTrace}>
+            Why was this agent started? Trace it
+          </BareButton>
+        </p>
+      )}
       {task && hasOriginContext(task) && (
         <OriginContext
           task={task}

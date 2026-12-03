@@ -5,6 +5,7 @@ import type {
   SupervisorFeedPage,
   SupervisorGoalPayload,
   SupervisorTranscriptPayload,
+  TracePayload,
 } from '../web/src/types.js';
 
 // → docs/spec/19-development.md#the-demo-cockpit
@@ -14,6 +15,7 @@ export type DemoFixtures = {
   fixtureSupervisorGoal: (now: number, goal: number) => SupervisorGoalPayload;
   fixtureSupervisorTranscript: (now: number, goal: number, session: string | null) => SupervisorTranscriptPayload;
   fixtureOrchestration: (now: number) => { decisions: CockpitDecision[]; offered: OfferedMove[] };
+  fixtureTrace: (now: number, of: string, decisions: readonly CockpitDecision[]) => TracePayload | null;
 };
 
 const EMPTY_FEED: SupervisorFeedPage = { rows: [], more: false };
@@ -87,6 +89,14 @@ export function demoAnswer(fixtures: DemoFixtures, method: string, url: URL): De
   if (talk !== undefined) {
     const session = url.searchParams.get('session');
     return { status: 200, body: fixtures.fixtureSupervisorTranscript(Date.now(), Number(talk), session) };
+  }
+  if (url.pathname === '/api/trace') {
+    const of = url.searchParams.get('of') ?? '';
+    const { decisions } = showcase(fixtures.buildFixtureState(), fixtures);
+    const trace = fixtures.fixtureTrace(Date.now(), of, decisions);
+    return trace === null
+      ? { status: 404, body: { error: `nothing to trace for ${of}` } }
+      : { status: 200, body: trace };
   }
   if (url.pathname.startsWith('/api/supervisor/')) return { status: 200, body: EMPTY_FEED };
   return { status: 404, body: { error: `The demo world has no data for ${url.pathname}` } };

@@ -10,6 +10,7 @@ import { resolveAgentProfile, type AgentModels } from '../agents/modelPolicy.js'
 import type { RuntimeControl } from '../runtimeControl.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { ValidatedAction } from '../dispatcher/actions.js';
+import { readyingTitle } from './readyingTitle.js';
 import { readyingBreakdown, type ReadyingBoard, type ReadyingHold } from './readying.js';
 import type { DispatchResult } from '../dispatcher/dispatcher.js';
 import {
@@ -107,8 +108,8 @@ export class ActionExecutor {
         else if (outcome === 'deferred') summary.deferred += 1;
         else if (outcome === 'rejected') summary.rejected += 1;
       };
-      const record = (outcome: DecisionOutcome, detail: string): void => {
-        store.decisions.recordDecision({ cycleId, action: action as unknown as Action, outcome, detail });
+      const record = (outcome: DecisionOutcome, detail: string, taskId?: string): void => {
+        store.decisions.recordDecision({ cycleId, action: action as unknown as Action, outcome, detail, taskId });
         tally(outcome);
       };
 
@@ -182,7 +183,8 @@ export class ActionExecutor {
       live.count += 1;
       this.markDispatched(action, task.id);
       const kind = action.type === 'dispatch_code_agent' ? 'code' : 'desk';
-      record('executed', spawnDetail(kind, task.id, cwd, resumed, handover) + readyingBreakdown(hold.timings()));
+      const detail = spawnDetail(kind, task.id, cwd, resumed, handover) + readyingBreakdown(hold.timings());
+      record('executed', detail, task.id);
     } catch (err) {
       this.abandonUnstarted(task ?? this.recordDispatchTask(action, evidence, retry, null));
       record('rejected', `Failed to start agent: ${(err as Error).message}${readyingBreakdown(hold.timings())}`);
@@ -530,31 +532,5 @@ function safeJson(v: unknown): string {
     return JSON.stringify(v);
   } catch {
     return String(v);
-  }
-}
-
-function readyingTitle(action: ValidatedAction): string {
-  switch (action.type) {
-    case 'dispatch_code_agent':
-    case 'dispatch_desk_agent':
-      return action.title;
-    case 'merge_pr':
-      return `Merging pull request #${action.prNumber}`;
-    case 'reply_on_pr':
-      return `Replying on pull request #${action.prNumber}`;
-    case 'escalate_to_human':
-      return 'Putting a question to you';
-    case 'respond_to_agent':
-      return `Answering agent ${action.agentId}`;
-    case 'propose_plan':
-      return 'Putting a plan to you';
-    case 'propose_validation_plan':
-      return 'Putting a validation check set to you';
-    case 'propose_plan_amendment':
-      return 'Putting a change to a plan to you';
-    case 'propose_shortfall':
-      return 'Putting a shortfall to you';
-    default:
-      return action.type.replace(/_/g, ' ');
   }
 }

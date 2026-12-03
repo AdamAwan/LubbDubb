@@ -216,6 +216,8 @@ export interface CockpitActions {
   openOrchestrator(view: OrchView): void;
   /** The Orchestrator tab with one cycle's decisions open. */
   openCycle(cycleId: string): void;
+  /** The Orchestrator tab's Trace view, following `of` (`task:<id>`, `decision:<id>`, `pick:<id>`) back. */
+  openTrace(of: string): void;
   /** A goal's page on its Supervisor tab, on one of that tab's views. */
   openSupervisor(goal: number, view: SupervisorView): void;
   /** The goal page's Supervisor tab, switched to another of its views, and to a saved session's transcript. */

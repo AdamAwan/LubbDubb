@@ -97,6 +97,7 @@ export interface CockpitView {
   feedGoal: number | null;
   orchView: OrchView;
   orchCycle: string | null;
+  orchTrace: string | null;
   supervisorView: SupervisorView;
   supervisorSession: string | null;
   needsAsk: string | null;
@@ -219,6 +220,7 @@ interface StateInputs {
   feedGoal?: number | null;
   orchView?: OrchView;
   orchCycle?: string | null;
+  orchTrace?: string | null;
   supervisorView?: SupervisorView;
   supervisorSession?: string | null;
   needsAsk?: string | null;
@@ -376,6 +378,7 @@ function workView(input: StateInputs) {
     feedGoal: input.feedGoal ?? null,
     orchView: input.orchView ?? 'cycles',
     orchCycle: input.orchCycle ?? null,
+    orchTrace: input.orchTrace ?? null,
     supervisorView: input.supervisorView ?? 'wakes',
     supervisorSession: input.supervisorSession ?? null,
     needsAsk: input.needsAsk ?? null,

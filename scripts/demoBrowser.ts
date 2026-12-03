@@ -3,13 +3,20 @@ import {
   fixtureOrchestration,
   fixtureSupervisorGoal,
   fixtureSupervisorTranscript,
+  fixtureTrace,
 } from '../test/support/supervisorFixtures.js';
 import { demoAnswer } from './demoWorld.js';
 
 // The static demo's backend, run in the page before the cockpit loads.
 // → docs/spec/10-development.md#the-hosted-demo
 
-const fixtures = { buildFixtureState, fixtureSupervisorGoal, fixtureSupervisorTranscript, fixtureOrchestration };
+const fixtures = {
+  buildFixtureState,
+  fixtureSupervisorGoal,
+  fixtureSupervisorTranscript,
+  fixtureOrchestration,
+  fixtureTrace,
+};
 const realFetch = globalThis.fetch.bind(globalThis);
 
 globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {

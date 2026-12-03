@@ -42,7 +42,14 @@ export const runAgent: SupervisorToolFactory = (ctx) => ({
     if (action === undefined) return refuse(ctx, 'run_agent', rejected[0]?.error ?? 'the worker could not be built');
     const { goal } = ctx.caller;
     const { reason, title } = parsed.value;
-    const pick = ctx.deps.store.supervisor.addPick({ goal, key: null, action, note: null, reason });
+    const pick = ctx.deps.store.supervisor.addPick({
+      goal,
+      key: null,
+      action,
+      note: null,
+      reason,
+      wakeId: ctx.caller.wakeId,
+    });
     feedRow(ctx, 'action', `run a worker: ${title} — ${reason}`);
     ctx.deps.triggerCycle();
     return done({ picked: pick.id, origin: 'originRef' in action ? action.originRef : null });

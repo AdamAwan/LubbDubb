@@ -36,7 +36,7 @@ export const menuPick: SupervisorToolFactory = (ctx) => ({
     const full = pickRoomRefusal(ctx);
     if (full !== null) return refuse(ctx, 'menu_pick', full);
     const kept = note !== undefined && note.trim() !== '' ? note.trim() : null;
-    const pick = store.supervisor.addPick({ goal, key, action: null, note: kept, reason });
+    const pick = store.supervisor.addPick({ goal, key, action: null, note: kept, reason, wakeId: ctx.caller.wakeId });
     feedRow(ctx, 'action', `${item.summary} — ${reason}`);
     ctx.deps.triggerCycle();
     return done({ picked: pick.id, key, summary: item.summary });

@@ -328,6 +328,7 @@ function stateView(
     feedGoal: place.feedGoal,
     orchView: place.orchView,
     orchCycle: place.orchCycle,
+    orchTrace: place.orchTrace,
     supervisorView: place.supervisorView,
     supervisorSession: place.supervisorSession,
     needsAsk: place.needsAsk,
