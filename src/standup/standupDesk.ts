@@ -85,7 +85,16 @@ export class StandupDesk {
         ok: false,
         why: `Standup turns are paused on a usage limit until ${new Date(this.pausedUntil).toISOString()}.`,
       };
-    return { ok: true, id: this.wake('asked') };
+    try {
+      return { ok: true, id: this.wake('asked') };
+    } catch (err) {
+      this.d.errors.record({
+        source: 'cycle',
+        message: `Starting the standup failed: ${(err as Error).message}`,
+        detail: (err as Error).stack ?? null,
+      });
+      return { ok: false, why: `Starting the standup failed: ${(err as Error).message}` };
+    }
   }
 
   private get now(): Date {
