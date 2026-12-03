@@ -63,7 +63,14 @@ export type SupervisorEventKind =
   | 'feature_answered'
   | 'goal_joined'
   | 'goal_question'
-  | 'inbox_shared';
+  | 'inbox_shared'
+  | 'feature_joined'
+  | 'feature_question'
+  | 'feature_changed'
+  | 'module_note'
+  | 'module_answered'
+  | 'pr_merged'
+  | 'source_changed';
 
 export interface SupervisorEvent {
   id: number;
@@ -222,7 +229,8 @@ export interface Shelf {
   settledAt: string | null;
 }
 
-export type FeatureQuestionStatus = 'open' | 'answered' | 'forwarded';
+/** `passed_up`: its feature supervisor put it to its module supervisor, where it now waits. */
+export type FeatureQuestionStatus = 'open' | 'answered' | 'forwarded' | 'passed_up';
 
 /** A goal supervisor's question, put to its feature supervisor before the operator. → docs/spec/22-feature-supervisor.md#questions */
 export interface FeatureQuestion {
@@ -234,6 +242,39 @@ export interface FeatureQuestion {
   recommend: string | null;
   reason: string;
   status: FeatureQuestionStatus;
+  answer: string | null;
+  escalationId: string | null;
+  createdAt: string;
+  settledAt: string | null;
+}
+
+/** A module a project's extension named; its supervisor's key is `-id`. → docs/spec/24-module-supervisor.md#one-more-supervisor */
+export interface SupervisedModule {
+  id: number;
+  name: string;
+  /** The module's document, relative to the repository root. */
+  doc: string;
+  createdAt: string;
+}
+
+export type ModuleQuestionStatus = 'open' | 'answered' | 'forwarded';
+
+/**
+ * A question put to a module supervisor by a feature's: a goal's it could not answer (`goal` set), or
+ * its own (`goal` null). → docs/spec/24-module-supervisor.md#questions
+ */
+export interface ModuleQuestion {
+  id: number;
+  module: number;
+  feature: number;
+  goal: number | null;
+  prompt: string;
+  options: string[] | null;
+  recommend: string | null;
+  reason: string;
+  /** What the feature supervisor added when it passed the question up. */
+  note: string | null;
+  status: ModuleQuestionStatus;
   answer: string | null;
   escalationId: string | null;
   createdAt: string;

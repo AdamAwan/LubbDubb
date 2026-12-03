@@ -1,0 +1,38 @@
+export const MODULE_SUPERVISORS_SCHEMA = `
+-- Each module a project's extension named. Its supervisor's row in every supervisor table is -id,
+-- so it never meets a tracker item's number or the fleet's 0. → docs/spec/24-module-supervisor.md
+CREATE TABLE IF NOT EXISTS modules (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT NOT NULL UNIQUE,
+  doc        TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+-- The module each feature supervisor's feature belongs to, as last answered; module null is none.
+CREATE TABLE IF NOT EXISTS module_features (
+  feature  INTEGER PRIMARY KEY,
+  module   INTEGER,
+  asked_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS module_features_module ON module_features (module);
+
+-- A question a feature supervisor put to its module supervisor before the operator; goal null is the feature's own.
+-- → docs/spec/24-module-supervisor.md#questions
+CREATE TABLE IF NOT EXISTS module_questions (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  module        INTEGER NOT NULL,
+  feature       INTEGER NOT NULL,
+  goal          INTEGER,
+  prompt        TEXT NOT NULL,
+  options       TEXT,
+  recommend     TEXT,
+  reason        TEXT NOT NULL,
+  note          TEXT,
+  status        TEXT NOT NULL DEFAULT 'open',
+  answer        TEXT,
+  escalation_id TEXT,
+  created_at    TEXT NOT NULL,
+  settled_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS module_questions_open ON module_questions (module, id) WHERE status = 'open';
+`;

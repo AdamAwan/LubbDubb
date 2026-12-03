@@ -4,7 +4,7 @@ import type { McpTool } from '../mcp/protocol.js';
 import { toolSchema } from '../mcp/schema.js';
 import type { AppErrorsPayload } from '../wire.js';
 import type { SupervisorDeps } from './deps.js';
-import { isFleet } from './fleet.js';
+import { isIssueKey } from './fleet.js';
 import { askOperator } from './tools/askOperator.js';
 import {
   done,
@@ -59,7 +59,7 @@ function supervisorsView(deps: SupervisorDeps): unknown[] {
   const titles = new Map((deps.store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i.title]));
   return deps.store.supervisor
     .list()
-    .filter((s) => !isFleet(s.goal) && !deps.store.features.isFeature(s.goal) && s.status !== 'retired')
+    .filter((s) => isIssueKey(s.goal) && !deps.store.features.isFeature(s.goal) && s.status !== 'retired')
     .map((s) => ({
       goal: s.goal,
       title: titles.get(s.goal) ?? null,

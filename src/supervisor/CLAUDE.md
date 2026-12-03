@@ -39,8 +39,17 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   or it treats a feature as a goal; `SupervisorEvents.enqueue` drops every kind outside
   `FEATURE_EVENT_KINDS` for it. → [22](../../docs/spec/22-feature-supervisor.md#one-more-supervisor)
 - **A goal's question is never lost.** `ask_operator` under a feature stores a question and raises no
-  card; every path that leaves one open must reach `forwardQuestion` — the end of a feature wake, the
+  card; every path that leaves one open must reach `passOnQuestion` or `forwardQuestion` — the end of a feature wake, the
   desk's wait, a feature with no live supervisor. → [22](../../docs/spec/22-feature-supervisor.md#questions)
+
+## Module supervisors
+
+- **A module's supervisor lives under a negative key, `-<module id>`, in the same tables as a goal's.**
+  Anything that lists supervisors as goals must keep to `isIssueKey(goal)`, or it draws an issue
+  `#-1`, gives it an `originRef`, or hands it a goal's news; `SupervisorEvents.enqueue` drops every
+  kind outside `MODULE_EVENT_KINDS` for it. → [24](../../docs/spec/24-module-supervisor.md#one-more-supervisor)
+- **A question passed up to a module is never lost either**: every path that leaves a module question
+  open must reach `forwardModuleQuestion`. → [24](../../docs/spec/24-module-supervisor.md#questions)
 
 ## Shelving
 

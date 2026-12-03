@@ -82,13 +82,14 @@ not more of them. → [25 — Supply and the runway](v1/25-supply.md)
 Today the harness delivers agreed work, orders it using the sources a project's priorities skill
 can reach and the signals it keeps, captures conversations from the inbox onto stories, and gives
 each feature an owner that keeps its requirements and suggests changes to its stories
-([22](spec/22-feature-supervisor.md)). Still to build ([roadmap](roadmap.md)):
+([22](spec/22-feature-supervisor.md)), and each module a project names an owner of its conventions
+above them ([24](spec/24-module-supervisor.md)), each woken when a source it owns changes
+([20](spec/20-signals.md#who-it-wakes)). Still to build ([roadmap](roadmap.md)):
 
 - More sources: email and meeting transcripts.
 - Suggested changes to stories from sources beyond a feature's owner.
 - Concerns and conflicts between stories, goals and customer requests.
 - Ideas proposed from the sources.
-- An owner per module, above the feature's.
 - Recording a correction as a gap: what was missing, and where it should have come from.
 
 ## The test of it

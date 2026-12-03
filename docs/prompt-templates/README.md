@@ -59,4 +59,5 @@ placeholder is fine.
 | `supervisor`              | a goal's supervisor wakes for one turn: its system prompt                |
 | `fleet-supervisor`        | the fleet supervisor wakes for one turn: its system prompt               |
 | `feature-supervisor`      | a feature's supervisor wakes for one turn: its system prompt             |
+| `module-supervisor`       | a module's supervisor wakes for one turn: its system prompt              |
 | `priorities`              | work is waiting for a slot: the fleet-wide ordering turn's system prompt |

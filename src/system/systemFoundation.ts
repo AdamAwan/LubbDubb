@@ -54,6 +54,7 @@ import { checkReadingExtensions } from '../environments/readingExtensions.js';
 import { ExtensionAppErrorDetailRunner, RoutedAppErrorDetail } from '../appErrors/extensionReader.js';
 import { buildReviewSeams, checkReviewExtension } from '../review/extensionReview.js';
 import { checkFeatureExtension } from '../supervisor/feature/featureOf.js';
+import { checkModuleExtension } from '../supervisor/module/moduleOf.js';
 import { ClaudePluginCli, PluginDesk, type PluginCli } from '../plugin/desk.js';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { PERMISSION_PROMPT_TOOL } from '../mcp/names.js';
@@ -289,12 +290,17 @@ function retentionDesks(config: Config, store: Store, errors: ErrorLog) {
   };
 }
 
-export function buildFoundation(config: Config, opts: BuildOptions) {
+function checkExtensions(config: Config, opts: BuildOptions): void {
   checkLoadedExtensions(config, opts.extensions);
   checkTenantExtension(config.environments, opts.extensions);
   checkReadingExtensions(config.environments, opts.extensions);
   checkReviewExtension(config.review, opts.extensions);
   checkFeatureExtension(config.supervisor.featureExtension, opts.extensions);
+  checkModuleExtension(config.supervisor.moduleExtension, opts.extensions);
+}
+
+export function buildFoundation(config: Config, opts: BuildOptions) {
+  checkExtensions(config, opts);
   const reads = new SlowReadTally(opts.timingClock);
   const store = new Store(config.dbPath, systemClock, reads);
   store.mcpCalls.compactMcpCallArgs(config.mcpArgsRetentionDays, true);

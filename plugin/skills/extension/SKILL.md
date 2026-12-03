@@ -37,6 +37,7 @@ Today's slots, `apiVersion` **1**:
 | `routeReview`     | A pull request is due the fleet's review, with `review.routeExtension: true`                                               | `{ pr: { number, title, branch, base, author, body }, modes, allowSkip }`        | `{ mode, reason }`, or `{ skip: true, reason }`                                                        |
 | `publishReview`   | Straight after the reviewer records its review, with `review.publishExtension: true`                                       | `{ pr, headSha, mode, verdict, summary, findings }`                              | `{ thread: "<id>" }` of the thread you posted into, or `{ thread: null }`                              |
 | `featureOf`       | A supervised goal is placed under a feature, or a shared inbox entry is, with `supervisor.featureExtension: true`          | `{ item: { number, title, type, labels, parent } }`                              | `{ feature: <Feature work item number> }`, or `{ feature: null }` where it has none                    |
+| `moduleOf`        | A feature supervisor's feature is placed in a module, with `supervisor.moduleExtension: true`                              | `{ item: { number, title, type, labels, parent } }` (the Feature)                | `{ module: "<name>", doc: "<repo-relative path>" }`, or `{ module: null }` where it has none           |
 
 - `ensureTenant` must be **idempotent**. `tenant` is the one already stamped, or null the
   first time, so hand it back while it still exists. **Return the name your provisioning
@@ -80,6 +81,11 @@ Today's slots, `apiVersion` **1**:
 - `featureOf` replaces "the item's parent Feature" as the answer to which feature owns it. Answer
   the number of a Feature work item. A failure leaves the item where it was last placed. It is asked
   again about once an hour per goal. Times out after **one minute**.
+- `moduleOf` is the only way LubbDubb learns the project's modules: there is no default. Answer the
+  module's one-line name and the path of its document in this repository, relative to its root, such
+  as `docs/architecture/billing.md`; the module's supervisor reads that file fresh on every wake. A
+  failure leaves the feature where it was last placed. It is asked again about once an hour per
+  feature. Times out after **one minute**.
 - If the slot you need is not here, **do not bend another slot to do it.** Write
   down the question LubbDubb would need to ask, with its input and answer, and
   tell the operator: a new slot is a LubbDubb change. Its repository has an
@@ -172,5 +178,6 @@ Start from [`starter.ts`](starter.ts) beside this skill. Copy it to, say,
 | `"at" and "atExtension" are two answers to one question`                           | Delete the command the key replaces. Each reading key refuses the same way.                    |
 | `"review.routeExtension" is set and no extension fills the "routeReview" slot`     | Fill `routeReview`, or drop the key. Same for `publishExtension` and `publishReview`.          |
 | `"supervisor.featureExtension" is set and no extension fills the "featureOf" slot` | Fill `featureOf`, or drop the key.                                                             |
+| `"supervisor.moduleExtension" is set and no extension fills the "moduleOf" slot`   | Fill `moduleOf`, or drop the key.                                                              |
 | `review.routeExtension and review.routingCharterFile both choose`                  | Delete `routingCharterFile`. The extension chooses.                                            |
 | `review.publishExtension and review.publish (…) both decide`                       | Set `review.publish` to `"none"`.                                                              |

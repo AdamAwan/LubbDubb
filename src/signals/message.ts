@@ -1,4 +1,5 @@
 import type { ProjectSignal } from '../types.js';
+import { scopeLabel } from './entries.js';
 
 // → docs/spec/20-signals.md#what-it-is-shown
 
@@ -25,7 +26,7 @@ function staleCount(signals: readonly ProjectSignal[], now: Date): number {
   return signals.filter((s) => isStale(s, now)).length;
 }
 
-function signalBlock(s: ProjectSignal, now: Date, freshSuffix = ''): string[] {
+function signalBlock(s: ProjectSignal, now: Date, freshSuffix: string, after: readonly string[]): string[] {
   const state = isStale(s, now) ? `**stale** since ${s.freshUntil}` : `fresh until ${s.freshUntil}${freshSuffix}`;
   return [
     `### \`${s.name}\``,
@@ -33,7 +34,21 @@ function signalBlock(s: ProjectSignal, now: Date, freshSuffix = ''): string[] {
     `Fetched ${s.fetchedAt} (${ageText(s.fetchedAt, now)} ago); ${state}.`,
     '',
     s.summary,
+    ...after,
   ];
+}
+
+/** For the signals turn: each entry in full where it is to refresh the signal, so an unchanged one keeps its words. */
+function entryLines(s: ProjectSignal, now: Date, all: boolean): string[] {
+  if (s.entries.length === 0) return [];
+  if (!all && !isStale(s, now)) return ['', `Split into entries for: ${s.entries.map(scopeLabel).join(', ')}.`];
+  return ['', 'Its entries:', '', ...s.entries.map((e) => `- **${scopeLabel(e)}**: ${e.summary}`)];
+}
+
+/** For the ranking and standup turns: the headline, and what concerns everyone where it says more. */
+function everyoneLines(s: ProjectSignal): string[] {
+  const everyone = s.entries.find((e) => e.feature === null && e.module === null);
+  return everyone === undefined || everyone.summary === s.summary ? [] : ['', everyone.summary];
 }
 
 export function projectSignalLines(signals: readonly ProjectSignal[], now: Date, none: string): string[] {
@@ -44,9 +59,17 @@ export function projectSignalLines(signals: readonly ProjectSignal[], now: Date,
     `It is ${now.toISOString()}.`,
   ];
   if (signals.length === 0) lines.push('', `- None stored yet. ${none}`);
-  for (const s of signals) lines.push('', ...signalBlock(s, now));
+  for (const s of signals) lines.push('', ...signalBlock(s, now, '', everyoneLines(s)));
   return lines;
 }
+
+const ENTRIES =
+  'Where your skill splits a signal by feature or module, give that signal `entries` beside its `summary`: ' +
+  '`[{ "feature": <the Feature\'s number>, "summary": "..." }, { "module": "<the module\'s name>", "summary": "..." }, ' +
+  '{ "summary": "what concerns everyone" }]` — each feature or module once, at most one entry with neither. ' +
+  'The `summary` is then the one-line headline the ranking and standup turns read. A refreshed signal keeps only ' +
+  'the entries you give it now; an entry whose text changed wakes the supervisor that owns it, so where ' +
+  'nothing an entry says has changed, give it word for word as listed above.';
 
 export function renderSignalsMessage(view: SignalsView): string {
   const lines = [
@@ -59,11 +82,14 @@ export function renderSignalsMessage(view: SignalsView): string {
   ];
   if (view.signals.length === 0) lines.push('- None yet. Fetch every signal your skill names.');
   const freshSuffix = view.all === true ? '' : ', leave it out';
-  for (const s of view.signals) lines.push(...signalBlock(s, view.now, freshSuffix), '');
+  for (const s of view.signals)
+    lines.push(...signalBlock(s, view.now, freshSuffix, entryLines(s, view.now, view.all === true)), '');
   lines.push(
     view.all === true
       ? 'The operator asked for every signal now: refresh every signal your skill names, the fresh ones too. A signal you cannot reach keeps the summary above.'
       : 'Refresh the stale signals, and any your skill names that are not listed. A signal you leave out keeps the summary above.',
+    '',
+    ENTRIES,
     '',
     'Answer with the JSON object your instructions describe.',
   );

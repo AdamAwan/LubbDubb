@@ -1,0 +1,232 @@
+# 24 — The module supervisor
+
+A feature supervisor ([22](22-feature-supervisor.md)) owns one feature's requirements. Nothing owned
+what sits above the features: a module's architecture and conventions. So architecture was decided
+goal by goal, and two features in one module could drift apart with nobody placed to see it.
+
+**The module supervisor** is one more supervisor per module that has a live feature supervisor in it.
+Its source is the module's document in the product's repository, read fresh on every wake, and it
+keeps as its notes what that document does not yet say. Those notes, with the document's path, are
+handed to every feature supervisor in the module, and through them their goals' questions come up to
+it: a feature's question goes to it before the operator. It may suggest a new text for the document,
+as a card; nothing is written. It never dispatches work and never picks a goal's move.
+
+It was proposed as the _ModuleBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The name in
+code, config and the cockpit is _module supervisor_.
+
+## Invariants
+
+- **Without `supervisor.moduleExtension` there are no modules**, and every feature, goal and question works as [22](22-feature-supervisor.md) says. There is no built-in answer. → [§](#which-module) · `test/moduleSupervisor.test.ts`
+- **A module supervisor is a supervisor**: it is woken, renewed and recorded as a goal's is ([02](02-supervisor.md)), under its module's key, and budgeted by `supervisor.moduleWakesPerHour`. → [§](#one-more-supervisor) · `test/moduleSupervisor.test.ts`
+- **A module's key is never a tracker item's number**: it is the negative of the module's own id, so it cannot collide with an issue or the fleet's `0`. → [§](#one-more-supervisor) · `test/moduleSupervisor.test.ts`
+- **It never dispatches and never picks a goal's move**: it is served the module tools, which hold no `menu_pick`, `run_agent`, goal or feature tool. → [§](#tools) · `test/moduleSupervisor.test.ts`
+- **It hears only its own kinds of news**; any other source's event for its key is dropped. → [§](#what-wakes-it) · `test/moduleSupervisor.test.ts`
+- **Its document is read from the repository on every wake**, never copied; a missing file is said, and a long one is cut and said. → [§](#the-wake) · `test/moduleSupervisor.test.ts`
+- **A question a feature passes on reaches the operator unless the module supervisor answers it**: passed on by it, at the end of the turn it was woken for, after `QUESTION_WAIT_MS`, or at once where the module has no live supervisor. A feature with no live module passes it to the operator as before. → [§](#questions) · `test/moduleSupervisor.test.ts`
+- **Nothing is written to the repository**: a suggested document change is a card, and accepting it writes nothing. → [§](#suggesting-a-document-change) · `test/moduleSupervisor.test.ts`
+- **Its tools act only inside its module**: a feature or question not in it is refused. → [§](#tools) · `test/moduleSupervisor.test.ts`
+- **It reaches the project's sources as a feature supervisor does**, through `sources.tools` only; a goal's supervisor does not. → [§](#sources) · `test/moduleSupervisor.test.ts`
+
+## Which module
+
+`ModuleOf` (`src/supervisor/module/moduleOf.ts`) answers, for a feature, the module it belongs to, or
+none. Only a project's extension answers it, through the `moduleOf` slot, opted into with
+`supervisor.moduleExtension: true`; opted out, no extension is asked and there are no modules. Opted
+in with no loaded extension filling the slot, the harness refuses to start (`checkModuleExtension`).
+This is a slot beyond those [v1 42](../v1/42-extensions.md#the-slots) lists; the plugin's extension
+skill teaches it.
+
+Its input is the Feature work item, in `featureOf`'s shape: `{ item: { number, title, type, labels,
+parent } }`. Its answer is `{ module: "<name>", doc: "<path>" }` or `{ module: null }`. The name is
+one line of at most 80 characters; the path is relative to `repoRoot` and never climbs out of it. A
+throw, a timeout (one minute) or a wrong-shaped answer is recorded through `errors.record` and reads
+as _unknown_, which leaves the feature where it was last placed.
+
+`ModuleDesk` (`src/supervisor/module/moduleDesk.ts`) runs at the end of every cycle, after
+`FeatureDesk`. For each live feature supervisor it asks `ModuleOf` once, then again once its answer
+is an hour old, never twice at once, and records the answer in `module_features`. The call is not
+awaited by the cycle. An answer naming a module records it in `modules` by name, updating its
+document's path where it changed.
+
+A feature placed in no module, or a goal whose feature is in none, works as today: a question skips
+the missing level, and the cockpit's feature card is unchanged. No card is raised for it.
+
+## One more supervisor
+
+A module is not a tracker item, so it has no number of its own. Every supervisor table is keyed by
+an integer `goal`: tracker items are positive and the fleet is `0` ([19](19-fleet-supervisor.md#one-more-supervisor)).
+A module's supervisor is keyed by the **negative of its row id in `modules`** (`moduleKey`,
+`src/supervisor/module/moduleKey.ts`): module 1 is `-1`. The negative range is reserved for modules,
+so a key can never be mistaken for an issue, and every table, budget and feed row works unchanged. A
+separate key column was weighed and rejected: it would have meant a second key in every supervisor
+table and every query over them. The module's name is kept beside the id in `modules`; renaming a
+module in the extension is a new module.
+
+- **Birth.** The first feature placed in the module enqueues `feature_joined`, which creates the row
+  with its `goal_opened` event. Each feature placed in it later is another `feature_joined`, once per
+  module and feature.
+- **Death.** Not built: a module supervisor is never retired, since there is no tracker item to close.
+  With no live feature it is simply not woken, but by the weekly look's rule below.
+- **Anything that lists supervisors as goals skips it** (`isIssueKey`, `src/supervisor/fleet.ts`):
+  `fleet_read`, the standup, the app-error sorting and the cockpit's goal list. Its feed rows are
+  written under its key; the cockpit's feed draws them as _module_.
+
+### What wakes it
+
+| Kind                | Raised when                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `feature_joined`    | A feature was placed in the module.                                                                                  |
+| `feature_question`  | A feature supervisor passed a goal's question up, or asked its own ([questions](#questions)).                        |
+| `feature_changed`   | A feature supervisor's `notes_write` changed its notes.                                                              |
+| `inbox_shared`      | The operator shared an inbox entry on a story of one of its features ([22](22-feature-supervisor.md#inbox-entries)). |
+| `pr_merged`         | A pull request delivering a goal merged, where the goal's feature is in the module.                                  |
+| `arrived`           | A goal's work reached an environment ([04](04-post-merge.md#arrival)), same attribution.                             |
+| `operator_answered` | Its card, a question it passed on, or a document change it suggested was answered.                                   |
+| `timer`             | A timer it set came due, or the weekly look.                                                                         |
+| `source_changed`    | A signals refresh changed an entry for the module, by its name, or for everyone ([20](20-signals.md#who-it-wakes)).  |
+
+`MODULE_EVENT_KINDS` (`src/supervisor/module/modules.ts`) is that list; `SupervisorEvents.enqueue`
+drops any other kind for a module's key.
+
+**Attribution** of a merge or an arrival is goal → feature → module (`tellModuleOfGoal`): the
+`world` source already sorts a `pr_merged` event to its goal, and the arrival desk an arrival; where
+that goal is under a live feature supervisor whose feature is in a live module, the module hears it
+too, keyed by the same event. A merge or an arrival on a goal with no feature, or a feature with no
+module, reaches no module.
+
+**The weekly look.** `ModuleDesk` enqueues a `timer` (`payload.weekly`) for a live module supervisor
+with live features that has not been woken for seven days, once per week-long window. It is set by
+the harness rather than left to the supervisor to keep, so a quiet module is still looked across.
+
+## The wake
+
+`SupervisorDesk` wakes it as any supervisor. Its message (`renderModuleWakeMessage`,
+`src/supervisor/module/moduleWake.ts`) is: the module's document as `repoRoot` holds it now (read on
+every wake by `readModuleDoc`, cut at `DOC_MAX`, 8,000 characters, with a line saying so and that
+`module_read` or reading the file gives the rest; a missing file says it is not in the repository; an
+unreadable one says why), its live features each with its supervisor's notes, the events, the
+questions put to it, its open cards, its timers and its notes, then the sources section where any is
+shared ([sources](#sources)) and a closing line on how to choose. Its prompt is the `PromptId`
+`module-supervisor` (`src/dispatcher/supervisorPrompts.ts`, sample in
+`docs/prompt-templates/module-supervisor.md`), operator-overridable like every other, with the one
+placeholder `{skill}`. Its turn is launched as a feature's is, with the module tool names allowed.
+
+## Context flows down
+
+The notes are the module's decisions not yet in its document, what it watches and what it raised, at
+most 4,000 characters. A feature's wake message carries, under **Your module: <name>**, the
+document's path (the feature reads it with its reading tools when it needs to) and the module's
+notes (`renderFeatureWakeMessage`), on every wake of a feature in a live module. `feature_read`
+returns the same. Through the feature's own notes, what matters reaches its goals.
+
+When `notes_write` changes them, every live feature in the module is enqueued a `module_note`
+(`notifyFeatures`). A write that leaves them as they were wakes no one. `notify_feature` is a
+`module_note` for one feature. `module_note` and `module_answered` are in `FEATURE_EVENT_KINDS`.
+
+## Questions
+
+A feature supervisor in a live module passes on a goal's question — with `forward_question`, at the
+end of its turn, or by `FeatureDesk` after `QUESTION_WAIT_MS` — to the module, not the operator
+(`passOnQuestion`, `src/supervisor/module/questions.ts`). The feature's question is settled
+`passed_up`, a row is stored in `module_questions` with the goal, the feature and the feature's note,
+and a `feature_question` event goes to the module. The goal's feed reads `question passed up by
+feature #N to module …`; its wake message lists the question under what is waiting, and it counts
+toward the goal's three open cards and questions (`cardLimitRefusal`).
+
+A feature's own `ask_operator`, in a live module, is put to the module the same way, with no goal;
+it counts toward the feature's three.
+
+The module settles a question one of two ways:
+
+- **`answer_question`** — the goal hears `feature_answered` (summary `module <name> answered …`),
+  and the feature `module_answered`. A feature's own question: the feature hears `module_answered`.
+- **`forward_question`** — a card (`forwardModuleQuestion`): on the goal, exactly as its feature's
+  `forward_question` would have raised it, or on the feature where it is the feature's own. Its
+  context carries `module` (the key), and `feature` where a goal asked, so when it is answered or
+  dismissed the goal, the feature and the module each hear it as `operator_answered`
+  ([05](05-reaching-the-operator.md#the-answer)). The feature's and the module's notes are added to
+  the prompt.
+
+A question is never lost. One left open is passed to the operator the same way:
+
+- at the end of a successful module wake that carried it (`forwardUnhandled`);
+- by `ModuleDesk` once it is `QUESTION_WAIT_MS` (30 minutes) old;
+- by `ModuleDesk` at once where the module has no live supervisor, or module supervisors are off.
+
+A goal's question can so wait up to 30 minutes at its feature and 30 more at its module before it
+reaches the operator.
+
+## Suggesting a document change
+
+`suggest_doc_change { text, source, reason }` puts the module document's whole new text to the
+operator as a card, marked `{ goal: <key>, kind: 'doc_change' }`, with the options **Accept** and
+**Decline** and the change — module, path, text, source, reason — in its context. It carries no
+`originRef`: a module is not a tracker item. It is refused where the document already reads that way,
+and counts toward the module's three open cards.
+
+A supervisor may not commit, so **accepting writes nothing**: the card says the operator commits the
+text themselves, and the module hears the answer. Since the document is read fresh on every wake, the
+module sees the change once it lands.
+
+## Tools
+
+`toolsFor` (`src/supervisor/tools.ts`) serves a module's supervisor `buildModuleTools`
+(`src/supervisor/module/moduleTools.ts`).
+
+| Tool                 | Does                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `module_read`        | The document, up to 40,000 characters; its features with notes and goals; its open questions. |
+| `answer_question`    | Answers a feature's question ([questions](#questions)).                                       |
+| `forward_question`   | Passes it to the operator as a card.                                                          |
+| `notify_feature`     | A `module_note` for one live feature in the module; the feature decides.                      |
+| `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).               |
+| `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.          |
+| `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                |
+| `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                   |
+| `hold`               | Decides to do nothing now.                                                                    |
+
+`notify_feature`, `answer_question` and `forward_question` name a feature or question without acting
+on it, each refused for one not in its own module. The key a tool acts on is the wake's, never an
+argument ([02](02-supervisor.md#tools)).
+
+## Sources
+
+A module supervisor queries the project's sources as a feature supervisor does
+([22](22-feature-supervisor.md#sources)): `sourcesFor('module', …)` answers the same servers and the
+same `sources.tools` allowlist, under `--permission-mode dontAsk`. Its wake message carries the same
+**Sources you may read** section, worded for one module, with the same privacy rule. Its queries count
+against `supervisor.moduleWakesPerHour`. A wake carrying a `source_changed` event has the same **A source changed**
+section after its events ([22](22-feature-supervisor.md#sources)). An unscoped entry — what concerns
+everyone, such as company goals — wakes every live module supervisor rather than the features, so a
+module hands down what matters for it in its notes ([20](20-signals.md#who-it-wakes)).
+
+## In the cockpit
+
+The Supervisors view draws a card per module supervisor after the fleet's and before the features'
+(`ModuleSupervisorCard`, `web/src/components/moduleSupervisorCard.tsx`): the module's name and
+document path, its notes in full, wakes this hour against `moduleWakesPerHour`, its live features as
+references, and how many questions wait on it. `SupervisorSection.modules` carries them. The notes
+are read only. The demo cockpit's fixture world has one.
+
+## Configuration
+
+| Key                             | Default | Meaning                                                                                                                         |
+| ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `supervisor.module`             | `true`  | Whether modules get supervisors. Inert without `moduleExtension`. Off, every question a feature passes on goes to the operator. |
+| `supervisor.moduleWakesPerHour` | `4`     | Wakes one module supervisor may have in any hour, in place of `wakesPerHour`.                                                   |
+| `supervisor.moduleExtension`    | `false` | Ask the `moduleOf` slot which module a feature belongs to. Off, no modules.                                                     |
+
+Its wakes count toward `supervisor.fleetWakesPerHour` and `supervisor.maxWakes` with every other
+supervisor's. Its model, effort and session renewal are the `supervisor.*` keys every supervisor
+shares. Turned off, a module supervisor already born keeps its row and history and hears nothing new.
+
+## Not built yet
+
+- **Retiring a module supervisor**, once no feature is left in it.
+- **Writing an accepted document change.** It would be a commit to the product's repository, which no
+  supervisor makes; the operator commits it.
+- **Correcting a module supervisor's notes from the cockpit.**
+- **Telling a goal's supervisor directly** where its work drifts from the module's conventions; today
+  that goes through its feature (`notify_feature`, then `notify_goal`).
+- **Recording a question that reached the operator as a gap.**
+- **Showing on a goal or feature that it has no module.**

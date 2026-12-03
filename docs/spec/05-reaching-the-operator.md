@@ -44,8 +44,10 @@ the goal, since its context's `originRef` is the goal's root origin.
   `conversation_fallback` — is refused a fourth, the refusal listing the three.
 - It writes an `asked` feed row: `card: <prompt, shortened> — <reason>`.
 - **A goal under a live feature supervisor raises no card**: the question goes to that supervisor
-  first, which answers it or passes it on as this same card, and open questions count toward the
-  three ([22](22-feature-supervisor.md#questions)).
+  first, which answers it or passes it on — up to its module's supervisor where it has one
+  ([24](24-module-supervisor.md#questions)), else as this same card — and open questions count toward
+  the three ([22](22-feature-supervisor.md#questions)). A feature supervisor's own card goes to its
+  module's supervisor first the same way.
 
 ## A conversation
 
@@ -98,7 +100,8 @@ of these into an `operator_answered` event for the goal. Like every source it on
   dismissed. The summary is `<kind> answered: <response>` or `<kind> dismissed`; the payload carries
   the kind, the response and the context; the dedupe key is `escalation:<id>:answered|dismissed`.
   A card a feature supervisor passed on carries `feature` in its context, and that feature is
-  told too ([22](22-feature-supervisor.md#questions)).
+  told too ([22](22-feature-supervisor.md#questions)); one a module supervisor passed on carries
+  `module`, its key, and that module is told too ([24](24-module-supervisor.md#questions)).
   `EscalationInbox.answer` routes such an escalation `settled_by_event`: it is never typed into a
   worker, even one that is live, and never left `queued_for_dispatch`.
 - **A conversation** ends by the operator's session leaving a note on the goal with `goal_instruct`.

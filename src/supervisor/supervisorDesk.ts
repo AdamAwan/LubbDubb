@@ -8,8 +8,13 @@ import { toolsFor } from './tools.js';
 import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { retireIfDone } from './retire.js';
-import { featureNotesFor, forwardUnhandled, isFeature, liveGoalsOf } from './feature/features.js';
+import { featureNotesFor, isFeature, liveGoalsOf } from './feature/features.js';
 import { renderFeatureWakeMessage } from './feature/featureWake.js';
+import { isModuleKey } from './module/moduleKey.js';
+import { liveFeaturesOf, moduleContextFor, moduleFor, readModuleDoc } from './module/modules.js';
+import { renderModuleWakeMessage } from './module/moduleWake.js';
+import { forwardUnhandled } from './module/questions.js';
+import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
 
 // → docs/spec/02-supervisor.md#the-wake
 
@@ -135,6 +140,7 @@ export class SupervisorDesk {
 
   private perHour(goal: number): number {
     const { supervisor } = this.d.deps.config;
+    if (isModuleKey(goal)) return supervisor.moduleWakesPerHour;
     return isFeature(this.d.deps, goal) ? supervisor.featureWakesPerHour : supervisor.wakesPerHour;
   }
 
@@ -244,11 +250,13 @@ export class SupervisorDesk {
         notes: supervisor?.notes ?? '',
         renewed: wake.renewed,
       });
+    if (isModuleKey(wake.goal)) return this.moduleMessage(wake, supervisor?.notes ?? '');
     if (isFeature(this.d.deps, wake.goal)) return this.featureMessage(wake, supervisor?.notes ?? '');
     return renderWakeMessage({
       goal: wake.goal,
       feature: featureNotesFor(this.d.deps, wake.goal),
       questions: store.features.openQuestionsOfGoal(wake.goal),
+      passedUp: store.modules.openQuestionsAsking(wake.goal),
       brief: goalBrief(store, wake.goal),
       events: wake.events,
       menu: menu.menuFor(wake.goal),
@@ -278,7 +286,40 @@ export class SupervisorDesk {
       timers: store.supervisor.pendingTimers(wake.goal),
       notes,
       renewed: wake.renewed,
+      sources: this.sharedSources('feature'),
+      module: moduleContextFor(this.d.deps, wake.goal),
     });
+  }
+
+  private moduleMessage(wake: Wake, notes: string): string {
+    const { store, config } = this.d.deps;
+    const module = moduleFor(this.d.deps, wake.goal);
+    const issues = store.world.getWorldBaseline()?.issues ?? [];
+    const name = module?.name ?? `module ${-wake.goal}`;
+    const doc = module?.doc ?? '';
+    return renderModuleWakeMessage({
+      name,
+      doc,
+      document: module === null ? { kind: 'missing' } : readModuleDoc(config.repoRoot, doc),
+      features: liveFeaturesOf(this.d.deps, wake.goal).map((feature) => ({
+        feature,
+        title: issues.find((i) => i.number === feature)?.title ?? null,
+        notes: store.supervisor.get(feature)?.notes ?? '',
+      })),
+      questions: store.modules.openQuestions(-wake.goal),
+      events: wake.events,
+      cards: openCards(this.d.deps, wake.goal),
+      timers: store.supervisor.pendingTimers(wake.goal),
+      notes,
+      renewed: wake.renewed,
+      sources: this.sharedSources('module'),
+    });
+  }
+
+  private sharedSources(kind: SupervisorKind): { tools: readonly string[]; skill: string } | null {
+    const { config } = this.d.deps;
+    const sources = sourcesFor(kind, config.sources, config.repoRoot);
+    return sources === null ? null : { tools: sources.tools, skill: config.signals.skill };
   }
 
   private finish(wake: Wake, outcome: TurnOutcome): void {
@@ -293,7 +334,7 @@ export class SupervisorDesk {
     const { store, feed } = this.d.deps;
     const goal = wake.goal;
     store.supervisor.acknowledgeEvents(wake.wakeId);
-    if (isFeature(this.d.deps, goal)) forwardUnhandled(this.d.deps, wake.events);
+    if (isFeature(this.d.deps, goal) || isModuleKey(goal)) forwardUnhandled(this.d.deps, wake.events);
     store.supervisor.recordWakeSuccess(goal);
     store.supervisor.bumpTurns(goal);
     store.supervisor.setStatus(goal, 'idle');

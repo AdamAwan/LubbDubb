@@ -3,9 +3,10 @@ import type { ErrorRecorder } from '../../errorLog.js';
 import type { DiscussionEntry } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 import type { FeatureOf } from './featureOf.js';
+import { liveModuleOf } from '../module/modules.js';
 import { featureLive } from './features.js';
 
-// → docs/spec/22-feature-supervisor.md#inbox-entries
+// → docs/spec/22-feature-supervisor.md#inbox-entries, docs/spec/24-module-supervisor.md#what-wakes-it
 
 const BODY_MAX = 2000;
 
@@ -28,6 +29,15 @@ async function featureOfStory(d: FeatureInboxDeps, number: number): Promise<numb
 
 function tell(d: FeatureInboxDeps, feature: number, number: number, entry: DiscussionEntry): void {
   if (!featureLive(d.deps, feature)) return;
+  const module = liveModuleOf(d.deps, feature);
+  if (module !== null)
+    d.deps.events.enqueue({
+      goal: module,
+      kind: 'inbox_shared',
+      summary: `${entry.kind} on #${number} (feature #${feature}), shared from the inbox: ${entry.heading}`,
+      payload: { story: number, feature, entry: entry.id, kind: entry.kind, body: entry.body.slice(0, BODY_MAX) },
+      dedupeKey: `inbox_shared:module:${number}:${entry.id ?? entry.heading}`,
+    });
   d.deps.events.enqueue({
     goal: feature,
     kind: 'inbox_shared',

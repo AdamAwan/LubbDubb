@@ -51,25 +51,27 @@ so a source that re-reads the same fact enqueues it once), when it was created, 
 claimed it and when it was delivered. A wake claims a goal's unclaimed events, and either
 acknowledges them when its turn ends or releases them for the next wake.
 
-| Kind                                           | Raised when                                                                                            |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `goal_opened`                                  | The supervisor is born. Carries the issue.                                                             |
-| `menu_changed`                                 | The set of moves offered for the goal differs from the last set offered.                               |
-| `world`                                        | A `WorldEvent` concerns the goal's issue or one of its pull requests.                                  |
-| `agent_finished`                               | A worker on the goal ended: its task, how it ended, what it concluded.                                 |
-| `move_outcome`                                 | A move the supervisor chose was executed, rejected, skipped or dropped.                                |
-| `operator_answered`                            | The operator answered a card, settled a task, decided a proposal or left a note.                       |
-| `arrived`                                      | The goal's merged work reached an environment.                                                         |
-| `evidence`                                     | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).                             |
-| `timer`                                        | A timer the supervisor set came due.                                                                   |
-| `watch_limit`                                  | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).                              |
-| `worker_waiting`                               | A worker has waited long on the operator while work queues ([15](15-shelving.md)).                     |
-| `app_error`                                    | An app error was put on the goal ([04](04-post-merge.md#an-error-on-the-goal)).                        |
-| `fleet_note`                                   | The fleet supervisor told this goal's supervisor something ([19](19-fleet-supervisor.md#tools)).       |
-| `fleet_stall`                                  | For the fleet supervisor only: the fleet stopped dispatching ([19](19-fleet-supervisor.md)).           |
-| `feature_note`                                 | The goal's feature supervisor changed its notes or told it something ([22](22-feature-supervisor.md)). |
-| `feature_answered`                             | The goal's feature supervisor answered its question ([22](22-feature-supervisor.md#questions)).        |
-| `goal_joined`, `goal_question`, `inbox_shared` | For a feature supervisor only ([22](22-feature-supervisor.md#what-wakes-it)).                          |
+| Kind                                                                 | Raised when                                                                                                                                                                   |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `goal_opened`                                                        | The supervisor is born. Carries the issue.                                                                                                                                    |
+| `menu_changed`                                                       | The set of moves offered for the goal differs from the last set offered.                                                                                                      |
+| `world`                                                              | A `WorldEvent` concerns the goal's issue or one of its pull requests.                                                                                                         |
+| `agent_finished`                                                     | A worker on the goal ended: its task, how it ended, what it concluded.                                                                                                        |
+| `move_outcome`                                                       | A move the supervisor chose was executed, rejected, skipped or dropped.                                                                                                       |
+| `operator_answered`                                                  | The operator answered a card, settled a task, decided a proposal or left a note.                                                                                              |
+| `arrived`                                                            | The goal's merged work reached an environment.                                                                                                                                |
+| `evidence`                                                           | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).                                                                                                    |
+| `timer`                                                              | A timer the supervisor set came due.                                                                                                                                          |
+| `watch_limit`                                                        | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).                                                                                                     |
+| `worker_waiting`                                                     | A worker has waited long on the operator while work queues ([15](15-shelving.md)).                                                                                            |
+| `app_error`                                                          | An app error was put on the goal ([04](04-post-merge.md#an-error-on-the-goal)).                                                                                               |
+| `fleet_note`                                                         | The fleet supervisor told this goal's supervisor something ([19](19-fleet-supervisor.md#tools)).                                                                              |
+| `fleet_stall`                                                        | For the fleet supervisor only: the fleet stopped dispatching ([19](19-fleet-supervisor.md)).                                                                                  |
+| `feature_note`                                                       | The goal's feature supervisor changed its notes or told it something ([22](22-feature-supervisor.md)).                                                                        |
+| `feature_answered`                                                   | The goal's feature supervisor, or its feature's module supervisor, answered its question ([22](22-feature-supervisor.md#questions), [24](24-module-supervisor.md#questions)). |
+| `goal_joined`, `goal_question`, `inbox_shared`                       | For a feature supervisor only ([22](22-feature-supervisor.md#what-wakes-it)).                                                                                                 |
+| `module_note`, `module_answered`                                     | For a feature supervisor only, from its module's ([24](24-module-supervisor.md)).                                                                                             |
+| `feature_joined`, `feature_question`, `feature_changed`, `pr_merged` | For a module supervisor only ([24](24-module-supervisor.md#what-wakes-it)).                                                                                                   |
 
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).
@@ -128,7 +130,7 @@ operator — every open ask on the goal that is not the supervisor's own card, s
 or a worker's question — the proof plan, the readings and the watch), the events (kind, summary, and only the part of the payload the summary does not
 already say), the goal's current menu ([03](03-moves.md#the-menu)) by key and summary with held moves
 listed apart and why each is held, what is already chosen and waiting (pending picks, the
-supervisor's own unanswered cards and its questions to its feature), its timers, its feature's notes
+supervisor's own unanswered cards, its questions to its feature, and those its feature passed up to its module), its timers, its feature's notes
 where it has a feature supervisor ([22](22-feature-supervisor.md#context-flows-down)), and the notes. It carries enough that a turn calls
 `goal_read` only for what it leaves out — the whole ticket, CI checks, review threads, a reading's
 detail. It is the turn's user message, sent after the supervisor prompt
@@ -146,7 +148,8 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
   directory it was created in.
 - Tools: `--mcp-config` names the supervisor's channel alone (`--strict-mcp-config`); allowed are its
   eleven tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
-  are disallowed.
+  are disallowed. A goal's supervisor never gets the project's sources; a feature's or a module's may
+  ([22](22-feature-supervisor.md#sources), [24](24-module-supervisor.md#sources)).
 - The wake message is written as one stream-JSON user message. The first `result` event ends the
   turn: standard input is closed and the process exits, and is reaped if it has not within 30
   seconds. There is no sentinel and no nudge. A turn still running after ten minutes is failed, its
@@ -239,7 +242,8 @@ not a transcript.
 
 - `supervisor.maxWakes` turns run at once across the fleet. More wait.
 - A goal gets `supervisor.wakesPerHour` wakes in any hour (a feature's supervisor
-  `supervisor.featureWakesPerHour`, [22](22-feature-supervisor.md)), counted from `supervisor_wakes`. Past that
+  `supervisor.featureWakesPerHour`, [22](22-feature-supervisor.md); a module's
+  `supervisor.moduleWakesPerHour`, [24](24-module-supervisor.md)), counted from `supervisor_wakes`. Past that
   its events queue and one `refused` feed row says so, and no further one until it wakes again.
 - The fleet gets `supervisor.fleetWakesPerHour` wakes in any hour, every goal's counted together.
   Past that no goal wakes, every goal's events stay queued, and one `refused` feed row with no goal

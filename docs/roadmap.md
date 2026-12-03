@@ -90,7 +90,7 @@ To build:
 
 ## 4 — Owners at every level
 
-**Started.** → [22](spec/22-feature-supervisor.md), [proposals/bosses.md](proposals/bosses.md)
+**Started.** → [22](spec/22-feature-supervisor.md), [24](spec/24-module-supervisor.md), [proposals/bosses.md](proposals/bosses.md)
 
 A **FeatureBoss** owns a feature's requirements and keeps its goals on course; a **ModuleBoss** owns a
 module's architecture so its features stay consistent. Context flows down to the goals, questions
@@ -98,13 +98,20 @@ flow up before they reach the overseer, and new information goes to whoever owns
 placeholders.
 
 - **FeatureBoss** — done, as the feature supervisor. Its notes are handed to every goal under it, a
-  goal's question goes to it first, a shared inbox entry on one of its stories reaches it, and it
-  suggests story changes. → [22](spec/22-feature-supervisor.md)
+  goal's question goes to it first, a shared inbox entry on one of its stories reaches it, it
+  suggests story changes, and it queries the sources the operator shares with it.
+  → [22](spec/22-feature-supervisor.md)
 - **Who owns what** — the feature is an extension slot, the parent Feature by default. The module
-  will come only from a project's extension: no extension, no modules.
-- **ModuleBoss** — design agreed, not built: the module's document in the repository is its source,
-  and a merged pull request, an arrival, a new feature, a shared inbox item and a weekly look wake it.
-  → [proposals/bosses.md](proposals/bosses.md)
+  comes only from a project's extension, the `moduleOf` slot: no extension, no modules.
+- **ModuleBoss** — first slice built, as the module supervisor: the module's document in the
+  repository, read fresh on every wake, is its source; its notes reach every feature in it; a
+  feature's question goes to it before the overseer; it suggests changes to the document as a card;
+  a new feature, a feature's question or notes, a merged pull request, an arrival, a shared inbox
+  item and a weekly look wake it. Not built: retiring it and writing an accepted document change.
+  → [24](spec/24-module-supervisor.md)
+- **Signals as the watcher** — done: a signal splits into entries by feature or module, and a
+  refresh that changes one wakes its owner with a `source_changed` cue; an unscoped entry wakes every
+  module supervisor. → [20](spec/20-signals.md#who-it-wakes)
 - The bosses above a goal suggest and advise; they never dispatch.
 
 ## 5 — Close the gaps

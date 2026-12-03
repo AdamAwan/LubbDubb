@@ -15,6 +15,10 @@ interface FeatureWakeInput {
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
+  /** The project's sources it may read, and the skill that describes them; null where none is shared. */
+  sources: { tools: readonly string[]; skill: string } | null;
+  /** The module the feature belongs to, where it has a live supervisor. → docs/spec/24-module-supervisor.md#context-flows-down */
+  module?: { name: string; doc: string; notes: string } | null;
 }
 
 const RENEWED = [
@@ -30,6 +34,64 @@ const CLOSING =
   'forward_question — an open question left at the end of this turn is passed on for you. Keep your notes ' +
   'the feature’s current requirements and why. Suggest a change to a story only with its source. You never ' +
   'dispatch work or choose a goal’s move. Give each choice a one-line reason for the operator, and end your turn.';
+
+/** What a supervisor above a goal may read of the project's sources, and the privacy rule. → docs/spec/22-feature-supervisor.md#sources */
+export function sourceLines(
+  sources: { tools: readonly string[]; skill: string },
+  scope: 'feature' | 'module',
+): string[] {
+  return [
+    '## Sources you may read',
+    '',
+    'The operator has shared these project sources with you, as tools you may call: ' +
+      `${sources.tools.map((t) => `\`${t}\``).join(', ')}. Listing a tool is the operator sharing that source; ` +
+      'no other tool on its server will run. The `' +
+      sources.skill +
+      `\` skill says what each source is and how to narrow a query to one ${scope}. Query them when the ${scope} ` +
+      `needs it, read only, and only for this ${scope}.`,
+    '',
+    '- Never copy a person’s details — names, emails, contact details, the text of a private conversation — ' +
+      'into your notes or a card.',
+    '- Your notes keep your own account of what you read, with a reference to the record, never the record.',
+    '- Every card and every suggested change names the source and the record you read.',
+    '',
+  ];
+}
+
+/** What a source_changed event is, where the wake carries one. → docs/spec/20-signals.md#who-it-wakes */
+export function sourceChangedLines(
+  events: readonly SupervisorEvent[],
+  shared: boolean,
+  scope: 'feature' | 'module',
+): string[] {
+  const n = events.filter((e) => e.kind === 'source_changed').length;
+  if (n === 0) return [];
+  return [
+    '## A source changed',
+    '',
+    `${n} source_changed event(s) above: the signals turn saw a project source change for your ${scope}, or for ` +
+      'everyone. The text is only the headline it kept, a cue; ' +
+      (shared
+        ? 'query the source with the tools under "Sources you may read" for the rest before you act on it.'
+        : 'no source is shared with you to query, so weigh the headline as it is.'),
+    '',
+  ];
+}
+
+function moduleLines(module: { name: string; doc: string; notes: string } | null): string[] {
+  if (module === null) return [];
+  const notes = module.notes.trim();
+  return [
+    `## Your module: ${module.name}`,
+    '',
+    `Its conventions are in \`${module.doc}\` in the repository; read it when a requirement touches how the ` +
+      'module is built. Its supervisor keeps the decisions not yet in that document as these notes. A question ' +
+      'you cannot answer goes to it before the operator.',
+    '',
+    notes === '' ? '(no notes yet)' : notes,
+    '',
+  ];
+}
 
 function line(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
@@ -75,6 +137,7 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     '',
     ...eventLines(input.events),
     '',
+    ...sourceChangedLines(input.events, input.sources !== null, 'feature'),
     '## Questions put to you',
     '',
     ...questionLines(input.questions),
@@ -91,6 +154,8 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
     '',
+    ...moduleLines(input.module ?? null),
+    ...(input.sources === null ? [] : sourceLines(input.sources, 'feature')),
     CLOSING,
   ].join('\n');
 }

@@ -58,6 +58,29 @@ function escalationSettled(
     dedupeKey: `escalation:${escalation.id}:${how}`,
   });
   featureHears(events, escalation, mark.goal, how);
+  moduleHears(events, escalation, mark.goal, how);
+}
+
+/** A question its module passed on: the module hears the operator's answer too. → docs/spec/24-module-supervisor.md#questions */
+function moduleHears(
+  events: SupervisorEvents,
+  escalation: Escalation,
+  goal: number,
+  how: 'answered' | 'dismissed',
+): void {
+  const module = escalation.context.module;
+  if (typeof module !== 'number' || module >= 0 || module === goal) return;
+  const asked = oneLine(escalation.prompt).slice(0, PROMPT_MAX);
+  events.enqueue({
+    goal: module,
+    kind: 'operator_answered',
+    summary:
+      how === 'answered'
+        ? `#${goal}'s question "${asked}" answered: ${oneLine(escalation.response)}`
+        : `#${goal}'s question "${asked}" dismissed`,
+    payload: { kind: 'question', goal, escalation: escalation.id, response: escalation.response },
+    dedupeKey: `escalation:${escalation.id}:${how}:module`,
+  });
 }
 
 /** A goal's question its feature passed on: the feature hears the operator's answer too. → docs/spec/22-feature-supervisor.md#questions */

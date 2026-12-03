@@ -67,6 +67,7 @@ import { SHELVES_SCHEMA } from './schema/shelves.js';
 import { STANDUPS_SCHEMA } from './schema/standups.js';
 import { SIGNALS_SCHEMA } from './schema/signals.js';
 import { FEATURE_SUPERVISORS_SCHEMA } from './schema/featureSupervisors.js';
+import { MODULE_SUPERVISORS_SCHEMA } from './schema/moduleSupervisors.js';
 
 export const SCHEMA =
   TASKS_SCHEMA +
@@ -133,6 +134,7 @@ export const SCHEMA =
   HANDLED_SCHEMA +
   SUPERVISOR_SCHEMA +
   FEATURE_SUPERVISORS_SCHEMA +
+  MODULE_SUPERVISORS_SCHEMA +
   SHELVES_SCHEMA +
   STANDUPS_SCHEMA +
   SIGNALS_SCHEMA;

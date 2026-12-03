@@ -1,0 +1,467 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Config } from '../src/config/config.js';
+import { EXTENSION_SLOTS } from '../src/extensions/slots.js';
+import { loadExtensions } from '../src/extensions/load.js';
+import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
+import type { ToolCallResult } from '../src/mcp/protocol.js';
+import { supervisorSection } from '../src/server/stateSupervisor.js';
+import { sourcesFor } from '../src/sources/sources.js';
+import type { TurnInput } from '../src/supervisor/brain.js';
+import { QUESTION_WAIT_MS } from '../src/supervisor/feature/features.js';
+import { MODULE_TOOL_NAMES } from '../src/supervisor/module/moduleTools.js';
+import { renderModuleWakeMessage } from '../src/supervisor/module/moduleWake.js';
+import { DOC_MAX, tellModuleOfGoal } from '../src/supervisor/module/modules.js';
+import type { Issue } from '../src/types.js';
+import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
+import { gitRepo } from './support/gitRepo.js';
+import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
+import { buildSystem, type System } from './support/system.js';
+
+// → docs/spec/24-module-supervisor.md
+
+const FEATURE = 50;
+const LONE = 60;
+const GOAL = 12;
+const LONE_GOAL = 14;
+const MODULE = -1;
+const DOC = 'docs/billing.md';
+
+const EXTENSION =
+  "export default { apiVersion: 1, name: 'modules', slots: { moduleOf(input) { " +
+  `return input.item.number === ${FEATURE} ? { module: 'billing', doc: '${DOC}' } : { module: null }; } } };`;
+
+type Script = (input: TurnInput, call: ToolCaller) => Promise<void>;
+
+interface Bench {
+  system: System;
+  brain: ScriptedBrain;
+  logged: string[];
+}
+
+async function build(
+  opts: { source?: string | null; moduleExtension?: boolean; supervisor?: Partial<Config['supervisor']> } = {},
+): Promise<Bench> {
+  const source = opts.source === undefined ? EXTENSION : opts.source;
+  const repoRoot = gitRepo();
+  if (source !== null) writeFileSync(join(repoRoot, 'ext.mjs'), source);
+  mkdirSync(join(repoRoot, 'docs'), { recursive: true });
+  writeFileSync(join(repoRoot, DOC), '# Billing\n\nEvery provider call goes through the payment client.\n');
+  const base = loadConfig({});
+  const config = loadConfig({
+    dbPath: ':memory:',
+    repoRoot,
+    extensions: source === null ? [] : ['ext.mjs'],
+    supervisor: { ...base.supervisor, moduleExtension: opts.moduleExtension ?? true, ...opts.supervisor },
+  });
+  const brain = new ScriptedBrain();
+  const logged: string[] = [];
+  const system = buildSystem(config, {
+    extensions: await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS }),
+    worktrees: new FakeWorktreeManager(),
+    gitObserver: new FakeGitObserver(),
+    projectConfigFile: join(repoRoot, 'absent.json'),
+    supervisorBrain: brain,
+    errorMirror: (entry) => logged.push(entry.message),
+  });
+  return { system, brain, logged };
+}
+
+function relative(number: number) {
+  return { number, title: `Feature ${number}`, issueType: 'Feature', workItemState: 'Active', state: 'open' as const };
+}
+
+async function world(system: System): Promise<void> {
+  for (const n of [FEATURE, LONE])
+    system.connector.inject({ kind: 'new_issue', number: n, title: `Feature ${n}`, body: 'a feature' });
+  for (const n of [GOAL, LONE_GOAL])
+    system.connector.inject({ kind: 'new_issue', number: n, title: `Story ${n}`, body: `story ${n}` });
+  const state = await system.connector.getState();
+  for (const issue of state.issues as Issue[]) {
+    if (issue.number === FEATURE || issue.number === LONE) issue.issueType = 'Feature';
+    else {
+      issue.issueType = 'User Story';
+      issue.parent = relative(issue.number === GOAL ? FEATURE : LONE);
+    }
+  }
+  system.store.world.setWorldBaseline(state);
+}
+
+/** Two goals, each under its own feature: #50 in module billing, #60 in none. */
+async function placed(opts: Parameters<typeof build>[0] = {}): Promise<Bench> {
+  const bench = await build(opts);
+  const { system } = bench;
+  await world(system);
+  for (const goal of [GOAL, LONE_GOAL])
+    system.supervisor.events.enqueue({ goal, kind: 'world', summary: 'news', dedupeKey: `news:${goal}` });
+  system.supervisor.features.run();
+  await system.supervisor.features.settled();
+  system.supervisor.modules.run();
+  await system.supervisor.modules.settled();
+  return bench;
+}
+
+async function wakeAll(system: System): Promise<void> {
+  for (let i = 0; i < 8 && system.store.supervisor.goalsWithUndeliveredEvents().length > 0; i++) {
+    system.supervisor.desk.run();
+    await system.supervisor.desk.settled();
+  }
+}
+
+function heard(input: TurnInput, kind: string): boolean {
+  return input.message.includes(`[${kind}]`);
+}
+
+function json(result: ToolCallResult): Record<string, unknown> {
+  assert.equal(result.isError === true, false, result.content[0]?.text);
+  return JSON.parse(result.content[0]?.text ?? '{}') as Record<string, unknown>;
+}
+
+function scripted(brain: ScriptedBrain, byGoal: Record<number, Script>): void {
+  brain.set(async (input, call) => {
+    const script = byGoal[input.goal];
+    if (script !== undefined) await script(input, call);
+    else await call('hold', { reason: 'nothing to do' });
+  });
+}
+
+function questionId(input: TurnInput, pattern: RegExp): number | null {
+  const id = pattern.exec(input.message)?.[1];
+  return id === undefined ? null : Number(id);
+}
+
+const featureAsked = (input: TurnInput) =>
+  heard(input, 'goal_question') ? questionId(input, /Question (\d+) from #/) : null;
+const moduleAsked = (input: TurnInput) =>
+  heard(input, 'feature_question') ? questionId(input, /Question (\d+) from /) : null;
+
+/** The goal asks; its feature passes it up. */
+function askAndPassUp(): Record<number, Script> {
+  return {
+    [GOAL]: async (input, call) => {
+      if (heard(input, 'goal_opened'))
+        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+      else await call('hold', { reason: 'waiting' });
+    },
+    [FEATURE]: async (input, call) => {
+      const asked = featureAsked(input);
+      if (asked === null) return void (await call('hold', { reason: 'nothing asked' }));
+      const passed = json(
+        await call('forward_question', { question: asked, note: 'requirements say nothing', reason: 'a convention' }),
+      );
+      assert.equal(passed.to, 'module');
+    },
+  };
+}
+
+test('without supervisor.moduleExtension there are no modules, and everything is as it was', async () => {
+  const { system, brain } = await placed({ source: null, moduleExtension: false });
+  assert.deepEqual(system.store.modules.list(), []);
+  assert.equal(system.store.modules.moduleOf(FEATURE), undefined);
+  scripted(brain, {});
+  await wakeAll(system);
+  const feature = brain.turns.find((t) => t.goal === FEATURE)!;
+  assert.doesNotMatch(feature.message, /Your module/);
+  assert.ok(!brain.turns.some((t) => t.goal < 0));
+  assert.deepEqual(supervisorSection(system.store, system.config).modules, []);
+});
+
+test('a feature placed in a module gives it one supervisor, under its own key, with its own wake and tools', async () => {
+  const { system, brain } = await placed();
+  const module = system.store.modules.byName('billing');
+  assert.equal(module?.id, 1);
+  assert.equal(module?.doc, DOC);
+  assert.equal(system.store.modules.moduleOf(FEATURE)?.module, 1);
+  assert.equal(system.store.modules.moduleOf(LONE)?.module, null);
+  assert.deepEqual(
+    system.store.supervisor.undeliveredEvents(MODULE).map((e) => e.kind),
+    ['goal_opened', 'feature_joined'],
+  );
+
+  scripted(brain, {});
+  await wakeAll(system);
+  const turn = brain.turns.find((t) => t.goal === MODULE)!;
+  assert.match(turn.message, /^# Wake: module billing/);
+  assert.match(turn.message, /As `docs\/billing\.md` reads in the repository now:/);
+  assert.match(turn.message, /Every provider call goes through the payment client/);
+  assert.match(turn.message, /### #50 Feature 50/);
+  assert.deepEqual(
+    turn.tools.map((t) => t.name),
+    [...MODULE_TOOL_NAMES],
+  );
+  for (const forbidden of ['menu_pick', 'run_agent', 'goal_read', 'feature_read', 'notify_goal'])
+    assert.ok(!turn.tools.some((t) => t.name === forbidden), `a module supervisor is never served ${forbidden}`);
+
+  const section = supervisorSection(system.store, system.config);
+  assert.deepEqual(
+    section.modules.map((m) => [m.goal, m.name, m.doc, m.features]),
+    [[MODULE, 'billing', DOC, [FEATURE]]],
+  );
+  assert.ok(!section.supervisors.some((s) => s.goal < 0), 'a module is not listed as a goal');
+});
+
+test('a module supervisor hears only its own kinds of news', async () => {
+  const { system } = await placed();
+  const before = system.store.supervisor.undeliveredEvents(MODULE).length;
+  for (const kind of ['agent_finished', 'world', 'watch_limit', 'app_error'] as const)
+    assert.equal(system.supervisor.events.enqueue({ goal: MODULE, kind, summary: kind }), false, kind);
+  assert.equal(system.store.supervisor.undeliveredEvents(MODULE).length, before);
+});
+
+test('a merge or an arrival of a goal’s work reaches its module through its feature, and no other', async () => {
+  const { system } = await placed();
+  const event = { kind: 'pr_merged' as const, summary: 'PR #7 merged', payload: { ref: 'pr:7' }, dedupeKey: 'w:1' };
+  tellModuleOfGoal(system.supervisor.deps, GOAL, event);
+  tellModuleOfGoal(system.supervisor.deps, LONE_GOAL, { ...event, dedupeKey: 'w:2' });
+  const merged = system.store.supervisor.undeliveredEvents(MODULE).filter((e) => e.kind === 'pr_merged');
+  assert.equal(merged.length, 1);
+  assert.match(merged[0]!.summary, /#12 \(feature #50\): PR #7 merged/);
+});
+
+test('the module’s notes reach its features’ wakes, and a change wakes them; a feature’s notes wake the module', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {
+    [MODULE]: async (input, call) => {
+      if (heard(input, 'feature_joined'))
+        json(await call('notes_write', { notes: 'One retry policy for the module.', reason: 'settled' }));
+      else await call('hold', { reason: 'nothing' });
+    },
+    [FEATURE]: async (input, call) => {
+      if (heard(input, 'module_note'))
+        json(await call('notes_write', { notes: 'Export retries once.', reason: 'module convention' }));
+      else await call('hold', { reason: 'nothing' });
+    },
+  });
+  await wakeAll(system);
+
+  const featureTurns = brain.turns.filter((t) => t.goal === FEATURE);
+  const told = featureTurns.find((t) => heard(t, 'module_note'))!;
+  assert.match(told.message, /## Your module: billing/);
+  assert.match(told.message, /`docs\/billing\.md`/);
+  assert.match(told.message, /One retry policy for the module\./);
+  assert.ok(!brain.turns.some((t) => t.goal === LONE && heard(t, 'module_note')), 'a feature in no module is not told');
+  assert.ok(brain.turns.some((t) => t.goal === MODULE && heard(t, 'feature_changed')));
+});
+
+test('a goal’s question its feature cannot answer goes to the module, whose answer reaches the goal and the feature', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {
+    ...askAndPassUp(),
+    [GOAL]: async (input, call) => {
+      if (heard(input, 'goal_opened'))
+        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+      else await call('hold', { reason: 'heard' });
+    },
+    [MODULE]: async (input, call) => {
+      const asked = moduleAsked(input);
+      if (asked === null) return void (await call('hold', { reason: 'nothing' }));
+      assert.match(input.message, /Question \d+ from #12 via feature #50: Retry a failed charge\?/);
+      assert.match(input.message, /The feature adds: requirements say nothing/);
+      json(await call('answer_question', { question: asked, answer: 'Once, never twice', reason: 'the doc says' }));
+    },
+  });
+  await wakeAll(system);
+
+  assert.equal(system.store.escalations.listOpenEscalations().length, 0, 'no card reached the operator');
+  const goalTurns = brain.turns.filter((t) => t.goal === GOAL);
+  assert.match(
+    goalTurns.at(-1)!.message,
+    /\[feature_answered\] module billing answered "Retry a failed charge\?": Once/,
+  );
+  assert.ok(brain.turns.some((t) => t.goal === FEATURE && heard(t, 'module_answered')));
+});
+
+test('a question the module passes on, or leaves open, is the goal’s card, and every level hears the answer', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, askAndPassUp());
+  await wakeAll(system);
+
+  const [card] = system.store.escalations.listOpenEscalations();
+  assert.ok(card, 'the module’s turn ended without an answer, so the question was passed on');
+  assert.equal(card.context.originRef, 'issue:12');
+  assert.deepEqual(card.context.supervisor, { goal: GOAL, kind: 'card' });
+  assert.equal(card.context.feature, FEATURE);
+  assert.equal(card.context.module, MODULE);
+  assert.match(card.prompt, /From the supervisor of feature #50: requirements say nothing/);
+
+  system.escalations.answer(card.id, 'Twice');
+  for (const who of [GOAL, FEATURE, MODULE])
+    assert.ok(
+      system.store.supervisor.undeliveredEvents(who).some((e) => e.kind === 'operator_answered'),
+      `${who} hears the answer`,
+    );
+});
+
+test('a question left with the module too long, or with module supervisors off, reaches the operator', async () => {
+  const { system } = await placed();
+  const ask = (prompt: string) =>
+    system.store.modules.ask({
+      module: 1,
+      feature: FEATURE,
+      goal: GOAL,
+      prompt,
+      options: null,
+      recommend: null,
+      reason: 'r',
+      note: null,
+    });
+  const old = ask('Old question?');
+  const later = Date.now() + QUESTION_WAIT_MS + 60_000;
+  system.supervisor.deps.now = () => new Date(later);
+  system.supervisor.modules.run();
+  assert.equal(system.store.modules.question(old.id)?.status, 'forwarded');
+
+  system.supervisor.deps.now = () => new Date();
+  const fresh = ask('Fresh question?');
+  system.supervisor.modules.run();
+  assert.equal(system.store.modules.question(fresh.id)?.status, 'open');
+  system.config.supervisor.module = false;
+  system.supervisor.modules.run();
+  assert.equal(system.store.modules.question(fresh.id)?.status, 'forwarded');
+  assert.equal(system.store.escalations.listOpenEscalations().length, 2);
+});
+
+test('a feature in no module passes a goal’s question straight to the operator, as before', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {
+    [LONE_GOAL]: async (input, call) => {
+      if (heard(input, 'goal_opened')) json(await call('ask_operator', { prompt: 'Which format?', reason: 'unclear' }));
+      else await call('hold', { reason: 'waiting' });
+    },
+    [LONE]: async (input, call) => {
+      const asked = featureAsked(input);
+      if (asked === null) return void (await call('hold', { reason: 'nothing' }));
+      assert.equal(json(await call('forward_question', { question: asked, reason: 'not mine' })).to, 'operator');
+    },
+  });
+  await wakeAll(system);
+  const [card] = system.store.escalations.listOpenEscalations();
+  assert.equal(card?.context.originRef, 'issue:14');
+  assert.equal(card?.context.module, undefined);
+  assert.deepEqual(system.store.modules.allOpenQuestions(), []);
+});
+
+test('a feature’s own question goes to its module first', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {
+    [FEATURE]: async (input, call) => {
+      if (heard(input, 'goal_opened'))
+        assert.ok(json(await call('ask_operator', { prompt: 'Split refunds out?', reason: 'scope' })).question);
+      else await call('hold', { reason: 'nothing' });
+    },
+  });
+  await wakeAll(system);
+  const card = system.store.escalations.listOpenEscalations().find((e) => /Split refunds out\?/.test(e.prompt));
+  assert.ok(card, 'the module held, so its turn end passed the question on');
+  assert.equal(card.context.originRef, 'issue:50');
+  assert.deepEqual(card.context.supervisor, { goal: FEATURE, kind: 'card' });
+  assert.ok(
+    brain.turns.some((t) => t.goal === MODULE && /Question \d+ from feature #50: Split refunds out\?/.test(t.message)),
+  );
+});
+
+test('the module’s tools refuse a feature or question outside its module, and a suggested document change writes nothing', async () => {
+  const { system, brain } = await placed();
+  const results: Record<string, ToolCallResult> = {};
+  scripted(brain, {
+    [MODULE]: async (input, call) => {
+      if (!heard(input, 'feature_joined')) return void (await call('hold', { reason: 'nothing' }));
+      results.lone = await call('notify_feature', { feature: LONE, note: 'x', reason: 'r' });
+      results.own = await call('notify_feature', { feature: FEATURE, note: 'Use the client', reason: 'r' });
+      results.answer = await call('answer_question', { question: 999, answer: 'x', reason: 'r' });
+      results.same = await call('suggest_doc_change', {
+        text: readFileSync(join(system.config.repoRoot, DOC), 'utf8'),
+        source: 'nothing',
+        reason: 'r',
+      });
+      results.doc = await call('suggest_doc_change', {
+        text: '# Billing\n\nRetry once.',
+        source: 'card 3',
+        reason: 'r',
+      });
+    },
+  });
+  await wakeAll(system);
+
+  assert.match(results.lone!.content[0]!.text, /#60 is not a live feature in module billing/);
+  json(results.own!);
+  assert.match(results.answer!.content[0]!.text, /question 999 is not one put to this module/);
+  assert.match(results.same!.content[0]!.text, /already reads that way/);
+  const card = system.store.escalations.listOpenEscalations().find((e) => e.id === json(results.doc!).card);
+  assert.ok(card);
+  assert.equal(card.context.originRef, undefined, 'a module is not a tracker item');
+  assert.deepEqual(card.context.options, ['Accept', 'Decline']);
+  system.escalations.answer(card.id, 'Accept');
+  assert.match(readFileSync(join(system.config.repoRoot, DOC), 'utf8'), /payment client/, 'nothing was written');
+  assert.ok(system.store.supervisor.undeliveredEvents(MODULE).some((e) => e.kind === 'operator_answered'));
+});
+
+test('a module supervisor is budgeted by supervisor.moduleWakesPerHour, and woken at least weekly', async () => {
+  const { system, brain } = await placed({ supervisor: { moduleWakesPerHour: 1 } });
+  scripted(brain, {});
+  await wakeAll(system);
+  system.supervisor.events.enqueue({ goal: MODULE, kind: 'timer', summary: 'again' });
+  await wakeAll(system);
+  assert.equal(brain.turns.filter((t) => t.goal === MODULE).length, 1);
+
+  const week = Date.now() + 8 * 24 * 60 * 60_000;
+  system.supervisor.deps.now = () => new Date(week);
+  system.supervisor.modules.run();
+  assert.ok(system.store.supervisor.undeliveredEvents(MODULE).some((e) => e.payload.weekly === true));
+});
+
+test('the module’s document is read fresh each wake: cut where long, and said where missing', () => {
+  const base = {
+    name: 'billing',
+    doc: DOC,
+    features: [],
+    questions: [],
+    events: [],
+    cards: [],
+    timers: [],
+    notes: '',
+    renewed: false,
+    sources: null,
+  };
+  assert.match(renderModuleWakeMessage({ ...base, document: { kind: 'missing' } }), /is not in the repository/);
+  const cut = renderModuleWakeMessage({ ...base, document: { kind: 'read', text: 'x'.repeat(DOC_MAX), cut: true } });
+  assert.match(cut, new RegExp(`cut at ${DOC_MAX} characters`));
+});
+
+test('a module supervisor reads the project’s sources, as a feature’s does; a goal’s does not', () => {
+  const policy = { mcpConfig: 'sources.mcp.json', tools: ['mcp__crm__search'] };
+  assert.ok(sourcesFor('module', policy, '/repo'));
+  assert.equal(sourcesFor('goal', policy, '/repo'), null);
+  const message = renderModuleWakeMessage({
+    name: 'billing',
+    doc: DOC,
+    document: { kind: 'missing' },
+    features: [],
+    questions: [],
+    events: [],
+    cards: [],
+    timers: [],
+    notes: '',
+    renewed: false,
+    sources: { tools: policy.tools, skill: 'lubbdubb-signals' },
+  });
+  assert.match(message, /## Sources you may read/);
+  assert.match(message, /narrow a query to one module/);
+  assert.match(message, /Never copy a person’s details/);
+});
+
+test('a wrong answer from moduleOf is recorded and places nothing; opted in with no extension, the harness refuses to start', async () => {
+  const bad =
+    "export default { apiVersion: 1, name: 'modules', slots: { moduleOf() { return { module: 'x', doc: '../out.md' }; } } };";
+  const { system, logged } = await placed({ source: bad });
+  assert.equal(system.store.modules.moduleOf(FEATURE), undefined);
+  assert.ok(logged.some((m) => /could not say which module feature #50 belongs to/.test(m)));
+
+  await assert.rejects(
+    build({ source: null }),
+    /supervisor\.moduleExtension" is set and no extension fills the "moduleOf" slot/,
+  );
+});

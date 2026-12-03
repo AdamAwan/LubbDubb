@@ -1,0 +1,188 @@
+import type { ModuleQuestion, ModuleQuestionStatus, SupervisedModule } from '../types.js';
+import type { StoreContext } from './context.js';
+
+// → docs/spec/24-module-supervisor.md
+
+interface ModuleRow {
+  id: number;
+  name: string;
+  doc: string;
+  created_at: string;
+}
+
+interface QuestionRow {
+  id: number;
+  module: number;
+  feature: number;
+  goal: number | null;
+  prompt: string;
+  options: string | null;
+  recommend: string | null;
+  reason: string;
+  note: string | null;
+  status: ModuleQuestionStatus;
+  answer: string | null;
+  escalation_id: string | null;
+  created_at: string;
+  settled_at: string | null;
+}
+
+function moduleFrom(row: ModuleRow): SupervisedModule {
+  return { id: row.id, name: row.name, doc: row.doc, createdAt: row.created_at };
+}
+
+function questionFrom(row: QuestionRow): ModuleQuestion {
+  return {
+    id: row.id,
+    module: row.module,
+    feature: row.feature,
+    goal: row.goal,
+    prompt: row.prompt,
+    options: row.options === null ? null : (JSON.parse(row.options) as string[]),
+    recommend: row.recommend,
+    reason: row.reason,
+    note: row.note,
+    status: row.status,
+    answer: row.answer,
+    escalationId: row.escalation_id,
+    createdAt: row.created_at,
+    settledAt: row.settled_at,
+  };
+}
+
+interface AskInput {
+  module: number;
+  feature: number;
+  goal: number | null;
+  prompt: string;
+  options: string[] | null;
+  recommend: string | null;
+  reason: string;
+  note: string | null;
+}
+
+export class ModuleSupervisorStore {
+  constructor(private readonly ctx: StoreContext) {}
+
+  /** The module of this name, recorded or updated to this document; `created` where it is new. */
+  upsert(name: string, doc: string): { module: SupervisedModule; created: boolean } {
+    const before = this.byName(name);
+    if (before !== null && before.doc === doc) return { module: before, created: false };
+    const row = this.ctx
+      .prep(
+        `INSERT INTO modules (name, doc, created_at) VALUES (?, ?, ?)
+         ON CONFLICT(name) DO UPDATE SET doc = excluded.doc RETURNING *`,
+      )
+      .get(name, doc, this.ctx.now()) as ModuleRow;
+    return { module: moduleFrom(row), created: before === null };
+  }
+
+  byName(name: string): SupervisedModule | null {
+    const row = this.ctx.prep(`SELECT * FROM modules WHERE name = ?`).get(name) as ModuleRow | undefined;
+    return row === undefined ? null : moduleFrom(row);
+  }
+
+  get(id: number): SupervisedModule | null {
+    const row = this.ctx.prep(`SELECT * FROM modules WHERE id = ?`).get(id) as ModuleRow | undefined;
+    return row === undefined ? null : moduleFrom(row);
+  }
+
+  list(): SupervisedModule[] {
+    return (this.ctx.prep(`SELECT * FROM modules ORDER BY id`).all() as ModuleRow[]).map(moduleFrom);
+  }
+
+  /** The module a feature belongs to as last answered: undefined where never asked, null where it has none. */
+  moduleOf(feature: number): { module: number | null; askedAt: string } | undefined {
+    const row = this.ctx.prep(`SELECT module, asked_at FROM module_features WHERE feature = ?`).get(feature) as
+      { module: number | null; asked_at: string } | undefined;
+    return row === undefined ? undefined : { module: row.module, askedAt: row.asked_at };
+  }
+
+  /** Records the answer; true where it changed what was held. */
+  setModuleOf(feature: number, module: number | null): boolean {
+    const before = this.moduleOf(feature);
+    this.ctx
+      .prep(
+        `INSERT INTO module_features (feature, module, asked_at) VALUES (?, ?, ?)
+         ON CONFLICT(feature) DO UPDATE SET module = excluded.module, asked_at = excluded.asked_at`,
+      )
+      .run(feature, module, this.ctx.now());
+    return before?.module !== module;
+  }
+
+  featuresOf(module: number): number[] {
+    return (
+      this.ctx.prep(`SELECT feature FROM module_features WHERE module = ? ORDER BY feature`).all(module) as {
+        feature: number;
+      }[]
+    ).map((r) => r.feature);
+  }
+
+  ask(input: AskInput): ModuleQuestion {
+    const row = this.ctx
+      .prep(
+        `INSERT INTO module_questions (module, feature, goal, prompt, options, recommend, reason, note, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+      )
+      .get(
+        input.module,
+        input.feature,
+        input.goal,
+        input.prompt,
+        input.options === null ? null : JSON.stringify(input.options),
+        input.recommend,
+        input.reason,
+        input.note,
+        this.ctx.now(),
+      ) as QuestionRow;
+    return questionFrom(row);
+  }
+
+  question(id: number): ModuleQuestion | null {
+    const row = this.ctx.prep(`SELECT * FROM module_questions WHERE id = ?`).get(id) as QuestionRow | undefined;
+    return row === undefined ? null : questionFrom(row);
+  }
+
+  openQuestions(module: number): ModuleQuestion[] {
+    return (
+      this.ctx
+        .prep(`SELECT * FROM module_questions WHERE module = ? AND status = 'open' ORDER BY id`)
+        .all(module) as QuestionRow[]
+    ).map(questionFrom);
+  }
+
+  /** The open questions a supervisor is waiting on: a goal's passed up, or a feature's own. */
+  openQuestionsAsking(goal: number): ModuleQuestion[] {
+    return (
+      this.ctx
+        .prep(
+          `SELECT * FROM module_questions WHERE status = 'open'
+           AND (goal = ? OR (goal IS NULL AND feature = ?)) ORDER BY id`,
+        )
+        .all(goal, goal) as QuestionRow[]
+    ).map(questionFrom);
+  }
+
+  allOpenQuestions(): ModuleQuestion[] {
+    return (
+      this.ctx.prep(`SELECT * FROM module_questions WHERE status = 'open' ORDER BY id`).all() as QuestionRow[]
+    ).map(questionFrom);
+  }
+
+  /** Settles an open question; false where it was already settled. */
+  settle(
+    id: number,
+    status: Exclude<ModuleQuestionStatus, 'open'>,
+    answer: string | null,
+    escalationId: string | null,
+  ): boolean {
+    return (
+      this.ctx
+        .prep(
+          `UPDATE module_questions SET status = ?, answer = ?, escalation_id = ?, settled_at = ?
+           WHERE id = ? AND status = 'open'`,
+        )
+        .run(status, answer, escalationId, this.ctx.now(), id).changes > 0
+    );
+  }
+}

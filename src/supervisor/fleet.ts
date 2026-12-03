@@ -1,6 +1,7 @@
 import type { ErrorRecorder } from '../errorLog.js';
 import type { FleetStall, SupervisorEvent, SupervisorTimer } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
+import { isModuleKey, moduleIdOf } from './module/moduleKey.js';
 import { eventLines, timerLines } from './wakeMessage.js';
 
 // → docs/spec/19-fleet-supervisor.md
@@ -12,9 +13,15 @@ export function isFleet(goal: number): boolean {
   return goal === FLEET_GOAL;
 }
 
+/** Whether a supervisor's key is a tracker item's number: not the fleet's 0, nor a module's negative key. */
+export function isIssueKey(goal: number): boolean {
+  return goal > 0;
+}
+
 /** How a supervisor is named in a feed row or a card. */
 export function supervisorName(goal: number): string {
-  return isFleet(goal) ? 'the fleet' : `#${goal}`;
+  if (isFleet(goal)) return 'the fleet';
+  return isModuleKey(goal) ? `module ${moduleIdOf(goal)}` : `#${goal}`;
 }
 
 /** Whether the fleet supervisor may be born and woken. */

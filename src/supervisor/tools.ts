@@ -4,6 +4,8 @@ import { isFleet } from './fleet.js';
 import { isFeature } from './feature/features.js';
 import { buildFeatureTools, FEATURE_TOOL_NAMES } from './feature/featureTools.js';
 import { buildFleetTools, FLEET_TOOL_NAMES } from './fleetTools.js';
+import { isModuleKey } from './module/moduleKey.js';
+import { buildModuleTools, MODULE_TOOL_NAMES } from './module/moduleTools.js';
 import type { SupervisorCaller, SupervisorToolFactory } from './tools/context.js';
 import { askOperator } from './tools/askOperator.js';
 import { goalRead } from './tools/goalRead.js';
@@ -54,14 +56,16 @@ export function buildSupervisorTools(deps: SupervisorDeps, caller: SupervisorCal
   return SUPERVISOR_TOOL_NAMES.map((name) => ({ name, ...SUPERVISOR_TOOLS[name](ctx) }));
 }
 
-/** The tools a wake is served: the fleet supervisor's own, a feature's, or a goal's. → docs/spec/19-fleet-supervisor.md#tools */
+/** The tools a wake is served: the fleet supervisor's own, a module's, a feature's, or a goal's. → docs/spec/19-fleet-supervisor.md#tools */
 export function toolsFor(deps: SupervisorDeps, caller: SupervisorCaller): McpTool[] {
   if (isFleet(caller.goal)) return buildFleetTools(deps, caller);
+  if (isModuleKey(caller.goal)) return buildModuleTools(deps, caller);
   if (isFeature(deps, caller.goal)) return buildFeatureTools(deps, caller);
   return buildSupervisorTools(deps, caller);
 }
 
 export function toolNamesFor(goal: number, feature = false): readonly string[] {
+  if (isModuleKey(goal)) return MODULE_TOOL_NAMES;
   if (feature) return FEATURE_TOOL_NAMES;
   return isFleet(goal) ? FLEET_TOOL_NAMES : SUPERVISOR_TOOL_NAMES;
 }

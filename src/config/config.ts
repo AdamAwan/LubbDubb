@@ -28,7 +28,9 @@ import { DEFAULT_SUPERVISOR, type SupervisorPolicy } from '../supervisor/policy.
 import { DEFAULT_PRIORITIES, type PrioritiesPolicy } from '../priorities/policy.js';
 import { DEFAULT_STANDUP, type StandupPolicy } from '../standup/policy.js';
 import { DEFAULT_SIGNALS, type SignalsPolicy } from '../signals/policy.js';
+import { DEFAULT_SOURCES, type SourcesPolicy } from '../sources/sources.js';
 import { DEFAULT_INBOX, type InboxPolicy, type InboxTeamsConfig } from '../inbox/policy.js';
+import { envLayer, readFileLayer } from './configLayers.js';
 import {
   validateAppErrors,
   validateExtensions,
@@ -47,6 +49,7 @@ export interface Config {
   priorities: PrioritiesPolicy;
   standup: StandupPolicy;
   signals: SignalsPolicy;
+  sources: SourcesPolicy;
   /** The inbox's sorting turn. → docs/spec/16-inbox.md#sorting-a-drop */
   inbox: InboxPolicy;
   heartbeatIntervalMs: number;
@@ -231,6 +234,7 @@ const DEFAULTS: Config = {
   priorities: DEFAULT_PRIORITIES,
   standup: DEFAULT_STANDUP,
   signals: DEFAULT_SIGNALS,
+  sources: DEFAULT_SOURCES,
   inbox: DEFAULT_INBOX,
   heartbeatIntervalMs: 30 * 1000,
   idleHeartbeatIntervalMs: 5 * 60 * 1000,
@@ -371,6 +375,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.priorities = { ...DEFAULTS.priorities, ...overrides.priorities };
   merged.standup = { ...DEFAULTS.standup, ...overrides.standup };
   merged.signals = { ...DEFAULTS.signals, ...overrides.signals };
+  merged.sources = { ...DEFAULTS.sources, ...overrides.sources };
   merged.inbox = { ...DEFAULTS.inbox, ...overrides.inbox };
   merged.spendBurn = { ...DEFAULTS.spendBurn, ...overrides.spendBurn };
   merged.runway = { ...DEFAULTS.runway, ...overrides.runway };
@@ -405,6 +410,7 @@ export const DEEP_MERGED_BLOCKS = [
   'priorities',
   'standup',
   'signals',
+  'sources',
   'inbox',
   'spendBurn',
   'runway',
@@ -483,28 +489,6 @@ function deploymentLayers(fromFile: Partial<Config>, overrides: Partial<Config>)
   const operator = mergeLayers(mergeLayers(fromFile, envLayer()), overrides);
   const repoRoot = resolve(process.cwd(), operator.repoRoot ?? DEFAULTS.repoRoot);
   return mergeLayers(projectConfigLayer(projectConfigFilePath(repoRoot)), operator);
-}
-
-function envLayer(): Partial<Config> {
-  const fromEnv: Partial<Config> = {};
-  if (process.env.PORT) fromEnv.port = Number(process.env.PORT);
-  if (process.env.LUBBDUBB_HOST) fromEnv.host = process.env.LUBBDUBB_HOST;
-  if (process.env.LUBBDUBB_DB) fromEnv.dbPath = process.env.LUBBDUBB_DB;
-  if (process.env.LUBBDUBB_REPO_ROOT) fromEnv.repoRoot = process.env.LUBBDUBB_REPO_ROOT;
-  return fromEnv;
-}
-
-function readFileLayer(text: string, filePath: string): Partial<Config> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch (err) {
-    throw new Error(`Failed to parse ${filePath}: ${(err as Error).message}`, { cause: err });
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`Failed to parse ${filePath}: the config file must hold a JSON object`);
-  }
-  return parsed as Partial<Config>;
 }
 
 export function loadConfigFromText(text: string, filePath = configFilePath()): Config {

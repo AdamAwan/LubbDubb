@@ -20,7 +20,9 @@ import {
 import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
 import { parentFeature } from './featureOf.js';
-import { forwardQuestion, liveGoalsOf, notifyGoals } from './features.js';
+import { liveModuleOf, moduleContextFor } from '../module/modules.js';
+import { askModule, passOnQuestion } from '../module/questions.js';
+import { liveGoalsOf, notifyGoals } from './features.js';
 
 // → docs/spec/22-feature-supervisor.md#tools
 
@@ -86,6 +88,7 @@ const featureRead: SupervisorToolFactory = (ctx) => ({
       })),
       goals,
       questions: deps.store.features.openQuestions(caller.goal),
+      module: moduleContextFor(deps, caller.goal),
     });
   },
 });
@@ -147,8 +150,8 @@ const forwardSchema = z.object({
 
 const forwardQuestionTool: SupervisorToolFactory = (ctx) => ({
   description:
-    'Pass a goal’s question on to the operator, as a card on that goal, when you cannot answer it. Its answer ' +
-    'reaches the goal, and you, as operator_answered.',
+    'Pass a goal’s question on when you cannot answer it: to your module’s supervisor where the feature has one, ' +
+    'else to the operator as a card on that goal. The answer reaches the goal, and you hear it.',
   inputSchema: toolSchema(forwardSchema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'forward_question', forwardSchema, args);
@@ -156,13 +159,14 @@ const forwardQuestionTool: SupervisorToolFactory = (ctx) => ({
     const { question: id, note, reason } = parsed.value;
     const own = ownQuestion(ctx, 'forward_question', id);
     if (!own.ok) return own.result;
-    forwardQuestion(ctx.deps, own.question, reason, note);
+    const module = liveModuleOf(ctx.deps, ctx.caller.goal);
+    passOnQuestion(ctx.deps, own.question, reason, note);
     feedRow(
       ctx,
       'asked',
-      `passed #${own.question.goal}'s question to the operator: ${oneLine(own.question.prompt)} — ${reason}`,
+      `passed #${own.question.goal}'s question to ${module === null ? 'the operator' : 'its module'}: ${oneLine(own.question.prompt)} — ${reason}`,
     );
-    return done({ forwarded: id });
+    return done({ forwarded: id, to: module === null ? 'operator' : 'module' });
   },
 });
 
@@ -278,10 +282,56 @@ const featureNotesWrite: SupervisorToolFactory = (ctx) => ({
       return done({ written: false, means: 'The notes already read that way; no goal was woken.' });
     deps.store.supervisor.setNotes(caller.goal, notes);
     const told = notifyGoals(deps, caller.goal, `feature #${caller.goal}'s notes changed: ${oneLine(reason)}`, {});
+    const module = liveModuleOf(deps, caller.goal);
+    if (module !== null)
+      deps.events.enqueue({
+        goal: module,
+        kind: 'feature_changed',
+        summary: `feature #${caller.goal}'s notes changed: ${oneLine(reason)}`,
+        payload: { feature: caller.goal, notes },
+      });
     feedRow(ctx, 'decided', `notes rewritten: ${reason}`);
     return done({ written: true, length: notes.length, told });
   },
 });
+
+const askSchema = z.object({
+  prompt: z.string().trim().min(1).describe('The question, answerable in one tap.'),
+  options: z.array(z.string().trim().min(1)).max(4).optional().describe('Up to four short answers.'),
+  recommend: z.string().optional().describe('The option you would choose.'),
+  reason: reasonField,
+});
+
+/** A feature under a live module supervisor asks it first; without one, a card as any supervisor raises. */
+const featureAskOperator: SupervisorToolFactory = (ctx) => {
+  const card = askOperator(ctx);
+  return {
+    ...card,
+    description:
+      'Ask about the feature itself. Where the feature belongs to a module with a supervisor, the question goes ' +
+      'to it first and its answer reaches you as module_answered; else it is a card for the operator. You hold at ' +
+      'most three open cards and questions together.',
+    handler: (args) => {
+      const module = liveModuleOf(ctx.deps, ctx.caller.goal);
+      if (module === null) return card.handler(args);
+      const parsed = parseArgs(ctx, 'ask_operator', askSchema, args);
+      if (!parsed.ok) return parsed.result;
+      const { prompt, options, recommend, reason } = parsed.value;
+      if (recommend !== undefined && options !== undefined && !options.includes(recommend))
+        return refuse(ctx, 'ask_operator', `recommend "${recommend}" is not one of the options`);
+      const full = cardLimitRefusal(ctx.deps, ctx.caller.goal);
+      if (full !== null) return refuse(ctx, 'ask_operator', full);
+      const question = askModule(ctx.deps, module, ctx.caller.goal, {
+        prompt,
+        options: options ?? null,
+        recommend: recommend ?? null,
+        reason,
+      });
+      feedRow(ctx, 'asked', `question to its module: ${oneLine(prompt)} — ${reason}`);
+      return done({ question: question.id, means: 'Put to the module’s supervisor first; its answer reaches you.' });
+    },
+  };
+};
 
 const FEATURE_TOOLS: Record<FeatureToolName, SupervisorToolFactory> = {
   feature_read: featureRead,
@@ -289,7 +339,7 @@ const FEATURE_TOOLS: Record<FeatureToolName, SupervisorToolFactory> = {
   forward_question: forwardQuestionTool,
   notify_goal: notifyGoal,
   suggest_change: suggestChange,
-  ask_operator: askOperator,
+  ask_operator: featureAskOperator,
   timer_set: timerSet,
   notes_write: featureNotesWrite,
   hold,

@@ -45,6 +45,7 @@ Read in order; each builds on the ones before it.
 | [21 — The roadmap panel](spec/21-roadmap.md)                   | The roadmap in the cockpit: stages, features, and why each exists      |
 | [22 — The feature supervisor](spec/22-feature-supervisor.md)   | One supervisor per feature: its requirements, questions, story changes |
 | [23 — The pulse](spec/23-pulse.md)                             | Per-pass cadence, what each pass did, and the scan countdown's card    |
+| [24 — The module supervisor](spec/24-module-supervisor.md)     | One supervisor per module: its conventions, its features' questions    |
 
 ## What v2 inherits: `v1/`
 

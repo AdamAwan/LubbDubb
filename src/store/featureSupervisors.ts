@@ -135,7 +135,12 @@ export class FeatureSupervisorStore {
   }
 
   /** Settles an open question; false where it was already settled. */
-  settle(id: number, status: 'answered' | 'forwarded', answer: string | null, escalationId: string | null): boolean {
+  settle(
+    id: number,
+    status: Exclude<FeatureQuestionStatus, 'open'>,
+    answer: string | null,
+    escalationId: string | null,
+  ): boolean {
     return (
       this.ctx
         .prep(

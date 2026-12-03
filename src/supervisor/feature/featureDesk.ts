@@ -3,6 +3,7 @@ import type { Issue } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 import { isFleet } from '../fleet.js';
 import type { FeatureOf } from './featureOf.js';
+import { passOnQuestion } from '../module/questions.js';
 import { featureLive, forwardQuestion, isFeature, QUESTION_WAIT_MS } from './features.js';
 
 // → docs/spec/22-feature-supervisor.md#which-feature
@@ -94,7 +95,7 @@ export class FeatureDesk {
     for (const q of store.features.allOpenQuestions()) {
       if (!featureLive(this.d.deps, q.feature)) forwardQuestion(this.d.deps, q, 'the feature has no live supervisor');
       else if (Date.parse(q.createdAt) <= due)
-        forwardQuestion(
+        passOnQuestion(
           this.d.deps,
           q,
           `its feature supervisor did not answer within ${QUESTION_WAIT_MS / 60_000} minutes`,

@@ -36,7 +36,11 @@ End your turn with one JSON object and nothing after it:
 }
 \`\`\`
 
-\`freshForMinutes\` is how long the summary stays good enough to decide on, as the skill says for that signal.`;
+\`freshForMinutes\` is how long the summary stays good enough to decide on, as the skill says for that signal.
+
+## Entries
+
+Where the skill splits a signal by feature or module, give it \`entries\` beside its \`summary\`: one per feature (\`"feature": <the Feature's number>\`) or module (\`"module": "<its name>"\`), and at most one with neither, for what concerns everyone. Each entry has its own \`summary\`; the signal's \`summary\` is then the one-line headline the ranking and standup turns read. A changed entry wakes the supervisor that owns that feature or module, so keep an entry word for word where nothing it says has changed.`;
 
 export const SIGNALS_PROMPTS = {
   signals: {
