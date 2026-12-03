@@ -16,6 +16,7 @@ the worked example — it is already a configurable rule set rather than a fixed
 flowchart TD
     P([Start with a prompt]) --> G[Goal is stated]
     T([Start with a ticket]) --> TK
+    S([Accept a suggestion]) --> G
     G -- find or create --> TK[Ticket]
     TK --> V{Enough information<br/>to proceed?}
     V -- no --> AL[Say what is missing,<br/>on the ticket]
@@ -32,8 +33,8 @@ flowchart TD
     UP --> D([Done])
 ```
 
-Two entry points, one path. A prompt states a goal and a ticket is found or created for it; a ticket
-states its own. Everything downstream keys on the ticket, so work started from a prompt is as
+Three entry points, one path. A prompt or an accepted suggestion states a goal and a ticket is found
+or created for it; a ticket states its own. Everything downstream keys on the ticket, so work started from a prompt is as
 recoverable, reviewable and reportable as work started from the tracker.
 
 Three gates carry the loop, and each is a decision someone or something has to _make_ rather than a
@@ -182,7 +183,7 @@ differently; the right column is how that answer is expressed.
 | After the merge          | where work travels once it lands, and what arriving somewhere means | a list of environments, each naming the commit it is at, and optionally what its arrival opens |
 
 The pattern across the rows is the same one: **the harness owns the loop, the operator owns the
-verdicts.** Where a stage needs judgement — is this goal clear, is this plan right, is this failure
+direction and the verdicts.** Where a stage needs judgement — is this goal clear, is this plan right, is this failure
 ours, may this go out — the judgement is configuration or a human decision, not a branch in the
 code. Where a stage needs wording — how a ticket is written, how a report reads — it is a prompt
 template, so house style is changed by dropping in a file.

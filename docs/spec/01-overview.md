@@ -19,7 +19,7 @@ Three things the rule pipeline could not do:
   depends on the product and on the goal itself. A fixed watch window learns nothing on a path that
   runs once a week.
 - **A rule only handles the case it was written for.** Everything else did nothing or became an ask,
-  and throughput is bounded by how fast one engineer answers asks.
+  and throughput is bounded by how fast one person answers asks.
 - **Not everyone on a team runs LubbDubb.** Engineers who prefer to work hands-on still need the
   automated testing and release monitoring.
 

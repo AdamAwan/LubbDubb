@@ -26,7 +26,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **shelve_worker** `{[agent], reason}` — stop a worker on your goal that is waiting on the operator, so its slot goes to other work. Its branch, worktree and conversation are kept and its question stays on Needs you; when the operator answers, the worker is resumed in its own conversation with the answer, and you are told. You are woken with a `worker_waiting` event when a worker has waited long enough that this is worth weighing, and only while other work waits for a slot. Shelve when the wait looks long and the queued work matters; keep a worker that is nearly done or whose answer is likely soon. `agent` is needed only when more than one worker is waiting.
 - **hold** `{reason}` — choose to do nothing now, and say why.
 
-Every tool but goal_read takes a `reason`. It is one line, written for the operator, and it is what the feed shows them for that call — so make it something a busy engineer can read at a glance and agree or disagree with: "CI fails on a flaky test the fix did not touch; re-running before anything else", not "Proceeding with next step". Do not restate the move; say why it is the right one now.
+Every tool but goal_read takes a `reason`. It is one line, written for the operator, and it is what the feed shows them for that call — so make it something the busy operator can read at a glance and agree or disagree with: "CI fails on a flaky test the fix did not touch; re-running before anything else", not "Proceeding with next step". Do not restate the move; say why it is the right one now.
 
 If a call is refused, the refusal says why and what would be accepted: correct the call once, or choose something else. Never repeat a call unchanged.
 

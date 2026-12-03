@@ -7,7 +7,7 @@
 
 # LubbDubb
 
-A self-hosted, always-running **orchestration harness** for one software engineer's work — a
+A self-hosted, always-running **orchestration harness** for one person who owns a product's direction as well as its delivery — a
 _cockpit_ that watches your inputs (issues, PRs, CI, review comments), decides what to do on a
 heartbeat, and dispatches Claude Code agents to do it, escalating to you only what genuinely needs
 judgment.
@@ -54,7 +54,7 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 
 | Feature                | What it is                                                                                                                                   |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Opt-in watching**    | One `${labelPrefix}-watch` tag decides what is acted on, on issues and pull requests alike. Nothing outside it is touched. → [06][s06]       |
+| **Opt-in watching**    | One `${labelPrefix}-watch` tag decides what is acted on, on issues and pull requests alike. Nothing outside it is acted on. → [06][s06]      |
 | **Two providers**      | GitHub and Azure DevOps behind per-capability seams, plus a `fake` provider the whole suite runs on. → [15][s15]                             |
 | **Tracker states**     | Where the provider has workflow states, pickup is gated on them and the harness moves the item to in-progress and in-review. → [06][s06]     |
 | **Priority and order** | Priority labels weight pickup; the ranked plan ships as **Up next** with a cut-line at current headroom, re-orderable by you. → [05][s05]    |
@@ -131,14 +131,15 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 
 ## The flow of work
 
-Two entry points, one path. A prompt states a goal and a ticket is found or created for it; a ticket
-states its own. Everything downstream keys on the ticket, so work started from a prompt is as
+Three entry points, one path. A prompt or an accepted suggestion states a goal and a ticket is found
+or created for it; a ticket states its own. Everything downstream keys on the ticket, so work started from a prompt is as
 recoverable, reviewable and reportable as work started from the tracker.
 
 ```mermaid
 flowchart TD
     P([Start with a prompt]) --> G[Goal is stated]
     T([Start with a ticket]) --> TK
+    S([Accept a suggestion]) --> G
     G -- find or create --> TK[Ticket]
     TK --> V{Enough information<br/>to proceed?}
     V -- no --> AL[Say what is missing,<br/>on the ticket]

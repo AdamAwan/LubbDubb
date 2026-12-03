@@ -42,6 +42,7 @@ Read in order; each builds on the ones before it.
 | [18 — Releases](spec/18-releases.md)                           | Every deploy kept, its release name, and work items tagged with it    |
 | [19 — The fleet supervisor](spec/19-fleet-supervisor.md)       | One supervisor for news no goal owns: errors on no goal, stalls       |
 | [20 — Signals](spec/20-signals.md)                             | One turn that keeps summaries of the project's slow-moving signals    |
+| [21 — The roadmap panel](spec/21-roadmap.md)                   | The roadmap in the cockpit: stages, features, and why each exists     |
 
 ## What v2 inherits: `v1/`
 
@@ -57,7 +58,8 @@ cockpit, validation, environments — behaves as it says. It is never edited; wh
 | `spec/`               | The v2 specification. Numbered by the order the documents build on each other.                                                          |
 | `v1/`                 | The v1 specification, frozen. What v2 inherits, and never edited.                                                                       |
 | `trying-v2.md`        | How to run the v2 branch beside a v1 install, and what to look at first.                                                                |
-| `mission.md`          | Why the harness exists: what moves off the engineer's desk, and what deliberately does not.                                             |
+| `mission.md`          | Why the harness exists: the right work, done right; what the overseer validates; where autonomy is heading.                             |
+| `roadmap.md`          | Where the harness has been and where it is going, stage by stage against the mission.                                                   |
 | `workflow.md`         | The end-to-end workflow the harness is built to run, and where a different one slots in.                                                |
 | `operating.md`        | The operator's guide: what changes about the job, and the five decisions that stay yours.                                               |
 | `operating.html`      | The same guide as a page to skim — open it in a browser. Kept in step with `operating.md`.                                              |
@@ -77,7 +79,8 @@ proposal that is declined is deleted too; the rest is in the git history. Two of
 follow-ups to the validation page an operator answers once ([36](v1/36-remote-validation.md#the-ok)):
 [`proposals/watch-length.md`](proposals/watch-length.md) and
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
-[`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run.
+[`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run. A fourth,
+[`proposals/bosses.md`](proposals/bosses.md), gives features and modules an owner, as goals have one.
 
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same

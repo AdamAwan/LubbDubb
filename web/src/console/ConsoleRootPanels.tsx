@@ -13,6 +13,7 @@ import { WorldSignals } from './WorldSignals.js';
 import { EnvironmentsPanel } from './EnvironmentsPanel.js';
 import { PanelRows } from './PanelRow.js';
 import { RecordPanel } from '../components/RecordPanel.js';
+import { RoadmapPanel } from '../components/RoadmapPanel.js';
 import { LaunchPanel } from '../components/LaunchPanel.js';
 import { SetupPanel } from '../components/SetupPanel.js';
 import { BuildPanel } from '../components/BuildPanel.js';
@@ -38,6 +39,7 @@ const PANEL_TITLE: Record<Exclude<ConsolePanel, null | { ask: string }>, string>
   tenants: 'Tenant commands',
   setup: 'Setup',
   record: 'The record',
+  roadmap: 'Roadmap',
   upnext: 'Up next',
   signals: 'World signals',
   environments: 'Environments',
@@ -213,6 +215,8 @@ function panelBody(
       return <SetupPanel onClose={() => actions.openPanel(null)} />;
     case 'record':
       return <RecordPanel now={view.now} />;
+    case 'roadmap':
+      return <RoadmapPanel />;
     case 'build':
       return (
         <BuildPanel

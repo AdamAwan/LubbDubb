@@ -287,6 +287,7 @@ const PANEL_NAMES: Record<Exclude<ConsolePanel, null | { ask: string }>, true> =
   tenants: true,
   setup: true,
   record: true,
+  roadmap: true,
 };
 
 const PANELS = Object.keys(PANEL_NAMES) as Exclude<ConsolePanel, null | { ask: string }>[];
