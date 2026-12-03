@@ -135,6 +135,11 @@ test('the Teams settings refuse a tool that is not an MCP tool', () => {
   assert.deepEqual(teamsSettings(undefined), null);
   const bad = teamsSettings({ mcpConfig: 'x', readTools: ['Bash'], chats: ['a'] });
   assert.ok(bad !== null && 'off' in bad);
+  for (const wide of ['mcp__teams', 'mcp__teams__*'])
+    assert.ok(
+      'off' in teamsSettings({ mcpConfig: 'x', readTools: [wide], chats: ['a'] })!,
+      `${wide} names a whole server`,
+    );
   const good = teamsSettings({ mcpConfig: 'x', readTools: ['mcp__t__read'], chats: ['a'] });
   assert.ok(good !== null && 'ok' in good && good.ok.everyMinutes === 30);
 });

@@ -45,8 +45,8 @@ export function discussionSection(story: DiscussionDocument | null, feature: Dis
   if (subject === null) return '';
   const own = sharedEntries(story?.entries ?? []);
   const decisions = [
-    ...standingDecisions(own).map((e) => entryBlock(e)),
-    ...standingDecisions(sharedEntries(feature?.entries ?? [])).map((e) => entryBlock(e, 'the feature')),
+    ...sharedEntries(standingDecisions(story?.entries ?? [])).map((e) => entryBlock(e)),
+    ...sharedEntries(standingDecisions(feature?.entries ?? [])).map((e) => entryBlock(e, 'the feature')),
   ];
   const held = [story, feature].some((doc) => doc?.entries.some((e) => e.private) === true);
   const where = held ? 'the operator’s discussion file' : subject.path;

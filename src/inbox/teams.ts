@@ -19,6 +19,7 @@ const HOUR_MS = 60 * 60_000;
 const MAX_DROPS = 20;
 const TEXT_MAX = 20_000;
 const SEEN_KEPT = 2_000;
+const ONE_MCP_TOOL = /^mcp__[^*]+__[^*_][^*]*$/;
 const NOT_READING = ['Read', 'Grep', 'Glob', 'WebFetch', 'WebSearch', 'Task', 'Agent'];
 
 export interface TeamsSettings {
@@ -40,11 +41,12 @@ export function teamsSettings(config: InboxTeamsConfig | undefined): { ok: Teams
   const chats = names(config.chats);
   if (mcpConfig === '') return { off: 'inboxTeams.mcpConfig is not set' };
   if (readTools.length === 0) return { off: 'inboxTeams.readTools names no tool' };
-  const bad = readTools.find((t) => !t.startsWith('mcp__'));
-  if (bad !== undefined) return { off: `inboxTeams.readTools may name only MCP tools; "${bad}" is not one` };
+  const bad = readTools.find((t) => !ONE_MCP_TOOL.test(t));
+  if (bad !== undefined)
+    return { off: `inboxTeams.readTools may name only single MCP tools, mcp__<server>__<tool>; "${bad}" is not one` };
   if (chats.length === 0) return { off: 'inboxTeams.chats names no chat' };
   const every = config.everyMinutes ?? DEFAULT_EVERY_MINUTES;
-  const everyMinutes = Number.isFinite(every) && every >= 5 ? every : DEFAULT_EVERY_MINUTES;
+  const everyMinutes = Number.isFinite(every) ? Math.max(5, every) : DEFAULT_EVERY_MINUTES;
   return { ok: { mcpConfig, readTools, chats, everyMinutes } };
 }
 
@@ -61,6 +63,8 @@ function teamsScanArgs(systemPrompt: string, settings: TeamsSettings): string[] 
     '--mcp-config',
     settings.mcpConfig,
     '--strict-mcp-config',
+    '--setting-sources',
+    '',
     '--permission-mode',
     'dontAsk',
     '--allowedTools',
@@ -122,7 +126,9 @@ function line(value: unknown, max: number): string {
 }
 
 /** Reads the scan turn's answer: one drop per conversation worth keeping. */
-export function parseScan(answer: string): { ok: true; drops: ScannedDrop[] } | { ok: false; why: string } {
+export function parseScan(
+  answer: string,
+): { ok: true; drops: ScannedDrop[]; leftOut: number } | { ok: false; why: string } {
   const json = lastJsonObject(answer);
   if (json === null) return { ok: false, why: 'the answer held no JSON object' };
   const raw = (json as { drops?: unknown }).drops;
@@ -135,7 +141,7 @@ export function parseScan(answer: string): { ok: true; drops: ScannedDrop[] } | 
     const ids = Array.isArray(e.ids) ? e.ids.filter((id): id is string => typeof id === 'string' && id !== '') : [];
     drops.push({ chat: line(e.chat, 200) || 'Teams', from: line(e.from, 200) || null, text, ids });
   }
-  return { ok: true, drops };
+  return { ok: true, drops, leftOut: Math.max(0, raw.length - MAX_DROPS) };
 }
 
 interface TeamsScanDeskDeps {
@@ -183,8 +189,8 @@ export class TeamsScanDesk {
 
   /** On the cycle: scans when the last try is older than the interval. */
   run(): void {
-    const last = this.state.lastTriedAt;
-    const due = last === null || this.now() - Date.parse(last) >= this.d.settings.everyMinutes * 60_000;
+    const last = Date.parse(this.state.lastTriedAt ?? '');
+    const due = !Number.isFinite(last) || this.now() - last >= this.d.settings.everyMinutes * 60_000;
     if (due) this.scanNow();
   }
 
@@ -229,14 +235,25 @@ export class TeamsScanDesk {
     }
     const seen = new Set(this.state.seen);
     let saved = 0;
-    for (const drop of parsed.drops) {
-      if (drop.ids.length > 0 && drop.ids.every((id) => seen.has(id))) continue;
-      for (const id of drop.ids) seen.add(id);
-      this.d.files.create({ text: drop.text, from: drop.from, about: null, images: [], teams: { chat: drop.chat } });
-      saved++;
+    try {
+      for (const drop of parsed.drops) {
+        if (drop.ids.length > 0 && drop.ids.every((id) => seen.has(id))) continue;
+        this.d.files.create({ text: drop.text, from: drop.from, about: null, images: [], teams: { chat: drop.chat } });
+        for (const id of drop.ids) {
+          seen.delete(id);
+          seen.add(id);
+        }
+        saved++;
+      }
+    } finally {
+      const whole = parsed.leftOut === 0;
+      this.save({
+        lastScanAt: whole ? started.toISOString() : this.state.lastScanAt,
+        failure: whole ? null : `${parsed.leftOut} more conversations did not fit; the next read covers the same time`,
+        seen: [...seen].slice(-SEEN_KEPT),
+      });
+      if (saved > 0) this.d.saved();
     }
-    this.save({ lastScanAt: started.toISOString(), failure: null, seen: [...seen].slice(-SEEN_KEPT) });
-    if (saved > 0) this.d.saved();
   }
 
   private save(change: Partial<TeamsScanState>): void {

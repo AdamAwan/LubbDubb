@@ -62,19 +62,22 @@ MCP server the operator configures — LubbDubb holds no Microsoft credential:
 | `inboxTeams.mcpConfig`    | An MCP config file (`{ "mcpServers": … }`) naming the Teams server, resolved against `repoRoot`. `fileOnly`.                  |
 | `inboxTeams.readTools`    | The server's tools the scan may call, each `mcp__<server>__<tool>` — only reading ones. Anything else is refused. `fileOnly`. |
 | `inboxTeams.chats`        | The chats and channels to read, by name.                                                                                      |
-| `inboxTeams.everyMinutes` | How often to read them; default 30, at least 5.                                                                               |
+| `inboxTeams.everyMinutes` | How often to read them; default 30, raised to 5 if lower.                                                                     |
 
 - **Off** unless all three of `mcpConfig`, `readTools` and `chats` are set, and the inbox is on. A
   half-set block is recorded through `errors.record` and the Inbox page says what is missing; a
-  `readTools` entry that is not an `mcp__` tool turns it off the same way.
+  `readTools` entry that is not one named MCP tool — a bare server (`mcp__teams`) or a `*` — turns
+  it off the same way, since either would allow the server's sending tools too.
 - **The turn** is one headless `claude` turn, Sonnet at low effort, with the `inbox-teams-scan`
-  template as its system prompt and only the Teams server loaded (`--strict-mcp-config`). Its
-  allowed tools are `readTools` alone, under `--permission-mode dontAsk`; `Bash`, `Edit`, `Write`,
+  template as its system prompt and only the Teams server loaded (`--strict-mcp-config`). No
+  settings file is loaded (`--setting-sources ''`), so no allow rule or hook the operator keeps for
+  their own sessions reaches it. Its allowed tools are `readTools` alone, under `--permission-mode dontAsk`; `Bash`, `Edit`, `Write`,
   `Read` and the web tools are refused. The user message names the chats and the time to read from:
   the start of the last scan that answered, or the last 24 hours on the first.
 - **The answer** is one JSON object, `{ "drops": [{ chat, from, text, ids }] }` (`parseScan`), at most
   20 drops. Each becomes a drop carrying `teams: { chat }`. A drop whose every message id is already
-  in `teams.json` is skipped; the last 2,000 ids are kept.
+  in `teams.json` is skipped; the last 2,000 ids are kept. An answer with more than 20 keeps the
+  read-from point where it was and says so, so the next read covers the same time again.
 - **When**: at the end of a cycle once `everyMinutes` have passed since the last try, and on **Read
   Teams now** (`POST /api/inbox/teams/scan`). A failed turn keeps its reason and leaves the read-from
   point where it was; a usage limit pauses scanning until the reset.
