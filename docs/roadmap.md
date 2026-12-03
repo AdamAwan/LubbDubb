@@ -100,9 +100,11 @@ placeholders.
 - **FeatureBoss** — done, as the feature supervisor. Its notes are handed to every goal under it, a
   goal's question goes to it first, a shared inbox entry on one of its stories reaches it, and it
   suggests story changes. → [22](spec/22-feature-supervisor.md)
-- **Who owns what** — the feature is an extension slot, the parent Feature by default; the module is
-  still to build.
-- **ModuleBoss** — proposed.
+- **Who owns what** — the feature is an extension slot, the parent Feature by default. The module
+  will come only from a project's extension: no extension, no modules.
+- **ModuleBoss** — design agreed, not built: the module's document in the repository is its source,
+  and a merged pull request, an arrival, a new feature, a shared inbox item and a weekly look wake it.
+  → [proposals/bosses.md](proposals/bosses.md)
 - The bosses above a goal suggest and advise; they never dispatch.
 
 ## 5 — Close the gaps

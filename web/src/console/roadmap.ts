@@ -197,7 +197,7 @@ export const ROADMAP: RoadmapStage[] = [
       {
         name: 'ModuleBoss',
         status: 'proposed',
-        what: 'Owns a module’s architecture and conventions.',
+        what: 'Owns a module’s architecture and conventions, read from the module’s document in the repository. Design agreed; not built yet.',
         why: 'Architecture decided once per module keeps every feature in it consistent.',
         spec: null,
       },
@@ -211,7 +211,7 @@ export const ROADMAP: RoadmapStage[] = [
       {
         name: 'Who owns what',
         status: 'started',
-        what: 'An extension slot mapping work to its feature — the parent Feature by default. Modules, by Azure DevOps area path, are still to build.',
+        what: 'An extension slot mapping work to its feature — the parent Feature by default. Modules will come only from a project’s extension.',
         why: 'Every company splits its product differently.',
         spec: '22',
       },
