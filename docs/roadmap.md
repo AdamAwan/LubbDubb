@@ -13,7 +13,8 @@ deciding what belongs on it.
 | [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Not started |
 | [6 — Earn autonomy](#6--earn-autonomy)                 | acts without sign-off where it has proven it can     | Not started |
 
-[`feature-timeline.md`](feature-timeline.md) has the detail of what landed when.
+[`feature-timeline.md`](feature-timeline.md) has the detail of what landed when. The cockpit draws this roadmap
+under **Roadmap** in the bar's menu ([20](spec/20-roadmap.md)); a change here is made there too.
 
 ## 1 — Work through the list
 
