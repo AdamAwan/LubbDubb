@@ -30,10 +30,7 @@ test('the order: manual jobs, then the ranking, then flagged goals, overrides an
     ],
     new Map([['issue:2', 0]]),
     (o) => o === 'issue:1',
-    new Map([
-      ['issue:4', 0],
-      ['issue:3', 1],
-    ]),
+    (o) => ({ 'issue:4': 0, 'issue:3': 1 })[o],
   );
   assert.deepEqual(
     ranked.map((r) => r.origin),
@@ -208,14 +205,15 @@ test('the turn may reach only the MCP servers in the file the operator named', a
   const { writeFileSync } = await import('node:fs');
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-priorities-mcp-'));
   writeFileSync(join(dir, 'lead.mcp.json'), JSON.stringify({ mcpServers: { insights: {}, logs: {} } }));
-  const base = { command: 'claude', cwd: dir, model: 'sonnet', effort: 'medium', systemPrompt: () => 'p' };
+  const base = { cwd: dir, systemPrompt: () => 'p' };
+  const policy = (mcpConfig: string) => () => ({ model: 'sonnet', effort: 'medium', mcpConfig });
 
-  const none = prioritiesArgs({ ...base, mcpConfig: '' });
+  const none = prioritiesArgs({ ...base, policy: policy('') });
   assert.ok(none.includes('--strict-mcp-config'));
   assert.ok(!none.includes('--mcp-config'));
   assert.equal(none[none.indexOf('--allowedTools') + 1], 'Read,Grep,Glob,Skill');
 
-  const named = prioritiesArgs({ ...base, mcpConfig: 'lead.mcp.json' });
+  const named = prioritiesArgs({ ...base, policy: policy('lead.mcp.json') });
   assert.equal(named[named.indexOf('--mcp-config') + 1], join(dir, 'lead.mcp.json'));
   assert.equal(named[named.indexOf('--allowedTools') + 1], 'Read,Grep,Glob,Skill,mcp__insights,mcp__logs');
   assert.ok(named.includes('--strict-mcp-config'));

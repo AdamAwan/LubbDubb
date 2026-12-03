@@ -54,9 +54,7 @@ function realBrain(
   return new ClaudePrioritiesBrain({
     command: config.claudeCommand,
     cwd: config.repoRoot,
-    model: config.priorities.model,
-    effort: config.priorities.effort,
-    mcpConfig: config.priorities.mcpConfig,
+    policy: () => config.priorities,
     systemPrompt: () => prompts.render('priorities', { skill: config.priorities.skill }),
     spawn,
     reap: runtime.reapTree,

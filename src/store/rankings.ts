@@ -54,14 +54,14 @@ export class RankingStore {
     const row = this.ctx
       .prep(`SELECT * FROM priority_rankings WHERE status='ok' ORDER BY started_at DESC, rowid DESC LIMIT 1`)
       .get() as RankingRow | undefined;
-    return row === undefined ? null : this.withEntries(row);
+    return row === undefined ? null : (this.withEntries([row])[0] ?? null);
   }
 
   listRankings(limit: number): PriorityRanking[] {
     const rows = this.ctx
       .prep(`SELECT * FROM priority_rankings ORDER BY started_at DESC, rowid DESC LIMIT ?`)
       .all(limit) as RankingRow[];
-    return rows.map((row) => this.withEntries(row));
+    return this.withEntries(rows);
   }
 
   countStartedSince(iso: string): number {
@@ -83,11 +83,21 @@ export class RankingStore {
     return tx();
   }
 
-  private withEntries(row: RankingRow): PriorityRanking {
+  private withEntries(rows: readonly RankingRow[]): PriorityRanking[] {
+    if (rows.length === 0) return [];
     const entries = this.ctx
-      .prep(`SELECT origin, rank, reason FROM priority_ranking_entries WHERE ranking_id=? ORDER BY rank ASC`)
-      .all(row.id) as RankingEntry[];
-    return {
+      .prep(
+        `SELECT ranking_id, origin, rank, reason FROM priority_ranking_entries
+         WHERE ranking_id IN (SELECT value FROM json_each(?)) ORDER BY rank ASC`,
+      )
+      .all(JSON.stringify(rows.map((row) => row.id))) as (RankingEntry & { ranking_id: string })[];
+    const byRanking = new Map<string, RankingEntry[]>();
+    for (const { ranking_id, ...entry } of entries) {
+      const list = byRanking.get(ranking_id) ?? [];
+      list.push(entry);
+      byRanking.set(ranking_id, list);
+    }
+    return rows.map((row) => ({
       id: row.id,
       startedAt: row.started_at,
       endedAt: row.ended_at,
@@ -95,7 +105,7 @@ export class RankingStore {
       summary: row.summary,
       shown: row.shown,
       costUsd: row.cost_usd,
-      entries: entries.map((e) => ({ origin: e.origin, rank: e.rank, reason: e.reason })),
-    };
+      entries: byRanking.get(row.id) ?? [],
+    }));
   }
 }

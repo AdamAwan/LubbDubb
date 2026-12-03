@@ -1,27 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
+import { DISALLOWED_TOOLS, HeadlessTurns, READING_TOOLS, type TurnOutcome } from '../agents/headlessTurn.js';
 import type { ProcessReaper } from '../agents/processTree.js';
-import { inheritableEnv } from '../agents/spawnEnv.js';
-import type { Spawner, StreamChild } from '../agents/streamJsonSession.js';
-import type { TurnOutcome } from '../supervisor/brain.js';
-import { DISALLOWED_TOOLS, READING_TOOLS, runOneTurn } from '../supervisor/runner.js';
+import type { Spawner } from '../agents/streamJsonSession.js';
 import type { PrioritiesBrain, RankInput } from './brain.js';
+import type { PrioritiesPolicy } from './policy.js';
 
 // → docs/spec/14-priorities.md#the-turn
 
-const TURN_LIMIT_MS = 10 * 60_000;
-const EXIT_GRACE_MS = 30_000;
-
-interface PrioritiesRunnerDeps {
-  command: string;
+interface ArgsDeps {
   cwd: string;
-  model: string;
-  effort: string;
-  mcpConfig: string;
+  policy: () => Pick<PrioritiesPolicy, 'model' | 'effort' | 'mcpConfig'>;
   systemPrompt: () => string;
-  spawn: Spawner;
-  reap: ProcessReaper;
 }
 
 function mcpServersIn(path: string): string[] {
@@ -32,49 +23,40 @@ function mcpServersIn(path: string): string[] {
   return Object.keys(servers);
 }
 
-export function prioritiesArgs(deps: Omit<PrioritiesRunnerDeps, 'spawn' | 'reap'>): string[] {
+export function prioritiesArgs(deps: ArgsDeps): string[] {
+  const { model, effort, mcpConfig } = deps.policy();
   const args = [...STREAM_TRANSPORT_ARGS, '--append-system-prompt', deps.systemPrompt()];
   const allowed = [...READING_TOOLS];
-  if (deps.mcpConfig !== '') {
-    const path = isAbsolute(deps.mcpConfig) ? deps.mcpConfig : join(deps.cwd, deps.mcpConfig);
+  if (mcpConfig !== '') {
+    const path = isAbsolute(mcpConfig) ? mcpConfig : join(deps.cwd, mcpConfig);
     allowed.push(...mcpServersIn(path).map((name) => `mcp__${name}`));
     args.push('--mcp-config', path);
   }
   args.push('--strict-mcp-config');
   args.push('--allowedTools', allowed.join(','));
   args.push('--disallowedTools', DISALLOWED_TOOLS.join(','));
-  args.push('--model', deps.model, '--effort', deps.effort);
+  args.push('--model', model, '--effort', effort);
   return args;
 }
 
 export class ClaudePrioritiesBrain implements PrioritiesBrain {
-  private readonly live = new Set<StreamChild>();
+  private readonly turns: HeadlessTurns;
 
-  constructor(private readonly deps: PrioritiesRunnerDeps) {}
+  constructor(private readonly deps: ArgsDeps & { command: string; spawn: Spawner; reap: ProcessReaper }) {
+    this.turns = new HeadlessTurns(deps);
+  }
 
   async rank(input: RankInput): Promise<TurnOutcome> {
-    let child: StreamChild;
+    let args: string[];
     try {
-      child = this.deps.spawn(this.deps.command, prioritiesArgs(this.deps), {
-        cwd: this.deps.cwd,
-        env: inheritableEnv(),
-      });
+      args = prioritiesArgs(this.deps);
     } catch (err) {
-      return { kind: 'failed', why: `could not launch: ${(err as Error).message}`, usage: null };
+      return { kind: 'failed', why: `could not read priorities.mcpConfig: ${(err as Error).message}`, usage: null };
     }
-    this.live.add(child);
-    return runOneTurn(child, input.message, (c) => this.terminate(c), {
-      turnLimitMs: TURN_LIMIT_MS,
-      exitGraceMs: EXIT_GRACE_MS,
-    }).finally(() => this.live.delete(child));
+    return this.turns.run(args, input.message);
   }
 
   stop(): void {
-    for (const child of this.live) this.terminate(child);
-  }
-
-  private terminate(child: StreamChild): void {
-    if (child.pid !== undefined) this.deps.reap(child.pid);
-    child.kill('SIGTERM');
+    this.turns.stop();
   }
 }

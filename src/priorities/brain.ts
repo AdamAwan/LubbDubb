@@ -1,4 +1,4 @@
-import type { TurnOutcome } from '../supervisor/brain.js';
+import type { TurnOutcome } from '../agents/headlessTurn.js';
 
 // → docs/spec/14-priorities.md#the-turn
 

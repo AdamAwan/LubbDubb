@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import type { TurnOutcome } from '../agents/headlessTurn.js';
 import type { QueueItem } from '../dispatcher/dispatcher.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
-import type { TurnOutcome } from '../supervisor/brain.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
+import type { FeedKind, PriorityRanking, RankingStatus } from '../types.js';
 import type { PrioritiesBrain } from './brain.js';
 import { parseRanking } from './answer.js';
 import { rankable, renderQueueMessage } from './message.js';
@@ -26,9 +27,14 @@ interface PrioritiesDeskDeps {
   newId?: () => string;
 }
 
+interface Queue {
+  waiting: QueueItem[];
+  running: QueueItem[];
+}
+
 export class PrioritiesDesk {
   private running: Promise<void> | null = null;
-  private pausedUntil: number | null = null;
+  private pausedUntil = 0;
   private budgetHeld = false;
   private stopped = false;
 
@@ -49,137 +55,113 @@ export class PrioritiesDesk {
   }
 
   run(): void {
-    if (this.stopped || !this.d.store.open || this.running !== null || !this.d.policy().enabled) return;
+    if (this.running !== null || !this.d.policy().enabled) return;
+    this.guarded('Deciding whether to rank the queue', () => this.maybeWake());
+  }
+
+  private get now(): Date {
+    return (this.d.now ?? (() => new Date()))();
+  }
+
+  private guarded(what: string, fn: () => void): void {
+    if (this.stopped || !this.d.store.open) return;
     try {
-      this.maybeWake();
+      fn();
     } catch (err) {
       this.d.errors.record({
         source: 'cycle',
-        message: `Deciding whether to rank the queue failed: ${(err as Error).message}`,
+        message: `${what} failed: ${(err as Error).message}`,
         detail: (err as Error).stack ?? null,
       });
     }
   }
 
+  private post(kind: FeedKind, wakeId: string | null, text: string): void {
+    this.d.feed.append({ goal: null, wakeId, kind, text: `Priorities: ${text}` });
+  }
+
   private maybeWake(): void {
-    const now = (this.d.now ?? (() => new Date()))();
-    if (this.pausedUntil !== null && now.getTime() < this.pausedUntil) return;
-    this.pausedUntil = null;
+    const now = this.now;
+    if (now.getTime() < this.pausedUntil) return;
     const items = this.d.upcoming();
     if (items === null || !items.some((item) => item.status === 'waiting')) return;
-    const queue = rankable(items);
-    const why = this.whyWake(queue, now);
+    const queue = { waiting: rankable(items), running: items.filter((item) => item.status === 'dispatching') };
+    const current = this.d.store.rankings.currentRanking();
+    const why = this.whyWake(queue.waiting, current, now);
     if (why === null) return;
-    const { store, feed } = this.d;
-    if (
-      store.rankings.countStartedSince(new Date(now.getTime() - HOUR_MS).toISOString()) >= this.d.policy().wakesPerHour
-    ) {
+    const { wakesPerHour } = this.d.policy();
+    if (this.d.store.rankings.countStartedSince(new Date(now.getTime() - HOUR_MS).toISOString()) >= wakesPerHour) {
       if (!this.budgetHeld)
-        feed.append({
-          goal: null,
-          wakeId: null,
-          kind: 'refused',
-          text: `Priorities: the queue was not re-ranked, because ${this.d.policy().wakesPerHour} ranking turns already ran this hour.`,
-        });
+        this.post('refused', null, `the queue was not re-ranked, because ${wakesPerHour} turns already ran this hour.`);
       this.budgetHeld = true;
       return;
     }
     this.budgetHeld = false;
-    this.wake(queue, items, why);
+    this.wake(queue, current, why);
   }
 
-  private whyWake(queue: readonly QueueItem[], now: Date): string | null {
-    const current = this.d.store.rankings.currentRanking();
+  private whyWake(waiting: readonly QueueItem[], current: PriorityRanking | null, now: Date): string | null {
     if (current === null) return 'there is no order yet';
     const placed = new Set(current.entries.map((e) => e.origin));
-    const unplaced = queue.filter((item) => !placed.has(item.origin)).length;
+    const unplaced = waiting.filter((item) => !placed.has(item.origin)).length;
     if (unplaced > 0) return `${unplaced} item(s) in the queue are not in your last order`;
-    const refreshMs = this.d.policy().refreshMinutes * 60_000;
-    if (now.getTime() - Date.parse(current.startedAt) >= refreshMs)
-      return `your last order is more than ${this.d.policy().refreshMinutes} minutes old`;
+    const { refreshMinutes } = this.d.policy();
+    if (now.getTime() - Date.parse(current.startedAt) >= refreshMinutes * 60_000)
+      return `your last order is more than ${refreshMinutes} minutes old`;
     return null;
   }
 
-  private wake(queue: readonly QueueItem[], items: readonly QueueItem[], why: string): void {
-    const { store, feed } = this.d;
+  private wake(queue: Queue, last: PriorityRanking | null, why: string): void {
+    const { store } = this.d;
     const id = (this.d.newId ?? randomUUID)();
     const slots = this.d.slots();
     const issues = new Map((store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i.title]));
     const message = renderQueueMessage({
-      waiting: queue,
-      running: items.filter((item) => item.status === 'dispatching'),
+      ...queue,
       issueTitle: (n) => issues.get(n) ?? null,
       overrideRank: new Map(store.priority.listPriorityOverrides().map((o) => [o.origin, o.rank])),
       freeSlots: slots.free,
       cap: slots.cap,
-      last: store.rankings.currentRanking(),
+      last,
       why,
     });
-    store.rankings.startRanking(id, queue.length);
-    feed.append({
-      goal: null,
-      wakeId: id,
-      kind: 'woke',
-      text: `Priorities: ranking ${queue.length} waiting item(s), because ${why}.`,
-    });
-    const shown = new Set(queue.map((item) => item.origin));
+    store.rankings.startRanking(id, queue.waiting.length);
+    this.post('woke', id, `ranking ${queue.waiting.length} waiting item(s), because ${why}.`);
+    const shown = new Set(queue.waiting.map((item) => item.origin));
     this.running = this.d.brain
       .rank({ rankingId: id, message })
       .catch((err: unknown): TurnOutcome => ({ kind: 'failed', why: (err as Error).message, usage: null }))
-      .then((outcome) => this.settle(id, outcome, shown))
+      .then((outcome) => this.guarded('Recording the priorities ranking', () => this.record(id, outcome, shown)))
       .finally(() => {
         this.running = null;
       });
   }
 
-  private settle(id: string, outcome: TurnOutcome, shown: ReadonlySet<string>): void {
-    if (this.stopped || !this.d.store.open) return;
-    try {
-      this.record(id, outcome, shown);
-    } catch (err) {
-      this.d.errors.record({
-        source: 'cycle',
-        message: `Recording the priorities ranking failed: ${(err as Error).message}`,
-        detail: (err as Error).stack ?? null,
-      });
-    }
-  }
-
   private record(id: string, outcome: TurnOutcome, shown: ReadonlySet<string>): void {
-    const { store, feed } = this.d;
     const costUsd = outcome.usage?.costUsd ?? null;
+    const fail = (status: Exclude<RankingStatus, 'running' | 'ok'>, summary: string, text: string): void => {
+      this.d.store.rankings.endRanking(id, { status, summary, costUsd });
+      this.post('error', id, text);
+    };
     if (outcome.kind === 'limited') {
       const reset = outcome.resetsAt === null ? NaN : Date.parse(outcome.resetsAt);
-      this.pausedUntil = Number.isNaN(reset) ? Date.now() + HOUR_MS : reset;
+      this.pausedUntil = Math.max(this.pausedUntil, Number.isFinite(reset) ? reset : this.now.getTime() + HOUR_MS);
       const why = `hit a usage limit; ranking pauses until ${new Date(this.pausedUntil).toISOString()}`;
-      store.rankings.endRanking(id, { status: 'limited', summary: why, costUsd });
-      feed.append({ goal: null, wakeId: id, kind: 'error', text: `Priorities: the ranking turn ${why}.` });
+      fail('limited', why, `the ranking turn ${why}.`);
       return;
     }
     if (outcome.kind === 'failed') {
-      store.rankings.endRanking(id, { status: 'failed', summary: outcome.why, costUsd });
-      feed.append({
-        goal: null,
-        wakeId: id,
-        kind: 'error',
-        text: `Priorities: the ranking turn failed: ${outcome.why}`,
-      });
+      fail('failed', outcome.why, `the ranking turn failed: ${outcome.why}`);
       return;
     }
     const parsed = parseRanking(outcome.text ?? '', shown);
     if (!parsed.ok) {
-      store.rankings.endRanking(id, { status: 'failed', summary: parsed.why, costUsd });
-      feed.append({ goal: null, wakeId: id, kind: 'error', text: `Priorities: no order was kept: ${parsed.why}.` });
+      fail('failed', parsed.why, `no order was kept: ${parsed.why}.`);
       return;
     }
-    store.rankings.endRanking(id, { status: 'ok', summary: parsed.summary, costUsd, entries: parsed.entries });
+    this.d.store.rankings.endRanking(id, { status: 'ok', summary: parsed.summary, costUsd, entries: parsed.entries });
     const dropped = parsed.dropped.length > 0 ? ` (${parsed.dropped.length} entry(s) dropped)` : '';
-    feed.append({
-      goal: null,
-      wakeId: id,
-      kind: 'decided',
-      text: `Priorities: ordered ${parsed.entries.length} item(s)${dropped}. ${parsed.summary}`,
-    });
+    this.post('decided', id, `ordered ${parsed.entries.length} item(s)${dropped}. ${parsed.summary}`);
     this.d.requestCycle();
   }
 }

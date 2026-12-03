@@ -245,12 +245,7 @@ export class RuleDispatcher implements Dispatcher {
         : c,
     );
     const lead = new Map((ctx.priorityRanking ?? []).map((e) => [e.origin, e]));
-    const ranked = rankByPriorityOverride(
-      cleared,
-      overrideRank,
-      expedited,
-      new Map([...lead].map(([origin, e]) => [origin, e.rank])),
-    );
+    const ranked = rankByPriorityOverride(cleared, overrideRank, expedited, (o) => lead.get(o)?.rank);
 
     let headroom = ctx.agentHeadroom;
     const priceOf = (

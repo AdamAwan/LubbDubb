@@ -59,7 +59,10 @@ export class HistoryRetentionDesk {
   }
 
   run(): void {
-    if (this.feedWindow.due()) this.sweepFeed();
+    if (this.feedWindow.due()) {
+      this.sweepFeed();
+      this.sweepRankings();
+    }
     if (this.running || !this.window.due()) return;
     void this.sweep();
   }
@@ -68,9 +71,7 @@ export class HistoryRetentionDesk {
   sweepFeed(): number {
     if (!this.feedWindow.enabled || !this.deps.store.open) return 0;
     try {
-      const cutoff = this.feedWindow.cutoff();
-      this.deps.store.rankings.deleteRankingsBefore(cutoff);
-      return this.deps.store.supervisor.deleteFeedBefore(cutoff);
+      return this.deps.store.supervisor.deleteFeedBefore(this.feedWindow.cutoff());
     } catch (err) {
       this.deps.errors.record({
         source: 'cycle',
@@ -78,6 +79,20 @@ export class HistoryRetentionDesk {
         detail: (err as Error).stack ?? null,
       });
       return 0;
+    }
+  }
+
+  /** → docs/spec/14-priorities.md#the-record */
+  private sweepRankings(): void {
+    if (!this.feedWindow.enabled || !this.deps.store.open) return;
+    try {
+      this.deps.store.rankings.deleteRankingsBefore(this.feedWindow.cutoff());
+    } catch (err) {
+      this.deps.errors.record({
+        source: 'cycle',
+        message: `The priorities ranking retention sweep failed: ${(err as Error).message}`,
+        detail: (err as Error).stack ?? null,
+      });
     }
   }
 
