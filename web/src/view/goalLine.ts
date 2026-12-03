@@ -161,5 +161,6 @@ export function branchesOpen(goal: LineGoal, pressed: ReadonlyMap<string, boolea
 /** An urgent goal shows only its stopped branches until the operator opens it themselves. */
 export function shownParts(goal: LineGoal, pressed: ReadonlyMap<string, boolean>): LineTrain[] {
   if (!goal.urgent || pressed.get(goal.ref) === true) return goal.parts;
-  return goal.parts.filter((part) => part.asks.length > 0);
+  const stopped = goal.parts.filter((part) => part.asks.length > 0);
+  return stopped.length === 0 ? goal.parts : stopped;
 }

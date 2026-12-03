@@ -55,6 +55,12 @@ function folded(goal: LineGoal): LineGoal {
   return { ...goal, asks, working, ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }) };
 }
 
+/** The goal's own train carries the agents on the branches an urgent goal keeps hidden. */
+function withHidden(goal: LineGoal, shown: readonly LineTrain[]): LineGoal {
+  const hidden = goal.parts.filter((part) => !shown.includes(part)).flatMap((part) => part.working);
+  return hidden.length === 0 ? goal : { ...goal, working: [...goal.working, ...hidden] };
+}
+
 interface Zone {
   top: number;
   height: number;
@@ -70,7 +76,8 @@ function place(
   const span: { top?: number; end?: number } = {};
   const rows = goals.map((whole): Placed => {
     const open = branchesOpen(whole, pressed);
-    const goal = open ? whole : folded(whole);
+    const shown = open ? shownParts(whole, pressed) : [];
+    const goal = open ? withHidden(whole, shown) : folded(whole);
     let band: number | undefined;
     if (anyUrgent && whole.urgent !== last) {
       band = y - ROW / 2;
@@ -81,13 +88,11 @@ function place(
     last = whole.urgent;
     const at = y;
     y += ROW;
-    const parts = open
-      ? shownParts(goal, pressed).map((part) => {
-          const row = { part, y };
-          y += ROW;
-          return row;
-        })
-      : [];
+    const parts = shown.map((part) => {
+      const row = { part, y };
+      y += ROW;
+      return row;
+    });
     return { goal, y: at, open, parts, ...(band === undefined ? {} : { band }) };
   });
   const height = y - ROW / 2 + 6;
