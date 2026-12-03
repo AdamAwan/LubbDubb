@@ -5,6 +5,7 @@ export type * from './types/observability.js';
 export type * from './types/tasks.js';
 export type * from './types/workGraph.js';
 export type * from './types/goals.js';
+export type * from './types/priorities.js';
 export type * from './types/agents.js';
 export type * from './types/remedies.js';
 export type * from './types/asks.js';

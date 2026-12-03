@@ -68,7 +68,9 @@ export class HistoryRetentionDesk {
   sweepFeed(): number {
     if (!this.feedWindow.enabled || !this.deps.store.open) return 0;
     try {
-      return this.deps.store.supervisor.deleteFeedBefore(this.feedWindow.cutoff());
+      const cutoff = this.feedWindow.cutoff();
+      this.deps.store.rankings.deleteRankingsBefore(cutoff);
+      return this.deps.store.supervisor.deleteFeedBefore(cutoff);
     } catch (err) {
       this.deps.errors.record({
         source: 'cycle',

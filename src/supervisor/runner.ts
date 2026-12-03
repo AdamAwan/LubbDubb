@@ -23,8 +23,8 @@ const TURN_LIMIT_MS = 10 * 60_000;
 const EXIT_GRACE_MS = 30_000;
 const STDERR_TAIL = 2_000;
 
-const READING_TOOLS = ['Read', 'Grep', 'Glob', 'Skill'];
-const DISALLOWED_TOOLS = ['Bash', 'Edit', 'Write', 'NotebookEdit'];
+export const READING_TOOLS = ['Read', 'Grep', 'Glob', 'Skill'];
+export const DISALLOWED_TOOLS = ['Bash', 'Edit', 'Write', 'NotebookEdit'];
 
 interface ChannelPort {
   open(caller: SupervisorCaller): SupervisorCredential;
@@ -83,17 +83,26 @@ export class ClaudeSupervisorBrain implements SupervisorBrain {
       return Promise.resolve({ kind: 'failed', why: `could not launch: ${(err as Error).message}`, usage: null });
     }
     this.live.add(child);
-    const turn = new OneTurn(child, (c) => this.terminate(c), {
+    return runOneTurn(child, input.message, (c) => this.terminate(c), {
       turnLimitMs: this.deps.turnLimitMs ?? TURN_LIMIT_MS,
       exitGraceMs: this.deps.exitGraceMs ?? EXIT_GRACE_MS,
-    });
-    return turn.run(input.message).finally(() => this.live.delete(child));
+    }).finally(() => this.live.delete(child));
   }
 
   private terminate(child: StreamChild): void {
     if (child.pid !== undefined) this.deps.reap(child.pid);
     child.kill('SIGTERM');
   }
+}
+
+/** One stream-JSON turn on a launched child: the message in, the first `result` out. */
+export function runOneTurn(
+  child: StreamChild,
+  message: string,
+  terminate: (child: StreamChild) => void,
+  limits: { turnLimitMs: number; exitGraceMs: number },
+): Promise<TurnOutcome> {
+  return new OneTurn(child, terminate, limits).run(message);
 }
 
 class OneTurn {
@@ -165,7 +174,7 @@ class OneTurn {
       ? { kind: 'limited', resetsAt: this.limit.resetsAt, usage: this.usage }
       : failed
         ? { kind: 'failed', why: resultText(ev), usage: this.usage }
-        : { kind: 'ok', usage: this.usage };
+        : { kind: 'ok', usage: this.usage, text: typeof ev.result === 'string' ? ev.result : '' };
     this.closeInput();
     this.arm(this.limits.exitGraceMs, () => {
       this.terminate(this.child);

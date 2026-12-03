@@ -4,6 +4,7 @@ import { TASKS_SCHEMA } from './schema/tasks.js';
 import { JOBS_SCHEMA } from './schema/jobs.js';
 import { SCHEDULES_SCHEMA } from './schema/schedules.js';
 import { PRIORITY_SCHEMA } from './schema/priority.js';
+import { RANKINGS_SCHEMA } from './schema/rankings.js';
 import { PROFILE_OVERRIDES_SCHEMA } from './schema/profileOverrides.js';
 import { PAUSES_SCHEMA } from './schema/pauses.js';
 import { AGENTS_SCHEMA } from './schema/agents.js';
@@ -68,6 +69,7 @@ export const SCHEMA =
   JOBS_SCHEMA +
   SCHEDULES_SCHEMA +
   PRIORITY_SCHEMA +
+  RANKINGS_SCHEMA +
   PROFILE_OVERRIDES_SCHEMA +
   PAUSES_SCHEMA +
   AGENTS_SCHEMA +

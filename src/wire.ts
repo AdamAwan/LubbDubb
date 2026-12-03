@@ -15,6 +15,7 @@ export type * from './wire/pets.js';
 export type * from './wire/handled.js';
 export type * from './wire/observability.js';
 export type * from './wire/supervisor.js';
+export type * from './wire/priorities.js';
 
 export type { SetupCheck } from './setup/reading.js';
 export type {

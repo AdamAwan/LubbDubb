@@ -47,6 +47,11 @@ All are read at boot. None carries a credential: a supervisor's turn uses the sa
 workers do. `supervisor` is deep-merged across layers, so a file may set one key of it alone. The
 whole numbers must be at least 1, and `model`, `effort` and `skill` may not be empty.
 
+## priorities
+
+The `priorities.*` keys are specified with the turn they configure, in
+[14](14-priorities.md#configuration).
+
 ## The database
 
 `dbPath` defaults to `.lubbdubb/lubbdubb-v2.sqlite`. v1's default was `.lubbdubb/lubbdubb.sqlite`.

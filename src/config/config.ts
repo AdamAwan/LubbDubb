@@ -25,6 +25,7 @@ import { DEFAULT_READ_LANES } from '../world/readPlan.js';
 import type { IssueSequencing } from '../sequence/readiness.js';
 import { DEFAULT_SEQUENCE_MAX_CHILDREN } from '../sequence/sequence.js';
 import { DEFAULT_SUPERVISOR, validateSupervisorPolicy, type SupervisorPolicy } from '../supervisor/policy.js';
+import { DEFAULT_PRIORITIES, validatePrioritiesPolicy, type PrioritiesPolicy } from '../priorities/policy.js';
 import {
   validateAppErrors,
   validateExtensions,
@@ -39,6 +40,7 @@ import {
 
 export interface Config {
   supervisor: SupervisorPolicy;
+  priorities: PrioritiesPolicy;
   heartbeatIntervalMs: number;
   idleHeartbeatIntervalMs: number;
   hotReadMaxAgeMs: number;
@@ -216,6 +218,7 @@ export interface ReviewAreaRule {
 
 const DEFAULTS: Config = {
   supervisor: DEFAULT_SUPERVISOR,
+  priorities: DEFAULT_PRIORITIES,
   heartbeatIntervalMs: 30 * 1000,
   idleHeartbeatIntervalMs: 5 * 60 * 1000,
   hotReadMaxAgeMs: DEFAULT_READ_LANES.hotMaxAgeMs,
@@ -348,6 +351,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.pets = { ...DEFAULTS.pets, ...overrides.pets };
   merged.listen = { ...DEFAULTS.listen, ...overrides.listen };
   merged.supervisor = { ...DEFAULTS.supervisor, ...overrides.supervisor };
+  merged.priorities = { ...DEFAULTS.priorities, ...overrides.priorities };
   merged.spendBurn = { ...DEFAULTS.spendBurn, ...overrides.spendBurn };
   merged.runway = { ...DEFAULTS.runway, ...overrides.runway };
   merged.selfUpdate = { ...DEFAULTS.selfUpdate, ...overrides.selfUpdate };
@@ -378,6 +382,7 @@ export const DEEP_MERGED_BLOCKS = [
   'pets',
   'listen',
   'supervisor',
+  'priorities',
   'spendBurn',
   'runway',
   'selfUpdate',
@@ -486,6 +491,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   const merged = mergeConfig(overrides);
 
   validateSupervisorPolicy(merged.supervisor);
+  validatePrioritiesPolicy(merged.priorities);
 
   validateCiPolicy(merged.ci);
 

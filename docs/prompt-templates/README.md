@@ -57,3 +57,4 @@ placeholder is fine.
 | `app-error-triage`        | moved app errors the deterministic link named no goal for                |
 | `repo-lesson`             | the same documented or undocumented miss repeated across goals           |
 | `supervisor`              | a goal's supervisor wakes for one turn: its system prompt                |
+| `priorities`              | work is waiting for a slot: the fleet-wide ordering turn's system prompt |

@@ -1,0 +1,143 @@
+# 14 — Priorities
+
+The rule pipeline orders work by fixed tiers. That is not how a lead developer decides what the team
+picks up next: they weigh the operator's priorities against what customers are hitting, what is
+nearly done, what is about to ship unverified and what the company is aiming for. **Priorities** is
+that judgement: one fleet-wide model turn that reads the queue of work waiting for a slot and puts
+it in order, with a reason for each place.
+
+LubbDubb supplies the role, the queue and the guard rails. **What to weigh, and where to find it, is
+the project's** — its `lubbdubb-priorities` skill names the signals (customer insights, application
+logs, company objectives) and the project's own MCP servers reach them. LubbDubb never knows what
+the signals mean.
+
+## Invariants
+
+- **Priorities orders; it never dispatches, holds, lifts a hold or exceeds a cap.** Its order is read by the same ranking walk and headroom cut as everything else. → [§](#applying-the-order) · `test/priorities.test.ts`
+- **Manual jobs stay first.** An operator who started a job by hand is never put behind the ranking. → [§](#applying-the-order) · `test/priorities.test.ts`
+- **No ranking, a failed turn or `priorities.enabled: false` leaves v1's order exactly**: manual jobs, flagged goals, Up next overrides, pipeline order. → [§](#applying-the-order) · `test/priorities.test.ts`
+- **A ranking names only origins it was shown**; anything else in its answer is dropped. → [§](#the-answer) · `test/priorities.test.ts`
+- **Every ranking, including a failed one, is stored with its reasons**, so any order the fleet worked in can be explained afterwards. → [§](#the-record) · `test/priorities.test.ts`
+- **Nothing on a cycle's path waits for a ranking turn.** → [§](#when-it-wakes) · `test/priorities.test.ts`
+- **The project's MCP servers are reachable only when the operator names their file in config**; nothing an agent writes can widen them. → [§](#the-turn) · _no test_
+
+## When it wakes
+
+`PrioritiesDesk` (`src/priorities/prioritiesDesk.ts`) runs at the end of every cycle that produced
+an Up next list. It starts a turn when all of these hold:
+
+- `priorities.enabled` is on and no ranking turn is running.
+- **There is contention**: at least one Up next item is `waiting` — ready, with no slot. With no
+  contention every ready item already dispatches and order does not matter.
+- **The ranking is out of date**: a waiting item is not in the current ranking, or the current
+  ranking is older than `priorities.refreshMinutes`. A ranking that already covers the queue is
+  reused, cycle after cycle, at no cost.
+- Fewer than `priorities.wakesPerHour` turns started in the last hour.
+- Wakes are not paused on a usage limit.
+
+The turn runs beside the cycle and is never awaited by it. When it ends, a local cycle is requested
+so the new order is used at once.
+
+## What it is shown
+
+The wake message (`src/priorities/message.ts`) is the turn's user message, sent after the
+`priorities` prompt and never interpolated into it. It carries:
+
+- **The queue**: every Up next item that is `waiting` or held (except `superseded`), in the order it stands now. For each:
+  its origin (the key the answer uses), title, rule, goal (`#n` and the issue's title, where it has
+  one), status and reason, and the operator's signals on it — the goal's **priority flag** and its
+  **Up next override** position.
+- **What is running**: the origins and titles of work already dispatching, so the order can follow
+  on from it.
+- **The free slots** and the fleet's cap.
+- **The last ranking's order and reasons**, so a new one stays consistent unless something changed.
+
+The operator's flag and override are signals to weigh, and heavily, but not rules: the prompt says a
+flagged goal comes first unless the project's signals give a clear reason otherwise, and that reason
+must be in the entry.
+
+## The turn
+
+One headless Claude Code turn (`src/priorities/runner.ts`), launched like a supervisor's
+([02](02-supervisor.md#the-turn)) with these differences:
+
+- A fresh session every time: a ranking is a fresh judgement of the queue, and carries its memory in
+  the message.
+- The system prompt is the `PromptId` `priorities` (`src/priorities/prompt.ts`, sample in
+  `docs/prompt-templates/priorities.md`), operator-overridable. Its one placeholder is `{skill}`,
+  `priorities.skill`.
+- Tools: reading (`Read`, `Grep`, `Glob`, `Skill`) and, where `priorities.mcpConfig` names a file,
+  that file's MCP servers — every tool of every server in it (`mcp__<server>`). It is launched with
+  `--strict-mcp-config`, so no other MCP server is loaded. `Bash`, `Edit`, `Write` and `NotebookEdit`
+  are disallowed. A named file that cannot be read or has no `mcpServers` fails the turn.
+- The working directory is `repoRoot`, so the project's skills are loaded.
+- Model `priorities.model`, effort `priorities.effort`, ten-minute limit, and a rejected
+  `rate_limit_event` pauses ranking until the reset it names (an hour when it names none).
+
+`PrioritiesBrain` (`src/priorities/brain.ts`) is the seam: `rank({ rankingId, message }) →
+Promise<TurnOutcome>`, the outcome carrying the result's text. A test injects one as the
+`prioritiesBrain` build option. Where none is injected and a real `claude` may not be launched (a
+test runner, or a faked transport, as for supervisors), there is no brain and the desk never wakes.
+
+## The answer
+
+The turn ends with a JSON object as the last thing it writes, in a ```json fence or bare:
+
+```json
+{
+  "summary": "One line on the order as a whole",
+  "order": [{ "origin": "issue:12:part:api", "reason": "Merged but unverified; release is Thursday" }]
+}
+```
+
+`parseRanking` (`src/priorities/answer.ts`) reads the last JSON object in the text. An entry whose
+origin was not shown, or repeats one already placed, is dropped. An entry needs a non-empty reason,
+cut to 300 characters. An answer that is not JSON, or places nothing, fails the ranking. Items the
+answer leaves out keep their old order after the ones it placed.
+
+## Applying the order
+
+The current ranking is the newest `ok` one. A failed turn changes nothing: the last good order
+stands. Its entries reach the dispatcher as
+`DispatchContext.priorityRanking`, and `rankByPriorityOverride`
+(`src/dispatcher/priorityOverride.ts`) sorts:
+
+1. Manual jobs.
+2. Origins the ranking placed, in its order.
+3. The rest as before: flagged goals, then Up next overrides, then pipeline order.
+
+The ranking changes order only. A hold lifts as it did before — for a flagged goal or an Up next
+override, never for a ranking — and the headroom cut is unchanged. Each Up next item the ranking
+placed carries `ranked: { rank, reason }` (`QueueItem`), so the cockpit shows why it stands where it
+does.
+
+## The record
+
+Table `priority_rankings` (`src/store/rankings.ts`, reached as `store.rankings`): an id, when it started and ended, its status
+(`running`, `ok`, `failed`, `limited`), the summary or why it failed, how many items it was shown,
+and its cost. Table `priority_ranking_entries`: the ranking, the origin, its rank and its reason.
+Rows older than `supervisor.feedRetentionDays` are removed with the feed. On boot, a ranking a
+restart left `running` is marked `failed`.
+
+Each ranking also writes feed rows with no goal ([06](06-feed.md#rows)), its id as their wake:
+`woke` (how many items, and why it woke), then `decided` with the summary, or `error` with why it
+failed.
+
+`GET /api/priorities?limit=<1..50>` answers `{ rankings }`, newest first, each with its entries.
+
+## Configuration
+
+| Key                         | Default                 | Meaning                                                                                     |
+| --------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
+| `priorities.enabled`        | `true`                  | Whether a turn orders the queue. Off, the pipeline's order stands.                          |
+| `priorities.model`          | `"sonnet"`              | The model a ranking turn runs on.                                                           |
+| `priorities.effort`         | `"medium"`              | Its effort.                                                                                 |
+| `priorities.skill`          | `"lubbdubb-priorities"` | The project's skill that says what to weigh ([07](07-project-knowledge.md)).                |
+| `priorities.mcpConfig`      | `""`                    | Path, relative to `repoRoot`, of an MCP config whose servers the turn may use. Empty: none. |
+| `priorities.wakesPerHour`   | `6`                     | Ranking turns in any hour.                                                                  |
+| `priorities.refreshMinutes` | `60`                    | How old a ranking may get before a queue it still covers is ranked again.                   |
+
+The default model is larger than a supervisor's because there is one ranking turn for the fleet, not
+one per goal, and it decides what every slot works on. `priorities` is deep-merged across layers.
+The whole numbers must be at least 1, and `model`, `effort` and `skill` may not be empty. None is a
+credential: the MCP config file holds whatever its servers need, and is the project's.

@@ -93,8 +93,16 @@ function supervisorSpawner(
   opts: Pick<BuildOptions, 'supervisorSpawner'>,
   runtime: Pick<AgentRuntime, 'spawner' | 'realTransport'>,
 ): Spawner {
+  return launchableSpawner(opts, runtime) ?? refuseSupervisorSpawn;
+}
+
+/** The spawner a supervisor or priorities turn may launch a real `claude` with, or null where none may. */
+export function launchableSpawner(
+  opts: Pick<BuildOptions, 'supervisorSpawner'>,
+  runtime: Pick<AgentRuntime, 'spawner' | 'realTransport'>,
+): Spawner | null {
   if (opts.supervisorSpawner !== undefined) return opts.supervisorSpawner;
-  if (!runtime.realTransport || process.env.NODE_TEST_CONTEXT !== undefined) return refuseSupervisorSpawn;
+  if (!runtime.realTransport || process.env.NODE_TEST_CONTEXT !== undefined) return null;
   return runtime.spawner;
 }
 

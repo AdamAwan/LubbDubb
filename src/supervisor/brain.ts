@@ -13,7 +13,7 @@ export interface TurnInput {
 }
 
 export type TurnOutcome =
-  | { kind: 'ok'; usage: AgentUsage | null }
+  | { kind: 'ok'; usage: AgentUsage | null; text?: string }
   | { kind: 'failed'; why: string; usage: AgentUsage | null }
   | { kind: 'limited'; resetsAt: string | null; usage: AgentUsage | null };
 
