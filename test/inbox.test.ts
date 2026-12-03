@@ -297,3 +297,75 @@ test('a drop file that cannot be parsed is left out and recorded', () => {
   assert.deepEqual(logged, ['The inbox drop 20261203-090000-abcd could not be read; it is left out.']);
   system.store.close();
 });
+
+test('undo refuses a parked item that has already been moved out of Later', async () => {
+  const { system } = build();
+  const { app } = await buildApp(system);
+  await app.inject({ method: 'POST', url: '/api/inbox', payload: { text: 'notes' } });
+  await system.inboxSorter!.settled();
+  const drop = ((await app.inject({ method: 'GET', url: '/api/inbox' })).json() as InboxPayload).drops[0]!;
+  const work = drop.items[1]!;
+  await app.inject({ method: 'POST', url: `/api/inbox/${drop.id}/items/${work.id}`, payload: { action: 'park' } });
+  const later = system.inbox.readLater()[0]!;
+  const move = await app.inject({
+    method: 'POST',
+    url: `/api/inbox/later/${later.id}`,
+    payload: { action: 'move', number: 430 },
+  });
+  assert.equal(move.statusCode, 200, move.body);
+  const undo = await app.inject({
+    method: 'POST',
+    url: `/api/inbox/${drop.id}/items/${work.id}`,
+    payload: { action: 'reopen' },
+  });
+  assert.equal(undo.statusCode, 409, 'reopening it would let it be added a second time');
+  await app.close();
+  system.store.close();
+});
+
+test('a sort cut short by shutdown leaves its drop sorting, for the restart to reset', async () => {
+  let release: (outcome: TurnOutcome) => void = () => {};
+  const { system } = build({ answer: () => ({ kind: 'ok', usage: null, text: ANSWER }) });
+  const brain: InboxBrain = {
+    sort: () => new Promise<TurnOutcome>((resolve) => (release = resolve)),
+    stop: () => release({ kind: 'failed', why: 'the process exited (code null) before the turn ended', usage: null }),
+  };
+  (system.inboxSorter as unknown as { d: { brain: InboxBrain } }).d.brain = brain;
+  const drop = system.inbox.create({ text: 'notes', from: null, about: null, images: [] });
+  system.inboxSorter!.nudge();
+  await new Promise((resolve) => setImmediate(resolve));
+  system.inboxSorter!.stop();
+  await system.inboxSorter!.settled();
+  assert.equal(system.inbox.get(drop.id)?.status, 'sorting');
+  system.store.close();
+});
+
+test('a drop.json missing its fields is left out without hiding the others', () => {
+  const { system, folder } = build();
+  const good = system.inbox.create({ text: 'kept', from: null, about: null, images: [] });
+  const badId = '20261203-090000-beef';
+  mkdirSync(join(folder, 'inbox', badId), { recursive: true });
+  writeFileSync(join(folder, 'inbox', badId, 'drop.json'), '{"id":"20261203-090000-beef"}');
+  assert.deepEqual(
+    system.inbox.list().map((d) => d.id),
+    [good.id],
+  );
+  system.store.close();
+});
+
+test('a Later title or sender holding a line break is written on one line', () => {
+  const text = appendLater('', {
+    id: 'l-abcd',
+    kind: 'work',
+    date: '2026-12-03',
+    title: 'Slow page\n## Not a heading',
+    body: '',
+    from: 'Priya\nAbout: #9',
+    about: null,
+    notRelated: [],
+  });
+  const [item] = parseLater(text);
+  assert.equal(item?.title, 'Slow page ## Not a heading');
+  assert.equal(item?.from, 'Priya About: #9');
+  assert.equal(item?.about, null);
+});

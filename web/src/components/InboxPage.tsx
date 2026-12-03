@@ -256,7 +256,8 @@ function Drop({
   now: number;
   reload: () => void;
 }): JSX.Element {
-  const [open, setOpen] = useState(drop.items.some((i) => i.state === 'open'));
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? drop.items.some((i) => i.state === 'open');
   return (
     <li className="ib-drop">
       <div className="ib-drop-head">
@@ -265,7 +266,7 @@ function Drop({
           usage={{ counted: 'inbox.view' }}
           logs={false}
           aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => setToggled(!open)}
         >
           {open ? '▾' : '▸'} {headline(drop)}
         </Button>

@@ -28,8 +28,8 @@ same Obsidian vault. `InboxFiles` (`src/inbox/inboxFiles.ts`) owns both:
 
 - **Each drop is a folder**, `inbox/<id>/`, holding `drop.json` (the text as pasted, who it came from,
   what it is about, the sorting status and the items) and each screenshot as `image-<n>.<ext>`. The id
-  is the local time it was saved plus four hex digits. A `drop.json` that cannot be parsed is left out
-  of the list and recorded through `errors.record`.
+  is the local time it was saved plus four hex digits. A `drop.json` that cannot be parsed, or lacks
+  its `createdAt`, `text`, `images` or `items`, is left out of the list and recorded through `errors.record`.
 - **Later is one Markdown file**, `later.md` ([below](#later)).
 - Neither is read as a discussion file: the discussion listing takes only `.md` files whose name leads
   with an issue number.
@@ -48,7 +48,8 @@ drop with neither text nor an image is refused. Saving a drop asks the sorter to
 `InboxSortDesk` (`src/inbox/sortDesk.ts`) sorts **one drop at a time, oldest first**, at the end of
 every cycle and whenever a drop is saved. It marks the drop `sorting`, sends one headless `claude`
 turn (`ClaudeInboxBrain`, `src/inbox/runner.ts`) and records the answer. A restart finds any drop
-left `sorting` and sets it back to `new`. Once a look finds no `new` drop, the cycle-end runs skip the
+left `sorting` and sets it back to `new`; a turn cut short by shutdown records nothing, so its drop
+stays `sorting` for that reset rather than reading `failed`. Once a look finds no `new` drop, the cycle-end runs skip the
 folder until a drop is saved or sorted again (`nudge`).
 
 - **The system prompt** is the `inbox-sort` template (`src/inbox/prompt.ts`), operator-overridable like
@@ -90,7 +91,9 @@ Each item waits `open` until the operator settles it (`actOnItem`, `src/inbox/ac
 - **Make a ticket** files nothing itself. Everything a ticket must carry is set by `/lubbdubb:file`
   and `ticketFiler` ([13](../v1/13-jobs-and-tickets.md#filing-a-ticket)), never by the inbox.
 - **Undo** puts a parked, dropped or ticketed item back to `open`; a parked item's Later section is
-  removed. An item already added to a discussion file is not undone here.
+  removed. An item already added to a discussion file is not undone here, and neither is a parked
+  item whose Later section is gone — moved into a discussion or dropped from Later — since adding it
+  again could write it twice.
 - A drop whose items are all settled can be removed, which deletes its folder and screenshots.
 
 ## Later
@@ -109,7 +112,8 @@ About: #412
 Not related: #430
 ```
 
-The heading's kind, date and `^id` are read; the first line is the title; `From:`, `About:` and
+The heading's kind, date and `^id` are read; the first line is the title (written on one line, as
+is `From:`); `From:`, `About:` and
 `Not related:` lines are read wherever they sit; the rest is the body. A section whose heading cannot
 be read is left exactly as it is and not listed. Every write re-reads the file, swaps only its own
 section, and replaces the file through a temp file and a rename.

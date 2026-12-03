@@ -47,6 +47,17 @@ function stamp(now: Date): string {
   return `${localDate(now).replaceAll('-', '')}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 }
 
+function isDropShaped(drop: Partial<InboxDrop> | null): drop is InboxDrop {
+  return (
+    typeof drop === 'object' &&
+    drop !== null &&
+    typeof drop.createdAt === 'string' &&
+    typeof drop.text === 'string' &&
+    Array.isArray(drop.images) &&
+    Array.isArray(drop.items)
+  );
+}
+
 function unused(taken: (id: string) => boolean, mint: () => string): string {
   for (;;) {
     const id = mint();
@@ -98,7 +109,9 @@ export class InboxFiles {
     const path = join(root, id, DROP_FILE);
     if (!existsSync(path)) return null;
     try {
-      return JSON.parse(readFileSync(path, 'utf8')) as InboxDrop;
+      const drop = JSON.parse(readFileSync(path, 'utf8')) as Partial<InboxDrop> | null;
+      if (!isDropShaped(drop)) throw new Error('drop.json is not a drop: createdAt, text, images or items is missing');
+      return drop;
     } catch (error) {
       this.deps.errors.record({
         source: 'server',

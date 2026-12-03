@@ -96,6 +96,7 @@ export class InboxSortDesk {
   }
 
   private record(id: string, outcome: TurnOutcome, shown: ReadonlySet<number>): void {
+    if (this.stopped) return;
     const current = this.d.files.get(id);
     if (current === null) return;
     const fail = (why: string): void => this.d.files.save({ ...current, status: 'failed', failure: why });

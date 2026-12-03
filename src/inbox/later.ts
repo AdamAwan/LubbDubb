@@ -66,11 +66,19 @@ function numbersIn(line: string): number[] {
   return [...line.matchAll(/#(\d+)/g)].map((m) => Number(m[1]));
 }
 
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 function formatLater(item: LaterItem): string {
-  const lines = [`## ${KIND_WORD[item.kind]}${item.date ? ` · ${item.date}` : ''} ^${item.id}`, '', item.title.trim()];
+  const lines = [
+    `## ${KIND_WORD[item.kind]}${item.date ? ` · ${item.date}` : ''} ^${item.id}`,
+    '',
+    oneLine(item.title),
+  ];
   if (item.body.trim() !== '') lines.push('', item.body.trim());
   const meta: string[] = [];
-  if (item.from) meta.push(`From: ${item.from}`);
+  if (item.from && oneLine(item.from) !== '') meta.push(`From: ${oneLine(item.from)}`);
   if (item.about !== null) meta.push(`About: #${item.about}`);
   if (item.notRelated.length > 0) meta.push(`Not related: ${item.notRelated.map((n) => `#${n}`).join(', ')}`);
   if (meta.length > 0) lines.push('', ...meta);

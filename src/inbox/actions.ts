@@ -109,7 +109,12 @@ function reopen(deps: InboxActionDeps, item: InboxItem): Done<InboxItem> {
       status: 409,
       error: `It is already written to #${item.home ?? '?'}’s discussion file; change it there.`,
     };
-  if (item.state === 'parked' && item.laterId !== null) deps.inbox.unpark(item.laterId);
+  if (item.state === 'parked' && item.laterId !== null && !deps.inbox.unpark(item.laterId))
+    return {
+      ok: false,
+      status: 409,
+      error: 'It has already left Later — moved into a discussion or dropped there; change it there.',
+    };
   return { ok: true, value: { ...item, state: 'open', outcome: null, laterId: null } };
 }
 
