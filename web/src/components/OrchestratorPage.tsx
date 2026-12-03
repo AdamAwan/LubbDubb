@@ -17,6 +17,7 @@ import {
 import { plural } from '../view/plural.js';
 import { BareButton } from './button.js';
 import { Segmented, SupervisorLinks } from './segmented.js';
+import { TraceView } from './TraceView.js';
 import { FeedPage } from './FeedPage.js';
 import { HeadRow } from './panel.js';
 import { aheadOf, FeedKindMark } from './FeedRows.js';
@@ -26,7 +27,12 @@ import { age, relTime } from './util.js';
 
 // → docs/spec/06-feed.md#the-orchestrator-tab
 
-const VIEW_LABEL: Record<OrchView, string> = { cycles: 'Cycles', supervisors: 'Supervisors', feed: 'Feed' };
+const VIEW_LABEL: Record<OrchView, string> = {
+  cycles: 'Cycles',
+  supervisors: 'Supervisors',
+  trace: 'Trace',
+  feed: 'Feed',
+};
 const ORCH_VIEWS = Object.keys(VIEW_LABEL) as OrchView[];
 
 const HOUR_MS = 3_600_000;
@@ -137,7 +143,15 @@ function CycleBars({
   );
 }
 
-function CycleTable({ cycle, now }: { cycle: CycleSummary; now: number }): JSX.Element {
+function CycleTable({
+  cycle,
+  now,
+  onTrace,
+}: {
+  cycle: CycleSummary;
+  now: number;
+  onTrace: (of: string) => void;
+}): JSX.Element {
   return (
     <section className="cn-card orc-card">
       <header className="orc-card-head">
@@ -157,6 +171,7 @@ function CycleTable({ cycle, now }: { cycle: CycleSummary; now: number }): JSX.E
               <th>On</th>
               <th>Rule</th>
               <th>What happened</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -174,6 +189,11 @@ function CycleTable({ cycle, now }: { cycle: CycleSummary; now: number }): JSX.E
                 <td className="cn-refs">{d.subjectRef === null ? '—' : <Ref to={d.subjectRef} />}</td>
                 <td className="sf-mono">{d.rule ?? '—'}</td>
                 <td>{d.detail}</td>
+                <td>
+                  <BareButton usage="orchestrator.open" onClick={() => onTrace(`decision:${d.id}`)}>
+                    Trace
+                  </BareButton>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -312,7 +332,7 @@ function CyclesView({ view, actions }: { view: CockpitView; actions: CockpitActi
       </section>
       <div className="orc-split">
         <div className="orc-col">
-          {open !== null && <CycleTable cycle={open} now={view.now} />}
+          {open !== null && <CycleTable cycle={open} now={view.now} onTrace={actions.openTrace} />}
           <UpNext view={view} />
         </div>
         <div className="orc-col">
@@ -436,6 +456,7 @@ export function OrchestratorPage({ view, actions }: { view: CockpitView; actions
       <Readings view={view} />
       {view.orchView === 'cycles' && <CyclesView view={view} actions={actions} />}
       {view.orchView === 'supervisors' && <SupervisorsView view={view} actions={actions} />}
+      {view.orchView === 'trace' && <TraceView view={view} actions={actions} />}
       {view.orchView === 'feed' && (
         <FeedPage section={view.state.supervisor} goal={view.feedGoal} now={view.now} onFilter={actions.filterFeed} />
       )}

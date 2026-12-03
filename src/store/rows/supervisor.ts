@@ -86,6 +86,8 @@ export interface PickRow {
   detail: string | null;
   created_at: string;
   closed_at: string | null;
+  wake_id: string | null;
+  decision_id: string | null;
 }
 
 export function pickFrom(r: PickRow): SupervisorPick {
@@ -100,6 +102,8 @@ export function pickFrom(r: PickRow): SupervisorPick {
     detail: r.detail,
     createdAt: r.created_at,
     closedAt: r.closed_at,
+    wakeId: r.wake_id,
+    decisionId: r.decision_id,
   };
 }
 

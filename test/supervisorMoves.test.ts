@@ -10,6 +10,7 @@ import { toolsForRule } from '../src/mcp/names.js';
 import { handleRequest, type McpTool, type ToolCallResult } from '../src/mcp/protocol.js';
 import { withOffered } from '../src/supervisor/menus.js';
 import { buildSupervisorTools } from '../src/supervisor/tools.js';
+import { buildTrace } from '../src/server/trace.js';
 import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
@@ -260,4 +261,40 @@ test('a supervisor-run worker is priced like any rule, and offered the universal
   const tools = toolsForRule('supervisor-run');
   assert.equal(tools.has('evidence_record'), true);
   assert.equal(tools.has('conclude_part'), false);
+});
+
+test('a worker started by a pick traces back through the cycle, the pick and the wake to the rule', async () => {
+  const system = supervised();
+  const key = await watchedPart(system, 958);
+  system.store.supervisor.startWake(958, 't');
+  await call(system, 958, 'menu_pick', { key, note: 'Mind the cache.', reason: 'the plan is approved' });
+  await system.harness.runCycle('manual');
+  const task = system.store.tasks.listTasks().find((t) => t.originRef?.startsWith('issue:958:part:'));
+  assert.ok(task, 'the picked move was dispatched');
+
+  const decision = system.store.decisions.decisionForTask(task.id);
+  assert.equal(decision?.outcome, 'executed', 'the executed decision records the task it started');
+  const pick = system.store.supervisor.pickForDecision(decision!.id);
+  assert.equal(pick?.key, key, 'the closed pick names the decision that settled it');
+  assert.equal(pick?.wakeId, 't', 'the pick names the wake that made it');
+
+  const trace = buildTrace(system.store, `task:${task.id}`);
+  assert.deepEqual(
+    trace?.steps.map((s) => [s.actor, s.tone]),
+    [
+      ['rules', 'context'],
+      ['supervisor', 'done'],
+      ['supervisor', 'done'],
+      ['executor', 'done'],
+      ['worker', 'done'],
+      ['supervisor', 'waiting'],
+    ],
+  );
+  assert.equal(trace?.steps[2]?.said, 'the plan is approved');
+  assert.equal(trace?.steps[2]?.detail, 'Note for the worker: Mind the cache.');
+  assert.equal(trace?.goal, 958);
+  assert.deepEqual(buildTrace(system.store, `pick:${pick!.id}`)?.steps, trace?.steps, 'the same story from the pick');
+  assert.equal(buildTrace(system.store, 'task:nope'), null);
+  assert.equal(buildTrace(system.store, 'nonsense'), null);
+  system.store.close();
 });

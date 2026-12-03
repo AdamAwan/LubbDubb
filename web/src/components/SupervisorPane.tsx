@@ -21,6 +21,7 @@ import { Collapsible } from './collapsible.js';
 import { Transcript } from './SupervisorTranscript.js';
 import { HeadRow } from './panel.js';
 import { aheadOf, FeedKindMark, SupervisorLineView } from './FeedRows.js';
+import { BareButton } from './button.js';
 import { Segmented } from './segmented.js';
 import { Tag, type TagTone } from './tag.js';
 import { elapsed, fmtTokens, fmtUsd, relTime } from './util.js';
@@ -114,10 +115,12 @@ function Waiting({
   picks,
   timers,
   now,
+  onTrace,
 }: {
   picks: readonly SupervisorPick[];
   timers: readonly SupervisorTimer[];
   now: number;
+  onTrace: (of: string) => void;
 }): JSX.Element {
   if (picks.length === 0 && timers.length === 0) return <p className="muted">Nothing picked and no timer set.</p>;
   return (
@@ -126,7 +129,10 @@ function Waiting({
         <li key={`p${p.id}`}>
           <Tag tone="accent">picked</Tag> <span className="sf-mono">{p.key ?? 'a move of its own'}</span> — {p.reason}
           {p.note !== null && <span className="sf-faint"> · note: {p.note}</span>}
-          <span className="sf-faint"> · {relTime(p.createdAt, now)}</span>
+          <span className="sf-faint"> · {relTime(p.createdAt, now)}</span>{' '}
+          <BareButton usage="orchestrator.open" onClick={() => onTrace(`pick:${p.id}`)}>
+            Trace
+          </BareButton>
         </li>
       ))}
       {timers.map((t) => (
@@ -202,10 +208,12 @@ function Wakes({
   reading,
   rows,
   now,
+  onTrace,
 }: {
   reading: SupervisorGoalPayload;
   rows: SupervisorGoalPayload['feed'];
   now: number;
+  onTrace: (of: string) => void;
 }) {
   const groups = wakeGroups(rows, reading.wakes);
   return (
@@ -225,7 +233,7 @@ function Wakes({
       <div className="orc-col">
         <section>
           <h3>Waiting</h3>
-          <Waiting picks={reading.picks} timers={reading.timers} now={now} />
+          <Waiting picks={reading.picks} timers={reading.timers} now={now} onTrace={onTrace} />
         </section>
         <section>
           <h3>Proof plan</h3>
@@ -304,7 +312,7 @@ export function SupervisorPane({
           onPick={(v) => actions.setSupervisorView(v)}
         />
       </section>
-      {view.supervisorView === 'wakes' && <Wakes reading={reading} rows={rows} now={now} />}
+      {view.supervisorView === 'wakes' && <Wakes reading={reading} rows={rows} now={now} onTrace={actions.openTrace} />}
       {view.supervisorView === 'transcript' && (
         <Transcript goal={goal} reading={reading} view={view} actions={actions} />
       )}

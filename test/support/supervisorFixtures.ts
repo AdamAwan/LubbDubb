@@ -10,6 +10,8 @@ import type {
   SupervisorSession,
   SupervisorTimer,
   SupervisorTranscriptPayload,
+  TracePayload,
+  TraceStep,
   SupervisorWake,
   TranscriptEntry,
   CockpitDecision,
@@ -212,6 +214,8 @@ function picks(now: number, goal: number): SupervisorPick[] {
       detail: null,
       createdAt: iso(now, 12),
       closedAt: null,
+      wakeId: 'wake-390-c',
+      decisionId: null,
     },
   ];
 }
@@ -520,6 +524,95 @@ export function fixtureOrchestration(now: number): { decisions: CockpitDecision[
         type: 'no_op',
         summary: 'Nothing to run until the watch sees the job',
         since: iso(now, 6),
+      },
+    ],
+  };
+}
+
+/** The demo's trace: the #390 payment-client worker told in full, and any other decision as its rule and its cycle. */
+export function fixtureTrace(
+  now: number,
+  of: string,
+  decisions: readonly CockpitDecision[] = fixtureOrchestration(now).decisions,
+): TracePayload | null {
+  const at = (mins: number): string => iso(now, mins);
+  const story: TraceStep[] = [
+    {
+      actor: 'rules',
+      at: null,
+      title: 'Rule plan-part offered it',
+      detail: 'Part payment-client of #390 · plan-part:issue:390:part:payment-client',
+      said: null,
+      tone: 'context',
+    },
+    {
+      actor: 'supervisor',
+      at: at(13),
+      title: 'Supervisor #390 woke',
+      detail: 'Woken by: plan approved by the operator; menu changed: 4 parts offered',
+      said: null,
+      tone: 'done',
+    },
+    {
+      actor: 'supervisor',
+      at: at(12),
+      title: 'Supervisor #390 picked it',
+      detail: 'Note for the worker: Land the client behind a flag; nothing calls it yet.',
+      said: 'It unblocks every other part',
+      tone: 'done',
+    },
+    {
+      actor: 'executor',
+      at: at(0.2),
+      title: 'Cycle cycle-104 ran it',
+      detail: 'Dispatched agent onto issue/390/payment',
+      said: null,
+      tone: 'done',
+    },
+    {
+      actor: 'worker',
+      at: at(0.2),
+      title: 'Move checkout to the new payment provider (#390 · payment-client)',
+      detail: 'running · issue/390/payment',
+      said: null,
+      tone: 'done',
+    },
+    {
+      actor: 'supervisor',
+      at: null,
+      title: 'Supervisor #390 is told when it next wakes',
+      detail: 'Part payment-client of #390: executed',
+      said: null,
+      tone: 'waiting',
+    },
+  ];
+  if (of === 'decision:dec-o1' || of === 'pick:18' || of.startsWith('task:'))
+    return { of, goal: 390, taskId: null, decisionId: 'dec-o1', pickId: 18, steps: story };
+  const decision = decisions.find((d) => `decision:${d.id}` === of);
+  if (decision === undefined) return null;
+  const goal = /^issue:(\d+)/.exec(decision.subjectRef ?? '')?.[1];
+  return {
+    of,
+    goal: goal === undefined ? null : Number(goal),
+    taskId: null,
+    decisionId: decision.id,
+    pickId: null,
+    steps: [
+      {
+        actor: 'rules',
+        at: null,
+        title: decision.rule === null ? 'Offered by the rules' : `Rule ${decision.rule} offered it`,
+        detail: decision.action.reason,
+        said: null,
+        tone: 'context',
+      },
+      {
+        actor: 'executor',
+        at: decision.createdAt,
+        title: `Cycle ${decision.cycleId} ${decision.outcome === 'executed' ? 'ran it' : decision.outcome}`,
+        detail: decision.detail,
+        said: null,
+        tone: decision.outcome === 'executed' ? 'done' : decision.outcome === 'deferred' ? 'waiting' : 'refused',
       },
     ],
   };

@@ -72,6 +72,7 @@ import type {
   SupervisorFeedPage,
   SupervisorGoalPayload,
   SupervisorTranscriptPayload,
+  TracePayload,
 } from '../../src/wire.js';
 import { authFetch, del, json, post, put } from './apiTransport.js';
 
@@ -202,6 +203,7 @@ export const api = {
     authFetch(
       `/api/supervisor/goal/${goal}/transcript${session === null ? '' : `?session=${encodeURIComponent(session)}`}`,
     ).then((r) => json<SupervisorTranscriptPayload>(r)),
+  getTrace: (of: string) => authFetch(`/api/trace?of=${encodeURIComponent(of)}`).then((r) => json<TracePayload>(r)),
   checkHandled: (ids: number[]) => post<{ ok: true }>('/api/handled/check', { ids }),
   revertHandled: (id: number, direction: 'undo' | 'redo') =>
     post<{ ok: true; action: HandledAction }>(`/api/handled/${id}/${direction}`),

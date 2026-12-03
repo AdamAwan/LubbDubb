@@ -15,7 +15,11 @@ export const DECISION_COLUMNS: ColumnMigrations = {
 export class DecisionStore {
   constructor(private readonly ctx: StoreContext) {}
 
-  recordDecision(input: Omit<Decision, 'id' | 'createdAt' | 'rule' | 'admission'>): Decision {
+  /** `taskId` is the task an executed dispatch started, for the trace. */
+  recordDecision({
+    taskId = null,
+    ...input
+  }: Omit<Decision, 'id' | 'createdAt' | 'rule' | 'admission'> & { taskId?: string | null }): Decision {
     const decision: Decision = {
       id: `dec_${nanoid(10)}`,
       createdAt: this.ctx.now(),
@@ -37,7 +41,31 @@ export class DecisionStore {
         decision.admission,
         decision.createdAt,
       );
+    if (taskId !== null)
+      this.ctx.prep(`INSERT INTO decision_tasks (decision_id, task_id) VALUES (?, ?)`).run(decision.id, taskId);
     return decision;
+  }
+
+  getDecision(id: string): Decision | null {
+    const row = this.ctx.prep(`SELECT * FROM decisions WHERE id = ?`).get(id) as DecisionRow | undefined;
+    return row ? rowToDecision(row) : null;
+  }
+
+  /** The decision that started a task, where one was recorded with it. */
+  decisionForTask(taskId: string): Decision | null {
+    const row = this.ctx
+      .prep(
+        `SELECT d.* FROM decision_tasks t JOIN decisions d ON d.id = t.decision_id
+         WHERE t.task_id = ? ORDER BY d.created_at DESC LIMIT 1`,
+      )
+      .get(taskId) as DecisionRow | undefined;
+    return row ? rowToDecision(row) : null;
+  }
+
+  taskOfDecision(id: string): string | null {
+    const row = this.ctx.prep(`SELECT task_id FROM decision_tasks WHERE decision_id = ?`).get(id) as
+      { task_id: string | null } | undefined;
+    return row?.task_id ?? null;
   }
 
   listDecisions(limit = 200): Decision[] {

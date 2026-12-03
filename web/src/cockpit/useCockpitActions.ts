@@ -257,6 +257,7 @@ function placeActions(go: Go) {
     filterFeed: (feedGoal) => go({ tab: 'feed', goal: null, pr: null, feedGoal, orchView: 'feed' }),
     openOrchestrator: (orchView) => go({ tab: 'feed', goal: null, pr: null, orchView }),
     openCycle: (orchCycle) => go({ tab: 'feed', orchView: 'cycles', orchCycle }),
+    openTrace: (orchTrace) => go({ tab: 'feed', goal: null, pr: null, agent: null, orchView: 'trace', orchTrace }),
     openSupervisor: (goal, supervisorView) =>
       go((current) => ({
         ...goalMove(current, `issue:${goal}`),

@@ -53,6 +53,10 @@ export const SUPERVISOR_COLUMNS: ColumnMigrations = {
     cache_read_tokens: 'INTEGER',
     cache_creation_tokens: 'INTEGER',
   },
+  supervisor_picks: {
+    wake_id: 'TEXT',
+    decision_id: 'TEXT',
+  },
 };
 
 export class SupervisorStore {
@@ -263,11 +267,12 @@ export class SupervisorStore {
     action: unknown;
     note: string | null;
     reason: string;
+    wakeId?: string | null;
   }): SupervisorPick {
     const row = this.ctx
       .prep(
-        `INSERT INTO supervisor_picks (goal, menu_key, action, note, reason, created_at)
-         VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO supervisor_picks (goal, menu_key, action, note, reason, created_at, wake_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         input.goal,
@@ -276,6 +281,7 @@ export class SupervisorStore {
         input.note,
         input.reason,
         this.ctx.now(),
+        input.wakeId ?? null,
       ) as PickRow;
     return pickFrom(row);
   }
@@ -294,10 +300,49 @@ export class SupervisorStore {
     return row.n;
   }
 
-  closePick(id: number, status: Exclude<SupervisorPickStatus, 'pending'>, detail: string | null): void {
+  /** `decisionId` is the executor's decision that settled it, where one did. */
+  closePick(
+    id: number,
+    status: Exclude<SupervisorPickStatus, 'pending'>,
+    detail: string | null,
+    decisionId: string | null = null,
+  ): void {
     this.ctx
-      .prep(`UPDATE supervisor_picks SET status = ?, detail = ?, closed_at = ? WHERE id = ? AND status = 'pending'`)
-      .run(status, detail, this.ctx.now(), id);
+      .prep(
+        `UPDATE supervisor_picks SET status = ?, detail = ?, closed_at = ?, decision_id = ?
+         WHERE id = ? AND status = 'pending'`,
+      )
+      .run(status, detail, this.ctx.now(), decisionId, id);
+  }
+
+  getPick(id: number): SupervisorPick | null {
+    const row = this.ctx.prep(`SELECT * FROM supervisor_picks WHERE id = ?`).get(id) as PickRow | undefined;
+    return row ? pickFrom(row) : null;
+  }
+
+  pickForDecision(decisionId: string): SupervisorPick | null {
+    const row = this.ctx.prep(`SELECT * FROM supervisor_picks WHERE decision_id = ?`).get(decisionId) as
+      PickRow | undefined;
+    return row ? pickFrom(row) : null;
+  }
+
+  getWake(wakeId: string): SupervisorWake | null {
+    const row = this.ctx.prep(`SELECT * FROM supervisor_wakes WHERE wake_id = ?`).get(wakeId) as WakeRow | undefined;
+    return row ? wakeFrom(row) : null;
+  }
+
+  /** The events a wake was handed, oldest first. */
+  eventsOfWake(wakeId: string): SupervisorEvent[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisor_events WHERE wake_id = ? ORDER BY id`)
+      .all(wakeId) as EventRow[];
+    return rows.map(eventFrom);
+  }
+
+  eventByDedupe(dedupeKey: string): SupervisorEvent | null {
+    const row = this.ctx.prep(`SELECT * FROM supervisor_events WHERE dedupe_key = ?`).get(dedupeKey) as
+      EventRow | undefined;
+    return row ? eventFrom(row) : null;
   }
 
   addTimer(input: { goal: number; dueAt: string; note: string }): SupervisorTimer {

@@ -14,6 +14,7 @@ supervisor, and how a bad decision is traced.
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
 - **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Orchestrator, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
 - **A transcript is read from Claude Code's own saved session, never stored or shipped by the harness on its own**; only a request for one goal's session reads it, and a session that is not the goal's is refused. → [§](#the-transcript) · `test/supervisorTranscript.test.ts`
+- **A trace is built from links written when each step happened** — the task on its executed decision, the wake and the settling decision on a pick — never guessed from times or text afterwards. → [§](#the-trace) · `test/supervisorMoves.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
 - **The goal page's Supervisor tab is not an obligation**: no environment carries it, and it is drawn only where supervisors decide. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
 
@@ -98,7 +99,7 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 
 The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`, so links saved to
 the Feed still land) shows what the harness decided and what each supervisor is doing. Its view is
-`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors** and **Feed**. Over every view
+`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors**, **Trace** and **Feed**. Over every view
 stand five readings: worker slots busy, supervisor turns running against `supervisor.maxWakes`, the
 fleet's wakes this hour against `supervisor.fleetWakesPerHour`, the picks waiting to run, and the
 moves offered and not picked with the oldest one's age.
@@ -108,7 +109,7 @@ moves offered and not picked with the oldest one's age.
   tall as the cycle's decisions, outlined where one waited; pressing one opens that cycle
   (`Place.orchCycle`, `?oc=`), the newest otherwise. The open cycle is a table of what the executor
   did with each action — ran, waited, refused or skipped — its subject as a reference, its rule and
-  the executor's detail. Beside it stand Up next (the arbiter's ranked list), the moves offered and
+  the executor's detail, each row with a way into [its trace](#the-trace). Beside it stand Up next (the arbiter's ranked list), the moves offered and
   not picked, longest waiting first, the wake queue (supervisors waking, failing, over their hourly
   budget or with events waiting) and the supervisors' refused rows of the last hour.
 - **Supervisors** is one card per supervisor, in the wake queue's order (`wakeState`) and then the
@@ -116,6 +117,8 @@ moves offered and not picked with the oldest one's age.
   status, its last word with its age, its menu and picks, its wakes this hour against its budget, its
   session's turn against `supervisor.turnsPerSession`, its next look, and buttons to its wakes,
   transcript and notes on the goal page.
+- **Trace** follows one thing back ([the trace](#the-trace)); with nothing chosen it says how to
+  start one, beside the newest decisions that ran, each a way in.
 - **Feed** is the feed, as [above](#in-the-cockpit).
 
 An offered move carries `since` (`OfferedMove`), the time the menu board first offered it in this run
@@ -155,6 +158,32 @@ for `repoRoot`, its symlinks resolved, with every character that is not a letter
 - Switching a view of the tab, of a supervisor or of the transcript's session counts as
   `orchestrator.filter`; a way into them from another page or tab counts as `orchestrator.open`.
   `feed.filter` stays narrowing the feed to a goal.
+
+## The trace
+
+The Trace view answers "why did this happen?" for a worker, a decision or a pick. What it follows is
+`Place.orchTrace` (`?ot=`): `task:<id>`, `decision:<id>` or `pick:<id>`. The ways in are Trace on a
+cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a worker's drawer
+(`web/src/components/TraceView.tsx`).
+
+- The links are written when each step happens. An executed dispatch's decision records the task it
+  started, in v2's own table `decision_tasks`, so no v1 table is altered. A pick records the wake that made it (`supervisor_picks.wake_id`)
+  and, when the cycle settles it, the decision that did (`supervisor_picks.decision_id`;
+  [03](03-moves.md#picks)). Rows from before those columns carry none, and their trace stops there.
+- `GET /api/trace?of=<subject>` (`buildTrace`, `src/server/trace.ts`) resolves the subject to its task,
+  decision and pick, and answers the goal and the steps, oldest first, each an actor (rules,
+  supervisor, executor, worker), a time where one is recorded, a title, a detail, the supervisor's
+  own words where the step is its decision, and a tone (done, waiting, refused, context):
+  - the rule that offered the move, its reason and its key, or that the supervisor proposed a worker
+    of its own;
+  - the wake that picked it, with the summaries of the events it was handed;
+  - the pick, its reason and its note for the worker;
+  - the cycle's decision — ran, deferred, refused or skipped, with the executor's detail — or that
+    the pick waits for a cycle, or was dropped;
+  - the worker: its title, status, agent and branch, or that it was started outside the decision
+    log;
+  - the `move_outcome` event: told, or to be told when it next wakes.
+- A subject it cannot read is refused by name; one that names nothing answers 404.
 
 ## Navigation
 

@@ -96,7 +96,8 @@ The other free moves act at once and are not dispatches: `ask_operator`, `open_c
 
 Table `supervisor_picks`: goal, the menu key or the free move's own action, the note, the reason, a
 status (`pending`, `executed`, `dropped`) with a line of detail once closed, when it was made and when
-it was closed.
+it was closed, the wake that made it, and the executor's decision that closed it where one did — the
+links [the trace](06-feed.md#the-trace) follows.
 
 - A pending pick is offered to [the arbiter](#the-arbiter) every cycle.
 - When the executor's outcome for it is `executed`, `rejected` or `skipped`, the pick is closed
