@@ -64,6 +64,7 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `timer`             | A timer the supervisor set came due.                                               |
 | `watch_limit`       | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).          |
 | `worker_waiting`    | A worker has waited long on the operator while work queues ([15](15-shelving.md)). |
+| `app_error`         | An app error was put on the goal ([04](04-post-merge.md#an-error-on-the-goal)).    |
 
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).
@@ -71,7 +72,8 @@ enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-thr
 Every kind above has a source. `menu_changed` and `move_outcome` are raised by the supervised dispatcher
 ([03](03-moves.md)), `operator_answered` by `wireOperatorAnswers` ([05](05-reaching-the-operator.md#the-answer)),
 `arrived`, `timer` and `watch_limit` by the timer desk, `evidence` by `evidence_record`
-([04](04-post-merge.md)) and `worker_waiting` by `wireWaitingWorkers` ([15](15-shelving.md)). The two in `src/supervisor/sources.ts`:
+([04](04-post-merge.md)), `worker_waiting` by `wireWaitingWorkers` ([15](15-shelving.md)) and `app_error` by `SupervisorAppErrors`
+([04](04-post-merge.md#an-error-on-the-goal)). The two in `src/supervisor/sources.ts`:
 
 - **`world`.** The `WorldEvent`s a cycle records are held until that cycle ends, when the world
   baseline is the one they were diffed into, and then sorted to goals: an `issue:<n>` ref is goal
