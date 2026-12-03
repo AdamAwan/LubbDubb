@@ -1,4 +1,5 @@
 import { prRefStyle } from '../pr/prRef.js';
+import { SupervisorAppErrors } from '../supervisor/appErrors.js';
 import { configFilePath, projectConfigFilePath, type Config } from '../config/config.js';
 import { Store } from '../store/store.js';
 import { CompositeConnector } from '../integrations/compositeConnector.js';
@@ -425,6 +426,7 @@ function buildHarness(
     pool: bench.pool,
     discussionPulls: base.discussionPulls,
     supervisorTimers: { run: () => late.get().postMerge.timers.run() },
+    supervisorAppErrors: new SupervisorAppErrors({ deps: supervisor.deps, current: envs.appErrorPayloads, errors }),
     heartbeatIntervalMs: config.heartbeatIntervalMs,
     idleHeartbeatIntervalMs: config.idleHeartbeatIntervalMs,
     stuckCycleAfterMs: opts.stuckCycleAfterMs,
