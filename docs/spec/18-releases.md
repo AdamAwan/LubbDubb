@@ -24,8 +24,8 @@ sentence of v1 24's [`workItemState`](../v1/24-environments.md#workitemstate): _
 
 `environment_heads` holds an environment's latest head and the one before it, which is all "since the
 deploy" needs and nothing more: every deploy overwrites it. `environment_deploys` keeps them all. The
-environment desk writes it on every probe that answers, just before the head
-(`EnvironmentStore.recordEnvironmentDeploy`, `src/store/environments.ts`):
+environment desk writes it on every probe that answers, in the same transaction as the head
+(`EnvironmentStore.recordEnvironmentHead`, `src/store/environments.ts`):
 
 - **A head unlike the latest row's is a new row**: the commits (joined by a space, the several-services
   rule of the head), the release name if the probe gave one, when the harness first read it, and

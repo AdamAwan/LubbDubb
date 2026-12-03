@@ -214,29 +214,19 @@ export class EnvironmentStore {
     }));
   }
 
-  /** A head that differs from the one held is a deploy, noticed now; the first head ever held is not. */
-  recordEnvironmentHead(environment: string, sha: string): void {
-    this.ctx
-      .prep(
-        `INSERT INTO environment_heads (environment, sha, previous_sha, observed_at, changed_at)
-         VALUES (@environment, @sha, NULL, @at, NULL)
-         ON CONFLICT(environment) DO UPDATE SET
-           observed_at = excluded.observed_at,
-           previous_sha = CASE WHEN environment_heads.sha = excluded.sha
-             THEN environment_heads.previous_sha ELSE environment_heads.sha END,
-           changed_at = CASE WHEN environment_heads.sha = excluded.sha
-             THEN environment_heads.changed_at ELSE excluded.observed_at END,
-           sha = excluded.sha`,
-      )
-      .run({ environment, sha, at: this.ctx.now() });
+  /**
+   * A head that differs from the one held is a deploy, noticed now; the first head ever held is not.
+   * Each head is also a row of the deploy history, carrying the release name where one was read.
+   */
+  recordEnvironmentHead(environment: string, sha: string, release: string | null = null): void {
+    this.ctx.db.transaction(() => {
+      this.recordDeploy(environment, sha, release);
+      this.writeHead(environment, sha);
+    })();
   }
 
-  /**
-   * A head unlike the latest deploy's is a new row; the same head again only fills in a release name
-   * the deploy was read without. Called before `recordEnvironmentHead`: only a head that differs from
-   * the one held there is a deploy with a time.
-   */
-  recordEnvironmentDeploy(environment: string, sha: string, release: string | null): void {
+  /** A head unlike the latest row's is a new row; the same head again only fills in a missing name. */
+  private recordDeploy(environment: string, sha: string, release: string | null): void {
     const latest = this.latestDeployRow(environment);
     if (latest !== undefined && latest.sha === sha) {
       if (release !== null && latest.release !== release)
@@ -252,6 +242,22 @@ export class EnvironmentStore {
          VALUES (?, ?, ?, ?, ?)`,
       )
       .run(environment, sha, release, at, moved ? at : null);
+  }
+
+  private writeHead(environment: string, sha: string): void {
+    this.ctx
+      .prep(
+        `INSERT INTO environment_heads (environment, sha, previous_sha, observed_at, changed_at)
+         VALUES (@environment, @sha, NULL, @at, NULL)
+         ON CONFLICT(environment) DO UPDATE SET
+           observed_at = excluded.observed_at,
+           previous_sha = CASE WHEN environment_heads.sha = excluded.sha
+             THEN environment_heads.previous_sha ELSE environment_heads.sha END,
+           changed_at = CASE WHEN environment_heads.sha = excluded.sha
+             THEN environment_heads.changed_at ELSE excluded.observed_at END,
+           sha = excluded.sha`,
+      )
+      .run({ environment, sha, at: this.ctx.now() });
   }
 
   listEnvironmentDeploys(environment: string): EnvironmentDeploy[] {

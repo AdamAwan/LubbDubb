@@ -68,7 +68,7 @@ export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
     check: (value) => {
       if (typeof value !== 'object' || value === null) return 'it must answer { tenant: "<name>" }';
       const { tenant } = value as { tenant?: unknown };
-      if (typeof tenant !== 'string' || tenant.trim() === '' || /[\r\n]/.test(tenant))
+      if (!isOneLineName(tenant))
         return '"tenant" must be the one-line name of the tenant it provisioned — the harness never invents one';
       return null;
     },
@@ -128,12 +128,14 @@ export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
       if (typeof value !== 'object' || value === null) return 'it must answer { thread: "<id>" } or { thread: null }';
       const { thread } = value as { thread?: unknown };
       if (thread === null) return null;
-      return typeof thread === 'string' && thread.trim() !== '' && !/[\r\n]/.test(thread)
-        ? null
-        : '"thread" must be the one-line id of the thread it published into, or null';
+      return isOneLineName(thread) ? null : '"thread" must be the one-line id of the thread it published into, or null';
     },
   },
 };
+
+function isOneLineName(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value);
+}
 
 function deployedCommitsRefusal(value: unknown): string | null {
   const commits = (value as { commits?: unknown } | null)?.commits;
@@ -142,7 +144,7 @@ function deployedCommitsRefusal(value: unknown): string | null {
   if (!commits.every((c) => typeof c === 'string' && c.trim() !== '' && !/\s/.test(c)))
     return 'each entry of "commits" must be one commit, a non-blank token with no spaces';
   const release = (value as { release?: unknown }).release;
-  if (release !== undefined && (typeof release !== 'string' || release.trim() === '' || /[\r\n]/.test(release)))
+  if (release !== undefined && !isOneLineName(release))
     return '"release" must be the one-line name of the release these commits went out as, or left out';
   return null;
 }

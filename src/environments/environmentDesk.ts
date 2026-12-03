@@ -161,11 +161,8 @@ export class EnvironmentDesk {
     this.headAskedAt.set(environment.name, this.now());
     try {
       const head = await this.deps.prober.at(environment.name, atCommand(environment));
-      if (head.commits !== null) {
-        const sha = head.commits.join(' ');
-        store.environments.recordEnvironmentDeploy(environment.name, sha, head.release ?? null);
-        store.environments.recordEnvironmentHead(environment.name, sha);
-      }
+      if (head.commits !== null)
+        store.environments.recordEnvironmentHead(environment.name, head.commits.join(' '), head.release ?? null);
       const detail = head.detail;
       const held =
         head.commits === null
@@ -290,19 +287,18 @@ export class EnvironmentDesk {
   private async tagRelease(arrival: GoalArrival, number: number, said: string): Promise<boolean> {
     const release = this.deps.store.environments.deployAt(arrival.environment, arrival.arrivedAt)?.release ?? null;
     if (release === null) return true;
+    let why: string;
     try {
       const sent = await this.deps.sink.setIssueLabel({ number, label: release, present: true });
       if (sent.ok) return true;
-      this.deps.errors?.record({
-        source: 'cycle',
-        message: `tagging ${arrival.goalRef} with release ${release} on reaching ${said} was refused`,
-      });
+      why = 'was refused';
     } catch (err) {
-      this.deps.errors?.record({
-        source: 'cycle',
-        message: `tagging ${arrival.goalRef} with release ${release} on reaching ${said} failed: ${(err as Error).message}`,
-      });
+      why = `failed: ${(err as Error).message}`;
     }
+    this.deps.errors?.record({
+      source: 'cycle',
+      message: `tagging ${arrival.goalRef} with release ${release} on reaching ${said} ${why}`,
+    });
     return false;
   }
 }

@@ -25,8 +25,7 @@ test('the first head read is no deploy; each move after it is one, and the same 
   const time = clockAt('2026-12-01T10:00:00.000Z');
   const store = new Store(':memory:', time.clock);
   const record = (sha: string, release: string | null): void => {
-    store.environments.recordEnvironmentDeploy('live', sha, release);
-    store.environments.recordEnvironmentHead('live', sha);
+    store.environments.recordEnvironmentHead('live', sha, release);
   };
 
   record('aaa', '277.1');
@@ -53,9 +52,9 @@ test('the first head read is no deploy; each move after it is one, and the same 
 
 test('a release name read late fills in the deploy it belongs to rather than adding one', () => {
   const store = new Store(':memory:');
-  store.environments.recordEnvironmentDeploy('live', 'aaa', null);
-  store.environments.recordEnvironmentDeploy('live', 'aaa', '277.1');
-  store.environments.recordEnvironmentDeploy('live', 'aaa', null);
+  store.environments.recordEnvironmentHead('live', 'aaa');
+  store.environments.recordEnvironmentHead('live', 'aaa', '277.1');
+  store.environments.recordEnvironmentHead('live', 'aaa');
   const deploys = store.environments.listEnvironmentDeploys('live');
   assert.equal(deploys.length, 1);
   assert.equal(deploys[0]?.release, '277.1', 'a probe that names nothing does not unname the deploy');
@@ -64,12 +63,13 @@ test('a release name read late fills in the deploy it belongs to rather than add
 test('a harness that held a head before deploys were kept does not count that head as a deploy', () => {
   const store = new Store(':memory:');
   store.environments.recordEnvironmentHead('live', 'aaa');
-  store.environments.recordEnvironmentDeploy('live', 'aaa', null);
+  (store as unknown as { db: { exec(sql: string): void } }).db.exec('DELETE FROM environment_deploys');
+  store.environments.recordEnvironmentHead('live', 'aaa');
   assert.equal(store.environments.listEnvironmentDeploys('live')[0]?.deployedAt, null);
 });
 
 test('every probe of an environment records its deploys, at the buildSystem seam', async () => {
-  const prober = new FakeEnvironmentProber({ live: ['aaa'] }, { live: '277.1' });
+  const prober = new FakeEnvironmentProber().deploy('live', ['aaa'], '277.1');
   const config = loadConfig({
     selfUpdate: { enabled: false } as never,
     dbPath: ':memory:',
@@ -170,10 +170,8 @@ function taggingDesk(label: (input: IssueLabelInput) => Promise<SendResult>) {
 }
 
 function arrive(store: Store, release: string | null): void {
-  store.environments.recordEnvironmentDeploy('live', 'old', '277.1');
-  store.environments.recordEnvironmentHead('live', 'old');
-  store.environments.recordEnvironmentDeploy('live', 'new', release);
-  store.environments.recordEnvironmentHead('live', 'new');
+  store.environments.recordEnvironmentHead('live', 'old', '277.1');
+  store.environments.recordEnvironmentHead('live', 'new', release);
   store.environments.recordGoalLanding({ prNumber: 4, goalRef: 'issue:12', sha: 'abc', mergedAt: null });
   store.environments.recordGoalArrival({
     goalRef: 'issue:12',

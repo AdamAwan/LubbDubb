@@ -5,16 +5,15 @@ import type { EnvironmentHead, EnvironmentProber } from './prober.js';
 export class FakeEnvironmentProber implements EnvironmentProber {
   readonly asked: string[] = [];
 
-  constructor(
-    private readonly heads: Record<string, string[]> = {},
-    private readonly releases: Record<string, string> = {},
-  ) {}
+  private readonly releases = new Map<string, string>();
 
-  /** Moves an environment, as a deploy would. */
+  constructor(private readonly heads: Record<string, string[]> = {}) {}
+
+  /** Moves an environment, as a deploy would, under a release name where one is given. */
   deploy(environment: string, commits: string[], release?: string): this {
     this.heads[environment] = commits;
-    if (release === undefined) delete this.releases[environment];
-    else this.releases[environment] = release;
+    if (release === undefined) this.releases.delete(environment);
+    else this.releases.set(environment, release);
     return this;
   }
 
@@ -22,7 +21,7 @@ export class FakeEnvironmentProber implements EnvironmentProber {
     this.asked.push(environment);
     const commits = this.heads[environment];
     if (commits === undefined) return Promise.resolve({ commits: null, detail: 'unscripted' });
-    const release = this.releases[environment];
+    const release = this.releases.get(environment);
     return Promise.resolve(release === undefined ? { commits, detail: null } : { commits, detail: null, release });
   }
 }
