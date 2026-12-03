@@ -86,8 +86,8 @@ There is no `open_conversation`, `menu_pick`, `run_agent`, `proof_plan_write`, `
 - **Feed rows.** `SupervisorFeed.append` writes a row for goal `0` with `goal` null, so every fleet
   supervisor row reads as a fleet row in the feed and the standup.
 - **The Supervisors view** draws a card for _The fleet_ above the goals' (`SupervisorSection.fleet`,
-  `web/src/components/OrchestratorPage.tsx`): its state, wakes this hour, next look and waiting
-  events. `SupervisorSection.supervisors` lists goals only.
+  `web/src/components/OrchestratorPage.tsx`): its state, its last decision, wakes this hour, next
+  look and waiting events. The demo cockpit's fixture world has one. `SupervisorSection.supervisors` lists goals only.
 - **Coming up** names a fleet timer _the fleet_ rather than an issue.
 - Its cards are cards with no origin, on Needs you like any other.
 

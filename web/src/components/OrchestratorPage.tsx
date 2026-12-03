@@ -422,6 +422,19 @@ function FleetCard({ line, view }: { line: SupervisorLine; view: CockpitView }):
         <strong>The fleet</strong>
         {statusTag(line, budget)}
       </HeadRow>
+      <div className="orc-word">
+        {line.lastWord === null ? (
+          <span className="sf-faint">It has not decided anything yet.</span>
+        ) : (
+          <>
+            <span className="orc-word-head">
+              <FeedKindMark kind={line.lastWord.kind} />
+              <span className="sf-faint">{relTime(line.lastWord.at, view.now)}</span>
+            </span>
+            <span>{line.lastWord.text}</span>
+          </>
+        )}
+      </div>
       <p className="orc-facts">
         <span>
           wakes {line.wakesThisHour}/{budget.wakesPerHour} this hour

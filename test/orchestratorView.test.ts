@@ -172,7 +172,9 @@ test('the Orchestrator tab draws its readings and each view', () => {
 
   const sups = render(createElement(OrchestratorPage, { view: view({ orchView: 'supervisors' }), actions }));
   assert.ok(sups.includes('Transcript') && sups.includes('session turn'));
-  assert.ok(sups.indexOf('#395') < sups.indexOf('#364'), 'a failing supervisor comes first');
+  assert.ok(sups.indexOf('The fleet') < sups.indexOf('#395'), 'the fleet supervisor comes first');
+  const goals = sups.slice(sups.indexOf('</article>', sups.indexOf('The fleet')));
+  assert.ok(goals.indexOf('#395') < goals.indexOf('#364'), 'then a failing supervisor');
 
   const feed = render(createElement(OrchestratorPage, { view: view({ orchView: 'feed' }), actions }));
   assert.ok(feed.includes('Every supervisor decision as it is written'));
