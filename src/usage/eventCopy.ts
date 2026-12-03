@@ -354,6 +354,10 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'reason.expand': { label: 'Read why a row is there', blurb: 'A row’s why-mark was pressed' },
   'standup.create': { label: 'Asked for a standup update', blurb: 'A standup update was asked for now' },
   'standup.copy': { label: 'Copied a standup update', blurb: 'A standup update’s text was copied to share' },
+  'project-signals.refresh': {
+    label: 'Refreshed the project signals',
+    blurb: 'Every project signal was asked to be refreshed now',
+  },
   'validation.close': { label: 'Closed a check pane', blurb: 'The Checks card or a run pane was folded away' },
   'feature.close': { label: 'Folded a feature', blurb: 'One feature’s work on the tickets page was folded' },
   'schedule.close': { label: 'Closed a schedule form', blurb: 'The new-schedule form was hidden' },

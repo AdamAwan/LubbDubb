@@ -1,3 +1,4 @@
+import { EFFORT_LEVELS } from './agentProtocol.js';
 import { DISPATCH_PIPELINE, RETIRED_RULE_IDS } from '../dispatcher/rules.js';
 
 // → docs/spec/10-agent-runtimes.md
@@ -18,8 +19,6 @@ interface AgentProfile {
 }
 
 type AgentEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
-
-const EFFORT_LEVELS: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 interface ResolvedProfile {
   name: string;

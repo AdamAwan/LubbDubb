@@ -133,6 +133,7 @@ export class StandupDesk {
       running: items.filter((i) => i.status === 'dispatching'),
       waiting: items.filter((i) => i.status === 'waiting'),
       last: last?.text == null ? null : { startedAt: last.startedAt, text: last.text },
+      signals: store.signals.listSignals(),
     });
     store.standups.startStandup(id, cause, since);
     this.post('woke', id, cause === 'asked' ? 'writing an update, as asked.' : 'writing the daily update.');

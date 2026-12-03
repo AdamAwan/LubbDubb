@@ -10,18 +10,19 @@ prompts and says in each proof plan what it could not check. Every skill you add
 know your product a little better. They live in your repository, not in LubbDubb, so a supervisor
 and an engineer working by hand in Claude Code use the same ones.
 
-| Folder                 | Run as              | One line                                                          |
-| ---------------------- | ------------------- | ----------------------------------------------------------------- |
-| `lubbdubb-supervisor/` | read by supervisors | Your team's policy for supervisors: what to decide, what to ask.  |
-| `lubbdubb-priorities/` | read by priorities  | What to weigh when ordering work, and where to find it.           |
-| `lubbdubb-standup/`    | read by standup     | The style and content of the daily standup update.                |
-| `proof-plan/`          | `/proof-plan`       | How to write a goal's proof plan.                                 |
-| `test-local/`          | `/test-local`       | How to test a branch locally; `scripts/record.mjs` records video. |
-| `test-release/`        | `/test-release`     | How to test a release; `scripts/smoke.mjs` is an example check.   |
-| `watch-release/`       | `/watch-release`    | One telemetry reading; `scripts/reading.mjs` is an example query. |
+| Folder                 | Run as              | One line                                                            |
+| ---------------------- | ------------------- | ------------------------------------------------------------------- |
+| `lubbdubb-supervisor/` | read by supervisors | Your team's policy for supervisors: what to decide, what to ask.    |
+| `lubbdubb-signals/`    | read by signals     | Your signals: where each is, how long it stays fresh, what to keep. |
+| `lubbdubb-priorities/` | read by priorities  | How much each signal counts when ordering work.                     |
+| `lubbdubb-standup/`    | read by standup     | The style and content of the daily standup update.                  |
+| `proof-plan/`          | `/proof-plan`       | How to write a goal's proof plan.                                   |
+| `test-local/`          | `/test-local`       | How to test a branch locally; `scripts/record.mjs` records video.   |
+| `test-release/`        | `/test-release`     | How to test a release; `scripts/smoke.mjs` is an example check.     |
+| `watch-release/`       | `/watch-release`    | One telemetry reading; `scripts/reading.mjs` is an example query.   |
 
 Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-plan`, `test-local`,
-`test-release`, `watch-release`, then `lubbdubb-priorities` and `lubbdubb-standup`.
+`test-release`, `watch-release`, then `lubbdubb-signals`, `lubbdubb-priorities` and `lubbdubb-standup`.
 
 ## The skills
 
@@ -36,6 +37,17 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
   (billing, permissions, migrations) under "Always ask". It is advice only: it can never widen what
   the harness allows, so do not write rules that need it to.
 
+### `lubbdubb-signals`
+
+- **Who reads it:** the signals turn that keeps short summaries of your slow-moving signals for the
+  priorities and standup turns. Renamed with `signals.skill`.
+- **What it gets you:** customer impact, usage and company goals fetched once per freshness window
+  instead of on every ranking, so ranking is cheaper and still informed.
+- **Without it:** no signals are stored; ranking and standup work from the queue and the record alone.
+- **Advice:** name each signal, the tool that reaches it and how long it stays fresh; those tools
+  come from the MCP config in `signals.mcpConfig`, nothing else is loaded. Say what to keep in each
+  summary. No secrets and no personal customer details — summaries are stored.
+
 ### `lubbdubb-priorities`
 
 - **Who reads it:** the priorities turn that orders the work waiting for a free agent. Renamed with
@@ -43,8 +55,8 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 - **What it gets you:** an order that follows your real signals — customer impact, live
   regressions, release dates — instead of tracker order alone.
 - **Without it:** the built-in prompt's ordering rules.
-- **Advice:** name each signal and the tool that reaches it; those tools come from the MCP config in
-  `priorities.mcpConfig`, nothing else is loaded. Say how much each counts. No secrets.
+- **Advice:** say how much each signal from `lubbdubb-signals` counts. The signals arrive with the
+  queue; tools in `priorities.mcpConfig` are only for an optional live look-up. No secrets.
 
 ### `lubbdubb-standup`
 
@@ -125,8 +137,9 @@ Every placeholder is written `<LIKE THIS>`. Search for `<` and replace each one,
    `watch-release/SKILL.md`.
 4. `proof-plan/SKILL.md` — where a hands-on engineer writes the plan (the `TEAM CHOICE`).
 5. `lubbdubb-supervisor/SKILL.md` — your policy. Only LubbDubb reads it.
-6. `lubbdubb-priorities/SKILL.md` — your signals and how much each counts. Only LubbDubb reads it.
-7. `lubbdubb-standup/SKILL.md` — how your team's standup update reads. Only LubbDubb reads it.
+6. `lubbdubb-signals/SKILL.md` — your signals, where each is and how long it stays fresh. Only LubbDubb reads it.
+7. `lubbdubb-priorities/SKILL.md` — how much each signal counts. Only LubbDubb reads it.
+8. `lubbdubb-standup/SKILL.md` — how your team's standup update reads. Only LubbDubb reads it.
 
 Write no secret in any of them. Name where a credential comes from instead.
 

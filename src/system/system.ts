@@ -78,10 +78,10 @@ import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
 import { harnessReads } from './systemHarnessReads.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
 import { buildSupervisor, type SupervisorParts, wireSupervisor } from './systemSupervisor.js';
-import { buildPriorities } from './systemPriorities.js';
 import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
-import { buildStandup } from './systemStandup.js';
 import type { StandupDesk } from '../standup/standupDesk.js';
+import type { SignalsDesk } from '../signals/signalsDesk.js';
+import { fleetTurns } from './systemTurns.js';
 import type { InboxFiles } from '../inbox/inboxFiles.js';
 import type { InboxSortDesk } from '../inbox/sortDesk.js';
 import type { TeamsScanDesk } from '../inbox/teams.js';
@@ -195,6 +195,8 @@ export interface System {
   priorities: PrioritiesDesk | null;
   /** Writes the daily standup update; null where no standup turn may launch. → docs/spec/17-standup.md */
   standup: StandupDesk | null;
+  /** Keeps the project signals' summaries current; null where no signals turn may launch. → docs/spec/20-signals.md */
+  signals: SignalsDesk | null;
   /** The inbox's drops and Later file. → docs/spec/16-inbox.md */
   inbox: InboxFiles;
   /** Sorts new drops; null where no sorting turn may launch or the inbox is off. */
@@ -275,8 +277,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     errors: base.errors,
     runtimeHealth: base.runtimeHealth,
     supervisor,
-    priorities: buildPriorities(config, opts, base, { supervisor, harness, pulse, channels, runtime }),
-    standup: buildStandup(config, opts, base, { supervisor, harness, channels, runtime }),
+    ...fleetTurns(config, opts, base, { supervisor, harness, pulse, channels, runtime }),
     ...buildInbox(config, opts, base, { harness, channels, runtime }),
   };
   late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads: lateReads(system) }));

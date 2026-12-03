@@ -167,7 +167,7 @@ is present (`NODE_TEST_CONTEXT`), and a launch that would start a real `claude` 
 refused and fails the wake ([08](08-runtime.md#fakes)).
 
 The model and effort are `supervisor.model` and `supervisor.effort`
-([09](09-configuration.md#supervisor)).
+([09](09-configuration.md#supervisor)); an empty effort passes no `--effort` ([09](09-configuration.md#effort)).
 
 ## The prompt
 

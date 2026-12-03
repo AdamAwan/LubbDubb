@@ -57,18 +57,20 @@ Set up, the harness reads named Teams chats and saves what is worth keeping as d
 sorted like any pasted drop (`TeamsScanDesk`, `src/inbox/teams.ts`). Teams is reached through an
 MCP server the operator configures — LubbDubb holds no Microsoft credential:
 
-| Key                       | Meaning                                                                                                                       |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `inboxTeams.mcpConfig`    | An MCP config file (`{ "mcpServers": … }`) naming the Teams server, resolved against `repoRoot`. `fileOnly`.                  |
-| `inboxTeams.readTools`    | The server's tools the scan may call, each `mcp__<server>__<tool>` — only reading ones. Anything else is refused. `fileOnly`. |
-| `inboxTeams.chats`        | The chats and channels to read, by name.                                                                                      |
-| `inboxTeams.everyMinutes` | How often to read them; default 30, raised to 5 if lower.                                                                     |
+| Key                       | Meaning                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `inboxTeams.mcpConfig`    | An MCP config file (`{ "mcpServers": … }`) naming the Teams server, resolved against `repoRoot`. `fileOnly`.                         |
+| `inboxTeams.readTools`    | The server's tools the scan may call, each `mcp__<server>__<tool>` — only reading ones. Anything else is refused. `fileOnly`.        |
+| `inboxTeams.chats`        | The chats and channels to read, by name.                                                                                             |
+| `inboxTeams.everyMinutes` | How often to read them; default 30, raised to 5 if lower.                                                                            |
+| `inboxTeams.model`        | The scan's model; default `"sonnet"`, and an empty one is the default.                                                               |
+| `inboxTeams.effort`       | The scan's effort; default `"low"`. Empty passes no `--effort` ([09](09-configuration.md#effort)); an unknown level turns Teams off. |
 
 - **Off** unless all three of `mcpConfig`, `readTools` and `chats` are set, and the inbox is on. A
   half-set block is recorded through `errors.record` and the Inbox page says what is missing; a
   `readTools` entry that is not one named MCP tool — a bare server (`mcp__teams`) or a `*` — turns
   it off the same way, since either would allow the server's sending tools too.
-- **The turn** is one headless `claude` turn, Sonnet at low effort, with the `inbox-teams-scan`
+- **The turn** is one headless `claude` turn on `inboxTeams.model` at `inboxTeams.effort`, with the `inbox-teams-scan`
   template as its system prompt and only the Teams server loaded (`--strict-mcp-config`). No
   settings file is loaded (`--setting-sources ''`), so no allow rule or hook the operator keeps for
   their own sessions reaches it. Its allowed tools are `readTools` alone, under `--permission-mode dontAsk`; `Bash`, `Edit`, `Write`,
@@ -97,7 +99,10 @@ folder until a drop is saved or sorted again (`nudge`).
   issues of the world snapshot — number, story or feature, title, parent — up to 300.
 - **The turn may only read.** Its tools are `Read` alone, with the drop folder added as a readable
   directory so it can open the screenshots; `Bash`, `Edit` and `Write` are refused and no MCP server
-  is loaded. The model is Sonnet at low effort, fixed in code.
+  is loaded. The model and effort are `inbox.model` and `inbox.effort`, `"sonnet"` and `"low"` by
+  default; `inbox` is deep-merged across layers, `model` may not be empty, and an empty `effort` passes
+  no `--effort` ([09](09-configuration.md#effort)). Either can be dropped to the small model: a sort
+  splits and labels one drop and judges little.
 - **A usage limit** puts the drop back to `new` and pauses sorting until the reset. **A failed turn or
   an unreadable answer** leaves the drop `failed` with the reason, and **Sort again** (`resortDrop`) sets it back to
   `new` — only while none of its items has been settled, since re-sorting replaces them.

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
-import { STREAM_TRANSPORT_ARGS } from './agentProtocol.js';
+import { modelArgs, STREAM_TRANSPORT_ARGS } from './agentProtocol.js';
 import { DISALLOWED_TOOLS, HeadlessTurns, READING_TOOLS, type TurnOutcome } from './headlessTurn.js';
 import type { ProcessReaper } from './processTree.js';
 import type { Spawner } from './streamJsonSession.js';
@@ -34,7 +34,7 @@ export function readingTurnArgs(deps: ArgsDeps): string[] {
   args.push('--strict-mcp-config');
   args.push('--allowedTools', allowed.join(','));
   args.push('--disallowedTools', DISALLOWED_TOOLS.join(','));
-  args.push('--model', model, '--effort', effort);
+  args.push(...modelArgs(model, effort));
   return args;
 }
 

@@ -9633,3 +9633,6 @@ span.cn-gl-dot {
 .su-body {
   font-size: 13.5px;
 }
+.sg-summary {
+  white-space: pre-wrap;
+}

@@ -35,7 +35,7 @@ export interface RunningConfigGroup {
 }
 
 const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
-  { title: 'Supervisor', keys: ['supervisor', 'priorities', 'standup'] },
+  { title: 'Supervisor', keys: ['supervisor', 'priorities', 'standup', 'signals'] },
   {
     title: 'Dispatch',
     keys: [
@@ -104,6 +104,7 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
     title: 'Features',
     keys: [
       'featureBoard',
+      'inbox',
       'planning',
       'validation',
       'ejection',

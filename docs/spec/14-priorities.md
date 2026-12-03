@@ -6,10 +6,11 @@ nearly done, what is about to ship unverified and what the company is aiming for
 that judgement: one fleet-wide model turn that reads the queue of work waiting for a slot and puts
 it in order, with a reason for each place.
 
-LubbDubb supplies the role, the queue and the guard rails. **What to weigh, and where to find it, is
-the project's** — its `lubbdubb-priorities` skill names the signals (customer insights, application
-logs, company objectives) and the project's own MCP servers reach them. LubbDubb never knows what
-the signals mean.
+LubbDubb supplies the role, the queue and the guard rails. **What to weigh is the project's** — its
+`lubbdubb-priorities` skill says how much each of its signals (customer insights, application logs,
+company objectives) counts. The signals themselves are fetched by their own turn and stored
+([20](20-signals.md)); the ranking turn is handed their summaries with the queue, so it reasons over
+one short message instead of fetching them each time. LubbDubb never knows what the signals mean.
 
 ## Invariants
 
@@ -19,6 +20,7 @@ the signals mean.
 - **A ranking names only origins it was shown**; anything else in its answer is dropped. → [§](#the-answer) · `test/priorities.test.ts`
 - **Every ranking, including a failed one, is stored with its reasons**, so any order the fleet worked in can be explained afterwards. → [§](#the-record) · `test/priorities.test.ts`
 - **Nothing on a cycle's path waits for a ranking turn.** → [§](#when-it-wakes) · `test/priorities.test.ts`
+- **A ranking never waits for the signals**: it is handed whatever summaries are stored, stale or none, each marked with its age. Stale beats none. → [§](#what-it-is-shown) · `test/priorities.test.ts`
 - **The project's MCP servers are reachable only when the operator names their file in config**; nothing an agent writes can widen them. → [§](#the-turn) · _no test_
 
 ## When it wakes
@@ -31,11 +33,13 @@ an Up next list. It starts a turn when all of these hold:
   contention every ready item already dispatches and order does not matter.
 - **The ranking is out of date**: a `waiting` item is not in the current ranking, the operator's
   priority flags or Up next order changed since the last turn started, or the current ranking is
-  older than `priorities.refreshMinutes`. A held item the ranking left out does not count: the
+  older than `priorities.refreshMinutes`, or **a signals refresh ([20](20-signals.md)) wrote a
+  signal after the current ranking started** (the newest stored fetched time is later than its
+  start) and no ranking turn has been shown it yet, so the order has not yet seen what it brought. A refresh that kept nothing does not count, and a ranking turn that failed after being shown it does not wake again for it — it waits for the age rule, as any failed turn does. A held item the ranking left out does not count: the
   answer may leave out what it does not care about. A ranking that already covers the queue is
   reused, cycle after cycle, at no cost. The operator's signals are compared in memory, so a change
   made while LubbDubb was down waits for the refresh.
-- Fewer than `priorities.wakesPerHour` turns started in the last hour.
+- Fewer than `priorities.wakesPerHour` turns started in the last hour, whatever woke it.
 - Wakes are not paused on a usage limit.
 
 The turn runs beside the cycle and is never awaited by it. When it ends, a local cycle is requested
@@ -54,6 +58,11 @@ The wake message (`src/priorities/message.ts`) is the turn's user message, sent 
   on from it.
 - **The free slots** and the fleet's cap.
 - **The last ranking's order and reasons**, so a new one stays consistent unless something changed.
+- **The project's signals** ([20](20-signals.md)), after everything above: the time, then every
+  stored signal by name with its summary, when it was fetched and how long ago, and either
+  **stale** since its fresh-until time or fresh until it; or a line saying none is stored yet. The
+  ranking runs on what is stored: it never waits for a refresh, and a stale summary is shown rather
+  than dropped.
 
 The operator's flag and override are signals to weigh, and heavily, but not rules: the prompt says a
 flagged goal comes first unless the project's signals give a clear reason otherwise, and that reason
@@ -71,7 +80,9 @@ One headless Claude Code turn (`src/priorities/runner.ts`), launched like a supe
   `priorities.skill`.
 - Tools: reading (`Read`, `Grep`, `Glob`, `Skill`) and, where `priorities.mcpConfig` names a file,
   that file's MCP servers — every tool of every server in it (`mcp__<server>`). It is launched with
-  `--strict-mcp-config`, so no other MCP server is loaded. `Bash`, `Edit`, `Write` and `NotebookEdit`
+  `--strict-mcp-config`, so no other MCP server is loaded. The servers are an optional live
+  drill-down, which the prompt says to use only where a stale or missing signal really matters; by
+  default none is named, since the signals arrive in the message. `Bash`, `Edit`, `Write` and `NotebookEdit`
   are disallowed. A named file that cannot be read or has no `mcpServers` fails the turn.
 - The working directory is `repoRoot`, so the project's skills are loaded.
 - Model `priorities.model`, effort `priorities.effort`, ten-minute limit, and a rejected
@@ -133,17 +144,18 @@ failed.
 
 ## Configuration
 
-| Key                         | Default                 | Meaning                                                                                     |
-| --------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
-| `priorities.enabled`        | `true`                  | Whether a turn orders the queue. Off, the pipeline's order stands.                          |
-| `priorities.model`          | `"sonnet"`              | The model a ranking turn runs on.                                                           |
-| `priorities.effort`         | `"medium"`              | Its effort.                                                                                 |
-| `priorities.skill`          | `"lubbdubb-priorities"` | The project's skill that says what to weigh ([07](07-project-knowledge.md)).                |
-| `priorities.mcpConfig`      | `""`                    | Path, relative to `repoRoot`, of an MCP config whose servers the turn may use. Empty: none. |
-| `priorities.wakesPerHour`   | `6`                     | Ranking turns in any hour.                                                                  |
-| `priorities.refreshMinutes` | `60`                    | How old a ranking may get before a queue it still covers is ranked again.                   |
+| Key                         | Default                 | Meaning                                                                                |
+| --------------------------- | ----------------------- | -------------------------------------------------------------------------------------- |
+| `priorities.enabled`        | `true`                  | Whether a turn orders the queue. Off, the pipeline's order stands.                     |
+| `priorities.model`          | `"sonnet"`              | The model a ranking turn runs on.                                                      |
+| `priorities.effort`         | `"low"`                 | Its effort. The turn reasons over one short message.                                   |
+| `priorities.skill`          | `"lubbdubb-priorities"` | The project's skill that says what to weigh ([07](07-project-knowledge.md)).           |
+| `priorities.mcpConfig`      | `""`                    | Optional live drill-down: path, relative to `repoRoot`, of an MCP config. Empty: none. |
+| `priorities.wakesPerHour`   | `6`                     | Ranking turns in any hour.                                                             |
+| `priorities.refreshMinutes` | `60`                    | How old a ranking may get before a queue it still covers is ranked again.              |
 
 The default model is larger than a supervisor's because there is one ranking turn for the fleet, not
 one per goal, and it decides what every slot works on. `priorities` is deep-merged across layers.
-The whole numbers must be at least 1, and `model`, `effort` and `skill` may not be empty. None is a
+The whole numbers must be at least 1, and `model` and `skill` may not be empty. An empty `effort` passes
+no `--effort` ([09](09-configuration.md#effort)). None is a
 credential: the MCP config file holds whatever its servers need, and is the project's.

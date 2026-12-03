@@ -36,6 +36,13 @@ export const DEPLOYMENT_FIELDS: readonly ConfigField[] = [
     access: 'advanced',
     why: 'The folder discussion files are kept in, one per story or feature — may be inside an Obsidian vault. Unset turns discussions off.',
   },
+  { path: 'inbox.model', type: 'string', access: 'plain', why: 'The model the inbox’s sorting turn runs on.' },
+  {
+    path: 'inbox.effort',
+    type: 'string',
+    access: 'plain',
+    why: 'The effort the inbox’s sorting turn runs at. Empty passes no effort, for a model that takes none.',
+  },
   {
     path: 'inboxTeams.mcpConfig',
     type: 'string',
@@ -59,6 +66,18 @@ export const DEPLOYMENT_FIELDS: readonly ConfigField[] = [
     type: 'number',
     access: 'advanced',
     why: 'How often the Teams chats are read for the inbox. Default 30.',
+  },
+  {
+    path: 'inboxTeams.model',
+    type: 'string',
+    access: 'advanced',
+    why: 'The model the Teams scan runs on. Default sonnet.',
+  },
+  {
+    path: 'inboxTeams.effort',
+    type: 'string',
+    access: 'advanced',
+    why: 'The effort the Teams scan runs at. Default low; empty passes no effort, for a model that takes none.',
   },
   { path: 'promptTemplatesDir', type: 'string', access: 'advanced', why: 'Where prompt-book overrides are read from.' },
   {

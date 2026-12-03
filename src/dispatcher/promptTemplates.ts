@@ -7,6 +7,7 @@ import { TICKET_PROMPTS } from './ticketPrompts.js';
 import { SUPERVISOR_PROMPTS } from './supervisorPrompts.js';
 import { PRIORITIES_PROMPTS } from '../priorities/prompt.js';
 import { STANDUP_PROMPTS } from '../standup/prompt.js';
+import { SIGNALS_PROMPTS } from '../signals/prompt.js';
 import { INBOX_PROMPTS } from '../inbox/prompt.js';
 
 // → docs/spec/05-dispatcher.md
@@ -59,6 +60,7 @@ type PromptId =
   | 'fleet-supervisor'
   | 'priorities'
   | 'standup'
+  | 'signals'
   | 'inbox-sort'
   | 'inbox-teams-scan';
 
@@ -76,6 +78,7 @@ const REGISTRY: Record<PromptId, TemplateDef> = {
   ...SUPERVISOR_PROMPTS,
   ...PRIORITIES_PROMPTS,
   ...STANDUP_PROMPTS,
+  ...SIGNALS_PROMPTS,
   ...INBOX_PROMPTS,
 };
 

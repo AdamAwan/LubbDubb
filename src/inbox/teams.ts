@@ -1,11 +1,11 @@
-import { STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
+import { EFFORT_LEVELS, modelArgs, STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
 import { DISALLOWED_TOOLS, HeadlessTurns, type TurnOutcome } from '../agents/headlessTurn.js';
 import type { ProcessReaper } from '../agents/processTree.js';
 import type { Spawner } from '../agents/streamJsonSession.js';
-import type { InboxTeamsConfig } from '../config/config.js';
+import type { InboxTeamsConfig } from './policy.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import { failure } from '../primitives.js';
-import { lastJsonObject } from '../priorities/answer.js';
+import { lastJsonObject } from '../agents/jsonAnswer.js';
 import type { TeamsScanState, TeamsScanStatus } from '../types.js';
 import type { InboxFiles } from './inboxFiles.js';
 
@@ -27,6 +27,8 @@ export interface TeamsSettings {
   readTools: string[];
   chats: string[];
   everyMinutes: number;
+  model: string;
+  effort: string;
 }
 
 function names(list: readonly string[] | undefined): string[] {
@@ -47,7 +49,20 @@ export function teamsSettings(config: InboxTeamsConfig | undefined): { ok: Teams
   if (chats.length === 0) return { off: 'inboxTeams.chats names no chat' };
   const every = config.everyMinutes ?? DEFAULT_EVERY_MINUTES;
   const everyMinutes = Number.isFinite(every) ? Math.max(5, every) : DEFAULT_EVERY_MINUTES;
-  return { ok: { mcpConfig, readTools, chats, everyMinutes } };
+  const turn = scanModel(config);
+  if ('off' in turn) return turn;
+  return { ok: { mcpConfig, readTools, chats, everyMinutes, ...turn } };
+}
+
+function scanModel(config: InboxTeamsConfig): { model: string; effort: string } | { off: string } {
+  if (config.model !== undefined && typeof config.model !== 'string')
+    return { off: `inboxTeams.model must be a model name; got ${JSON.stringify(config.model)}` };
+  const effort = config.effort ?? TEAMS_SCAN_EFFORT;
+  if (typeof effort !== 'string' || (effort.trim() !== '' && !EFFORT_LEVELS.includes(effort)))
+    return {
+      off: `inboxTeams.effort must be one of ${EFFORT_LEVELS.join(', ')}, or empty; got ${JSON.stringify(effort)}`,
+    };
+  return { model: config.model?.trim() || TEAMS_SCAN_MODEL, effort };
 }
 
 export interface TeamsScanner {
@@ -71,10 +86,7 @@ function teamsScanArgs(systemPrompt: string, settings: TeamsSettings): string[] 
     settings.readTools.join(','),
     '--disallowedTools',
     [...DISALLOWED_TOOLS, ...NOT_READING].join(','),
-    '--model',
-    TEAMS_SCAN_MODEL,
-    '--effort',
-    TEAMS_SCAN_EFFORT,
+    ...modelArgs(settings.model, settings.effort),
   ];
 }
 
