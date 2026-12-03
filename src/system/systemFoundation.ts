@@ -290,13 +290,17 @@ function retentionDesks(config: Config, store: Store, errors: ErrorLog) {
   };
 }
 
-export function buildFoundation(config: Config, opts: BuildOptions) {
+function checkExtensions(config: Config, opts: BuildOptions): void {
   checkLoadedExtensions(config, opts.extensions);
   checkTenantExtension(config.environments, opts.extensions);
   checkReadingExtensions(config.environments, opts.extensions);
   checkReviewExtension(config.review, opts.extensions);
   checkFeatureExtension(config.supervisor.featureExtension, opts.extensions);
   checkModuleExtension(config.supervisor.moduleExtension, opts.extensions);
+}
+
+export function buildFoundation(config: Config, opts: BuildOptions) {
+  checkExtensions(config, opts);
   const reads = new SlowReadTally(opts.timingClock);
   const store = new Store(config.dbPath, systemClock, reads);
   store.mcpCalls.compactMcpCallArgs(config.mcpArgsRetentionDays, true);
