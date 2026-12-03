@@ -1,7 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { OrchView } from '../cockpit/orchPlace.js';
-import type { CockpitDecision, OfferedMove, SupervisorLine } from '../types.js';
+import type { CockpitDecision, OfferedMove, SupervisorLine, SupervisorSection } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
 import {
   cycleSummaries,
@@ -325,8 +325,8 @@ function CyclesView({ view, actions }: { view: CockpitView; actions: CockpitActi
   );
 }
 
-function statusTag(line: SupervisorLine, wakesPerHour: number): JSX.Element {
-  const state = wakeState(line, wakesPerHour);
+function statusTag(line: SupervisorLine, budget: SupervisorSection['budget']): JSX.Element {
+  const state = wakeState(line, budget);
   if (state === 'idle') return <Tag tone="grey">idle</Tag>;
   const { tone } = QUEUE_WORDS[state];
   const label = state === 'failing' ? `failing · ${line.failedWakes}` : state.replace('-', ' ');
@@ -356,7 +356,7 @@ function SupervisorCard({
         <span className="cn-refs">
           <Ref to={`issue:${line.goal}`} />
         </span>
-        {statusTag(line, budget.wakesPerHour)}
+        {statusTag(line, budget)}
       </HeadRow>
       <div className="orc-word">
         {word === null ? (
@@ -393,7 +393,7 @@ function SupervisorCard({
 
 function SupervisorsView({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const { supervisors, budget } = view.state.supervisor;
-  const order = (line: SupervisorLine) => WAKE_ORDER[wakeState(line, budget.wakesPerHour)];
+  const order = (line: SupervisorLine) => WAKE_ORDER[wakeState(line, budget)];
   const lines = [...supervisors].sort((a, b) => order(a) - order(b) || a.goal - b.goal);
   const offered = new Map<number, number>();
   for (const o of view.state.upcoming?.offered ?? []) offered.set(o.goal, (offered.get(o.goal) ?? 0) + 1);

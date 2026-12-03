@@ -182,7 +182,7 @@ export function homeTab(tab: ConsoleTab): ConsoleTab {
 export function goalMove(current: Place, ref: string | null): Partial<Place> {
   if (ref === null) return { goal: null, pr: null };
   const move = { goal: ref, pr: null, tab: homeTab(current.tab) };
-  return current.goal === ref ? move : { ...move, goalTab: null, goalOpen: [], goalShut: [] };
+  return current.goal === ref ? move : { ...move, goalTab: null, goalOpen: [], goalShut: [], supervisorSession: null };
 }
 const INSIGHTS_VIEWS: readonly InsightsView[] = [
   'economics',

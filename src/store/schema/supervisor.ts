@@ -1,3 +1,5 @@
+import { LAST_WORD_SQL } from '../rows/supervisor.js';
+
 export const SUPERVISOR_SCHEMA = `
 -- One supervisor per goal: a saved conversation, woken for one turn on news.
 -- → docs/spec/02-supervisor.md
@@ -86,8 +88,8 @@ CREATE TABLE IF NOT EXISTS supervisor_feed (
 );
 CREATE INDEX IF NOT EXISTS supervisor_feed_goal ON supervisor_feed (goal, id);
 CREATE INDEX IF NOT EXISTS supervisor_feed_at ON supervisor_feed (at);
-CREATE INDEX IF NOT EXISTS supervisor_feed_word ON supervisor_feed (goal, id)
-  WHERE kind IN ('action', 'asked', 'decided', 'refused', 'error');
+-- Its predicate is LAST_WORD_KINDS; changing it means dropping the index by name first.
+CREATE INDEX IF NOT EXISTS supervisor_feed_word ON supervisor_feed (goal, id) WHERE kind IN (${LAST_WORD_SQL});
 
 -- A goal's proof plan, one row per version; only the newest counts.
 -- → docs/spec/04-post-merge.md#the-proof-plan

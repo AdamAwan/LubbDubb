@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { checked } from '../validation.js';
 import type { RouteContext } from './context.js';
 import type { SupervisorFeedPage, SupervisorGoalPayload, SupervisorTranscriptPayload } from '../../wire.js';
-import { SECTION_FEED_ROWS, supervisorGoal } from '../stateSupervisor.js';
+import { goalSessions, SECTION_FEED_ROWS, supervisorGoal } from '../stateSupervisor.js';
 
 // → docs/spec/06-feed.md#streaming
 
@@ -57,7 +57,7 @@ export function register(app: FastifyInstance, { system }: RouteContext): void {
   app.get(
     '/api/supervisor/goal/:goal/transcript',
     checked({ params: GoalParams, query: TranscriptQuery }, async ({ params, query, reply }) => {
-      const sessions = store.supervisor.listSessions(params.goal);
+      const sessions = goalSessions(store, params.goal);
       const session = query.session ?? sessions[0]?.sessionId ?? null;
       if (query.session !== undefined && !sessions.some((s) => s.sessionId === query.session)) {
         return reply.code(400).send({ error: `session ${query.session} is not one of goal #${params.goal}'s` });

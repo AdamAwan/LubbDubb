@@ -127,11 +127,12 @@ it at a restart.
 A supervisor's conversation is Claude Code's own saved session: the harness stores no copy of it.
 `ClaudeSessionTranscripts` (`src/supervisor/transcript.ts`) reads the session's file from Claude
 Code's config folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), under `projects/` in the folder named
-for `repoRoot` with every character that is not a letter or a digit made a `-`, as
+for `repoRoot`, its symlinks resolved, with every character that is not a letter or a digit made a `-`, as
 `<session id>.jsonl`. A test injects its own reader as the `supervisorTranscripts` build option.
 
 - Each wake records its session id on `supervisor_wakes`, so a goal's sessions are the distinct ids
-  of its wakes, newest first; the goal route ships them. The transcript route answers the session
+  of its wakes, newest first; the goal route ships them. Where no wake names one (wakes from before
+  the column), the supervisor's own session stands as the only one. The transcript route answers the session
   asked for (the newest where none is named) and its entries; a session that is not one of the
   goal's is refused by name, and a session with no file on this machine answers `entries: null`.
 - The reader keeps the last file it parsed while the file's size and modified time are unchanged,
@@ -140,9 +141,11 @@ for `repoRoot` with every character that is not a letter or a digit made a `-`, 
 - `parseTranscript` reads the file into entries: a wake message, the supervisor's text, its
   thinking, a tool call (its name and arguments), a tool's result, and a compaction where Claude
   Code compacted the conversation. A line that does not parse is skipped, so a file being written
-  reads. An entry's text is cut at 8,000 characters and says so. A model call's usage — its input,
-  cache reads, cache writes and output — is kept on its first entry only, because Claude Code saves
-  a streamed message one block per line, each repeating it.
+  reads. A line that does not parse anywhere but last is recorded through `errors.record`, once
+  per session. An entry's text is cut at 8,000 characters and says so. A model call's usage — its
+  input, cache reads, cache writes and output — is kept on its first entry only, as the message's
+  last line gives it, because Claude Code saves a streamed message one block per line, each
+  repeating its usage as it then stood.
 - The cockpit cuts the entries into turns at each wake message (`transcriptTurns`) and draws them
   newest first, each turn headed with its input, its share read from the cache and its output, wake
   messages and tool results folded. Beside them: the context at the last call, the session's turn

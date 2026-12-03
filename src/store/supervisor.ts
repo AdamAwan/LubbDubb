@@ -26,7 +26,7 @@ import {
   wakeFrom,
   proofPlanFrom,
   evidenceFrom,
-  LAST_WORD_KINDS,
+  LAST_WORD_SQL,
   type SupervisorRow,
   type EventRow,
   type PickRow,
@@ -354,7 +354,7 @@ export class SupervisorStore {
   lastWord(goal: number): FeedRow | null {
     const row = this.ctx
       .prep(
-        `SELECT * FROM supervisor_feed WHERE goal = ? AND kind IN (${LAST_WORD_KINDS.map((k) => `'${k}'`).join(', ')})
+        `SELECT * FROM supervisor_feed WHERE goal = ? AND kind IN (${LAST_WORD_SQL})
          ORDER BY id DESC LIMIT 1`,
       )
       .get(goal) as FeedDbRow | undefined;

@@ -85,7 +85,6 @@ export interface SupervisorGoalPayload {
   sessions: SupervisorSession[];
 }
 
-/** One saved conversation of a goal's supervisor. */
 /** `GET /api/supervisor/goal/:goal/transcript`: one session's saved conversation. → docs/spec/06-feed.md#the-transcript */
 export interface SupervisorTranscriptPayload {
   goal: number;

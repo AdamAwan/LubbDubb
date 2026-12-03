@@ -34,7 +34,7 @@ const SAVED = [
     message: {
       id: 'm1',
       content: [{ type: 'tool_use', name: 'mcp__lubbdubb__hold', input: { reason: 'wait' } }],
-      usage: { input_tokens: 100, cache_read_input_tokens: 900, cache_creation_input_tokens: 50, output_tokens: 20 },
+      usage: { input_tokens: 100, cache_read_input_tokens: 900, cache_creation_input_tokens: 50, output_tokens: 85 },
     },
   }),
   line({
@@ -48,14 +48,15 @@ const SAVED = [
   '{"type":"assistant","message":{"content":[{"type":"text","text":"half a li',
 ].join('\n');
 
-test('a saved session reads into entries, with each model call’s usage counted once', () => {
+test('a saved session reads into entries, with each model call’s usage counted once, as its last line gave it', () => {
   const entries = parseTranscript(SAVED);
   assert.deepEqual(
     entries.map((e) => e.role),
     ['wake', 'thinking', 'tool_call', 'tool_result', 'compaction', 'compaction'],
     'meta lines and a half-written line are skipped',
   );
-  assert.deepEqual(entries[1]?.usage, { input: 1050, cacheRead: 900, cacheCreation: 50, output: 20 });
+  assert.deepEqual(entries[1]?.usage, { input: 1050, cacheRead: 900, cacheCreation: 50, output: 85 });
+  assert.equal(entries[2]?.usage, undefined);
   assert.equal(entries[2]?.usage, undefined, 'the second block of one message repeats its usage and is not counted');
   assert.equal(entries[2]?.tool, 'mcp__lubbdubb__hold');
   assert.equal(entries[3]?.text, 'Held.');
@@ -72,10 +73,43 @@ test('the session file is read from Claude Code’s folder for the project, and 
   assert.equal(file, join(config, 'projects', '-work-my-repo', `${SESSION_A}.jsonl`));
   mkdirSync(join(config, 'projects', '-work-my-repo'), { recursive: true });
   writeFileSync(file, SAVED);
-  const reader = new ClaudeSessionTranscripts(cwd, config);
+  const recorded: string[] = [];
+  const errors = { record: (e: { message: string }) => (recorded.push(e.message), e) as never };
+  const reader = new ClaudeSessionTranscripts(cwd, errors, config);
   assert.equal((await reader.read(SESSION_A))?.length, 6);
+  assert.deepEqual(recorded, [], 'a last line still being written is not a fault');
   assert.equal(await reader.read(SESSION_B), null);
   assert.equal(await reader.read('../../etc/passwd'), null);
+
+  writeFileSync(file, ['{broken', SAVED, '{broken again'].join('\n'));
+  assert.equal((await reader.read(SESSION_A))?.length, 6);
+  assert.equal(await reader.read(SESSION_A), await reader.read(SESSION_A), 'an unchanged file is not parsed again');
+  assert.equal(recorded.length, 1, 'a corrupt session is recorded once');
+  assert.match(recorded[0] ?? '', /line 1 does not parse/);
+});
+
+test('a supervisor whose wakes predate the session column still shows its session', async () => {
+  const system = buildSystem(loadConfig({ dbPath: ':memory:', auth: { enabled: false } as never }), {
+    worktrees: new FakeWorktreeManager(),
+    supervisorTranscripts: new FakeTranscripts(),
+  });
+  const store = system.store.supervisor;
+  store.ensure(14);
+  store.setSession(14, SESSION_A);
+  store.startWake(14, 'old-1');
+  store.endWake('old-1', 'ok', null);
+  const { app } = await buildApp(system);
+  const goal = (await app.inject({ method: 'GET', url: '/api/supervisor/goal/14' })).json() as SupervisorGoalPayload;
+  const talk = (
+    await app.inject({ method: 'GET', url: '/api/supervisor/goal/14/transcript' })
+  ).json() as SupervisorTranscriptPayload;
+  await app.close();
+  system.store.close();
+  assert.deepEqual(
+    goal.sessions.map((x) => x.sessionId),
+    [SESSION_A],
+  );
+  assert.equal(talk.session, SESSION_A);
 });
 
 class FakeTranscripts implements SupervisorTranscripts {

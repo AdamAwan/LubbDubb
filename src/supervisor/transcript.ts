@@ -1,6 +1,7 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import type { ErrorRecorder } from '../errorLog.js';
 import type { TranscriptEntry, TranscriptUsage } from '../types.js';
 
 // → docs/spec/06-feed.md#the-transcript
@@ -97,37 +98,50 @@ function assistantEntries(line: Line, at: string | null): TranscriptEntry[] {
 
 /**
  * Claude Code's saved session, one JSON object per line, read into what the cockpit draws. A streamed
- * assistant message is saved as one line per block, each repeating the message's usage, so usage is
- * kept on the first entry of each message only. A line that does not parse is skipped.
+ * assistant message is saved as one line per block, each repeating the message's usage as it stood,
+ * so usage is kept once per message, on its first entry, as its last line gave it. A line that does
+ * not parse is skipped and handed to `onBadLine`, except a last line still being written.
  */
-export function parseTranscript(jsonl: string): TranscriptEntry[] {
+export function parseTranscript(jsonl: string, onBadLine?: (lineNo: number, err: unknown) => void): TranscriptEntry[] {
   const entries: TranscriptEntry[] = [];
-  const counted = new Set<string>();
-  for (const raw of jsonl.split('\n')) {
+  const holder = new Map<string, number>();
+  const lines = jsonl.split('\n');
+  for (const [i, raw] of lines.entries()) {
     if (raw.trim() === '') continue;
-    let line: Line;
-    try {
-      line = JSON.parse(raw) as Line;
-    } catch {
-      continue;
-    }
+    const line = parseLine(raw, (err) => {
+      if (i < lines.length - 1) onBadLine?.(i + 1, err);
+    });
+    if (line === null) continue;
     const at = line.timestamp ?? null;
     if (line.type === 'system' && line.subtype === 'compact_boundary') {
       entries.push({ at, role: 'compaction', text: 'The conversation was compacted here.' });
-      continue;
-    }
-    if (line.type === 'user') entries.push(...userEntries(line, at));
-    if (line.type !== 'assistant') continue;
-    const made = assistantEntries(line, at);
-    const id = line.message?.id;
-    const usage = usageOf(line);
-    if (made.length > 0 && usage !== undefined && (id === undefined || !counted.has(id))) {
-      if (id !== undefined) counted.add(id);
-      made[0] = { ...made[0]!, usage };
-    }
-    entries.push(...made);
+    } else if (line.type === 'user') entries.push(...userEntries(line, at));
+    else if (line.type === 'assistant') addAssistant(entries, holder, line, at);
   }
   return entries;
+}
+
+function parseLine(raw: string, onBad: (err: unknown) => void): Line | null {
+  try {
+    return JSON.parse(raw) as Line;
+  } catch (err) {
+    onBad(err);
+    return null;
+  }
+}
+
+/** `holder` maps a message id to the entry carrying its usage, which each later line of the message updates. */
+function addAssistant(entries: TranscriptEntry[], holder: Map<string, number>, line: Line, at: string | null): void {
+  const made = assistantEntries(line, at);
+  const id = line.message?.id;
+  const usage = usageOf(line);
+  const held = id === undefined ? undefined : holder.get(id);
+  if (usage !== undefined && held !== undefined) entries[held] = { ...entries[held]!, usage };
+  else if (usage !== undefined && made.length > 0) {
+    if (id !== undefined) holder.set(id, entries.length);
+    made[0] = { ...made[0]!, usage };
+  }
+  entries.push(...made);
 }
 
 /** Claude Code keeps a project's sessions under its config directory, in a folder named for the working directory. */
@@ -138,25 +152,40 @@ export function sessionFile(configDir: string, cwd: string, sessionId: string): 
 export class ClaudeSessionTranscripts implements SupervisorTranscripts {
   /** The last session read, kept while its file is unchanged: the cockpit re-reads the session in use often. */
   private last: { path: string; mtimeMs: number; size: number; entries: TranscriptEntry[] } | null = null;
+  private readonly reported = new Set<string>();
+  private root: Promise<string> | null = null;
 
   constructor(
     private readonly cwd: string,
+    private readonly errors: ErrorRecorder,
     private readonly configDir: string = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
   ) {}
 
   async read(sessionId: string): Promise<TranscriptEntry[] | null> {
     if (!SESSION_ID.test(sessionId)) return null;
-    const path = sessionFile(this.configDir, this.cwd, sessionId);
+    // Claude Code names the folder for its working directory with symlinks resolved.
+    this.root ??= realpath(this.cwd).catch(() => this.cwd);
+    const path = sessionFile(this.configDir, await this.root, sessionId);
     try {
       const { mtimeMs, size } = await stat(path);
       const last = this.last;
       if (last !== null && last.path === path && last.mtimeMs === mtimeMs && last.size === size) return last.entries;
-      const entries = parseTranscript(await readFile(path, 'utf8'));
+      const entries = parseTranscript(await readFile(path, 'utf8'), (lineNo, err) => this.bad(sessionId, lineNo, err));
       this.last = { path, mtimeMs, size, entries };
       return entries;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw err;
     }
+  }
+
+  private bad(sessionId: string, lineNo: number, err: unknown): void {
+    if (this.reported.has(sessionId)) return;
+    this.reported.add(sessionId);
+    this.errors.record({
+      source: 'runtime',
+      message: `supervisor transcript ${sessionId}: line ${lineNo} does not parse, and was skipped`,
+      detail: err instanceof Error ? err.message : String(err),
+    });
   }
 }

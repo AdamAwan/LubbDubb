@@ -92,8 +92,8 @@ export function OrchestratorStrip({ view, actions }: { view: CockpitView; action
         <small> this hour</small>
       </Cell>
       <Cell label="Next look" to="supervisors" actions={actions} title="The next supervisor timer due">
-        {next === null ? 'none set' : `#${next.goal}`}
-        <small>{next === null ? '' : ` ${aheadOf(next.dueAt, view.now)}`}</small>
+        {next === null ? 'none set' : aheadOf(next.dueAt, view.now)}
+        <small>{next === null ? '' : ' · a supervisor’s timer'}</small>
       </Cell>
     </nav>
   );

@@ -1,6 +1,6 @@
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
-import type { Supervisor } from '../types.js';
+import type { Supervisor, SupervisorSession } from '../types.js';
 import type { SupervisorGoalPayload, SupervisorLine, SupervisorSection } from '../wire.js';
 
 // → docs/spec/06-feed.md#streaming
@@ -64,6 +64,16 @@ export function supervisorGoal(store: Store, goal: number): SupervisorGoalPayloa
     feed: store.supervisor.listFeed({ limit: GOAL_FEED_ROWS, goal }),
     notes: supervisor?.notes ?? '',
     wakes: store.supervisor.listWakes(goal, GOAL_WAKES),
-    sessions: store.supervisor.listSessions(goal),
+    sessions: goalSessions(store, goal),
   };
+}
+
+/** A goal's sessions, newest first; wakes from before the session was recorded fall back to the supervisor's own. */
+export function goalSessions(store: Store, goal: number): SupervisorSession[] {
+  const sessions = store.supervisor.listSessions(goal);
+  if (sessions.length > 0) return sessions;
+  const supervisor = store.supervisor.get(goal);
+  if (supervisor?.sessionId == null || supervisor.lastWakeAt === null) return [];
+  const at = supervisor.lastWakeAt;
+  return [{ sessionId: supervisor.sessionId, wakes: supervisor.sessionTurns, firstAt: at, lastAt: at }];
 }

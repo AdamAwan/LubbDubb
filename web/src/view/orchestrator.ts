@@ -62,17 +62,18 @@ export interface WakeQueueRow {
 export function wakeQueue(section: SupervisorSection): WakeQueueRow[] {
   return section.supervisors
     .flatMap((line): WakeQueueRow[] => {
-      const state = wakeState(line, section.budget.wakesPerHour);
+      const state = wakeState(line, section.budget);
       return state === 'idle' ? [] : [{ goal: line.goal, state, events: line.queuedEvents }];
     })
     .sort((a, b) => WAKE_ORDER[a.state] - WAKE_ORDER[b.state] || a.goal - b.goal);
 }
 
-export function wakeState(line: SupervisorLine, wakesPerHour: number): WakeState {
+export function wakeState(line: SupervisorLine, budget: SupervisorSection['budget']): WakeState {
   if (line.status === 'waking') return 'waking';
   if (line.failedWakes > 0) return 'failing';
   if (line.queuedEvents === 0) return 'idle';
-  return line.wakesThisHour >= wakesPerHour ? 'over-budget' : 'queued';
+  const spent = line.wakesThisHour >= budget.wakesPerHour || budget.fleetWakesThisHour >= budget.fleetWakesPerHour;
+  return spent ? 'over-budget' : 'queued';
 }
 
 /** The supervisors' refused rows within the window, newest first. */
@@ -89,7 +90,7 @@ export interface SupervisorTally {
 export function supervisorTally(section: SupervisorSection): SupervisorTally {
   const tally = { waking: 0, failing: 0, total: section.supervisors.length };
   for (const line of section.supervisors) {
-    const state = wakeState(line, section.budget.wakesPerHour);
+    const state = wakeState(line, section.budget);
     if (state === 'waking' || state === 'failing') tally[state] += 1;
   }
   return tally;

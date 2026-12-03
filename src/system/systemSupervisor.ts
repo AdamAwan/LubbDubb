@@ -81,7 +81,7 @@ export function buildSupervisor(
   const desk = new SupervisorDesk({ deps, brain, errors });
   desk.start();
 
-  const transcripts = opts.supervisorTranscripts ?? new ClaudeSessionTranscripts(config.repoRoot);
+  const transcripts = opts.supervisorTranscripts ?? new ClaudeSessionTranscripts(config.repoRoot, errors);
 
   return { feed, events, deps, desk, channel, transcripts };
 }
