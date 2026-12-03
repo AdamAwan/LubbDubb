@@ -55,7 +55,7 @@ or the last 24 hours when there is none, and never more than seven days. It carr
 
 ## The turn
 
-One headless Claude Code turn (`src/standup/runner.ts`), launched like the priorities turn
+One headless Claude Code turn (`src/standup/runner.ts`, on the reading turn in `src/agents/readingTurn.ts`), launched like the priorities turn
 ([14](14-priorities.md#the-turn)), with the same tools and the same differences from a supervisor's:
 
 - A fresh session every time.

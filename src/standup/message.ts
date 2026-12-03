@@ -2,7 +2,7 @@ import type { FeedKind, FeedRow } from '../types.js';
 
 // → docs/spec/17-standup.md#what-it-is-shown
 
-const SHOWN_KINDS: ReadonlySet<FeedKind> = new Set(['action', 'asked', 'decided', 'refused', 'error']);
+export const STANDUP_FEED_KINDS: readonly FeedKind[] = ['action', 'asked', 'decided', 'refused', 'error'];
 const ROWS_PER_GOAL = 20;
 
 export interface StandupView {
@@ -64,9 +64,13 @@ function splitFeed(feed: readonly FeedRow[]): { byGoal: Map<number, FeedRow[]>; 
   const byGoal = new Map<number, FeedRow[]>();
   const fleet: FeedRow[] = [];
   for (const row of feed) {
-    if (!SHOWN_KINDS.has(row.kind)) continue;
-    if (row.goal === null) fleet.push(row);
-    else byGoal.set(row.goal, [...(byGoal.get(row.goal) ?? []), row]);
+    if (row.goal === null) {
+      fleet.push(row);
+      continue;
+    }
+    const rows = byGoal.get(row.goal) ?? [];
+    if (rows.length === 0) byGoal.set(row.goal, rows);
+    rows.push(row);
   }
   return { byGoal, fleet };
 }

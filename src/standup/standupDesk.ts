@@ -7,7 +7,7 @@ import type { SupervisorFeed } from '../supervisor/feed.js';
 import type { FeedKind, StandupCause } from '../types.js';
 import { parseStandup } from './answer.js';
 import type { StandupBrain } from './brain.js';
-import { renderStandupMessage } from './message.js';
+import { renderStandupMessage, STANDUP_FEED_KINDS } from './message.js';
 import { standupMinuteOfDay, type StandupPolicy } from './policy.js';
 
 // → docs/spec/17-standup.md#when-it-is-written
@@ -34,6 +34,8 @@ export class StandupDesk {
   private running: Promise<void> | null = null;
   private pausedUntil = 0;
   private stopped = false;
+  /** The local day, as its due time's ISO string, already written or found written. */
+  private handledDue: string | null = null;
 
   constructor(private readonly d: StandupDeskDeps) {}
 
@@ -60,8 +62,11 @@ export class StandupDesk {
       const now = this.now;
       if (now.getTime() < this.pausedUntil) return;
       const due = dueToday(now, policy);
-      if (due === null || now < due || this.d.store.standups.scheduledSince(due.toISOString())) return;
-      this.wake('scheduled');
+      if (due === null || now < due) return;
+      const dueIso = due.toISOString();
+      if (this.handledDue === dueIso) return;
+      this.handledDue = dueIso;
+      if (!this.d.store.standups.scheduledSince(dueIso)) this.wake('scheduled');
     } catch (err) {
       this.d.errors.record({
         source: 'cycle',
@@ -105,7 +110,7 @@ export class StandupDesk {
       since,
       now: now.toISOString(),
       cause,
-      feed: store.supervisor.listFeedSince(since, FEED_ROWS),
+      feed: store.supervisor.listFeedSince(since, STANDUP_FEED_KINDS, FEED_ROWS),
       issueTitle: (n) => issues.get(n) ?? null,
       supervisors: store.supervisor
         .list()

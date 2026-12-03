@@ -201,7 +201,7 @@ test('GET /api/priorities answers the newest rankings with their entries', async
 });
 
 test('the turn may reach only the MCP servers in the file the operator named', async () => {
-  const { prioritiesArgs } = await import('../src/priorities/runner.js');
+  const { readingTurnArgs: prioritiesArgs } = await import('../src/agents/readingTurn.js');
   const { writeFileSync } = await import('node:fs');
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-priorities-mcp-'));
   writeFileSync(join(dir, 'lead.mcp.json'), JSON.stringify({ mcpServers: { insights: {}, logs: {} } }));
