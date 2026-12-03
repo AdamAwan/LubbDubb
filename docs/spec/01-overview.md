@@ -59,7 +59,7 @@ What a supervisor cannot do, whatever it decides:
 | Silence is never a pass    | [04](04-post-merge.md#the-verdict)                                                                                                                                   |
 | A maximum watch            | [04](04-post-merge.md#the-maximum-watch)                                                                                                                             |
 | A record of every choice   | [06](06-feed.md)                                                                                                                                                     |
-| No owner above a goal acts | The fleet's, features' and modules' supervisors never dispatch or pick ([19](19-fleet-supervisor.md), [22](22-feature-supervisor.md), [23](23-module-supervisor.md)) |
+| No owner above a goal acts | The fleet's, features' and modules' supervisors never dispatch or pick ([19](19-fleet-supervisor.md), [22](22-feature-supervisor.md), [24](24-module-supervisor.md)) |
 | Sources are read only      | A feature's or module's supervisor may call only the project tools `sources.tools` lists ([22](22-feature-supervisor.md#sources))                                    |
 
 ## What v2 inherits

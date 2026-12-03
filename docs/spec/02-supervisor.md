@@ -68,10 +68,10 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `fleet_note`                                                         | The fleet supervisor told this goal's supervisor something ([19](19-fleet-supervisor.md#tools)).                                                                              |
 | `fleet_stall`                                                        | For the fleet supervisor only: the fleet stopped dispatching ([19](19-fleet-supervisor.md)).                                                                                  |
 | `feature_note`                                                       | The goal's feature supervisor changed its notes or told it something ([22](22-feature-supervisor.md)).                                                                        |
-| `feature_answered`                                                   | The goal's feature supervisor, or its feature's module supervisor, answered its question ([22](22-feature-supervisor.md#questions), [23](23-module-supervisor.md#questions)). |
+| `feature_answered`                                                   | The goal's feature supervisor, or its feature's module supervisor, answered its question ([22](22-feature-supervisor.md#questions), [24](24-module-supervisor.md#questions)). |
 | `goal_joined`, `goal_question`, `inbox_shared`                       | For a feature supervisor only ([22](22-feature-supervisor.md#what-wakes-it)).                                                                                                 |
-| `module_note`, `module_answered`                                     | For a feature supervisor only, from its module's ([23](23-module-supervisor.md)).                                                                                             |
-| `feature_joined`, `feature_question`, `feature_changed`, `pr_merged` | For a module supervisor only ([23](23-module-supervisor.md#what-wakes-it)).                                                                                                   |
+| `module_note`, `module_answered`                                     | For a feature supervisor only, from its module's ([24](24-module-supervisor.md)).                                                                                             |
+| `feature_joined`, `feature_question`, `feature_changed`, `pr_merged` | For a module supervisor only ([24](24-module-supervisor.md#what-wakes-it)).                                                                                                   |
 
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).
@@ -149,7 +149,7 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
 - Tools: `--mcp-config` names the supervisor's channel alone (`--strict-mcp-config`); allowed are its
   eleven tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
   are disallowed. A goal's supervisor never gets the project's sources; a feature's or a module's may
-  ([22](22-feature-supervisor.md#sources), [23](23-module-supervisor.md#sources)).
+  ([22](22-feature-supervisor.md#sources), [24](24-module-supervisor.md#sources)).
 - The wake message is written as one stream-JSON user message. The first `result` event ends the
   turn: standard input is closed and the process exits, and is reaped if it has not within 30
   seconds. There is no sentinel and no nudge. A turn still running after ten minutes is failed, its
@@ -243,7 +243,7 @@ not a transcript.
 - `supervisor.maxWakes` turns run at once across the fleet. More wait.
 - A goal gets `supervisor.wakesPerHour` wakes in any hour (a feature's supervisor
   `supervisor.featureWakesPerHour`, [22](22-feature-supervisor.md); a module's
-  `supervisor.moduleWakesPerHour`, [23](23-module-supervisor.md)), counted from `supervisor_wakes`. Past that
+  `supervisor.moduleWakesPerHour`, [24](24-module-supervisor.md)), counted from `supervisor_wakes`. Past that
   its events queue and one `refused` feed row says so, and no further one until it wakes again.
 - The fleet gets `supervisor.fleetWakesPerHour` wakes in any hour, every goal's counted together.
   Past that no goal wakes, every goal's events stay queued, and one `refused` feed row with no goal

@@ -54,6 +54,34 @@ export interface CycleTiming {
   steps: CycleStepTiming[];
 }
 
+/**
+ * What became of one pulse pass on the cycle that last met it. `notDue`: its cadence had not come
+ * round. `noRead`: it needs a fresh read and this cycle made none. `off`: the desk it drives is not
+ * built on this deployment. → docs/spec/23-pulse.md#what-each-pass-did
+ */
+export type PulsePassOutcome = 'ran' | 'notDue' | 'noRead' | 'off';
+
+export interface PulsePassReading {
+  id: string;
+  phase: string;
+  /** Its cadence; null runs on every cycle. */
+  everyMs: number | null;
+  /** The desk keeps its own clock inside a pass that runs every cycle. */
+  pacesItself: boolean;
+  readWorld: boolean;
+  /** Null until a cycle has reached it. */
+  outcome: PulsePassOutcome | null;
+  lastRanAt: string | null;
+  lastMs: number | null;
+  /** When a pass with a cadence is next due; null for one without, or one never run. */
+  nextDueAt: string | null;
+}
+
+export interface PulseReading {
+  lastCycle: CycleTiming | null;
+  passes: PulsePassReading[];
+}
+
 export type StateBuildKind = 'whole' | 'sections';
 
 /** How long `/api/state` took to build, over the last few requests of one kind. */

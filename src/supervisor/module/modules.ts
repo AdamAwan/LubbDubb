@@ -5,7 +5,7 @@ import type { SupervisorDeps } from '../deps.js';
 import { featureLive, liveFeatureOf } from '../feature/features.js';
 import { isModuleKey, moduleIdOf, moduleKey } from './moduleKey.js';
 
-// → docs/spec/23-module-supervisor.md
+// → docs/spec/24-module-supervisor.md
 
 /** The only events a module supervisor hears; any other source's news for its key is dropped. */
 export const MODULE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([

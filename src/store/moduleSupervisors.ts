@@ -1,7 +1,7 @@
 import type { ModuleQuestion, ModuleQuestionStatus, SupervisedModule } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/23-module-supervisor.md
+// → docs/spec/24-module-supervisor.md
 
 interface ModuleRow {
   id: number;

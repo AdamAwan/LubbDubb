@@ -46,7 +46,7 @@ export interface SupervisorParts {
   featureOf: FeatureOf;
   /** Places goals under their features and passes on questions left too long. → docs/spec/22-feature-supervisor.md */
   features: FeatureDesk;
-  /** Places features in their modules, keeps the weekly look, passes on questions left too long. → docs/spec/23-module-supervisor.md */
+  /** Places features in their modules, keeps the weekly look, passes on questions left too long. → docs/spec/24-module-supervisor.md */
   modules: ModuleDesk;
   channel: SupervisorChannel;
   /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */

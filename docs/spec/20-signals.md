@@ -24,7 +24,7 @@ signal to be refreshed at once ([in the cockpit](#in-the-cockpit)).
 Signals are a headline per source, for turns that need one fast and cheap. They are not how an owner
 learns a source in depth: a feature supervisor queries the project's sources itself, through the
 same MCP config ([22](22-feature-supervisor.md#sources)), and so does a module supervisor
-([23](23-module-supervisor.md#sources)). Signals are what tells an owner **when** to look: a signal
+([24](24-module-supervisor.md#sources)). Signals are what tells an owner **when** to look: a signal
 may split into **entries**, each naming the feature or module it concerns, and a refresh that changes
 an entry wakes its owner with the entry as a cue ([who it wakes](#who-it-wakes)).
 
@@ -143,7 +143,7 @@ A signal may carry `entries` beside its summary, where the skill splits it by fe
 ```
 
 `feature` is the Feature's issue number ([22](22-feature-supervisor.md)); `module` is the module's
-name as `moduleOf` gives it ([23](23-module-supervisor.md)); an entry with neither concerns everyone,
+name as `moduleOf` gives it ([24](24-module-supervisor.md)); an entry with neither concerns everyone,
 such as company goals.
 
 `parseSignals` (`src/signals/answer.ts`) reads the last JSON object in the text. A signal is dropped
@@ -197,7 +197,7 @@ After a successful refresh, `SignalsDesk` hands the changed entries to `tellSour
 (`src/supervisor/sourceChanged.ts`), which enqueues a **`source_changed`** event to each entry's owner:
 
 - a feature's entry → that feature's supervisor, where it is live ([22](22-feature-supervisor.md#what-wakes-it));
-- a module's entry → the supervisor of the module of that name, where it is live ([23](23-module-supervisor.md#what-wakes-it));
+- a module's entry → the supervisor of the module of that name, where it is live ([24](24-module-supervisor.md#what-wakes-it));
 - an unscoped entry → every live module supervisor, which hands down what matters in its notes; with
   no live module supervisor, every live feature supervisor.
 

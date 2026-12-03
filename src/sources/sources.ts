@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { MCP_SERVER_ID } from '../mcp/names.js';
 
-// → docs/spec/22-feature-supervisor.md#sources, docs/spec/23-module-supervisor.md#sources
+// → docs/spec/22-feature-supervisor.md#sources, docs/spec/24-module-supervisor.md#sources
 
 export interface SourcesPolicy {
   mcpConfig: string;

@@ -2,7 +2,7 @@
 
 **Status: ModuleBoss built, first slice.** The FeatureBoss is built as the
 [feature supervisor](../spec/22-feature-supervisor.md), and the ModuleBoss as the
-[module supervisor](../spec/23-module-supervisor.md); both query the project's sources themselves.
+[module supervisor](../spec/24-module-supervisor.md); both query the project's sources themselves.
 The signals turn is the watcher that wakes them when a source changes ([20](../spec/20-signals.md#who-it-wakes)).
 What is left is in each spec's _Not built yet_. The names are placeholders.
 
@@ -20,7 +20,7 @@ features, individuals own goals:
 
 | Level       | Owns                                                     | Decides                                                                                              | Built                                                           |
 | ----------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| ModuleBoss  | One module: its architecture and conventions             | How things are built in the module, so every feature in it is consistent; conflicts between features | The module supervisor ([23](../spec/23-module-supervisor.md))   |
+| ModuleBoss  | One module: its architecture and conventions             | How things are built in the module, so every feature in it is consistent; conflicts between features | The module supervisor ([24](../spec/24-module-supervisor.md))   |
 | FeatureBoss | One feature: its requirements and the reasoning for them | What the feature must do, kept current as information arrives                                        | The feature supervisor ([22](../spec/22-feature-supervisor.md)) |
 | GoalBoss    | One goal — today's supervisor                            | How the goal is delivered and proven                                                                 | The supervisor ([02](../spec/02-supervisor.md))                 |
 
@@ -90,7 +90,7 @@ look add wakes.
 
 **Built for the FeatureBoss and the ModuleBoss**: `sources.mcpConfig`, `sources.tools` and the
 privacy rule in their wake messages ([22](../spec/22-feature-supervisor.md#sources),
-[23](../spec/23-module-supervisor.md#sources)). The watcher below is built ([20](../spec/20-signals.md#who-it-wakes)).
+[24](../spec/24-module-supervisor.md#sources)). The watcher below is built ([20](../spec/20-signals.md#who-it-wakes)).
 
 [Signals](../spec/20-signals.md) keep one summary per signal, at most 2,000 characters, written by one
 fleet-wide turn for the ranking and standup turns. That is right for ordering work and wrong for an

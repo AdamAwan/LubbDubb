@@ -3781,6 +3781,7 @@ export function buildFixtureState(): AppState {
     ],
     recovery: [],
     fleetStall: null,
+    pulse: { lastCycle: null, passes: [] },
     build: {
       state: 'behind',
       label: '14 behind',

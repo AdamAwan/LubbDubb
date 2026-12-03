@@ -17,7 +17,7 @@ interface FeatureWakeInput {
   renewed: boolean;
   /** The project's sources it may read, and the skill that describes them; null where none is shared. */
   sources: { tools: readonly string[]; skill: string } | null;
-  /** The module the feature belongs to, where it has a live supervisor. → docs/spec/23-module-supervisor.md#context-flows-down */
+  /** The module the feature belongs to, where it has a live supervisor. → docs/spec/24-module-supervisor.md#context-flows-down */
   module?: { name: string; doc: string; notes: string } | null;
 }
 

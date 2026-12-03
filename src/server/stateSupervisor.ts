@@ -71,7 +71,7 @@ function featureLines(store: Store): FeatureSupervisorLine[] {
     }));
 }
 
-/** Every module supervisor born, its notes and features, read only. → docs/spec/23-module-supervisor.md#in-the-cockpit */
+/** Every module supervisor born, its notes and features, read only. → docs/spec/24-module-supervisor.md#in-the-cockpit */
 function moduleLines(store: Store): ModuleSupervisorLine[] {
   return store.modules.list().flatMap((module) => {
     const row = store.supervisor.get(moduleKey(module.id));

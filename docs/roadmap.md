@@ -90,7 +90,7 @@ To build:
 
 ## 4 — Owners at every level
 
-**Started.** → [22](spec/22-feature-supervisor.md), [23](spec/23-module-supervisor.md), [proposals/bosses.md](proposals/bosses.md)
+**Started.** → [22](spec/22-feature-supervisor.md), [24](spec/24-module-supervisor.md), [proposals/bosses.md](proposals/bosses.md)
 
 A **FeatureBoss** owns a feature's requirements and keeps its goals on course; a **ModuleBoss** owns a
 module's architecture so its features stay consistent. Context flows down to the goals, questions
@@ -108,7 +108,7 @@ placeholders.
   feature's question goes to it before the overseer; it suggests changes to the document as a card;
   a new feature, a feature's question or notes, a merged pull request, an arrival, a shared inbox
   item and a weekly look wake it. Not built: retiring it and writing an accepted document change.
-  → [23](spec/23-module-supervisor.md)
+  → [24](spec/24-module-supervisor.md)
 - **Signals as the watcher** — done: a signal splits into entries by feature or module, and a
   refresh that changes one wakes its owner with a `source_changed` cue; an unscoped entry wakes every
   module supervisor. → [20](spec/20-signals.md#who-it-wakes)

@@ -47,9 +47,9 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 - **A module's supervisor lives under a negative key, `-<module id>`, in the same tables as a goal's.**
   Anything that lists supervisors as goals must keep to `isIssueKey(goal)`, or it draws an issue
   `#-1`, gives it an `originRef`, or hands it a goal's news; `SupervisorEvents.enqueue` drops every
-  kind outside `MODULE_EVENT_KINDS` for it. → [23](../../docs/spec/23-module-supervisor.md#one-more-supervisor)
+  kind outside `MODULE_EVENT_KINDS` for it. → [24](../../docs/spec/24-module-supervisor.md#one-more-supervisor)
 - **A question passed up to a module is never lost either**: every path that leaves a module question
-  open must reach `forwardModuleQuestion`. → [23](../../docs/spec/23-module-supervisor.md#questions)
+  open must reach `forwardModuleQuestion`. → [24](../../docs/spec/24-module-supervisor.md#questions)
 
 ## Shelving
 

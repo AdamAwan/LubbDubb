@@ -83,7 +83,7 @@ Today the harness delivers agreed work, orders it using the sources a project's 
 can reach and the signals it keeps, captures conversations from the inbox onto stories, and gives
 each feature an owner that keeps its requirements and suggests changes to its stories
 ([22](spec/22-feature-supervisor.md)), and each module a project names an owner of its conventions
-above them ([23](spec/23-module-supervisor.md)), each woken when a source it owns changes
+above them ([24](spec/24-module-supervisor.md)), each woken when a source it owns changes
 ([20](spec/20-signals.md#who-it-wakes)). Still to build ([roadmap](roadmap.md)):
 
 - More sources: email and meeting transcripts.

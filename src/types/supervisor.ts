@@ -248,7 +248,7 @@ export interface FeatureQuestion {
   settledAt: string | null;
 }
 
-/** A module a project's extension named; its supervisor's key is `-id`. → docs/spec/23-module-supervisor.md#one-more-supervisor */
+/** A module a project's extension named; its supervisor's key is `-id`. → docs/spec/24-module-supervisor.md#one-more-supervisor */
 export interface SupervisedModule {
   id: number;
   name: string;
@@ -261,7 +261,7 @@ export type ModuleQuestionStatus = 'open' | 'answered' | 'forwarded';
 
 /**
  * A question put to a module supervisor by a feature's: a goal's it could not answer (`goal` set), or
- * its own (`goal` null). → docs/spec/23-module-supervisor.md#questions
+ * its own (`goal` null). → docs/spec/24-module-supervisor.md#questions
  */
 export interface ModuleQuestion {
   id: number;

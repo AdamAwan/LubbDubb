@@ -43,9 +43,9 @@ the product default for a test of the supervisor.
 | `supervisor.feature`             | `true`                                               | Whether each feature with supervised goals gets a supervisor ([22](22-feature-supervisor.md)).                                     |
 | `supervisor.featureWakesPerHour` | `6`                                                  | Wakes one feature supervisor may have in any hour.                                                                                 |
 | `supervisor.featureExtension`    | `false`                                              | Ask the `featureOf` extension slot which feature an item belongs to ([22](22-feature-supervisor.md#which-feature)).                |
-| `supervisor.module`              | `true`                                               | Whether each module the project's extension names gets a supervisor ([23](23-module-supervisor.md)).                               |
+| `supervisor.module`              | `true`                                               | Whether each module the project's extension names gets a supervisor ([24](24-module-supervisor.md)).                               |
 | `supervisor.moduleWakesPerHour`  | `4`                                                  | Wakes one module supervisor may have in any hour.                                                                                  |
-| `supervisor.moduleExtension`     | `false`                                              | Ask the `moduleOf` extension slot which module a feature belongs to; off, no modules ([23](23-module-supervisor.md#which-module)). |
+| `supervisor.moduleExtension`     | `false`                                              | Ask the `moduleOf` extension slot which module a feature belongs to; off, no modules ([24](24-module-supervisor.md#which-module)). |
 
 The default model is the small one because a supervisor's turn is short and frequent, its usage
 comes out of the same subscription windows the workers need, and a wrong choice is contained by the

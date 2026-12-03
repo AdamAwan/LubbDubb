@@ -1,4 +1,4 @@
-# 23 — The module supervisor
+# 24 — The module supervisor
 
 A feature supervisor ([22](22-feature-supervisor.md)) owns one feature's requirements. Nothing owned
 what sits above the features: a module's architecture and conventions. So architecture was decided

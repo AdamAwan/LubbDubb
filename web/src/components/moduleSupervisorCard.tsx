@@ -6,7 +6,7 @@ import { aheadOf } from './FeedRows.js';
 import { HeadRow } from './panel.js';
 import { Ref } from './refs.js';
 
-// → docs/spec/23-module-supervisor.md#in-the-cockpit
+// → docs/spec/24-module-supervisor.md#in-the-cockpit
 
 /** A module's supervisor, read only: its decisions not yet in the module's document, and the features it speaks for. */
 export function ModuleSupervisorCard({ line, view }: { line: ModuleSupervisorLine; view: CockpitView }): JSX.Element {

@@ -21,7 +21,7 @@ import { timerSet } from '../tools/timerSet.js';
 import { liveFeaturesOf, moduleFor, notifyFeatures, readModuleDoc } from './modules.js';
 import { forwardModuleQuestion } from './questions.js';
 
-// → docs/spec/23-module-supervisor.md#tools
+// → docs/spec/24-module-supervisor.md#tools
 
 export const MODULE_TOOL_NAMES = [
   'module_read',

@@ -159,6 +159,8 @@ export interface System {
   cloneUpkeep?: Foundation['cloneUpkeep'];
   /** Ages old transcripts, decisions and task prompts out. → docs/spec/14-persistence.md#history-retention */
   retention: Foundation['retention'];
+  /** What each pulse pass did when a cycle last reached it. → docs/spec/23-pulse.md */
+  pulseLedger: Foundation['pulseLedger'];
   runtimeControl: RuntimeControl;
   pets: PetKeeper;
   /** Work above the cut-line, room under the cap, and nothing started. → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching */
@@ -432,6 +434,7 @@ function buildHarness(
     idleHeartbeatIntervalMs: config.idleHeartbeatIntervalMs,
     stuckCycleAfterMs: opts.stuckCycleAfterMs,
     timings: base.timings,
+    pulseLedger: base.pulseLedger,
     readLanes: { hotMaxAgeMs: config.hotReadMaxAgeMs, coldMaxAgeMs: config.coldReadMaxAgeMs },
     errors,
     runtime: runtimeControl,

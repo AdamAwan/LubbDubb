@@ -1,4 +1,4 @@
-// → docs/spec/23-module-supervisor.md#one-more-supervisor
+// → docs/spec/24-module-supervisor.md#one-more-supervisor
 
 /** A module supervisor's row in every supervisor table: the negative of its module's id, never an issue's number. */
 export function moduleKey(id: number): number {

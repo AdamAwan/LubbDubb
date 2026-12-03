@@ -189,7 +189,7 @@ export const SUPERVISOR_PROMPTS = {
   'module-supervisor': {
     placeholders: ['skill'],
     template: MODULE_SUPERVISOR_TEMPLATE,
-    doc: "The system prompt of a module's supervisor (docs/spec/23-module-supervisor.md#the-wake), appended to Claude Code's own for each one-turn wake. The wake message — the module's document, its features and their notes, the events, the questions, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
+    doc: "The system prompt of a module's supervisor (docs/spec/24-module-supervisor.md#the-wake), appended to Claude Code's own for each one-turn wake. The wake message — the module's document, its features and their notes, the events, the questions, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
   },
   'fleet-supervisor': {
     placeholders: ['skill'],

@@ -13,7 +13,7 @@ change to a story, as a card; nothing changes in the tracker unless the operator
 dispatches work and never picks a goal's move.
 
 It was proposed as the _FeatureBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The level
-above it, a module's, is the module supervisor ([23](23-module-supervisor.md)). The name in code, config and the cockpit is _feature
+above it, a module's, is the module supervisor ([24](24-module-supervisor.md)). The name in code, config and the cockpit is _feature
 supervisor_; personas for the levels are for later.
 
 ## Invariants
@@ -76,8 +76,8 @@ marked.
 | `operator_answered` | Its card, a question it passed on, or a change it suggested was answered.                                        |
 | `world`             | A `WorldEvent` concerns the Feature's own work item ([02](02-supervisor.md#events)).                             |
 | `timer`             | A timer it set came due.                                                                                         |
-| `module_note`       | Its module supervisor changed its notes or told it something ([23](23-module-supervisor.md#context-flows-down)). |
-| `module_answered`   | Its module supervisor answered a question it passed up or asked ([23](23-module-supervisor.md#questions)).       |
+| `module_note`       | Its module supervisor changed its notes or told it something ([24](24-module-supervisor.md#context-flows-down)). |
+| `module_answered`   | Its module supervisor answered a question it passed up or asked ([24](24-module-supervisor.md#questions)).       |
 | `source_changed`    | A signals refresh changed an entry for the feature, or for everyone ([20](20-signals.md#who-it-wakes)).          |
 
 `FEATURE_EVENT_KINDS` (`src/supervisor/feature/features.ts`) is that list; `SupervisorEvents.enqueue`
@@ -108,7 +108,7 @@ were wakes no one.
 
 ### Context from above
 
-Where the feature is in a module with a live supervisor ([23](23-module-supervisor.md)), its wake
+Where the feature is in a module with a live supervisor ([24](24-module-supervisor.md)), its wake
 message carries, under **Your module: <name>**, the module document's path in the repository and the
 module supervisor's notes, and `feature_read` returns them as `module`. A change to the module's notes
 wakes it with a `module_note`.
@@ -126,7 +126,7 @@ The feature settles it one of two ways:
 
 - **`answer_question`** — a `feature_answered` event for the goal, with the answer.
 - **`forward_question`** — where the feature is in a live module, the question goes up to the module
-  supervisor instead ([23](23-module-supervisor.md#questions)), which answers it or passes it on;
+  supervisor instead ([24](24-module-supervisor.md#questions)), which answers it or passes it on;
   otherwise a card on the goal, exactly as the goal's own `ask_operator` would have raised
   (`forwardQuestion`): its `originRef` is the goal's, its mark is `{ goal, kind: 'card' }`, it
   carries the options and the recommendation, and the feature's note is added to the prompt. Its
@@ -144,7 +144,7 @@ A question is never lost. One left open is passed on the same way (`passOnQuesti
   supervisors are off.
 
 The feature's own `ask_operator` goes to its live module supervisor first too, and is a card only
-where it has none ([23](23-module-supervisor.md#questions)).
+where it has none ([24](24-module-supervisor.md#questions)).
 
 `open_conversation` is not routed: something to talk through reaches the operator as before.
 
@@ -200,7 +200,7 @@ reads it.
 | `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card.                         |
 | `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                |
 | `suggest_change`   | A card suggesting a story's new description ([§](#suggesting-a-change)).                               |
-| `ask_operator`     | Asks its module, or raises a card, about the feature itself ([23](23-module-supervisor.md#questions)). |
+| `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)). |
 | `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                         |
 | `notes_write`      | Replaces its notes and tells its goals ([context](#context-flows-down)).                               |
 | `hold`             | Decides to do nothing now.                                                                             |
@@ -228,7 +228,7 @@ itself.
   server that can also write never writes through a feature supervisor. A skill cannot enforce this;
   config can.
 - **Only the levels above a goal.** `sourcesFor` (`src/sources/sources.ts`) says which kind of
-  supervisor queries sources: a feature's and a module's ([23](23-module-supervisor.md#sources)) do;
+  supervisor queries sources: a feature's and a module's ([24](24-module-supervisor.md#sources)) do;
   a goal's and the fleet's do not. A goal works from its feature's notes and asks up.
 - **Either key empty: none.** With no file or no listed tool, a feature's turn is launched exactly
   as before and its wake message says nothing of sources.

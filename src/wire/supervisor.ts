@@ -83,7 +83,7 @@ export interface SupervisorSection {
   fleet: SupervisorLine | null;
   /** Each feature's supervisor. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
   features: FeatureSupervisorLine[];
-  /** Each module's supervisor. → docs/spec/23-module-supervisor.md#in-the-cockpit */
+  /** Each module's supervisor. → docs/spec/24-module-supervisor.md#in-the-cockpit */
   modules: ModuleSupervisorLine[];
   budget: SupervisorBudget;
   /** Every pending timer, soonest first. */

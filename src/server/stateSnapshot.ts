@@ -161,6 +161,7 @@ function harnessSection(
   | 'recovery'
   | 'build'
   | 'fleetStall'
+  | 'pulse'
   | 'pets'
   | 'localRun'
   | 'localRunTargets'
@@ -213,6 +214,7 @@ function harnessSection(
     recovery: system.recovery.pending(),
     build: system.updates.reading(),
     fleetStall: system.fleetStall.reading(),
+    pulse: system.pulseLedger.reading(system.runtimeHealth.reading().lastCycle),
     pets: system.pets.state(),
     localRun: localRunView(system.localRun.current(), system.localRun, system.localRunWatch.reading(), (ref, origin) =>
       localRunRefFacts(ref, planPartsOf(origin), {

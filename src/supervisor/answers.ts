@@ -61,7 +61,7 @@ function escalationSettled(
   moduleHears(events, escalation, mark.goal, how);
 }
 
-/** A question its module passed on: the module hears the operator's answer too. → docs/spec/23-module-supervisor.md#questions */
+/** A question its module passed on: the module hears the operator's answer too. → docs/spec/24-module-supervisor.md#questions */
 function moduleHears(
   events: SupervisorEvents,
   escalation: Escalation,

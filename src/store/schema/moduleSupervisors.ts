@@ -1,6 +1,6 @@
 export const MODULE_SUPERVISORS_SCHEMA = `
 -- Each module a project's extension named. Its supervisor's row in every supervisor table is -id,
--- so it never meets a tracker item's number or the fleet's 0. → docs/spec/23-module-supervisor.md
+-- so it never meets a tracker item's number or the fleet's 0. → docs/spec/24-module-supervisor.md
 CREATE TABLE IF NOT EXISTS modules (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   name       TEXT NOT NULL UNIQUE,
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS module_features (
 CREATE INDEX IF NOT EXISTS module_features_module ON module_features (module);
 
 -- A question a feature supervisor put to its module supervisor before the operator; goal null is the feature's own.
--- → docs/spec/23-module-supervisor.md#questions
+-- → docs/spec/24-module-supervisor.md#questions
 CREATE TABLE IF NOT EXISTS module_questions (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   module        INTEGER NOT NULL,

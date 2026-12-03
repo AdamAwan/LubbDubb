@@ -23,7 +23,7 @@ interface WakeMessageInput {
   /** The feature the goal belongs to and its supervisor's notes. → docs/spec/22-feature-supervisor.md#context-flows-down */
   feature?: { feature: number; notes: string } | null;
   questions?: readonly FeatureQuestion[];
-  /** Its questions its feature passed up to the feature's module. → docs/spec/23-module-supervisor.md#questions */
+  /** Its questions its feature passed up to the feature's module. → docs/spec/24-module-supervisor.md#questions */
   passedUp?: readonly ModuleQuestion[];
   brief: GoalBrief;
   events: readonly SupervisorEvent[];
