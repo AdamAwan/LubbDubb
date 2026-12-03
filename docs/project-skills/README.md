@@ -40,13 +40,15 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 ### `lubbdubb-signals`
 
 - **Who reads it:** the signals turn that keeps short summaries of your slow-moving signals for the
-  priorities and standup turns. Renamed with `signals.skill`.
+  priorities and standup turns, and each feature supervisor, as where your sources are described,
+  when `sources.tools` shares any with it. Renamed with `signals.skill`.
 - **What it gets you:** customer impact, usage and company goals fetched once per freshness window
   instead of on every ranking, so ranking is cheaper and still informed.
 - **Without it:** no signals are stored; ranking and standup work from the queue and the record alone.
 - **Advice:** name each signal, the tool that reaches it and how long it stays fresh; those tools
-  come from the MCP config in `signals.mcpConfig`, nothing else is loaded. Say what to keep in each
-  summary. No secrets and no personal customer details — summaries are stored.
+  come from the MCP config in `sources.mcpConfig`, nothing else is loaded. Say what to keep in each
+  summary, and how to narrow a query to one feature. No secrets and no personal customer details —
+  summaries are stored.
 
 ### `lubbdubb-priorities`
 

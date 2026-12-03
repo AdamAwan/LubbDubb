@@ -152,12 +152,6 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     access: 'plain',
     why: 'The project’s skill that names its signals, where each is and how long it stays fresh.',
   },
-  {
-    path: 'signals.mcpConfig',
-    type: 'string',
-    access: 'plain',
-    why: 'An MCP config file, relative to the repository, whose servers the signals turn may use. Empty: none.',
-  },
   { path: 'signals.wakesPerHour', type: 'number', access: 'advanced', why: 'Signals turns in any hour.' },
   {
     path: 'signals.minFreshMinutes',
@@ -176,6 +170,18 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     type: 'number',
     access: 'advanced',
     why: 'Days a signal no refresh returned is kept before it is removed.',
+  },
+  {
+    path: 'sources.mcpConfig',
+    type: 'string',
+    access: 'plain',
+    why: 'An MCP config file, relative to the repository, naming the project’s sources: the signals turn may use its servers, and a feature supervisor the tools listed in sources.tools. Empty: none.',
+  },
+  {
+    path: 'sources.tools',
+    type: 'stringList',
+    access: 'plain',
+    why: 'The tools on those servers a feature supervisor may call, as mcp__<server>__<tool>. Listing one shares that source with it; every other tool is refused.',
   },
   {
     path: 'supervisor.fleet',

@@ -82,7 +82,13 @@ The `standup.*` keys are specified with the turn they configure, in
 ## signals
 
 The `signals.*` keys are specified with the turn they configure, in
-[20](20-signals.md#configuration).
+[20](20-signals.md#configuration). `signals.mcpConfig` moved to `sources.mcpConfig`.
+
+## sources
+
+The `sources.*` keys — the MCP config naming the project's sources, and the tools on it a feature
+supervisor may call — are specified in [22](22-feature-supervisor.md#configuration). The signals
+turn uses the same file ([20](20-signals.md#the-turn)).
 
 ## inbox
 
@@ -151,7 +157,9 @@ What happens to the work, in the order an operator meets it:
 ## Old keys
 
 v2 keeps no list of retired or removed keys. A key that no longer exists, v1's included, is not
-warned about or refused: the file boots and nothing reads it.
+warned about or refused: the file boots and nothing reads it. So a key that moved, such as
+`signals.mcpConfig` to `sources.mcpConfig`, is said where its new home is specified, and a file that
+still sets the old one silently loses it.
 
 The same goes for prompt ids: v2 keeps none that nothing renders. An override file in
 `promptTemplatesDir` named after a removed id refuses to start, naming the file; delete it.

@@ -15,6 +15,8 @@ interface FeatureWakeInput {
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
+  /** The project's sources it may read, and the skill that describes them; null where none is shared. */
+  sources: { tools: readonly string[]; skill: string } | null;
 }
 
 const RENEWED = [
@@ -30,6 +32,25 @@ const CLOSING =
   'forward_question — an open question left at the end of this turn is passed on for you. Keep your notes ' +
   'the feature’s current requirements and why. Suggest a change to a story only with its source. You never ' +
   'dispatch work or choose a goal’s move. Give each choice a one-line reason for the operator, and end your turn.';
+
+function sourceLines(sources: { tools: readonly string[]; skill: string }): string[] {
+  return [
+    '## Sources you may read',
+    '',
+    'The operator has shared these project sources with you, as tools you may call: ' +
+      `${sources.tools.map((t) => `\`${t}\``).join(', ')}. Listing a tool is the operator sharing that source; ` +
+      'no other tool on its server will run. The `' +
+      sources.skill +
+      '` skill says what each source is and how to narrow a query to one feature. Query them when the feature ' +
+      'needs it, read only, and only for this feature.',
+    '',
+    '- Never copy a person’s details — names, emails, contact details, the text of a private conversation — ' +
+      'into your notes or a card.',
+    '- Your notes keep your own account of what you read, with a reference to the record, never the record.',
+    '- Every card and every suggested change names the source and the record you read.',
+    '',
+  ];
+}
 
 function line(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
@@ -91,6 +112,7 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
     '',
+    ...(input.sources === null ? [] : sourceLines(input.sources)),
     CLOSING,
   ].join('\n');
 }

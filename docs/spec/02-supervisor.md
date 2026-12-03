@@ -146,7 +146,8 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
   directory it was created in.
 - Tools: `--mcp-config` names the supervisor's channel alone (`--strict-mcp-config`); allowed are its
   eleven tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
-  are disallowed.
+  are disallowed. A goal's supervisor never gets the project's sources; a feature's may
+  ([22](22-feature-supervisor.md#sources)).
 - The wake message is written as one stream-JSON user message. The first `result` event ends the
   turn: standard input is closed and the process exits, and is reaped if it has not within 30
   seconds. There is no sentinel and no nudge. A turn still running after ten minutes is failed, its

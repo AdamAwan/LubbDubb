@@ -1,6 +1,6 @@
 ---
 name: lubbdubb-signals
-description: This project's signals — company goals, customer usage, live bugs — with where each is, how long it stays fresh and what to keep of it. Use whenever you are acting as LubbDubb's signals turn in this repository.
+description: This project's signals — company goals, customer usage, live bugs — with where each is, how long it stays fresh and what to keep of it. Use whenever you are acting as LubbDubb's signals turn, or as a feature supervisor reading this project's sources, in this repository.
 ---
 
 # Signals for <YOUR PRODUCT>
@@ -17,7 +17,7 @@ agree with rather than leaving it.
 One row per signal. The name is how the other skills (`lubbdubb-priorities`, `lubbdubb-standup`)
 refer to it: lowercase words joined by hyphens, and never renamed lightly — a signal no refresh
 returns for `signals.dropAfterDays` days is removed. The tools come from the MCP config the
-operator named in `signals.mcpConfig`; nothing else is loaded.
+operator named in `sources.mcpConfig`; nothing else is loaded.
 
 | Name             | Where                                    | Query                                    | Fresh for | What to keep                                   |
 | ---------------- | ---------------------------------------- | ---------------------------------------- | --------- | ---------------------------------------------- |
@@ -28,6 +28,19 @@ operator named in `signals.mcpConfig`; nothing else is loaded.
 | `release-dates`  | <release calendar>                       | <how to tell what ships next>            | 1 day     | <the next release, its date and what is in it> |
 
 Answer `freshForMinutes` from the "Fresh for" column: a day is 1440, a week 10080.
+
+## Narrowing to one feature
+
+A feature supervisor reads the same sources, in full, for the feature it owns, through the tools the
+operator listed in `sources.tools`. Say how to narrow each query to one feature:
+
+| Source              | How to narrow it to one feature                                        |
+| ------------------- | ---------------------------------------------------------------------- |
+| <customer insights> | <filter by the feature's area tag, e.g. the Feature's title as `area`> |
+| <application logs>  | <filter by the service or path the feature owns>                       |
+
+A record a feature supervisor cites is named by <how your team names one, e.g. the log query's link
+or the insight's id>, so the overseer can open it.
 
 ## What never goes in a summary
 

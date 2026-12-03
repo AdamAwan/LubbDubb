@@ -22,9 +22,10 @@ The operator sees the summaries on the Orchestrator tab's **Signals** view and c
 signal to be refreshed at once ([in the cockpit](#in-the-cockpit)).
 
 Signals are a headline per source, for turns that need one fast and cheap. They are not how an owner
-learns a source in depth: the feature and module supervisors are to query the project's sources
-themselves, and signals are to become the watcher that wakes them when a source changes. That is
-agreed and not built ([not built yet](#not-built-yet)).
+learns a source in depth: a feature supervisor queries the project's sources itself, through the
+same MCP config ([22](22-feature-supervisor.md#sources)). The module supervisor querying them too, and
+signals becoming the watcher that wakes an owner when a source changes, are agreed and not built
+([not built yet](#not-built-yet)).
 
 ## Invariants
 
@@ -36,7 +37,7 @@ agreed and not built ([not built yet](#not-built-yet)).
 - **Every refresh, including a failed one, is stored**, and a refresh a restart left `running` is marked `failed` on boot. → [§](#the-record) · `test/signals.test.ts`
 - **An operator's ask refreshes every signal, fresh or stale, whoever needs them**, and is refused while a turn runs, while refreshes are paused on a usage limit, or where no turn can launch. → [§](#asking-for-a-refresh) · `test/signals.test.ts`
 - **Nothing on a cycle's path waits for a signals turn.** → [§](#when-it-wakes) · _no test_
-- **The project's MCP servers are reachable only when the operator names their file in config.** → [§](#the-turn) · _no test_
+- **The project's MCP servers are reachable only when the operator names their file in `sources.mcpConfig`.** → [§](#the-turn) · _no test_
 
 ## When it wakes
 
@@ -90,9 +91,10 @@ priorities turn's is ([14](14-priorities.md#the-turn)), with these differences:
   `docs/prompt-templates/signals.md`), operator-overridable. Its one placeholder is `{skill}`,
   `signals.skill`. The prompt tells it never to keep a secret or a person's details in a summary,
   since summaries are stored and shown.
-- Tools: reading (`Read`, `Grep`, `Glob`, `Skill`) and, where `signals.mcpConfig` names a file, that
-  file's MCP servers, with `--strict-mcp-config`. This is the turn the project's MCP servers are
-  for.
+- Tools: reading (`Read`, `Grep`, `Glob`, `Skill`) and, where `sources.mcpConfig` names a file,
+  every tool of that file's MCP servers, with `--strict-mcp-config`. `sources.tools` does not narrow
+  it: that list is what a feature supervisor may call ([22](22-feature-supervisor.md#sources)). A file
+  that cannot be read fails the refresh, naming `sources.mcpConfig`.
 - Model `signals.model`, effort `signals.effort`, ten-minute limit, and a rejected `rate_limit_event`
   pauses refreshes until the reset it names (an hour when it names none).
 
@@ -158,34 +160,32 @@ _Refreshing…_ while a turn runs, and a refusal is shown beside it with the ser
 
 ## Configuration
 
-| Key                       | Default              | Meaning                                                                                     |
-| ------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
-| `signals.enabled`         | `true`               | Whether a turn keeps the signals' summaries.                                                |
-| `signals.model`           | `"sonnet"`           | The model the signals turn runs on.                                                         |
-| `signals.effort`          | `"low"`              | Its effort. The turn fetches and summarises; it judges little.                              |
-| `signals.skill`           | `"lubbdubb-signals"` | The project's skill that names its signals ([07](07-project-knowledge.md)).                 |
-| `signals.mcpConfig`       | `""`                 | Path, relative to `repoRoot`, of an MCP config whose servers the turn may use. Empty: none. |
-| `signals.wakesPerHour`    | `4`                  | Signals turns in any hour.                                                                  |
-| `signals.minFreshMinutes` | `15`                 | The least time a summary is kept before it is stale, whatever the answer says.              |
-| `signals.maxFreshMinutes` | `10080`              | The most time a summary is kept before it is stale (a week), whatever the answer says.      |
-| `signals.dropAfterDays`   | `14`                 | Days a signal no refresh returned is kept before it is removed.                             |
+| Key                       | Default              | Meaning                                                                                |
+| ------------------------- | -------------------- | -------------------------------------------------------------------------------------- |
+| `signals.enabled`         | `true`               | Whether a turn keeps the signals' summaries.                                           |
+| `signals.model`           | `"sonnet"`           | The model the signals turn runs on.                                                    |
+| `signals.effort`          | `"low"`              | Its effort. The turn fetches and summarises; it judges little.                         |
+| `signals.skill`           | `"lubbdubb-signals"` | The project's skill that names its signals ([07](07-project-knowledge.md)).            |
+| `signals.wakesPerHour`    | `4`                  | Signals turns in any hour.                                                             |
+| `signals.minFreshMinutes` | `15`                 | The least time a summary is kept before it is stale, whatever the answer says.         |
+| `signals.maxFreshMinutes` | `10080`              | The most time a summary is kept before it is stale (a week), whatever the answer says. |
+| `signals.dropAfterDays`   | `14`                 | Days a signal no refresh returned is kept before it is removed.                        |
 
 `signals` is deep-merged across layers. The whole numbers must be at least 1, `maxFreshMinutes` at
 least `minFreshMinutes`, and `model` and `skill` may not be empty. An empty `effort` passes no
-`--effort` ([09](09-configuration.md#effort)). None is a credential:
-the MCP config file holds whatever its servers need, and is the project's.
+`--effort` ([09](09-configuration.md#effort)). None is a credential.
+
+The MCP config the turn uses is `sources.mcpConfig` ([22](22-feature-supervisor.md#configuration)),
+shared with the feature supervisors. It was `signals.mcpConfig`; that key is no longer read, and
+nothing warns that it is set ([09](09-configuration.md#old-keys)). Move its value to
+`sources.mcpConfig`.
 
 ## Not built yet
 
 Agreed in [proposals/bosses.md](../proposals/bosses.md#sources-each-boss-queries-them-itself):
 
-- **The bosses query sources themselves.** The feature supervisor ([22](22-feature-supervisor.md))
-  and the ModuleBoss get the project's MCP servers on their own turns, so they read a source in full
-  and name it on a card. Goal supervisors do not: they work from their feature's notes and ask up.
-  The ranking and standup turns keep reading the summaries.
-- **`signals.mcpConfig` becomes `sources.mcpConfig`**, read by the signals turn and the bosses alike,
-  with `sources.tools` listing the MCP tool names a boss may call. A tool not listed is disallowed,
-  and listing one is the operator sharing that source with the bosses.
+- **The ModuleBoss queries sources too**, as the feature supervisor does
+  ([22](22-feature-supervisor.md#sources)), through the same `sources` keys.
 - **A signal splits into entries, each naming the feature or module it concerns**, or none for what
   concerns everyone, such as company goals. The 2,000-character cut applies per entry, so one busy
   module's entries no longer crowd out another's.

@@ -10,6 +10,7 @@ import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { retireIfDone } from './retire.js';
 import { featureNotesFor, forwardUnhandled, isFeature, liveGoalsOf } from './feature/features.js';
 import { renderFeatureWakeMessage } from './feature/featureWake.js';
+import { sourcesFor } from '../sources/sources.js';
 
 // → docs/spec/02-supervisor.md#the-wake
 
@@ -278,7 +279,14 @@ export class SupervisorDesk {
       timers: store.supervisor.pendingTimers(wake.goal),
       notes,
       renewed: wake.renewed,
+      sources: this.featureSources(),
     });
+  }
+
+  private featureSources(): { tools: readonly string[]; skill: string } | null {
+    const { config } = this.d.deps;
+    const sources = sourcesFor('feature', config.sources, config.repoRoot);
+    return sources === null ? null : { tools: sources.tools, skill: config.signals.skill };
   }
 
   private finish(wake: Wake, outcome: TurnOutcome): void {

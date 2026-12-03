@@ -1,7 +1,8 @@
 # Proposal — bosses: ownership at every level
 
 **Status: ModuleBoss agreed, not built.** The first level, the FeatureBoss, is built as the
-[feature supervisor](../spec/22-feature-supervisor.md); what follows is what is left, and the ModuleBoss
+[feature supervisor](../spec/22-feature-supervisor.md), and it queries the project's sources itself
+([22](../spec/22-feature-supervisor.md#sources)); what follows is what is left, and the ModuleBoss
 design below is agreed. The names are placeholders.
 
 ## The problem
@@ -85,6 +86,10 @@ Budget: `supervisor.moduleWakesPerHour`, default 4 — below a feature's 6, sinc
 look add wakes.
 
 ### Sources: each boss queries them itself
+
+**Built for the FeatureBoss**: `sources.mcpConfig`, `sources.tools` and the privacy rule in its wake
+message ([22](../spec/22-feature-supervisor.md#sources)). The ModuleBoss and the watcher below are
+not built.
 
 [Signals](../spec/20-signals.md) keep one summary per signal, at most 2,000 characters, written by one
 fleet-wide turn for the ranking and standup turns. That is right for ordering work and wrong for an

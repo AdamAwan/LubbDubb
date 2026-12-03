@@ -53,10 +53,10 @@ function realBrain(
   const spawn = launchableSpawner({}, runtime);
   if (spawn === null) return null;
   return new ClaudeSignalsBrain({
-    block: 'signals',
+    mcpConfigKey: 'sources.mcpConfig',
     command: config.claudeCommand,
     cwd: config.repoRoot,
-    policy: () => config.signals,
+    policy: () => ({ ...config.signals, mcpConfig: config.sources.mcpConfig }),
     systemPrompt: () => prompts.render('signals', { skill: config.signals.skill }),
     spawn,
     reap: runtime.reapTree,

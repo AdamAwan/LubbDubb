@@ -7,7 +7,6 @@ export interface SignalsPolicy {
   model: string;
   effort: string;
   skill: string;
-  mcpConfig: string;
   wakesPerHour: number;
   minFreshMinutes: number;
   maxFreshMinutes: number;
@@ -19,7 +18,6 @@ export const DEFAULT_SIGNALS: SignalsPolicy = {
   model: 'sonnet',
   effort: 'low',
   skill: 'lubbdubb-signals',
-  mcpConfig: '',
   wakesPerHour: 4,
   minFreshMinutes: 15,
   maxFreshMinutes: 10_080,
@@ -41,6 +39,4 @@ export function validateSignalsPolicy(policy: SignalsPolicy): void {
   validateModelArgs('signals', policy);
   if (typeof policy.skill !== 'string' || policy.skill.trim() === '')
     throw new Error(`signals.skill: must be a non-empty string. Got ${JSON.stringify(policy.skill)}.`);
-  if (typeof policy.mcpConfig !== 'string')
-    throw new Error(`signals.mcpConfig: must be a path, or empty. Got ${JSON.stringify(policy.mcpConfig)}.`);
 }

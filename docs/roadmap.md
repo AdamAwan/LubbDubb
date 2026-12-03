@@ -98,8 +98,9 @@ flow up before they reach the overseer, and new information goes to whoever owns
 placeholders.
 
 - **FeatureBoss** — done, as the feature supervisor. Its notes are handed to every goal under it, a
-  goal's question goes to it first, a shared inbox entry on one of its stories reaches it, and it
-  suggests story changes. → [22](spec/22-feature-supervisor.md)
+  goal's question goes to it first, a shared inbox entry on one of its stories reaches it, it
+  suggests story changes, and it queries the sources the operator shares with it.
+  → [22](spec/22-feature-supervisor.md)
 - **Who owns what** — the feature is an extension slot, the parent Feature by default. The module
   will come only from a project's extension: no extension, no modules.
 - **ModuleBoss** — design agreed, not built: the module's document in the repository is its source,

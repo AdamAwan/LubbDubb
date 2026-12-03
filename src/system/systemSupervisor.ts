@@ -26,6 +26,7 @@ import { type FeatureOf, routedFeatureOf } from '../supervisor/feature/featureOf
 import { wireFeatureInbox } from '../supervisor/feature/featureInbox.js';
 import { wireStoryChanges } from '../supervisor/feature/storyChanges.js';
 import { toolNamesFor } from '../supervisor/tools.js';
+import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
 import { type ShelfAgents, wireShelves, wireWaitingWorkers } from '../supervisor/shelves.js';
 import { ClaudeSessionTranscripts, type SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
@@ -139,17 +140,17 @@ function realBrain(
   channel: SupervisorChannel,
   spawn: Spawner,
 ): SupervisorBrain {
+  const kindOf = (goal: number): SupervisorKind =>
+    isFleet(goal) ? 'fleet' : store.features.isFeature(goal) ? 'feature' : 'goal';
+  const prompt = { fleet: 'fleet-supervisor', feature: 'feature-supervisor', goal: 'supervisor' } as const;
   return new ClaudeSupervisorBrain({
     command: config.claudeCommand,
     cwd: config.repoRoot,
     model: config.supervisor.model,
     effort: config.supervisor.effort,
-    systemPrompt: (goal) =>
-      wiring.channels.prompts.render(
-        isFleet(goal) ? 'fleet-supervisor' : store.features.isFeature(goal) ? 'feature-supervisor' : 'supervisor',
-        { skill: config.supervisor.skill },
-      ),
-    toolNames: (goal) => toolNamesFor(goal, store.features.isFeature(goal)),
+    systemPrompt: (goal) => wiring.channels.prompts.render(prompt[kindOf(goal)], { skill: config.supervisor.skill }),
+    toolNames: (goal) => toolNamesFor(goal, kindOf(goal) === 'feature'),
+    sources: (goal) => sourcesFor(kindOf(goal), config.sources, config.repoRoot),
     channel,
     spawn,
     reap: wiring.runtime.reapTree,

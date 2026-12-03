@@ -27,6 +27,8 @@ supervisor_; personas for the levels are for later.
 - **An inbox entry reaches it only once the operator shares it**, so nothing private ([16](16-inbox.md#private-until-shared)) reaches its notes and from there a goal or a worker. → [§](#inbox-entries) · `test/featureSupervisor.test.ts`
 - **Without `supervisor.featureExtension` the extension is not asked**: the feature is the item's parent Feature. → [§](#which-feature) · `test/featureSupervisor.test.ts`
 - **With `supervisor.feature` off none is born**, and every question is a card at once. → [§](#configuration) · `test/featureSupervisor.test.ts`
+- **A feature supervisor reaches a project source only through a tool listed in `sources.tools`**, under `--permission-mode dontAsk`, so any other tool on the project's servers is refused, not asked. A goal's supervisor and the fleet's get no project server. → [§](#sources) · `test/featureSources.test.ts`
+- **The wake message says what it may read, and the privacy rule, only when sources are shared.** → [§](#sources) · `test/featureSources.test.ts`
 
 ## Which feature
 
@@ -87,7 +89,8 @@ description), its live goals, the events, the questions put to it, its own open 
 its notes, then a closing line on how to choose. There is no menu. Its prompt is the `PromptId`
 `feature-supervisor` (`src/dispatcher/supervisorPrompts.ts`, sample in
 `docs/prompt-templates/feature-supervisor.md`), operator-overridable like every other, with the one
-placeholder `{skill}`. Its turn is launched as a goal's is, with the feature tool names allowed.
+placeholder `{skill}`. Its turn is launched as a goal's is, with the feature tool names allowed and,
+where the operator shares any, the project's sources ([sources](#sources)).
 
 ## Context flows down
 
@@ -187,6 +190,51 @@ Like `notify_supervisor` ([19](19-fleet-supervisor.md#tools)), `notify_goal`, `a
 `forward_question` name a goal without acting on it: each writes an event or a card, refused for a
 goal or question not under its own feature, and the goal's supervisor decides on its own turn.
 
+Beside these, its turn may call the project's tools listed in `sources.tools`, and only those
+([sources](#sources)).
+
+## Sources
+
+A feature supervisor queries the project's sources itself, while it is awake, so it can keep the
+feature's requirements from what customers, usage and company goals say, and name the record on a
+card. The signals' summaries ([20](20-signals.md)) are a headline per source; this is the source
+itself.
+
+- **The servers.** `sources.mcpConfig` names an MCP config file, relative to `repoRoot`. Its servers
+  are loaded beside the supervisor's own channel: `--mcp-config` names both files, still with
+  `--strict-mcp-config`. The signals turn reads the same file.
+- **Read only, by allowlist.** `sources.tools` lists the MCP tools a feature supervisor may call,
+  each `mcp__<server>__<tool>`. Exactly those are added to `--allowedTools`, and the turn runs under
+  `--permission-mode dontAsk`, so any other tool on those servers is refused rather than asked. A
+  server that can also write never writes through a feature supervisor. A skill cannot enforce this;
+  config can.
+- **Only the levels above a goal.** `sourcesFor` (`src/sources/sources.ts`) says which kind of
+  supervisor queries sources: a feature's does; a goal's and the fleet's do not. A goal works from
+  its feature's notes and asks up. The ModuleBoss is to reuse the same switch.
+- **Either key empty: none.** With no file or no listed tool, a feature's turn is launched exactly
+  as before and its wake message says nothing of sources.
+- **A broken file fails the turn.** A file that cannot be read, has no `mcpServers` object, or
+  declares a server named `lubbdubb` (the channel's own) fails the feature's wake with why, as a
+  failed wake ([02](02-supervisor.md#the-wake)); a goal's wake is unaffected.
+
+The feature wake message ends, before its closing line, with **Sources you may read**
+(`renderFeatureWakeMessage`), only when sources are shared. It lists the tools, names the skill in
+`signals.skill` (`lubbdubb-signals` by default) as where the project says what each source is and how
+to narrow a query to one feature, and states the rules:
+
+- Listing a tool is the operator sharing that source; no other tool on its server will run.
+- It never copies a person's details — names, emails, contact details, the text of a private
+  conversation — into its notes or a card.
+- Its notes keep its own account of what it read, with a reference to the record.
+- Every card and suggested change names the source and the record it read.
+
+The section is appended to the message, never a placeholder in the `feature-supervisor` prompt, so
+an operator's override of the prompt cannot drop it.
+
+A query runs inside the wake: it counts against `supervisor.featureWakesPerHour`, and the ten-minute
+turn limit holds. A source that refuses or rate-limits a query is reported in the turn and not
+retried by the harness.
+
 ## In the cockpit
 
 The Supervisors view draws a card per feature supervisor after the fleet's
@@ -206,6 +254,13 @@ one-tap answers.
 | `supervisor.feature`             | `true`  | Whether features get supervisors. Off, none is born and every question is a card. |
 | `supervisor.featureWakesPerHour` | `6`     | Wakes one feature supervisor may have in any hour, in place of `wakesPerHour`.    |
 | `supervisor.featureExtension`    | `false` | Ask the `featureOf` slot which feature an item belongs to.                        |
+| `sources.mcpConfig`              | `""`    | Path, relative to `repoRoot`, of the MCP config naming the project's sources.     |
+| `sources.tools`                  | `[]`    | The tools on those servers a feature supervisor may call ([sources](#sources)).   |
+
+`sources` is deep-merged across layers. `mcpConfig` is a string; each entry of `tools` is a single
+MCP tool, `mcp__<server>__<tool>` with no wildcard, listed once and not on LubbDubb's own `lubbdubb`
+server, or the harness refuses to start. Neither is a credential: the MCP config file holds whatever
+its servers need, and is the project's.
 
 Its wakes count toward `supervisor.fleetWakesPerHour` and `supervisor.maxWakes` with every other
 supervisor's. Its model, effort and session renewal are the `supervisor.*` keys every supervisor
@@ -219,3 +274,5 @@ more.
 - **Recording a passed-on question as a gap.**
 - **Correcting a feature supervisor's notes from the cockpit.**
 - **Changes to a story other than its description** — title, acceptance criteria as its own field.
+- **Waking on a source change.** It queries a source only while awake, and no wake is a source
+  changing yet: that is the signals turn as a watcher ([20](20-signals.md#not-built-yet)).
