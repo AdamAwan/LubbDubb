@@ -155,6 +155,13 @@ export class SupervisorStore {
     return rows.map(wakeFrom);
   }
 
+  listWakesSince(since: string): SupervisorWake[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisor_wakes WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC`)
+      .all(since) as WakeRow[];
+    return rows.map(wakeFrom);
+  }
+
   /** The goal's sessions, newest first, each with the wakes it took. */
   listSessions(goal: number): SupervisorSession[] {
     return this.ctx

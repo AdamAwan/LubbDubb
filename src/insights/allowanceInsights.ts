@@ -109,7 +109,7 @@ export function buildAllowanceInsights(input: AllowanceInput): AllowanceInsights
       })
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
     apportionment,
-    projection: project(input.weekReadings, now),
+    projection: allowanceRunway(input.weekReadings, now),
   };
 }
 
@@ -244,7 +244,7 @@ function landedByGoal(
   return landed;
 }
 
-function project(weekReadings: readonly AccountRateLimits[], now: number): AllowanceProjection | null {
+export function allowanceRunway(weekReadings: readonly AccountRateLimits[], now: number): AllowanceProjection | null {
   const withWeek = weekReadings.filter((r) => r.sevenDay !== null);
   const latest = withWeek.at(-1);
   if (latest === undefined || latest.sevenDay === null) return null;

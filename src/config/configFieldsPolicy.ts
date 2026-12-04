@@ -100,6 +100,12 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'When one desk agent reads every bot pull request it has not yet read on its current head — up to 20, majors first — and gives each a low, medium or high risk and a line on why. A five-field cron expression in the harness’s local time, such as "0 8 * * 1-5". Empty, and it runs only when somebody presses Summarise on the Bot PRs tab. Advice only: nothing is approved or merged from it.',
   },
   {
+    path: 'insights.bugLabels',
+    type: 'stringList',
+    access: 'plain',
+    why: 'Labels that make a goal a bug fix on the Insights page, where its tracker type is not already Bug. Everything else not rework is a new feature.',
+  },
+  {
     path: 'lessons.minGoals',
     type: 'number',
     access: 'plain',
