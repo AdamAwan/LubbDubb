@@ -14,6 +14,7 @@ import type { PoolLessons, PoolRollup, PoolTrends } from '../pool/aggregate.js';
 import type { PoolStatus } from '../pool/poolDesk.js';
 import type {
   AssessedBotPr,
+  InsightsPage,
   BotPrRiskStanding,
   BotPrsReading,
   PoolFleetReading,
@@ -83,4 +84,8 @@ export interface PoolInsightsPayload {
   projects: string[];
   fleets: PoolFleetReading[];
   lessons: PoolLessons;
+}
+
+export interface InsightsPagePayload {
+  page: InsightsPage;
 }
