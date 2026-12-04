@@ -273,7 +273,7 @@ function draft(subject: string, agentMs: number, costUsd: number | null, actions
   return {
     subject,
     goal: null,
-    lines: [{ check: 'goal_over_rank', filedBy: 'lubbdubb', sentence: subject, detail: null, goals: [] }],
+    lines: [{ check: 'goal_over_rank', filedBy: 'lubbdubb', filer: null, sentence: subject, detail: null, goals: [] }],
     cost: { agentMs, costUsd, kind: 'agent', note: null },
     actions: actions.map((id) => ({
       id,

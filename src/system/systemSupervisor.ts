@@ -25,6 +25,7 @@ import { FeatureDesk } from '../supervisor/feature/featureDesk.js';
 import { type FeatureOf, routedFeatureOf } from '../supervisor/feature/featureOf.js';
 import { wireFeatureInbox } from '../supervisor/feature/featureInbox.js';
 import { wireStoryChanges } from '../supervisor/feature/storyChanges.js';
+import { CountTripDesk } from '../supervisor/findings/tripDesk.js';
 import { ModuleDesk } from '../supervisor/module/moduleDesk.js';
 import { isModuleKey } from '../supervisor/module/moduleKey.js';
 import { routedModuleOf } from '../supervisor/module/moduleOf.js';
@@ -48,6 +49,8 @@ export interface SupervisorParts {
   features: FeatureDesk;
   /** Places features in their modules, keeps the weekly look, passes on questions left too long. → docs/spec/24-module-supervisor.md */
   modules: ModuleDesk;
+  /** Tells a tripped count's owner, at most every half hour. → docs/spec/25-insights.md#who-counts-and-who-judges */
+  trips: CountTripDesk;
   channel: SupervisorChannel;
   /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
   transcripts: SupervisorTranscripts;
@@ -111,8 +114,9 @@ export function buildSupervisor(
   const features = new FeatureDesk({ deps, featureOf, errors });
   const moduleOf = routedModuleOf(config.supervisor.moduleExtension, { host: base.extensions, errors });
   const modules = new ModuleDesk({ deps, moduleOf, errors });
+  const trips = new CountTripDesk({ deps, errors });
 
-  return { feed, events, deps, desk, features, modules, featureOf, channel, transcripts };
+  return { feed, events, deps, desk, features, modules, trips, featureOf, channel, transcripts };
 }
 
 const refuseSupervisorSpawn: Spawner = (command) => {
@@ -189,6 +193,7 @@ export function wireSupervisor(
   late.harness.on('cycle:end', () => {
     parts.features.run();
     parts.modules.run();
+    parts.trips.run();
   });
   wireFeatureInbox(base.discussions, { deps: parts.deps, featureOf: parts.featureOf, errors: base.errors });
   wireStoryChanges({

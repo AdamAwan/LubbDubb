@@ -81,17 +81,28 @@ export class ModuleDesk {
   }
 
   private placed(issue: Issue, name: string, doc: string): void {
-    const { store, events } = this.d.deps;
+    const { store, events, now } = this.d.deps;
     const { module } = store.modules.upsert(name, doc);
     const changed = store.modules.setModuleOf(issue.number, module.id);
     const key = moduleKey(module.id);
-    if (!changed && store.supervisor.get(key) !== null) return;
+    const row = store.supervisor.get(key);
+    const retired = row?.status === 'retired';
+    if (!changed && row !== null && !retired) return;
+    if (retired) {
+      store.supervisor.setStatus(key, 'idle');
+      this.d.deps.feed.append({
+        goal: key,
+        wakeId: null,
+        kind: 'decided',
+        text: `reborn: feature #${issue.number} ${issue.title} is in module ${name}`,
+      });
+    }
     events.enqueue({
       goal: key,
       kind: 'feature_joined',
       summary: `feature #${issue.number} ${issue.title} is in this module`,
       payload: { feature: issue.number },
-      dedupeKey: `feature_joined:${module.id}:${issue.number}`,
+      dedupeKey: `feature_joined:${module.id}:${issue.number}${retired ? `:${now().toISOString()}` : ''}`,
     });
   }
 

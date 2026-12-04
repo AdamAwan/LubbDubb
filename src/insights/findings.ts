@@ -138,7 +138,7 @@ function costOrder(a: FindingCost, b: FindingCost): number {
   return b.agentMs - a.agentMs || (b.costUsd ?? 0) - (a.costUsd ?? 0);
 }
 
-function duration(ms: number): string {
+export function duration(ms: number): string {
   if (ms < HOUR) return `${Math.max(0, Math.round(ms / MINUTE))}m`;
   if (ms >= 10 * HOUR) return `${Math.round(ms / HOUR)}h`;
   const hours = Math.floor(ms / HOUR);

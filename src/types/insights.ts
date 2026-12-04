@@ -104,7 +104,8 @@ export type FindingCheck =
   | 'review_kind'
   | 'shipped_not_holding'
   | 'gap_repeats'
-  | 'other_overused';
+  | 'other_overused'
+  | 'module_look';
 
 /** What a finding's cost counts: agent time spent, workers parked on a person, or slots at risk. */
 type FindingCostKind = 'agent' | 'parked' | 'at_risk';
@@ -132,9 +133,14 @@ export interface FindingAction {
   ticket: { title: string; body: string } | null;
 }
 
+/** Who filed a line: LubbDubb counting, or the supervisor that judged it. */
+export type FindingFiledBy = 'lubbdubb' | 'fleet' | 'feature' | 'module';
+
 export interface FindingLine {
   check: FindingCheck;
-  filedBy: 'lubbdubb';
+  filedBy: FindingFiledBy;
+  /** The supervisor that filed it, by name, with the feature's number where a feature's did; null for LubbDubb. */
+  filer: { name: string; goal: number | null } | null;
   sentence: string;
   detail: string | null;
   /** Goals the line names besides the finding's own, drawn as references beside it. */
@@ -180,3 +186,27 @@ export interface FindingAct {
 }
 
 export type FindingActInput = Omit<FindingAct, 'actedAt'>;
+
+/** A supervisor's judgement of a finding, as `finding_filings` keeps it. */
+export interface FindingFiling {
+  id: number;
+  /** The filer's supervisor key: `0` the fleet, a feature's number, a module's negative key. */
+  filer: number;
+  subject: string;
+  why: string;
+  /** The finding's action ids it chose, in its order; empty keeps LubbDubb's. */
+  actions: string[];
+  filedAt: string;
+}
+
+export type FindingFilingInput = Omit<FindingFiling, 'id' | 'filedAt'>;
+
+/** A tripped count told to its owner, one row per subject and check per trip. */
+export interface FindingTrip {
+  id: number;
+  subject: string;
+  check: FindingCheck;
+  owner: number | null;
+  trippedAt: string;
+  clearedAt: string | null;
+}

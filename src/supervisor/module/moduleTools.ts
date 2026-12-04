@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { findingWrite } from '../findings/findingWrite.js';
 import { oneLine } from '../../asks/lines.js';
 import type { McpTool, ToolCallResult } from '../../mcp/protocol.js';
 import { toolSchema } from '../../mcp/schema.js';
@@ -34,6 +35,7 @@ export const MODULE_TOOL_NAMES = [
   'ask_operator',
   'timer_set',
   'notes_write',
+  'finding_write',
   'hold',
 ] as const;
 
@@ -307,6 +309,7 @@ const MODULE_TOOLS: Record<ModuleToolName, SupervisorToolFactory> = {
   ask_operator: moduleAskOperator,
   timer_set: timerSet,
   notes_write: moduleNotesWrite,
+  finding_write: findingWrite,
   hold,
 };
 

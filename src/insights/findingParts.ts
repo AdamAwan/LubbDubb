@@ -11,7 +11,7 @@ export interface Detected {
 }
 
 export function line(check: FindingCheck, sentence: string, detail: string | null, goals: number[] = []): FindingLine {
-  return { check, filedBy: 'lubbdubb', sentence, detail, goals };
+  return { check, filedBy: 'lubbdubb', filer: null, sentence, detail, goals };
 }
 
 export function action(kind: FindingAction['kind'], label: string, extra: Partial<FindingAction> = {}): FindingAction {

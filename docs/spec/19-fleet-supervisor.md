@@ -46,6 +46,7 @@ What differs:
 | `fleet_stall`       | The fleet has started nothing for `fleetStallCycles` cycles with work waiting.                        |
 | `operator_answered` | The operator answered one of its cards.                                                               |
 | `timer`             | A timer it set came due.                                                                              |
+| `count_tripped`     | A count nobody else owns tripped ([25](25-insights.md#who-counts-and-who-judges)).                    |
 
 - **An error on no goal.** `SupervisorAppErrors` (`src/supervisor/appErrors.ts`), the desk that hands
   goals their errors, hands the fleet every moved, unmuted group whose `onGoal` is null — the
@@ -70,6 +71,7 @@ seam and the channel resolve tools through it, so the token's goal still decides
 | `ask_operator`      | A card, as a goal's ([05](05-reaching-the-operator.md#a-card)); it carries no origin.                                |
 | `timer_set`         | Wake me later ([04](04-post-merge.md#timers)); no maximum watch applies.                                             |
 | `notes_write`       | Replaces its notes.                                                                                                  |
+| `finding_write`     | Judges a tripped count it owns: why, and which actions ([25](25-insights.md#who-counts-and-who-judges)).             |
 | `hold`              | Decides to do nothing now.                                                                                           |
 
 `notify_supervisor` is the one supervisor tool that takes a goal as an argument. That does not break

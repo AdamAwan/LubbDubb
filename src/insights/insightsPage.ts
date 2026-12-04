@@ -4,6 +4,7 @@ import { authorKind } from '../review/authors.js';
 import type {
   Agent,
   AgentSpan,
+  Finding,
   FindingActed,
   InsightsPage,
   LabelToDecide,
@@ -23,6 +24,8 @@ import { buildTrends, type ReviewThread } from './insightsTrends.js';
 import { buildVitals, firstSendBacks, type Counting, type Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
 import { countFindings } from './findings.js';
+import { applyFilings, type NamedFiling } from './findingFilings.js';
+import { countModule, moduleLook, type ModuleCounts, type ModuleCountsInput } from './moduleCounts.js';
 import type { AskRecord } from './askRecords.js';
 import { threadSubject } from './labels.js';
 
@@ -60,6 +63,25 @@ export interface InsightsPageInput {
   /** Every label use since the trends' first week. */
   labelUses: readonly LabelUse[];
   labelsToDecide: LabelToDecide[];
+  /** The supervisors' filings in the window; none where only LubbDubb's count is wanted. */
+  filings: readonly NamedFiling[];
+}
+
+/** A module's own counts, as the weekly look carries them. */
+export function countModuleOf(input: InsightsPageInput, module: string): ModuleCounts {
+  const now = input.now;
+  const attribution = attributeAgents(input);
+  return countModule(
+    {
+      window: { from: now - WINDOW_MS, to: now },
+      before: { from: now - 2 * WINDOW_MS, to: now - WINDOW_MS },
+      stretches: agentStretches(input, attribution),
+      firstSendBack: firstSendBacks(input.sendBacks),
+      facts: input.facts,
+      labelUses: input.labelUses,
+    },
+    module,
+  );
 }
 
 export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
@@ -109,7 +131,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     now,
     recordsSince: input.recordsSince,
   });
-  const { findings, fine } = countFindings({
+  const counted = countFindings({
     now,
     window,
     before,
@@ -128,6 +150,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     labelUses: input.labelUses.filter((u) => within(Date.parse(u.at), window.from, window.to)),
     acted: input.acted,
   });
+  const findings = judged(input, counted.findings, { window, before, stretches, firstSendBack: kinds.firstSendBack });
   return {
     window: span(window),
     before: span(before),
@@ -137,9 +160,22 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     labels: input.labelsToDecide,
     effort: buildEffortSplit({ ...kinds, facts, byGoal, from: window.from, to: window.to }),
     trends,
-    fine,
+    fine: counted.fine,
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),
   };
+}
+
+/** LubbDubb's findings with the supervisors' filings laid over them. */
+function judged(
+  input: InsightsPageInput,
+  findings: Finding[],
+  spans: Omit<ModuleCountsInput, 'facts' | 'labelUses'>,
+): Finding[] {
+  if (input.filings.length === 0) return findings;
+  const counting: ModuleCountsInput = { ...spans, facts: input.facts, labelUses: input.labelUses };
+  return applyFilings(findings, input.filings, (module, why) =>
+    counting.facts.module === null ? null : moduleLook(countModule(counting, module), why),
+  ).map((f) => ({ ...f, acted: input.acted(f.subject) }));
 }
 
 function span(w: { from: number; to: number }): WindowSpan {

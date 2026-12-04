@@ -108,7 +108,8 @@ placeholders.
   repository, read fresh on every wake, is its source; its notes reach every feature in it; a
   feature's question goes to it before the overseer; it suggests changes to the document as a card;
   a new feature, a feature's question or notes, a merged pull request, an arrival, a shared inbox
-  item and a weekly look wake it. Not built: retiring it and writing an accepted document change.
+  item and a weekly look wake it; with no live feature left it retires, passing its open questions
+  to the overseer first. Not built: writing an accepted document change.
   → [24](spec/24-module-supervisor.md)
 - **Signals as the watcher** — done: a signal splits into entries by feature or module, and a
   refresh that changes one wakes its owner with a `source_changed` cue; an unscoped entry wakes every
@@ -122,9 +123,10 @@ Next, in order:
 2. **Hand the signals turn the live features and modules**, so it can scope entries without the
    project's skill naming them. Until then the watcher wakes few owners.
 3. **Correct a boss's notes from the cockpit**: today a feature's and a module's notes are read only.
-4. **Tidy the ModuleBoss**: retire a module's supervisor, including after a rename in the extension,
-   which today leaves the old one live; and decide whether a question may wait up to an hour (30
-   minutes at the feature, 30 at the module) before it reaches the overseer.
+4. **Tidy the ModuleBoss**: decide whether a question may wait up to an hour (30 minutes at the
+   feature, 30 at the module) before it reaches the overseer. Retiring a module's supervisor with no
+   live feature, including after a rename in the extension, is done
+   ([24](spec/24-module-supervisor.md#one-more-supervisor)).
 
 ## 5 — Close the gaps
 

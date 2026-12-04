@@ -20,6 +20,7 @@ code, config and the cockpit is _module supervisor_.
 - **A module supervisor is a supervisor**: it is woken, renewed and recorded as a goal's is ([02](02-supervisor.md)), under its module's key, and budgeted by `supervisor.moduleWakesPerHour`. → [§](#one-more-supervisor) · `test/moduleSupervisor.test.ts`
 - **A module's key is never a tracker item's number**: it is the negative of the module's own id, so it cannot collide with an issue or the fleet's `0`. → [§](#one-more-supervisor) · `test/moduleSupervisor.test.ts`
 - **It never dispatches and never picks a goal's move**: it is served the module tools, which hold no `menu_pick`, `run_agent`, goal or feature tool. → [§](#tools) · `test/moduleSupervisor.test.ts`
+- **A module supervisor with no live feature is retired**, every question still open on it passed to the operator first; a feature placed in it later brings it back. → [§](#one-more-supervisor) · `test/insightsJudging.test.ts`
 - **It hears only its own kinds of news**; any other source's event for its key is dropped. → [§](#what-wakes-it) · `test/moduleSupervisor.test.ts`
 - **Its document is read from the repository on every wake**, never copied; a missing file is said, and a long one is cut and said. → [§](#the-wake) · `test/moduleSupervisor.test.ts`
 - **A question a feature passes on reaches the operator unless the module supervisor answers it**: passed on by it, at the end of the turn it was woken for, after `QUESTION_WAIT_MS`, or at once where the module has no live supervisor. A feature with no live module passes it to the operator as before. → [§](#questions) · `test/moduleSupervisor.test.ts`
@@ -65,25 +66,33 @@ module in the extension is a new module.
 - **Birth.** The first feature placed in the module enqueues `feature_joined`, which creates the row
   with its `goal_opened` event. Each feature placed in it later is another `feature_joined`, once per
   module and feature.
-- **Death.** Not built: a module supervisor is never retired, since there is no tracker item to close.
-  With no live feature it is simply not woken, but by the weekly look's rule below.
+- **Death.** A module supervisor with no live feature left in it is retired (`retireModuleIfEmpty`,
+  `src/supervisor/retire.ts`), on the supervisor desk's pass, where a goal's retires: once it is idle
+  with no news unread. Every question still open on it is passed to the operator first, recording the
+  gap the feature passed it up with, so none is lost; then a final feed row reads `retired: no live
+feature is left in module <name>`. A rename in the extension is a new module, so it leaves the old
+  one with no features, and the old one retires. With `supervisor.feature` or `supervisor.module` off
+  nothing retires: a switch is not a death.
+- **Rebirth.** A feature placed in a retired module later brings it back: its row is set idle, a feed
+  row reads `reborn: …`, and the `feature_joined` is enqueued as at birth.
 - **Anything that lists supervisors as goals skips it** (`isIssueKey`, `src/supervisor/fleet.ts`):
   `fleet_read`, the standup, the app-error sorting and the cockpit's goal list. Its feed rows are
   written under its key; the cockpit's feed draws them as _module_.
 
 ### What wakes it
 
-| Kind                | Raised when                                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `feature_joined`    | A feature was placed in the module.                                                                                  |
-| `feature_question`  | A feature supervisor passed a goal's question up, or asked its own ([questions](#questions)).                        |
-| `feature_changed`   | A feature supervisor's `notes_write` changed its notes.                                                              |
-| `inbox_shared`      | The operator shared an inbox entry on a story of one of its features ([22](22-feature-supervisor.md#inbox-entries)). |
-| `pr_merged`         | A pull request delivering a goal merged, where the goal's feature is in the module.                                  |
-| `arrived`           | A goal's work reached an environment ([04](04-post-merge.md#arrival)), same attribution.                             |
-| `operator_answered` | Its card, a question it passed on, or a document change it suggested was answered.                                   |
-| `timer`             | A timer it set came due, or the weekly look.                                                                         |
-| `source_changed`    | A signals refresh changed an entry for the module, by its name, or for everyone ([20](20-signals.md#who-it-wakes)).  |
+| Kind                | Raised when                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `feature_joined`    | A feature was placed in the module.                                                                                                      |
+| `feature_question`  | A feature supervisor passed a goal's question up, or asked its own ([questions](#questions)).                                            |
+| `feature_changed`   | A feature supervisor's `notes_write` changed its notes.                                                                                  |
+| `inbox_shared`      | The operator shared an inbox entry on a story of one of its features ([22](22-feature-supervisor.md#inbox-entries)).                     |
+| `pr_merged`         | A pull request delivering a goal merged, where the goal's feature is in the module.                                                      |
+| `arrived`           | A goal's work reached an environment ([04](04-post-merge.md#arrival)), same attribution.                                                 |
+| `operator_answered` | Its card, a question it passed on, or a document change it suggested was answered.                                                       |
+| `timer`             | A timer it set came due, or the weekly look.                                                                                             |
+| `source_changed`    | A signals refresh changed an entry for the module, by its name, or for everyone ([20](20-signals.md#who-it-wakes)).                      |
+| `count_tripped`     | A count tripped on the module, or on a goal in it whose feature has no live supervisor ([25](25-insights.md#who-counts-and-who-judges)). |
 
 `MODULE_EVENT_KINDS` (`src/supervisor/module/modules.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a module's key.
@@ -96,7 +105,11 @@ module, reaches no module.
 
 **The weekly look.** `ModuleDesk` enqueues a `timer` (`payload.weekly`) for a live module supervisor
 with live features that has not been woken for seven days, once per week-long window. It is set by
-the harness rather than left to the supervisor to keep, so a quiet module is still looked across.
+the harness rather than left to the supervisor to keep, so a quiet module is still looked across. Its
+wake message carries **Your module’s counts** (`moduleCountLines`, `src/insights/moduleCounts.ts`):
+agent time on the module's goals this week and the week before, by goal and kind, then send-backs and
+gaps by label, so it can file with `finding_write` what no count tripped
+([25](25-insights.md#who-counts-and-who-judges)).
 
 ## The wake
 
@@ -175,17 +188,18 @@ module sees the change once it lands.
 `toolsFor` (`src/supervisor/tools.ts`) serves a module's supervisor `buildModuleTools`
 (`src/supervisor/module/moduleTools.ts`).
 
-| Tool                 | Does                                                                                          |
-| -------------------- | --------------------------------------------------------------------------------------------- |
-| `module_read`        | The document, up to 40,000 characters; its features with notes and goals; its open questions. |
-| `answer_question`    | Answers a feature's question ([questions](#questions)).                                       |
-| `forward_question`   | Passes it to the operator as a card, with its gap.                                            |
-| `notify_feature`     | A `module_note` for one live feature in the module; the feature decides.                      |
-| `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).               |
-| `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.          |
-| `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                |
-| `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                   |
-| `hold`               | Decides to do nothing now.                                                                    |
+| Tool                 | Does                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `module_read`        | The document, up to 40,000 characters; its features with notes and goals; its open questions.                |
+| `answer_question`    | Answers a feature's question ([questions](#questions)).                                                      |
+| `forward_question`   | Passes it to the operator as a card, with its gap.                                                           |
+| `notify_feature`     | A `module_note` for one live feature in the module; the feature decides.                                     |
+| `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).                              |
+| `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.                         |
+| `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                               |
+| `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                                  |
+| `finding_write`      | Judges a tripped count it owns, or files on its own module ([25](25-insights.md#who-counts-and-who-judges)). |
+| `hold`               | Decides to do nothing now.                                                                                   |
 
 `notify_feature`, `answer_question` and `forward_question` name a feature or question without acting
 on it, each refused for one not in its own module. The key a tool acts on is the wake's, never an
@@ -224,7 +238,6 @@ shares. Turned off, a module supervisor already born keeps its row and history a
 
 ## Not built yet
 
-- **Retiring a module supervisor**, once no feature is left in it.
 - **Writing an accepted document change.** It would be a commit to the product's repository, which no
   supervisor makes; the operator commits it.
 - **Correcting a module supervisor's notes from the cockpit.**

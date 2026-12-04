@@ -79,6 +79,7 @@ marked.
 | `module_note`       | Its module supervisor changed its notes or told it something ([24](24-module-supervisor.md#context-flows-down)). |
 | `module_answered`   | Its module supervisor answered a question it passed up or asked ([24](24-module-supervisor.md#questions)).       |
 | `source_changed`    | A signals refresh changed an entry for the feature, or for everyone ([20](20-signals.md#who-it-wakes)).          |
+| `count_tripped`     | A count tripped on one of its goals ([25](25-insights.md#who-counts-and-who-judges)).                            |
 
 `FEATURE_EVENT_KINDS` (`src/supervisor/feature/features.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a feature, so a worker on Feature-level work, which passes through
@@ -206,6 +207,7 @@ reads it.
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)). |
 | `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                         |
 | `notes_write`      | Replaces its notes and tells its goals ([context](#context-flows-down)).                               |
+| `finding_write`    | Judges a tripped count on one of its goals ([25](25-insights.md#who-counts-and-who-judges)).           |
 | `hold`             | Decides to do nothing now.                                                                             |
 
 Like `notify_supervisor` ([19](19-fleet-supervisor.md#tools)), `notify_goal`, `answer_question` and

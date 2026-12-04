@@ -373,6 +373,16 @@ function FindingView({
               )}
               {line.sentence}
             </div>
+            {line.filer !== null && (
+              <div className="cn-ins-why">
+                filed by {line.filer.name}
+                {line.filer.goal !== null && (
+                  <span className="cn-refs">
+                    <Ref to={`issue:${line.filer.goal}`} />
+                  </span>
+                )}
+              </div>
+            )}
             {(line.detail !== null || line.goals.length > 0) && (
               <div className="cn-ins-why">
                 {line.detail}
@@ -394,7 +404,10 @@ function FindingView({
           <FindingActionButton key={action.id} finding={finding} action={action} primary={i === 0} onAct={onAct} />
         ))}
         <span className="cn-ins-by">
-          {finding.acted !== null && `acted ${relTime(finding.acted.at, now)} · `}filed by LubbDubb
+          {finding.acted !== null && `acted ${relTime(finding.acted.at, now)} · `}filed by{' '}
+          {[...new Set(['LubbDubb', ...finding.lines.flatMap((l) => (l.filer === null ? [] : [l.filer.name]))])].join(
+            ' · ',
+          )}
         </span>
       </div>
     </div>

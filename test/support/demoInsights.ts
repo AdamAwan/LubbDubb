@@ -32,7 +32,7 @@ function act(kind: FindingAction['kind'], label: string, extra: Partial<FindingA
   return { id, kind, label, goal, configTab, ticket: extra.ticket ?? null };
 }
 
-/** The mockup's findings that need no supervisor, filed by LubbDubb. */
+/** The mockup's findings, filed by LubbDubb, one judged by its module's supervisor. */
 function demoFindings(): Finding[] {
   const findings: Finding[] = [
     {
@@ -42,6 +42,7 @@ function demoFindings(): Finding[] {
         {
           check: 'ask_wait',
           filedBy: 'lubbdubb',
+          filer: null,
           sentence: 'Asks wait on you 1.9 times as long as the week before.',
           detail: 'Median 3h 10m, was 1h 40m. 4 workers sat parked 9h in all.',
           goals: [],
@@ -58,6 +59,7 @@ function demoFindings(): Finding[] {
         {
           check: 'goal_over_rank',
           filedBy: 'lubbdubb',
+          filer: null,
           sentence: 'Holds 31% of agent time; it is ranked 6th.',
           detail: 'A goal ranked 2nd held 11%.',
           goals: [405],
@@ -74,9 +76,20 @@ function demoFindings(): Finding[] {
         {
           check: 'module_bugs',
           filedBy: 'lubbdubb',
+          filer: null,
           sentence: 'Bug fixes in billing rose from 2h to 7h.',
           detail: '4 bug goals this week.',
           goals: [410, 414, 417, 419],
+        },
+        {
+          check: 'module_bugs',
+          filedBy: 'module',
+          filer: { name: 'module billing', goal: null },
+          sentence:
+            'Three of the four fixes patch the same retry path in the payment client, which the module document ' +
+            'says nothing about. One goal to settle how a failed charge is retried would stop the next ones.',
+          detail: null,
+          goals: [],
         },
       ],
       cost: { agentMs: h(7), costUsd: 29, kind: 'agent', note: null },
@@ -94,6 +107,7 @@ function demoFindings(): Finding[] {
         {
           check: 'gap_repeats',
           filedBy: 'lubbdubb',
+          filer: null,
           sentence: '3 questions reached you this week for want of the same thing: customer.',
           detail:
             'Which customers get the export first · Whether the reseller sees its customers’ invoices · Who owns the SSO tenant',
@@ -115,6 +129,7 @@ function demoFindings(): Finding[] {
         {
           check: 'allowance',
           filedBy: 'lubbdubb',
+          filer: null,
           sentence: 'The weekly allowance runs out 45h before its reset.',
           detail: 'At this pace the fleet stands idle until it resets.',
           goals: [],

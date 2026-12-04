@@ -1,11 +1,11 @@
 # 25 — Insights
 
-**Partly built.** Stages 1–3 of [`plans/insights.md`](../plans/insights.md) are built: the page,
+**Partly built.** Stages 1–4 of [`plans/insights.md`](../plans/insights.md) are built: the page,
 its counting, agent time, send-backs, trends, checked and fine, records, the removal of the old tabs
 and routes, LubbDubb's scripted [findings](#findings) with their [ranking](#ranking) and
-[actions](#acting-on-a-finding), and [labels](#labels) with the findings that read them. Stages 4–5
-are not: [who judges](#who-counts-and-who-judges) and [after you act](#after-you-act) each say so
-where they are described, and each stage removes the marker on what it builds.
+[actions](#acting-on-a-finding), [labels](#labels) with the findings that read them, and the
+supervisors [judging](#who-counts-and-who-judges) what trips. Stage 5 is not:
+[after you act](#after-you-act) says so where it is described.
 
 v1's Insights was eight tabs, six windows and two scopes. Each tab answered a question, but the
 overseer had to go and read it, judge whether a number was bad and work out what to do, and most of
@@ -29,6 +29,8 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
 - **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
+- **A tripped count is told to its owner once per trip**: a goal's feature supervisor, else its module's; a module's own; else the fleet's. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
+- **A supervisor files only on a finding that holds now and is its own**, or a module on itself, with actions the finding offers; who it is comes from its wake, never an argument. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
 - **A finding raises no card on Needs you.** → [§](#findings) · `test/insightsFindingsRoute.test.ts`
 - **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
 - **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · `test/insightsLabels.test.ts`
@@ -257,8 +259,6 @@ counted once the world records each check's verdict with its head commit.
 
 ## Findings
 
-**Built:** LubbDubb's scripted findings. **Not built yet:** supervisors filing them (stage 4).
-
 A **finding** is one sentence with its number, what it costs, and one to three actions that do
 something. Each names who filed it: _LubbDubb_ for a scripted one, or a supervisor. Findings live on
 this page only: none raises a card on Needs you, since the asks there are the overseer's constraint
@@ -362,22 +362,50 @@ agent time and money fall back to the subject, so a page reads the same twice.
 
 ## Who counts and who judges
 
-**Built:** LubbDubb counts, and counts every finding again on each read. **Not built yet** (stage 4):
-the supervisors' judging below.
-
 LubbDubb counts. Every vital, every bar and every finding's number comes from the store, and a
 finding's numbers are counted again when the page is read; one that no longer holds is dropped.
+The page and everything that reads its findings count through one function, `readInsightsPage`
+(`src/insights/readInsights.ts`).
 
-A supervisor judges, and only when a count trips. A tripped count that has an owner wakes it with a
-_`count_tripped`_ event carrying the finding — a module's supervisor for its module, a feature's for
-its feature, the fleet supervisor ([19](19-fleet-supervisor.md)) for what nobody owns. Its tool
-_`finding_write`_ adds the why, in one paragraph, and picks the finding's actions from the list
-above; it may not change a number. A module supervisor's weekly look
-([24](24-module-supervisor.md#what-wakes-it)) carries its module's counts so it can file what no count
-tripped, under its own name, with LubbDubb's numbers.
+A supervisor judges, and only when a count trips.
 
-A module supervisor with no live feature is retired, so a renamed module's old supervisor files
-nothing.
+- **Who owns a finding** (`findingOwner`, `src/supervisor/findings/owner.ts`): a `goal:<n>` finding is
+  its feature's supervisor's where that is live, else its feature's module's where that is live; a
+  `module:<name>` finding is that module's supervisor's; anything else — asks, the allowance, a
+  tool, a gap, a label, a goal with neither — is the fleet supervisor's ([19](19-fleet-supervisor.md)).
+  Each level counts only while its switch is on: `supervisor.feature`, `supervisor.module`,
+  `supervisor.fleet`. With none on, nobody owns it and nobody is told.
+- **When a count trips** (`CountTripDesk`, `src/supervisor/findings/tripDesk.ts`). At the end of a
+  cycle, after the feature and module desks and at most every thirty minutes, the findings are counted
+  without the filings. A subject and check that newly holds opens a row in `finding_trips` and
+  enqueues _`count_tripped`_ to its owner, keyed `count_tripped:<trip id>`, so it is told once per
+  trip. Its payload carries the subject, the check that tripped, every check and sentence on the
+  finding, its cost and its actions (`id`, `kind`, `label`). A trip that no longer holds is cleared; if
+  it trips again later, that is a new trip and is told again. `count_tripped` is in
+  `FEATURE_EVENT_KINDS` and `MODULE_EVENT_KINDS`; the fleet hears every kind.
+- **`finding_write {subject, why, [actions]}`** is a tool of the fleet, feature and module
+  supervisors (`src/supervisor/findings/findingWrite.ts`). `why` is one paragraph of at most 600
+  characters; `actions` is up to three of the finding's action ids, best first. It is refused for a
+  subject on which nothing trips now, for a subject whose owner is not the caller — the caller is the
+  wake's key, never an argument — and for an action the finding does not offer. A row in
+  `finding_filings` keeps the filer's key, the subject, the why, the actions chosen and when. It
+  never changes a number.
+- **The weekly look** ([24](24-module-supervisor.md#what-wakes-it)) carries the module's counts:
+  agent time by goal and kind this week against last, send-backs and gaps by label. On its own
+  subject, `module:<its name>`, a module supervisor may file what no count tripped. It is drawn as a
+  finding with LubbDubb's line — the module's agent time this week and the week before, its
+  send-backs and gaps, check `module_look` — and the one action _open a goal_, whose ticket is the why
+  (`moduleLook`, `src/insights/moduleCounts.ts`); its cost is the module's agent time.
+
+**On the page** each filer's latest filing in the window on a subject is a line under LubbDubb's
+(`applyFilings`, `src/insights/findingFilings.ts`): `filedBy` is `fleet`, `feature` or `module`, and
+`filer` names it — _the fleet supervisor_, _feature #N title_ (with its reference), or _module name_
+— with the why as its sentence. LubbDubb's line stays, with the numbers. The actions it chose that
+the finding still offers become the finding's; where none does, LubbDubb's stand. A filing on a
+subject that no longer holds is not drawn, but for a module's own look.
+
+A module supervisor with no live feature is retired ([24](24-module-supervisor.md#one-more-supervisor)),
+so a renamed module's old supervisor files nothing.
 
 ## Labels
 

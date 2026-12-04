@@ -27,9 +27,11 @@ is Started. Left open: a goal's own `ask_operator` with no feature above it reco
 
 ## Stage 4 — Supervisors judge
 
-1. Retire a module supervisor with no live feature (spec 24's open item, roadmap stage 4 item 4).
-2. `count_tripped` events to the owner (module, feature, fleet); `finding_write` tool on each; the
-   weekly look carries the module's counts. "Filed by" on each finding.
+Done: a module supervisor with no live feature retires, passing its open questions on first, and a
+later feature brings it back; `count_tripped` to each finding's owner (feature, module, fleet) once
+per trip, counted at the end of a cycle at most every half hour; `finding_write` on each, refused off
+its own subjects; the weekly look carries the module's counts and the module may file on itself;
+"filed by" on each line, the demo drawing a supervisor's.
 
 ## Stage 5 — Before and after
 

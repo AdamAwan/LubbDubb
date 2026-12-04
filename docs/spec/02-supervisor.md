@@ -72,6 +72,7 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `goal_joined`, `goal_question`, `inbox_shared`                       | For a feature supervisor only ([22](22-feature-supervisor.md#what-wakes-it)).                                                                                                 |
 | `module_note`, `module_answered`                                     | For a feature supervisor only, from its module's ([24](24-module-supervisor.md)).                                                                                             |
 | `feature_joined`, `feature_question`, `feature_changed`, `pr_merged` | For a module supervisor only ([24](24-module-supervisor.md#what-wakes-it)).                                                                                                   |
+| `count_tripped`                                                      | For the fleet, a feature or a module supervisor: a count it owns tripped on Insights ([25](25-insights.md#who-counts-and-who-judges)).                                        |
 
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).

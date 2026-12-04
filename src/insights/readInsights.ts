@@ -1,0 +1,172 @@
+import type { Config } from '../config/config.js';
+import { issueSubtreeNumber } from '../issueOrigins.js';
+import type { Store } from '../store/store.js';
+import type { FindingFiling, InsightsPage, Issue, WorkNode } from '../types.js';
+import { allowanceRunway } from './allowanceRunway.js';
+import { askRecords } from './askRecords.js';
+import type { NamedFiling } from './findingFilings.js';
+import type { GoalFacts } from './insightsEffort.js';
+import {
+  buildInsightsPage,
+  countModuleOf,
+  WINDOW_MS,
+  type InsightsPageInput,
+  type SupervisorTurn,
+} from './insightsPage.js';
+import { TREND_WEEKS, WEEK_MS } from './insightsTrends.js';
+import type { Merge } from './insightsVitals.js';
+import { issueBehind } from './issueSpend.js';
+import { labelsToDecide } from './labels.js';
+import type { ModuleCounts } from './moduleCounts.js';
+
+// → docs/spec/25-insights.md
+
+const EPOCH = new Date(0).toISOString();
+const RUNWAY_LOOKBACK_MS = 3 * 24 * 3_600_000;
+const ALL = 100_000;
+const TURN_ROWS = 500;
+
+/** The page as counted now; without filings, LubbDubb's count alone, as a supervisor's filing is checked against. */
+export function readInsightsPage(store: Store, config: Config, now: number, filings = true): InsightsPage {
+  return buildInsightsPage(insightsInput(store, config, now, filings));
+}
+
+/** A module's own counts this week and the week before. */
+export function readModuleCounts(store: Store, config: Config, now: number, module: string): ModuleCounts {
+  return countModuleOf(insightsInput(store, config, now, false), module);
+}
+
+function insightsInput(store: Store, config: Config, now: number, withFilings: boolean): InsightsPageInput {
+  const trendsFrom = new Date(now - TREND_WEEKS * WEEK_MS - WINDOW_MS).toISOString();
+  const world = store.world.getWorldBaseline();
+  const issues = new Map((world?.issues ?? []).map((i) => [i.number, i]));
+  const nodes = store.graph.listWorkNodes();
+
+  const spans = store.agentSpans.list();
+  const weekReadings = store.rateLimits.listRateLimitReadingsSince(
+    new Date(now - WINDOW_MS - RUNWAY_LOOKBACK_MS).toISOString(),
+  );
+  const beforeAt = now - WINDOW_MS;
+  const firstSpan = store.agentSpans.firstSpanAt();
+  const acts = store.findings.latestActs();
+
+  return {
+    now,
+    agents: store.agents.listAgents(),
+    spans,
+    spanned: new Set(spans.map((s) => s.agentId)),
+    tasks: store.tasks.listTasks(),
+    nodes,
+    usageEvents: store.agents.listUsageEventsSince(EPOCH),
+    merges: mergesOf(store, world?.issues ?? [], nodes),
+    sendBacks: store.sendBacks.list(),
+    asks: askRecords({
+      escalations: store.escalations.listEscalations(),
+      humanTasks: store.humanTasks.listHumanTasks(ALL),
+      proposals: store.escalations.listProposals(),
+    }),
+    facts: goalFacts(store, config, issues),
+    allowance: {
+      now: allowanceRunway(weekReadings, now),
+      before: allowanceRunway(
+        weekReadings.filter((r) => Date.parse(r.capturedAt) <= beforeAt),
+        beforeAt,
+      ),
+    },
+    threadLabels: store.prThreadLabels.listThreadLabelsSince(trendsFrom),
+    reviewAreas: config.reviewAreas,
+    botAuthors: config.review.machineAuthors,
+    turns: supervisorTurns(store, trendsFrom),
+    mcpCalls: store.mcpCalls.listMcpCallsSince(new Date(now - WINDOW_MS).toISOString()),
+    recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
+    acted: (subject) => {
+      const act = acts.get(subject);
+      return act === undefined ? null : { action: act.action, at: act.actedAt };
+    },
+    labelUses: store.labels.usesSince(trendsFrom),
+    labelsToDecide: labelsToDecide({ store, projectLabels: config.insights.labels }, now),
+    filings: withFilings
+      ? store.findings.filingsSince(new Date(now - WINDOW_MS).toISOString()).map((f) => named(store, f, issues))
+      : [],
+  };
+}
+
+function goalFacts(store: Store, config: Config, issues: ReadonlyMap<number, Issue>): GoalFacts {
+  const bugType = (config.issueBugType?.trim() || 'Bug').toLowerCase();
+  const bugLabels = new Set(config.insights.bugLabels.map((l) => l.toLowerCase()));
+  const ranks = new Map(
+    (store.rankings.currentRanking()?.entries ?? []).flatMap((e) => {
+      const goal = issueSubtreeNumber(e.origin);
+      return goal === null ? [] : [[goal, e.rank] as const];
+    }),
+  );
+  const flagged = new Set(
+    store.priority
+      .listGoalPriorities()
+      .map((p) => issueSubtreeNumber(p.originRef))
+      .filter((g): g is number => g !== null),
+  );
+  const moduleOf = (goal: number): string | null => {
+    const feature = store.features.isFeature(goal) ? goal : (store.features.featureOf(goal)?.feature ?? null);
+    if (feature === null) return null;
+    const module = store.modules.moduleOf(feature)?.module ?? null;
+    return module === null ? null : (store.modules.get(module)?.name ?? null);
+  };
+
+  return {
+    title: (goal) => issues.get(goal)?.title ?? null,
+    isBug: (goal) => {
+      const issue = issues.get(goal);
+      if (issue === undefined) return false;
+      return issue.issueType?.toLowerCase() === bugType || issue.labels.some((l) => bugLabels.has(l.toLowerCase()));
+    },
+    rank: (goal) => ranks.get(goal) ?? null,
+    flagged: (goal) => flagged.has(goal),
+    module: config.supervisor.moduleExtension ? moduleOf : null,
+  };
+}
+
+function named(store: Store, filing: FindingFiling, issues: ReadonlyMap<number, Issue>): NamedFiling {
+  if (filing.filer === 0)
+    return { ...filing, filedBy: 'fleet', named: { name: 'the fleet supervisor', goal: null }, module: null };
+  if (filing.filer < 0) {
+    const name = store.modules.get(-filing.filer)?.name ?? `module ${-filing.filer}`;
+    return { ...filing, filedBy: 'module', named: { name: `module ${name}`, goal: null }, module: name };
+  }
+  const title = issues.get(filing.filer)?.title;
+  return {
+    ...filing,
+    filedBy: 'feature',
+    named: { name: `feature #${filing.filer}${title === undefined ? '' : ` ${title}`}`, goal: filing.filer },
+    module: null,
+  };
+}
+
+function mergesOf(store: Store, issues: readonly Issue[], nodes: readonly WorkNode[]): Merge[] {
+  const parentOf = new Map(nodes.map((n) => [n.ref, n.parentRef]));
+  const linked = new Map(
+    issues.flatMap((i) => (i.linkedPrNumber === null ? [] : [[i.linkedPrNumber, i.number] as const])),
+  );
+  return store.world.listWorldEventsOfKindsSince(EPOCH, ['pr_merged']).flatMap((e) => {
+    const pr = Number(/^pr:(\d+)/.exec(e.ref ?? '')?.[1] ?? NaN);
+    if (Number.isNaN(pr)) return [];
+    return [{ pr, goal: issueBehind(e.ref, parentOf) ?? linked.get(pr) ?? null, at: Date.parse(e.createdAt) }];
+  });
+}
+
+function supervisorTurns(store: Store, since: string): SupervisorTurn[] {
+  return [
+    ...store.supervisor
+      .listWakesSince(since)
+      .map((w): SupervisorTurn => ({ kind: 'goal', goal: w.goal, startedAt: w.startedAt, costUsd: w.costUsd })),
+    ...store.rankings
+      .listRankings(TURN_ROWS)
+      .map((r): SupervisorTurn => ({ kind: 'ranking', goal: null, startedAt: r.startedAt, costUsd: r.costUsd })),
+    ...store.standups
+      .listStandups(TURN_ROWS)
+      .map((s): SupervisorTurn => ({ kind: 'standup', goal: null, startedAt: s.startedAt, costUsd: s.costUsd })),
+    ...store.signals
+      .listRefreshes(TURN_ROWS)
+      .map((s): SupervisorTurn => ({ kind: 'signals', goal: null, startedAt: s.startedAt, costUsd: s.costUsd })),
+  ];
+}
