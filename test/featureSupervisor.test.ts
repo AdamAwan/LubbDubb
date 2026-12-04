@@ -544,3 +544,23 @@ test('the operator corrects a feature’s notes from the cockpit: its goals are 
   );
   await app.close();
 });
+
+test('a feature writes its case for the ranking, and an unchanged case is not written again', async () => {
+  const { system, brain } = await placed();
+  const results: Record<string, unknown>[] = [];
+  scripted(brain, {
+    [FEATURE]: async (input, call) => {
+      if (!heard(input, 'goal_opened')) return void (await call('hold', { reason: 'nothing' }));
+      const text = 'Blocks the Acme renewal on Friday (renewal ticket #88).';
+      results.push(json(await call('case_write', { case: text, reason: 'renewal date set' })));
+      results.push(json(await call('case_write', { case: text, reason: 'again' })));
+    },
+  });
+  await wake(system);
+  assert.deepEqual(
+    results.map((r) => r.written),
+    [true, false],
+  );
+  assert.match(system.store.supervisor.getCase(FEATURE)?.text ?? '', /Acme renewal/);
+  assert.ok(FEATURE_TOOL_NAMES.includes('case_write'));
+});

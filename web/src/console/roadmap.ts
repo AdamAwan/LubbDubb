@@ -116,7 +116,7 @@ export const ROADMAP: RoadmapStage[] = [
       {
         name: 'Priorities',
         status: 'started',
-        what: 'One fleet-wide turn that orders the waiting work, reading the signals the project’s skill names: customers, logs, objectives.',
+        what: 'One fleet-wide turn that orders the waiting work from each feature’s and module’s case for it, checked against the signals the project’s skill names: customers, logs, objectives.',
         why: 'The order work is done in should follow what matters to the business, not fixed tiers.',
         spec: '14',
       },

@@ -1,8 +1,8 @@
 import type { AskRow } from '../asks/askRow.js';
 import type { QueueItem } from '../dispatcher/dispatcher.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
-import { projectSignalLines } from '../signals/message.js';
-import type { PriorityRanking, ProjectSignal } from '../types.js';
+import { ageText, projectSignalLines } from '../signals/message.js';
+import type { OwnerCase, PriorityRanking, ProjectSignal } from '../types.js';
 
 // → docs/spec/14-priorities.md#what-it-is-shown
 
@@ -18,6 +18,13 @@ export interface QueueView {
   signals: readonly ProjectSignal[];
   now: Date;
   asks: readonly AskRow[];
+  /** The live feature and module supervisors a goal is under, each with its case where it wrote one. */
+  owners: (goal: number) => readonly QueueOwner[];
+}
+
+export interface QueueOwner {
+  label: string;
+  case: OwnerCase | null;
 }
 
 export function rankable(items: readonly QueueItem[]): QueueItem[] {
@@ -43,6 +50,7 @@ export function renderQueueMessage(view: QueueView): string {
     lines.push(`Given ${view.last.startedAt}: ${view.last.summary ?? ''}`);
     for (const e of view.last.entries) lines.push(`${e.rank + 1}. \`${e.origin}\` — ${e.reason}`);
   }
+  lines.push(...caseLines(view));
   lines.push(...askLines(view.asks));
   lines.push(...projectSignalLines(view.signals, view.now, 'Weigh the queue on what it shows here.'));
   lines.push('', 'Answer with the JSON object your instructions describe.');
@@ -61,7 +69,39 @@ function itemLines(item: QueueItem, i: number, view: QueueView): string[] {
     `${i + 1}. \`${item.origin}\` — ${item.title}${goalText(item.origin, view)}`,
     `   rule ${item.rule}; ${item.status === 'waiting' ? 'ready, waiting for a slot' : `held: ${item.status}`}; ${item.reason}`,
     ...(signals.length > 0 ? [`   Operator: ${signals.join('; ')}.`] : []),
+    ...ownerLine(item, view),
   ];
+}
+
+function ownersOf(origin: string, view: QueueView): readonly QueueOwner[] {
+  const goal = issueSubtreeNumber(origin);
+  return goal === null ? [] : view.owners(goal);
+}
+
+function ownerLine(item: QueueItem, view: QueueView): string[] {
+  const owners = ownersOf(item.origin, view);
+  if (owners.length === 0) return [];
+  const names = owners.map((o) => (o.case === null ? `${o.label} (no case written)` : o.label));
+  return [`   Under: ${names.join('; ')}.`];
+}
+
+// → docs/spec/14-priorities.md#the-owners-case
+function caseLines(view: QueueView): string[] {
+  const cases = new Map<number, { label: string; case: OwnerCase }>();
+  for (const item of view.waiting)
+    for (const o of ownersOf(item.origin, view)) if (o.case !== null) cases.set(o.case.owner, { ...o, case: o.case });
+  if (cases.size === 0) return [];
+  const lines = [
+    '',
+    "## The owners' cases",
+    '',
+    'Each feature and module above keeps a case for its work. Rank the items under them from these cases, and check',
+    'each against the project signals below: where a case calls its work urgent against what the signals show, it',
+    'must have named why, and your reason for that item says which you believed.',
+  ];
+  for (const { label, case: c } of cases.values())
+    lines.push('', `### ${label}`, '', `Written ${c.writtenAt} (${ageText(c.writtenAt, view.now)} ago).`, '', c.text);
+  return lines;
 }
 
 function goalText(origin: string, view: QueueView): string {

@@ -21,6 +21,7 @@ import {
   type SupervisorToolFactory,
 } from '../tools/context.js';
 import { NOTES_MAX, writeBossNotes } from '../bossNotes.js';
+import { caseWrite } from '../tools/caseWrite.js';
 import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
 import { readTry } from '../tools/readTry.js';
@@ -49,6 +50,7 @@ export const FEATURE_TOOL_NAMES = [
   'read_change',
   'read_stop',
   'notes_write',
+  'case_write',
   'finding_write',
   'hold',
 ] as const;
@@ -364,6 +366,7 @@ const FEATURE_TOOLS: Record<FeatureToolName, SupervisorToolFactory> = {
   read_change: readChange,
   read_stop: readStop,
   notes_write: featureNotesWrite,
+  case_write: caseWrite,
   finding_write: findingWrite,
   hold,
 };

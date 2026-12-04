@@ -13,9 +13,6 @@ company objectives) counts. The signals themselves are fetched by their own turn
 ([20](20-signals.md)); the ranking turn is handed their summaries with the queue, so it reasons over
 one short message instead of fetching them each time. LubbDubb never knows what the signals mean.
 
-> **Not yet built:** [the owner's case](#the-owners-case). Today the turn weighs the queue against
-> the signals' summaries alone.
-
 ## Invariants
 
 - **Priorities orders; it never dispatches, holds, lifts a hold or exceeds a cap.** Its order is read by the same ranking walk and headroom cut as everything else. → [§](#applying-the-order) · `test/priorities.test.ts`
@@ -27,6 +24,7 @@ one short message instead of fetching them each time. LubbDubb never knows what 
 - **A ranking never waits for the signals**: it is handed whatever summaries are stored, stale or none, each marked with its age. Stale beats none. → [§](#what-it-is-shown) · `test/priorities.test.ts`
 - **An ask is urgent only while the current ranking says so and priorities is on**; a ranking marks only asks it was shown. → [§](#urgent-asks) · `test/priorities.test.ts`
 - **A standing ask on a goal that the current ranking was not shown wakes a turn, contention or not.** → [§](#when-it-wakes) · `test/priorities.test.ts`
+- **A queue item under a live feature or module supervisor is shown with that owner, and the owner's case with its age where it wrote one; a rewritten case wakes a ranking.** → [§](#the-owners-case) · `test/priorities.test.ts`
 - **The project's MCP servers are reachable only when the operator names their file in config**; nothing an agent writes can widen them. → [§](#the-turn) · `test/priorities.test.ts`
 
 ## When it wakes
@@ -44,7 +42,9 @@ an Up next list. It starts a turn when all of these hold:
   priority flags or Up next order changed since the last turn started, or the current ranking is
   older than `priorities.refreshMinutes`, or **a signals refresh ([20](20-signals.md)) wrote a
   signal after the current ranking started** (the newest stored fetched time is later than its
-  start) and no ranking turn has been shown it yet, so the order has not yet seen what it brought. A refresh that kept nothing does not count, and a ranking turn that failed after being shown it does not wake again for it — it waits for the age rule, as any failed turn does. A held item the ranking left out does not count: the
+  start) and no ranking turn has been shown it yet, so the order has not yet seen what it brought;
+  or, the same way, **a feature or module supervisor rewrote its [case](#the-owners-case)** after the
+  current ranking started. A refresh that kept nothing does not count, and a ranking turn that failed after being shown it does not wake again for it — it waits for the age rule, as any failed turn does. A held item the ranking left out does not count: the
   answer may leave out what it does not care about. A ranking that already covers the queue is
   reused, cycle after cycle, at no cost. The operator's signals are compared in memory, so a change
   made while LubbDubb was down waits for the refresh.
@@ -67,6 +67,10 @@ The wake message (`src/priorities/message.ts`) is the turn's user message, sent 
   on from it.
 - **The free slots** and the fleet's cap.
 - **The last ranking's order and reasons**, so a new one stays consistent unless something changed.
+- **The owners' cases** ([below](#the-owners-case)): each queue item names the live feature and
+  module supervisors its goal is under, marking one that wrote no case, and a section after the last
+  ranking gives each case once, with when it was written and how long ago, and how to weigh them. It
+  is left out when no shown owner wrote a case.
 - **The asks waiting on the operator** that sit on a goal: each ask's id (the key the answer uses), kind
   and title, and, after the closing line, how to name the urgent ones. That instruction is in the
   message, not the prompt, so a deployment that overrode the prompt still gets it.
@@ -85,14 +89,20 @@ must be in the entry.
 A summary one fleet-wide turn writes for everyone is generic: it does not know what a feature or a
 module is for, what it has already learned, or what is riding on it. The owner does. So each live
 feature and module supervisor keeps a short **case** for its work: how much it matters now and why,
-naming the sources and records it rests on. It writes the case on its own wake, beside its notes, and
-rewrites it when something changes.
+naming the sources and records it rests on. It writes it with `case_write` (`{case, reason}`,
+`src/supervisor/tools/caseWrite.ts`), at most 1,000 characters, beside its notes, and rewrites it
+when what is riding on the work changes. A case is kept in `owner_cases` under the supervisor's key
+(the feature's number, or a module's `-<id>`); a write that leaves it unchanged is not stored again
+and re-ranks nothing. A case outlives a retired owner, but the ranking is handed only a live owner's.
 
-The ranking turn is handed, for each queue item placed under a feature or module, that owner's case,
-with its age. The cases are what it ranks from. The signals' headlines stay in the message as a
-check: an owner that calls its work urgent against what the headlines say must have named why, and
-the ranking's reason says which it believed. A case is the owner's claim, not a number; the operator's
-flag still outweighs it as above.
+The ranking turn is handed, for each queue item whose goal sits under a live feature supervisor, and
+under a live module supervisor through that feature, the owner's case with its age
+(`ownersOf`, `src/system/systemPriorities.ts`). The message tells it to rank those items from the
+cases. The signals' headlines stay in the message as a check: an owner that calls its work urgent
+against what the headlines say must have named why, and the ranking's reason says which it believed.
+A case is the owner's claim, not a number; the operator's flag still outweighs it as above. The case
+is not a prompt placeholder: it arrives in the message, and the tool's description says what it is
+for, so a deployment that overrode a supervisor's prompt still has it.
 
 ## The turn
 

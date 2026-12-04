@@ -22,7 +22,7 @@ export function isStale(signal: ProjectSignal, now: Date): boolean {
   return Date.parse(signal.freshUntil) <= now.getTime();
 }
 
-function ageText(fromIso: string, now: Date): string {
+export function ageText(fromIso: string, now: Date): string {
   const minutes = Math.max(0, Math.round((now.getTime() - Date.parse(fromIso)) / 60_000));
   if (minutes < 60) return `${minutes} min`;
   if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;

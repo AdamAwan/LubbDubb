@@ -63,6 +63,7 @@ function featureLines(store: Store): FeatureSupervisorLine[] {
       ...supervisorLine(store, s),
       title: issues.find((i) => i.number === s.goal)?.title ?? null,
       notes: s.notes,
+      case: store.supervisor.getCase(s.goal),
       goals: store.features.goalsOf(s.goal).filter((g) => {
         const row = store.supervisor.get(g);
         return row !== null && row.status !== 'retired';
@@ -82,6 +83,7 @@ function moduleLines(store: Store): ModuleSupervisorLine[] {
         name: module.name,
         doc: module.doc,
         notes: row.notes,
+        case: store.supervisor.getCase(row.goal),
         features: store.modules.featuresOf(module.id).filter((f) => {
           const feature = store.supervisor.get(f);
           return feature !== null && feature.status !== 'retired' && store.features.isFeature(f);

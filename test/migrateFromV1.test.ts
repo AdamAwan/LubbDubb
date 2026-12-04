@@ -37,6 +37,7 @@ const SUPERVISOR_TABLES = [
   'module_features',
   'module_questions',
   'modules',
+  'owner_cases',
   'priority_ranking_asks',
   'priority_ranking_entries',
   'priority_rankings',

@@ -8,7 +8,7 @@ import type { SupervisorFeed } from '../supervisor/feed.js';
 import type { FeedKind, PriorityRanking, RankingStatus } from '../types.js';
 import type { PrioritiesBrain } from './brain.js';
 import { parseRanking } from './answer.js';
-import { rankable, renderQueueMessage } from './message.js';
+import { rankable, renderQueueMessage, type QueueOwner } from './message.js';
 import type { PrioritiesPolicy } from './policy.js';
 
 // → docs/spec/14-priorities.md#when-it-wakes
@@ -23,6 +23,7 @@ interface PrioritiesDeskDeps {
   policy: () => PrioritiesPolicy;
   upcoming: () => readonly QueueItem[] | null;
   asks: () => readonly AskRow[];
+  owners: (goal: number) => readonly QueueOwner[];
   slots: () => { cap: number; free: number };
   requestCycle: () => void;
   now?: () => Date;
@@ -41,6 +42,7 @@ export class PrioritiesDesk {
   private budgetHeld = false;
   private signalsRanked: string | null = null;
   private fetchedShown: string | null = null;
+  private caseShown: string | null = null;
   private stopped = false;
 
   constructor(private readonly d: PrioritiesDeskDeps) {}
@@ -120,6 +122,7 @@ export class PrioritiesDesk {
     if (this.operatorSignals() !== this.signalsRanked)
       return 'the operator changed their priority flags or Up next order';
     if (this.signalsRefreshed(current)) return 'project signals were refreshed since your last order';
+    if (this.caseRewritten(current)) return 'a feature or module rewrote its case since your last order';
     const { refreshMinutes } = this.d.policy();
     if (now.getTime() - Date.parse(current.startedAt) >= refreshMinutes * 60_000)
       return `your last order is more than ${refreshMinutes} minutes old`;
@@ -142,6 +145,12 @@ export class PrioritiesDesk {
     return written !== null && written !== this.fetchedShown && Date.parse(written) > Date.parse(current.startedAt);
   }
 
+  /** → docs/spec/14-priorities.md#the-owners-case */
+  private caseRewritten(current: PriorityRanking): boolean {
+    const written = this.d.store.supervisor.lastCaseAt();
+    return written !== null && written !== this.caseShown && Date.parse(written) > Date.parse(current.startedAt);
+  }
+
   private operatorSignals(): string {
     const { priority } = this.d.store;
     return JSON.stringify([
@@ -154,6 +163,7 @@ export class PrioritiesDesk {
     const { store } = this.d;
     this.signalsRanked = this.operatorSignals();
     this.fetchedShown = this.d.store.signals.lastFetchedAt();
+    this.caseShown = store.supervisor.lastCaseAt();
     const id = (this.d.newId ?? randomUUID)();
     const slots = this.d.slots();
     const issues = new Map((store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i.title]));
@@ -168,6 +178,7 @@ export class PrioritiesDesk {
       signals: store.signals.listSignals(),
       now: this.now,
       asks: queue.asks,
+      owners: this.d.owners,
     });
     store.rankings.startRanking(id, queue.waiting.length);
     this.post(

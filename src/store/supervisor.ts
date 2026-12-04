@@ -1,5 +1,6 @@
 import type {
   FeedKind,
+  OwnerCase,
   ProofItem,
   ProofPlanStatus,
   Supervisor,
@@ -100,6 +101,29 @@ export class SupervisorStore {
 
   setNotes(goal: number, notes: string): void {
     this.ctx.prep(`UPDATE supervisors SET notes = ? WHERE goal = ?`).run(notes, goal);
+  }
+
+  /** Replaces an owner's case; false where it already read that way. */
+  setCase(owner: number, text: string): boolean {
+    if (this.getCase(owner)?.text === text) return false;
+    this.ctx
+      .prep(
+        `INSERT INTO owner_cases (owner, text, written_at) VALUES (?, ?, ?)
+         ON CONFLICT(owner) DO UPDATE SET text = excluded.text, written_at = excluded.written_at`,
+      )
+      .run(owner, text, this.ctx.now());
+    return true;
+  }
+
+  getCase(owner: number): OwnerCase | null {
+    const row = this.ctx.prep(`SELECT owner, text, written_at FROM owner_cases WHERE owner = ?`).get(owner) as
+      { owner: number; text: string; written_at: string } | undefined;
+    return row === undefined ? null : { owner: row.owner, text: row.text, writtenAt: row.written_at };
+  }
+
+  lastCaseAt(): string | null {
+    const row = this.ctx.prep(`SELECT MAX(written_at) AS at FROM owner_cases`).get() as { at: string | null };
+    return row.at;
   }
 
   recordWakeSuccess(goal: number): void {

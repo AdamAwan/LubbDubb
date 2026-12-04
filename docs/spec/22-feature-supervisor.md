@@ -17,8 +17,7 @@ on one of its stories reaches it as news. It may suggest a change to the feature
 card; nothing changes in the tracker unless the operator accepts. It never dispatches work and never
 picks a goal's move.
 
-> **Not yet built:** a suggested change to the feature's own ticket, and the owner's case for the
-> ranking ([not built yet](#not-built-yet)).
+> **Not yet built:** a suggested change to the feature's own ticket ([not built yet](#not-built-yet)).
 
 It was proposed as the _FeatureBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The level
 above it, a module's, is the module supervisor ([24](24-module-supervisor.md)). The name in code, config and the cockpit is _feature
@@ -261,6 +260,7 @@ reads it.
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)).                                                                                       |
 | `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                                                                                                               |
 | `notes_write`      | Replaces its notes (never a copy of the ticket) and tells its goals ([context](#the-record-and-the-notes)).                                                                                  |
+| `case_write`       | Replaces its case for the ranking ([14](14-priorities.md#the-owners-case)).                                                                                                                  |
 | `finding_write`    | Judges a tripped count on one of its goals, or writes a line on an ended check it filed ([25](25-insights.md#who-counts-and-who-judges)).                                                    |
 | `read_try`         | Runs a script, a query or a discussion read now, guarded and recorded ([26](26-source-reads.md#read-now)).                                                                                   |
 | `question_ask`     | Asks a fixed question of what a read finds, answered later ([26](26-source-reads.md#questions)).                                                                                             |
@@ -376,5 +376,4 @@ more.
 ## Not built yet
 
 - **A suggested change to the feature's own ticket.** Today `suggest_change` takes one of its stories only.
-- **The owner's case** for the ranking ([14](14-priorities.md#the-owners-case)).
 - **Changes to a story other than its description** — title, acceptance criteria as its own field.

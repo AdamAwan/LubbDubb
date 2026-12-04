@@ -119,6 +119,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **ask_operator** \`{prompt, [options], [recommend], reason}\` — a question about the feature itself: to your module's supervisor first where the feature has one, else a card for the operator.
 - **timer_set** \`{inMinutes, note, reason}\` — look again later.
 - **notes_write** \`{notes, reason}\` — replace your notes: what the ticket does not hold — what you watch, changes you suggested and not yet had accepted, and the evidence behind them. Every goal under the feature is handed them beside the ticket, and a change wakes them all.
+- **case_write** \`{case, reason}\` — replace your case for the ranking: how much the feature matters now and why, naming the sources and records it rests on. The fleet's ranking turn ranks waiting work under you from it; rewrite it when what is riding on the work changes.
 - **finding_write** \`{subject, why, [actions]}\` — judge a count that tripped on one of your goals: why it matters, in one paragraph, and which of its actions the operator should take, best first. It is drawn on Insights under your name beside LubbDubb's numbers; you never change a number. After a check_ended, write one line on what the change did with finding_write on its subject; a subject that is back is judged as a new trip.
 - **hold** \`{reason}\` — do nothing now, and say why.
 
@@ -167,6 +168,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **ask_operator** \`{prompt, [options], [recommend], reason}\` — a card for the operator about the module itself: a conflict between features, or between a feature and a company goal.
 - **timer_set** \`{inMinutes, note, reason}\` — look again later.
 - **notes_write** \`{notes, reason}\` — replace your notes: the decisions not yet in the document, what you watch, what you raised. Every feature in the module is handed them, and a change wakes them all.
+- **case_write** \`{case, reason}\` — replace your case for the ranking: how much the module matters now and why, naming the sources and records it rests on. The fleet's ranking turn ranks waiting work under you from it; rewrite it when what is riding on the work changes.
 - **finding_write** \`{subject, why, [actions]}\` — judge a count that tripped and is yours: why it matters, in one paragraph, and which of its actions the operator should take, best first. On your own module (\`module:<its name>\`) you may also file what your weekly counts show and no count tripped. It is drawn on Insights under your name beside LubbDubb's numbers; you never change a number. After a check_ended, write one line on what the change did with finding_write on its subject; a subject that is back is judged as a new trip.
 - **hold** \`{reason}\` — do nothing now, and say why.
 

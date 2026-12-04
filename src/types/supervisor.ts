@@ -16,6 +16,13 @@ export interface Supervisor {
   createdAt: string;
 }
 
+/** A feature's or module's claim for its work, read by the ranking. → docs/spec/14-priorities.md#the-owners-case */
+export interface OwnerCase {
+  owner: number;
+  text: string;
+  writtenAt: string;
+}
+
 export type SupervisorWakeOutcome = 'ok' | 'failed' | 'limited';
 
 /** One wake: when it ran, in which session, how it ended and what it cost. → docs/spec/02-supervisor.md#the-turn */

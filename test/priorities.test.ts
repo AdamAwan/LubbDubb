@@ -436,3 +436,43 @@ test('a new ask wakes a fresh reading, which can clear an earlier mark', async (
     `${second} and ${first} are ordinary now`,
   );
 });
+
+test('the ranking is handed each waiting item’s owner and its case, and a rewritten case re-ranks', async () => {
+  const brain = new ScriptedRanker(reversing);
+  const system = fleet(brain);
+  system.connector.inject({ kind: 'new_issue', number: 50, title: 'Account export' });
+  system.store.features.mark(50);
+  system.store.supervisor.ensure(50);
+  for (const n of [701, 702, 703]) system.store.features.setFeatureOf(n, 50);
+  system.store.supervisor.setCase(50, 'Exports block the Acme renewal on Friday (renewal ticket #88).');
+  await threeParts(system);
+
+  assert.equal(brain.calls.length, 1);
+  const message = brain.calls[0]!.message;
+  assert.match(message, /Under: feature #50: Account export\./);
+  assert.match(message, /## The owners' cases[\s\S]*### feature #50: Account export[\s\S]*Acme renewal/);
+  assert.ok(message.indexOf("## The owners' cases") < message.indexOf('## Project signals'), message);
+
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 1, 'an unchanged case wakes nothing');
+
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(system.store.supervisor.setCase(50, 'Acme renewal moved to next month.'), true);
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 2, 'a rewritten case re-ranks');
+  assert.match(brain.calls[1]!.message, /rewrote its case[\s\S]*Acme renewal moved/);
+});
+
+test('an item whose owner wrote no case is named without one, and no cases section is drawn', async () => {
+  const brain = new ScriptedRanker(reversing);
+  const system = fleet(brain);
+  system.store.features.mark(50);
+  system.store.supervisor.ensure(50);
+  for (const n of [701, 702, 703]) system.store.features.setFeatureOf(n, 50);
+  await threeParts(system);
+  const message = brain.calls[0]!.message;
+  assert.match(message, /Under: feature #50 \(no case written\)\./);
+  assert.doesNotMatch(message, /## The owners' cases/);
+});

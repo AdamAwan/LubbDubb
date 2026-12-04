@@ -45,8 +45,9 @@ moves into the product's repository.
   harm. → [04](spec/04-post-merge.md)
 - **Project knowledge.** How to test, watch and prioritise a product lives in the product's own
   skills, usable without LubbDubb. → [07](spec/07-project-knowledge.md)
-- **Priorities.** One fleet-wide turn orders the waiting work, reading whatever signals the
-  project's skill names — customer insights, logs, company objectives. → [14](spec/14-priorities.md)
+- **Priorities.** One fleet-wide turn orders the waiting work from each feature's and module's case
+  for it, checked against whatever signals the project's skill names — customer insights, logs,
+  company objectives. → [14](spec/14-priorities.md)
 - **The inbox.** Calls, chats, Teams and screenshots captured, split into items, and placed on the
   story they belong to or parked for later. → [16](spec/16-inbox.md)
 - **Reaching the overseer.** Needs you as the home page, the feed of every decision, shelving a
@@ -58,10 +59,8 @@ moves into the product's repository.
 **Left over from this stage:**
 
 - Supervisor notes keep the evidence and never copy the ticket. → [02](spec/02-supervisor.md)
-- The owner's case for the ranking, a feature's and a module's, weighed by Priorities.
-  → [14](spec/14-priorities.md#the-owners-case)
-- Urgent asks marked by the priorities turn, proven on a real `claude`.
-  → [14](spec/14-priorities.md#urgent-asks)
+- Urgent asks and the owners' cases, proven on a real `claude`.
+  → [14](spec/14-priorities.md#urgent-asks), [14](spec/14-priorities.md#the-owners-case)
 - The pane beside the chat for teams working without LubbDubb, and results posted to one shared
   place. → [07](spec/07-project-knowledge.md)
 

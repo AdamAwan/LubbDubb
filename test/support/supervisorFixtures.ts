@@ -151,6 +151,11 @@ function featureLine(now: number): FeatureSupervisorLine {
     notes:
       'Refunds keep working on the old provider until every payment has moved (decided on the 2 Dec call).\n' +
       'A failed charge is retried once, never twice — finance asked, after the double-charge in October.',
+    case: {
+      owner: 350,
+      text: 'Customers on the new checkout lose a retried charge today (support queue, 14 this week); the payment move waits on it.',
+      writtenAt: new Date(now - 3 * 3_600_000).toISOString(),
+    },
     goals: [390],
     openQuestions: 1,
   };
@@ -167,6 +172,7 @@ function moduleLine(now: number): ModuleSupervisorLine {
     notes:
       'Every provider call goes through the payment client; no feature calls a provider directly.\n' +
       'Watching: checkout and refunds both want their own retry policy — raised as a card on 3 Dec.',
+    case: null,
     features: [350],
     openQuestions: 0,
   };

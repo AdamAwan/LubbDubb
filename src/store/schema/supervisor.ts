@@ -17,6 +17,13 @@ CREATE TABLE IF NOT EXISTS supervisors (
   created_at       TEXT NOT NULL
 );
 
+-- A feature's or module's case for its work, read by the ranking. → docs/spec/14-priorities.md#the-owners-case
+CREATE TABLE IF NOT EXISTS owner_cases (
+  owner      INTEGER PRIMARY KEY,
+  text       TEXT NOT NULL,
+  written_at TEXT NOT NULL
+);
+
 -- News for a supervisor, delivered at least once: claimed by a wake, acknowledged
 -- only after the turn that received it ended.
 CREATE TABLE IF NOT EXISTS supervisor_events (

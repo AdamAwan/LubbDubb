@@ -6,6 +6,7 @@ import { aheadOf } from './FeedRows.js';
 import { BossNotes } from './bossNotes.js';
 import { HeadRow } from './panel.js';
 import { Ref } from './refs.js';
+import { relTime } from './util.js';
 
 // → docs/spec/24-module-supervisor.md#in-the-cockpit
 
@@ -19,6 +20,12 @@ export function ModuleSupervisorCard({ line, view }: { line: ModuleSupervisorLin
         <code className="sf-faint">{line.doc}</code>
       </HeadRow>
       <BossNotes bossKey={line.goal} notes={line.notes} />
+      {line.case !== null && (
+        <p className="orc-word">
+          <span className="sf-faint">Case for the ranking, {relTime(line.case.writtenAt, view.now)}: </span>
+          {line.case.text}
+        </p>
+      )}
       <p className="orc-facts">
         <span>
           wakes {line.wakesThisHour}/{budget.moduleWakesPerHour} this hour

@@ -204,6 +204,7 @@ module sees the change once it lands.
 | `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.                                                                   |
 | `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                                                                         |
 | `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                                                                            |
+| `case_write`         | Replaces its case for the ranking, as a feature's ([14](14-priorities.md#the-owners-case)).                                                            |
 | `finding_write`      | Judges a tripped count it owns, files on its own module, or writes a line on an ended check it filed ([25](25-insights.md#who-counts-and-who-judges)). |
 | `read_try`           | Runs a script, a query or a discussion read now, guarded and recorded ([26](26-source-reads.md#read-now)).                                             |
 | `question_ask`       | Asks a fixed question of what a read finds, answered later ([26](26-source-reads.md#questions)).                                                       |
@@ -252,7 +253,6 @@ shares. Turned off, a module supervisor already born keeps its row and history a
 
 ## Not built yet
 
-- **The owner's case** for the ranking ([14](14-priorities.md#the-owners-case)), as a feature's.
 - **Writing an accepted document change.** It would be a commit to the product's repository, which no
   supervisor makes; the operator commits it.
 - **Telling a goal's supervisor directly** where its work drifts from the module's conventions; today

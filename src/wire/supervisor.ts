@@ -1,6 +1,7 @@
 import type {
   FeedRow,
   GoalEvidence,
+  OwnerCase,
   ProofPlan,
   Supervisor,
   SupervisorPick,
@@ -48,6 +49,8 @@ export interface SupervisorLine extends Pick<
 export interface FeatureSupervisorLine extends SupervisorLine {
   title: string | null;
   notes: string;
+  /** Its case for the ranking, where it wrote one. → docs/spec/14-priorities.md#the-owners-case */
+  case: OwnerCase | null;
   goals: number[];
   openQuestions: number;
 }
@@ -58,6 +61,7 @@ export interface ModuleSupervisorLine extends SupervisorLine {
   /** The module's document, relative to the repository root. */
   doc: string;
   notes: string;
+  case: OwnerCase | null;
   features: number[];
   openQuestions: number;
 }
