@@ -19,11 +19,12 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 
 - **A finding is drawn only with at least one action**; anything with none is on the checked-and-fine list or in the records. → [§](#findings) · _no test_
 - **Every number on the page is counted by LubbDubb from the store**; a supervisor never supplies one, and a finding whose numbers no longer hold when the page is read is not drawn. → [§](#who-counts-and-who-judges) · _no test_
-- **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · _no test_
+- **A send-back is recorded once**, however often the review, verdict or reading behind it is read again. → [§](#send-backs) · `test/sendBackSightings.test.ts`
+- **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
 - **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · _no test_
-- **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · _no test_
+- **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
 - **Findings are ranked by the agent time they cost**, then by money. → [§](#ranking) · _no test_
-- **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · _no test_
+- **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
 - **A finding raises no card on Needs you.** → [§](#findings) · _no test_
 - **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · _no test_
 - **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · _no test_
@@ -59,91 +60,139 @@ Insights address is ignored, so a saved link lands on the page. The top bar's us
 **Agent time** is the time a worker agent was running on the work. It is what the fleet has least
 of: a slot held is a slot no other goal has.
 
-- It is counted from _`agent_spans`_ (_src/store/agentSpans.ts_): one row per stretch an agent ran,
-  opened when it starts or resumes and closed when it parks on a person, ends, or the harness stops.
-  A span still open is counted to now. Time parked on a person is not agent time; it is counted as
-  an ask's wait ([vitals](#vitals)).
+- It is counted from `agent_spans` (`src/store/agentSpans.ts`): one row per stretch an agent ran.
+  Every status write in `src/agents/` goes through `updateAgent` and `createAgent`
+  (`src/agents/agentStatus.ts`), which open a span when the status becomes `starting` or `running`
+  and close the open one on any other status: `waiting` (parked on a person, or on a usage limit),
+  `done`, `failed`, `killed`, `interrupted`, `crashed`. A span closes at the row's `ended_at` where
+  the write sets one, else at the moment of the write. A span still open is counted to now. Time
+  parked is not agent time; a park on a person is counted as an ask's wait ([vitals](#vitals)).
+- **Boot closes what a crash left open**, before anything can start an agent (`buildFoundation`,
+  `src/system/systemFoundation.ts`): each open span ends at the agent's last known time — the
+  latest of its `ended_at`, its last note and its last usage event, never before the span's own
+  start. A run the recovery desk restores opens a new span.
 - A span is cut at the window's edges, so a run that crosses one counts only its part inside.
+  Windows are `(from, to]`: what happened at the instant the page is counted is in the window.
 - Supervisor turns, the priorities, signals and standup turns are not agent time: they hold no slot
   ([02](02-supervisor.md#the-turn)). Their cost is in the records.
-- An agent before _`agent_spans`_ existed counts its `started_at` to `ended_at` from `agents`, and
-  the page says how much of the window was counted that way.
+- An agent with no span at all counts its `started_at` to `ended_at` (or now) from `agents`, and
+  the page says how much of the window was counted that way (`effort.fallbackMs`).
+- An agent that carries on working while its row still says `waiting` (a park only _asks_ it to
+  wait) opens no span: that time is not counted.
 
 An agent's time belongs to the goal its task's origin roots in: `issue:<n>…` is goal `n`, and a
-`pr:<n>…` origin is the goal its work-graph node roots in, as `rollUpIssueSpend`
-(`src/insights/issueSpend.ts`) already does for cost. Work on no goal is counted as _no goal_.
+`pr:<n>…` origin is the goal its work-graph node roots in, through `issueBehind`
+(`src/insights/issueSpend.ts`), the walk `rollUpIssueSpend` uses for cost (`attributeAgents`,
+`agentStretches`, `src/insights/agentTime.ts`). Work on no goal is counted as _no goal_.
 
-**Cost** is the money the same agents reported over the same spans (`usage_events`), drawn in a
+**Cost** is the money the same agents reported over the same window (`usage_events`), drawn in a
 smaller figure beside every agent time.
 
 ## Vitals
 
-Each tile is one number, the same number for the seven days before, and a word when it moved the
-wrong way by more than a quarter.
+Each tile is one number, the same number for the seven days before, and `worse` when it moved the
+wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts`).
 
-| Vital                           | Counted as                                                                                                                                                                                                         |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Asks wait on you**            | The median time from raised to answered of the asks answered in the window, and the oldest still open. An ask is an escalation, a human task, a plan approval, a proposal or a question passed up to the operator. |
-| **Allowance runs out**          | When the weekly allowance is spent at the window's pace, against its reset (`src/insights/allowanceInsights.ts`): _after the reset_ or the day and hour.                                                           |
-| **Merged without a send-back**  | Of the goals whose work merged in the window, the share with no [send-back](#send-backs) ever.                                                                                                                     |
-| **Agent time per shipped goal** | Of the same goals, the median of all the agent time each holds, from its first span.                                                                                                                               |
+- **Asks wait on you** — the median time from raised to settled of the asks settled in the window,
+  and how long the oldest still open has waited. An ask is an escalation (a plan approval, a
+  question passed up to the operator and a proof plan are all escalations), a human task of any
+  kind, or a proposal not sent by itself (`askRecords`, `src/insights/operatorInsights.ts`). A
+  declined ask counts as settled.
+- **Allowance runs out** — when the weekly allowance is spent at its fitted pace, against its reset
+  (`allowanceRunway`, `src/insights/allowanceInsights.ts`); `beforeReset` says whether it runs out
+  first. The week before is the same fit on the readings up to then. Worse when it now runs out
+  before the reset and either did not a week ago or its runway is more than a quarter shorter.
+- **Merged without a send-back** — of the goals with a `pr_merged` in the window, the share with no
+  [send-back](#send-backs) up to the window's end. A merged pull request's goal is its work-graph
+  root, else the tracker issue linked to it.
+- **Agent time per shipped goal** — of the same goals, the median of all the agent time each holds
+  up to the window's end, with the median cost beside it.
 
-A tile with nothing to count says so — _nothing merged this week_ — rather than draw a zero.
+A vital with nothing to count is `null` — _nothing merged this week_ — never a zero.
 
 ### Send-backs
 
-A **send-back** is delivered work returned for more: a person's review requesting changes, a verdict
-or proof plan sent back, a validation reading failed, a goal reopened after its work merged. Each is a
-row in _`send_backs`_ (_src/store/sendBacks.ts_) — goal, when, which of those it was, and, once
-[labels](#labels) are built, its reason. Before this table a send-back was only the latest state of
-several tables, so "merged without one" could not be counted.
+A **send-back** is delivered work returned for more. Each is a row in `send_backs`
+(`src/store/sendBacks.ts`) — goal, when, which kind, a `ref` naming what was returned and a line of
+detail; a label is added once [labels](#labels) are built. `ref` is unique per kind, so a re-read of
+the same review, verdict or reading records once. Before this table a send-back was only the latest
+state of several tables, so "merged without one" could not be counted. Written at:
+
+- `review_changes` — a world read finds a reviewer whose latest verdict on an open pull request is a
+  change request (`PullRequest.changesRequested`, read by the GitHub provider;
+  `recordWorldSendBacks`, `src/insights/sendBackSightings.ts`): one row per reviewer and review
+  time. Azure DevOps reports no change requests yet, so a rejecting vote there is not a send-back.
+- `verdict` — the operator declines a supervisor's verdict (a human task of kind `outcome` settled
+  through `settleHumanTask`; `src/supervisor/answers.ts`). A verdict declined because a newer one
+  replaced it is not a send-back.
+- `proof_plan` — a proof plan is sent back, by answer or dismissal (`src/supervisor/proofPlans.ts`).
+- `validation` — a check's reading is recorded `failed` by an agent, the desktop channel, a sheet
+  run or the operator (`noteFailedReading`, `src/validation/sendBack.ts`).
+- `reopened` — a world read sees the goal's issue go from closed to open (the `issue_reopened`
+  world event, `src/world/worldDiff.ts`) after a pull request of the goal merged.
 
 Agent time on a goal after its first send-back is **rework**.
 
 ## Where the effort went
 
-Three bars of the window's agent time, each part with its cost beside it. Context only: anything in
-them to act on is also a finding.
+Three bars of the window's agent time, each part with its cost beside it (`buildEffortSplit`,
+`src/insights/insightsEffort.ts`). Context only: anything in them to act on is also a finding.
 
 - **By goal** — each goal's agent time beside its priority: its place in the current ranking
   ([14](14-priorities.md)), and a flag where the operator put it first. The ten largest, then the
-  rest as one.
-- **By module** — goal → feature (`feature_goals`, [22](22-feature-supervisor.md#which-feature)) →
-  module (`module_features`, [24](24-module-supervisor.md#which-module)), as each stands now. A goal
-  with no feature, or a feature with no module, is _no module_. Without `supervisor.moduleExtension`
-  the bar is not drawn. A module renamed in the extension is a new module; its features' time follows
-  them to the new name, since the roll-up reads where each feature is placed now.
+  rest as one. Work on no goal is a row with `goal: null`.
+- **By module** — goal → feature (`feature_goals`, [22](22-feature-supervisor.md#which-feature); a
+  goal that is itself a feature is its own) → module (`module_features`,
+  [24](24-module-supervisor.md#which-module)), as each stands now. A goal with no feature, or a
+  feature with no module, is _no module_. Without `supervisor.moduleExtension`, `byModule` is null
+  and the bar is not drawn. A module renamed in the extension is a new module; its features' time
+  follows them to the new name, since the roll-up reads where each feature is placed now.
 - **By kind of work** — **new features**, **bug fixes** and **rework**. Rework is the time after a
-  goal's first send-back. Otherwise a goal is a bug fix where its tracker type is `Bug` or it carries
-  a label in _`insights.bugLabels`_ (default `["bug"]`), and a new feature otherwise.
+  goal's first send-back. Otherwise a goal is a bug fix where its tracker type is `issueBugType`
+  (default `Bug`) or it carries a label in `insights.bugLabels` (default `["bug"]`), both compared
+  without case, and a new feature otherwise. Work on no goal is in none of the three.
 
 ## Trends
 
-Whether things are getting better or worse, over the twelve weeks to now, one point a week. Each week
-is counted exactly as the vitals count the current one, so the last point of every trend is the
-number on its tile. Context, like the effort bars: a trend that has an action is also a finding.
+Whether things are getting better or worse, over the twelve weeks to now, one point a week
+(`buildTrends`, `src/insights/insightsTrends.ts`). Each week is counted exactly as the vitals count
+the current one, so the last point of every trend is the number on its tile. Context, like the
+effort bars: a trend that has an action is also a finding.
 
-| Trend                           | Drawn as                                                                                                                                                                                             |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Agent time per shipped goal** | The median, with the middle half of goals (25th to 75th percentile) as a band, and the median cost per goal beside it. A narrowing band is goals converging; a wide one is goals all over the place. |
-| **Merged without a send-back**  | The share, with the number of goals merged that week.                                                                                                                                                |
-| **Asks wait on you**            | The median wait, with the number of asks answered.                                                                                                                                                   |
-| **Review comments**             | Agent time answering review threads (tasks on `pr:<n>:comments`), stacked by the threads' kind, with threads per merged pull request.                                                                |
-| **Effort by kind of work**      | The week's agent time split new features, bug fixes, rework, as shares.                                                                                                                              |
+- **Agent time per shipped goal** — the median, with the middle half of goals (25th to 75th
+  percentile) as a band, and the median cost per goal beside it. A narrowing band is goals
+  converging; a wide one is goals all over the place.
+- **Merged without a send-back** — the share, with the number of goals merged that week.
+- **Asks wait on you** — the median wait, with the number of asks settled.
+- **Review comments** — agent time on tasks whose origin is `pr:<n>:comments`, stacked by the
+  threads' kind, with threads answered per pull request merged that week. Lower is better.
+- **Effort by kind of work** — the week's agent time split new features, bug fixes, rework, as
+  shares. Its verdict reads the rework share; lower is better.
 
 **The verdict.** Beside each trend is one word, counted by LubbDubb: _better_, _worse_ or _steady_,
 comparing the median of the last four weeks with the four before, where a change under 15% is
 _steady_; for the per-goal trend, also _converging_ or _spreading_ where the band's width against
-its median moved by 15% or more. Fewer than four counted weeks on a side reads _too early to say_.
+its median moved by 15% or more. Fewer than four counted weeks on a side reads _too early to say_
+(`too_early`).
 
-**A week with too little to count** — fewer than three goals merged, or three asks answered — draws
-no point, and the line breaks there. **Before a record existed** — _`agent_spans`_, _`send_backs`_, a
-label — a trend starts at the first week it covers and says from when; agent time before
-_`agent_spans`_ falls back to start and end as [above](#agent-time).
+**A week with too little to count** — fewer than three goals merged, or three asks settled — has
+value `null`, and the line breaks there. **Before a record existed** — `agent_spans` and
+`send_backs` arrived together, so the first span stands for both — `since` names when, and the
+send-back share draws no point for a week before it; agent time before `agent_spans` falls back to
+start and end as [above](#agent-time).
 
-**A review thread's kind** is its [label](#labels) once those are recorded. Before then, and for a
-thread with none, it is the thread's area from its path and whether a person or a bot left it, as
-`pr_thread_labels` already holds (`src/insights/reviewLabelInsights.ts`).
+**A review thread's kind**, until [labels](#labels) are recorded, is the thread's first area from
+its path under `reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule
+matches) and whether a person or a bot left it, as `pr_thread_labels` holds it (`areasForPath`,
+`authorKind`): `area · person` or `area · bot`. A run's time is split evenly across the threads it
+answered; a run that recorded none is `unlabelled`.
+
+### Checked and fine, until findings
+
+Until [findings](#findings) are built, `fine` lists the checks that will become findings, each with
+what it looks at: a check going red then green with no new commit, a tool being refused, goals
+merged in the fortnight being sent back afterwards, the allowance running out before its reset. The
+last two are counted now and left off the list when they trip (`src/insights/insightsPage.ts`).
 
 ## Findings
 
@@ -252,7 +301,7 @@ the burn watch, the state snapshot, the features and tickets routes read.
 
 ## Configuration
 
-| Key                    | Default   | Meaning                                                                  |
-| ---------------------- | --------- | ------------------------------------------------------------------------ |
-| _`insights.bugLabels`_ | `["bug"]` | A goal carrying one of these is a bug fix ([§](#where-the-effort-went)). |
-| _`insights.labels`_    | `{}`      | A project's labels per question, beyond the core list.                   |
+| Key                  | Default   | Meaning                                                                  |
+| -------------------- | --------- | ------------------------------------------------------------------------ |
+| `insights.bugLabels` | `["bug"]` | A goal carrying one of these is a bug fix ([§](#where-the-effort-went)). |
+| _`insights.labels`_  | `{}`      | A project's labels per question, beyond the core list.                   |

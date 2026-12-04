@@ -344,6 +344,32 @@ function descriptionAct(input: OperatorInput): RowSpec {
   };
 }
 
+export interface AskRecord {
+  kind: 'escalation' | 'human-task' | 'proposal';
+  title: string;
+  openedAt: string;
+  settledAt: string | null;
+  open: boolean;
+}
+
+/** Every ask a person was put, with when it was raised and settled. → docs/spec/25-insights.md#vitals */
+export function askRecords(input: Pick<OperatorInput, 'escalations' | 'humanTasks' | 'proposals'>): AskRecord[] {
+  const record = (kind: AskRecord['kind'], title: string, datum: Datum): AskRecord => ({
+    kind,
+    title,
+    openedAt: datum.openedAt,
+    settledAt: datum.outcome === 'open' ? null : datum.settledAt,
+    open: datum.outcome === 'open',
+  });
+  return [
+    ...input.escalations.map((e) => record('escalation', e.prompt, fromEscalation(e))),
+    ...input.humanTasks.map((t) => record('human-task', t.title, fromHumanTask(t))),
+    ...input.proposals
+      .filter((p) => p.status !== 'withdrawn' && p.decidedBy !== 'auto_send')
+      .map((p) => record('proposal', `${p.kind} ${p.ref}`, fromProposal(p))),
+  ];
+}
+
 function answered(openedAt: string, settledAt: string | null): Datum {
   return { openedAt, settledAt, outcome: 'answered' };
 }

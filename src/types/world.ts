@@ -30,6 +30,8 @@ export interface PullRequest {
   approved?: boolean;
   /** Who stands approving it now, and when. Absent where the provider did not read it. */
   approvals?: PrApproval[];
+  /** Who stands requesting changes now, and when. Absent where the provider did not read it. */
+  changesRequested?: PrApproval[];
   mergeable?: boolean;
   baseBranch?: string;
   mergeableState?: MergeableState;
@@ -153,6 +155,7 @@ export type WorldEventKind =
   | 'pr_comment'
   | 'issue_opened'
   | 'issue_closed'
+  | 'issue_reopened'
   | 'issue_linked';
 
 export interface WorldEvent {

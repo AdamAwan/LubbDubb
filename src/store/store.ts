@@ -43,6 +43,8 @@ import { UpgradeStore } from './upgrades.js';
 import { openPetsFromBeforeEggs, PetStore, PET_COLUMNS } from './pets.js';
 import { InstructionStore } from './instructions.js';
 import { AgentStore, AGENT_COLUMNS } from './agents.js';
+import { AgentSpanStore } from './agentSpans.js';
+import { SendBackStore } from './sendBacks.js';
 import { TranscriptStore } from './transcripts.js';
 import { EscalationStore } from './escalations.js';
 import { StackLandingStore } from './landings.js';
@@ -217,6 +219,8 @@ export class Store {
   readonly scratch: ScratchStore;
   readonly rateLimits: RateLimitStore;
   readonly agents: AgentStore;
+  readonly agentSpans: AgentSpanStore;
+  readonly sendBacks: SendBackStore;
   readonly transcripts: TranscriptStore;
   readonly escalations: EscalationStore;
   readonly landings: StackLandingStore;
@@ -295,6 +299,8 @@ export class Store {
     this.instructions = new InstructionStore(ctx);
     this.scratch = new ScratchStore(ctx);
     this.rateLimits = new RateLimitStore(ctx);
+    this.agentSpans = new AgentSpanStore(ctx);
+    this.sendBacks = new SendBackStore(ctx);
     this.agents = new AgentStore(ctx);
     this.transcripts = new TranscriptStore(ctx);
     this.escalations = new EscalationStore(ctx);
