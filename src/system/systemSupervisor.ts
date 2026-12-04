@@ -25,6 +25,7 @@ import { FeatureDesk } from '../supervisor/feature/featureDesk.js';
 import { type FeatureOf, routedFeatureOf } from '../supervisor/feature/featureOf.js';
 import { wireFeatureInbox } from '../supervisor/feature/featureInbox.js';
 import { wireStoryChanges } from '../supervisor/feature/storyChanges.js';
+import { BeforeAfterDesk } from '../supervisor/findings/checkDesk.js';
 import { CountTripDesk } from '../supervisor/findings/tripDesk.js';
 import { ModuleDesk } from '../supervisor/module/moduleDesk.js';
 import { isModuleKey } from '../supervisor/module/moduleKey.js';
@@ -51,6 +52,7 @@ export interface SupervisorParts {
   modules: ModuleDesk;
   /** Tells a tripped count's owner, at most every half hour. → docs/spec/25-insights.md#who-counts-and-who-judges */
   trips: CountTripDesk;
+  checks: BeforeAfterDesk;
   channel: SupervisorChannel;
   /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
   transcripts: SupervisorTranscripts;
@@ -115,8 +117,9 @@ export function buildSupervisor(
   const moduleOf = routedModuleOf(config.supervisor.moduleExtension, { host: base.extensions, errors });
   const modules = new ModuleDesk({ deps, moduleOf, errors });
   const trips = new CountTripDesk({ deps, errors });
+  const checks = new BeforeAfterDesk({ deps, errors });
 
-  return { feed, events, deps, desk, features, modules, trips, featureOf, channel, transcripts };
+  return { feed, events, deps, desk, features, modules, trips, checks, featureOf, channel, transcripts };
 }
 
 const refuseSupervisorSpawn: Spawner = (command) => {
@@ -194,6 +197,7 @@ export function wireSupervisor(
     parts.features.run();
     parts.modules.run();
     parts.trips.run();
+    parts.checks.run();
   });
   wireFeatureInbox(base.discussions, { deps: parts.deps, featureOf: parts.featureOf, errors: base.errors });
   wireStoryChanges({

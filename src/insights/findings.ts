@@ -262,7 +262,7 @@ export function goalOverRank(input: FindingsInput): Detected {
   return { counted: true, found };
 }
 
-function bugTime(input: FindingsInput, from: number, to: number): Map<number, number> {
+export function bugTime(input: FindingsInput, from: number, to: number): Map<number, number> {
   const out = new Map<number, number>();
   for (const s of input.stretches) {
     if (s.goal === null || !input.facts.isBug(s.goal)) continue;

@@ -1,4 +1,7 @@
 import type {
+  BeforeAfterCheck,
+  BeforeAfterCheckInput,
+  BeforeAfterStatus,
   FindingAct,
   FindingActInput,
   FindingCheck,
@@ -81,6 +84,92 @@ export class FindingStore {
   clearTrip(id: number): void {
     this.ctx.prep(`UPDATE finding_trips SET cleared_at = ? WHERE id = ?`).run(this.ctx.now(), id);
   }
+
+  openCheck(input: BeforeAfterCheckInput): BeforeAfterCheck {
+    const row = this.ctx
+      .prep(
+        `INSERT INTO finding_checks (subject, checks, check_key, action, action_label, owner, before_value, started_at, ends_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+      )
+      .get(
+        input.subject,
+        JSON.stringify(input.checks),
+        input.check,
+        input.action,
+        input.actionLabel,
+        input.owner,
+        input.before,
+        input.startedAt,
+        input.endsAt,
+      ) as CheckRow;
+    return hydrateCheck(row);
+  }
+
+  /** The latest check on each subject. */
+  latestChecks(): BeforeAfterCheck[] {
+    const rows = this.ctx
+      .prep(
+        `SELECT * FROM finding_checks c WHERE id = (
+           SELECT id FROM finding_checks d WHERE d.subject = c.subject ORDER BY started_at DESC, id DESC LIMIT 1
+         ) ORDER BY started_at ASC, id ASC`,
+      )
+      .all() as CheckRow[];
+    return rows.map(hydrateCheck);
+  }
+
+  /** Open checks whose fortnight has ended by `at`. */
+  dueChecks(at: string): BeforeAfterCheck[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM finding_checks WHERE status = 'open' AND ends_at <= ? ORDER BY id ASC`)
+      .all(at) as CheckRow[];
+    return rows.map(hydrateCheck);
+  }
+
+  closeCheck(id: number, status: Exclude<BeforeAfterStatus, 'open'>, after: number): void {
+    this.ctx
+      .prep(`UPDATE finding_checks SET status = ?, after_value = ?, closed_at = ? WHERE id = ? AND status = 'open'`)
+      .run(status, after, this.ctx.now(), id);
+  }
+
+  noteCheck(id: number, note: string): void {
+    this.ctx.prep(`UPDATE finding_checks SET note = ? WHERE id = ? AND note IS NULL`).run(note, id);
+  }
+}
+
+interface CheckRow {
+  id: number;
+  subject: string;
+  checks: string;
+  check_key: string;
+  action: string;
+  action_label: string;
+  owner: number | null;
+  before_value: number;
+  started_at: string;
+  ends_at: string;
+  status: string;
+  closed_at: string | null;
+  after_value: number | null;
+  note: string | null;
+}
+
+function hydrateCheck(row: CheckRow): BeforeAfterCheck {
+  return {
+    id: row.id,
+    subject: row.subject,
+    checks: JSON.parse(row.checks) as FindingCheck[],
+    check: row.check_key as FindingCheck,
+    action: row.action,
+    actionLabel: row.action_label,
+    owner: row.owner,
+    before: row.before_value,
+    startedAt: row.started_at,
+    endsAt: row.ends_at,
+    status: row.status as BeforeAfterStatus,
+    closedAt: row.closed_at,
+    after: row.after_value,
+    note: row.note,
+  };
 }
 
 interface FilingRow {

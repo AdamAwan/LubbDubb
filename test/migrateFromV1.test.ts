@@ -27,6 +27,7 @@ const SUPERVISOR_TABLES = [
   'feature_goals',
   'feature_questions',
   'feature_supervisors',
+  'finding_checks',
   'finding_filings',
   'finding_trips',
   'findings',

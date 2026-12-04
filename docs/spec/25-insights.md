@@ -1,11 +1,6 @@
 # 25 — Insights
 
-**Partly built.** Stages 1–4 of [`plans/insights.md`](../plans/insights.md) are built: the page,
-its counting, agent time, send-backs, trends, checked and fine, records, the removal of the old tabs
-and routes, LubbDubb's scripted [findings](#findings) with their [ranking](#ranking) and
-[actions](#acting-on-a-finding), [labels](#labels) with the findings that read them, and the
-supervisors [judging](#who-counts-and-who-judges) what trips. Stage 5 is not:
-[after you act](#after-you-act) says so where it is described.
+**Built**, but for what [not built yet](#not-built-yet) lists.
 
 v1's Insights was eight tabs, six windows and two scopes. Each tab answered a question, but the
 overseer had to go and read it, judge whether a number was bad and work out what to do, and most of
@@ -36,6 +31,9 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · `test/insightsLabels.test.ts`
 - **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · `test/insightsLabels.test.ts`
 - **A question that reaches the operator from a supervisor records a gap**, the passer's or, with no judgement, `other`. → [§](#gaps) · `test/insightsLabels.test.ts`
+- **Acting on a finding opens one fourteen-day check**, owned by the supervisor that filed the finding, else LubbDubb, with the tripped count over the seven days before. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
+- **A check closes held only where its detector no longer trips over the fortnight**; otherwise it returns and the finding, where it holds, is drawn again saying so. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
+- **A check's filer is woken once when it ends, and only a live supervisor**; a check LubbDubb owns wakes nobody. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
 
 ## The page
 
@@ -54,7 +52,8 @@ to bottom:
    ([labels](#labels)); not drawn when there is none and no finding sends you there.
 5. **Where the effort went** — three bars ([§](#where-the-effort-went)).
 6. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
-7. **Checked and fine** — one line per check that ran and did not trip.
+7. **Checked and fine** — one line per check that ran and did not trip, then each open or held
+   [before and after](#after-you-act).
 8. **Records** — folded shut ([records](#records)).
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
@@ -252,10 +251,9 @@ when there was something for it to look at:
 - **The same gap** — a gap was recorded in the window.
 - **`other` used too much** — a label of any question was recorded in the window.
 
-**A flaky check is not counted, so it is not listed.** The finding wants a check that went red then
-green on a pull request with no new commit, and nothing stored can say that: a `pr_ci` world event
-holds the pull request's rolled-up status, not which check moved or the commit it ran on. It is
-counted once the world records each check's verdict with its head commit.
+Under them, each [before and after](#after-you-act) still open, and each that held, for a week after
+it closed (`FineSection`, `web/src/components/insightsFine.tsx`): its line, the one line its filer
+wrote, and _before and after · until <date>_ or _· held_ with its owner.
 
 ## Findings
 
@@ -270,7 +268,6 @@ and a finding is a suggestion, not an ask.
 | A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it                |
 | Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                 |
 | Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template                     |
-| One test keeps failing then passing            | A check went red then green with no new commit on two pull requests (not countable yet).  | Have the fleet fix it                             |
 | The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | Hold the lowest rank; a cheaper model (setup)     |
 | The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup                                      |
 | One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Open a goal for a lint rule                       |
@@ -297,8 +294,7 @@ The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As bui
   fleet ran on average over the window. _Hold the lowest rank_ pauses the lowest-ranked goal with
   agent time in the window that the operator did not put first.
 - **A tool** is refused per channel and name, over the window's `mcp_calls`. Its cost is no agent
-  time, and its note the refused calls, so it ranks below anything that cost time. A resource missing
-  on a goal is not counted yet.
+  time, and its note the refused calls, so it ranks below anything that cost time.
 - **A kind of review comment** reads the review-comments trend's stacks: the last four weeks each
   above the one before, the last over an hour. `unlabelled` is never a kind. A labelled kind reads
   _comments asking for naming_; the fallback _comments on billing from people_.
@@ -313,18 +309,13 @@ The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As bui
   third of them; subject `labels:<question>`. Its one action, _Decide the labels_, records and
   scrolls the page to [labels to decide](#the-page).
 
-The flaky-check finding is not built: nothing records which check moved on which commit
-([checked and fine](#checked-and-fine)). With it not built, nothing offers _hand a check to the
-fleet as a job_. _Let small asks be handled_, _split it_ and _add it to the module's document_ have
-no control in the cockpit, so nothing offers them.
-
 An **action** is a control the cockpit already has, never a free instruction: open Needs you; put a
 goal first ([14](14-priorities.md), the goal page's _Prioritise_) or pause it (the goal pause pickup
 honours, [06](../v1/06-issue-pickup.md)); open a goal, filed through `ticketFiler`
 (`src/tickets/filing.ts`) with the watch label so it is dispatched for; open setup — the Config
 page's MCP tab for a tool, its values for a model; open the goal's Validate pane, where its proof
-plan is; go to the labels to decide; hand a check to the fleet as a job (not offered yet). Acting records which action and when
-on the finding.
+plan is; go to the labels to decide. Acting records which action and when on the finding, and opens its
+[before and after](#after-you-act).
 
 ### Acting on a finding
 
@@ -343,13 +334,12 @@ not offer is refused (400), so nothing is filed or steered from a stale page.
 
 Every act is a row in `findings` (`src/store/findings.ts`): the subject, the checks and sentences the
 finding carried then, the action's id and when. A finding drawn again carries its latest act as
-`acted`, which the page shows; [after you act](#after-you-act) builds its before and after on these
-rows.
+`acted`, which the page shows. Every act also opens a [before and after](#after-you-act).
 
 ### Ranking
 
 Findings are ranked by the agent time they cost in the window — held beyond what a goal's rank
-deserves, spent on rework, held by workers parked on the asks, spent on reruns of a flaky check — then
+deserves, spent on rework, held by workers parked on the asks — then
 by money. A finding whose cost is a date (the allowance) or weaker proof is ranked by the agent time
 it puts at risk: the slots the fleet would lose until the reset. Findings about the same thing (one
 goal, one module, one check) are merged into one, keeping every filer's line (`mergeFindings`,
@@ -489,14 +479,54 @@ one into a settled label of its question (400 otherwise).
 
 ## After you act
 
-**Not built yet** (stage 5).
+Acting on a finding turns it into a **before and after**: a check for fourteen days of whether the
+count that tripped moved. With [trends](#trends) it replaces v1's Trend tab: a trend says whether
+things are moving, and a before and after says whether what you changed moved them.
 
-Acting on a finding turns it into a **before and after** check for fourteen days, owned by whoever
-filed it: the count that tripped, before the action and since, with the goals counted since. Its
-filer is woken once when it ends and writes one line; the check is then drawn under checked and fine,
-or the finding comes back if the count did not move. With [trends](#trends) this replaces v1's
-Trend tab: a trend says whether things are moving, and a before and after check says whether what
-you changed moved them.
+- **Opened by the act** (`openCheck`, `src/insights/findingActs.ts`), one row in _`finding_checks`_
+  (`src/store/findings.ts`): the subject, the checks the finding carried, the action's id and label,
+  its owner, the count before, when it started and when it ends, fourteen days on. A later act on the
+  same subject opens a new check; the page reads only the latest per subject.
+- **Its owner** is the supervisor whose filing on the subject is the latest in the window — the one
+  that judged it ([§](#who-counts-and-who-judges)) — else LubbDubb (`owner` null).
+- **The count** is one number for the check whose line came first (`countCheck`,
+  `src/insights/beforeAfter.ts`), counted from the store like every other: a goal's agent time for a
+  goal over its rank, its send-backs for shipped work not holding, a module's bug-fix time, the
+  module's agent time for a look, the median ask wait, the gap from running out to the reset, a review
+  kind's agent time in its latest week, a tool's refused calls, a gap label's uses, a question's
+  `other` uses. **Before** is that count over the seven days before acting, kept on the row.
+- **While open** it is drawn under [checked and fine](#checked-and-fine), counted again on every read
+  over acting to now: _Since pause on 20 Nov: 2h vs 9h the week before, 5 goals counted since_ —
+  the goals with agent time since acting.
+- **When it ends** (`BeforeAfterDesk`, `src/supervisor/findings/checkDesk.ts`, at the end of every
+  cycle, after the trip desk), the detectors that found it are run over the fortnight from acting
+  to its end, against the fortnight before acting. If its subject no longer trips on any of its
+  checks it is **held**: drawn under checked and fine as _Held after … over the fortnight vs … the
+  week before_ for seven more days, then dropped. If it still trips it is **returned**: not fine, and
+  while the finding holds on the page it carries one more line, _Came back after … on …_, with the
+  fortnight's count and the week before's. A returned finding the page no longer counts is not
+  drawn: a finding's numbers must hold now.
+- **Its filer hears it once.** A check owned by a supervisor still live (the fleet's while
+  `supervisor.fleet` is on; a feature's or module's not retired) enqueues _`check_ended`_ to it, keyed
+  `check_ended:<check id>`, with the subject, the action, the count before and over the fortnight,
+  the goals counted and the result (`held` or `returned`). `check_ended` is in `FEATURE_EVENT_KINDS`
+  and `MODULE_EVENT_KINDS`. A check LubbDubb owns wakes nobody.
+- **The filer may write one line** with `finding_write` on the subject: where nothing trips on it now
+  and its latest check is the caller's, ended and unnoted, the `why` (one line) is kept as the check's
+  note and drawn beside it. A subject that came back is judged as any trip is, with a filing.
+
+## Why count first
+
+Three kinds of question: those **countable now** from what is stored (agent time, ask waits, the
+allowance), those **countable once recorded** (why work was sent back, what a question lacked), and
+those that **need judgement** (_fixing these one at a time is not working_). The design moves
+questions down that list: a supervisor records why at the moment it decides, as a [label](#labels),
+when it already knows and it costs nothing, rather than a turn working it out from transcripts later.
+LubbDubb counts, a supervisor judges only when a count trips, and LubbDubb merges and ranks.
+
+Weighed and set aside: keeping the tabs and tidying them (the problem was that the page reported
+rather than advised, not its layout); fixed detectors only (cheap, but cannot say why); a supervisor
+sweep every week (catches most, but spends agent time on modules where nothing changed).
 
 ## Records
 
@@ -512,7 +542,7 @@ columns, through `web/src/components/csv.ts`. The old tabs' `.json` and `.pdf` e
 
 ## What it replaces
 
-Removed with stage 1: the Economics, Allowance, Reliability, Throughput, Causes, Trend, MCP and
+Removed: the Economics, Allowance, Reliability, Throughput, Causes, Trend, MCP and
 Usage tabs, the pool scope and the window bar; the routes `/api/spend`, `/api/spend/trend`,
 `/api/reliability`, `/api/throughput`, `/api/allowance`, `GET /api/usage`, `/api/mcp/usage`,
 `/api/api-errors` and `/api/pool/insights`; their payload types and the builders only they used,
@@ -535,3 +565,16 @@ unchanged.
 | -------------------- | --------- | ------------------------------------------------------------------------ |
 | `insights.bugLabels` | `["bug"]` | A goal carrying one of these is a bug fix ([§](#where-the-effort-went)). |
 | `insights.labels`    | `{}`      | A project's labels per question, beyond the core list ([§](#labels)).    |
+
+## Not built yet
+
+- **The flaky-check finding** — a check that went red then green on two pull requests with no new
+  commit, and its action, _hand a check to the fleet as a job_. Nothing stored can say it: a `pr_ci`
+  world event holds the pull request's rolled-up status, not which check moved or the commit it ran
+  on. It is counted once the world records each check's verdict with its head commit; until then it
+  is neither a finding nor on checked and fine.
+- **A resource missing on a goal** as a reason the fleet cannot reach a tool; only refused calls are
+  counted.
+- **Actions with no cockpit control**: _let small asks be handled_, _split a goal_ and _add it to the
+  module's document_. Nothing offers them until the cockpit has a control that does each.
+- **A goal's own `ask_operator` with no feature above it records no gap** ([§](#gaps)).

@@ -5,6 +5,8 @@ import { readInsightsPage, readModuleCounts } from '../../insights/readInsights.
 import { done, feedRow, parseArgs, refuse, type SupervisorToolFactory } from '../tools/context.js';
 import { supervisorName } from '../fleet.js';
 import { moduleFor } from '../module/modules.js';
+import type { BeforeAfterCheck } from '../../types.js';
+import type { SupervisorDeps } from '../deps.js';
 import { findingOwner } from './owner.js';
 
 // → docs/spec/25-insights.md#who-counts-and-who-judges
@@ -38,12 +40,20 @@ const schema = z.object({
     ),
 });
 
+/** The caller's before-and-after check on a subject that ended and has no line yet. */
+function ended(deps: SupervisorDeps, subject: string, caller: number): BeforeAfterCheck | null {
+  const check = deps.store.findings.latestChecks().find((c) => c.subject === subject);
+  if (check === undefined || check.status === 'open' || check.owner !== caller || check.note !== null) return null;
+  return check;
+}
+
 export const findingWrite: SupervisorToolFactory = (ctx) => ({
   description:
     'Judge a count that tripped and is yours (a count_tripped event): say why it matters, in one paragraph, and pick ' +
     'which of its actions the operator should take. It is drawn on Insights under your name, beside LubbDubb’s ' +
     'numbers; you never change a number. A module supervisor may also file on its own module (`module:<its name>`) ' +
-    'what its weekly counts show and no count tripped.',
+    'what its weekly counts show and no count tripped. After a check_ended event on a subject that no longer trips, ' +
+    'write one line on what the change did; it is drawn beside the check.',
   inputSchema: toolSchema(schema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'finding_write', schema, args);
@@ -65,6 +75,12 @@ export const findingWrite: SupervisorToolFactory = (ctx) => ({
           `${subject} is not yours to judge: it is ${owner === null ? 'nobody’s' : `${supervisorName(owner)}’s`}`,
         );
       offered = finding.actions.map((a) => a.id);
+    } else if (ended(deps, subject, caller.goal) !== null) {
+      const check = ended(deps, subject, caller.goal)!;
+      if (why.includes('\n')) return refuse(ctx, 'finding_write', 'a line on an ended check is one line');
+      deps.store.findings.noteCheck(check.id, why);
+      feedRow(ctx, 'action', `finding_write ${subject} (check ended ${check.status}): ${why}`);
+      return done({ noted: check.id, subject });
     } else if (own) {
       offered = moduleLook(readModuleCounts(deps.store, deps.config, now, module.name), why).actions.map((a) => a.id);
     } else return refuse(ctx, 'finding_write', `no count has tripped on ${subject} now`);

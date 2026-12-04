@@ -1,14 +1,17 @@
 import type { Config } from '../config/config.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
-import type { FindingFiling, InsightsPage, Issue, WorkNode } from '../types.js';
+import type { BeforeAfterCheck, FindingFiling, InsightsPage, Issue, WorkNode } from '../types.js';
 import { allowanceRunway } from './allowanceRunway.js';
 import { askRecords } from './askRecords.js';
 import type { NamedFiling } from './findingFilings.js';
 import type { GoalFacts } from './insightsEffort.js';
+import { CHECK_MS, type CheckCount } from './beforeAfter.js';
 import {
   buildInsightsPage,
+  countBefore,
   countModuleOf,
+  countSince,
   WINDOW_MS,
   type InsightsPageInput,
   type SupervisorTurn,
@@ -34,6 +37,27 @@ export function readInsightsPage(store: Store, config: Config, now: number, fili
 /** A module's own counts this week and the week before. */
 export function readModuleCounts(store: Store, config: Config, now: number, module: string): ModuleCounts {
   return countModuleOf(insightsInput(store, config, now, false), module);
+}
+
+/** A check's count over the seven days to now: its before, when the finding is acted on. */
+export function readCheckBefore(
+  store: Store,
+  config: Config,
+  now: number,
+  check: Pick<BeforeAfterCheck, 'subject' | 'checks' | 'check'>,
+): CheckCount {
+  return countBefore(insightsInput(store, config, now, false), check);
+}
+
+/** A check's count from acting to `to`. */
+export function readCheckSince(
+  store: Store,
+  config: Config,
+  now: number,
+  check: BeforeAfterCheck,
+  to: number,
+): CheckCount {
+  return countSince(insightsInput(store, config, now, false), check, to);
 }
 
 function insightsInput(store: Store, config: Config, now: number, withFilings: boolean): InsightsPageInput {
@@ -77,7 +101,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     reviewAreas: config.reviewAreas,
     botAuthors: config.review.machineAuthors,
     turns: supervisorTurns(store, trendsFrom),
-    mcpCalls: store.mcpCalls.listMcpCallsSince(new Date(now - WINDOW_MS).toISOString()),
+    mcpCalls: store.mcpCalls.listMcpCallsSince(new Date(now - 2 * CHECK_MS).toISOString()),
     recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
     acted: (subject) => {
       const act = acts.get(subject);
@@ -88,6 +112,8 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     filings: withFilings
       ? store.findings.filingsSince(new Date(now - WINDOW_MS).toISOString()).map((f) => named(store, f, issues))
       : [],
+    checks: store.findings.latestChecks(),
+    ownerName: (owner) => (owner === null ? 'LubbDubb' : filerOf(store, owner, issues).named.name),
   };
 }
 
@@ -127,17 +153,23 @@ function goalFacts(store: Store, config: Config, issues: ReadonlyMap<number, Iss
 }
 
 function named(store: Store, filing: FindingFiling, issues: ReadonlyMap<number, Issue>): NamedFiling {
-  if (filing.filer === 0)
-    return { ...filing, filedBy: 'fleet', named: { name: 'the fleet supervisor', goal: null }, module: null };
-  if (filing.filer < 0) {
-    const name = store.modules.get(-filing.filer)?.name ?? `module ${-filing.filer}`;
-    return { ...filing, filedBy: 'module', named: { name: `module ${name}`, goal: null }, module: name };
+  return { ...filing, ...filerOf(store, filing.filer, issues) };
+}
+
+function filerOf(
+  store: Store,
+  filer: number,
+  issues: ReadonlyMap<number, Issue>,
+): Pick<NamedFiling, 'filedBy' | 'named' | 'module'> {
+  if (filer === 0) return { filedBy: 'fleet', named: { name: 'the fleet supervisor', goal: null }, module: null };
+  if (filer < 0) {
+    const name = store.modules.get(-filer)?.name ?? `module ${-filer}`;
+    return { filedBy: 'module', named: { name: `module ${name}`, goal: null }, module: name };
   }
-  const title = issues.get(filing.filer)?.title;
+  const title = issues.get(filer)?.title;
   return {
-    ...filing,
     filedBy: 'feature',
-    named: { name: `feature #${filing.filer}${title === undefined ? '' : ` ${title}`}`, goal: filing.filer },
+    named: { name: `feature #${filer}${title === undefined ? '' : ` ${title}`}`, goal: filer },
     module: null,
   };
 }

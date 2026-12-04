@@ -173,8 +173,52 @@ export interface InsightsPage {
   effort: EffortSplit;
   trends: Trends;
   fine: FineCheck[];
+  /** Before-and-after checks still open, and those that held, for a week after they closed. */
+  beforeAfter: BeforeAfterLine[];
   records: RecordTable[];
 }
+
+export type BeforeAfterStatus = 'open' | 'held' | 'returned';
+
+/** A before-and-after check as checked and fine draws it. */
+export interface BeforeAfterLine {
+  id: number;
+  subject: string;
+  status: Exclude<BeforeAfterStatus, 'returned'>;
+  line: string;
+  /** Who owns it: `LubbDubb`, or the supervisor that filed the finding. */
+  owner: string;
+  endsAt: string;
+  /** The one line its filer wrote when it ended. */
+  note: string | null;
+}
+
+/** A finding acted on, watched for fourteen days, as `finding_checks` keeps it. */
+export interface BeforeAfterCheck {
+  id: number;
+  subject: string;
+  checks: FindingCheck[];
+  /** The check whose count is compared: the first the finding carried. */
+  check: FindingCheck;
+  action: string;
+  actionLabel: string;
+  /** The filer's supervisor key, or null where LubbDubb filed it. */
+  owner: number | null;
+  /** The count over the seven days before acting. */
+  before: number;
+  startedAt: string;
+  endsAt: string;
+  status: BeforeAfterStatus;
+  closedAt: string | null;
+  /** The count over the fortnight, once closed. */
+  after: number | null;
+  note: string | null;
+}
+
+export type BeforeAfterCheckInput = Pick<
+  BeforeAfterCheck,
+  'subject' | 'checks' | 'check' | 'action' | 'actionLabel' | 'owner' | 'before' | 'startedAt' | 'endsAt'
+>;
 
 /** A finding acted on, as the `findings` table keeps it. */
 export interface FindingAct {

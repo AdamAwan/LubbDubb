@@ -93,6 +93,7 @@ feature is left in module <name>`. A rename in the extension is a new module, so
 | `timer`             | A timer it set came due, or the weekly look.                                                                                             |
 | `source_changed`    | A signals refresh changed an entry for the module, by its name, or for everyone ([20](20-signals.md#who-it-wakes)).                      |
 | `count_tripped`     | A count tripped on the module, or on a goal in it whose feature has no live supervisor ([25](25-insights.md#who-counts-and-who-judges)). |
+| `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                                             |
 
 `MODULE_EVENT_KINDS` (`src/supervisor/module/modules.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a module's key.
@@ -188,18 +189,18 @@ module sees the change once it lands.
 `toolsFor` (`src/supervisor/tools.ts`) serves a module's supervisor `buildModuleTools`
 (`src/supervisor/module/moduleTools.ts`).
 
-| Tool                 | Does                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `module_read`        | The document, up to 40,000 characters; its features with notes and goals; its open questions.                |
-| `answer_question`    | Answers a feature's question ([questions](#questions)).                                                      |
-| `forward_question`   | Passes it to the operator as a card, with its gap.                                                           |
-| `notify_feature`     | A `module_note` for one live feature in the module; the feature decides.                                     |
-| `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).                              |
-| `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.                         |
-| `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                               |
-| `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                                  |
-| `finding_write`      | Judges a tripped count it owns, or files on its own module ([25](25-insights.md#who-counts-and-who-judges)). |
-| `hold`               | Decides to do nothing now.                                                                                   |
+| Tool                 | Does                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `module_read`        | The document, up to 40,000 characters; its features with notes and goals; its open questions.                                                          |
+| `answer_question`    | Answers a feature's question ([questions](#questions)).                                                                                                |
+| `forward_question`   | Passes it to the operator as a card, with its gap.                                                                                                     |
+| `notify_feature`     | A `module_note` for one live feature in the module; the feature decides.                                                                               |
+| `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).                                                                        |
+| `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.                                                                   |
+| `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                                                                         |
+| `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                                                                            |
+| `finding_write`      | Judges a tripped count it owns, files on its own module, or writes a line on an ended check it filed ([25](25-insights.md#who-counts-and-who-judges)). |
+| `hold`               | Decides to do nothing now.                                                                                                                             |
 
 `notify_feature`, `answer_question` and `forward_question` name a feature or question without acting
 on it, each refused for one not in its own module. The key a tool acts on is the wake's, never an

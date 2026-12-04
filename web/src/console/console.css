@@ -10160,6 +10160,17 @@ span.cn-gl-dot {
   font-weight: 500;
   margin-right: 6px;
 }
+.cn-ins-fine .cn-ins-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+  color: var(--cn-fg);
+}
+.cn-ins-note {
+  color: var(--cn-fg-dim);
+  font-style: italic;
+}
 .cn-ins-records {
   padding: 12px 18px;
   margin-top: 20px;

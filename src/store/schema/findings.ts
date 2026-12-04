@@ -32,4 +32,25 @@ CREATE TABLE IF NOT EXISTS finding_trips (
   cleared_at TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS finding_trips_open ON finding_trips (subject, check_key) WHERE cleared_at IS NULL;
+
+-- A finding acted on, watched for fourteen days: its count before and after, and how it ended.
+-- → docs/spec/25-insights.md#after-you-act
+CREATE TABLE IF NOT EXISTS finding_checks (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  subject      TEXT NOT NULL,
+  checks       TEXT NOT NULL,
+  check_key    TEXT NOT NULL,
+  action       TEXT NOT NULL,
+  action_label TEXT NOT NULL,
+  owner        INTEGER,
+  before_value REAL NOT NULL,
+  started_at   TEXT NOT NULL,
+  ends_at      TEXT NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'open',
+  closed_at    TEXT,
+  after_value  REAL,
+  note         TEXT
+);
+CREATE INDEX IF NOT EXISTS finding_checks_subject ON finding_checks (subject, started_at);
+CREATE INDEX IF NOT EXISTS finding_checks_open ON finding_checks (ends_at) WHERE status = 'open';
 `;

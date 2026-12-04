@@ -1,8 +1,12 @@
+import type { Config } from '../config/config.js';
 import { goalPauseOrigin } from '../goalPause.js';
 import { issueConclusionOrigin } from '../issueConclusion.js';
 import type { Store } from '../store/store.js';
 import type { TicketFiler } from '../tickets/filing.js';
 import type { Finding, FindingAct, FindingAction } from '../types.js';
+import { CHECK_MS } from './beforeAfter.js';
+import { WINDOW_MS } from './insightsPage.js';
+import { readCheckBefore } from './readInsights.js';
 
 // → docs/spec/25-insights.md#acting-on-a-finding
 
@@ -10,6 +14,8 @@ export interface FindingActDeps {
   store: Store;
   filing: TicketFiler;
   watchLabel: string;
+  config: Config;
+  now: number;
 }
 
 export type FindingActOutcome =
@@ -51,7 +57,27 @@ export async function actOnFinding(
     sentence: finding.lines.map((l) => l.sentence).join(' '),
     action: action.id,
   });
+  openCheck(deps, finding, action, act);
   return { ok: true, act, ticketRef, steered: steered || ticketRef !== null };
+}
+
+/** Acting starts a fortnight's before and after, owned by the supervisor that filed the finding, else LubbDubb. */
+function openCheck(deps: FindingActDeps, finding: Finding, action: FindingAction, act: FindingAct): void {
+  const { store, config, now } = deps;
+  const check = { subject: finding.subject, checks: act.checks, check: act.checks[0] ?? 'module_look' };
+  const filer = store.findings
+    .filingsSince(new Date(now - WINDOW_MS).toISOString())
+    .filter((f) => f.subject === finding.subject)
+    .at(-1);
+  store.findings.openCheck({
+    ...check,
+    action: action.id,
+    actionLabel: action.label,
+    owner: filer?.filer ?? null,
+    before: readCheckBefore(store, config, now, check).value,
+    startedAt: new Date(now).toISOString(),
+    endsAt: new Date(now + CHECK_MS).toISOString(),
+  });
 }
 
 function steer(store: Store, action: FindingAction): boolean {

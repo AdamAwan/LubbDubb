@@ -4,6 +4,7 @@ import { authorKind } from '../review/authors.js';
 import type {
   Agent,
   AgentSpan,
+  BeforeAfterCheck,
   Finding,
   FindingActed,
   InsightsPage,
@@ -23,7 +24,8 @@ import { buildEffortSplit, type GoalFacts } from './insightsEffort.js';
 import { buildTrends, type ReviewThread } from './insightsTrends.js';
 import { buildVitals, firstSendBacks, type Counting, type Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
-import { countFindings } from './findings.js';
+import { countFindings, type FindingsInput } from './findings.js';
+import { beforeAfterLines, CHECK_MS, countCheck, returnedLine, type CheckCount } from './beforeAfter.js';
 import { applyFilings, type NamedFiling } from './findingFilings.js';
 import { countModule, moduleLook, type ModuleCounts, type ModuleCountsInput } from './moduleCounts.js';
 import type { AskRecord } from './askRecords.js';
@@ -65,6 +67,15 @@ export interface InsightsPageInput {
   labelsToDecide: LabelToDecide[];
   /** The supervisors' filings in the window; none where only LubbDubb's count is wanted. */
   filings: readonly NamedFiling[];
+  /** The latest before-and-after check on each subject. */
+  checks: readonly BeforeAfterCheck[];
+  /** Who owns a check, by its owner's key; null is LubbDubb. */
+  ownerName: (owner: number | null) => string;
+}
+
+interface Span {
+  from: number;
+  to: number;
 }
 
 /** A module's own counts, as the weekly look carries them. */
@@ -84,10 +95,9 @@ export function countModuleOf(input: InsightsPageInput, module: string): ModuleC
   );
 }
 
-export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
-  const { now, facts } = input;
-  const window = { from: now - WINDOW_MS, to: now };
-  const before = { from: now - 2 * WINDOW_MS, to: now - WINDOW_MS };
+type Basis = ReturnType<typeof basisOf>;
+
+function basisOf(input: InsightsPageInput) {
   const attribution = attributeAgents(input);
   const stretches = agentStretches(input, attribution);
   const counting: Counting = {
@@ -103,8 +113,107 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     events: input.usageEvents,
     goalOfAgent: attribution.goalOfAgent,
     firstSendBack: firstSendBacks(input.sendBacks),
-    isBug: facts.isBug,
+    isBug: input.facts.isBug,
   };
+  return { attribution, stretches, counting, kinds };
+}
+
+function trendsAt(input: InsightsPageInput, basis: Basis, now: number) {
+  return buildTrends({
+    counting: basis.counting,
+    kinds: basis.kinds,
+    threads: reviewThreads(input),
+    now,
+    recordsSince: input.recordsSince,
+  });
+}
+
+/** What the detectors read over a window and the span before it. */
+function findingsInput(
+  input: InsightsPageInput,
+  basis: Basis,
+  span: { window: Span; before: Span },
+  askWait: { now: number | null; before: number | null },
+  reviewStacks: FindingsInput['reviewStacks'],
+): FindingsInput {
+  const { window, before } = span;
+  return {
+    now: window.to,
+    window,
+    before,
+    stretches: basis.stretches,
+    events: input.usageEvents,
+    goalOfAgent: basis.attribution.goalOfAgent,
+    asks: input.asks,
+    askWait,
+    allowance: input.allowance.now,
+    facts: input.facts,
+    firstSendBack: basis.kinds.firstSendBack,
+    merges: input.merges,
+    sendBacks: input.sendBacks,
+    mcpCalls: input.mcpCalls.filter((c) => within(Date.parse(c.createdAt), window.from, window.to)),
+    reviewStacks,
+    labelUses: input.labelUses.filter((u) => within(Date.parse(u.at), window.from, window.to)),
+    acted: input.acted,
+  };
+}
+
+/** A check's count over `window`, against as long a span before it, by the detectors that found it. */
+function countSpan(
+  input: InsightsPageInput,
+  basis: Basis,
+  check: Pick<BeforeAfterCheck, 'subject' | 'checks' | 'check'>,
+  window: Span,
+  before: Span,
+): CheckCount {
+  const vitals = buildVitals({ counting: basis.counting, window, before, allowance: input.allowance });
+  const stacks = trendsAt(input, basis, window.to).reviewComments.stacks;
+  return countCheck(
+    findingsInput(
+      input,
+      basis,
+      { window, before },
+      { now: vitals.askWaitMs.now, before: vitals.askWaitMs.before },
+      stacks,
+    ),
+    check,
+  );
+}
+
+/** A check's count over the page's window: what acting on it records as its before. */
+export function countBefore(
+  input: InsightsPageInput,
+  check: Pick<BeforeAfterCheck, 'subject' | 'checks' | 'check'>,
+): CheckCount {
+  const { now } = input;
+  return countSpan(
+    input,
+    basisOf(input),
+    check,
+    { from: now - WINDOW_MS, to: now },
+    {
+      from: now - 2 * WINDOW_MS,
+      to: now - WINDOW_MS,
+    },
+  );
+}
+
+/** A check's count from acting to `to`, against the fortnight before acting. */
+export function countSince(input: InsightsPageInput, check: BeforeAfterCheck, to: number): CheckCount {
+  return sinceOf(input, basisOf(input), check, to);
+}
+
+function sinceOf(input: InsightsPageInput, basis: Basis, check: BeforeAfterCheck, to: number): CheckCount {
+  const from = Date.parse(check.startedAt);
+  return countSpan(input, basis, check, { from, to }, { from: from - CHECK_MS, to: from });
+}
+
+export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
+  const { now, facts } = input;
+  const window = { from: now - WINDOW_MS, to: now };
+  const before = { from: now - 2 * WINDOW_MS, to: now - WINDOW_MS };
+  const basis = basisOf(input);
+  const { attribution, stretches, counting, kinds } = basis;
 
   const byGoal = new Map<number | null, { agentMs: number; costUsd: number }>();
   const row = (goal: number | null): { agentMs: number; costUsd: number } => {
@@ -124,33 +233,20 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
   }
 
   const vitals = buildVitals({ counting, window, before, allowance: input.allowance });
-  const trends = buildTrends({
-    counting,
-    kinds,
-    threads: reviewThreads(input),
-    now,
-    recordsSince: input.recordsSince,
-  });
-  const counted = countFindings({
-    now,
-    window,
-    before,
-    stretches,
-    events: input.usageEvents,
-    goalOfAgent: attribution.goalOfAgent,
-    asks: input.asks,
-    askWait: { now: vitals.askWaitMs.now, before: vitals.askWaitMs.before },
-    allowance: input.allowance.now,
-    facts,
-    firstSendBack: kinds.firstSendBack,
-    merges: input.merges,
-    sendBacks: input.sendBacks,
-    mcpCalls: input.mcpCalls.filter((c) => within(Date.parse(c.createdAt), window.from, window.to)),
-    reviewStacks: trends.reviewComments.stacks,
-    labelUses: input.labelUses.filter((u) => within(Date.parse(u.at), window.from, window.to)),
-    acted: input.acted,
-  });
-  const findings = judged(input, counted.findings, { window, before, stretches, firstSendBack: kinds.firstSendBack });
+  const trends = trendsAt(input, basis, now);
+  const counted = countFindings(
+    findingsInput(
+      input,
+      basis,
+      { window, before },
+      { now: vitals.askWaitMs.now, before: vitals.askWaitMs.before },
+      trends.reviewComments.stacks,
+    ),
+  );
+  const findings = returned(
+    judged(input, counted.findings, { window, before, stretches, firstSendBack: kinds.firstSendBack }),
+    input.checks,
+  );
   return {
     window: span(window),
     before: span(before),
@@ -161,8 +257,18 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     effort: buildEffortSplit({ ...kinds, facts, byGoal, from: window.from, to: window.to }),
     trends,
     fine: counted.fine,
+    beforeAfter: beforeAfterLines(input.checks, now, (c) => sinceOf(input, basis, c, now), input.ownerName),
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),
   };
+}
+
+/** A finding whose last check came back says so. */
+function returned(findings: Finding[], checks: readonly BeforeAfterCheck[]): Finding[] {
+  const back = new Map(checks.filter((c) => c.status === 'returned').map((c) => [c.subject, c]));
+  return findings.map((f) => {
+    const check = back.get(f.subject);
+    return check === undefined ? f : { ...f, lines: [...f.lines, returnedLine(check)] };
+  });
 }
 
 /** LubbDubb's findings with the supervisors' filings laid over them. */

@@ -146,6 +146,10 @@ function demoFindings(): Finding[] {
   return findings.sort((a, b) => b.cost.agentMs - a.cost.agentMs);
 }
 
+function day(ms: number): string {
+  return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
 /** The week the mockup draws: an expensive goal ranked low, asks waiting longer, rework rising. */
 export function demoInsightsPage(now: number): InsightsPage {
   const starts = weeks(now);
@@ -275,6 +279,19 @@ export function demoInsightsPage(now: number): InsightsPage {
       { key: 'unreachable_tool', line: 'A tool the fleet calls being refused more than half the time.' },
       { key: 'review_kind', line: 'One kind of review comment rising three weeks running.' },
       { key: 'shipped_not_holding', line: 'Goals merged in the last fortnight being sent back or reopened.' },
+    ],
+    beforeAfter: [
+      {
+        id: 1,
+        subject: 'gap:customer',
+        status: 'open',
+        line:
+          `Since add it to the ticket template on ${day(now - 9 * DAY)}: 0 questions vs 4 questions the week before, ` +
+          '5 goals counted since.',
+        owner: 'the fleet supervisor',
+        endsAt: iso(now + 5 * DAY),
+        note: null,
+      },
     ],
     records: [
       {

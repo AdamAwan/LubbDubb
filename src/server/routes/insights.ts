@@ -31,9 +31,16 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
   app.post(
     '/api/insights/findings/act',
     checked({ body: ActBody }, async ({ body, reply }) => {
-      const { findings } = readInsightsPage(system.store, system.config, Date.now());
+      const now = Date.now();
+      const { findings } = readInsightsPage(system.store, system.config, now);
       const outcome = await actOnFinding(
-        { store: system.store, filing: system.filing, watchLabel: watchLabelFor(system.config.labelPrefix) },
+        {
+          store: system.store,
+          filing: system.filing,
+          watchLabel: watchLabelFor(system.config.labelPrefix),
+          config: system.config,
+          now,
+        },
         findings,
         body.subject,
         body.action,

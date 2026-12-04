@@ -240,10 +240,10 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         name: 'Check a gap is closed',
-        status: 'later',
-        what: 'A correction made twice for the same reason is surfaced.',
+        status: 'started',
+        what: 'Acting on a finding is checked for a fortnight after; if the count did not move, the finding comes back saying what was tried.',
         why: 'A gap that keeps reopening was never closed.',
-        spec: null,
+        spec: '25',
       },
     ],
   },

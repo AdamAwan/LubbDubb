@@ -7,6 +7,7 @@ import { Button } from './button.js';
 import { FoldToggle } from './collapsible.js';
 import { saveCsv } from './csv.js';
 import { agentTime, dayAndTime, dayMonth, money, ordinal, share } from './insightsText.js';
+import { FineSection } from './insightsFine.js';
 import { TrendsSection } from './insightsTrends.js';
 import { LABELS_ID, LabelsSection, type LabelDecideHandler } from './insightsLabels.js';
 import { Ref } from './refs.js';
@@ -83,7 +84,7 @@ export function InsightsReading({
       />
       <EffortSection effort={page.effort} />
       <TrendsSection trends={page.trends} />
-      <FineSection fine={page.fine} />
+      <FineSection fine={page.fine} beforeAfter={page.beforeAfter} />
       <RecordsSection records={page.records} />
     </div>
   );
@@ -432,23 +433,6 @@ function FindingsSection({
         {findings.length === 0 && <p className="cn-ins-none">Nothing to change this week.</p>}
         {findings.map((finding) => (
           <FindingView key={finding.subject} finding={finding} now={now} onAct={onAct} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function FineSection({ fine }: { fine: Page['fine'] }): JSX.Element {
-  return (
-    <section>
-      <h3 className="cn-ins-h">Checked and fine</h3>
-      <div className="cn-ins-card cn-ins-fine">
-        {fine.length === 0 && <div>Nothing was checked this week.</div>}
-        {fine.map((check) => (
-          <div key={check.key}>
-            <b aria-hidden="true">✓</b>
-            {check.line}
-          </div>
         ))}
       </div>
     </section>
