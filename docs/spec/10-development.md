@@ -8,7 +8,8 @@ v2 changes.
 
 - **A change to behaviour updates the document in `docs/spec/` that owns it, in the same change**; a document in `docs/v1/` is never edited. → [§](#where-a-change-is-specified) · _no test_
 - **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
-- **A backticked repository path in a specification exists; a path not yet written is in italics.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
+- **A backticked repository path in a specification exists; a path not yet written is in italics, and an italic path does not exist.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
+- **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · `test/demoWorld.test.ts`
 
 ## Where a change is specified
@@ -27,7 +28,23 @@ v2 changes.
 - every specification is listed in `docs/README.md`, and every listed one exists;
 - every specification opens with a well-formed `## Invariants` list;
 - every backticked repository path exists;
-- every relative link in a `CLAUDE.md` resolves.
+- every relative link in a `CLAUDE.md` resolves;
+- every relative link in the Markdown directly under `docs/`, in `docs/spec/` and in
+  `docs/proposals/` resolves, and its `#anchor` names a heading in the target;
+- no italic `src/`, `web/`, `test/` or `scripts/` path exists — once one does, it is backticked and
+  the marker it stood under is reviewed.
+
+What a test cannot decide — whether prose describes code that exists — the Stop hook
+`.claude/hooks/spec-reminder.sh` asks about, once per diff, when a Claude Code session ends on a
+branch that differs from `v2`:
+
+- `src/` or `web/src/` changed and no document in `docs/spec/` did: update the owning spec, or say in
+  a line why nothing it states changed;
+- `docs/spec/` gained text with no code change and no "Not yet built" marker added: mark it, or say
+  it only corrects the spec to the code.
+
+It blocks the stop once; the reply ends the turn. It reaches every Claude Code session in the
+repository, the fleet's workers included, and nothing else.
 
 `docs/v1/` is outside those checks. Its paths go stale as v2 removes what they name, which is why it
 is a record and not a reference.
