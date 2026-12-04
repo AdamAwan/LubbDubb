@@ -6,9 +6,10 @@ alone, two goals in one feature could drift apart, and anything new reached the 
 whoever should own it.
 
 **The feature supervisor** is one more supervisor per feature that has supervised goals under it.
-The feature's **ticket** is the record of what the feature is and why: the team works from it, other
-people own it, and it is read fresh, never copied ([the record and the notes](#the-record-and-the-notes)).
-The supervisor keeps that record current by suggesting changes to it, and keeps as its **notes** only
+It **owns** the feature: it makes sure what the feature is and why is right and current. Its
+understanding is written where the team reads it, the feature's **ticket**, which is read fresh and
+never copied ([the record and the notes](#the-record-and-the-notes)). Others depend on the ticket, so
+the supervisor keeps it current by suggesting changes to it, and keeps as its **notes** only
 what the ticket does not hold: what it is watching, changes it has suggested and not yet had
 accepted, and the evidence behind them. Every goal under it is handed both on each wake. A goal's
 question goes to it first, and only what it cannot answer reaches the operator. A shared inbox entry
@@ -115,8 +116,10 @@ where the operator shares any, the project's sources ([sources](#sources)).
 
 ### The record and the notes
 
-The feature's ticket in the tracker is the **record**: what the feature is and why. The team works
-from it, and other people own it and change it, so it is read fresh from the world on every wake,
+The feature supervisor owns the feature, and the feature's ticket in the tracker is where that
+ownership is written down: the **record** of what the feature is and why. Owning it is keeping the
+ticket right, not keeping the truth in its own notes. The team works from the ticket, depends on it
+and may edit it too, so it is read fresh from the world on every wake,
 never copied, and never written except through a change the operator accepts
 ([suggesting a change](#suggesting-a-change)). A module's document is the same for a module
 ([24](24-module-supervisor.md#context-flows-down)).
