@@ -141,8 +141,8 @@ A goal's wake message carries, under **Your feature: #N** (`renderWakeMessage`,
 `src/supervisor/wakeMessage.ts`), the feature's title and description as the world reads them, then
 the notes, on every wake of a goal placed under a live feature supervisor. A goal works from the
 feature's ticket and its own; it does not second-guess them, and what it cannot settle from them it
-asks up ([questions](#questions)). A goal that has to ask why its work exists is a planning gap, and
-is recorded as one ([25](25-insights.md#gaps)).
+asks up ([questions](#questions)). A goal that has to ask why its work exists is a gap, recorded
+once its question is passed on to the operator ([25](25-insights.md#gaps)).
 
 When `notes_write` changes the notes, or a `world` event says the feature's ticket changed, every live
 goal under the feature is enqueued a `feature_note` (`notifyGoals`), and its live module supervisor a

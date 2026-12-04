@@ -12,7 +12,7 @@ supervisor, and how a bad decision is traced.
 - **Rows older than `supervisor.feedRetentionDays` are removed by the retention desk**, at most once a day. → [§](#retention) · `test/supervisorFeed.test.ts`
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
-- **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Orchestrator, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
+- **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Orchestrator, Tickets, Insights — whatever the deployment has switched on, and Inbox where discussions are on ([16](16-inbox.md)). → [§](#navigation) · `test/console.test.ts`
 - **A transcript is read from Claude Code's own saved session, never stored or shipped by the harness on its own**; only a request for one goal's session reads it, and a session that is not the goal's is refused. → [§](#the-transcript) · `test/supervisorTranscript.test.ts`
 - **A trace is built from links written when each step happened** — the task on its executed decision, the wake and the settling decision on a pick — never guessed from times or text afterwards. → [§](#the-trace) · `test/supervisorMoves.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
@@ -205,7 +205,8 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 
 This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
-- The top bar offers Needs you, PRs ([11](11-needs-you.md#pull-requests)), Work, Orchestrator, Tickets and Insights. The overview
+- The top bar offers Needs you, PRs ([11](11-needs-you.md#pull-requests)), Work, Orchestrator, Tickets and Insights, and Inbox between the last two where discussions are on
+  ([16](16-inbox.md)). The overview
   ([11](11-needs-you.md#home)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
 - **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
   other page uses the full width. An ask with no goal page still opens in the ask panel.

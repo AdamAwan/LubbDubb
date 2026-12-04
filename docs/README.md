@@ -71,7 +71,7 @@ cockpit, validation, environments — behaves as it says. It is never edited; wh
 | `feature-timeline.md` | What landed when, from the walking skeleton onwards — features, not commits.                                                            |
 | `prompt-templates/`   | Ready-to-copy samples of the rule dispatcher's built-in prompt bodies, one file per prompt id.                                          |
 | `project-skills/`     | The starting set of skills and scripts a team copies into its product repository ([07](spec/07-project-knowledge.md#the-starting-set)). |
-| `plans/`              | Build plans for specs still marked unbuilt. Each is deleted by the change that finishes it.                                             |
+| `plans/`              | Build plans for specs still marked unbuilt, while one is open. Each is deleted by the change that finishes it.                          |
 | `proposals/`          | Design proposals under discussion: the options weighed before a spec is written or changed.                                             |
 
 `spec/` holds the specification and nothing else. A **design proposal** — the options weighed before
@@ -129,7 +129,7 @@ deliberately left unchecked, and why, is in
 
 | #                                  | Document                   | Covers                                                                                                                                                               |
 | ---------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [01](spec/01-overview.md)          | System overview            | What the harness is, its components, the pulse, the seams, the standing invariants                                                                                   |
+| [01](v1/01-overview.md)            | System overview            | What the harness is, its components, the pulse, the seams, the standing invariants                                                                                   |
 | [02](v1/02-configuration.md)       | Configuration              | Every config key, its default, precedence, env overrides, path resolution                                                                                            |
 | [03](v1/03-world-model.md)         | World model                | Domain types, the world snapshot, the ref vocabulary, world diffing, closed PRs                                                                                      |
 | [04](v1/04-harness-cycle.md)       | The harness cycle          | Heartbeat, pulse ordering, coalescing, the world baseline, headroom, exclusion                                                                                       |
