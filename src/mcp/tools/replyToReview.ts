@@ -5,12 +5,22 @@ import type { Store } from '../../store/store.js';
 import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
+import type { ReviewThreadLabelSubmission } from '../../review/threadLabels.js';
+import {
+  checkChoice,
+  labelChoiceSchema,
+  labelsText,
+  settleChoice,
+  threadSubject,
+  type CheckedChoice,
+  type LabelDeps,
+} from '../../insights/labels.js';
 
 // → docs/spec/11-mcp-tools.md
 
 const MAX_REPLY_CHARS = 600;
 
-const ReplyInput = z.object({
+const REPLY_FIELDS = {
   body: z
     .string()
     .describe(
@@ -62,7 +72,23 @@ const ReplyInput = z.object({
         'is the whole corrected reply, not a note about the correction. Needs `thread`.',
     )
     .optional(),
-});
+};
+
+function replyInput(list: string) {
+  return z.object({
+    ...REPLY_FIELDS,
+    kind: kindSchema(list).optional(),
+  });
+}
+
+function kindSchema(list: string) {
+  return labelChoiceSchema(
+    'review_comment',
+    list,
+    'What the reviewer’s comment asked for, so the kinds can be counted: `{label, line}` with a label from the ' +
+      'list and one line, or `{propose: {name, foldsInto, line}}`. Needs `thread`.',
+  );
+}
 
 function bodyRefusal(body: string): string | null {
   if (!body) return 'reply_to_review rejected: body is required and must not be empty.';
@@ -101,8 +127,8 @@ function readThread(store: Store, prNumber: number, threadId: string | null, cor
   };
 }
 
-export const replyToReview: ToolFactory = ({ deps, agent, task, ok }) => ({
-  description:
+function describe(list: string): string {
+  return (
     'Post your reply to a review thread on the pull request you were dispatched for — a defence of ' +
     'the approach the reviewer questioned, an answer to what they asked, or a note saying what you ' +
     'changed for them. One call per thread, and none on a thread whose last word is already the ' +
@@ -117,57 +143,105 @@ export const replyToReview: ToolFactory = ({ deps, agent, task, ok }) => ({
     'called this; nothing is waiting on you afterwards.\n\n' +
     'Two of the arguments are not part of the reply and the reviewer never sees them: `about_comment` ' +
     'and `changed_code` are what this fleet knows about the thread and nothing else records. Answer ' +
-    'them for the thread in front of you, not for the dispatch as a whole.',
-  inputSchema: toolSchema(ReplyInput),
-  handler: async (args) => {
-    const scope = replyOrigin(task.originRef);
-    if (!scope.ok) return toolError(scope.error);
+    'them for the thread in front of you, not for the dispatch as a whole. Nor is `kind`, which says what the ' +
+    `comment asked for — one of: ${list}.`
+  );
+}
 
-    const body = typeof args.body === 'string' ? args.body.trim() : '';
-    const refused = bodyRefusal(body);
-    if (refused !== null) return toolError(refused);
-    const thread = typeof args.thread === 'string' && args.thread.trim() ? args.thread.trim() : null;
-    const resolve = args.resolved === true && thread !== null;
-    const read = readThread(deps.store, scope.prNumber, thread, args.correction === true);
-    if (!read.ok) return toolError(read.error);
-    const { edits } = read;
-
-    const desk = deps.prReply;
-    if (!desk) {
-      return toolError(
-        'Replying is not wired on this harness. Say what you would have replied, and to which thread, ' +
-          'in the summary you finish with — do not post it to the thread yourself.',
-      );
-    }
-
-    const outcome = await desk.proposeReply({
-      agentId: agent.id,
-      prNumber: scope.prNumber,
-      commentId: thread,
-      edits,
-      draft: body,
-      resolve,
-      originRef: scope.originRef,
-      reason: `agent reply on ${scope.originRef}${thread ? ` (thread ${thread})` : ''}`,
+/** Records what the worker said of the thread, and its kind as a label where it gave one; the refusal, or null. */
+function recordThread(
+  deps: Parameters<ToolFactory>[0]['deps'],
+  labels: LabelDeps,
+  agentId: string,
+  thread: ReviewThreadLabelSubmission & { kind: CheckedChoice | null },
+): string | null {
+  const { kind, ...submission } = thread;
+  const labelled = deps.agents.recordThreadLabel(agentId, submission);
+  if (!labelled.ok) return labelled.error;
+  if (kind !== null)
+    deps.store.labels.use({
+      question: 'review_comment',
+      label: settleChoice(labels, kind),
+      line: kind.line,
+      goal: null,
+      subject: threadSubject(thread.prNumber, thread.threadId),
+      by: `agent ${agentId}`,
     });
-    if (thread !== null) {
-      const labelled = deps.agents.recordThreadLabel(agent.id, {
+  return null;
+}
+
+export const replyToReview: ToolFactory = ({ deps, agent, task, ok }) => {
+  const labels: LabelDeps = { store: deps.store, projectLabels: deps.projectLabels ?? {} };
+  const list = labelsText(labels, 'review_comment');
+  return {
+    description: describe(list),
+    inputSchema: toolSchema(replyInput(list)),
+    handler: async (args) => {
+      const scope = replyOrigin(task.originRef);
+      if (!scope.ok) return toolError(scope.error);
+
+      const body = typeof args.body === 'string' ? args.body.trim() : '';
+      const refused = bodyRefusal(body);
+      if (refused !== null) return toolError(refused);
+      const thread = typeof args.thread === 'string' && args.thread.trim() ? args.thread.trim() : null;
+      const resolve = args.resolved === true && thread !== null;
+      const read = readThread(deps.store, scope.prNumber, thread, args.correction === true);
+      if (!read.ok) return toolError(read.error);
+      const { edits } = read;
+      const kind = checkKind(labels, args.kind, thread, agent.id);
+      if (!kind.ok) return toolError(kind.error);
+
+      const desk = deps.prReply;
+      if (!desk) {
+        return toolError(
+          'Replying is not wired on this harness. Say what you would have replied, and to which thread, ' +
+            'in the summary you finish with — do not post it to the thread yourself.',
+        );
+      }
+
+      const outcome = await desk.proposeReply({
+        agentId: agent.id,
         prNumber: scope.prNumber,
-        threadId: thread,
-        aboutComment: args.about_comment === true,
-        changedCode: args.changed_code === true,
-        resolved: resolve,
+        commentId: thread,
+        edits,
+        draft: body,
+        resolve,
+        originRef: scope.originRef,
+        reason: `agent reply on ${scope.originRef}${thread ? ` (thread ${thread})` : ''}`,
       });
-      if (!labelled.ok) return toolError(labelled.error);
-    }
+      if (thread !== null) {
+        const recorded = recordThread(deps, labels, agent.id, {
+          prNumber: scope.prNumber,
+          threadId: thread,
+          aboutComment: args.about_comment === true,
+          changedCode: args.changed_code === true,
+          resolved: resolve,
+          kind: kind.value,
+        });
+        if (recorded !== null) return toolError(recorded);
+      }
 
-    return ok({
-      handedOver: true,
-      thread,
-      resolveRequested: resolve,
-      correction: edits !== null,
-      pullRequest: scope.prNumber,
-      note: outcome.detail,
-    });
-  },
-});
+      return ok({
+        handedOver: true,
+        thread,
+        resolveRequested: resolve,
+        correction: edits !== null,
+        pullRequest: scope.prNumber,
+        note: outcome.detail,
+        kind: kind.value?.label ?? null,
+      });
+    },
+  };
+};
+
+type KindRead = { ok: true; value: CheckedChoice | null } | { ok: false; error: string };
+
+function checkKind(labels: LabelDeps, raw: unknown, thread: string | null, agentId: string): KindRead {
+  if (raw === undefined || raw === null) return { ok: true, value: null };
+  if (thread === null) return { ok: false, error: 'reply_to_review rejected: kind needs the thread it labels.' };
+  const parsed = kindSchema('').safeParse(raw);
+  if (!parsed.success)
+    return { ok: false, error: `reply_to_review rejected: kind: ${parsed.error.issues[0]?.message}` };
+  const checked = checkChoice(labels, 'review_comment', parsed.data, `agent ${agentId}`);
+  return checked.ok ? checked : { ok: false, error: `reply_to_review rejected: kind: ${checked.error}.` };
+}

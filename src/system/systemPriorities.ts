@@ -5,7 +5,7 @@ import type { PrioritiesBrain } from '../priorities/brain.js';
 import { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
 import { ClaudePrioritiesBrain } from '../priorities/runner.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
-import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
+import type { AgentRuntime, BuildOptions, Foundation, LateBinding } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
 
 // → docs/spec/14-priorities.md
@@ -20,6 +20,7 @@ export function buildPriorities(
     pulse: { localCycles: { request(): void } };
     channels: { prompts: PromptTemplates };
     runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
+    late: LateBinding;
   },
 ): PrioritiesDesk | null {
   const brain = opts.prioritiesBrain ?? realBrain(config, wiring.channels.prompts, wiring.runtime);
@@ -32,6 +33,11 @@ export function buildPriorities(
     brain,
     policy: () => config.priorities,
     upcoming: () => wiring.harness.upcoming?.items ?? null,
+    asks: () =>
+      wiring.late
+        .get()
+        .askSnapshot()
+        .queue.filter((ask) => ask.goalRef !== null),
     slots: () => ({
       cap: runtimeControl.cap,
       free: Math.max(0, runtimeControl.cap - store.agents.countLiveAgents()),
@@ -51,7 +57,7 @@ function realBrain(
   const spawn = launchableSpawner({}, runtime);
   if (spawn === null) return null;
   return new ClaudePrioritiesBrain({
-    block: 'priorities',
+    mcpConfigKey: 'priorities.mcpConfig',
     command: config.claudeCommand,
     cwd: config.repoRoot,
     policy: () => config.priorities,

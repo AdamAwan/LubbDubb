@@ -28,7 +28,8 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - A cockpit address that names no tab opens Needs you, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
 - The top bar offers Needs you, PRs, Work, Orchestrator, Tickets and Insights
-  ([06](06-feed.md#navigation)). The overview is not among them. Its page still opens at
+  ([06](06-feed.md#navigation)), and Inbox where discussions are on ([16](16-inbox.md)). The
+  overview is not among them. Its page still opens at
   `?tab=overview`.
 - The page's links that led to the overview lead to Work.
 
@@ -88,9 +89,9 @@ no alert of its own; it reorders and marks what is already there.
 - **The queue.** `buildAskQueue` (`src/asks/queue.ts`) takes the reasons as a map from ask id and
   sets `AskRow.priority`. An urgent ask is answer-now (`urgency: 'now'`) and stands first in the
   one-at-a-time order, and in the rail's order after only the recovery asks, so the cockpit, Focus mode and Claude Code read the same
-  order. **Not yet built: nothing on the server supplies the reasons**; only the demo fixtures mark
-  two asks. They are meant to come from the project's judgement, as [Priorities](14-priorities.md)
-  gives one for the queue of work.
+  order. The reasons are the project's judgement: the [Priorities](14-priorities.md#urgent-asks) turn
+  reads the asks on goals and marks the urgent ones, and the current ranking's marks are what the
+  server passes in.
 - **The line.** `goalLine` puts every goal holding an urgent ask (`isUrgent`) first, the rest after,
   each in its own order. An "Urgent · handle first" heading stands above them on a faint red ground,
   and "Everything else" above the rest; with no urgent ask neither heading is drawn.

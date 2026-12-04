@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
 import { modelArgs, STREAM_TRANSPORT_ARGS } from './agentProtocol.js';
 import { DISALLOWED_TOOLS, HeadlessTurns, READING_TOOLS, type TurnOutcome } from './headlessTurn.js';
 import type { ProcessReaper } from './processTree.js';
 import type { Spawner } from './streamJsonSession.js';
+import { mcpConfigPath, mcpServersIn } from '../sources/sources.js';
 
 // → docs/spec/14-priorities.md#the-turn, docs/spec/17-standup.md#the-turn
 
@@ -13,21 +12,13 @@ interface ArgsDeps {
   systemPrompt: () => string;
 }
 
-function mcpServersIn(path: string): string[] {
-  const parsed = JSON.parse(readFileSync(path, 'utf8')) as { mcpServers?: unknown };
-  const servers = parsed.mcpServers;
-  if (typeof servers !== 'object' || servers === null || Array.isArray(servers))
-    throw new Error(`${path} has no "mcpServers" object`);
-  return Object.keys(servers);
-}
-
 /** A fleet-wide turn that may only read, plus the MCP servers of the one file the operator named. */
 export function readingTurnArgs(deps: ArgsDeps): string[] {
   const { model, effort, mcpConfig } = deps.policy();
   const args = [...STREAM_TRANSPORT_ARGS, '--append-system-prompt', deps.systemPrompt()];
   const allowed = [...READING_TOOLS];
   if (mcpConfig !== '') {
-    const path = isAbsolute(mcpConfig) ? mcpConfig : join(deps.cwd, mcpConfig);
+    const path = mcpConfigPath(mcpConfig, deps.cwd);
     allowed.push(...mcpServersIn(path).map((name) => `mcp__${name}`));
     args.push('--mcp-config', path);
   }
@@ -39,8 +30,8 @@ export function readingTurnArgs(deps: ArgsDeps): string[] {
 }
 
 export interface ReadingTurnDeps extends ArgsDeps {
-  /** The config block the policy comes from, named when its MCP config cannot be read. */
-  block: string;
+  /** The config key the policy's MCP config comes from, named when it cannot be read. */
+  mcpConfigKey: string;
   command: string;
   spawn: Spawner;
   reap: ProcessReaper;
@@ -60,7 +51,7 @@ export class ReadingTurnBrain {
     } catch (err) {
       return {
         kind: 'failed',
-        why: `could not read ${this.deps.block}.mcpConfig: ${(err as Error).message}`,
+        why: `could not read ${this.deps.mcpConfigKey}: ${(err as Error).message}`,
         usage: null,
       };
     }

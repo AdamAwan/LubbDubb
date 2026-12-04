@@ -4,7 +4,7 @@ import { issueOriginNumber } from '../issueOrigins.js';
 import type { AppErrorOnGoal } from '../types.js';
 import type { AppErrorGroupView, AppErrorsPayload } from '../wire.js';
 import type { SupervisorDeps } from './deps.js';
-import { FLEET_GOAL, isFleet } from './fleet.js';
+import { FLEET_GOAL, isIssueKey } from './fleet.js';
 
 // → docs/spec/04-post-merge.md#an-error-on-the-goal
 
@@ -120,7 +120,7 @@ export class SupervisorAppErrors {
     const goals = new Set(
       store.supervisor
         .list()
-        .filter((s) => s.status !== 'retired' && !isFleet(s.goal))
+        .filter((s) => s.status !== 'retired' && isIssueKey(s.goal))
         .map((s) => s.goal),
     );
     const fleet = config.supervisor.fleet;

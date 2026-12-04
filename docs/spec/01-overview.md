@@ -6,10 +6,9 @@ and watch a product lives in that product's own repository.
 
 ## Invariants
 
-- **Nothing is dispatched, proposed or raised for a goal unless that goal's supervisor chose it**, except the pass-through acts the configuration names. → [§](#who-decides) · _no test_
-- **The supervisor only ever chooses; the harness validates, ranks, authorizes and records** so a wrong choice costs one refused or wasted attempt and never an unguarded act. → [§](#the-fence) · _no test_
-- **LubbDubb holds no product knowledge**; how to test and watch a product is read from the project's own skills and scripts. → [§](#the-three-parts) · _no test_
-- **`docs/v1/` is a frozen record and is never edited**; where it disagrees with `docs/spec/` or with the code, it is the one that is wrong. → [§](#what-v2-inherits) · _no test_
+- **Nothing is dispatched, proposed or raised for a goal unless that goal's supervisor chose it**, except the pass-through acts the configuration names. → [§](#who-decides) · `test/supervisorMoves.test.ts`
+- **The supervisor only ever chooses; the harness validates, ranks, authorizes and records** so a wrong choice costs one refused or wasted attempt and never an unguarded act. → [§](#the-fence) · `test/supervisorMoves.test.ts`
+- **`docs/v1/` is a frozen record and is never edited**; where it disagrees with `docs/spec/` or with the code, it is the one that is wrong. → [§](#what-v2-inherits) · `test/v1Frozen.test.ts`
 
 ## The problem v2 answers
 
@@ -19,7 +18,7 @@ Three things the rule pipeline could not do:
   depends on the product and on the goal itself. A fixed watch window learns nothing on a path that
   runs once a week.
 - **A rule only handles the case it was written for.** Everything else did nothing or became an ask,
-  and throughput is bounded by how fast one engineer answers asks.
+  and throughput is bounded by how fast one person answers asks.
 - **Not everyone on a team runs LubbDubb.** Engineers who prefer to work hands-on still need the
   automated testing and release monitoring.
 
@@ -34,7 +33,10 @@ Three things the rule pipeline could not do:
    reaches the operator as a card or a conversation, and streams every decision to the cockpit.
    → [05](05-reaching-the-operator.md), [06](06-feed.md)
 
-LubbDubb is the orchestrator and the poker.
+LubbDubb is the orchestrator and the poker. It holds no product knowledge: how to test and watch a
+product is read from the project's own skills and scripts, never written into the harness. No test
+can decide that the harness's code knows nothing about a product, so this is a rule for review rather
+than an invariant ([07](07-project-knowledge.md#what-the-project-supplies)).
 
 ## Who decides
 
@@ -50,15 +52,17 @@ The v1 `rules` mode, where the pipeline decided with no supervisors, is removed.
 
 What a supervisor cannot do, whatever it decides:
 
-| Guard                     | Where                                                             |
-| ------------------------- | ----------------------------------------------------------------- |
-| A bounded set of moves    | [03](03-moves.md#validation)                                      |
-| The operator's approval   | Outbound acts are authorized as in v1 (`docs/v1/09-execution.md`) |
-| Attempt caps and cooldown | The menu is built by the rules, cooldown included                 |
-| A wake budget             | [02](02-supervisor.md#budget)                                     |
-| Silence is never a pass   | [04](04-post-merge.md#the-verdict)                                |
-| A maximum watch           | [04](04-post-merge.md#the-maximum-watch)                          |
-| A record of every choice  | [06](06-feed.md)                                                  |
+| Guard                      | Where                                                                                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A bounded set of moves     | [03](03-moves.md#validation)                                                                                                                                         |
+| The operator's approval    | Outbound acts are authorized as in v1 (`docs/v1/09-execution.md`)                                                                                                    |
+| Attempt caps and cooldown  | The menu is built by the rules, cooldown included                                                                                                                    |
+| A wake budget              | [02](02-supervisor.md#budget)                                                                                                                                        |
+| Silence is never a pass    | [04](04-post-merge.md#the-verdict)                                                                                                                                   |
+| A maximum watch            | [04](04-post-merge.md#the-maximum-watch)                                                                                                                             |
+| A record of every choice   | [06](06-feed.md)                                                                                                                                                     |
+| No owner above a goal acts | The fleet's, features' and modules' supervisors never dispatch or pick ([19](19-fleet-supervisor.md), [22](22-feature-supervisor.md), [24](24-module-supervisor.md)) |
+| Sources are read only      | A feature's or module's supervisor may call only the project tools `sources.tools` lists ([22](22-feature-supervisor.md#sources))                                    |
 
 ## What v2 inherits
 

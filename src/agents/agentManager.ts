@@ -15,6 +15,7 @@ import { AgentChannels } from './agentChannels.js';
 import { AgentParks } from './agentParks.js';
 import { AgentToolDesk } from './agentToolDesk.js';
 import type { AgentManagerEvents, AgentManagerOptions, TerminalBy } from './agentContract.js';
+import { createAgent, updateAgent } from './agentStatus.js';
 
 // → docs/spec/10-agent-runtimes.md
 
@@ -84,7 +85,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     const sessionId = inherited ?? (this.opts.resumable ? randomUUID() : null);
     const { session, eventsKey, mcp } = this.channels.openSession(task, cwd, sessionId, inherited !== null);
 
-    const agent = this.store.agents.createAgent({ taskId: task.id, cwd, pid: null, status: 'starting', sessionId });
+    const agent = createAgent(this.store, { taskId: task.id, cwd, pid: null, status: 'starting', sessionId });
     this.channels.bind(agent.id, eventsKey, mcp);
     debugLog(
       'agent',
@@ -119,7 +120,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     );
 
     this.sessions.set(agent.id, session);
-    this.store.agents.updateAgent(agent.id, { status: 'running', pid: null, endedAt: null, waitingReason: null });
+    updateAgent(this.store, agent.id, { status: 'running', pid: null, endedAt: null, waitingReason: null });
     this.store.tasks.updateTask(task.id, { status: 'running' });
     this.wireSession(session, agent.id, task);
     try {
@@ -127,7 +128,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     } catch (err) {
       this.sessions.delete(agent.id);
       this.channels.release(agent.id);
-      this.store.agents.updateAgent(agent.id, {
+      updateAgent(this.store, agent.id, {
         status: agent.status,
         pid: agent.pid,
         endedAt: agent.endedAt,
@@ -168,7 +169,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
       }
       this.parks.clear(agentId);
       this.store.agents.setAgentResumed(agentId, null);
-      this.store.agents.updateAgent(agentId, { status: 'running', waitingReason: null });
+      updateAgent(this.store, agentId, { status: 'running', waitingReason: null });
       this.store.tasks.updateTask(task.id, { status: 'running' });
 
       if (session) {
@@ -245,7 +246,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     session.send(text);
     this.parks.clear(agentId);
     this.store.agents.setAgentResumed(agentId, null);
-    this.store.agents.updateAgent(agentId, { status: 'running', waitingReason: null });
+    updateAgent(this.store, agentId, { status: 'running', waitingReason: null });
     return true;
   }
 
@@ -264,7 +265,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     this.parks.clear(agentId);
     this.store.transcripts.flushTranscript(agentId);
     const agent = this.store.agents.getAgent(agentId);
-    this.store.agents.updateAgent(agentId, { status: 'killed', endedAt: new Date().toISOString(), pid: null });
+    updateAgent(this.store, agentId, { status: 'killed', endedAt: new Date().toISOString(), pid: null });
     if (agent) this.store.tasks.updateTask(agent.taskId, { status: 'interrupted' });
     this.sessions.delete(agentId);
     this.exitCodes.delete(agentId);
@@ -359,7 +360,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
       }
       this.channels.release(id);
       this.store.transcripts.flushTranscript(id);
-      this.store.agents.updateAgent(id, { status: 'interrupted', endedAt: at, pid: null });
+      updateAgent(this.store, id, { status: 'interrupted', endedAt: at, pid: null });
       this.sessions.delete(id);
       this.exitCodes.delete(id);
       this.exited.delete(id);
@@ -376,7 +377,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
 
     session.on('status', (status) => {
       if (status === 'running') {
-        this.store.agents.updateAgent(agentId, { status: 'running', pid: session.pid, waitingReason: null });
+        updateAgent(this.store, agentId, { status: 'running', pid: session.pid, waitingReason: null });
         this.reflectStatus(agentId, task.id, 'running');
       }
     });
@@ -474,7 +475,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     this.channels.release(agentId);
     this.store.transcripts.appendTranscript(agentId, err.message);
     this.store.transcripts.flushTranscript(agentId);
-    this.store.agents.updateAgent(agentId, { status: 'failed', endedAt: new Date().toISOString(), pid: null });
+    updateAgent(this.store, agentId, { status: 'failed', endedAt: new Date().toISOString(), pid: null });
     this.store.tasks.updateTask(taskId, { status: 'failed' });
     this.opts.errors?.record({
       source: 'agent',
@@ -493,7 +494,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     this.channels.drainFileEvents(agentId);
     this.parks.forget(agentId);
     this.store.transcripts.flushTranscript(agentId);
-    this.store.agents.updateAgent(agentId, { status, endedAt: new Date().toISOString(), pid: null });
+    updateAgent(this.store, agentId, { status, endedAt: new Date().toISOString(), pid: null });
     this.store.tasks.updateTask(taskId, { status });
     this.sessions.delete(agentId);
     const exitCode = this.exitCodes.get(agentId);
@@ -526,7 +527,7 @@ export class AgentManager extends EventEmitter implements AgentToolTarget {
     this.sessions.delete(agentId);
     this.exitCodes.delete(agentId);
     this.exited.delete(agentId);
-    this.store.agents.updateAgent(agentId, { pid: null });
+    updateAgent(this.store, agentId, { pid: null });
   }
 
   private reflectStatus(agentId: string, taskId: string, status: AgentStatus): void {

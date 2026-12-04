@@ -3,7 +3,7 @@ import type { Late } from '../system/systemFoundation.js';
 import type { SetupReading } from '../setup/reading.js';
 import type { AskRow } from '../asks/askRow.js';
 import { buildAskQueue, type AskSnapshot, type PrReadInputs } from '../asks/queue.js';
-import { askInputs, prReadInputs } from './stateAsks.js';
+import { askInputs, prReadInputs, urgentAskReasons } from './stateAsks.js';
 import { snapshotReads } from './stateSnapshot.js';
 import type { OpenPullRequest } from '../wire.js';
 
@@ -21,7 +21,7 @@ export function askQueue(system: System, setup: SetupReading | null = system.set
 export function askSnapshot(system: System, setup: SetupReading | null = system.setupReading.latest): AskSnapshot {
   const r = snapshotReads(system, { setup });
   const inputs = askInputs(r, new Set(['asks']), { refUrls: r.refUrls });
-  const queue = buildAskQueue(inputs, setup)
+  const queue = buildAskQueue(inputs, setup, undefined, urgentAskReasons(system))
     .filter((row) => row.standing)
     .sort((a, b) => a.focusRank - b.focusRank);
   return { queue, inputs };

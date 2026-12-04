@@ -1,4 +1,4 @@
-import type { PriorityRanking, RankingEntry, RankingStatus } from '../types.js';
+import type { PriorityRanking, RankingAsk, RankingEntry, RankingStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 
 // → docs/spec/14-priorities.md#the-record
@@ -29,6 +29,7 @@ export class RankingStore {
       summary: string;
       costUsd: number | null;
       entries?: RankingEntry[];
+      asks?: RankingAsk[];
     },
   ): void {
     const tx = this.ctx.db.transaction(() => {
@@ -39,6 +40,8 @@ export class RankingStore {
         `INSERT INTO priority_ranking_entries (ranking_id, origin, rank, reason) VALUES (?, ?, ?, ?)`,
       );
       for (const e of end.entries ?? []) insert.run(id, e.origin, e.rank, e.reason);
+      const ask = this.ctx.prep(`INSERT INTO priority_ranking_asks (ranking_id, ask_id, reason) VALUES (?, ?, ?)`);
+      for (const a of end.asks ?? []) ask.run(id, a.askId, a.reason);
     });
     tx();
   }
@@ -80,9 +83,20 @@ export class RankingStore {
           `DELETE FROM priority_ranking_entries WHERE ranking_id IN (SELECT id FROM priority_rankings WHERE started_at < ? AND id <> ?)`,
         )
         .run(iso, keep);
+      this.ctx
+        .prep(
+          `DELETE FROM priority_ranking_asks WHERE ranking_id IN (SELECT id FROM priority_rankings WHERE started_at < ? AND id <> ?)`,
+        )
+        .run(iso, keep);
       return this.ctx.prep(`DELETE FROM priority_rankings WHERE started_at < ? AND id <> ?`).run(iso, keep).changes;
     });
     return tx();
+  }
+
+  /** The urgent asks of the current ranking, by ask id. → docs/spec/14-priorities.md#urgent-asks */
+  urgentAsks(): Map<string, string> {
+    const asks = this.currentRanking()?.asks ?? [];
+    return new Map(asks.flatMap((a) => (a.reason === null ? [] : [[a.askId, a.reason] as const])));
   }
 
   private withEntries(rows: readonly RankingRow[]): PriorityRanking[] {
@@ -99,6 +113,19 @@ export class RankingStore {
       list.push(entry);
       byRanking.set(ranking_id, list);
     }
+    const asks = this.ctx
+      .prep(
+        `SELECT ranking_id, ask_id, reason FROM priority_ranking_asks
+         WHERE ranking_id IN (SELECT value FROM json_each(?)) ORDER BY ask_id ASC`,
+      )
+      .all(JSON.stringify(rows.map((row) => row.id))) as {
+      ranking_id: string;
+      ask_id: string;
+      reason: string | null;
+    }[];
+    const asksOf = new Map<string, RankingAsk[]>();
+    for (const a of asks)
+      asksOf.set(a.ranking_id, [...(asksOf.get(a.ranking_id) ?? []), { askId: a.ask_id, reason: a.reason }]);
     return rows.map((row) => ({
       id: row.id,
       startedAt: row.started_at,
@@ -108,6 +135,7 @@ export class RankingStore {
       shown: row.shown,
       costUsd: row.cost_usd,
       entries: byRanking.get(row.id) ?? [],
+      asks: asksOf.get(row.id) ?? [],
     }));
   }
 }

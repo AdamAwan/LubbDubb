@@ -12,10 +12,9 @@ import { ingestPlanDocument } from '../src/plans/planIngest.js';
 import { parsePlanDocument } from '../src/plans/planDocument.js';
 import { proposePlanAmendment } from '../src/plans/planAmendment.js';
 import type { Plan, PlanAtomInput } from '../src/types.js';
-import type { UsagePayload } from '../src/wire.js';
 
 test('every amendment in the database is read in one query, grouped per plan', async () => {
-  const { system, app, close } = await build();
+  const { system, close } = await build();
   const one = seedPlan(system, 12);
   const two = seedPlan(system, 13);
   propose(system, one);
@@ -35,11 +34,6 @@ test('every amendment in the database is read in one query, grouped per plan', a
     'rows stay grouped by plan',
   );
 
-  const res = await app.inject({ method: 'GET', url: '/api/usage' });
-  assert.equal(res.statusCode, 200);
-  const row = (res.json() as UsagePayload).insights.acts.find((r) => r.id === 'plan-amendment');
-  assert.ok(row);
-  assert.equal(row.offered, 2, 'both amendments still reach the operator insights');
   await close();
 });
 

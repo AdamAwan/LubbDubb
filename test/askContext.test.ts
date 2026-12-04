@@ -21,8 +21,6 @@ function view(mutate: (state: CockpitView['state']) => void = () => {}): Cockpit
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
     tab: 'needs',

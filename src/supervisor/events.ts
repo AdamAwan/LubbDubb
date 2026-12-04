@@ -3,6 +3,9 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorEventKind } from '../types.js';
 import { supervisorName } from './fleet.js';
+import { FEATURE_EVENT_KINDS } from './feature/features.js';
+import { isModuleKey } from './module/moduleKey.js';
+import { MODULE_EVENT_KINDS } from './module/modules.js';
 
 // → docs/spec/02-supervisor.md#events
 
@@ -16,6 +19,8 @@ interface SupervisorEventInput {
   summary: string;
   payload?: Record<string, unknown>;
   dedupeKey?: string | null;
+  /** Held for the owner's next wake without causing one. */
+  held?: boolean;
 }
 
 export class SupervisorEvents extends EventEmitter {
@@ -61,8 +66,10 @@ export class SupervisorEvents extends EventEmitter {
 
   private write(input: SupervisorEventInput): boolean {
     const store = this.deps.store.supervisor;
+    if (isModuleKey(input.goal) && !MODULE_EVENT_KINDS.has(input.kind)) return false;
     const { supervisor, created } = store.ensure(input.goal);
     if (supervisor.status === 'retired') return false;
+    if (this.deps.store.features.isFeature(input.goal) && !FEATURE_EVENT_KINDS.has(input.kind)) return false;
     if (created) {
       store.enqueueEvent({
         goal: input.goal,

@@ -30,10 +30,11 @@ Your existing `lubbdubb.config.json` is used as it is. One key matters on day on
 
 ## What to look at
 
-1. **The Feed tab.** Every supervisor writes here as it wakes: why it woke, what it chose and why,
-   and when it will look again. This is the fastest way to judge whether it is making good calls.
+1. **The Orchestrator tab's Feed.** Every supervisor writes here as it wakes: why it woke, what it
+   chose and why, and when it will look again. This is the fastest way to judge whether it is making
+   good calls. Above it, how many moves the rules offered and no supervisor has picked yet.
 2. **A goal's Supervisor pane** (open a goal). Its status, what it has picked, its proof plan and the
-   evidence. What the rules offer and it has not yet chosen is not drawn there yet.
+   evidence.
 3. **Needs you.** Cards a supervisor raised look like any other ask. A proof plan arrives as a card
    to accept or send back.
 
@@ -69,8 +70,9 @@ stage (`test/migrateFromV1.test.ts`):
    from v1's `raw` mode has no session and can only be requeued (a fresh worker on the same branch)
    or removed. Settle a run before answering its worker's question if you can; an answer given first
    is still delivered when the run is restored, but is lost if the run is requeued or removed.
-5. **Read the Feed.** Supervisors wake for goals with a move on offer and pick while paused; nothing
-   is dispatched. Answer any open asks; plan approvals and worker questions from v1 still work.
+5. **Read the Orchestrator tab's Feed.** Supervisors wake for goals with a move on offer and pick
+   while paused; nothing is dispatched. Answer any open asks; plan approvals and worker questions
+   from v1 still work.
 6. **Press Resume**, and remove `startPaused` from the config.
 
 What to expect:

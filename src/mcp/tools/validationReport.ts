@@ -10,6 +10,7 @@ import {
 } from '../../validation/report.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
+import { noteFailedReading } from '../../validation/sendBack.js';
 
 // → docs/spec/11-mcp-tools.md
 
@@ -65,6 +66,7 @@ export const validationReport: ToolFactory = ({ deps, task, ok }) => ({
       by: 'agent',
       ...(capture === undefined ? {} : { capture }),
     });
+    noteFailedReading(deps.store, origin, next);
     if (!next) {
       return toolError(
         `Check "${check.id}" could not be written — its plan withdrew it. Nothing was recorded, and nothing more ` +

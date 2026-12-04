@@ -4,13 +4,17 @@ The rule pipeline orders work by fixed tiers. That is not how a lead developer d
 picks up next: they weigh the operator's priorities against what customers are hitting, what is
 nearly done, what is about to ship unverified and what the company is aiming for. **Priorities** is
 that judgement: one fleet-wide model turn that reads the queue of work waiting for a slot and puts
-it in order, with a reason for each place.
+it in order, with a reason for each place. The same turn reads the asks waiting on the operator and
+says which, if any, should be handled first ([urgent asks](#urgent-asks)).
 
 LubbDubb supplies the role, the queue and the guard rails. **What to weigh is the project's** — its
 `lubbdubb-priorities` skill says how much each of its signals (customer insights, application logs,
 company objectives) counts. The signals themselves are fetched by their own turn and stored
 ([20](20-signals.md)); the ranking turn is handed their summaries with the queue, so it reasons over
 one short message instead of fetching them each time. LubbDubb never knows what the signals mean.
+
+> **Not yet built:** [the owner's case](#the-owners-case). Today the turn weighs the queue against
+> the signals' summaries alone.
 
 ## Invariants
 
@@ -21,7 +25,9 @@ one short message instead of fetching them each time. LubbDubb never knows what 
 - **Every ranking, including a failed one, is stored with its reasons**, so any order the fleet worked in can be explained afterwards. → [§](#the-record) · `test/priorities.test.ts`
 - **Nothing on a cycle's path waits for a ranking turn.** → [§](#when-it-wakes) · `test/priorities.test.ts`
 - **A ranking never waits for the signals**: it is handed whatever summaries are stored, stale or none, each marked with its age. Stale beats none. → [§](#what-it-is-shown) · `test/priorities.test.ts`
-- **The project's MCP servers are reachable only when the operator names their file in config**; nothing an agent writes can widen them. → [§](#the-turn) · _no test_
+- **An ask is urgent only while the current ranking says so and priorities is on**; a ranking marks only asks it was shown. → [§](#urgent-asks) · `test/priorities.test.ts`
+- **A standing ask on a goal that the current ranking was not shown wakes a turn, contention or not.** → [§](#when-it-wakes) · `test/priorities.test.ts`
+- **The project's MCP servers are reachable only when the operator names their file in config**; nothing an agent writes can widen them. → [§](#the-turn) · `test/priorities.test.ts`
 
 ## When it wakes
 
@@ -30,7 +36,10 @@ an Up next list. It starts a turn when all of these hold:
 
 - `priorities.enabled` is on and no ranking turn is running.
 - **There is contention**: at least one Up next item is `waiting` — ready, with no slot. With no
-  contention every ready item already dispatches and order does not matter.
+  contention every ready item already dispatches and order does not matter, and the desk wakes only
+  for [the asks](#urgent-asks): when there is no ranking yet, a standing ask on a goal is not among
+  the asks the current ranking was shown, or a signals refresh (below) came after it. Age alone never
+  wakes a reading of the asks.
 - **The ranking is out of date**: a `waiting` item is not in the current ranking, the operator's
   priority flags or Up next order changed since the last turn started, or the current ranking is
   older than `priorities.refreshMinutes`, or **a signals refresh ([20](20-signals.md)) wrote a
@@ -58,6 +67,9 @@ The wake message (`src/priorities/message.ts`) is the turn's user message, sent 
   on from it.
 - **The free slots** and the fleet's cap.
 - **The last ranking's order and reasons**, so a new one stays consistent unless something changed.
+- **The asks waiting on the operator** that sit on a goal: each ask's id (the key the answer uses), kind
+  and title, and, after the closing line, how to name the urgent ones. That instruction is in the
+  message, not the prompt, so a deployment that overrode the prompt still gets it.
 - **The project's signals** ([20](20-signals.md)), after everything above: the time, then every
   stored signal by name with its summary, when it was fetched and how long ago, and either
   **stale** since its fresh-until time or fresh until it; or a line saying none is stored yet. The
@@ -67,6 +79,20 @@ The wake message (`src/priorities/message.ts`) is the turn's user message, sent 
 The operator's flag and override are signals to weigh, and heavily, but not rules: the prompt says a
 flagged goal comes first unless the project's signals give a clear reason otherwise, and that reason
 must be in the entry.
+
+### The owner's case
+
+A summary one fleet-wide turn writes for everyone is generic: it does not know what a feature or a
+module is for, what it has already learned, or what is riding on it. The owner does. So each live
+feature and module supervisor keeps a short **case** for its work: how much it matters now and why,
+naming the sources and records it rests on. It writes the case on its own wake, beside its notes, and
+rewrites it when something changes.
+
+The ranking turn is handed, for each queue item placed under a feature or module, that owner's case,
+with its age. The cases are what it ranks from. The signals' headlines stay in the message as a
+check: an owner that calls its work urgent against what the headlines say must have named why, and
+the ranking's reason says which it believed. A case is the owner's claim, not a number; the operator's
+flag still outweighs it as above.
 
 ## The turn
 
@@ -101,14 +127,17 @@ The turn ends with a JSON object as the last thing it writes, in a ```json fence
 ```json
 {
   "summary": "One line on the order as a whole",
-  "order": [{ "origin": "issue:12:part:api", "reason": "Merged but unverified; release is Thursday" }]
+  "order": [{ "origin": "issue:12:part:api", "reason": "Merged but unverified; release is Thursday" }],
+  "urgent": [{ "ask": "esc_abc", "reason": "Customers on the new checkout hit it now" }]
 }
 ```
 
 `parseRanking` (`src/priorities/answer.ts`) reads the last JSON object in the text. An entry whose
 origin was not shown, or repeats one already placed, is dropped. An entry needs a non-empty reason,
-cut to 300 characters. An answer that is not JSON, or places nothing, fails the ranking. Items the
-answer leaves out keep their old order after the ones it placed.
+cut to 300 characters. An answer that is not JSON, or places nothing of a queue it was shown, fails
+the ranking; with an empty queue it needs no `order`. Items the answer leaves out keep their old
+order after the ones it placed. An `urgent` entry is kept only for an ask it was shown, with a
+non-empty reason, cut the same way.
 
 ## Applying the order
 
@@ -127,17 +156,35 @@ override, never for a ranking — and the headroom cut is unchanged. Each Up nex
 placed carries `ranked: { rank, reason }` (`QueueItem`), so the cockpit shows why it stands where it
 does.
 
+## Urgent asks
+
+[Needs you](11-needs-you.md#urgent-asks) draws an ask with a priority reason first. The reasons come
+from here: the project's judgement, read on the same signals as the order of work.
+
+- The turn is shown the standing asks whose `goalRef` is set (`askSnapshot`). Asks on no goal —
+  setup checks, a fleet with nothing to do — are about the fleet, not about exposure, and come and go
+  too often to be worth a turn.
+- The answer's `urgent` list names the ones to handle first. Urgency is exposure — customers hit now,
+  or unverified work about to reach them behind a flag — never a date alone. Most readings name none.
+- Every ask shown is stored with the ranking, with its reason or none, so the desk knows which asks
+  the current ranking has read and the cockpit knows which it marked.
+- `urgentAskReasons` (`src/server/stateAsks.ts`) hands the current ranking's reasons to
+  `buildAskQueue` for `/api/state` and Claude Code's `askSnapshot` alike. A marked ask that has been
+  answered drops out of the queue with nothing to clear; a newer ranking re-reads every standing ask
+  and replaces the marks. With `priorities.enabled` off, no reason applies.
+
 ## The record
 
 Table `priority_rankings` (`src/store/rankings.ts`, reached as `store.rankings`): an id, when it started and ended, its status
 (`running`, `ok`, `failed`, `limited`), the summary or why it failed, how many items it was shown,
 and its cost. Table `priority_ranking_entries`: the ranking, the origin, its rank and its reason.
+Table `priority_ranking_asks`: the ranking, each ask it was shown, and its urgent reason or null.
 Rows older than `supervisor.feedRetentionDays` are removed on the feed's window, except the current
 ranking, which is kept whatever its age. On boot, a ranking a
 restart left `running` is marked `failed`.
 
 Each ranking also writes feed rows with no goal ([06](06-feed.md#rows)), its id as their wake:
-`woke` (how many items, and why it woke), then `decided` with the summary, or `error` with why it
+`woke` (how many items and asks, and why it woke), then `decided` with the summary and how many asks it marked urgent, or `error` with why it
 failed.
 
 `GET /api/priorities?limit=<1..50>` answers `{ rankings }`, newest first, each with its entries.

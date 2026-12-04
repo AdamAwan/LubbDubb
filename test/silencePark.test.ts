@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { mkdtempSync } from 'node:fs';
@@ -123,12 +123,14 @@ test('the countdown settles the wedge, and the settle is what reaps the process'
 });
 
 test('a long step is not a wedge: anything on stdout starts the window over', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
   const { system, child, agentId } = await dispatched({ agentStallParkMs: 60_000 });
 
   for (let i = 0; i < 3; i += 1) {
-    await past(WINDOW_MS * 0.5);
+    mock.timers.tick(WINDOW_MS * 0.5);
     child.toolCall('Bash');
   }
+  mock.timers.reset();
 
   assert.equal(
     system.store.escalations.listOpenEscalations().length,

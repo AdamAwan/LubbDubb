@@ -10,6 +10,11 @@ import type { Reads } from './stateSnapshot.js';
 import { once } from './stateReads.js';
 import { withOffered } from '../supervisor/menus.js';
 
+/** The current ranking's urgent asks; none while priorities is off. → docs/spec/14-priorities.md#urgent-asks */
+export function urgentAskReasons(system: Pick<System, 'config' | 'store'>): Map<string, string> {
+  return system.config.priorities.enabled ? system.store.rankings.urgentAsks() : new Map();
+}
+
 // → docs/spec/16-http-api.md#sections
 
 /**
@@ -103,7 +108,7 @@ export function askSections(
   out: Partial<CockpitState>,
   setup: SetupReading | null,
 ): Partial<Pick<CockpitState, 'asks' | 'handledOpen' | 'listener'>> {
-  const asks = once(() => buildAskQueue(askInputs(r, want, out), setup));
+  const asks = once(() => buildAskQueue(askInputs(r, want, out), setup, undefined, urgentAskReasons(system)));
   const section = want.has('asks') ? { asks: asks(), handledOpen: openHandledCount(system.store, Date.now()) } : {};
   if (!want.has('listener')) return section;
   const standingAsks = once(() => new Set(asks().flatMap((row) => (row.standing ? [row.id] : []))));

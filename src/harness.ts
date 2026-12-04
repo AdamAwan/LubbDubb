@@ -8,6 +8,7 @@ import { deliverySignalQuery } from './delivery/delivery.js';
 import type { ActionExecutor, ExecutionSummary } from './executor/actionExecutor.js';
 import type { RuntimeControl } from './runtimeControl.js';
 import { diffWorlds } from './world/worldDiff.js';
+import { recordWorldSendBacks } from './insights/sendBackSightings.js';
 import { buildReadPlan, type ReadLanes } from './world/readPlan.js';
 
 import type { AgentModels } from './agents/modelPolicy.js';
@@ -549,13 +550,10 @@ export class Harness extends EventEmitter {
 
   private recordWorldChanges(store: HarnessDeps['store'], world: WorldSnapshot, prev: WorldSnapshot | null): void {
     if (world.staleSources && world.staleSources.length > 0) return;
-    if (prev) {
-      const changes = diffWorlds(prev, world);
-      if (changes.length) {
-        const events = store.world.recordWorldEvents(changes);
-        this.emit('world:events', { events });
-      }
-    }
+    const changes = prev ? diffWorlds(prev, world) : [];
+    const events = changes.length ? store.world.recordWorldEvents(changes) : [];
+    if (events.length) this.emit('world:events', { events });
+    recordWorldSendBacks(store, world, events, this.deps.errors);
     this.prevWorld = world;
     store.world.setWorldBaseline(world);
     store.prArchive.archiveClosedPrs(world.closedPullRequests ?? []);

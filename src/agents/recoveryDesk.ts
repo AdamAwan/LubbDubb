@@ -13,6 +13,7 @@ import {
   type OrphanedWork,
   type RecoveryVerdict,
 } from './crashRecovery.js';
+import { updateAgent } from './agentStatus.js';
 
 // → docs/spec/10-agent-runtimes.md
 
@@ -48,7 +49,7 @@ export class RecoveryDesk {
       const task = this.deps.store.tasks.getTask(agent.taskId);
       if (!isRecoveryCandidate(agent, task)) continue;
       if (agent.status === 'crashed' || agent.status === 'interrupted') continue;
-      this.deps.store.agents.updateAgent(agent.id, { status: 'crashed', endedAt: agent.endedAt ?? at, pid: null });
+      updateAgent(this.deps.store, agent.id, { status: 'crashed', endedAt: agent.endedAt ?? at, pid: null });
       this.deps.errors?.record({
         source: 'boot',
         message: `Agent ${agent.id} did not survive the last run (was ${agent.status}); awaiting a recovery decision`,
@@ -189,7 +190,7 @@ export class RecoveryDesk {
   private standDown(agent: Agent | null, task: Task, verdict: RecoveryVerdict): void {
     const at = new Date().toISOString();
     if (agent) {
-      this.deps.store.agents.updateAgent(agent.id, { status: 'interrupted', endedAt: agent.endedAt ?? at, pid: null });
+      updateAgent(this.deps.store, agent.id, { status: 'interrupted', endedAt: agent.endedAt ?? at, pid: null });
       this.deps.escalations.dismissEscalationsForAgent(
         agent.id,
         verdict === 'requeue' ? 'agent crashed; work requeued' : 'agent crashed; work dropped',

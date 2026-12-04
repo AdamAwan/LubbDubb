@@ -11,7 +11,7 @@ form in `src/config/configFieldsSupervisor.ts`).
 - **v2 never opens v1's database by default**, so trying v2 cannot migrate a schema that main still has to read. → [§](#the-database) · `test/config.test.ts`
 - **A goal's supervisor always decides; there is no rules mode.** → [§](#decider) · `test/config.test.ts`
 - **An empty `effort` on a fleet-wide turn launches with no `--effort` flag**, and a set one must be a known level; `model` and `skill` may not be empty. → [§](#effort) · `test/turnEffort.test.ts`
-- **No secret is a configuration key**, as in v1. → [§](#supervisor) · _no test_
+- **No secret is a configuration key**, as in v1. → [§](#supervisor) · `test/configFields.test.ts`
 - **A v1 database migrates by copy, and v2 rewrites none of its rows on boot**; the original file is only read, so v1 can go back to it. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 - **Work v1 left in flight holds the pulse until the operator settles each orphaned run**, so a migrated goal moves only after that. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 
@@ -25,21 +25,27 @@ the product default for a test of the supervisor.
 
 ## supervisor
 
-| Key                             | Default                                              | Meaning                                                                                                |
-| ------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `supervisor.model`              | `"haiku"`                                            | The model a supervisor's turn runs on.                                                                 |
-| `supervisor.effort`             | `"medium"`                                           | Its effort; empty passes no `--effort` ([§](#effort)).                                                 |
-| `supervisor.maxWakes`           | `2`                                                  | Turns that may run at once across the fleet.                                                           |
-| `supervisor.wakesPerHour`       | `12`                                                 | Wakes one goal may have in any hour.                                                                   |
-| `supervisor.fleetWakesPerHour`  | `60`                                                 | Wakes every supervisor together may have in any hour ([02](02-supervisor.md#budget)).                  |
-| `supervisor.turnsPerSession`    | `40`                                                 | Turns before a session is renewed from its notes.                                                      |
-| `supervisor.skill`              | `"lubbdubb-supervisor"`                              | The project's judgement skill ([07](07-project-knowledge.md)).                                         |
-| `supervisor.conversationSkill`  | `""`                                                 | The skill line a conversation runs ([05](05-reaching-the-operator.md)).                                |
-| `supervisor.passThrough`        | `["set_work_item_state","respond_to_agent","no_op"]` | Action types executed without a supervisor ([03](03-moves.md#pass-through)).                           |
-| `supervisor.maxWatchMs`         | 21 days                                              | The longest a goal may be watched ([04](04-post-merge.md)).                                            |
-| `supervisor.feedRetentionDays`  | `30`                                                 | How long feed rows are kept ([06](06-feed.md)).                                                        |
-| `supervisor.shelveAfterMinutes` | `30`                                                 | How long a worker waits on the operator before its supervisor hears ([15](15-shelving.md)); `0` never. |
-| `supervisor.fleet`              | `true`                                               | Whether the fleet supervisor is woken for news no goal owns ([19](19-fleet-supervisor.md)).            |
+| Key                              | Default                                              | Meaning                                                                                                                            |
+| -------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `supervisor.model`               | `"haiku"`                                            | The model a supervisor's turn runs on.                                                                                             |
+| `supervisor.effort`              | `"medium"`                                           | Its effort; empty passes no `--effort` ([§](#effort)).                                                                             |
+| `supervisor.maxWakes`            | `2`                                                  | Turns that may run at once across the fleet.                                                                                       |
+| `supervisor.wakesPerHour`        | `12`                                                 | Wakes one goal may have in any hour.                                                                                               |
+| `supervisor.fleetWakesPerHour`   | `60`                                                 | Wakes every supervisor together may have in any hour ([02](02-supervisor.md#budget)).                                              |
+| `supervisor.turnsPerSession`     | `40`                                                 | Turns before a session is renewed from its notes.                                                                                  |
+| `supervisor.skill`               | `"lubbdubb-supervisor"`                              | The project's judgement skill ([07](07-project-knowledge.md)).                                                                     |
+| `supervisor.conversationSkill`   | `""`                                                 | The skill line a conversation runs ([05](05-reaching-the-operator.md)).                                                            |
+| `supervisor.passThrough`         | `["set_work_item_state","respond_to_agent","no_op"]` | Action types executed without a supervisor ([03](03-moves.md#pass-through)).                                                       |
+| `supervisor.maxWatchMs`          | 21 days                                              | The longest a goal may be watched ([04](04-post-merge.md)).                                                                        |
+| `supervisor.feedRetentionDays`   | `30`                                                 | How long feed rows are kept ([06](06-feed.md)).                                                                                    |
+| `supervisor.shelveAfterMinutes`  | `30`                                                 | How long a worker waits on the operator before its supervisor hears ([15](15-shelving.md)); `0` never.                             |
+| `supervisor.fleet`               | `true`                                               | Whether the fleet supervisor is woken for news no goal owns ([19](19-fleet-supervisor.md)).                                        |
+| `supervisor.feature`             | `true`                                               | Whether each feature with supervised goals gets a supervisor ([22](22-feature-supervisor.md)).                                     |
+| `supervisor.featureWakesPerHour` | `6`                                                  | Wakes one feature supervisor may have in any hour.                                                                                 |
+| `supervisor.featureExtension`    | `false`                                              | Ask the `featureOf` extension slot which feature an item belongs to ([22](22-feature-supervisor.md#which-feature)).                |
+| `supervisor.module`              | `true`                                               | Whether each module the project's extension names gets a supervisor ([24](24-module-supervisor.md)).                               |
+| `supervisor.moduleWakesPerHour`  | `4`                                                  | Wakes one module supervisor may have in any hour.                                                                                  |
+| `supervisor.moduleExtension`     | `false`                                              | Ask the `moduleOf` extension slot which module a feature belongs to; off, no modules ([24](24-module-supervisor.md#which-module)). |
 
 The default model is the small one because a supervisor's turn is short and frequent, its usage
 comes out of the same subscription windows the workers need, and a wrong choice is contained by the
@@ -54,8 +60,8 @@ may not be empty. `effort` may be; set, it must be a known level (`low`, `medium
 
 ### Effort
 
-Every fleet-wide turn — the supervisor, priorities, standup, signals and the inbox's sort and Teams
-scan — launches with `--model` and, where its `effort` is set, `--effort` (`modelArgs`,
+Every fleet-wide turn — the supervisor, priorities, standup, signals, a source question
+([26](26-source-reads.md#questions)) and the inbox's sort and Teams scan — launches with `--model` and, where its `effort` is set, `--effort` (`modelArgs`,
 `src/agents/agentProtocol.ts`). An **empty** `effort` passes no `--effort` at all, so the CLI's own
 default applies. It exists for a model that does not take the flag: such a launch fails at spawn, the
 same as a worker profile with an effort its model refuses (`agentModels` leaves a profile's effort
@@ -79,7 +85,21 @@ The `standup.*` keys are specified with the turn they configure, in
 ## signals
 
 The `signals.*` keys are specified with the turn they configure, in
-[20](20-signals.md#configuration).
+[20](20-signals.md#configuration). `signals.mcpConfig` moved to `sources.mcpConfig`. A source
+question's reading turn runs on `signals.model` and `signals.effort` too, with its own prompt id,
+`read-question` ([26](26-source-reads.md#questions)).
+
+## scriptsDir
+
+`scriptsDir`, default `.lubbdubb/scripts`, resolved against `repoRoot` as the other `.lubbdubb/`
+roots are ([v1 02](../v1/02-configuration.md)): where supervisors keep the scripts they write, local
+to this checkout ([26](26-source-reads.md#scripts)).
+
+## sources
+
+The `sources.*` keys — the MCP config naming the project's sources, and the tools on it a feature
+or module supervisor may call — are specified in [22](22-feature-supervisor.md#configuration). The signals
+turn uses the same file ([20](20-signals.md#the-turn)).
 
 ## inbox
 
@@ -90,6 +110,14 @@ configure, in [16](16-inbox.md#sorting-a-drop).
 
 The `inboxTeams.*` keys — the Teams MCP config file, its reading tools, the chats, how often, the
 scan's model and effort — are specified with the scan they configure, in [16](16-inbox.md#teams).
+
+## insights
+
+The `insights.*` keys are specified with the page they configure, in
+[25](25-insights.md#configuration). `insights.bugLabels` (default `["bug"]`) names the labels that
+make a goal a bug fix. `insights.labels` (default `{}`) adds a project's own reasons to a question's
+list — `{"gap": [...], "send_back": [...], "review_comment": [...]}` — beyond the core list
+([25](25-insights.md#labels)).
 
 ## The database
 
@@ -113,7 +141,7 @@ exists, which means v1 is still running or did not shut down cleanly and the cop
 newest writes; when the target or its sidecars exist, since that is a v2 database with history of
 its own; and when the two paths are one file.
 
-v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities, shelving, standup, signals and deploy-history tables, and no
+v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities, shelving, standup, signals, feature-supervisor, deploy-history and Insights (`agent_spans`, `send_backs`) and source-read tables, and no
 boot pass rewrites a v1 row. The original is never opened, so checking out main and starting v1 goes
 back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know),
 and sees the runs v2 started as orphans.
@@ -148,7 +176,9 @@ What happens to the work, in the order an operator meets it:
 ## Old keys
 
 v2 keeps no list of retired or removed keys. A key that no longer exists, v1's included, is not
-warned about or refused: the file boots and nothing reads it.
+warned about or refused: the file boots and nothing reads it. So a key that moved, such as
+`signals.mcpConfig` to `sources.mcpConfig`, is said where its new home is specified, and a file that
+still sets the old one silently loses it.
 
 The same goes for prompt ids: v2 keeps none that nothing renders. An override file in
 `promptTemplatesDir` named after a removed id refuses to start, naming the file; delete it.

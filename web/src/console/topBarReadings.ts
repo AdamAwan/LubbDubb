@@ -150,7 +150,7 @@ interface MenuReading {
 
 interface MenuEntry extends MenuReading {
   key: string;
-  icon: 'alert' | 'rocket' | 'download' | 'globe' | 'bolt' | 'book' | 'gear';
+  icon: 'alert' | 'rocket' | 'download' | 'globe' | 'bolt' | 'book' | 'layers' | 'gear';
   label: string;
   pending?: boolean;
   usage: ControlUsage;
@@ -174,6 +174,20 @@ function envEntries(view: CockpitView, actions: CockpitActions): MenuEntry[] {
       onPick: () => actions.openPanel('environments'),
     },
   ];
+}
+
+function roadmapEntry(actions: CockpitActions): MenuEntry {
+  return {
+    key: 'roadmap',
+    icon: 'layers',
+    label: 'Roadmap',
+    value: null,
+    tone: null,
+    quiet: false,
+    title: 'Where the harness has been and where it is going — every feature, and why it exists',
+    usage: panelUsage('roadmap'),
+    onPick: () => actions.openPanel('roadmap'),
+  };
 }
 
 export function menuEntries(view: CockpitView, actions: CockpitActions, themeUnsaved = false): MenuEntry[] {
@@ -238,6 +252,7 @@ export function menuEntries(view: CockpitView, actions: CockpitActions, themeUns
       usage: panelUsage('record'),
       onPick: () => actions.openPanel('record'),
     },
+    roadmapEntry(actions),
     {
       key: 'config',
       icon: 'gear',

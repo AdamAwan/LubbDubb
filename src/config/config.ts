@@ -13,6 +13,7 @@ import { DEFAULT_BOT_PRS, type BotPrPolicy } from '../botPrs/policy.js';
 import { DEFAULT_LOCAL_RUN, type LocalRunPolicy } from '../localRun/policy.js';
 import { DEFAULT_LOCAL_VALIDATION, type LocalValidationPolicy } from '../validation/local/policy.js';
 import { DEFAULT_LESSONS, type LessonPolicy } from '../lessons/policy.js';
+import { DEFAULT_INSIGHTS, type InsightsPolicy } from '../insights/policy.js';
 import { validateCiPolicy, type CiPolicy } from '../ci/ciPolicy.js';
 import { validatePolicyCheckModes, type PolicyCheckModes } from '../integrations/azure/policyKinds.js';
 import { validateAgentModels, type AgentModels } from '../agents/modelPolicy.js';
@@ -28,7 +29,9 @@ import { DEFAULT_SUPERVISOR, type SupervisorPolicy } from '../supervisor/policy.
 import { DEFAULT_PRIORITIES, type PrioritiesPolicy } from '../priorities/policy.js';
 import { DEFAULT_STANDUP, type StandupPolicy } from '../standup/policy.js';
 import { DEFAULT_SIGNALS, type SignalsPolicy } from '../signals/policy.js';
+import { DEFAULT_SOURCES, type SourcesPolicy } from '../sources/sources.js';
 import { DEFAULT_INBOX, type InboxPolicy, type InboxTeamsConfig } from '../inbox/policy.js';
+import { envLayer, readFileLayer } from './configLayers.js';
 import {
   validateAppErrors,
   validateExtensions,
@@ -47,6 +50,7 @@ export interface Config {
   priorities: PrioritiesPolicy;
   standup: StandupPolicy;
   signals: SignalsPolicy;
+  sources: SourcesPolicy;
   /** The inbox's sorting turn. → docs/spec/16-inbox.md#sorting-a-drop */
   inbox: InboxPolicy;
   heartbeatIntervalMs: number;
@@ -102,6 +106,7 @@ export interface Config {
   localRun: LocalRunPolicy;
   localValidation: LocalValidationPolicy;
   lessons: LessonPolicy;
+  insights: InsightsPolicy;
   closedPrWindowMs: number;
   closedPrCatchUpMs: number;
   environments: EnvironmentConfig[];
@@ -139,6 +144,8 @@ export interface Config {
   deskRoot: string;
   attachmentRoot: string;
   validationRoot: string;
+  /** Where supervisors' own scripts are kept. → docs/spec/26-source-reads.md#scripts */
+  scriptsDir: string;
   localRunRoot: string;
   discussionsDir?: string;
   /** Teams as an inbox source, read through an MCP server. → docs/spec/16-inbox.md#teams */
@@ -231,6 +238,7 @@ const DEFAULTS: Config = {
   priorities: DEFAULT_PRIORITIES,
   standup: DEFAULT_STANDUP,
   signals: DEFAULT_SIGNALS,
+  sources: DEFAULT_SOURCES,
   inbox: DEFAULT_INBOX,
   heartbeatIntervalMs: 30 * 1000,
   idleHeartbeatIntervalMs: 5 * 60 * 1000,
@@ -283,6 +291,7 @@ const DEFAULTS: Config = {
   localRun: DEFAULT_LOCAL_RUN,
   localValidation: DEFAULT_LOCAL_VALIDATION,
   lessons: DEFAULT_LESSONS,
+  insights: DEFAULT_INSIGHTS,
   closedPrWindowMs: 6 * 60 * 60 * 1000,
   closedPrCatchUpMs: 7 * 24 * 60 * 60 * 1000,
   environments: [],
@@ -330,6 +339,7 @@ const DEFAULTS: Config = {
   deskRoot: '.lubbdubb/desk',
   attachmentRoot: '.lubbdubb/attachments',
   validationRoot: '.lubbdubb/validation',
+  scriptsDir: '.lubbdubb/scripts',
   localRunRoot: '.lubbdubb/local-run',
   repoRoot: process.cwd(),
   defaultBranch: 'main',
@@ -346,6 +356,7 @@ function resolveRootPaths(merged: Config): void {
   merged.deskRoot = resolve(merged.repoRoot, merged.deskRoot);
   merged.attachmentRoot = resolve(merged.repoRoot, merged.attachmentRoot);
   merged.validationRoot = resolve(merged.repoRoot, merged.validationRoot);
+  merged.scriptsDir = resolve(merged.repoRoot, merged.scriptsDir);
   merged.localRunRoot = resolve(merged.repoRoot, merged.localRunRoot);
   if (merged.discussionsDir !== undefined && merged.discussionsDir.trim() !== '') {
     merged.discussionsDir = resolve(merged.repoRoot, merged.discussionsDir);
@@ -371,6 +382,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.priorities = { ...DEFAULTS.priorities, ...overrides.priorities };
   merged.standup = { ...DEFAULTS.standup, ...overrides.standup };
   merged.signals = { ...DEFAULTS.signals, ...overrides.signals };
+  merged.sources = { ...DEFAULTS.sources, ...overrides.sources };
   merged.inbox = { ...DEFAULTS.inbox, ...overrides.inbox };
   merged.spendBurn = { ...DEFAULTS.spendBurn, ...overrides.spendBurn };
   merged.runway = { ...DEFAULTS.runway, ...overrides.runway };
@@ -381,6 +393,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.localRun = { ...DEFAULTS.localRun, ...overrides.localRun };
   merged.localValidation = { ...DEFAULTS.localValidation, ...overrides.localValidation };
   merged.lessons = { ...DEFAULTS.lessons, ...overrides.lessons };
+  merged.insights = { ...DEFAULTS.insights, ...overrides.insights };
   merged.remoteValidation = { ...DEFAULTS.remoteValidation, ...overrides.remoteValidation };
   merged.auth = { ...DEFAULTS.auth, ...overrides.auth };
   merged.ci = { checks: overrides.ci?.checks ?? DEFAULTS.ci.checks };
@@ -405,6 +418,7 @@ export const DEEP_MERGED_BLOCKS = [
   'priorities',
   'standup',
   'signals',
+  'sources',
   'inbox',
   'spendBurn',
   'runway',
@@ -416,6 +430,7 @@ export const DEEP_MERGED_BLOCKS = [
   'localRun',
   'localValidation',
   'lessons',
+  'insights',
   'remoteValidation',
   'auth',
   'ci',
@@ -483,28 +498,6 @@ function deploymentLayers(fromFile: Partial<Config>, overrides: Partial<Config>)
   const operator = mergeLayers(mergeLayers(fromFile, envLayer()), overrides);
   const repoRoot = resolve(process.cwd(), operator.repoRoot ?? DEFAULTS.repoRoot);
   return mergeLayers(projectConfigLayer(projectConfigFilePath(repoRoot)), operator);
-}
-
-function envLayer(): Partial<Config> {
-  const fromEnv: Partial<Config> = {};
-  if (process.env.PORT) fromEnv.port = Number(process.env.PORT);
-  if (process.env.LUBBDUBB_HOST) fromEnv.host = process.env.LUBBDUBB_HOST;
-  if (process.env.LUBBDUBB_DB) fromEnv.dbPath = process.env.LUBBDUBB_DB;
-  if (process.env.LUBBDUBB_REPO_ROOT) fromEnv.repoRoot = process.env.LUBBDUBB_REPO_ROOT;
-  return fromEnv;
-}
-
-function readFileLayer(text: string, filePath: string): Partial<Config> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch (err) {
-    throw new Error(`Failed to parse ${filePath}: ${(err as Error).message}`, { cause: err });
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`Failed to parse ${filePath}: the config file must hold a JSON object`);
-  }
-  return parsed as Partial<Config>;
 }
 
 export function loadConfigFromText(text: string, filePath = configFilePath()): Config {

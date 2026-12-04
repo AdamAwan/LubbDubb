@@ -312,3 +312,32 @@ test('a settled outcome task and a note on the goal each reach the supervisor', 
   settleHumanTask(system.store, { id: ask.id, status: 'done', note: 'done' });
   assert.equal(answeredEvents(system).length, 2, 'only an outcome task is a verdict');
 });
+
+test('a conversation decides nothing by itself: opening one changes nothing, and only the operator’s note is heard', async () => {
+  const system = build();
+  system.store.supervisor.ensure(GOAL);
+  const d = await desktop(system);
+  try {
+    const waiting = d.wait();
+    await new Promise((resolve) => setImmediate(resolve));
+    const r = await call(system, 'open_conversation', { why: 'The watch regressed.', reason: 'talk it through' });
+    assert.equal(r.json.opened, 'conversation');
+    const got = await waiting;
+    assert.match(String(got.next), /decides nothing on its own/);
+    assert.match(String(got.next), /goal_instruct/);
+
+    assert.deepEqual(answeredEvents(system), [], 'opening and taking the conversation tells the supervisor nothing');
+    assert.deepEqual(system.store.tasks.listTasks(), [], 'and starts no work');
+    assert.deepEqual(system.store.escalations.listOpenEscalations(), [], 'and raises no ask');
+
+    writeGoalInstruction(system.store, `issue:${GOAL}`, 'Roll the watch back.');
+    assert.deepEqual(
+      answeredEvents(system).map((e) => e.summary),
+      ['note: Roll the watch back.'],
+      'the operator’s word, left as a note, is what reaches the supervisor',
+    );
+  } finally {
+    await d.close();
+    system.store.close();
+  }
+});

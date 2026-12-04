@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { findingWrite } from './findings/findingWrite.js';
 import { oneLine } from '../asks/lines.js';
 import type { McpTool } from '../mcp/protocol.js';
 import { toolSchema } from '../mcp/schema.js';
 import type { AppErrorsPayload } from '../wire.js';
 import type { SupervisorDeps } from './deps.js';
-import { isFleet } from './fleet.js';
+import { isIssueKey } from './fleet.js';
 import { askOperator } from './tools/askOperator.js';
 import {
   done,
@@ -27,6 +28,7 @@ export const FLEET_TOOL_NAMES = [
   'ask_operator',
   'timer_set',
   'notes_write',
+  'finding_write',
   'hold',
 ] as const;
 
@@ -59,7 +61,7 @@ function supervisorsView(deps: SupervisorDeps): unknown[] {
   const titles = new Map((deps.store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i.title]));
   return deps.store.supervisor
     .list()
-    .filter((s) => !isFleet(s.goal) && s.status !== 'retired')
+    .filter((s) => isIssueKey(s.goal) && !deps.store.features.isFeature(s.goal) && s.status !== 'retired')
     .map((s) => ({
       goal: s.goal,
       title: titles.get(s.goal) ?? null,
@@ -125,6 +127,7 @@ const FLEET_TOOLS: Record<FleetToolName, SupervisorToolFactory> = {
   ask_operator: askOperator,
   timer_set: timerSet,
   notes_write: notesWrite,
+  finding_write: findingWrite,
   hold,
 };
 

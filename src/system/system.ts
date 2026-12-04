@@ -1,5 +1,4 @@
 import { prRefStyle } from '../pr/prRef.js';
-import { SupervisorAppErrors } from '../supervisor/appErrors.js';
 import { configFilePath, projectConfigFilePath, type Config } from '../config/config.js';
 import { Store } from '../store/store.js';
 import { CompositeConnector } from '../integrations/compositeConnector.js';
@@ -77,7 +76,7 @@ import {
 import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
 import { harnessReads } from './systemHarnessReads.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
-import { buildSupervisor, type SupervisorParts, wireSupervisor } from './systemSupervisor.js';
+import { buildSupervisor, type SupervisorParts, supervisorPulseDesks, wireSupervisor } from './systemSupervisor.js';
 import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
 import type { StandupDesk } from '../standup/standupDesk.js';
 import type { SignalsDesk } from '../signals/signalsDesk.js';
@@ -159,6 +158,8 @@ export interface System {
   cloneUpkeep?: Foundation['cloneUpkeep'];
   /** Ages old transcripts, decisions and task prompts out. → docs/spec/14-persistence.md#history-retention */
   retention: Foundation['retention'];
+  /** What each pulse pass did when a cycle last reached it. → docs/spec/23-pulse.md */
+  pulseLedger: Foundation['pulseLedger'];
   runtimeControl: RuntimeControl;
   pets: PetKeeper;
   /** Work above the cut-line, room under the cap, and nothing started. → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching */
@@ -277,7 +278,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     errors: base.errors,
     runtimeHealth: base.runtimeHealth,
     supervisor,
-    ...fleetTurns(config, opts, base, { supervisor, harness, pulse, channels, runtime }),
+    ...fleetTurns(config, opts, base, { supervisor, harness, pulse, channels, runtime, late }),
     ...buildInbox(config, opts, base, { harness, channels, runtime }),
   };
   late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads: lateReads(system) }));
@@ -310,6 +311,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
     profiles: orderedProfiles(config.agentModels),
     reviewModes: reviewModeNames(config.review),
     reviewAllowSkip: config.review.allowSkip,
+    projectLabels: config.insights.labels,
     reviewPublisher: base.reviewPublisher,
     checkSets: config.validation.checkSets,
     autoUseAgentDescriptions: config.autoUseAgentDescriptions,
@@ -427,11 +429,12 @@ function buildHarness(
     pool: bench.pool,
     discussionPulls: base.discussionPulls,
     supervisorTimers: { run: () => late.get().postMerge.timers.run() },
-    supervisorAppErrors: new SupervisorAppErrors({ deps: supervisor.deps, current: envs.appErrorPayloads, errors }),
+    ...supervisorPulseDesks(supervisor, envs, errors),
     heartbeatIntervalMs: config.heartbeatIntervalMs,
     idleHeartbeatIntervalMs: config.idleHeartbeatIntervalMs,
     stuckCycleAfterMs: opts.stuckCycleAfterMs,
     timings: base.timings,
+    pulseLedger: base.pulseLedger,
     readLanes: { hotMaxAgeMs: config.hotReadMaxAgeMs, coldMaxAgeMs: config.coldReadMaxAgeMs },
     errors,
     runtime: runtimeControl,

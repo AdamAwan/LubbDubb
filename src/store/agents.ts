@@ -98,6 +98,18 @@ export class AgentStore {
     return row.resume_attempts;
   }
 
+  /** The latest moment the agent was known to be doing anything: its end, its last note or its last usage. */
+  lastSeenAt(id: string): string | null {
+    const row = this.ctx
+      .prep(
+        `SELECT MAX(COALESCE(a.ended_at, ''), COALESCE(a.noted_at, ''),
+                    COALESCE((SELECT MAX(u.at) FROM usage_events u WHERE u.agent_id = a.id), '')) AS at
+         FROM agents a WHERE a.id = ?`,
+      )
+      .get(id) as { at: string } | undefined;
+    return row === undefined || row.at === '' ? null : row.at;
+  }
+
   getAgent(id: string): Agent | null {
     const row = this.ctx.prep(`SELECT * FROM agents WHERE id=?`).get(id) as AgentRow | undefined;
     return row ? rowToAgent(row) : null;

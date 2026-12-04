@@ -20,6 +20,7 @@ import { GitCliObserver, type GitObserver } from '../git/gitObserver.js';
 import { CloneUpkeepDesk, GitCloneKeeper, type CloneKeeper } from '../git/cloneUpkeep.js';
 import { HistoryRetentionDesk } from '../retention/historyRetention.js';
 import { RecordingRetentionDesk } from '../retention/recordingRetention.js';
+import { PulseLedger } from './pulseLedger.js';
 import { AreaPathDirectory } from '../intake/areaPaths.js';
 import { AgentManager } from '../agents/agentManager.js';
 import { buildClaudeStreamArgs, buildInitialMessage, buildResumeMessage } from '../agents/agentProtocol.js';
@@ -38,6 +39,8 @@ import { CommandAppErrorDetailRunner, type AppErrorDetailRunner } from '../appEr
 import type { ReviewProber } from '../review/reviewedElsewhere.js';
 import type { EnvironmentProber } from '../environments/prober.js';
 import type { EnvironmentObserver } from '../environments/observer.js';
+import type { ScriptRunner } from '../sources/scriptRunner.js';
+import type { QuestionBrain } from '../sources/questionBrain.js';
 import { WatchDryRun } from '../environments/watchDryRun.js';
 import type { WatchAsks } from '../environments/watchAsks.js';
 import type { StateReader } from '../validation/remote/stateReader.js';
@@ -52,6 +55,8 @@ import { checkTenantExtension } from '../validation/remote/extensionTenants.js';
 import { checkReadingExtensions } from '../environments/readingExtensions.js';
 import { ExtensionAppErrorDetailRunner, RoutedAppErrorDetail } from '../appErrors/extensionReader.js';
 import { buildReviewSeams, checkReviewExtension } from '../review/extensionReview.js';
+import { checkFeatureExtension } from '../supervisor/feature/featureOf.js';
+import { checkModuleExtension } from '../supervisor/module/moduleOf.js';
 import { ClaudePluginCli, PluginDesk, type PluginCli } from '../plugin/desk.js';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { PERMISSION_PROMPT_TOOL } from '../mcp/names.js';
@@ -103,6 +108,9 @@ export interface BuildOptions {
   appErrorDetailRunner?: AppErrorDetailRunner;
   reviewProber?: ReviewProber;
   environmentObserver?: EnvironmentObserver;
+  /** Runs a supervisor's source script; the default runs it with `node`. → docs/spec/26-source-reads.md */
+  scriptRunner?: ScriptRunner;
+  questionBrain?: QuestionBrain;
   stateReader?: StateReader;
   tenants?: TenantKeeper;
   /** What `loadExtensions` read from `config.extensions`. */
@@ -246,8 +254,9 @@ export function buildPluginDesk(config: Config, opts: BuildOptions, errors: Erro
 
 export type Foundation = ReturnType<typeof buildFoundation>;
 
-export function foundationParts({ worktrees, cloneUpkeep, retention, discussions, discussionPulls }: Foundation) {
-  return { worktrees, cloneUpkeep, retention, discussions, discussionPulls };
+export function foundationParts(base: Foundation) {
+  const { worktrees, cloneUpkeep, retention, discussions, discussionPulls, pulseLedger } = base;
+  return { worktrees, cloneUpkeep, retention, discussions, discussionPulls, pulseLedger };
 }
 
 // A test faking any of git or the agent transport gets no housekeeping on the checkout it runs in.
@@ -286,13 +295,20 @@ function retentionDesks(config: Config, store: Store, errors: ErrorLog) {
   };
 }
 
-export function buildFoundation(config: Config, opts: BuildOptions) {
+function checkExtensions(config: Config, opts: BuildOptions): void {
   checkLoadedExtensions(config, opts.extensions);
   checkTenantExtension(config.environments, opts.extensions);
   checkReadingExtensions(config.environments, opts.extensions);
   checkReviewExtension(config.review, opts.extensions);
+  checkFeatureExtension(config.supervisor.featureExtension, opts.extensions);
+  checkModuleExtension(config.supervisor.moduleExtension, opts.extensions);
+}
+
+export function buildFoundation(config: Config, opts: BuildOptions) {
+  checkExtensions(config, opts);
   const reads = new SlowReadTally(opts.timingClock);
   const store = new Store(config.dbPath, systemClock, reads);
+  for (const id of store.agentSpans.openAgentIds()) store.agentSpans.close(id, store.agents.lastSeenAt(id) ?? '');
   store.mcpCalls.compactMcpCallArgs(config.mcpArgsRetentionDays, true);
   store.surfaceReach.pruneSurfaceReach(true);
   const now = (): string => new Date().toISOString();
@@ -344,6 +360,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
     ...buildReviewSeams(config, { host: extensions, store, errors, prober: opts.reviewProber }),
     runtimeHealth,
     timings,
+    pulseLedger: new PulseLedger(),
     connector,
     sink: recordIssueComments(opts.sink ?? connector, (issue, ref) =>
       store.issueComments.recordIssueCommentSent(issue, ref),

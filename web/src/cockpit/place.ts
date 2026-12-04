@@ -1,11 +1,10 @@
-import type { ConfigTab, ConsolePanel, ConsoleTab, InsightsScope, InsightsView } from './actions.js';
+import type { ConfigTab, ConsolePanel, ConsoleTab } from './actions.js';
 import { GOAL_SECTIONS, GOAL_TABS, type GoalTab } from '../view/goalPage.js';
 import { overNeeds, readNeeds, writeNeeds } from './needsPlace.js';
 import { ORCH_NOWHERE, readOrch, writeOrch, type OrchPlace } from './orchPlace.js';
 import type {
   DiscussionEntryState,
   DiscussionKind,
-  InsightsWindow,
   TicketOrder,
   TicketStateFacet,
   TicketStateFilter,
@@ -41,12 +40,6 @@ export interface Place extends OrchPlace {
   discussionState: DiscussionEntryState | null;
   configTab: ConfigTab;
   configGroup: string | null;
-  insightsView: InsightsView;
-  insightsScope: InsightsScope;
-  insightsWindow: InsightsWindow;
-  poolProject: string | null;
-  /** Which dispatch rule the pool's Trend tab charts, or null for the busiest. */
-  poolStep: string | null;
   /** Which environment's validation sheet is open on the goal page. → 36-remote-validation.md */
   sheetEnvironment: string | null;
   collapsed: number[];
@@ -185,23 +178,6 @@ export function goalMove(current: Place, ref: string | null): Partial<Place> {
   const move = { ...overNeeds(current.tab), goal: ref, pr: null, tab: homeTab(current.tab) };
   return current.goal === ref ? move : { ...move, goalTab: null, goalOpen: [], goalShut: [], supervisorSession: null };
 }
-const INSIGHTS_VIEWS: readonly InsightsView[] = [
-  'economics',
-  'allowance',
-  'reliability',
-  'throughput',
-  'causes',
-  'trend',
-  'mcp',
-  'usage',
-];
-const INSIGHTS_SCOPES: readonly InsightsScope[] = ['mine', 'pool'];
-/* The tabs the pool can answer. The rest are readings only a fleet holds about
-   itself. → docs/spec/17-cockpit.md#just-me-or-the-pool */
-export const POOL_VIEWS: readonly InsightsView[] = ['economics', 'causes', 'throughput', 'trend', 'usage'];
-const INSIGHTS_WINDOWS: readonly InsightsWindow[] = ['session', '6h', '24h', '7d', '30d', 'all'];
-const DEFAULT_INSIGHTS_WINDOW: InsightsWindow = '7d';
-
 export const NOWHERE: Place = {
   tab: 'needs',
   goal: null,
@@ -220,12 +196,7 @@ export const NOWHERE: Place = {
   discussionState: null,
   configTab: 'values',
   configGroup: null,
-  insightsView: 'economics',
-  insightsScope: 'mine',
-  poolProject: null,
-  poolStep: null,
   sheetEnvironment: null,
-  insightsWindow: DEFAULT_INSIGHTS_WINDOW,
   collapsed: [],
   ticketWatch: 'any',
   ticketTracking: 'live',
@@ -287,6 +258,7 @@ const PANEL_NAMES: Record<Exclude<ConsolePanel, null | { ask: string }>, true> =
   tenants: true,
   setup: true,
   record: true,
+  roadmap: true,
 };
 
 const PANELS = Object.keys(PANEL_NAMES) as Exclude<ConsolePanel, null | { ask: string }>[];
@@ -341,18 +313,9 @@ function readPagePicks(
   };
 }
 
-function readInsightsPage(
-  query: URLSearchParams,
-): Pick<
-  Place,
-  'insightsView' | 'insightsScope' | 'poolProject' | 'poolStep' | 'sheetEnvironment' | 'insightsWindow' | 'collapsed'
-> {
+function readSheetAndFolds(query: URLSearchParams): Pick<Place, 'sheetEnvironment' | 'collapsed'> {
   return {
-    ...readInsights(param(query, 'view'), param(query, 'scope')),
-    poolProject: param(query, 'project') ?? null,
-    poolStep: param(query, 'step') ?? null,
     sheetEnvironment: param(query, 'sheet'),
-    insightsWindow: INSIGHTS_WINDOWS.find((w) => w === param(query, 'win')) ?? DEFAULT_INSIGHTS_WINDOW,
     collapsed: readNumbers(param(query, 'collapsed')),
   };
 }
@@ -427,29 +390,13 @@ export function readPlace(search: string): Place {
   return {
     ...readWhere(query),
     ...readPagePicks(query),
-    ...readInsightsPage(query),
+    ...readSheetAndFolds(query),
     ...readTicketFilters(query),
     ...readFeatureBoard(query),
     ...readErrors(query),
     ...readOrch(query),
     ...readNeeds(query),
   };
-}
-
-/* `view=pool` was a tab of its own before the pool became a scope, so a saved
-   link naming it lands on the scope with the tab the old one opened on. */
-function readInsights(
-  view: string | null,
-  scope: string | null,
-): { insightsView: InsightsView; insightsScope: InsightsScope } {
-  if (view === 'pool') return { insightsView: 'economics', insightsScope: 'pool' };
-  /* `mix` asked Economics' own question of the same payload, so its two tables are
-     sections of that tab now and a link naming it lands there. */
-  if (view === 'mix') return { insightsView: 'economics', insightsScope: 'mine' };
-  const chosen = INSIGHTS_VIEWS.find((v) => v === view) ?? 'economics';
-  const where = INSIGHTS_SCOPES.find((s) => s === scope) ?? 'mine';
-  if (where === 'pool' && !POOL_VIEWS.includes(chosen)) return { insightsView: 'economics', insightsScope: 'pool' };
-  return { insightsView: chosen, insightsScope: where };
 }
 
 function readTracking(
@@ -548,13 +495,8 @@ function writePagePicks(query: URLSearchParams, place: Place): void {
   if (place.configGroup !== null) query.set('keys', place.configGroup);
 }
 
-function writeInsightsPage(query: URLSearchParams, place: Place): void {
-  if (place.insightsView !== 'economics') query.set('view', place.insightsView);
-  if (place.insightsScope !== 'mine') query.set('scope', place.insightsScope);
-  if (place.poolProject !== null) query.set('project', place.poolProject);
-  if (place.poolStep !== null) query.set('step', place.poolStep);
+function writeSheetAndFolds(query: URLSearchParams, place: Place): void {
   if (place.sheetEnvironment !== null) query.set('sheet', place.sheetEnvironment);
-  if (place.insightsWindow !== DEFAULT_INSIGHTS_WINDOW) query.set('win', place.insightsWindow);
   if (place.collapsed.length > 0) {
     query.set('collapsed', [...place.collapsed].sort((a, b) => a - b).join(','));
   }
@@ -598,7 +540,7 @@ export function placeQuery(place: Place): string {
   const query = new URLSearchParams();
   writeWhere(query, place);
   writePagePicks(query, place);
-  writeInsightsPage(query, place);
+  writeSheetAndFolds(query, place);
   writeTicketFilters(query, place);
   writeFeatureBoard(query, place);
   writeErrors(query, place);

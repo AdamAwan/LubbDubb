@@ -5,40 +5,46 @@ skills and scripts that plain Claude Code can run, so an engineer who does not u
 same ones a supervisor does.
 
 > **Not yet built:** under [Without LubbDubb](#without-lubbdubb), the pane beside the chat, and
-> results being posted to one shared place.
+> results being posted to one shared place. Under [What the project supplies](#what-the-project-supplies),
+> the built-in prompt telling a supervisor to say in its proof plan what it could not check.
 
 ## Invariants
 
-- **LubbDubb ships no product-specific test or watch logic**; a supervisor names a project skill and a worker runs it. → [§](#what-the-project-supplies) · _no test_
-- **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · _no test_
+- **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · `test/projectSkillsScripts.test.ts`
 - **`docs/project-skills/README.md` is the one list of what a project supplies: every starting-set skill has a section there, and every skill config key is named in it.** → [§](#the-starting-set) · `test/projectSkillsReadme.test.ts`
-- **A project that supplies nothing still works**: the supervisor falls back to the built-in prompt and says in its proof plan what it could not check. → [§](#what-the-project-supplies) · _no test_
 
 ## What the project supplies
 
 All optional, all in the project repository:
 
-| Path                                  | What it is                                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `.claude/skills/lubbdubb-supervisor/` | [The judgement skill](#the-judgement-skill)                                                       |
-| `.claude/skills/lubbdubb-signals/`    | The project's signals: where each is, how long it stays fresh, what to keep ([20](20-signals.md)) |
-| `.claude/skills/lubbdubb-priorities/` | What to weigh when ordering work, and where to find it ([14](14-priorities.md))                   |
-| `.claude/skills/lubbdubb-standup/`    | The style and content of the daily standup update ([17](17-standup.md))                           |
-| `.claude/skills/proof-plan/`          | How to write a proof plan for this product                                                        |
-| `.claude/skills/test-local/`          | How to start the product from a checkout and test a branch before merge                           |
-| `.claude/skills/test-release/`        | How to test a release: environments, sign-in, steps                                               |
-| `.claude/skills/watch-release/`       | What to read after a release and what normal looks like                                           |
-| Scripts beside those skills           | The checks themselves ([the script contract](#the-script-contract))                               |
+| Path                                  | What it is                                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `.claude/skills/lubbdubb-supervisor/` | [The judgement skill](#the-judgement-skill)                                                                     |
+| `.claude/skills/lubbdubb-signals/`    | The project's signals: where each is, how long it stays fresh, what to keep ([20](20-signals.md))               |
+| `.claude/skills/lubbdubb-sources/`    | How to read each source, and `sources.json`, the scripts every harness loads ([26](26-source-reads.md#scripts)) |
+| `.claude/skills/lubbdubb-priorities/` | What to weigh when ordering work, and where to find it ([14](14-priorities.md))                                 |
+| `.claude/skills/lubbdubb-standup/`    | The style and content of the daily standup update ([17](17-standup.md))                                         |
+| `.claude/skills/proof-plan/`          | How to write a proof plan for this product                                                                      |
+| `.claude/skills/test-local/`          | How to start the product from a checkout and test a branch before merge                                         |
+| `.claude/skills/test-release/`        | How to test a release: environments, sign-in, steps                                                             |
+| `.claude/skills/watch-release/`       | What to read after a release and what normal looks like                                                         |
+| Scripts beside those skills           | The checks themselves ([the script contract](#the-script-contract))                                             |
 
 A supervisor's turn runs in the project's root, so Claude Code loads these itself. Workers run in a
 checkout of the same repository and get them the same way.
 
+LubbDubb ships no product-specific test or watch logic: a supervisor names a project skill and a
+worker runs it. A project that supplies nothing still works: the supervisor falls back to the
+built-in prompt and says in its proof plan what it could not check. Both are judged by what an agent
+does with the prompt, not by code, so no test holds them.
+
 ## The starting set
 
-A copyable starting set is kept in `docs/project-skills/`: the eight skills above, and three example
+A copyable starting set is kept in `docs/project-skills/`: the nine skills above, and four example
 scripts that keep [the contract](#the-script-contract), `test-local/scripts/record.mjs` (start the
 product on a free port and drive it in a recorded browser), `test-release/scripts/smoke.mjs` (one
-HTTP check) and `watch-release/scripts/reading.mjs` (one telemetry reading). A team copies the
+HTTP check), `watch-release/scripts/reading.mjs` (one telemetry reading) and
+`lubbdubb-sources/scripts/feature-usage.mjs` (a `lookup`, [26](26-source-reads.md#running-a-script)). A team copies the
 folders it wants into its repository's `.claude/skills/` and replaces the placeholders, which are written
 `<LIKE THIS>`; the folder's `README.md` says which to edit first.
 
@@ -101,6 +107,11 @@ exit means the script itself failed (bad arguments, a query it does not know), a
 
 A worker that runs one records it with `evidence_record` ([04](04-post-merge.md#evidence)), passing
 the object through as the detail.
+
+A script the harness runs for a supervisor ([26](26-source-reads.md#running-a-script)) keeps this
+contract as its `check` kind, and adds a `lookup` kind that answers rows. Both echo
+`LUBBDUBB_CALL_ID` as `callId`. Such a script is local to one harness, under `scriptsDir`, until it is
+promoted into `lubbdubb-sources`.
 
 ## Without LubbDubb
 

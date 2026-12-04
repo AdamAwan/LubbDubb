@@ -9,7 +9,7 @@ it says nothing.
 - **A conversation that no chat is listening for becomes a card**, so choosing a conversation can never lose the ask. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **The operator's answer reaches the supervisor as an event**, never typed into a worker or left for a later dispatch to find. → [§](#the-answer) · `test/supervisorReach.test.ts`
 - **A goal holds at most three open supervisor cards**; a fourth is refused. → [§](#a-card) · `test/supervisorReach.test.ts`
-- **A conversation decides nothing by itself**: the session it opens acts only on the operator's word. → [§](#a-conversation) · _no test_
+- **A conversation decides nothing by itself**: the session it opens acts only on the operator's word. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **Only a supervisor sends a goal item**; the page's send route refuses one. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 
 ## Which one
@@ -43,6 +43,11 @@ the goal, since its context's `originRef` is the goal's root origin.
 - A goal with three open supervisor cards — open escalations marked for the goal with kind `card` or
   `conversation_fallback` — is refused a fourth, the refusal listing the three.
 - It writes an `asked` feed row: `card: <prompt, shortened> — <reason>`.
+- **A goal under a live feature supervisor raises no card**: the question goes to that supervisor
+  first, which answers it or passes it on — up to its module's supervisor where it has one
+  ([24](24-module-supervisor.md#questions)), else as this same card — and open questions count toward
+  the three ([22](22-feature-supervisor.md#questions)). A feature supervisor's own card goes to its
+  module's supervisor first the same way.
 
 ## A conversation
 
@@ -94,6 +99,9 @@ of these into an `operator_answered` event for the goal. Like every source it on
   `conversation_fallback`, a proof plan's `proof_plan`, the budget's `not_waking`, a shelf's `shelved` — answered or
   dismissed. The summary is `<kind> answered: <response>` or `<kind> dismissed`; the payload carries
   the kind, the response and the context; the dedupe key is `escalation:<id>:answered|dismissed`.
+  A card a feature supervisor passed on carries `feature` in its context, and that feature is
+  told too ([22](22-feature-supervisor.md#questions)); one a module supervisor passed on carries
+  `module`, its key, and that module is told too ([24](24-module-supervisor.md#questions)).
   `EscalationInbox.answer` routes such an escalation `settled_by_event`: it is never typed into a
   worker, even one that is live, and never left `queued_for_dispatch`.
 - **A conversation** ends by the operator's session leaving a note on the goal with `goal_instruct`.

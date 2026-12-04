@@ -3,8 +3,6 @@
 A move is one thing a supervisor can choose to have happen. Most are offered to it: the rule pipeline
 works out what is legal for each goal and the supervisor picks. A few are its own.
 
-> **Not yet built:** the cockpit does not draw `offered` ([the arbiter](#the-arbiter)).
-
 ## Invariants
 
 - **Nothing with a goal is executed unless a pending pick names it**; the rest of the menu is offered and waits. → [§](#the-menu) · `test/supervisorMoves.test.ts`
@@ -126,7 +124,7 @@ picked or pass through, and nothing else: manual jobs first, then the priorities
 pipeline order, then the headroom cut. Free dispatches are added as
 candidates of rule `supervisor-run` right after the `plan-part` stage runs, so in pipeline order they
 rank after it. The gate is `DispatchGate` (`src/dispatcher/dispatcher.ts`): `RuleDispatcher.decide`
-calls it after each stage and once before ranking, and in `rules` mode there is none.
+calls it after each stage and once before ranking.
 
 **Up next** is that ranked list. Each goal's unpicked menu is shipped beside it as `offered` on
 `UpcomingPlan` (`OfferedMove`: a menu item, its goal and `since`), added by `withOffered` where the
@@ -155,6 +153,5 @@ outcome is still a decision row.
 
 ## The desks
 
-The pulse desks that record facts keep running in both modes: landings, arrivals, reconciliation,
-retention. In `supervisor` mode a desk that _decided_ something in v1 keeps doing so only where this
-specification says it does ([04](04-post-merge.md#beside-the-v1-machinery)).
+The pulse desks that record facts keep running: landings, arrivals, reconciliation, retention. A
+desk that _decided_ something in v1 keeps doing so only where this specification says it does ([04](04-post-merge.md#beside-the-v1-machinery)).

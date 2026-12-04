@@ -9,6 +9,8 @@ import { demoAnswer, type DemoFixtures } from './demoWorld.js';
 
 const FIXTURES = resolve(import.meta.dirname, '../test/support/cockpitFixtures.ts');
 const SUPERVISOR_FIXTURES = resolve(import.meta.dirname, '../test/support/supervisorFixtures.ts');
+const SUPPORT = resolve(import.meta.dirname, '../test/support');
+const ROUTES = resolve(SUPPORT, 'demoRoutes.ts');
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -18,11 +20,16 @@ function send(res: ServerResponse, status: number, body: unknown): void {
 }
 
 async function loadFixtures(vite: ViteDevServer): Promise<DemoFixtures> {
-  const [{ buildFixtureState }, supervisor] = (await Promise.all([
+  const [{ buildFixtureState }, supervisor, { demoRoutes }] = (await Promise.all([
     vite.ssrLoadModule(FIXTURES),
     vite.ssrLoadModule(SUPERVISOR_FIXTURES),
-  ])) as [Pick<DemoFixtures, 'buildFixtureState'>, Omit<DemoFixtures, 'buildFixtureState'>];
-  return { buildFixtureState, ...supervisor };
+    vite.ssrLoadModule(ROUTES),
+  ])) as [
+    Pick<DemoFixtures, 'buildFixtureState'>,
+    Omit<DemoFixtures, 'buildFixtureState' | 'routes'>,
+    { demoRoutes: DemoFixtures['routes'] },
+  ];
+  return { buildFixtureState, ...supervisor, routes: demoRoutes };
 }
 
 function demoApi(vite: ViteDevServer) {
@@ -63,9 +70,9 @@ const demoPlugin: Plugin = {
     vite.httpServer?.on('upgrade', (req: IncomingMessage, socket: Duplex) => {
       if (new URL(req.url ?? '/', 'http://demo').pathname === '/ws') acceptSocket(req, socket);
     });
-    vite.watcher.add([FIXTURES, SUPERVISOR_FIXTURES]);
+    vite.watcher.add(SUPPORT);
     vite.watcher.on('change', (file) => {
-      if (file === FIXTURES || file === SUPERVISOR_FIXTURES) vite.ws.send({ type: 'full-reload' });
+      if (file.startsWith(SUPPORT)) vite.ws.send({ type: 'full-reload' });
     });
   },
 };

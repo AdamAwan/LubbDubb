@@ -22,10 +22,3 @@ export function areasForPath(path: string | null, rules: readonly ReviewAreaRule
   }
   return areas;
 }
-
-/** Every area name the rules can produce, in the order they are declared. */
-export function areaNames(rules: readonly ReviewAreaRule[]): string[] {
-  const names: string[] = [];
-  for (const rule of rules) if (!names.includes(rule.area)) names.push(rule.area);
-  return names;
-}

@@ -47,10 +47,6 @@ test('every place round-trips through the query string', () => {
     at({ tab: 'config' }),
     at({ tab: 'config', configTab: 'prompts', configGroup: 'Agents' }),
     at({ tab: 'insights' }),
-    at({ tab: 'insights', insightsView: 'causes', insightsWindow: '24h' }),
-    at({ tab: 'insights', insightsWindow: 'all' }),
-    at({ tab: 'insights', insightsScope: 'pool' }),
-    at({ tab: 'insights', insightsScope: 'pool', insightsView: 'throughput', poolProject: 'acme-api' }),
     at({ goal: 'issue:142', goalOpen: ['signals'], goalShut: ['sequence'] }),
     at({ goal: 'issue:142', sheetEnvironment: 'acceptance' }),
     at({ tab: 'features' }),
@@ -113,7 +109,7 @@ test('an empty parameter is an absent one', () => {
 });
 
 test('a place has exactly one spelling', () => {
-  const place = at({ tab: 'tickets', goal: 'issue:142', insightsView: 'trend' });
+  const place = at({ tab: 'tickets', goal: 'issue:142', ticketView: 'card' });
   assert.equal(placeQuery(readPlace(placeQuery(place))), placeQuery(place));
 });
 
@@ -352,46 +348,26 @@ test('a hand-edited fold list drops a section that does not exist', () => {
   assert.deepEqual(place.goalShut, ['signals']);
 });
 
-/* The pool is a scope rather than a tab, and six of the ten readings are ones a
-   fleet only holds about itself. → docs/spec/17-cockpit.md#just-me-or-the-pool */
-test('the pool scope carries only the tabs the pool can answer', () => {
-  for (const view of ['economics', 'causes', 'throughput', 'trend', 'usage']) {
-    const place = readPlace(`?tab=insights&scope=pool&view=${view}`);
-    assert.equal(place.insightsScope, 'pool');
-    assert.equal(place.insightsView, view);
+/* Insights is one page with no window and no scope, so a link saved from the
+   tabs it replaced lands on that page. → docs/spec/25-insights.md#the-page */
+test('an old Insights link lands on the one page and writes none of its old parameters', () => {
+  for (const search of [
+    '?tab=insights&view=causes',
+    '?tab=insights&scope=pool&view=trend&step=pr-review-comment',
+    '?tab=insights&win=24h',
+    '?tab=insights&scope=pool&project=acme-api',
+    '?tab=insights&view=pool',
+  ]) {
+    const place = readPlace(search);
+    assert.equal(place.tab, 'insights', search);
+    assert.equal(placeQuery(place), '?tab=insights', search);
   }
-  for (const view of ['allowance', 'reliability', 'mcp']) {
-    const place = readPlace(`?tab=insights&scope=pool&view=${view}`);
-    assert.equal(place.insightsScope, 'pool');
-    assert.equal(place.insightsView, 'economics', `${view} is not a pool reading and must not be representable`);
-  }
 });
 
-test('the pool trend’s step survives the address bar', () => {
-  const place = readPlace('?tab=insights&scope=pool&view=trend&step=pr-review-comment');
-  assert.equal(place.poolStep, 'pr-review-comment');
-  assert.match(placeQuery(place), /step=pr-review-comment/);
-  assert.equal(readPlace('?tab=insights&scope=pool&view=trend').poolStep, null);
-});
-
-test('a link to the retired Pool tab lands on the pool scope', () => {
-  const place = readPlace('?tab=insights&view=pool');
-  assert.equal(place.insightsScope, 'pool');
-  assert.equal(place.insightsView, 'economics');
-});
-
-/* Work mix asked Economics' own question of the same payload, so it is two
-   sections of that tab. → docs/spec/17-cockpit.md#one-tab-one-question */
-test('a link to the retired Work mix tab lands on Economics', () => {
-  const place = readPlace('?tab=insights&view=mix');
-  assert.equal(place.insightsView, 'economics');
-  assert.equal(place.insightsScope, 'mine');
-});
-
-test('the Tickets layout and the Insights tab do not share a key', () => {
-  const place = at({ tab: 'insights', insightsView: 'reliability', ticketView: 'card' });
+test('the Tickets layout survives a move to Insights', () => {
+  const place = at({ tab: 'insights', ticketView: 'card' });
   const back = readPlace(placeQuery(place));
-  assert.equal(back.insightsView, 'reliability');
+  assert.equal(back.tab, 'insights');
   assert.equal(back.ticketView, 'card');
 });
 

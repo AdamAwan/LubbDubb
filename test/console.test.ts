@@ -47,8 +47,6 @@ function view(over: Partial<CockpitView> = {}): CockpitView {
       viewingRetro: null,
       hatching: null,
       viewingScratchpad: null,
-      insightsView: 'economics',
-      insightsWindow: '7d',
       selectedGoal: null,
       consolePanel: null,
       tab: 'overview',
@@ -183,7 +181,7 @@ test('the bar folds its ways-in behind one menu, and keeps the two gauges out of
   const keys = menuEntries(view(), actions).map((entry) => entry.key);
   assert.deepEqual(
     keys,
-    ['faults', 'launch', 'build', 'env', 'signals', 'record', 'config'],
+    ['faults', 'launch', 'build', 'env', 'signals', 'record', 'roadmap', 'config'],
     'a way-in went missing from the menu, or arrived in a different order',
   );
 
@@ -390,8 +388,6 @@ function goalView(
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: ref,
     consolePanel: null,
     tab: 'overview',
@@ -411,8 +407,6 @@ function prView(prNumber: number, ref: string | null = 'issue:412'): CockpitView
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: ref,
     selectedPr: prNumber,
     consolePanel: null,
@@ -1377,9 +1371,9 @@ test('Insights is where the three cost readings went, and they did not stay behi
   assert.ok(!bar.includes('Yield'), 'the bar states a subject once');
 
   const page = render(view({ tab: 'insights' }));
-  assert.ok(page.includes('insights-bar'), 'the Insights tab draws its window control');
+  assert.match(page, /class="cn-ins"/, 'the Insights tab draws its one page');
   assert.ok(!page.includes('read-backdrop'), 'Insights is a destination, not a modal over the console');
-  assert.ok(!render(view()).includes('insights-bar'), 'and no other tab draws it');
+  assert.doesNotMatch(render(view()), /class="cn-ins"/, 'and no other tab draws it');
 });
 
 test('the shell renders the console, and the drawer that the console only asks for', () => {
@@ -1683,8 +1677,6 @@ test('the local run panel offers Validate only while the environment is idle', (
           viewingRetro: null,
           hatching: null,
           viewingScratchpad: null,
-          insightsView: 'economics',
-          insightsWindow: '7d',
           selectedGoal: null,
           consolePanel: 'localRun',
           tab: 'overview',

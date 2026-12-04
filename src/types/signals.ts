@@ -2,10 +2,19 @@
 
 export type SignalRefreshStatus = 'running' | 'ok' | 'failed' | 'limited';
 
+/** One part of a signal, naming the feature or module it concerns, or neither where it concerns everyone. */
+export interface SignalEntry {
+  feature: number | null;
+  module: string | null;
+  summary: string;
+}
+
 /** One project signal's summary, as the last refresh that returned it wrote it. */
 export interface ProjectSignal {
   name: string;
+  /** The headline the ranking and standup turns read. */
   summary: string;
+  entries: SignalEntry[];
   fetchedAt: string;
   freshUntil: string;
   refreshId: string;

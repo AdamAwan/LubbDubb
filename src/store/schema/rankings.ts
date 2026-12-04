@@ -19,4 +19,13 @@ CREATE TABLE IF NOT EXISTS priority_ranking_entries (
   reason     TEXT NOT NULL,
   PRIMARY KEY (ranking_id, origin)
 );
+
+-- The operator's asks a ranking was shown; a reason marks one it said to handle first.
+-- → docs/spec/14-priorities.md#urgent-asks
+CREATE TABLE IF NOT EXISTS priority_ranking_asks (
+  ranking_id TEXT NOT NULL,
+  ask_id     TEXT NOT NULL,
+  reason     TEXT,
+  PRIMARY KEY (ranking_id, ask_id)
+);
 `;
