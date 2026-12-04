@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { demoAnswer } from '../scripts/demoWorld.js';
 import type { AppState } from '../web/src/types.js';
 import { buildFixtureState } from './support/cockpitFixtures.js';
-import { demoRoutes } from './support/demoRoutes.js';
+import { demoReading, demoRoutes } from './support/demoRoutes.js';
 import {
   fixtureOrchestration,
   fixtureSupervisorGoal,
@@ -20,6 +20,7 @@ const fixtures = {
   fixtureOrchestration,
   fixtureTrace,
   routes: demoRoutes,
+  reading: demoReading,
 };
 
 const PAGE_READS = [
@@ -37,6 +38,19 @@ const PAGE_READS = [
   '/api/setup',
   '/api/plugin',
   '/api/insights',
+  '/api/signals',
+  '/api/standups',
+  '/api/supervisor/feed',
+  '/api/issues/filing-target',
+  '/api/work/issue%3A390',
+  '/api/agents/agent-a1/transcript',
+  '/api/agents/agent-a1/files',
+  '/api/issues/390/agents',
+  '/api/goals/390/descriptions',
+  '/api/prs/413/description',
+  '/api/retrospectives/issue%3A364',
+  '/api/scratchpads/issue%3A364',
+  '/api/plans/plan-390/history',
 ];
 
 const ask = (method: string, path: string) => demoAnswer(fixtures, method, new URL(path, 'http://demo'));

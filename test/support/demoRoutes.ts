@@ -3,6 +3,8 @@ import { demoInboxRoutes } from './demoInbox.js';
 import { demoInsightsRoutes } from './demoInsights.js';
 import { demoSettingsRoutes } from './demoSettings.js';
 import { demoTicketsRoutes } from './demoTickets.js';
+import { fleetReading } from './demo/fleet.js';
+import { workReading } from './demo/work.js';
 
 // → docs/spec/10-development.md#the-hosted-demo
 
@@ -16,3 +18,11 @@ export const demoRoutes: DemoRoutes = {
   ...demoSettingsRoutes,
   ...demoTicketsRoutes,
 };
+
+const FILING_TARGET = { available: true, reason: null, watchable: false, target: 'AdamAwan/LubbDubb', identity: 'you' };
+
+/** The reads no exact path answers — signals, standups, the feed, the pool, and the per-agent and per-goal pages. */
+export function demoReading(url: URL, now: number): unknown {
+  if (url.pathname === '/api/issues/filing-target') return FILING_TARGET;
+  return fleetReading(now, url) ?? workReading(now, url);
+}

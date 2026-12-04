@@ -20,16 +20,16 @@ function send(res: ServerResponse, status: number, body: unknown): void {
 }
 
 async function loadFixtures(vite: ViteDevServer): Promise<DemoFixtures> {
-  const [{ buildFixtureState }, supervisor, { demoRoutes }] = (await Promise.all([
+  const [{ buildFixtureState }, supervisor, { demoRoutes, demoReading }] = (await Promise.all([
     vite.ssrLoadModule(FIXTURES),
     vite.ssrLoadModule(SUPERVISOR_FIXTURES),
     vite.ssrLoadModule(ROUTES),
   ])) as [
     Pick<DemoFixtures, 'buildFixtureState'>,
-    Omit<DemoFixtures, 'buildFixtureState' | 'routes'>,
-    { demoRoutes: DemoFixtures['routes'] },
+    Omit<DemoFixtures, 'buildFixtureState' | 'routes' | 'reading'>,
+    { demoRoutes: DemoFixtures['routes']; demoReading: DemoFixtures['reading'] },
   ];
-  return { buildFixtureState, ...supervisor, routes: demoRoutes };
+  return { buildFixtureState, ...supervisor, routes: demoRoutes, reading: demoReading };
 }
 
 function demoApi(vite: ViteDevServer) {

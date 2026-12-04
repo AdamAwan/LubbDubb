@@ -87,8 +87,13 @@ already answers.
   `demoInbox.ts`, `demoTickets.ts`, `demoDesks.ts` (bots, handled, app errors), `demoInsights.ts`,
   `demoSettings.ts` (features, pets, config) — each a map from a read's path to its payload, typed
   with the wire type the route ships. A path whose last segment is a number is also looked up with
-  that segment as `:n`. The showcase turns `discussions` on, so the Inbox tab and a goal's
-  Discussion tab are drawn. `test/demoWorld.test.ts` asserts each page's read answers.
+  that segment as `:n`. The reads no exact path names — signals, standups, the supervisor feed, the
+  filing target, and the per-agent and per-goal panels (transcripts, files, a goal's agents and work
+  subtree, pull-request descriptions, retrospectives, scratchpads, plan history) — are answered by
+  `demoReading` in the same module, from `test/support/demo/fleet.ts` and `work.ts`, before the
+  supervisor's empty feed. The showcase turns `discussions` on, so the Inbox tab and a goal's
+  Discussion tab are drawn, and offers #411 for a reviewer, so the Reviewers page has an ask.
+  `test/demoWorld.test.ts` asserts each page's read answers.
 - `.github/workflows/pages.yml` builds and deploys it on every push to `v2`, and by hand. The
   repository's Pages source must be **GitHub Actions**, and the `github-pages` environment must
   allow `v2` to deploy.

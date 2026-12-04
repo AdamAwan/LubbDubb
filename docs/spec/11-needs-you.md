@@ -228,7 +228,7 @@ opens it.
 
 ## The demo
 
-`npm run demo` cuts the fixture world's queue down to nine asks, puts its merge ask on the part
+`npm run demo` cuts the fixture world's queue down to nine asks and adds a reviewer ask for #411, puts its merge ask on the part
 whose pull request it names, sends one more agent out on another part and moves #396's pull request
 onto a person's branch (`scripts/demo.ts`), so the page opens on a tree with a signal and a worker on
 its branches, and a goal the harness only watches.

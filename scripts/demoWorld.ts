@@ -18,6 +18,7 @@ export type DemoFixtures = {
   fixtureOrchestration: (now: number) => { decisions: CockpitDecision[]; offered: OfferedMove[] };
   fixtureTrace: (now: number, of: string, decisions: readonly CockpitDecision[]) => TracePayload | null;
   routes: DemoRoutes;
+  reading: (url: URL, now: number) => unknown;
 };
 
 const EMPTY_FEED: SupervisorFeedPage = { rows: [], more: false };
@@ -68,6 +69,37 @@ function orchestration(state: AppState, fixtures: DemoFixtures): Pick<AppState, 
   return { decisions: [...extra.decisions, ...state.decisions], upcoming };
 }
 
+const REVIEWER_ASK = {
+  prNumber: 411,
+  people: [
+    { id: 'u-maya', name: 'Maya Chen' },
+    { id: 'u-tom', name: 'Tom Okafor' },
+  ],
+};
+
+/** #411 ready for a person with nobody on it, so the Reviewers page has an ask to answer. */
+function reviewerAsk(state: AppState, asks: AppState['asks']): Pick<AppState, 'world' | 'asks'> {
+  const template = asks.find((ask) => ask.kind === 'assigned');
+  if (template === undefined) return { world: state.world, asks };
+  const { prNumber, people } = REVIEWER_ASK;
+  const pullRequests = state.world.pullRequests.map((pr) =>
+    pr.number === prNumber ? { ...pr, assignAsk: people } : pr,
+  );
+  const title = `PR #${prNumber} is ready — want to assign it to someone?`;
+  const ask = {
+    ...template,
+    id: `assign:pr:${prNumber}`,
+    kind: 'assign' as const,
+    subject: { type: 'pull_request' as const, prNumber },
+    title,
+    summary: title,
+    note: 'Nobody is on it yet',
+    originRef: `pr:${prNumber}`,
+    prNumber,
+  };
+  return { world: { ...state.world, pullRequests }, asks: [...asks, ask] };
+}
+
 /** The fixture world cut down to a queue an operator would really face, with the merge ask on its part. */
 function showcase(state: AppState, fixtures: DemoFixtures): AppState {
   const asks = state.asks
@@ -75,11 +107,10 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
     .map((ask) => (ask.id === MERGE_ASK.id ? { ...ask, prNumber: MERGE_ASK.prNumber } : ask));
   return {
     ...state,
-    asks,
     config: { ...state.config, discussions: true },
     ...partAgent(state),
-    ...watchedPr(state),
     ...orchestration(state, fixtures),
+    ...reviewerAsk({ ...state, ...watchedPr(state) }, asks),
   };
 }
 
@@ -107,6 +138,8 @@ export function demoAnswer(fixtures: DemoFixtures, method: string, url: URL): De
       ? { status: 404, body: { error: `nothing to trace for ${of}` } }
       : { status: 200, body: trace };
   }
+  const reading = fixtures.reading(url, Date.now());
+  if (reading !== undefined) return { status: 200, body: reading };
   if (url.pathname.startsWith('/api/supervisor/')) return { status: 200, body: EMPTY_FEED };
   const route = fixtures.routes[url.pathname] ?? fixtures.routes[url.pathname.replace(/\/\d+$/, '/:n')];
   if (route !== undefined) return { status: 200, body: route(url, Date.now()) };

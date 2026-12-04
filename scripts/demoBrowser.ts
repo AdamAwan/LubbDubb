@@ -5,7 +5,7 @@ import {
   fixtureSupervisorTranscript,
   fixtureTrace,
 } from '../test/support/supervisorFixtures.js';
-import { demoRoutes } from '../test/support/demoRoutes.js';
+import { demoReading, demoRoutes } from '../test/support/demoRoutes.js';
 import { demoAnswer } from './demoWorld.js';
 
 // The static demo's backend, run in the page before the cockpit loads.
@@ -18,6 +18,7 @@ const fixtures = {
   fixtureOrchestration,
   fixtureTrace,
   routes: demoRoutes,
+  reading: demoReading,
 };
 const realFetch = globalThis.fetch.bind(globalThis);
 
