@@ -1,8 +1,10 @@
 # 25 — Insights
 
-**Not built yet.** The whole document. Its build plan is [`plans/insights.md`](../plans/insights.md);
-each stage removes the markers on what it builds. Until stage 1 lands, Insights is the page
-[v1 17](../v1/17-cockpit.md#insights) describes.
+**Partly built.** Stage 1 of [`plans/insights.md`](../plans/insights.md) is built: the page, its
+counting, agent time, send-backs, trends, checked and fine, records, and the removal of the old tabs
+and routes. Stages 2–5 are not: [findings](#findings), [ranking](#ranking),
+[who judges](#who-counts-and-who-judges), [labels](#labels) and [after you act](#after-you-act) each
+say so at their head, and each stage removes the marker on what it builds.
 
 v1's Insights was eight tabs, six windows and two scopes. Each tab answered a question, but the
 overseer had to go and read it, judge whether a number was bad and work out what to do, and most of
@@ -17,17 +19,18 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 
 ## Invariants
 
-- **A finding is drawn only with at least one action**; anything with none is on the checked-and-fine list or in the records. → [§](#findings) · _no test_
-- **Every number on the page is counted by LubbDubb from the store**; a supervisor never supplies one, and a finding whose numbers no longer hold when the page is read is not drawn. → [§](#who-counts-and-who-judges) · _no test_
+- **A finding is drawn only with at least one action**; anything with none is on the checked-and-fine list or in the records. Not built yet. → [§](#findings) · _no test_
+- **Every number on the page is counted by LubbDubb from the store**; a supervisor never supplies one, and a finding whose numbers no longer hold when the page is read is not drawn. → [§](#who-counts-and-who-judges) · `test/insightsRoute.test.ts`
+- **Checked and fine lists only a check that was counted and did not trip**; a check nothing counts is not on it. → [§](#checked-and-fine-until-findings) · `test/insightsRoute.test.ts`
 - **A send-back is recorded once**, however often the review, verdict or reading behind it is read again. → [§](#send-backs) · `test/sendBackSightings.test.ts`
 - **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
-- **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · _no test_
+- **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · `test/cockpitPlace.test.ts`
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
-- **Findings are ranked by the agent time they cost**, then by money. → [§](#ranking) · _no test_
+- **Findings are ranked by the agent time they cost**, then by money. Not built yet. → [§](#ranking) · _no test_
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
-- **A finding raises no card on Needs you.** → [§](#findings) · _no test_
-- **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · _no test_
-- **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · _no test_
+- **A finding raises no card on Needs you.** Not built yet. → [§](#findings) · _no test_
+- **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. Not built yet. → [§](#labels) · _no test_
+- **A question holds at most three provisional labels and fifteen labels in all.** Not built yet. → [§](#labels) · _no test_
 
 ## The page
 
@@ -41,9 +44,9 @@ to bottom:
 1. **What should you change?** — the heading, with the window's dates and when it was counted.
 2. **Vitals** — four tiles ([vitals](#vitals)).
 3. **Findings** — ranked by cost ([findings](#findings)), or one line saying there is nothing to
-   change this week.
+   change this week. _Not built yet_ (stage 2).
 4. **Labels to decide** — each provisional label, to approve or fold ([labels](#labels)); not drawn
-   when there is none.
+   when there is none. _Not built yet_ (stage 3).
 5. **Where the effort went** — three bars ([§](#where-the-effort-went)).
 6. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
 7. **Checked and fine** — one line per check that ran and did not trip.
@@ -120,10 +123,10 @@ wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts
 - **Asks wait on you** — the median time from raised to settled of the asks settled in the window,
   and how long the oldest still open has waited. An ask is an escalation (a plan approval, a
   question passed up to the operator and a proof plan are all escalations), a human task of any
-  kind, or a proposal not sent by itself (`askRecords`, `src/insights/operatorInsights.ts`). A
+  kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A
   declined ask counts as settled.
 - **Allowance runs out** — when the weekly allowance is spent at its fitted pace, against its reset
-  (`allowanceRunway`, `src/insights/allowanceInsights.ts`); `beforeReset` says whether it runs out
+  (`allowanceRunway`, `src/insights/allowanceRunway.ts`); `beforeReset` says whether it runs out
   first. The week before is the same fit on the readings up to then. Worse when it now runs out
   before the reset and either did not a week ago or its runway is more than a quarter shorter.
 - **Merged without a send-back** — of the goals with a `pr_merged` in the window, the share with no
@@ -213,12 +216,25 @@ answered; a run that recorded none is `unlabelled`.
 
 ### Checked and fine, until findings
 
-Until [findings](#findings) are built, `fine` lists the checks that will become findings, each with
-what it looks at: a check going red then green with no new commit, a tool being refused, goals
-merged in the fortnight being sent back afterwards, the allowance running out before its reset. The
-last two are counted now and left off the list when they trip (`src/insights/insightsPage.ts`).
+Until [findings](#findings) are built, `fine` lists each check that was counted over the window and
+did not trip, with what it looks at (`fineChecks`, `src/insights/insightsPage.ts`). A check that
+trips is left off; a check nothing counts is never on it, since a line reading fine for something
+nobody looked at is silence passed off as success ([mission](../mission.md)). Three are counted:
+
+- **A tool being refused** — of the window's `mcp_calls`, a tool (per channel) refused on more than
+  half its calls (`mostlyRefusedTools`, `src/insights/mcpInsights.ts`). A resource missing on a goal
+  is not counted yet.
+- **Shipped work not holding** — a goal merged in the last fortnight with a send-back after it.
+- **The allowance** — the allowance vital reading a time before the reset.
+
+**A flaky check is not counted, so it is not listed.** The finding wants a check that went red then
+green on a pull request with no new commit, and nothing stored can say that: a `pr_ci` world event
+holds the pull request's rolled-up status, not which check moved or the commit it ran on. It is
+counted once the world records each check's verdict with its head commit.
 
 ## Findings
+
+**Not built yet** (stage 2 of the plan; supervisors filing them is stage 4).
 
 A **finding** is one sentence with its number, what it costs, and one to three actions that do
 something. Each names who filed it: _LubbDubb_ for a scripted one, or a supervisor. Findings live on
@@ -231,7 +247,7 @@ and a finding is a suggestion, not an ask.
 | A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it; split it                 |
 | Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                            |
 | Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template; connect the source            |
-| One test keeps failing then passing            | A check went red then green with no new commit on two pull requests.                      | Have the fleet fix it                                        |
+| One test keeps failing then passing            | A check went red then green with no new commit on two pull requests (not countable yet).  | Have the fleet fix it                                        |
 | The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | A cheaper model for a phase; hold low ranks                  |
 | The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup                                                 |
 | One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Add it to the module's document; open a goal for a lint rule |
@@ -247,6 +263,8 @@ check to the fleet as a job. Acting records which action and when on the finding
 
 ### Ranking
 
+**Not built yet** (stage 2).
+
 Findings are ranked by the agent time they cost in the window — held beyond what a goal's rank
 deserves, spent on rework, held by workers parked on the asks, spent on reruns of a flaky check — then
 by money. A finding whose cost is a date (the allowance) or weaker proof is ranked by the agent time
@@ -254,6 +272,8 @@ it puts at risk: the slots the fleet would lose until the reset. Findings about 
 goal, one module, one check) are merged into one, keeping every filer's line.
 
 ## Who counts and who judges
+
+**Built:** LubbDubb counts. **Not built yet** (stage 4): the supervisors' judging below.
 
 LubbDubb counts. Every vital, every bar and every finding's number comes from the store, and a
 finding's numbers are counted again when the page is read; one that no longer holds is dropped.
@@ -270,6 +290,9 @@ A module supervisor with no live feature is retired, so a renamed module's old s
 nothing.
 
 ## Labels
+
+**Not built yet** (stage 3). Until then a review thread's kind is its area and author kind
+([trends](#trends)), and a send-back carries no label.
 
 A **label** is a short reason recorded with a decision, from a list, so the reasons can be counted.
 It is recorded at the moment the decision is made, by whoever makes it, when it already knows why.
@@ -302,6 +325,8 @@ Labels are kept in _`labels`_ and _`label_uses`_ (_src/store/labels.ts_).
 
 ## After you act
 
+**Not built yet** (stage 5).
+
 Acting on a finding turns it into a **before and after** check for fourteen days, owned by whoever
 filed it: the count that tripped, before the action and since, with the goals counted since. Its
 filer is woken once when it ends and writes one line; the check is then drawn under checked and fine,
@@ -323,20 +348,21 @@ columns, through `web/src/components/csv.ts`. The old tabs' `.json` and `.pdf` e
 ## What it replaces
 
 Removed with stage 1: the Economics, Allowance, Reliability, Throughput, Causes, Trend, MCP and
-Usage tabs and the pool scope; the routes `/api/spend`, `/api/spend/trend`, `/api/reliability`,
-`/api/throughput`, `/api/allowance`, `GET /api/usage`, `/api/mcp/usage` and `/api/api-errors`; and
-the builders only they used. `POST /api/usage/events` stays, as do the builders the pool digest,
-the burn watch, the state snapshot, the features and tickets routes read.
+Usage tabs, the pool scope and the window bar; the routes `/api/spend`, `/api/spend/trend`,
+`/api/reliability`, `/api/throughput`, `/api/allowance`, `GET /api/usage`, `/api/mcp/usage`,
+`/api/api-errors` and `/api/pool/insights`; their payload types and the builders only they used,
+with the insights window those builders shared. In the cockpit that is the tab components, their
+charts and format helpers, the per-tab data hook, the pool's own status panel and the getters in
+`web/src/api.ts`; `Place` has no Insights fields. The hosted demo answers `/api/insights` alone
+(`test/support/demoInsights.ts`).
 
-**In the cockpit, done.** The eight tabs, the pool scope, the window bar and everything only they
-drew are deleted: the tab components, their charts and format helpers, the per-tab data hook, the
-pool's own status panel, and the getters for the old routes in `web/src/api.ts`. `Place` has no
-Insights fields. The Config page's MCP tab and the cockpit's usage logging stay. The hosted demo
-answers `/api/insights` alone (`test/support/demoInsights.ts`).
-
-**On the server, not yet.** The old routes, their builders and the wire types that ship them still
-exist; the cleanup pass removes them, with the re-exports in `src/wire.ts` that nothing in the cockpit
-names any more.
+What stays: `POST /api/usage/events` and the cockpit's usage logging; the Config page's MCP tab;
+the records the old routes read (`mcp_calls`, `api_errors`, `surface_reach`, `remedies`), which are
+still written; and the folds other readers use — the spend roll-up the features and tickets routes
+read (`buildSpendGoals`, `src/insights/spendInsights.ts`), the run tally in the state snapshot
+(`src/insights/runOutcomes.ts`), and what the pool digest publishes (phases, throughput measures in
+`src/insights/throughputMeasures.ts`, rule names, the lessons reading). The burn watch is
+unchanged.
 
 ## Configuration
 

@@ -5,29 +5,10 @@ with its spec update (markers removed), tests at the `buildSystem` seam, and a g
 
 ## Stage 1 — Count, and the new page
 
-The smallest useful slice: the page answers "where did the week go" with true numbers, and the old
-tabs are gone.
-
-1. **`agent_spans`** — new table and store module; `AgentManager` opens a span on start/resume and
-   closes it on park, end and shutdown; boot closes spans a crash left open at the agent's last seen
-   time. Fallback to `agents.started_at`/`ended_at` for older rows.
-2. **`send_backs`** — new table, written at each send-back: a person's review requesting changes
-   (stored now rather than folded into `approved`), a verdict or proof plan sent back, a failed
-   validation reading, a reopen after merge (a new `issue_reopened` world event).
-3. **Counting** (pure, in `src/insights/`): agent time by goal, feature, module and kind; the four
-   vitals, each with last week's value. Reuse `rollUpIssueSpend`'s origin → goal walk,
-   `allowanceInsights` runway, `operatorInsights` answer times.
-4. **Route** `GET /api/insights` and wire type `InsightsPage`.
-5. **Trends**: the same counters run per week for twelve weeks; the verdict (better / worse /
-   steady, converging / spreading); review-comment time by area and person vs bot until labels.
-6. **Page**: heading, vitals, effort bars, trends, checked-and-fine (every check that will become a finding,
-   drawn as fine), Records with CSV.
-7. **Delete**: the eight tabs, pool scope, window bar, their routes, the Insights-only builders
-   (`apiErrorInsights`, `surfaceReachInsights`, `spendTrend`, the GET half of
-   `usage.ts`; `reviewLabelInsights` stays for the review trend), web helpers, `Place` fields, `demoInsights.ts` rewritten for the new read, and their
-   tests. Keep `POST /api/usage/events` and the builders the pool digest, burn watch, state snapshot,
-   features and tickets routes use. knip flags leftovers: drop exports.
-8. Config `insights.bugLabels`. Spec 09 and v1 17's replacement noted in 25.
+Done: the page, agent spans, send-backs, the vitals, effort and trends, checked and fine, records,
+and the old tabs, routes and builders deleted. What 25 still marks unbuilt is stages 2–5. Carried
+into stage 2: the flaky-check finding needs each check's verdict with its head commit, which
+nothing records yet.
 
 ## Stage 2 — Scripted findings
 
