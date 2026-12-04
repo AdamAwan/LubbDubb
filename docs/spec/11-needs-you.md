@@ -28,7 +28,8 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - A cockpit address that names no tab opens Needs you, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
 - The top bar offers Needs you, PRs, Work, Orchestrator, Tickets and Insights
-  ([06](06-feed.md#navigation)). The overview is not among them. Its page still opens at
+  ([06](06-feed.md#navigation)), and Inbox where discussions are on ([16](16-inbox.md)). The
+  overview is not among them. Its page still opens at
   `?tab=overview`.
 - The page's links that led to the overview lead to Work.
 

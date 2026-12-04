@@ -14,7 +14,7 @@ goal's supervisor: what it can do is the smallest set that routes fleet news to 
 - **The fleet supervisor is a supervisor**: it is woken, budgeted, renewed and recorded exactly as a goal's is ([02](02-supervisor.md)), under the reserved goal `0`, which no issue has. → [§](#one-more-supervisor) · `test/fleetSupervisor.test.ts`
 - **It is served the fleet tools and never a goal's**, and a goal's supervisor is never served the fleet's. → [§](#tools) · `test/fleetSupervisor.test.ts`
 - **It never acts on a goal**: `notify_supervisor` only enqueues news for that goal's supervisor, which decides. → [§](#tools) · `test/fleetSupervisor.test.ts`
-- **It wakes only for news no goal owns**: a moved app error on no goal, a fleet stall, an answer to its own card, its own timer. → [§](#what-wakes-it) · `test/fleetSupervisor.test.ts`
+- **It wakes only for news no goal owns**: a moved app error on no goal, a fleet stall, an answer to its own card, its own timer, a count or check of its own, a failing read whose owner is not live. → [§](#what-wakes-it) · `test/fleetSupervisor.test.ts`
 - **Its feed rows are fleet rows** (`goal` null), so no surface draws an issue `#0`. → [§](#in-the-cockpit) · `test/fleetSupervisor.test.ts`
 - **With `supervisor.fleet` off it is never born**: no source enqueues for it. → [§](#configuration) · `test/fleetSupervisor.test.ts`
 

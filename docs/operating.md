@@ -253,10 +253,10 @@ you try to work around them:
 
 **Transfer:**
 
-- Reviewing a diff properly. You still do this, and nothing has read the diff before you — the
-  self-review step is drawn in the workflow but not built
-  ([workflow.md](workflow.md#where-this-stands-today)), so the first reader of an agent's code is a
-  quality gate or you.
+- Reviewing a diff properly. You still do this. The self-review step is drawn in the workflow but
+  not built ([workflow.md](workflow.md#where-this-stands-today)), and the fleet's own review is off
+  by default (`review.enabled`, [07](v1/07-pull-requests.md#the-fleet-review)), so unless it is
+  turned on the first reader of an agent's code is a quality gate or you.
 - Knowing your codebase. Every judgement above is better for it.
 - Giving the fleet what it needs to know: a clear goal, and access to where the reasoning lives.
   It is now the highest-leverage thing you do all day.

@@ -254,6 +254,9 @@ shows them (CI, unresolved threads), the workers active on it and its open asks.
 
 ## Notes
 
+> **Not yet built:** the prompt telling a supervisor to keep the evidence in its notes and never to
+> copy the ticket; today it says only to keep the decisions and their why.
+
 The notes are the supervisor's own memory of the goal, at most 4,000 characters, replaced whole by
 `notes_write`; a longer write is refused and changes nothing. They are what a renewed session starts from, so they hold what was decided and why,
 and the evidence for it, not a transcript. They never copy the goal's ticket or its feature's

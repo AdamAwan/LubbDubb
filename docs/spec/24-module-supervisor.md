@@ -12,7 +12,9 @@ it: a feature's question goes to it before the operator. It may suggest a new te
 as a card; nothing is written. It never dispatches work and never picks a goal's move.
 
 It was proposed as the _ModuleBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The name in
-code, config and the cockpit is _module supervisor_.
+code, config and the cockpit is _module supervisor_. One supervisor over every module and feature was
+weighed and rejected: it would hold far more than one turn can read, and ownership is what keeps each
+supervisor's context small enough to be good.
 
 ## Invariants
 

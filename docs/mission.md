@@ -61,7 +61,8 @@ what it should now say, and keeps as its notes only what the record does not hol
 change it has suggested and not yet had accepted, and the evidence behind it (what it read, where,
 and how) so a conclusion can be reproduced. Its notes are never a second copy of the record, which
 would drift. Those below an owner read the record and do not second-guess it; a question goes up to
-the owner above before it reaches a person. → [proposals/bosses.md](proposals/bosses.md)
+the owner above before it reaches a person. → [22](spec/22-feature-supervisor.md#the-record-and-the-notes),
+[24](spec/24-module-supervisor.md)
 
 **Context, not control.** The harness's job is to make sure agents know what the overseer knows. A
 correction is a sign of a missing source, not a reason to supervise more closely.

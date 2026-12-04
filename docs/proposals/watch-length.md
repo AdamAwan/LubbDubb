@@ -1,12 +1,12 @@
 # Proposal — watching for long enough
 
 **Status: under discussion.** Nothing here is built. It follows the validation page an operator answers
-once ([36](../spec/36-remote-validation.md#the-ok)).
+once ([36](../v1/36-remote-validation.md#the-ok)).
 
 ## The problem
 
 A watch window is a fixed time per environment (`watch.forMs`, 48 hours by default,
-[29](../spec/29-post-deploy-watch.md#opening)). For a fix on a busy path that is plenty; for a weekly
+[29](../v1/29-post-deploy-watch.md#opening)). For a fix on a busy path that is plenty; for a weekly
 job, or a path with little traffic, 48 hours shows nothing and the window settles having learned
 nothing. An operator can set `forMs` to weeks today, but two things then go wrong:
 
@@ -32,7 +32,7 @@ From review of an earlier draft:
 - Reading "since the previous reading" loses telemetry ingested late, so a signal undercounts and reads
   falsely clean. Needs an overlap or an ingestion-lag allowance.
 - A measure's baseline spans one `forMs`; capping it while the window grows breaks the "same span"
-  rule in [29](../spec/29-post-deploy-watch.md#the-baseline-and-why-a-measure-is-not-trusted-without-one).
+  rule in [29](../v1/29-post-deploy-watch.md#the-baseline-and-why-a-measure-is-not-trusted-without-one).
 - `count` must be exempt from the tail refusal and from `scalarShaped`, and a stale count must never be
   shown as current.
 - On an acceptance environment the target is never met; it must not opt in, and nothing should file
