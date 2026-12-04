@@ -49,13 +49,15 @@ Anything new, or any change to agreed work, is a suggestion until a person appro
 
 ## Principles
 
-**The tracker is the record; owners keep it current.** The harness works inside a larger team, and
-the team works from the tracker. So what a feature is and why lives on its ticket, and a module's
-conventions in its document: one copy, which other people own and depend on. The harness never edits
-either; it suggests a change and a person accepts it. Tickets still go stale, because things change
-every day, so work has owners who keep up with it: a supervisor owns its goal, a feature supervisor
-its feature and a module supervisor its module. An owner reads the record fresh, suggests what it
-should now say, and keeps as its notes only what the record does not hold: what it is watching, a
+**Owners keep the record current.** Work has owners, as on a team: a supervisor owns its goal, a
+feature supervisor its feature and a module supervisor its module. Owning a feature means making sure
+what it is and why is right and up to date. But an owner's understanding is only useful to the team
+once it is written down where the team can read it, so it lives on the feature's ticket, and a
+module's in its document: one copy, which the team works from and depends on. Owning it is keeping
+that record right, not holding it privately. Because others depend on it, the harness never edits it
+directly; the owner suggests a change and a person accepts it. Tickets go stale, because things
+change every day; keeping up with that is the owner's job. An owner reads the record fresh, suggests
+what it should now say, and keeps as its notes only what the record does not hold: what it is watching, a
 change it has suggested and not yet had accepted, and the evidence behind it (what it read, where,
 and how) so a conclusion can be reproduced. Its notes are never a second copy of the record, which
 would drift. Those below an owner read the record and do not second-guess it; a question goes up to
