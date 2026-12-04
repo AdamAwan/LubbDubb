@@ -22,6 +22,7 @@ import type {
   PrDescriptionVersion,
 } from './types.js';
 import type {
+  NotesCorrectedPayload,
   AgentFilesPayload,
   GoalAgentsPayload,
   InsightsPagePayload,
@@ -273,6 +274,8 @@ export const api = {
           json<{ ok: true }>(r),
         ),
   pulse: () => post('/api/pulse'),
+  correctBossNotes: (key: number, notes: string, reason: string) =>
+    put<NotesCorrectedPayload>(`/api/supervisor/${key}/notes`, { notes, reason }),
   clearErrors: () => post<{ ok: true; cleared: number }>('/api/errors/clear'),
   faultReports: () => authFetch('/api/errors/reports').then((r) => json<FaultReports>(r)),
   answerEscalation: (id: string, response: string) => post(`/api/escalations/${id}/answer`, { response }),

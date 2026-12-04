@@ -20,6 +20,7 @@ import {
   type SupervisorToolContext,
   type SupervisorToolFactory,
 } from '../tools/context.js';
+import { NOTES_MAX, writeBossNotes } from '../bossNotes.js';
 import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
 import { readTry } from '../tools/readTry.js';
@@ -29,7 +30,7 @@ import { readChange, readRegister, readStop } from '../tools/standingReadTools.j
 import { parentFeature } from './featureOf.js';
 import { liveModuleOf, moduleContextFor } from '../module/modules.js';
 import { askModule, passOnQuestion } from '../module/questions.js';
-import { liveGoalsOf, notifyGoals } from './features.js';
+import { liveGoalsOf } from './features.js';
 
 // → docs/spec/22-feature-supervisor.md#tools
 
@@ -54,7 +55,6 @@ export const FEATURE_TOOL_NAMES = [
 
 export type FeatureToolName = (typeof FEATURE_TOOL_NAMES)[number];
 
-const NOTES_MAX = 4000;
 const NOTE_MAX = 1000;
 const BODY_MAX = 4000;
 const CHANGE_MAX = 20_000;
@@ -301,23 +301,12 @@ const featureNotesWrite: SupervisorToolFactory = (ctx) => ({
     const parsed = parseArgs(ctx, 'notes_write', notesSchema, args);
     if (!parsed.ok) return parsed.result;
     const { notes, reason } = parsed.value;
-    const { deps, caller } = ctx;
-    if (notes.length > NOTES_MAX)
+    const write = writeBossNotes(ctx.deps, ctx.caller.goal, notes, reason, 'supervisor');
+    if (!write.written && write.why === 'too_long')
       return refuse(ctx, 'notes_write', `the notes are ${notes.length} characters; the most is ${NOTES_MAX}`);
-    if ((deps.store.supervisor.get(caller.goal)?.notes ?? '') === notes)
-      return done({ written: false, means: 'The notes already read that way; no goal was woken.' });
-    deps.store.supervisor.setNotes(caller.goal, notes);
-    const told = notifyGoals(deps, caller.goal, `feature #${caller.goal}'s notes changed: ${oneLine(reason)}`, {});
-    const module = liveModuleOf(deps, caller.goal);
-    if (module !== null)
-      deps.events.enqueue({
-        goal: module,
-        kind: 'feature_changed',
-        summary: `feature #${caller.goal}'s notes changed: ${oneLine(reason)}`,
-        payload: { feature: caller.goal, notes },
-      });
+    if (!write.written) return done({ written: false, means: 'The notes already read that way; no goal was woken.' });
     feedRow(ctx, 'decided', `notes rewritten: ${reason}`);
-    return done({ written: true, length: notes.length, told });
+    return done({ written: true, length: notes.length, told: write.told });
   },
 });
 

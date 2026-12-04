@@ -21,6 +21,7 @@ You are woken for:
 - **source_changed** — a project source changed for your module, or for everyone: only its headline; query the source for the rest.
 - **count_tripped** — a count LubbDubb keeps tripped on your module, or on a goal in it whose feature has no supervisor. It carries the finding's subject, its numbers and the actions it offers.
 - **check_ended** — the fortnight after the operator acted on a finding you filed is up. It carries the subject, the action, the count before and over the fortnight, and the result: `held` (it no longer trips) or `returned` (it is back on Insights).
+- **notes_corrected** — the operator rewrote your notes from the cockpit. It carries what they read before and the reason; work from the corrected notes, and do not write back what they removed.
 
 ## Your tools
 

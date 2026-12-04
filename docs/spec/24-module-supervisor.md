@@ -98,6 +98,7 @@ feature is left in module <name>`. A rename in the extension is a new module, so
 | `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                                             |
 | `read_matched`      | A standing read it registered matched; also `read_failing`, `read_ended` ([26](26-source-reads.md#standing-reads)).                      |
 | `question_answered` | A question it asked with `question_ask` has its answer ([26](26-source-reads.md#questions)).                                             |
+| `notes_corrected`   | The operator rewrote its notes from the cockpit ([22](22-feature-supervisor.md#correcting-the-notes)).                                   |
 
 `MODULE_EVENT_KINDS` (`src/supervisor/module/modules.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a module's key.
@@ -231,8 +232,11 @@ module hands down what matters for it in its notes ([20](20-signals.md#who-it-wa
 The Supervisors view draws a card per module supervisor after the fleet's and before the features'
 (`ModuleSupervisorCard`, `web/src/components/moduleSupervisorCard.tsx`): the module's name and
 document path, its notes in full, wakes this hour against `moduleWakesPerHour`, its live features as
-references, and how many questions wait on it. `SupervisorSection.modules` carries them. The notes
-are read only. The demo cockpit's fixture world has one.
+references, and how many questions wait on it. `SupervisorSection.modules` carries them. The
+operator corrects the notes from the card as a feature's are, under the module's negative key
+([22](22-feature-supervisor.md#correcting-the-notes)): every live feature in the module hears a
+`module_note`, and the module supervisor a `notes_corrected`. The demo cockpit's fixture world has
+one.
 
 ## Configuration
 
@@ -251,7 +255,6 @@ shares. Turned off, a module supervisor already born keeps its row and history a
 - **The owner's case** for the ranking ([14](14-priorities.md#the-owners-case)), as a feature's.
 - **Writing an accepted document change.** It would be a commit to the product's repository, which no
   supervisor makes; the operator commits it.
-- **Correcting a module supervisor's notes from the cockpit.**
 - **Telling a goal's supervisor directly** where its work drifts from the module's conventions; today
   that goes through its feature (`notify_feature`, then `notify_goal`).
 - **Showing on a goal or feature that it has no module.**

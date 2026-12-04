@@ -37,6 +37,7 @@ supervisor_; personas for the levels are for later.
 - **A change to the feature's ticket wakes every live goal under it**, as a change to the notes does. → [§](#the-record-and-the-notes) · _no test_
 - **Nothing changes in the tracker unless the operator accepts**, and an accepted change is not written over a description that changed since it was suggested. → [§](#suggesting-a-change) · `test/featureSupervisor.test.ts`
 - **An inbox entry reaches it only once the operator shares it**, so nothing private ([16](16-inbox.md#private-until-shared)) reaches its notes and from there a goal or a worker. → [§](#inbox-entries) · `test/featureSupervisor.test.ts`
+- **An operator's correction of a boss's notes is the supervisor's own write, and the supervisor hears it**: those below are told as for `notes_write`, and the boss is woken with `notes_corrected`. → [§](#correcting-the-notes) · `test/featureSupervisor.test.ts`
 - **Without `supervisor.featureExtension` the extension is not asked**: the feature is the item's parent Feature. → [§](#which-feature) · `test/featureSupervisor.test.ts`
 - **With `supervisor.feature` off none is born**, and every question is a card at once. → [§](#configuration) · `test/featureSupervisor.test.ts`
 - **A feature supervisor reaches a project source only through a tool listed in `sources.tools`**, under `--permission-mode dontAsk`, so any other tool on the project's servers is refused, not asked. A goal's supervisor and the fleet's get no project server. → [§](#sources) · `test/featureSources.test.ts`
@@ -95,6 +96,7 @@ marked.
 | `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                                                   |
 | `read_matched`      | A standing read it registered matched, or kept failing, or ended ([26](26-source-reads.md#standing-reads)); also `read_failing`, `read_ended`. |
 | `question_answered` | A question it asked with `question_ask` has its answer ([26](26-source-reads.md#questions)).                                                   |
+| `notes_corrected`   | The operator rewrote its notes from the cockpit ([correcting the notes](#correcting-the-notes)).                                               |
 
 `FEATURE_EVENT_KINDS` (`src/supervisor/feature/features.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a feature, so a worker on Feature-level work, which passes through
@@ -319,8 +321,23 @@ The Supervisors view draws a card per feature supervisor after the fleet's
 (`FeatureSupervisorCard`, `web/src/components/featureSupervisorCard.tsx`): the feature, its notes
 in full, wakes this hour against `featureWakesPerHour`, its goals as references, and how many
 questions wait on it. `SupervisorSection.features` carries them; `SupervisorSection.supervisors`
-lists goals only. The notes are read only: correcting them from the cockpit is not built. The demo
-cockpit's fixture world has one.
+lists goals only. The demo cockpit's fixture world has one.
+
+### Correcting the notes
+
+**Correct** under the notes (`BossNotes`, `web/src/components/bossNotes.tsx`) opens them for editing,
+with a line for the reason. **Save** sends `PUT /api/supervisor/:key/notes` with `{ notes, reason? }`
+(`src/server/routes/supervisor.ts`); the key is the Feature's number, or a module's negative key
+([24](24-module-supervisor.md#in-the-cockpit)). The write is the one `notes_write` makes
+(`writeBossNotes`, `src/supervisor/bossNotes.ts`): the same 4,000-character limit (over it, a 400),
+and notes that already read that way change nothing and wake no one. A key that is not a live feature
+or module supervisor is a 404: a goal's notes are its own and are not corrected here.
+
+A correction tells everyone below exactly as the supervisor's own write would, with the summary
+saying the operator corrected them and why, and wakes the supervisor itself with `notes_corrected`,
+which carries the notes as they were, the new ones and the reason, so it works from the correction
+and does not write back what was removed. The feed records `notes corrected by the operator` under
+the supervisor.
 
 A suggested change is a card on Needs you under its story, with **Accept** and **Decline** as its
 one-tap answers.
@@ -357,5 +374,4 @@ more.
   only the feature supervisor.
 - **A suggested change to the feature's own ticket.** Today `suggest_change` takes one of its stories only.
 - **The owner's case** for the ranking ([14](14-priorities.md#the-owners-case)).
-- **Correcting a feature supervisor's notes from the cockpit.**
 - **Changes to a story other than its description** — title, acceptance criteria as its own field.

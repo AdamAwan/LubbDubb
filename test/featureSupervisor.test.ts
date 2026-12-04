@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { buildApp } from '../src/server/app.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -461,4 +462,36 @@ test('opted in with no extension filling featureOf, the harness refuses to start
     extensionBench(null),
     /supervisor\.featureExtension" is set and no extension fills the "featureOf" slot/,
   );
+});
+
+test('the operator corrects a feature’s notes from the cockpit: its goals are told, and so is the feature', async () => {
+  const { system, brain } = await placed({ auth: { enabled: false } as never });
+  scripted(brain, {});
+  await wakeAll(system);
+  const { app } = await buildApp(system);
+  const put = (key: number, body: unknown) =>
+    app.inject({ method: 'PUT', url: `/api/supervisor/${key}/notes`, payload: body as Record<string, unknown> });
+
+  assert.equal((await put(GOAL, { notes: 'x' })).statusCode, 404, 'a goal is not a boss');
+  assert.equal((await put(FEATURE, { notes: 'x'.repeat(4001) })).statusCode, 400);
+
+  const ok = await put(FEATURE, { notes: 'Exports are CSV only.', reason: 'Priya decided' });
+  assert.equal(ok.statusCode, 200);
+  assert.deepEqual(ok.json(), { written: true, told: [GOAL, OTHER] });
+  assert.equal(system.store.supervisor.get(FEATURE)?.notes, 'Exports are CSV only.');
+  const again = await put(FEATURE, { notes: 'Exports are CSV only.' });
+  assert.deepEqual(again.json(), { written: false, told: [] }, 'the same notes wake no one');
+
+  await wakeAll(system);
+  const goalTurn = brain.turns.find((t) => t.goal === GOAL && heard(t, 'feature_note'))!;
+  assert.match(goalTurn.message, /corrected by the operator: Priya decided/);
+  assert.match(goalTurn.message, /Exports are CSV only/);
+  const own = brain.turns.find((t) => t.goal === FEATURE && heard(t, 'notes_corrected'));
+  assert.ok(own, 'the feature hears its notes were corrected');
+  assert.ok(
+    system.store.supervisor
+      .listFeed({ limit: 50, goal: FEATURE })
+      .some((r) => r.text === 'notes corrected by the operator: Priya decided'),
+  );
+  await app.close();
 });

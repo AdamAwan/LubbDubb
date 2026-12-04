@@ -90,6 +90,12 @@ export interface SupervisorSection {
   timers: SupervisorTimer[];
 }
 
+/** `PUT /api/supervisor/:key/notes`: whether the notes changed, and who below was told. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+export interface NotesCorrectedPayload {
+  written: boolean;
+  told: number[];
+}
+
 /** `GET /api/supervisor/feed`: older rows, newest first, and whether there are older still. */
 export interface SupervisorFeedPage {
   rows: SupervisorFeedRow[];

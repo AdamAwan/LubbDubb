@@ -99,7 +99,8 @@ placeholders.
 
 - **FeatureBoss** — done, as the feature supervisor. Its notes are handed to every goal under it, a
   goal's question goes to it first, a shared inbox entry on one of its stories reaches it, it
-  suggests story changes, and it queries the sources the operator shares with it.
+  suggests story changes, and it queries the sources the operator shares with it. The operator can
+  correct its notes from the cockpit.
   → [22](spec/22-feature-supervisor.md)
 - **Who owns what** — the feature is an extension slot, the parent Feature by default. The module
   comes only from a project's extension, the `moduleOf` slot: no extension, no modules.
@@ -124,8 +125,7 @@ Next, in order:
 
 1. **Prove sources on a real `claude`.** Two `--mcp-config` files and an unlisted tool refused under
    `--permission-mode dontAsk` are tested only against a fake spawner.
-2. **Correct a boss's notes from the cockpit**: today a feature's and a module's notes are read only.
-3. **Tidy the ModuleBoss**: decide whether a question may wait up to an hour (30 minutes at the
+2. **Tidy the ModuleBoss**: decide whether a question may wait up to an hour (30 minutes at the
    feature, 30 at the module) before it reaches the overseer. Retiring a module's supervisor with no
    live feature, including after a rename in the extension, is done
    ([24](spec/24-module-supervisor.md#one-more-supervisor)).

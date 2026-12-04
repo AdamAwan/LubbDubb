@@ -76,7 +76,8 @@ export type SupervisorEventKind =
   | 'read_ended'
   | 'question_answered'
   | 'count_tripped'
-  | 'check_ended';
+  | 'check_ended'
+  | 'notes_corrected';
 
 export interface SupervisorEvent {
   id: number;
