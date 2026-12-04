@@ -240,7 +240,10 @@ A write with the inbox off answers 409; one that fails on the disk is recorded a
 
 ## Not built yet
 
-- **Email and meeting transcripts as sources.** They would arrive as drops like Teams does. Pasting
-  and Teams are the only sources today.
+- **Email as a source.** It would arrive as drops like Teams does. Pasting and Teams are the only
+  sources today.
+- **Meeting transcripts are pasted, not scanned.** The official Teams MCP server reads chats and
+  channels, not meeting transcripts, so a transcript is pasted in as a drop and sorted like any
+  other. A server that reads transcripts could be added to `inboxTeams.mcpConfig` later.
 - **A model-judged match** in place of the word overlap, or the supervisor pulling in a strong match
   itself when a goal is planned.
