@@ -28,8 +28,8 @@ reading is still a model turn.
 v1 had the opposite. Its watch runs with no model in the loop — **monitoring is a standing cost and a
 model is a per-call one** ([v1 29](../v1/29-post-deploy-watch.md#cost)) — but its checks were declared
 by a chain of planner, assessor and operator, for a fixed window per environment, and nobody owned
-them afterwards. Insights proposes the same rule for findings: count first, think only when
-something trips ([insights](insights.md#who-finds-them-count-first-think-only-when-something-trips)).
+them afterwards. Insights uses the same rule for findings: count first, think only when
+something trips ([insights](../spec/25-insights.md#why-count-first)).
 
 This proposal keeps v2's owner and gives it v1's discipline: **the owner sets up the check, the
 harness runs it and guards it, and a model is spent only when the check has something to say.**
@@ -280,7 +280,7 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
 | [20](../spec/20-signals.md)                                                   | Signals stay the headlines for ranking and standup, and `source_changed` stays the cue. A signal that is a fixed query could later be a script with no turn; not proposed here.                                                                                     |
 | [22](../spec/22-feature-supervisor.md), [24](../spec/24-module-supervisor.md) | The MCP allowlist stays for one-off queries. Library tools sit beside it, shared the same way.                                                                                                                                                                      |
 | [bosses](bosses.md)                                                           | Keeps _goals do not query sources_. Answers _one skill or two_: two.                                                                                                                                                                                                |
-| [insights](insights.md)                                                       | Same rule, count first. Its _before and after check_, watched for two weeks, is a standing read registered by whoever filed the finding.                                                                                                                            |
+| [insights](../spec/25-insights.md)                                            | Same rule, count first. Its _before and after check_ is built as its own desk (`BeforeAfterDesk`); it could become a standing read registered by whoever filed the finding.                                                                                         |
 | [watch-length](watch-length.md)                                               | Its bounded reads and running totals apply to a long standing read too; settle them once, for both.                                                                                                                                                                 |
 | [owed-telemetry](owed-telemetry.md)                                           | A standing read over telemetry the work adds finds nothing until it ships; the same _not seen yet, owed_ state applies.                                                                                                                                             |
 | [roadmap stage 5](../roadmap.md#5--close-the-gaps)                            | A supervisor writing a script is a gap being closed: what it did not know and where it comes from now.                                                                                                                                                              |

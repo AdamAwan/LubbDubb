@@ -113,10 +113,17 @@ function markSummary(kind: string, escalation: Escalation, how: 'answered' | 'di
   return how === 'answered' ? `${kind} answered: ${oneLine(escalation.response)}` : `${kind} dismissed`;
 }
 
-function outcomeSettled(events: SupervisorEvents, task: HumanTask): void {
+function outcomeSettled(store: Store, events: SupervisorEvents, task: HumanTask): void {
   if (task.kind !== 'outcome') return;
   const goal = issueSubtreeNumber(task.originRef);
   if (goal === null) return;
+  if (task.status === 'declined')
+    store.sendBacks.record({
+      goal,
+      kind: 'verdict',
+      ref: `human_task:${task.id}:${task.resolvedAt ?? task.updatedAt}`,
+      detail: task.resolution,
+    });
   events.enqueue({
     goal,
     kind: 'operator_answered',
@@ -144,6 +151,6 @@ export function wireOperatorAnswers(store: Store, escalations: EscalationInbox, 
     escalationSettled(store, events, escalation, 'answered'),
   );
   escalations.on('dismissed', (escalation: Escalation) => escalationSettled(store, events, escalation, 'dismissed'));
-  onHumanTaskSettled(store, (task) => outcomeSettled(events, task));
+  onHumanTaskSettled(store, (task) => outcomeSettled(store, events, task));
   onGoalInstruction(store, (instruction) => noteWritten(events, instruction));
 }

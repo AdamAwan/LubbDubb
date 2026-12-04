@@ -11,7 +11,7 @@ import { prReviewState } from '../review/prReviewState.js';
 import { classifyCiFailures } from '../ci/ciPolicy.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
 import { DEFAULT_COOLDOWN } from '../dispatcher/dispatchCooldown.js';
-import { tallyRunOutcomes } from '../insights/reliabilityInsights.js';
+import { tallyRunOutcomes } from '../insights/runOutcomes.js';
 import { readRunway } from '../supply/runway.js';
 import { DISPATCH_RULES } from '../dispatcher/rules.js';
 import { trackerCoordinates } from '../mcp/findings.js';

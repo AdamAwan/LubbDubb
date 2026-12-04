@@ -1,5 +1,6 @@
 import { oneLine } from '../../asks/lines.js';
 import { issueOriginRef } from '../../issueOrigins.js';
+import { recordGap, type GapLabel } from '../../insights/labels.js';
 import type { FeatureQuestion, SupervisorEventKind } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 
@@ -17,6 +18,8 @@ export const FEATURE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([
   'module_note',
   'module_answered',
   'source_changed',
+  'count_tripped',
+  'check_ended',
 ]);
 
 /** A question left this long without its feature supervisor answering or forwarding it reaches the operator. */
@@ -58,8 +61,14 @@ export function featureNotesFor(deps: Deps, goal: number): { feature: number; no
 
 type ForwardDeps = Pick<SupervisorDeps, 'store' | 'feed' | 'escalations'>;
 
-/** Puts a goal's question to the operator as the goal's own card, which the goal hears answered. */
-export function forwardQuestion(deps: ForwardDeps, question: FeatureQuestion, why: string, note?: string): boolean {
+/** Puts a goal's question to the operator as the goal's own card, which the goal hears answered, and records its gap. */
+export function forwardQuestion(
+  deps: ForwardDeps,
+  question: FeatureQuestion,
+  why: string,
+  note?: string,
+  gap: GapLabel | null = null,
+): boolean {
   const options = question.options ?? undefined;
   const lines = options?.map((o) => `- ${o}${o === question.recommend ? ' (recommended)' : ''}`) ?? [];
   const prompt = [
@@ -81,6 +90,7 @@ export function forwardQuestion(deps: ForwardDeps, question: FeatureQuestion, wh
     },
   });
   if (!deps.store.features.settle(question.id, 'forwarded', null, escalation.id)) return false;
+  recordGap(deps.store, { escalationId: escalation.id, goal: question.goal, prompt: question.prompt }, gap);
   deps.feed.append({
     goal: question.goal,
     wakeId: null,

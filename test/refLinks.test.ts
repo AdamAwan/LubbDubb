@@ -35,8 +35,6 @@ function view(over: Partial<CockpitView> = {}, selectedGoal: string | null = nul
       viewingRetro: null,
       hatching: null,
       viewingScratchpad: null,
-      insightsView: 'economics',
-      insightsWindow: '7d',
       selectedGoal,
       consolePanel: null,
       tab: 'overview',
@@ -332,7 +330,6 @@ test('a surface off its own route merges that routeâ€™s refUrls over the shellâ€
   for (const [file, map] of [
     ['FeatureBoard.tsx', 'board.refUrls'],
     ['TicketsBoard.tsx', 'refUrls'],
-    ['AllowanceTab.tsx', 'refUrls'],
     ['RecordPanel.tsx', 'subtree.refUrls'],
   ] as const) {
     const src = readFileSync(join(root, file), 'utf8');

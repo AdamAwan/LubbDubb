@@ -70,7 +70,9 @@ export type SupervisorEventKind =
   | 'module_note'
   | 'module_answered'
   | 'pr_merged'
-  | 'source_changed';
+  | 'source_changed'
+  | 'count_tripped'
+  | 'check_ended';
 
 export interface SupervisorEvent {
   id: number;
@@ -279,4 +281,6 @@ export interface ModuleQuestion {
   escalationId: string | null;
   createdAt: string;
   settledAt: string | null;
+  /** The gap the feature labelled it with when it passed it up. → docs/spec/25-insights.md#labels */
+  gap: { label: string; line: string } | null;
 }

@@ -303,6 +303,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   checkExtensions(config, opts);
   const reads = new SlowReadTally(opts.timingClock);
   const store = new Store(config.dbPath, systemClock, reads);
+  for (const id of store.agentSpans.openAgentIds()) store.agentSpans.close(id, store.agents.lastSeenAt(id) ?? '');
   store.mcpCalls.compactMcpCallArgs(config.mcpArgsRetentionDays, true);
   store.surfaceReach.pruneSurfaceReach(true);
   const now = (): string => new Date().toISOString();

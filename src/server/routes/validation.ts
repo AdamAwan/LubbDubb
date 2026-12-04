@@ -4,6 +4,7 @@ import type { ValidationCheckResultBy, ValidationCheckState } from '../../types.
 import { checked, IssueNumberParams, optionalText } from '../validation.js';
 import type { RouteContext } from './context.js';
 import { issueOrigin } from '../../plans/planning.js';
+import { noteFailedReading } from '../../validation/sendBack.js';
 
 // → docs/spec/16-http-api.md
 
@@ -66,6 +67,7 @@ function write(
   },
 ): ReturnType<RouteContext['system']['store']['validation']['recordValidationResult']> {
   const next = ctx.system.store.validation.recordValidationResult(originRef, checkId, input);
+  noteFailedReading(ctx.system.store, originRef, next);
   if (next) {
     settled(ctx, originRef);
     ctx.hub.broadcast({ type: 'world:changed' });

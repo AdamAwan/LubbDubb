@@ -1,7 +1,15 @@
 import type { ModuleQuestion, ModuleQuestionStatus, SupervisedModule } from '../types.js';
 import type { StoreContext } from './context.js';
+import type { ColumnMigrations } from './migrate.js';
 
 // → docs/spec/24-module-supervisor.md
+
+export const MODULE_SUPERVISOR_COLUMNS: ColumnMigrations = {
+  module_questions: {
+    gap_label: 'TEXT',
+    gap_line: 'TEXT',
+  },
+};
 
 interface ModuleRow {
   id: number;
@@ -25,6 +33,8 @@ interface QuestionRow {
   escalation_id: string | null;
   created_at: string;
   settled_at: string | null;
+  gap_label: string | null;
+  gap_line: string | null;
 }
 
 function moduleFrom(row: ModuleRow): SupervisedModule {
@@ -47,6 +57,7 @@ function questionFrom(row: QuestionRow): ModuleQuestion {
     escalationId: row.escalation_id,
     createdAt: row.created_at,
     settledAt: row.settled_at,
+    gap: row.gap_label === null || row.gap_line === null ? null : { label: row.gap_label, line: row.gap_line },
   };
 }
 
@@ -59,6 +70,7 @@ interface AskInput {
   recommend: string | null;
   reason: string;
   note: string | null;
+  gap?: { label: string; line: string } | null;
 }
 
 export class ModuleSupervisorStore {
@@ -121,8 +133,8 @@ export class ModuleSupervisorStore {
   ask(input: AskInput): ModuleQuestion {
     const row = this.ctx
       .prep(
-        `INSERT INTO module_questions (module, feature, goal, prompt, options, recommend, reason, note, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO module_questions (module, feature, goal, prompt, options, recommend, reason, note, created_at, gap_label, gap_line)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         input.module,
@@ -134,6 +146,8 @@ export class ModuleSupervisorStore {
         input.reason,
         input.note,
         this.ctx.now(),
+        input.gap?.label ?? null,
+        input.gap?.line ?? null,
       ) as QuestionRow;
     return questionFrom(row);
   }

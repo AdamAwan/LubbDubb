@@ -1,4 +1,5 @@
 import { oneLine } from '../../asks/lines.js';
+import { recordGap, type GapLabel } from '../../insights/labels.js';
 import { issueOriginRef } from '../../issueOrigins.js';
 import type { FeatureQuestion, ModuleQuestion, SupervisorEvent } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
@@ -32,7 +33,14 @@ function enqueueQuestion(deps: QuestionDeps, question: ModuleQuestion, key: numb
 }
 
 /** A goal's question its feature could not answer goes to the feature's module supervisor before the operator. */
-function passQuestionUp(deps: QuestionDeps, question: FeatureQuestion, key: number, why: string, note?: string): void {
+function passQuestionUp(
+  deps: QuestionDeps,
+  question: FeatureQuestion,
+  key: number,
+  why: string,
+  note: string | undefined,
+  gap: GapLabel | null,
+): void {
   if (!deps.store.features.settle(question.id, 'passed_up', null, null)) return;
   const asked = deps.store.modules.ask({
     module: -key,
@@ -43,6 +51,7 @@ function passQuestionUp(deps: QuestionDeps, question: FeatureQuestion, key: numb
     recommend: question.recommend,
     reason: question.reason,
     note: note === undefined || note.trim() === '' ? null : note.trim(),
+    gap: gap === null ? null : { label: gap.label, line: gap.line },
   });
   enqueueQuestion(deps, asked, key);
   deps.feed.append({
@@ -54,10 +63,16 @@ function passQuestionUp(deps: QuestionDeps, question: FeatureQuestion, key: numb
 }
 
 /** Where a feature passes on a goal's question: to its live module supervisor if it has one, else the operator. */
-export function passOnQuestion(deps: QuestionDeps, question: FeatureQuestion, why: string, note?: string): void {
+export function passOnQuestion(
+  deps: QuestionDeps,
+  question: FeatureQuestion,
+  why: string,
+  note?: string,
+  gap: GapLabel | null = null,
+): void {
   const key = liveModuleOf(deps, question.feature);
-  if (key === null) forwardQuestion(deps, question, why, note);
-  else passQuestionUp(deps, question, key, why, note);
+  if (key === null) forwardQuestion(deps, question, why, note, gap);
+  else passQuestionUp(deps, question, key, why, note, gap);
 }
 
 /** A feature supervisor's own question, put to its module supervisor. */
@@ -85,12 +100,16 @@ function cardPrompt(question: ModuleQuestion, module: string, note: string | und
   ].join('\n');
 }
 
-/** Puts a module's question to the operator as a card on the goal, or on the feature where it is the feature's own. */
+/**
+ * Puts a module's question to the operator as a card on the goal, or on the feature where it is the feature's own,
+ * and records its gap: the module's, else the one its feature passed it up with.
+ */
 export function forwardModuleQuestion(
   deps: QuestionDeps,
   question: ModuleQuestion,
   why: string,
   note?: string,
+  gap: GapLabel | null = null,
 ): boolean {
   const key = -question.module;
   const module = moduleName(deps, key);
@@ -108,6 +127,11 @@ export function forwardModuleQuestion(
     },
   });
   if (!deps.store.modules.settle(question.id, 'forwarded', null, escalation.id)) return false;
+  recordGap(
+    deps.store,
+    { escalationId: escalation.id, goal: on, prompt: question.prompt },
+    gap ?? (question.gap === null ? null : { ...question.gap, by: `feature #${question.feature}` }),
+  );
   deps.feed.append({
     goal: on,
     wakeId: null,

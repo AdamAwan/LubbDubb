@@ -72,6 +72,8 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `goal_joined`, `goal_question`, `inbox_shared`                       | For a feature supervisor only ([22](22-feature-supervisor.md#what-wakes-it)).                                                                                                 |
 | `module_note`, `module_answered`                                     | For a feature supervisor only, from its module's ([24](24-module-supervisor.md)).                                                                                             |
 | `feature_joined`, `feature_question`, `feature_changed`, `pr_merged` | For a module supervisor only ([24](24-module-supervisor.md#what-wakes-it)).                                                                                                   |
+| `count_tripped`                                                      | For the fleet, a feature or a module supervisor: a count it owns tripped on Insights ([25](25-insights.md#who-counts-and-who-judges)).                                        |
+| `check_ended`                                                        | For the fleet, a feature or a module supervisor: the fortnight after the operator acted on a finding it filed is up ([25](25-insights.md#after-you-act)).                     |
 
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).
@@ -206,19 +208,20 @@ names with `--mcp-config`, and released, with its file, when the turn ends. A ca
 to its goal and wake and is served by the tools built for them; a released or unknown token is
 refused. `main` starts it at boot.
 
-| Tool                | Does                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `goal_read`         | The goal as the harness holds it: issue, plan, pull requests, workers, evidence, menu.     |
-| `menu_pick`         | Chooses an offered move, optionally with a note ([03](03-moves.md#picking)).               |
-| `run_agent`         | A free move: a worker with a brief of the supervisor's own ([03](03-moves.md#free-moves)). |
-| `ask_operator`      | A card ([05](05-reaching-the-operator.md#a-card)).                                         |
-| `open_conversation` | A conversation ([05](05-reaching-the-operator.md#a-conversation)).                         |
-| `timer_set`         | Wake me later ([04](04-post-merge.md#timers)).                                             |
-| `proof_plan_write`  | Proposes the goal's proof plan ([04](04-post-merge.md#the-proof-plan)).                    |
-| `verdict_propose`   | Proposes the goal's verdict ([04](04-post-merge.md#the-verdict)).                          |
-| `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                               |
-| `shelve_worker`     | Stops a worker waiting on the operator to free its slot ([15](15-shelving.md#shelving)).   |
-| `hold`              | Decides to do nothing now, and says why.                                                   |
+| Tool                | Does                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| `goal_read`         | The goal as the harness holds it: issue, plan, pull requests, workers, evidence, menu.          |
+| `menu_pick`         | Chooses an offered move, optionally with a note ([03](03-moves.md#picking)).                    |
+| `run_agent`         | A free move: a worker with a brief of the supervisor's own ([03](03-moves.md#free-moves)).      |
+| `ask_operator`      | A card ([05](05-reaching-the-operator.md#a-card)).                                              |
+| `open_conversation` | A conversation ([05](05-reaching-the-operator.md#a-conversation)).                              |
+| `timer_set`         | Wake me later ([04](04-post-merge.md#timers)).                                                  |
+| `proof_plan_write`  | Proposes the goal's proof plan ([04](04-post-merge.md#the-proof-plan)).                         |
+| `verdict_propose`   | Proposes the goal's verdict ([04](04-post-merge.md#the-verdict)).                               |
+| `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                                    |
+| `shelve_worker`     | Stops a worker waiting on the operator to free its slot ([15](15-shelving.md#shelving)).        |
+| `label_send_back`   | Says why a send-back on the goal happened, as a label ([25](25-insights.md#send-back-reasons)). |
+| `hold`              | Decides to do nothing now, and says why.                                                        |
 
 Every tool but `goal_read` requires `reason`. Each call writes a feed row ([06](06-feed.md)). A
 refused call answers with what was refused and why, and writes a `refused` row; arguments that do

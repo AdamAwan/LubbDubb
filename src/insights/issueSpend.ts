@@ -20,7 +20,7 @@ interface SpendRollup {
 
 const PR_NODE = /^(pr:\d+)(?::|$)/;
 
-export function prNodeRefOf(originRef: string): string | null {
+function prNodeRefOf(originRef: string): string | null {
   return PR_NODE.exec(originRef)?.[1] ?? null;
 }
 

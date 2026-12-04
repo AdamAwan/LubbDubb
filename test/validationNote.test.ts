@@ -64,8 +64,6 @@ function goalView(mutate: (state: CockpitView['state']) => void): CockpitView {
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: target,
     consolePanel: null,
     tab: 'overview',

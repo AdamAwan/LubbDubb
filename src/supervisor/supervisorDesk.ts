@@ -7,10 +7,14 @@ import { isFleet, renderFleetWakeMessage, supervisorName } from './fleet.js';
 import { toolsFor } from './tools.js';
 import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
-import { retireIfDone } from './retire.js';
+import { labelsText } from '../insights/labels.js';
+import { labelDepsOf } from './labelling.js';
+import { retireIfDone, retireModuleIfEmpty } from './retire.js';
 import { featureNotesFor, isFeature, liveGoalsOf } from './feature/features.js';
 import { renderFeatureWakeMessage } from './feature/featureWake.js';
 import { isModuleKey } from './module/moduleKey.js';
+import { moduleCountLines } from '../insights/moduleCounts.js';
+import { readModuleCounts } from '../insights/readInsights.js';
 import { liveFeaturesOf, moduleContextFor, moduleFor, readModuleDoc } from './module/modules.js';
 import { renderModuleWakeMessage } from './module/moduleWake.js';
 import { forwardUnhandled } from './module/questions.js';
@@ -22,6 +26,7 @@ const DEBOUNCE_MS = 2_000;
 const HOUR_MS = 60 * 60_000;
 const UNKNOWN_RESET_PAUSE_MS = HOUR_MS;
 const FAILURES_BEFORE_CARD = 3;
+const UNLABELLED_SHOWN = 10;
 
 interface DeskDeps {
   deps: SupervisorDeps;
@@ -113,10 +118,12 @@ export class SupervisorDesk {
     const live = this.d.deps.store.supervisor
       .list()
       .filter((s) => s.status === 'idle' && !isFleet(s.goal) && !this.waking.has(s.goal));
-    if (live.length === 0) return;
+    for (const s of live) if (isModuleKey(s.goal)) retireModuleIfEmpty(this.d.deps, s.goal);
+    const goals = live.filter((s) => !isModuleKey(s.goal));
+    if (goals.length === 0) return;
     const world = this.d.deps.store.world.getWorldBaseline();
     if (world === null) return;
-    for (const s of live) retireIfDone(this.d.deps, world, s.goal);
+    for (const s of goals) retireIfDone(this.d.deps, world, s.goal);
   }
 
   private tryWake(goal: number): void {
@@ -265,6 +272,13 @@ export class SupervisorDesk {
       timers: store.supervisor.pendingTimers(wake.goal),
       notes: supervisor?.notes ?? '',
       renewed: wake.renewed,
+      unlabelled: {
+        sendBacks: store.sendBacks
+          .listForGoal(wake.goal)
+          .filter((s) => store.labels.useOf('send_back', `send_back:${s.id}`) === null)
+          .slice(-UNLABELLED_SHOWN),
+        labels: labelsText(labelDepsOf(this.d.deps), 'send_back'),
+      },
     });
   }
 
@@ -313,6 +327,10 @@ export class SupervisorDesk {
       notes,
       renewed: wake.renewed,
       sources: this.sharedSources('module'),
+      counts:
+        module !== null && wake.events.some((e) => e.kind === 'timer' && e.payload.weekly === true)
+          ? moduleCountLines(readModuleCounts(store, config, this.d.deps.now().getTime(), module.name))
+          : null,
     });
   }
 

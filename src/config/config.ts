@@ -13,6 +13,7 @@ import { DEFAULT_BOT_PRS, type BotPrPolicy } from '../botPrs/policy.js';
 import { DEFAULT_LOCAL_RUN, type LocalRunPolicy } from '../localRun/policy.js';
 import { DEFAULT_LOCAL_VALIDATION, type LocalValidationPolicy } from '../validation/local/policy.js';
 import { DEFAULT_LESSONS, type LessonPolicy } from '../lessons/policy.js';
+import { DEFAULT_INSIGHTS, type InsightsPolicy } from '../insights/policy.js';
 import { validateCiPolicy, type CiPolicy } from '../ci/ciPolicy.js';
 import { validatePolicyCheckModes, type PolicyCheckModes } from '../integrations/azure/policyKinds.js';
 import { validateAgentModels, type AgentModels } from '../agents/modelPolicy.js';
@@ -105,6 +106,7 @@ export interface Config {
   localRun: LocalRunPolicy;
   localValidation: LocalValidationPolicy;
   lessons: LessonPolicy;
+  insights: InsightsPolicy;
   closedPrWindowMs: number;
   closedPrCatchUpMs: number;
   environments: EnvironmentConfig[];
@@ -287,6 +289,7 @@ const DEFAULTS: Config = {
   localRun: DEFAULT_LOCAL_RUN,
   localValidation: DEFAULT_LOCAL_VALIDATION,
   lessons: DEFAULT_LESSONS,
+  insights: DEFAULT_INSIGHTS,
   closedPrWindowMs: 6 * 60 * 60 * 1000,
   closedPrCatchUpMs: 7 * 24 * 60 * 60 * 1000,
   environments: [],
@@ -386,6 +389,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.localRun = { ...DEFAULTS.localRun, ...overrides.localRun };
   merged.localValidation = { ...DEFAULTS.localValidation, ...overrides.localValidation };
   merged.lessons = { ...DEFAULTS.lessons, ...overrides.lessons };
+  merged.insights = { ...DEFAULTS.insights, ...overrides.insights };
   merged.remoteValidation = { ...DEFAULTS.remoteValidation, ...overrides.remoteValidation };
   merged.auth = { ...DEFAULTS.auth, ...overrides.auth };
   merged.ci = { checks: overrides.ci?.checks ?? DEFAULTS.ci.checks };
@@ -422,6 +426,7 @@ export const DEEP_MERGED_BLOCKS = [
   'localRun',
   'localValidation',
   'lessons',
+  'insights',
   'remoteValidation',
   'auth',
   'ci',

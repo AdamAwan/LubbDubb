@@ -103,6 +103,14 @@ configure, in [16](16-inbox.md#sorting-a-drop).
 The `inboxTeams.*` keys — the Teams MCP config file, its reading tools, the chats, how often, the
 scan's model and effort — are specified with the scan they configure, in [16](16-inbox.md#teams).
 
+## insights
+
+The `insights.*` keys are specified with the page they configure, in
+[25](25-insights.md#configuration). `insights.bugLabels` (default `["bug"]`) names the labels that
+make a goal a bug fix. `insights.labels` (default `{}`) adds a project's own reasons to a question's
+list — `{"gap": [...], "send_back": [...], "review_comment": [...]}` — beyond the core list
+([25](25-insights.md#labels)).
+
 ## The database
 
 `dbPath` defaults to `.lubbdubb/lubbdubb-v2.sqlite`. v1's default was `.lubbdubb/lubbdubb.sqlite`.
@@ -125,7 +133,7 @@ exists, which means v1 is still running or did not shut down cleanly and the cop
 newest writes; when the target or its sidecars exist, since that is a v2 database with history of
 its own; and when the two paths are one file.
 
-v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities, shelving, standup, signals, feature-supervisor and deploy-history tables, and no
+v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities, shelving, standup, signals, feature-supervisor, deploy-history and Insights (`agent_spans`, `send_backs`) tables, and no
 boot pass rewrites a v1 row. The original is never opened, so checking out main and starting v1 goes
 back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know),
 and sees the runs v2 started as orphans.
