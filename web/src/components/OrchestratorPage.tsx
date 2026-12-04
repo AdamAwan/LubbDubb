@@ -21,6 +21,7 @@ import { TraceView } from './TraceView.js';
 import { FeedPage } from './FeedPage.js';
 import { StandupView } from './StandupView.js';
 import { SignalsView } from './SignalsView.js';
+import { ReadsView } from './ReadsView.js';
 import { HeadRow } from './panel.js';
 import { aheadOf, FeedKindMark } from './FeedRows.js';
 import { Ref } from './refs.js';
@@ -38,6 +39,7 @@ const VIEW_LABEL: Record<OrchView, string> = {
   feed: 'Feed',
   standup: 'Standup',
   signals: 'Signals',
+  reads: 'Reads',
 };
 const ORCH_VIEWS = Object.keys(VIEW_LABEL) as OrchView[];
 
@@ -508,6 +510,7 @@ export function OrchestratorPage({ view, actions }: { view: CockpitView; actions
       )}
       {view.orchView === 'standup' && <StandupView now={view.now} />}
       {view.orchView === 'signals' && <SignalsView now={view.now} />}
+      {view.orchView === 'reads' && <ReadsView now={view.now} />}
     </div>
   );
 }

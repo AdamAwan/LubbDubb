@@ -1,0 +1,139 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { handleRequest, type ToolCallResult } from '../src/mcp/protocol.js';
+import { buildApp } from '../src/server/app.js';
+import { buildModuleTools } from '../src/supervisor/module/moduleTools.js';
+import type { SourceReadsPage } from '../src/wire.js';
+import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
+import { loadSupervisedConfig as loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
+
+// → docs/spec/26-source-reads.md#in-the-cockpit
+
+const MODULE = -1;
+
+const SCRIPT = `console.log(JSON.stringify({ callId: process.env.LUBBDUBB_CALL_ID, seen: 3, summary: 'errors 0', rows: [], errors: 0 }));`;
+
+function bench() {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-reads-cockpit-'));
+  const sys = buildSystem(
+    loadConfig({
+      auth: { enabled: false } as never,
+      selfUpdate: { enabled: false } as never,
+      heartbeatIntervalMs: 999_999,
+      dbPath: ':memory:',
+      repoRoot: dir,
+      deskRoot: join(dir, 'desk'),
+      worktreeRoot: join(dir, 'wt'),
+    }),
+    { worktrees: new FakeWorktreeManager(), projectConfigFile: join(dir, 'absent.json'), errorMirror: () => {} },
+  );
+  sys.supervisor.deps.reads.library.write(
+    {
+      name: 'error-count',
+      description: 'Errors since',
+      kind: 'lookup',
+      args: [],
+      personal: false,
+      freshMinutes: 0,
+      code: SCRIPT,
+      author: MODULE,
+      reason: 'count checkout errors',
+    },
+    '2026-12-04T09:00:00.000Z',
+  );
+  return {
+    sys,
+    dir,
+    close: () => {
+      sys.store.close();
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+async function register(sys: ReturnType<typeof bench>['sys']): Promise<number> {
+  const answer = await handleRequest(
+    {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'read_register',
+        arguments: {
+          read: { script: 'error-count' },
+          everyMinutes: 60,
+          condition: { kind: 'number', field: 'errors', op: '>', value: 0 },
+          deliver: 'wake',
+          reason: 'watch checkout errors',
+        },
+      },
+    },
+    buildModuleTools(sys.supervisor.deps, { goal: MODULE, wakeId: 'm' }),
+  );
+  const result = answer?.result as ToolCallResult;
+  return (JSON.parse(result.content[0]!.text) as { read: number }).read;
+}
+
+test('the cockpit lists scripts with their runs and standing reads with their last reading, and the operator stops one', async () => {
+  const b = bench();
+  try {
+    const id = await register(b.sys);
+    const { app } = await buildApp(b.sys);
+    const page = (await app.inject({ method: 'GET', url: '/api/source-reads' })).json() as SourceReadsPage;
+    assert.deepEqual(
+      page.scripts.map((s) => [s.name, s.author, s.reason, s.runs, s.unknown]),
+      [['error-count', MODULE, 'count checkout errors', 1, 0]],
+    );
+    assert.equal(page.reads[0]!.id, id);
+    assert.equal(page.reads[0]!.last?.summary, 'errors 0');
+
+    const stopped = await app.inject({ method: 'POST', url: `/api/source-reads/${id}/stop` });
+    assert.equal(stopped.statusCode, 200);
+    assert.equal(b.sys.store.reads.getStanding(id)?.status, 'stopped');
+    const told = b.sys.store.supervisor.undeliveredEvents(MODULE).filter((e) => e.kind === 'read_ended');
+    assert.equal(told.length, 1);
+    assert.equal(told[0]!.held, true, 'its owner hears at its next wake');
+    assert.equal((await app.inject({ method: 'POST', url: `/api/source-reads/${id}/stop` })).statusCode, 409);
+    await app.close();
+  } finally {
+    b.close();
+  }
+});
+
+test('Promote queues a worker with the script’s manifest entry and code, and refuses a project script', async () => {
+  const b = bench();
+  try {
+    const { app } = await buildApp(b.sys);
+    const res = await app.inject({ method: 'POST', url: '/api/source-scripts/error-count/promote' });
+    assert.equal(res.statusCode, 202);
+    const job = b.sys.store.jobs.getJob((res.json() as { job: string }).job)!;
+    assert.equal(job.kind, 'code');
+    assert.match(job.prompt, /\.claude\/skills\/lubbdubb-sources\/scripts\/error-count\.mjs/);
+    assert.match(job.prompt, /"path": "scripts\/error-count\.mjs"/);
+    assert.match(job.prompt, /count checkout errors/);
+    assert.ok(job.prompt.includes(SCRIPT));
+
+    const skill = join(b.dir, '.claude', 'skills', 'lubbdubb-sources');
+    rmSync(skill, { recursive: true, force: true });
+    mkdirSync(join(skill, 'scripts'), { recursive: true });
+    writeFileSync(join(skill, 'scripts', 'error-count.mjs'), SCRIPT);
+    writeFileSync(
+      join(skill, 'sources.json'),
+      JSON.stringify({
+        scripts: [
+          { name: 'error-count', description: 'd', kind: 'lookup', args: [], personal: false, freshMinutes: 0 },
+        ],
+      }),
+    );
+    const again = await app.inject({ method: 'POST', url: '/api/source-scripts/error-count/promote' });
+    assert.equal(again.statusCode, 409);
+    assert.equal((await app.inject({ method: 'POST', url: '/api/source-scripts/nope/promote' })).statusCode, 404);
+    await app.close();
+  } finally {
+    b.close();
+  }
+});

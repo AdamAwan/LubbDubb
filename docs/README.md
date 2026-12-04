@@ -47,6 +47,7 @@ Read in order; each builds on the ones before it.
 | [23 — The pulse](spec/23-pulse.md)                             | Per-pass cadence, what each pass did, and the scan countdown's card                            |
 | [24 — The module supervisor](spec/24-module-supervisor.md)     | One supervisor per module: its conventions, its features' questions                            |
 | [25 — Insights](spec/25-insights.md)                           | What should you change: vitals, findings, effort, trends, labels, who judges, before and after |
+| [26 — Source reads](spec/26-source-reads.md)                   | Queries, scripts and questions the harness runs for supervisors                                |
 
 ## What v2 inherits: `v1/`
 

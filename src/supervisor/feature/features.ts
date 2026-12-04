@@ -18,6 +18,10 @@ export const FEATURE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([
   'module_note',
   'module_answered',
   'source_changed',
+  'read_matched',
+  'read_failing',
+  'read_ended',
+  'question_answered',
   'count_tripped',
   'check_ended',
 ]);

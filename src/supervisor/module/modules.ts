@@ -19,6 +19,10 @@ export const MODULE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([
   'arrived',
   'timer',
   'source_changed',
+  'read_matched',
+  'read_failing',
+  'read_ended',
+  'question_answered',
   'count_tripped',
   'check_ended',
 ]);

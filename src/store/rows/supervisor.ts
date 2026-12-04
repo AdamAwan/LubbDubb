@@ -59,6 +59,7 @@ export interface EventRow {
   created_at: string;
   wake_id: string | null;
   delivered_at: string | null;
+  held: number;
 }
 
 export function eventFrom(r: EventRow): SupervisorEvent {
@@ -72,6 +73,7 @@ export function eventFrom(r: EventRow): SupervisorEvent {
     createdAt: r.created_at,
     wakeId: r.wake_id,
     deliveredAt: r.delivered_at,
+    held: r.held === 1,
   };
 }
 

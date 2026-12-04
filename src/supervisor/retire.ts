@@ -9,7 +9,7 @@ import { forwardModuleQuestion } from './module/questions.js';
 
 function owed(deps: SupervisorDeps, goal: number): string | null {
   const store = deps.store;
-  if (store.supervisor.undeliveredEvents(goal).length > 0) return 'news it has not yet read';
+  if (store.supervisor.undeliveredEvents(goal).some((e) => !e.held)) return 'news it has not yet read';
   if (store.supervisor.countPendingPicks(goal) > 0) return 'a pick still waiting';
   const origin = issueOriginRef('root', goal);
   const closeOut = store.humanTasks

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Spawner } from '../src/agents/streamJsonSession.js';
 import type { Config } from '../src/config/config.js';
+import { DEFAULT_SOURCES } from '../src/sources/sources.js';
 import { renderFeatureWakeMessage } from '../src/supervisor/feature/featureWake.js';
 import type { Issue } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -42,7 +43,7 @@ function bench(sources: Partial<Config['sources']>): Bench {
       repoRoot: dir,
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
-      sources: { mcpConfig: '', tools: [], ...sources },
+      sources: { ...DEFAULT_SOURCES, ...sources },
     }),
     {
       worktrees: new FakeWorktreeManager(),

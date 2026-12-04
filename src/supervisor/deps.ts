@@ -1,6 +1,8 @@
 import type { Config } from '../config/config.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Listener } from '../listen/listener.js';
+import type { ReadQuestions } from './readQuestions.js';
+import type { SourceReads } from '../sources/reads.js';
 import type { Store } from '../store/store.js';
 import type { MenuItem } from '../types.js';
 import type { AppErrorsPayload } from '../wire.js';
@@ -28,4 +30,7 @@ export interface SupervisorDeps {
   agents: ShelfAgents;
   /** The linked app errors, as the Errors tab reads them; what the fleet supervisor reads. */
   appErrors: { read(now: number): Promise<AppErrorsPayload> };
+  /** Reads the project's sources for a supervisor, guarded and recorded. → docs/spec/26-source-reads.md */
+  reads: SourceReads;
+  questions: ReadQuestions;
 }

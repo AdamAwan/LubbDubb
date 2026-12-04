@@ -8,6 +8,7 @@ export type {
   HandledKind,
   StandupsPage,
   SignalsPage,
+  SourceReadsPage,
   InboxDrop,
   InboxItem,
   InboxItemKind,

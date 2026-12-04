@@ -104,7 +104,7 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 
 The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`, so links saved to
 the Feed still land) shows what the harness decided and what each supervisor is doing. Its view is
-`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors**, **Trace**, **Feed**, **Standup** and **Signals**. Over every view
+`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors**, **Trace**, **Feed**, **Standup**, **Signals** and **Reads**. Over every view
 stand five readings: worker slots busy, supervisor turns running against `supervisor.maxWakes`, the
 fleet's wakes this hour against `supervisor.fleetWakesPerHour`, the picks waiting to run, and the
 moves offered and not picked with the oldest one's age.
@@ -130,6 +130,8 @@ moves offered and not picked with the oldest one's age.
   ([17](17-standup.md#in-the-cockpit)).
 - **Signals** is the stored project signals, each stale one marked, with a way to refresh every one
   now ([20](20-signals.md#in-the-cockpit)).
+- **Reads** is every standing read and every source script, with a way to stop a read and to
+  promote a local script ([26](26-source-reads.md#in-the-cockpit)).
 
 An offered move carries `since` (`OfferedMove`), the time the menu board first offered it in this run
 of the harness ([03](03-moves.md#the-menu)); it is null where it is not known, and the board forgets

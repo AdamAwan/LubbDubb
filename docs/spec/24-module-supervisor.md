@@ -94,6 +94,8 @@ feature is left in module <name>`. A rename in the extension is a new module, so
 | `source_changed`    | A signals refresh changed an entry for the module, by its name, or for everyone ([20](20-signals.md#who-it-wakes)).                      |
 | `count_tripped`     | A count tripped on the module, or on a goal in it whose feature has no live supervisor ([25](25-insights.md#who-counts-and-who-judges)). |
 | `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                                             |
+| `read_matched`      | A standing read it registered matched; also `read_failing`, `read_ended` ([26](26-source-reads.md#standing-reads)).                      |
+| `question_answered` | A question it asked with `question_ask` has its answer ([26](26-source-reads.md#questions)).                                             |
 
 `MODULE_EVENT_KINDS` (`src/supervisor/module/modules.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a module's key.
@@ -200,6 +202,10 @@ module sees the change once it lands.
 | `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                                                                         |
 | `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                                                                            |
 | `finding_write`      | Judges a tripped count it owns, files on its own module, or writes a line on an ended check it filed ([25](25-insights.md#who-counts-and-who-judges)). |
+| `read_try`           | Runs a script, a query or a discussion read now, guarded and recorded ([26](26-source-reads.md#read-now)).                                             |
+| `question_ask`       | Asks a fixed question of what a read finds, answered later ([26](26-source-reads.md#questions)).                                                       |
+| `script_write`       | Saves a script to this harness's library ([26](26-source-reads.md#scripts)).                                                                           |
+| `read_register`      | A standing read the harness runs; `read_change`, `read_stop` ([26](26-source-reads.md#standing-reads)).                                                |
 | `hold`               | Decides to do nothing now.                                                                                                                             |
 
 `notify_feature`, `answer_question` and `forward_question` name a feature or question without acting
@@ -210,7 +216,8 @@ argument ([02](02-supervisor.md#tools)).
 
 A module supervisor queries the project's sources as a feature supervisor does
 ([22](22-feature-supervisor.md#sources)): `sourcesFor('module', …)` answers the same servers and the
-same `sources.tools` allowlist, under `--permission-mode dontAsk`. Its wake message carries the same
+same `sources.tools` allowlist, under `--permission-mode dontAsk`, and runs reads the harness records
+as a feature does ([26](26-source-reads.md)). Its wake message carries the same
 **Sources you may read** section, worded for one module, with the same privacy rule. Its queries count
 against `supervisor.moduleWakesPerHour`. A wake carrying a `source_changed` event has the same **A source changed**
 section after its events ([22](22-feature-supervisor.md#sources)). An unscoped entry — what concerns

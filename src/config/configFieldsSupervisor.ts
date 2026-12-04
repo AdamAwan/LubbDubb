@@ -202,6 +202,24 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     why: 'The tools on those servers a feature or module supervisor may call, as mcp__<server>__<tool>. Listing one shares that source with it; every other tool is refused.',
   },
   {
+    path: 'sources.readsPerOwner',
+    type: 'number',
+    access: 'advanced',
+    why: 'Standing reads one supervisor may hold at once.',
+  },
+  {
+    path: 'sources.readsPerPulse',
+    type: 'number',
+    access: 'advanced',
+    why: 'Standing reads run in one pulse, oldest due first; the rest wait for the next pulse.',
+  },
+  {
+    path: 'sources.minEveryMinutes',
+    type: 'number',
+    access: 'advanced',
+    why: 'The shortest cadence a standing read may be registered with, in minutes.',
+  },
+  {
     path: 'supervisor.fleet',
     type: 'boolean',
     access: 'plain',

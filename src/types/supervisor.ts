@@ -71,6 +71,10 @@ export type SupervisorEventKind =
   | 'module_answered'
   | 'pr_merged'
   | 'source_changed'
+  | 'read_matched'
+  | 'read_failing'
+  | 'read_ended'
+  | 'question_answered'
   | 'count_tripped'
   | 'check_ended';
 
@@ -84,6 +88,8 @@ export interface SupervisorEvent {
   createdAt: string;
   wakeId: string | null;
   deliveredAt: string | null;
+  /** Held for the next wake without causing one. → docs/spec/02-supervisor.md#events */
+  held: boolean;
 }
 
 export type FeedKind = 'woke' | 'read' | 'action' | 'asked' | 'decided' | 'refused' | 'error' | 'slept';

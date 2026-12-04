@@ -11,6 +11,7 @@ import {
   SupervisorChannel,
 } from '../mcp/supervisorChannel.js';
 import { wireOperatorAnswers } from '../supervisor/answers.js';
+import { SupervisorAppErrors } from '../supervisor/appErrors.js';
 import type { SupervisorBrain } from '../supervisor/brain.js';
 import type { SupervisorDeps } from '../supervisor/deps.js';
 import { SupervisorEvents } from '../supervisor/events.js';
@@ -21,6 +22,7 @@ import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
 import { wireSupervisorSources as wireSources } from '../supervisor/sources.js';
 import { SupervisorDesk } from '../supervisor/supervisorDesk.js';
+import { StandingReadDesk } from '../supervisor/standingReads.js';
 import { FeatureDesk } from '../supervisor/feature/featureDesk.js';
 import { type FeatureOf, routedFeatureOf } from '../supervisor/feature/featureOf.js';
 import { wireFeatureInbox } from '../supervisor/feature/featureInbox.js';
@@ -32,6 +34,11 @@ import { isModuleKey } from '../supervisor/module/moduleKey.js';
 import { routedModuleOf } from '../supervisor/module/moduleOf.js';
 import { toolNamesFor } from '../supervisor/tools.js';
 import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
+import { ScriptLibrary } from '../sources/library.js';
+import { SourceReads } from '../sources/reads.js';
+import { NodeScriptRunner } from '../sources/scriptRunner.js';
+import { ClaudeQuestionBrain, type QuestionBrain } from '../sources/questionBrain.js';
+import { ReadQuestions } from '../supervisor/readQuestions.js';
 import { type ShelfAgents, wireShelves, wireWaitingWorkers } from '../supervisor/shelves.js';
 import { ClaudeSessionTranscripts, type SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
@@ -54,6 +61,8 @@ export interface SupervisorParts {
   trips: CountTripDesk;
   checks: BeforeAfterDesk;
   channel: SupervisorChannel;
+  /** Runs the standing reads that are due. → docs/spec/26-source-reads.md#standing-reads */
+  standingReads: StandingReadDesk;
   /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
   transcripts: SupervisorTranscripts;
 }
@@ -63,18 +72,32 @@ interface SupervisorWiring {
   listener: Listener;
   channels: { prompts: PromptTemplates };
   runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
-  envs: Pick<EnvironmentDesks, 'appErrorPayloads'>;
+  envs: Pick<EnvironmentDesks, 'appErrorPayloads' | 'environmentObserver'>;
 }
 
 export function buildSupervisor(
   config: Config,
-  opts: Pick<BuildOptions, 'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts'>,
-  base: Pick<Foundation, 'store' | 'errors' | 'extensions'>,
+  opts: Pick<
+    BuildOptions,
+    'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts' | 'scriptRunner' | 'questionBrain'
+  >,
+  base: Pick<Foundation, 'store' | 'errors' | 'extensions' | 'discussions'>,
   wiring: SupervisorWiring,
 ): SupervisorParts {
   const { store, errors } = base;
   const feed = new SupervisorFeed(store);
   const events = new SupervisorEvents({ store, errors });
+  const reads = new SourceReads({
+    store,
+    library: new ScriptLibrary(config.scriptsDir, config.repoRoot, (what) =>
+      errors.record({ source: 'cycle', message: `a source script could not be read: ${what}` }),
+    ),
+    scripts: opts.scriptRunner ?? new NodeScriptRunner(config.repoRoot),
+    observer: wiring.envs.environmentObserver,
+    environments: () => config.environments,
+    discussions: base.discussions,
+    now: () => deps.now(),
+  });
 
   const deps: SupervisorDeps = {
     store,
@@ -97,6 +120,16 @@ export function buildSupervisor(
     agents: wiring.fleet.agents,
 
     appErrors: wiring.envs.appErrorPayloads,
+
+    reads,
+
+    questions: new ReadQuestions({
+      store,
+      reads,
+      events,
+      brain: opts.questionBrain ?? realQuestionBrain(config, wiring),
+      errors,
+    }),
   };
 
   const channel = new SupervisorChannel({
@@ -119,7 +152,22 @@ export function buildSupervisor(
   const trips = new CountTripDesk({ deps, errors });
   const checks = new BeforeAfterDesk({ deps, errors });
 
-  return { feed, events, deps, desk, features, modules, trips, checks, featureOf, channel, transcripts };
+  const standingReads = new StandingReadDesk(deps, errors);
+  deps.questions.recover();
+
+  return { feed, events, deps, desk, features, modules, trips, checks, featureOf, channel, transcripts, standingReads };
+}
+
+/** The supervisor passes in the reconcile phase that are not the timers. */
+export function supervisorPulseDesks(
+  supervisor: SupervisorParts,
+  envs: Pick<EnvironmentDesks, 'appErrorPayloads'>,
+  errors: Foundation['errors'],
+): { supervisorAppErrors: SupervisorAppErrors; standingReads: StandingReadDesk } {
+  return {
+    supervisorAppErrors: new SupervisorAppErrors({ deps: supervisor.deps, current: envs.appErrorPayloads, errors }),
+    standingReads: supervisor.standingReads,
+  };
 }
 
 const refuseSupervisorSpawn: Spawner = (command) => {
@@ -145,6 +193,21 @@ export function launchableSpawner(
   if (opts.supervisorSpawner !== undefined) return opts.supervisorSpawner;
   if (!runtime.realTransport || process.env.NODE_TEST_CONTEXT !== undefined) return null;
   return runtime.spawner;
+}
+
+/** The reading turn a source question is asked in, on the signals model. → docs/spec/26-source-reads.md#questions */
+function realQuestionBrain(config: Config, wiring: SupervisorWiring): QuestionBrain | null {
+  const spawn = launchableSpawner({}, wiring.runtime);
+  if (spawn === null) return null;
+  return new ClaudeQuestionBrain({
+    mcpConfigKey: 'sources.mcpConfig',
+    command: config.claudeCommand,
+    cwd: config.repoRoot,
+    policy: () => ({ model: config.signals.model, effort: config.signals.effort, mcpConfig: '' }),
+    systemPrompt: () => wiring.channels.prompts.render('read-question', {}),
+    spawn,
+    reap: wiring.runtime.reapTree,
+  });
 }
 
 function realBrain(

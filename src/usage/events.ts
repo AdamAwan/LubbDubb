@@ -89,6 +89,7 @@ export const VERBS_BY_SUBJECT = {
   reason: ['expand'],
   standup: ['create', 'copy'],
   'project-signals': ['refresh'],
+  'source-read': ['stop', 'send'],
 } as const satisfies Record<string, readonly UsageVerb[]>;
 
 export type UsageSubject = keyof typeof VERBS_BY_SUBJECT;
@@ -354,6 +355,8 @@ const EVENT_SOURCE = {
   'standup.create': 'ui',
   'standup.copy': 'ui',
   'project-signals.refresh': 'ui',
+  'source-read.stop': 'ui',
+  'source-read.send': 'ui',
 } as const satisfies Record<UsageEvent, UsageEventSource>;
 
 export type UiUsageEvent = {

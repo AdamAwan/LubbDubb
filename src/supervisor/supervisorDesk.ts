@@ -4,7 +4,8 @@ import type { Supervisor, SupervisorEvent } from '../types.js';
 import type { SupervisorBrain, TurnOutcome } from './brain.js';
 import type { SupervisorDeps } from './deps.js';
 import { isFleet, renderFleetWakeMessage, supervisorName } from './fleet.js';
-import { toolsFor } from './tools.js';
+import { supervisorKind, toolsFor } from './tools.js';
+import { readsWakeLines } from '../sources/wake.js';
 import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { labelsText } from '../insights/labels.js';
@@ -247,6 +248,22 @@ export class SupervisorDesk {
   }
 
   private message(wake: Wake): string {
+    const { reads, config } = this.d.deps;
+    const kind = supervisorKind(this.d.deps, wake.goal);
+    if (kind === 'fleet') return this.ownMessage(wake);
+    const lines = readsWakeLines({
+      scripts: reads.scripts(),
+      environments: config.environments,
+      readsNow: kind === 'feature' || kind === 'module',
+      standing: this.d.deps.store.reads.activeStanding(wake.goal).map((read) => ({
+        read,
+        last: read.lastRunId === null ? null : this.d.deps.store.reads.getRun(read.lastRunId),
+      })),
+    });
+    return [this.ownMessage(wake), ...lines].join('\n');
+  }
+
+  private ownMessage(wake: Wake): string {
     const { store, menu } = this.d.deps;
     const supervisor = store.supervisor.get(wake.goal);
     if (isFleet(wake.goal))

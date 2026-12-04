@@ -142,6 +142,7 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
       'deskRoot',
       'attachmentRoot',
       'validationRoot',
+      'scriptsDir',
       'localRunRoot',
       'discussionsDir',
       'inboxTeams',

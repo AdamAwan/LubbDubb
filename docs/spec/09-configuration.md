@@ -60,8 +60,8 @@ may not be empty. `effort` may be; set, it must be a known level (`low`, `medium
 
 ### Effort
 
-Every fleet-wide turn — the supervisor, priorities, standup, signals and the inbox's sort and Teams
-scan — launches with `--model` and, where its `effort` is set, `--effort` (`modelArgs`,
+Every fleet-wide turn — the supervisor, priorities, standup, signals, a source question
+([26](26-source-reads.md#questions)) and the inbox's sort and Teams scan — launches with `--model` and, where its `effort` is set, `--effort` (`modelArgs`,
 `src/agents/agentProtocol.ts`). An **empty** `effort` passes no `--effort` at all, so the CLI's own
 default applies. It exists for a model that does not take the flag: such a launch fails at spawn, the
 same as a worker profile with an effort its model refuses (`agentModels` leaves a profile's effort
@@ -85,7 +85,15 @@ The `standup.*` keys are specified with the turn they configure, in
 ## signals
 
 The `signals.*` keys are specified with the turn they configure, in
-[20](20-signals.md#configuration). `signals.mcpConfig` moved to `sources.mcpConfig`.
+[20](20-signals.md#configuration). `signals.mcpConfig` moved to `sources.mcpConfig`. A source
+question's reading turn runs on `signals.model` and `signals.effort` too, with its own prompt id,
+`read-question` ([26](26-source-reads.md#questions)).
+
+## scriptsDir
+
+`scriptsDir`, default `.lubbdubb/scripts`, resolved against `repoRoot` as the other `.lubbdubb/`
+roots are ([v1 02](../v1/02-configuration.md)): where supervisors keep the scripts they write, local
+to this checkout ([26](26-source-reads.md#scripts)).
 
 ## sources
 
@@ -133,7 +141,7 @@ exists, which means v1 is still running or did not shut down cleanly and the cop
 newest writes; when the target or its sidecars exist, since that is a v2 database with history of
 its own; and when the two paths are one file.
 
-v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities, shelving, standup, signals, feature-supervisor, deploy-history and Insights (`agent_spans`, `send_backs`) tables, and no
+v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities, shelving, standup, signals, feature-supervisor, deploy-history and Insights (`agent_spans`, `send_backs`) and source-read tables, and no
 boot pass rewrites a v1 row. The original is never opened, so checking out main and starting v1 goes
 back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know),
 and sees the runs v2 started as orphans.

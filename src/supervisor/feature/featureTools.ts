@@ -22,6 +22,10 @@ import {
 } from '../tools/context.js';
 import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
+import { readTry } from '../tools/readTry.js';
+import { questionAsk } from '../tools/questionAsk.js';
+import { scriptWrite } from '../tools/scriptWrite.js';
+import { readChange, readRegister, readStop } from '../tools/standingReadTools.js';
 import { parentFeature } from './featureOf.js';
 import { liveModuleOf, moduleContextFor } from '../module/modules.js';
 import { askModule, passOnQuestion } from '../module/questions.js';
@@ -37,6 +41,12 @@ export const FEATURE_TOOL_NAMES = [
   'suggest_change',
   'ask_operator',
   'timer_set',
+  'read_try',
+  'question_ask',
+  'script_write',
+  'read_register',
+  'read_change',
+  'read_stop',
   'notes_write',
   'finding_write',
   'hold',
@@ -357,6 +367,12 @@ const FEATURE_TOOLS: Record<FeatureToolName, SupervisorToolFactory> = {
   suggest_change: suggestChange,
   ask_operator: featureAskOperator,
   timer_set: timerSet,
+  read_try: readTry,
+  question_ask: questionAsk,
+  script_write: scriptWrite,
+  read_register: readRegister,
+  read_change: readChange,
+  read_stop: readStop,
   notes_write: featureNotesWrite,
   finding_write: findingWrite,
   hold,

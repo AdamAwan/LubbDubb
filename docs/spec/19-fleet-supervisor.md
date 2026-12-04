@@ -40,14 +40,15 @@ What differs:
 
 ## What wakes it
 
-| Kind                | Raised when                                                                                           |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `app_error`         | An error moved in an environment and is put on no goal ([04](04-post-merge.md#an-error-on-the-goal)). |
-| `fleet_stall`       | The fleet has started nothing for `fleetStallCycles` cycles with work waiting.                        |
-| `operator_answered` | The operator answered one of its cards.                                                               |
-| `timer`             | A timer it set came due.                                                                              |
-| `count_tripped`     | A count nobody else owns tripped ([25](25-insights.md#who-counts-and-who-judges)).                    |
-| `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).          |
+| Kind                | Raised when                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `app_error`         | An error moved in an environment and is put on no goal ([04](04-post-merge.md#an-error-on-the-goal)).                |
+| `fleet_stall`       | The fleet has started nothing for `fleetStallCycles` cycles with work waiting.                                       |
+| `operator_answered` | The operator answered one of its cards.                                                                              |
+| `timer`             | A timer it set came due.                                                                                             |
+| `count_tripped`     | A count nobody else owns tripped ([25](25-insights.md#who-counts-and-who-judges)).                                   |
+| `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                         |
+| `read_failing`      | A standing read answered `unknown` three times in a row and its owner is not live ([26](26-source-reads.md#health)). |
 
 - **An error on no goal.** `SupervisorAppErrors` (`src/supervisor/appErrors.ts`), the desk that hands
   goals their errors, hands the fleet every moved, unmuted group whose `onGoal` is null — the

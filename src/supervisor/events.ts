@@ -19,6 +19,8 @@ interface SupervisorEventInput {
   summary: string;
   payload?: Record<string, unknown>;
   dedupeKey?: string | null;
+  /** Held for the owner's next wake without causing one. */
+  held?: boolean;
 }
 
 export class SupervisorEvents extends EventEmitter {
