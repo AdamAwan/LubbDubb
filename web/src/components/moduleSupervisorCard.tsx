@@ -3,12 +3,13 @@ import type { ModuleSupervisorLine } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
 import { plural } from '../view/plural.js';
 import { aheadOf } from './FeedRows.js';
+import { BossNotes } from './bossNotes.js';
 import { HeadRow } from './panel.js';
 import { Ref } from './refs.js';
 
 // → docs/spec/24-module-supervisor.md#in-the-cockpit
 
-/** A module's supervisor, read only: its decisions not yet in the module's document, and the features it speaks for. */
+/** A module's supervisor: its decisions not yet in the module's document, and the features it speaks for. */
 export function ModuleSupervisorCard({ line, view }: { line: ModuleSupervisorLine; view: CockpitView }): JSX.Element {
   const { budget } = view.state.supervisor;
   return (
@@ -17,9 +18,7 @@ export function ModuleSupervisorCard({ line, view }: { line: ModuleSupervisorLin
         <strong>Module {line.name}</strong>
         <code className="sf-faint">{line.doc}</code>
       </HeadRow>
-      <div className="orc-word orc-notes">
-        {line.notes.trim() === '' ? <span className="sf-faint">No notes yet.</span> : <span>{line.notes}</span>}
-      </div>
+      <BossNotes bossKey={line.goal} notes={line.notes} />
       <p className="orc-facts">
         <span>
           wakes {line.wakesThisHour}/{budget.moduleWakesPerHour} this hour

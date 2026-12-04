@@ -1,8 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { checked, positiveInteger } from '../validation.js';
+import { checked, integerParam, optionalText, positiveInteger } from '../validation.js';
+import { bossLive, NOTES_MAX, writeBossNotes } from '../../supervisor/bossNotes.js';
 import type { RouteContext } from './context.js';
 import type {
+  NotesCorrectedPayload,
   SupervisorFeedPage,
   SupervisorGoalPayload,
   SupervisorTranscriptPayload,
@@ -27,6 +29,13 @@ const GoalParams = z.object({
     .transform(Number),
 });
 
+const BossParams = z.object({ key: integerParam('supervisor key') });
+
+const NotesBody = z.object({
+  notes: z.string({ error: 'notes must be a string' }),
+  reason: optionalText('reason'),
+});
+
 const TraceQuery = z.object({
   of: z
     .string({ error: 'of must name task:<id>, decision:<id> or pick:<id>' })
@@ -37,7 +46,7 @@ const TranscriptQuery = z.object({
   session: z.string().optional(),
 });
 
-export function register(app: FastifyInstance, { system, artifactKey }: RouteContext): void {
+export function register(app: FastifyInstance, { system, artifactKey, hub }: RouteContext): void {
   const { store } = system;
   const evidenceCaptureSigner = artifactKey ? evidenceCaptureSignerFor(artifactKey) : undefined;
 
@@ -67,6 +76,30 @@ export function register(app: FastifyInstance, { system, artifactKey }: RouteCon
       }
       const entries = session === null ? null : await system.supervisor.transcripts.read(session);
       const payload: SupervisorTranscriptPayload = { goal: params.goal, session, entries };
+      return payload;
+    }),
+  );
+
+  app.put(
+    '/api/supervisor/:key/notes',
+    checked({ params: BossParams, body: NotesBody }, ({ params, body, reply }) => {
+      const { deps } = system.supervisor;
+      if (!bossLive(deps, params.key))
+        return reply.code(404).send({ error: `no live feature or module supervisor under ${params.key}` });
+      const write = writeBossNotes(deps, params.key, body.notes, body.reason ?? 'no reason given', 'operator');
+      if (!write.written && write.why === 'too_long')
+        return reply
+          .code(400)
+          .send({ error: `the notes are ${body.notes.length} characters; the most is ${NOTES_MAX}` });
+      const payload: NotesCorrectedPayload = { written: write.written, told: write.written ? write.told : [] };
+      if (!write.written) return payload;
+      system.supervisor.feed.append({
+        goal: params.key,
+        wakeId: null,
+        kind: 'decided',
+        text: `notes corrected by the operator${body.reason === undefined ? '' : `: ${body.reason}`}`,
+      });
+      hub.broadcast({ type: 'dirty' });
       return payload;
     }),
   );

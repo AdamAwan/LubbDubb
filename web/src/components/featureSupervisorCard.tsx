@@ -3,12 +3,13 @@ import type { FeatureSupervisorLine } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
 import { plural } from '../view/plural.js';
 import { aheadOf } from './FeedRows.js';
+import { BossNotes } from './bossNotes.js';
 import { HeadRow } from './panel.js';
 import { Ref } from './refs.js';
 
 // → docs/spec/22-feature-supervisor.md#in-the-cockpit
 
-/** A feature's supervisor, read only: what it holds as the feature's requirements, and the goals it speaks for. */
+/** A feature's supervisor: what it holds as the feature's requirements, and the goals it speaks for. */
 export function FeatureSupervisorCard({ line, view }: { line: FeatureSupervisorLine; view: CockpitView }): JSX.Element {
   const { budget } = view.state.supervisor;
   return (
@@ -19,9 +20,7 @@ export function FeatureSupervisorCard({ line, view }: { line: FeatureSupervisorL
           <Ref to={`issue:${line.goal}`} />
         </span>
       </HeadRow>
-      <div className="orc-word orc-notes">
-        {line.notes.trim() === '' ? <span className="sf-faint">No notes yet.</span> : <span>{line.notes}</span>}
-      </div>
+      <BossNotes bossKey={line.goal} notes={line.notes} />
       <p className="orc-facts">
         <span>
           wakes {line.wakesThisHour}/{budget.featureWakesPerHour} this hour

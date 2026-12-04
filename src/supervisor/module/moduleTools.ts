@@ -19,13 +19,14 @@ import {
   type SupervisorToolContext,
   type SupervisorToolFactory,
 } from '../tools/context.js';
+import { NOTES_MAX, writeBossNotes } from '../bossNotes.js';
 import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
 import { readTry } from '../tools/readTry.js';
 import { questionAsk } from '../tools/questionAsk.js';
 import { scriptWrite } from '../tools/scriptWrite.js';
 import { readChange, readRegister, readStop } from '../tools/standingReadTools.js';
-import { liveFeaturesOf, moduleFor, notifyFeatures, readModuleDoc } from './modules.js';
+import { liveFeaturesOf, moduleFor, readModuleDoc } from './modules.js';
 import { forwardModuleQuestion } from './questions.js';
 
 // → docs/spec/24-module-supervisor.md#tools
@@ -51,7 +52,6 @@ export const MODULE_TOOL_NAMES = [
 
 export type ModuleToolName = (typeof MODULE_TOOL_NAMES)[number];
 
-const NOTES_MAX = 4000;
 const NOTE_MAX = 1000;
 const READ_DOC_MAX = 40_000;
 const DOC_CHANGE_MAX = 40_000;
@@ -298,15 +298,13 @@ const moduleNotesWrite: SupervisorToolFactory = (ctx) => ({
     const parsed = parseArgs(ctx, 'notes_write', notesSchema, args);
     if (!parsed.ok) return parsed.result;
     const { notes, reason } = parsed.value;
-    const { deps, caller } = ctx;
-    if (notes.length > NOTES_MAX)
+    const write = writeBossNotes(ctx.deps, ctx.caller.goal, notes, reason, 'supervisor');
+    if (!write.written && write.why === 'too_long')
       return refuse(ctx, 'notes_write', `the notes are ${notes.length} characters; the most is ${NOTES_MAX}`);
-    if ((deps.store.supervisor.get(caller.goal)?.notes ?? '') === notes)
+    if (!write.written)
       return done({ written: false, means: 'The notes already read that way; no feature was woken.' });
-    deps.store.supervisor.setNotes(caller.goal, notes);
-    const told = notifyFeatures(deps, caller.goal, `module ${name(ctx)}'s notes changed: ${oneLine(reason)}`, {});
     feedRow(ctx, 'decided', `notes rewritten: ${reason}`);
-    return done({ written: true, length: notes.length, told });
+    return done({ written: true, length: notes.length, told: write.told });
   },
 });
 

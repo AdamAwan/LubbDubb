@@ -77,6 +77,7 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `check_ended`                                                        | For the fleet, a feature or a module supervisor: the fortnight after the operator acted on a finding it filed is up ([25](25-insights.md#after-you-act)).                     |
 | `read_matched`, `read_failing`, `read_ended`                         | A standing read the supervisor registered matched, kept failing or ended ([26](26-source-reads.md#standing-reads)).                                                           |
 | `question_answered`                                                  | For a feature or module supervisor: a question it asked has its answer ([26](26-source-reads.md#questions)).                                                                  |
+| `notes_corrected`                                                    | For a feature or module supervisor: the operator rewrote its notes from the cockpit ([22](22-feature-supervisor.md#correcting-the-notes)).                                    |
 
 An event may be **held**: written for the supervisor's next wake without causing one. A held event is
 not what `goalsWithUndeliveredEvents` counts, so a goal holding only held events does not wake, and

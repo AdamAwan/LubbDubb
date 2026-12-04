@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { buildApp } from '../src/server/app.js';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -53,6 +54,7 @@ async function build(
   const base = loadConfig({});
   const config = loadConfig({
     dbPath: ':memory:',
+    auth: { enabled: false } as never,
     repoRoot,
     extensions: source === null ? [] : ['ext.mjs'],
     supervisor: { ...base.supervisor, moduleExtension: opts.moduleExtension ?? true, ...opts.supervisor },
@@ -484,4 +486,24 @@ test('a wrong answer from moduleOf is recorded and places nothing; opted in with
     build({ source: null }),
     /supervisor\.moduleExtension" is set and no extension fills the "moduleOf" slot/,
   );
+});
+
+test('the operator corrects a module’s notes from the cockpit: its features are told, and so is the module', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {});
+  await wakeAll(system);
+  const { app } = await buildApp(system);
+  const res = await app.inject({
+    method: 'PUT',
+    url: `/api/supervisor/${MODULE}/notes`,
+    payload: { notes: 'Retries live in the client.', reason: 'architecture call' },
+  });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json(), { written: true, told: [FEATURE] });
+
+  await wakeAll(system);
+  const told = brain.turns.find((t) => t.goal === FEATURE && heard(t, 'module_note'))!;
+  assert.match(told.message, /Retries live in the client\./);
+  assert.ok(brain.turns.some((t) => t.goal === MODULE && heard(t, 'notes_corrected')));
+  await app.close();
 });

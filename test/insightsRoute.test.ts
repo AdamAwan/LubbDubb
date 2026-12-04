@@ -88,7 +88,7 @@ test('GET /api/insights counts agent time, a send-back and a merge on one goal',
     originRef: 'issue:12',
   });
   const first = store.agents.createAgent({ taskId: earlier.id, cwd: '/wt', pid: null });
-  store.agents.updateAgent(first.id, { status: 'done', endedAt: new Date().toISOString() });
+  store.agents.updateAgent(first.id, { status: 'done', endedAt: first.startedAt });
   store.agentSpans.open(first.id, iso(30));
   store.agentSpans.close(first.id, iso(27));
   store.agentSpans.open(first.id, iso(10));
@@ -101,7 +101,7 @@ test('GET /api/insights counts agent time, a send-back and a merge on one goal',
     originRef: 'issue:13',
   });
   const fixer = store.agents.createAgent({ taskId: bugTask.id, cwd: '/wt', pid: null });
-  store.agents.updateAgent(fixer.id, { status: 'done', endedAt: new Date().toISOString() });
+  store.agents.updateAgent(fixer.id, { status: 'done', endedAt: fixer.startedAt });
   store.agentSpans.open(fixer.id, iso(5));
   store.agentSpans.close(fixer.id, iso(4));
 

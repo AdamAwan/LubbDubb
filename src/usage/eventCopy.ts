@@ -295,6 +295,14 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     label: 'Opened the orchestrator, a supervisor or a trace',
     blurb: 'A view of the orchestrator, a goal’s supervisor or a trace was opened from another page or tab',
   },
+  'orchestrator.edit': {
+    label: 'Opened a boss’s notes to correct',
+    blurb: 'A feature’s or a module’s supervisor notes were opened for editing',
+  },
+  'orchestrator.accept': {
+    label: 'Corrected a boss’s notes',
+    blurb: 'A feature’s or a module’s supervisor notes were rewritten from the cockpit',
+  },
   'work.view': { label: 'Opened Work', blurb: 'The tab of goals in flight, grouped by Feature, was reached' },
   'work.expand': {
     label: 'Opened a goal on Work',
