@@ -95,7 +95,8 @@ function StackChart({
   const n = stacks.length;
   const totals = stacks.map((s) => keys.reduce((sum, k) => sum + (s.parts[k] ?? 0), 0));
   const max = Math.max(1, ...totals);
-  const width = n <= 1 ? 40 : ((W - 2 * PAD) / (n - 1)) * 0.6;
+  const slot = W / Math.max(1, n);
+  const width = slot * 0.6;
   return (
     <svg className="cn-ins-chart" viewBox={`0 0 ${W} 110`} preserveAspectRatio="none" aria-hidden="true">
       {stacks.map((stack, i) => {
@@ -110,7 +111,7 @@ function StackChart({
             <rect
               key={`${stack.weekStart}-${key}`}
               className={`cn-ins-s${k % 4}`}
-              x={(xAt(i, n) - width / 2).toFixed(1)}
+              x={(slot * (i + 0.5) - width / 2).toFixed(1)}
               y={base.toFixed(1)}
               width={width.toFixed(1)}
               height={height.toFixed(1)}
