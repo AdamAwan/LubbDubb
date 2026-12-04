@@ -11,13 +11,17 @@ export interface PulseSummary {
   tookMs: number | null;
   readWorld: boolean;
   ran: Pass[];
+  ownClock: string[];
   skipped: { notDue: number; noRead: number; off: number };
   nextDue: { id: string; inMs: number }[];
   slowestStep: { name: string; ms: number } | null;
 }
 
 export function summarisePulse(pulse: Pulse, now: number): PulseSummary {
-  const ran = pulse.passes.filter((p) => p.outcome === 'ran').sort((a, b) => (b.lastMs ?? 0) - (a.lastMs ?? 0));
+  const ran = pulse.passes
+    .filter((p) => p.outcome === 'ran' && !p.pacesItself)
+    .sort((a, b) => (b.lastMs ?? 0) - (a.lastMs ?? 0));
+  const ownClock = pulse.passes.filter((p) => p.pacesItself && p.outcome === 'ran').map((p) => p.id);
   const count = (outcome: Pass['outcome']): number => pulse.passes.filter((p) => p.outcome === outcome).length;
   const nextDue = pulse.passes
     .filter((p): p is Pass & { nextDueAt: string } => p.nextDueAt !== null)
@@ -30,6 +34,7 @@ export function summarisePulse(pulse: Pulse, now: number): PulseSummary {
     tookMs: pulse.lastCycle?.totalMs ?? null,
     readWorld: steps.some((s) => s.phase === 'read' && s.step === 'world'),
     ran,
+    ownClock,
     skipped: { notDue: count('notDue'), noRead: count('noRead'), off: count('off') },
     nextDue,
     slowestStep: slowest === null ? null : { name: slowest.step, ms: slowest.ms },

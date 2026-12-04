@@ -40,6 +40,12 @@ export function PulseTipBody({
             .join(' · ')}`}
         </span>
       )}
+      {s.ownClock.length > 0 && (
+        <span>
+          <b>{`Own clock ${s.ownClock.length}`}</b>
+          {` · ${s.ownClock.join(' · ')}`}
+        </span>
+      )}
       {skippedTotal > 0 && (
         <span>
           <b>{`Skipped ${skippedTotal}`}</b>

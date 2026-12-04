@@ -25,42 +25,41 @@ An item is ticked only when every box is true:
 
 ## 1 — Harden what is built
 
-1. **The cockpit reads `pacesItself`.** The flag is sent and nothing reads it. → [23](spec/23-pulse.md#cadence)
-2. **The built-in prompt says what a proof plan could not check** when the project supplies no skill.
+1. **The built-in prompt says what a proof plan could not check** when the project supplies no skill.
    → [07](spec/07-project-knowledge.md#what-the-project-supplies)
-3. **Prove sources on a real `claude`.** Two `--mcp-config` files, and an unlisted tool refused
+2. **Prove sources on a real `claude`.** Two `--mcp-config` files, and an unlisted tool refused
    under `--permission-mode dontAsk`, are tested only against a fake. Needs an environment with a
    logged-in `claude`. → [26](spec/26-source-reads.md)
 
 ## 2 — Finish stage 2 (Decide how)
 
-4. **Prove urgent asks and the owner's case on a real `claude`.** The priorities turn marks urgent
+3. **Prove urgent asks and the owner's case on a real `claude`.** The priorities turn marks urgent
    asks and ranks from the cases feature and module supervisors write with `case_write`; both are
    tested only against fakes. → [14](spec/14-priorities.md#urgent-asks),
    [14](spec/14-priorities.md#the-owners-case)
-5. **Without LubbDubb: the pane beside the chat, and results posted to one shared place.**
+4. **Without LubbDubb: the pane beside the chat, and results posted to one shared place.**
    → [07](spec/07-project-knowledge.md)
 
 ## 3 — Finish stage 4 (Owners at every level)
 
-6. **Decide**: may a question wait up to an hour (30 min at the feature, 30 at the module) before
+5. **Decide**: may a question wait up to an hour (30 min at the feature, 30 at the module) before
    it reaches the overseer? A decision, then a spec edit. → [24](spec/24-module-supervisor.md)
-7. **A goal's proof can be its feature's standing read**, instead of inventing a watch item.
+6. **A goal's proof can be its feature's standing read**, instead of inventing a watch item.
    → [26](spec/26-source-reads.md#proof-plans)
-8. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
+7. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
    acceptance criteria, not only its description. → [22](spec/22-feature-supervisor.md#not-built-yet)
-9. **A module supervisor tells a goal directly** where its work drifts from the module's
+8. **A module supervisor tells a goal directly** where its work drifts from the module's
    conventions. Decide whether an accepted document change stays the operator's commit.
    → [24](spec/24-module-supervisor.md#not-built-yet)
 
 ## 4 — Finish what is started in stages 3 and 5
 
-10. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
-    field. → [25](spec/25-insights.md)
-11. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
+9. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
+   field. → [25](spec/25-insights.md)
+10. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
     → [25](spec/25-insights.md#not-built-yet)
-12. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
-13. **Better matching** — a model-judged match in place of word overlap.
+11. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
+12. **Better matching** — a model-judged match in place of word overlap.
     → [16](spec/16-inbox.md#not-built-yet)
 
 ## After this list

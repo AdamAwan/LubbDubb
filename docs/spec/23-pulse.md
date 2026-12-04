@@ -8,14 +8,12 @@ hover over the scan countdown.
 
 Everything here not restated behaves as v1 04 says.
 
-> **Not yet built:** the cockpit reading [`pacesItself`](#cadence). The flag is sent, but nothing in
-> `web/src` reads it yet.
-
 ## Invariants
 
 - **A pass runs when it is on, the cycle has the read it needs, and its cadence has come round, and only then**; the first check that fails is the reason recorded. → [§](#when-a-pass-runs) · `test/pulseCadence.test.ts`
 - **A pass with a cadence runs on the first cycle after boot.** A cadence delays the repeat, never the first run. → [§](#cadence) · `test/pulseCadence.test.ts`
 - **Every pass names the dependency whose absence turns it off, or says it needs none, and the harness is handed every one of them.** A pass whose dependency is never handed is off for good without anything failing. → [§](#off) · `test/pulseCadence.test.ts`
+- **A pass that paces itself is never counted as run by the cockpit.** The card lists it under _own clock_, not among the passes that ran or the slowest. → [§](#in-the-cockpit) · `test/pulseView.test.ts`
 - **The ledger is in memory.** A restart runs every pass with a cadence on its next cycle. → [§](#what-each-pass-did) · `test/pulseLedgerRestart.test.ts`
 
 ## When a pass runs
@@ -70,7 +68,9 @@ Hovering over (or focusing) the scan countdown in the top bar opens a card
 
 - the countdown's own line: next scan, paused, or held;
 - how long the last scan took, and whether it read the tracker or used the last read;
-- how many passes ran, with the three slowest;
+- how many passes ran, with the three slowest, leaving out any that paces itself;
+- the passes that pace themselves and were called, under _own clock_: called is all the registry
+  can see of them, not whether their own clock let them work;
 - how many were skipped, by reason;
 - the passes with a cadence that are due soonest;
 - the slowest step of the last cycle.
