@@ -11,7 +11,7 @@ import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
 import { labelsText } from '../insights/labels.js';
 import { labelDepsOf } from './labelling.js';
 import { retireIfDone, retireModuleIfEmpty } from './retire.js';
-import { featureNotesFor, isFeature, liveGoalsOf } from './feature/features.js';
+import { featureContextFor, isFeature, liveGoalsOf } from './feature/features.js';
 import { renderFeatureWakeMessage } from './feature/featureWake.js';
 import { isModuleKey } from './module/moduleKey.js';
 import { moduleCountLines } from '../insights/moduleCounts.js';
@@ -278,7 +278,7 @@ export class SupervisorDesk {
     if (isFeature(this.d.deps, wake.goal)) return this.featureMessage(wake, supervisor?.notes ?? '');
     return renderWakeMessage({
       goal: wake.goal,
-      feature: featureNotesFor(this.d.deps, wake.goal),
+      feature: featureContextFor(this.d.deps, wake.goal),
       questions: store.features.openQuestionsOfGoal(wake.goal),
       passedUp: store.modules.openQuestionsAsking(wake.goal),
       brief: goalBrief(store, wake.goal),

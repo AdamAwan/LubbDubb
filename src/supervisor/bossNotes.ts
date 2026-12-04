@@ -21,6 +21,27 @@ function bossName(deps: Pick<SupervisorDeps, 'store'>, key: number): string {
   return isModuleKey(key) ? `module ${moduleFor(deps, key)?.name ?? moduleIdOf(key)}` : `feature #${key}`;
 }
 
+/** Tells a feature's live goals with a `feature_note`, and its live module with a `feature_changed`, that the feature changed. */
+export function tellFeatureChanged(
+  deps: Deps,
+  feature: number,
+  summary: string,
+  payload: Record<string, unknown>,
+  dedupe?: string,
+): number[] {
+  const told = notifyGoals(deps, feature, summary, {}, dedupe);
+  const module = liveModuleOf(deps, feature);
+  if (module !== null)
+    deps.events.enqueue({
+      goal: module,
+      kind: 'feature_changed',
+      summary,
+      payload,
+      ...(dedupe === undefined ? {} : { dedupeKey: `${dedupe}:module` }),
+    });
+  return told;
+}
+
 /**
  * Replaces a feature's or a module's notes and tells those below, and a feature's module, that they changed.
  * Written by the operator, the boss itself hears it with `notes_corrected`.
@@ -38,19 +59,9 @@ export function writeBossNotes(
   deps.store.supervisor.setNotes(key, notes);
   const who = bossName(deps, key);
   const summary = `${who}'s notes ${by === 'operator' ? 'corrected by the operator' : 'changed'}: ${oneLine(reason)}`;
-  let told: number[];
-  if (isModuleKey(key)) told = notifyFeatures(deps, key, summary, {});
-  else {
-    told = notifyGoals(deps, key, summary, {});
-    const module = liveModuleOf(deps, key);
-    if (module !== null)
-      deps.events.enqueue({
-        goal: module,
-        kind: 'feature_changed',
-        summary,
-        payload: { feature: key, notes },
-      });
-  }
+  const told = isModuleKey(key)
+    ? notifyFeatures(deps, key, summary, {})
+    : tellFeatureChanged(deps, key, summary, { feature: key, notes });
   if (by === 'operator')
     deps.events.enqueue({
       goal: key,

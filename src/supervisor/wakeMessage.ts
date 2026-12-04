@@ -21,8 +21,8 @@ interface WakeCard {
 
 interface WakeMessageInput {
   goal: number;
-  /** The feature the goal belongs to and its supervisor's notes. → docs/spec/22-feature-supervisor.md#context-flows-down */
-  feature?: { feature: number; notes: string } | null;
+  /** The feature the goal belongs to: its ticket and its supervisor's notes. → docs/spec/22-feature-supervisor.md#the-record-and-the-notes */
+  feature?: FeatureContext | null;
   questions?: readonly FeatureQuestion[];
   /** Its questions its feature passed up to the feature's module. → docs/spec/24-module-supervisor.md#questions */
   passedUp?: readonly ModuleQuestion[];
@@ -134,14 +134,38 @@ export function timerLines(timers: readonly SupervisorTimer[]): string[] {
   return timers.map((t) => `- Due ${t.dueAt}: ${oneLine(t.note)}`);
 }
 
-function featureSection(feature: { feature: number; notes: string } | null): string[] {
+interface FeatureContext {
+  feature: number;
+  ticket: { title: string; body: string } | null;
+  notes: string;
+}
+
+const TICKET_MAX = 3000;
+
+function ticketLines(ticket: FeatureContext['ticket']): string[] {
+  if (ticket === null) return ['(not in the tracker’s current reading)'];
+  const body = ticket.body.trim();
+  return [
+    ticket.title,
+    '',
+    body === '' ? '(no description)' : body.length > TICKET_MAX ? `${body.slice(0, TICKET_MAX)}…` : body,
+  ];
+}
+
+function featureSection(feature: FeatureContext | null): string[] {
   if (feature === null) return [];
   const notes = feature.notes.trim();
   return [
     `## Your feature: #${feature.feature}`,
     '',
-    'Its supervisor keeps the feature’s requirements and why. Hold your goal to them; a question you would put ' +
-      'to the operator goes to it first.',
+    'Its ticket is the record of what the feature is and why; its supervisor’s notes hold what the ticket does ' +
+      'not say yet. Hold your goal to both; a question you would put to the operator goes to it first.',
+    '',
+    '### The ticket',
+    '',
+    ...ticketLines(feature.ticket),
+    '',
+    '### Its supervisor’s notes',
     '',
     notes === '' ? '(no notes yet)' : notes,
     '',

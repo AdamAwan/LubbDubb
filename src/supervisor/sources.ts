@@ -6,6 +6,8 @@ import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
 import type { WorldEvent, WorldSnapshot } from '../types.js';
 import type { SupervisorEvents } from './events.js';
+import { tellFeatureChanged } from './bossNotes.js';
+import { featureLive } from './feature/features.js';
 import { tellModuleOfGoal } from './module/modules.js';
 
 // → docs/spec/02-supervisor.md#events
@@ -54,6 +56,14 @@ function enqueueWorld(deps: SourceDeps, pending: WorldEvent[]): void {
       payload: { kind: event.kind, ref: event.ref },
       dedupeKey: `world:${event.id}`,
     });
+    if (event.kind === 'issue_edited' && featureLive(deps, goal))
+      tellFeatureChanged(
+        deps,
+        goal,
+        `feature #${goal}'s ticket changed: ${event.summary}`,
+        { feature: goal, ticket: true },
+        `world:${event.id}`,
+      );
     if (event.kind === 'pr_merged')
       tellModuleOfGoal(deps, goal, {
         kind: 'pr_merged',

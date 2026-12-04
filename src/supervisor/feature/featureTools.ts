@@ -286,8 +286,9 @@ const notesSchema = z.object({
   notes: z
     .string()
     .describe(
-      `The feature's current requirements and why, replacing the whole of what was there, at most ${NOTES_MAX} ` +
-        'characters. Every goal under the feature is handed these on each wake.',
+      'What the feature’s ticket does not hold — what you watch, changes you suggested and not yet had accepted, ' +
+        `the evidence behind them — replacing the whole of what was there, at most ${NOTES_MAX} characters. ` +
+        'Every goal under the feature is handed these beside the ticket on each wake.',
     ),
   reason: reasonField,
 });

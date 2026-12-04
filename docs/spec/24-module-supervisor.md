@@ -83,22 +83,22 @@ feature is left in module <name>`. A rename in the extension is a new module, so
 
 ### What wakes it
 
-| Kind                | Raised when                                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `feature_joined`    | A feature was placed in the module.                                                                                                      |
-| `feature_question`  | A feature supervisor passed a goal's question up, or asked its own ([questions](#questions)).                                            |
-| `feature_changed`   | A feature supervisor's `notes_write` changed its notes.                                                                                  |
-| `inbox_shared`      | The operator shared an inbox entry on a story of one of its features ([22](22-feature-supervisor.md#inbox-entries)).                     |
-| `pr_merged`         | A pull request delivering a goal merged, where the goal's feature is in the module.                                                      |
-| `arrived`           | A goal's work reached an environment ([04](04-post-merge.md#arrival)), same attribution.                                                 |
-| `operator_answered` | Its card, a question it passed on, or a document change it suggested was answered.                                                       |
-| `timer`             | A timer it set came due, or the weekly look.                                                                                             |
-| `source_changed`    | A signals refresh changed an entry for the module, by its name, or for everyone ([20](20-signals.md#who-it-wakes)).                      |
-| `count_tripped`     | A count tripped on the module, or on a goal in it whose feature has no live supervisor ([25](25-insights.md#who-counts-and-who-judges)). |
-| `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                                             |
-| `read_matched`      | A standing read it registered matched; also `read_failing`, `read_ended` ([26](26-source-reads.md#standing-reads)).                      |
-| `question_answered` | A question it asked with `question_ask` has its answer ([26](26-source-reads.md#questions)).                                             |
-| `notes_corrected`   | The operator rewrote its notes from the cockpit ([22](22-feature-supervisor.md#correcting-the-notes)).                                   |
+| Kind                | Raised when                                                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `feature_joined`    | A feature was placed in the module.                                                                                                                   |
+| `feature_question`  | A feature supervisor passed a goal's question up, or asked its own ([questions](#questions)).                                                         |
+| `feature_changed`   | A feature supervisor's `notes_write` changed its notes, or its feature's ticket was edited ([22](22-feature-supervisor.md#the-record-and-the-notes)). |
+| `inbox_shared`      | The operator shared an inbox entry on a story of one of its features ([22](22-feature-supervisor.md#inbox-entries)).                                  |
+| `pr_merged`         | A pull request delivering a goal merged, where the goal's feature is in the module.                                                                   |
+| `arrived`           | A goal's work reached an environment ([04](04-post-merge.md#arrival)), same attribution.                                                              |
+| `operator_answered` | Its card, a question it passed on, or a document change it suggested was answered.                                                                    |
+| `timer`             | A timer it set came due, or the weekly look.                                                                                                          |
+| `source_changed`    | A signals refresh changed an entry for the module, by its name, or for everyone ([20](20-signals.md#who-it-wakes)).                                   |
+| `count_tripped`     | A count tripped on the module, or on a goal in it whose feature has no live supervisor ([25](25-insights.md#who-counts-and-who-judges)).              |
+| `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                                                          |
+| `read_matched`      | A standing read it registered matched; also `read_failing`, `read_ended` ([26](26-source-reads.md#standing-reads)).                                   |
+| `question_answered` | A question it asked with `question_ask` has its answer ([26](26-source-reads.md#questions)).                                                          |
+| `notes_corrected`   | The operator rewrote its notes from the cockpit ([22](22-feature-supervisor.md#correcting-the-notes)).                                                |
 
 `MODULE_EVENT_KINDS` (`src/supervisor/module/modules.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a module's key.
