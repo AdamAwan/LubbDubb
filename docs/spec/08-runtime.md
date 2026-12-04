@@ -8,6 +8,7 @@ runtime and the sentinel scanning that served it are gone.
 - **There is one agent runtime, stream-JSON**; nothing in the tree depends on a terminal emulator. → [§](#one-runtime) · `test/oneRuntime.test.ts`
 - **No test spawns a real `claude` binary**; workers are faked at the spawner seam and supervisors at the brain seam. → [§](#fakes) · `test/defaultTransport.test.ts`
 - **A launch carries `--session-id` or `--resume`, never both**, for a supervisor's turn as for a worker. → [§](#sessions) · `test/supervisorRunner.test.ts`
+- **A worker never races its own tool channel at launch**: `--permission-prompt-tool` is left off under `bypassPermissions`, and a launch with the channel waits for it. → [§](#the-tool-channel-at-launch) · `test/mcpChannel.test.ts`
 - **A question answered while its worker was down is delivered when the worker is restored**, never asked again. → [§](#sessions) · `test/migrateFromV1.test.ts`
 
 ## One runtime
@@ -47,6 +48,20 @@ runtime and the sentinel scanning that served it are gone.
 On Windows the supervisor's channel is a named pipe, `\\.\pipe\lubbdubb-supervisor-<pid>`, as the
 worker channel's is, and its `claude` is resolved and launched by the agent spawner workers use:
 `PATHEXT` resolution, no shell, not detached. It does not carry `claudeArgs`, which are the workers'.
+
+## The tool channel at launch
+
+`claude` checks that the tool named by `--permission-prompt-tool` exists as it starts, and by default
+it does not wait for MCP servers to list their tools first. The `lubbdubb` bridge takes most of a
+second to connect, so the check often runs before `request_permission` is listed: the process exits
+1 with no stream event, and the launch is lost (issue #1156). Two changes to v1's
+[launch arguments](../v1/10-agent-runtimes.md#launch-arguments) close it:
+
+- **Under `bypassPermissions` the flag is not passed.** `claude` never consults the backstop in that
+  mode, so the flag could only add the race.
+- **A launch that carries `--mcp-config` sets `MCP_CONNECTION_NONBLOCKING=false`** in the worker's
+  environment, so `claude` waits for its MCP servers before it starts. Every other mode keeps the
+  backstop, and this is what makes it safe to.
 
 ## Sessions
 

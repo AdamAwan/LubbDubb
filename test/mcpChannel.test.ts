@@ -127,6 +127,16 @@ test('the permission backstop tool is wired only alongside the channel it lives 
     assert.equal(disabled.includes('--permission-prompt-tool'), false);
     const on = build({ mcpConfigPath: '/tmp/agent.json', permissionPromptTool: PERMISSION_PROMPT_TOOL });
     assert.equal(on[on.indexOf('--permission-prompt-tool') + 1], PERMISSION_PROMPT_TOOL);
+    const bypass = build({
+      mcpConfigPath: '/tmp/agent.json',
+      permissionPromptTool: PERMISSION_PROMPT_TOOL,
+      permissionMode: 'bypassPermissions',
+    });
+    assert.equal(
+      bypass.includes('--permission-prompt-tool'),
+      false,
+      'never consulted under bypass, only races (#1156)',
+    );
   }
 });
 
@@ -1159,8 +1169,10 @@ test('a system that never listened still mints credentials but wires no config p
 
 test('a listening channel is actually threaded onto the launch (--mcp-config + backstop)', async () => {
   const launches: string[][] = [];
-  const spawner: Spawner = (_command, args) => {
+  const envs: NodeJS.ProcessEnv[] = [];
+  const spawner: Spawner = (_command, args, opts) => {
     launches.push(args);
+    envs.push(opts.env);
     return new SilentChild();
   };
   const system = buildSystem(testConfig(), {
@@ -1175,6 +1187,11 @@ test('a listening channel is actually threaded onto the launch (--mcp-config + b
     assert.equal(args.includes('--mcp-config'), true, 'the minted config path is forwarded onto the launch');
     assert.equal(args[args.indexOf('--allowedTools') + 1], ALLOWED_MCP_TOOLS.join(','));
     assert.equal(args[args.indexOf('--permission-prompt-tool') + 1], PERMISSION_PROMPT_TOOL);
+    assert.equal(
+      envs[envs.length - 1]!.MCP_CONNECTION_NONBLOCKING,
+      'false',
+      'the bridge is listed before the flag is checked (#1156)',
+    );
   } finally {
     await system.mcp.close();
     system.store.close();

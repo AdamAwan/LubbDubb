@@ -140,7 +140,8 @@ function appendMcpConfig(args: string[], opts: ClaudeArgsOptions): void {
   if (!opts.mcpConfigPath) return;
   args.push('--mcp-config', opts.mcpConfigPath);
   args.push('--allowedTools', [...ALLOWED_MCP_TOOLS, ...(opts.extraAllowedTools ?? [])].join(','));
-  if (opts.permissionPromptTool) args.push('--permission-prompt-tool', opts.permissionPromptTool);
+  if (opts.permissionPromptTool && opts.permissionMode !== 'bypassPermissions')
+    args.push('--permission-prompt-tool', opts.permissionPromptTool);
 }
 
 // TECHDEBT: `claude` refuses `--session-id` on an id that already has a transcript —
