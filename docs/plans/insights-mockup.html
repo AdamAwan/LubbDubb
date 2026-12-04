@@ -285,6 +285,119 @@
         align-items: center;
         flex-wrap: wrap;
       }
+
+      .trends {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .trend {
+        padding: 14px 18px;
+      }
+      .trend .th {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .trend svg {
+        width: 100%;
+        height: 110px;
+        display: block;
+        background: var(--bg);
+        border-radius: var(--r-sm);
+      }
+      .trend .tn {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 8px;
+      }
+      .verdict {
+        font-size: 11.5px;
+        padding: 1px 7px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+      .verdict.better {
+        color: var(--green);
+        border-color: var(--green-line);
+        background: var(--green-fill);
+      }
+      .verdict.worse {
+        color: var(--attn);
+        border-color: var(--accent-line);
+        background: var(--accent-fill);
+      }
+      .band {
+        fill: color-mix(in srgb, var(--blue) 18%, transparent);
+      }
+      polyline.l1 {
+        fill: none;
+        stroke: var(--blue);
+        stroke-width: 2;
+      }
+      circle.l1d {
+        fill: var(--blue);
+      }
+      polyline.l3 {
+        fill: none;
+        stroke: var(--attn);
+        stroke-width: 2;
+      }
+      circle.l3d {
+        fill: var(--attn);
+      }
+      .s1 {
+        fill: var(--attn);
+      }
+      .s2 {
+        fill: var(--violet);
+      }
+      .s3 {
+        fill: var(--blue);
+      }
+      .s4 {
+        fill: var(--muted);
+      }
+      .k1 {
+        fill: var(--blue);
+      }
+      .k2 {
+        fill: var(--violet);
+      }
+      .k3 {
+        fill: var(--attn);
+      }
+      .key::before {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: var(--r-xs);
+        margin: 0 4px 0 6px;
+      }
+      .s1k::before {
+        background: var(--attn);
+      }
+      .s2k::before {
+        background: var(--violet);
+      }
+      .s3k::before {
+        background: var(--blue);
+      }
+      .s4k::before {
+        background: var(--muted);
+      }
+      .k1k::before {
+        background: var(--blue);
+      }
+      .k2k::before {
+        background: var(--violet);
+      }
+      .k3k::before {
+        background: var(--attn);
+      }
     </style>
   </head>
   <body>
@@ -483,6 +596,181 @@
             <span class="nm">Rework</span>
             <div class="track"><div class="fill f3" style="width: 42%"></div></div>
             <span class="n">10h<small>$42</small></span>
+          </div>
+        </div>
+      </div>
+
+      <h2>Trends <small>12 weeks, a week a point · last 4 weeks against the 4 before</small></h2>
+      <div class="trends">
+        <div class="card trend">
+          <div class="th">
+            <span>Agent time per shipped goal</span><span class="verdict better">better · converging</span>
+          </div>
+          <svg viewBox="0 0 300 110" preserveAspectRatio="none">
+            <polygon
+              class="band"
+              points="6.0,25.0 32.2,30.0 58.4,17.5 84.5,35.0 110.7,40.0 136.9,40.0 163.1,50.0 189.3,50.0 215.5,57.0 241.6,60.0 267.8,62.0 294.0,68.0 294.0,84.5 267.8,83.0 241.6,84.0 215.5,84.0 189.3,83.5 163.1,85.0 136.9,83.0 110.7,84.5 84.5,85.0 58.4,83.0 32.2,87.0 6.0,85.0"
+            />
+            <polyline
+              class="l1"
+              points="6.0,60.5 32.2,64.5 58.4,58.0 84.5,66.0 110.7,67.5 136.9,65.5 163.1,71.0 189.3,70.0 215.5,73.0 241.6,74.5 267.8,74.8 294.0,78.3"
+            />
+            <circle class="l1d" cx="6.0" cy="60.5" r="2.4" />
+            <circle class="l1d" cx="32.2" cy="64.5" r="2.4" />
+            <circle class="l1d" cx="58.4" cy="58.0" r="2.4" />
+            <circle class="l1d" cx="84.5" cy="66.0" r="2.4" />
+            <circle class="l1d" cx="110.7" cy="67.5" r="2.4" />
+            <circle class="l1d" cx="136.9" cy="65.5" r="2.4" />
+            <circle class="l1d" cx="163.1" cy="71.0" r="2.4" />
+            <circle class="l1d" cx="189.3" cy="70.0" r="2.4" />
+            <circle class="l1d" cx="215.5" cy="73.0" r="2.4" />
+            <circle class="l1d" cx="241.6" cy="74.5" r="2.4" />
+            <circle class="l1d" cx="267.8" cy="74.8" r="2.4" />
+            <circle class="l1d" cx="294.0" cy="78.3" r="2.4" />
+          </svg>
+          <div class="tn">Median 4h 20m, was 6h 30m. Middle half 3h–6h, was 3h–12h. Median cost $11, was $17.</div>
+        </div>
+        <div class="card trend">
+          <div class="th"><span>Merged without a send-back</span><span class="verdict better">better</span></div>
+          <svg viewBox="0 0 300 110" preserveAspectRatio="none">
+            <polyline class="l1" points="84.5,68.5 110.7,62.5" />
+            <polyline class="l1" points="163.1,55.0 189.3,52.0 215.5,47.5 241.6,40.0 267.8,43.0 294.0,34.0" />
+            <circle class="l1d" cx="84.5" cy="68.5" r="2.4" />
+            <circle class="l1d" cx="110.7" cy="62.5" r="2.4" />
+            <circle class="l1d" cx="163.1" cy="55.0" r="2.4" />
+            <circle class="l1d" cx="189.3" cy="52.0" r="2.4" />
+            <circle class="l1d" cx="215.5" cy="47.5" r="2.4" />
+            <circle class="l1d" cx="241.6" cy="40.0" r="2.4" />
+            <circle class="l1d" cx="267.8" cy="43.0" r="2.4" />
+            <circle class="l1d" cx="294.0" cy="34.0" r="2.4" />
+          </svg>
+          <div class="tn">
+            64%, was 48%. Counted since 4 Sep: no send-back record before. Gaps: weeks with under 3 merges.
+          </div>
+        </div>
+        <div class="card trend">
+          <div class="th"><span>Asks wait on you</span><span class="verdict worse">worse</span></div>
+          <svg viewBox="0 0 300 110" preserveAspectRatio="none">
+            <polyline
+              class="l3"
+              points="6.0,69.1 32.2,61.4 58.4,71.7 84.5,64.0 110.7,66.6 136.9,58.9 163.1,69.1 189.3,61.4 215.5,56.3 241.6,64.0 267.8,57.1 294.0,18.5"
+            />
+            <circle class="l3d" cx="6.0" cy="69.1" r="2.4" />
+            <circle class="l3d" cx="32.2" cy="61.4" r="2.4" />
+            <circle class="l3d" cx="58.4" cy="71.7" r="2.4" />
+            <circle class="l3d" cx="84.5" cy="64.0" r="2.4" />
+            <circle class="l3d" cx="110.7" cy="66.6" r="2.4" />
+            <circle class="l3d" cx="136.9" cy="58.9" r="2.4" />
+            <circle class="l3d" cx="163.1" cy="69.1" r="2.4" />
+            <circle class="l3d" cx="189.3" cy="61.4" r="2.4" />
+            <circle class="l3d" cx="215.5" cy="56.3" r="2.4" />
+            <circle class="l3d" cx="241.6" cy="64.0" r="2.4" />
+            <circle class="l3d" cx="267.8" cy="57.1" r="2.4" />
+            <circle class="l3d" cx="294.0" cy="18.5" r="2.4" />
+          </svg>
+          <div class="tn">Median 3h 10m this week; 4-week median 1h 35m, was 1h 25m.</div>
+        </div>
+        <div class="card trend">
+          <div class="th"><span>Review comments</span><span class="verdict worse">worse</span></div>
+          <svg viewBox="0 0 300 110" preserveAspectRatio="none">
+            <rect class="s1" x="-2.4" y="73.0" width="16.8" height="27.0" />
+            <rect class="s2" x="-2.4" y="64.0" width="16.8" height="9.0" />
+            <rect class="s3" x="-2.4" y="55.0" width="16.8" height="9.0" />
+            <rect class="s4" x="-2.4" y="46.0" width="16.8" height="9.0" />
+            <rect class="s1" x="23.8" y="68.5" width="16.8" height="31.5" />
+            <rect class="s2" x="23.8" y="59.5" width="16.8" height="9.0" />
+            <rect class="s3" x="23.8" y="48.7" width="16.8" height="10.8" />
+            <rect class="s4" x="23.8" y="41.5" width="16.8" height="7.2" />
+            <rect class="s1" x="50.0" y="71.2" width="16.8" height="28.8" />
+            <rect class="s2" x="50.0" y="59.5" width="16.8" height="11.7" />
+            <rect class="s3" x="50.0" y="50.5" width="16.8" height="9.0" />
+            <rect class="s4" x="50.0" y="42.4" width="16.8" height="8.1" />
+            <rect class="s1" x="76.1" y="64.0" width="16.8" height="36.0" />
+            <rect class="s2" x="76.1" y="53.2" width="16.8" height="10.8" />
+            <rect class="s3" x="76.1" y="46.0" width="16.8" height="7.2" />
+            <rect class="s4" x="76.1" y="37.0" width="16.8" height="9.0" />
+            <rect class="s1" x="102.3" y="60.4" width="16.8" height="39.6" />
+            <rect class="s2" x="102.3" y="50.5" width="16.8" height="9.9" />
+            <rect class="s3" x="102.3" y="41.5" width="16.8" height="9.0" />
+            <rect class="s4" x="102.3" y="35.2" width="16.8" height="6.3" />
+            <rect class="s1" x="128.5" y="55.9" width="16.8" height="44.1" />
+            <rect class="s2" x="128.5" y="46.9" width="16.8" height="9.0" />
+            <rect class="s3" x="128.5" y="37.0" width="16.8" height="9.9" />
+            <rect class="s4" x="128.5" y="29.8" width="16.8" height="7.2" />
+            <rect class="s1" x="154.7" y="52.3" width="16.8" height="47.7" />
+            <rect class="s2" x="154.7" y="44.2" width="16.8" height="8.1" />
+            <rect class="s3" x="154.7" y="35.2" width="16.8" height="9.0" />
+            <rect class="s4" x="154.7" y="27.1" width="16.8" height="8.1" />
+            <rect class="s1" x="180.9" y="54.1" width="16.8" height="45.9" />
+            <rect class="s2" x="180.9" y="43.3" width="16.8" height="10.8" />
+            <rect class="s3" x="180.9" y="35.2" width="16.8" height="8.1" />
+            <rect class="s4" x="180.9" y="28.0" width="16.8" height="7.2" />
+            <rect class="s1" x="207.1" y="47.8" width="16.8" height="52.2" />
+            <rect class="s2" x="207.1" y="38.8" width="16.8" height="9.0" />
+            <rect class="s3" x="207.1" y="29.8" width="16.8" height="9.0" />
+            <rect class="s4" x="207.1" y="24.4" width="16.8" height="5.4" />
+            <rect class="s1" x="233.2" y="44.2" width="16.8" height="55.8" />
+            <rect class="s2" x="233.2" y="36.1" width="16.8" height="8.1" />
+            <rect class="s3" x="233.2" y="28.9" width="16.8" height="7.2" />
+            <rect class="s4" x="233.2" y="22.6" width="16.8" height="6.3" />
+            <rect class="s1" x="259.4" y="40.6" width="16.8" height="59.4" />
+            <rect class="s2" x="259.4" y="33.4" width="16.8" height="7.2" />
+            <rect class="s3" x="259.4" y="24.4" width="16.8" height="9.0" />
+            <rect class="s4" x="259.4" y="19.0" width="16.8" height="5.4" />
+            <rect class="s1" x="285.6" y="36.1" width="16.8" height="63.9" />
+            <rect class="s2" x="285.6" y="28.0" width="16.8" height="8.1" />
+            <rect class="s3" x="285.6" y="19.9" width="16.8" height="8.1" />
+            <rect class="s4" x="285.6" y="13.6" width="16.8" height="6.3" />
+          </svg>
+          <div class="tn">
+            Agent time on review threads 9.6h, up 3 weeks running. <span class="key s1k">naming</span>
+            <span class="key s2k">tests</span> <span class="key s3k">bug</span> <span class="key s4k">other</span> · 2.1
+            threads per merged PR, was 1.6.
+          </div>
+        </div>
+        <div class="card trend">
+          <div class="th"><span>Effort by kind of work</span><span class="verdict">steady</span></div>
+          <svg viewBox="0 0 300 110" preserveAspectRatio="none">
+            <rect class="k1" x="-2.4" y="37.0" width="16.8" height="63.0" />
+            <rect class="k2" x="-2.4" y="19.0" width="16.8" height="18.0" />
+            <rect class="k3" x="-2.4" y="10.0" width="16.8" height="9.0" />
+            <rect class="k1" x="23.8" y="38.8" width="16.8" height="61.2" />
+            <rect class="k2" x="23.8" y="20.8" width="16.8" height="18.0" />
+            <rect class="k3" x="23.8" y="10.0" width="16.8" height="10.8" />
+            <rect class="k1" x="50.0" y="40.6" width="16.8" height="59.4" />
+            <rect class="k2" x="50.0" y="20.8" width="16.8" height="19.8" />
+            <rect class="k3" x="50.0" y="10.0" width="16.8" height="10.8" />
+            <rect class="k1" x="76.1" y="44.2" width="16.8" height="55.8" />
+            <rect class="k2" x="76.1" y="24.4" width="16.8" height="19.8" />
+            <rect class="k3" x="76.1" y="10.0" width="16.8" height="14.4" />
+            <rect class="k1" x="102.3" y="46.0" width="16.8" height="54.0" />
+            <rect class="k2" x="102.3" y="24.4" width="16.8" height="21.6" />
+            <rect class="k3" x="102.3" y="10.0" width="16.8" height="14.4" />
+            <rect class="k1" x="128.5" y="46.0" width="16.8" height="54.0" />
+            <rect class="k2" x="128.5" y="26.2" width="16.8" height="19.8" />
+            <rect class="k3" x="128.5" y="10.0" width="16.8" height="16.2" />
+            <rect class="k1" x="154.7" y="47.8" width="16.8" height="52.2" />
+            <rect class="k2" x="154.7" y="28.0" width="16.8" height="19.8" />
+            <rect class="k3" x="154.7" y="10.0" width="16.8" height="18.0" />
+            <rect class="k1" x="180.9" y="49.6" width="16.8" height="50.4" />
+            <rect class="k2" x="180.9" y="28.0" width="16.8" height="21.6" />
+            <rect class="k3" x="180.9" y="10.0" width="16.8" height="18.0" />
+            <rect class="k1" x="207.1" y="50.5" width="16.8" height="49.5" />
+            <rect class="k2" x="207.1" y="28.9" width="16.8" height="21.6" />
+            <rect class="k3" x="207.1" y="10.0" width="16.8" height="18.9" />
+            <rect class="k1" x="233.2" y="51.4" width="16.8" height="48.6" />
+            <rect class="k2" x="233.2" y="29.8" width="16.8" height="21.6" />
+            <rect class="k3" x="233.2" y="10.0" width="16.8" height="19.8" />
+            <rect class="k1" x="259.4" y="52.3" width="16.8" height="47.7" />
+            <rect class="k2" x="259.4" y="29.8" width="16.8" height="22.5" />
+            <rect class="k3" x="259.4" y="10.0" width="16.8" height="19.8" />
+            <rect class="k1" x="285.6" y="52.3" width="16.8" height="47.7" />
+            <rect class="k2" x="285.6" y="30.7" width="16.8" height="21.6" />
+            <rect class="k3" x="285.6" y="10.0" width="16.8" height="20.7" />
+          </svg>
+          <div class="tn">
+            <span class="key k1k">new features</span> <span class="key k2k">bug fixes</span>
+            <span class="key k3k">rework</span> · rework 23%, was 16%.
           </div>
         </div>
       </div>

@@ -20,7 +20,8 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A finding is drawn only with at least one action**; anything with none is on the checked-and-fine list or in the records. → [§](#findings) · _no test_
 - **Every number on the page is counted by LubbDubb from the store**; a supervisor never supplies one, and a finding whose numbers no longer hold when the page is read is not drawn. → [§](#who-counts-and-who-judges) · _no test_
 - **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · _no test_
-- **The window is the last seven days**, compared with the seven before; the page has no window control and no pool scope. → [§](#the-page) · _no test_
+- **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · _no test_
+- **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · _no test_
 - **Findings are ranked by the agent time they cost**, then by money. → [§](#ranking) · _no test_
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · _no test_
 - **A finding raises no card on Needs you.** → [§](#findings) · _no test_
@@ -40,8 +41,9 @@ _`InsightsPage`_ in _src/wire/insights.ts_. Top to bottom:
 4. **Labels to decide** — each provisional label, to approve or fold ([labels](#labels)); not drawn
    when there is none.
 5. **Where the effort went** — three bars ([§](#where-the-effort-went)).
-6. **Checked and fine** — one line per check that ran and did not trip.
-7. **Records** — folded shut ([records](#records)).
+6. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
+7. **Checked and fine** — one line per check that ran and did not trip.
+8. **Records** — folded shut ([records](#records)).
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
@@ -115,6 +117,34 @@ them to act on is also a finding.
   goal's first send-back. Otherwise a goal is a bug fix where its tracker type is `Bug` or it carries
   a label in _`insights.bugLabels`_ (default `["bug"]`), and a new feature otherwise.
 
+## Trends
+
+Whether things are getting better or worse, over the twelve weeks to now, one point a week. Each week
+is counted exactly as the vitals count the current one, so the last point of every trend is the
+number on its tile. Context, like the effort bars: a trend that has an action is also a finding.
+
+| Trend                           | Drawn as                                                                                                                                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Agent time per shipped goal** | The median, with the middle half of goals (25th to 75th percentile) as a band, and the median cost per goal beside it. A narrowing band is goals converging; a wide one is goals all over the place. |
+| **Merged without a send-back**  | The share, with the number of goals merged that week.                                                                                                                                                |
+| **Asks wait on you**            | The median wait, with the number of asks answered.                                                                                                                                                   |
+| **Review comments**             | Agent time answering review threads (tasks on `pr:<n>:comments`), stacked by the threads' kind, with threads per merged pull request.                                                                |
+| **Effort by kind of work**      | The week's agent time split new features, bug fixes, rework, as shares.                                                                                                                              |
+
+**The verdict.** Beside each trend is one word, counted by LubbDubb: _better_, _worse_ or _steady_,
+comparing the median of the last four weeks with the four before, where a change under 15% is
+_steady_; for the per-goal trend, also _converging_ or _spreading_ where the band's width against
+its median moved by 15% or more. Fewer than four counted weeks on a side reads _too early to say_.
+
+**A week with too little to count** — fewer than three goals merged, or three asks answered — draws
+no point, and the line breaks there. **Before a record existed** — _`agent_spans`_, _`send_backs`_, a
+label — a trend starts at the first week it covers and says from when; agent time before
+_`agent_spans`_ falls back to start and end as [above](#agent-time).
+
+**A review thread's kind** is its [label](#labels) once those are recorded. Before then, and for a
+thread with none, it is the thread's area from its path and whether a person or a bot left it, as
+`pr_thread_labels` already holds (`src/insights/reviewLabelInsights.ts`).
+
 ## Findings
 
 A **finding** is one sentence with its number, what it costs, and one to three actions that do
@@ -122,17 +152,18 @@ something. Each names who filed it: _LubbDubb_ for a scripted one, or a supervis
 this page only: none raises a card on Needs you, since the asks there are the overseer's constraint
 and a finding is a suggestion, not an ask.
 
-| Finding                                        | Trips when                                                                                | Actions                                            |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you); let small asks be handled |
-| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it; split it       |
-| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                  |
-| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template; connect the source  |
-| One test keeps failing then passing            | A check went red then green with no new commit on two pull requests.                      | Have the fleet fix it                              |
-| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | A cheaper model for a phase; hold low ranks        |
-| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup                                       |
-| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan                             |
-| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                            | Approve a proposed label                           |
+| Finding                                        | Trips when                                                                                | Actions                                                      |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you); let small asks be handled           |
+| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it; split it                 |
+| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                            |
+| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template; connect the source            |
+| One test keeps failing then passing            | A check went red then green with no new commit on two pull requests.                      | Have the fleet fix it                                        |
+| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | A cheaper model for a phase; hold low ranks                  |
+| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup                                                 |
+| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Add it to the module's document; open a goal for a lint rule |
+| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan                                       |
+| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                            | Approve a proposed label                                     |
 
 The thresholds are LubbDubb's, in _src/insights/findings.ts_, not config.
 
@@ -170,17 +201,19 @@ nothing.
 A **label** is a short reason recorded with a decision, from a list, so the reasons can be counted.
 It is recorded at the moment the decision is made, by whoever makes it, when it already knows why.
 
-| Question                   | Recorded when                                      | By                                |
-| -------------------------- | -------------------------------------------------- | --------------------------------- |
-| **Gap** — what was missing | A question reaches the operator from a supervisor. | The supervisor that passed it on. |
-| **Send-back** — why        | A send-back is recorded.                           | The supervisor of the goal.       |
+| Question                               | Recorded when                                      | By                                                     |
+| -------------------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| **Gap** — what was missing             | A question reaches the operator from a supervisor. | The supervisor that passed it on.                      |
+| **Send-back** — why                    | A send-back is recorded.                           | The supervisor of the goal.                            |
+| **Review comment** — what it asked for | A worker answers a review thread.                  | The worker, in the reply tool that records the thread. |
 
 A gap is the record [roadmap stage 5](../roadmap.md#5--close-the-gaps) starts with: a question that
 nobody above knew, kept with what was missing.
 
 - **The core list**, plus `other`. Gaps: `requirement`, `decision`, `customer`, `constraint`,
   `access`, `test-data`, `design`. Send-backs: `misread`, `incomplete`, `broken`, `convention`,
-  `proof`, `quality`. A project may add its own in _`insights.labels`_; they count toward the cap.
+  `proof`, `quality`. Review comments: `bug`, `naming`, `style`, `tests`, `design`, `docs`,
+  `scope`. A project may add its own in _`insights.labels`_; they count toward the cap.
 - **Every label comes with one line** saying what happened, so the detail is never lost.
 - **A repeated `other` becomes a proposal.** A supervisor that picks `other` may propose a new label
   with the existing one it would fold into. A proposed label is **provisional** and is used at once:
@@ -199,13 +232,15 @@ Labels are kept in _`labels`_ and _`label_uses`_ (_src/store/labels.ts_).
 Acting on a finding turns it into a **before and after** check for fourteen days, owned by whoever
 filed it: the count that tripped, before the action and since, with the goals counted since. Its
 filer is woken once when it ends and writes one line; the check is then drawn under checked and fine,
-or the finding comes back if the count did not move. This replaces v1's Trend tab.
+or the finding comes back if the count did not move. With [trends](#trends) this replaces v1's
+Trend tab: a trend says whether things are moving, and a before and after check says whether what
+you changed moved them.
 
 ## Records
 
 Folded shut. Each is a table over the window with a CSV download: agent runs (goal, kind, agent time,
 cost), asks (raised, answered, wait), send-backs (goal, kind, label, line), merges, labels, and every
-supervisor turn's cost.
+supervisor turn's cost, and every trend's weekly points.
 
 ## What it replaces
 

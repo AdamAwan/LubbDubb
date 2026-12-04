@@ -18,14 +18,16 @@ tabs are gone.
    vitals, each with last week's value. Reuse `rollUpIssueSpend`'s origin → goal walk,
    `allowanceInsights` runway, `operatorInsights` answer times.
 4. **Route** `GET /api/insights` and wire type `InsightsPage`.
-5. **Page**: heading, vitals, effort bars, checked-and-fine (every check that will become a finding,
+5. **Trends**: the same counters run per week for twelve weeks; the verdict (better / worse /
+   steady, converging / spreading); review-comment time by area and person vs bot until labels.
+6. **Page**: heading, vitals, effort bars, trends, checked-and-fine (every check that will become a finding,
    drawn as fine), Records with CSV.
-6. **Delete**: the eight tabs, pool scope, window bar, their routes, the Insights-only builders
-   (`apiErrorInsights`, `reviewLabelInsights`, `surfaceReachInsights`, `spendTrend`, the GET half of
-   `usage.ts`), web helpers, `Place` fields, `demoInsights.ts` rewritten for the new read, and their
+7. **Delete**: the eight tabs, pool scope, window bar, their routes, the Insights-only builders
+   (`apiErrorInsights`, `surfaceReachInsights`, `spendTrend`, the GET half of
+   `usage.ts`; `reviewLabelInsights` stays for the review trend), web helpers, `Place` fields, `demoInsights.ts` rewritten for the new read, and their
    tests. Keep `POST /api/usage/events` and the builders the pool digest, burn watch, state snapshot,
    features and tickets routes use. knip flags leftovers: drop exports.
-7. Config `insights.bugLabels`. Spec 09 and v1 17's replacement noted in 25.
+8. Config `insights.bugLabels`. Spec 09 and v1 17's replacement noted in 25.
 
 ## Stage 2 — Scripted findings
 
@@ -40,7 +42,9 @@ row. Filed by _LubbDubb_.
    (`forward_question`, the feature's and module's `forwardUnhandled`). Required argument on the
    tool, with `other` always valid; a new tool argument, not a prompt sentence.
 2. Send-back reasons: the goal's supervisor labels a send-back on its next wake (`label_send_back`).
-3. Provisional labels, approve / reject-and-fold on the page, caps, the `other` share finding, the
+3. Review-comment kind: a label argument on the worker's thread-reply tool, stored beside
+   `pr_thread_labels`; the review-comments trend stacks by it, and the rising-kind finding.
+4. Provisional labels, approve / reject-and-fold on the page, caps, the `other` share finding, the
    gap finding. Roadmap stage 5 moves to Started.
 
 ## Stage 4 — Supervisors judge
