@@ -73,7 +73,8 @@ and suggested changes to stories from a feature's supervisor.
 
 - **More sources** — partly built. Company goals and usage logs are standing sources: the signals
   turn keeps a summary of each for the priorities and standup turns ([20](spec/20-signals.md)).
-  Still to build: email and meeting transcripts into the inbox.
+  Meeting transcripts come in by pasting them into the inbox: the official Teams MCP server reads
+  chats, not transcripts. Still to build: email into the inbox.
   → [16](spec/16-inbox.md#not-built-yet)
 - **Suggested changes to stories** — started. A feature's supervisor suggests a story's new
   description with its source, as a card; accepted, the tracker is updated and a comment says why

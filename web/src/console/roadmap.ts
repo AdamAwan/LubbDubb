@@ -153,7 +153,7 @@ export const ROADMAP: RoadmapStage[] = [
       {
         name: 'More sources',
         status: 'started',
-        what: 'Company goals and usage logs are standing sources already, through signals, whose entries wake the feature or module they concern when they change. Email and meeting transcripts into the inbox are still to build.',
+        what: 'Company goals and usage logs are standing sources already, through signals, whose entries wake the feature or module they concern when they change. Meeting transcripts come in by pasting them into the inbox. Email into the inbox is still to build.',
         why: 'Every source connected is information the overseer no longer has to carry in their head.',
         spec: '20',
       },
