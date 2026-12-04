@@ -212,6 +212,8 @@ turn, choosing only through its tools), each tool and when to use it, and these 
 - Never claim something is proven without evidence; silence is not a pass.
 - Write the proof plan when the work is planned, or at the latest when it merges, and keep the notes
   current without rewriting them on a turn that only held.
+- Keep in the notes the decisions, their why and the evidence for them; never copy the ticket into
+  them ([notes](#notes)).
 
 ## Tools
 
@@ -254,9 +256,6 @@ parts, decisions, asks, validation, environments), with the goal's pull requests
 shows them (CI, unresolved threads), the workers active on it and its open asks.
 
 ## Notes
-
-> **Not yet built:** the prompt telling a supervisor to keep the evidence in its notes and never to
-> copy the ticket; today it says only to keep the decisions and their why.
 
 The notes are the supervisor's own memory of the goal, at most 4,000 characters, replaced whole by
 `notes_write`; a longer write is refused and changes nothing. They are what a renewed session starts from, so they hold what was decided and why,

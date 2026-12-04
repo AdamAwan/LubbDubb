@@ -94,7 +94,7 @@ export const ROADMAP: RoadmapStage[] = [
     features: [
       {
         name: 'A supervisor per goal',
-        status: 'started',
+        status: 'done',
         what: 'One saved conversation per goal that wakes on news and picks each move from what the rules offer.',
         why: 'Gives each piece of work an owner with judgement, inside the same guard rails.',
         spec: '02',

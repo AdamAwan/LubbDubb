@@ -58,7 +58,6 @@ moves into the product's repository.
 
 **Left over from this stage:**
 
-- Supervisor notes keep the evidence and never copy the ticket. → [02](spec/02-supervisor.md)
 - Urgent asks and the owners' cases, proven on a real `claude`.
   → [14](spec/14-priorities.md#urgent-asks), [14](spec/14-priorities.md#the-owners-case)
 - The pane beside the chat for teams working without LubbDubb, and results posted to one shared
