@@ -30,9 +30,12 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 
 ## The page
 
-`?tab=insights`, the top bar's Insights tab, `web/src/components/InsightsPage.tsx` rewritten. Its
-read is one route, _`GET /api/insights`_, built by _src/insights/insightsPage.ts_ and shipped as
-_`InsightsPage`_ in _src/wire/insights.ts_. Top to bottom:
+`?tab=insights`, the top bar's Insights tab: `web/src/components/InsightsPage.tsx`, its trend charts
+in `web/src/components/insightsTrends.tsx`. Its read is one route, _`GET /api/insights`_ (`getInsights`
+in `web/src/api.ts`, polled every five minutes), built by _src/insights/insightsPage.ts_ and shipped as
+`InsightsPagePayload { page: InsightsPage }` (`src/wire/insights.ts`, the page's shape in
+`src/types/insights.ts`). The cockpit draws what the payload counted and counts nothing itself. Top
+to bottom:
 
 1. **What should you change?** — the heading, with the window's dates and when it was counted.
 2. **Vitals** — four tiles ([vitals](#vitals)).
@@ -53,6 +56,27 @@ and drawn nowhere until every fleet is on v2.
 `Place` keeps `tab: 'insights'` and drops `insightsView`, `insightsScope`, `insightsWindow`,
 `poolProject` and `poolStep`. An old `?view=`, `?scope=`, `?win=`, `?step=` or `?project=` on an
 Insights address is ignored, so a saved link lands on the page. The top bar's usage chip opens it.
+The page logs one usage subject, `insights`: `view` on arrival, `expand` and `close` on the records'
+fold, `send` on a CSV download; the per-tab `insights.filter` and the `pool` subject are gone
+(`src/usage/events.ts`).
+
+What the page draws, as built (stage 1; findings and labels come with stages 2 and 3, and until then
+neither section is drawn):
+
+- **The heading** carries the window's first and last day and how long ago it was counted.
+- **Each vital** is its number in large type, a line under it with the week before and the context
+  (how many it is the median of, the oldest open ask, the reset, the cost per goal), and the word
+  _worse_ beside its name, with the number in the attention tone, when the payload marks it worse. A
+  vital with nothing to count reads _nothing merged_, _none answered_ or _no reading_.
+- **Where the effort went** is a card per bar, by goal (each goal drawn with `<Ref>`, its title, its
+  rank as an ordinal and ★ where the operator put it first, then _N more_ for the rest), by module
+  only when the payload carries one, and by kind. Each row is agent time with its cost under it in
+  smaller type. Time counted from start and end rather than from spans is said in the section's head.
+- **Each trend** is a small chart with its verdict as a pill: a line (with the middle half as a band
+  for agent time per goal) whose missing weeks break it, or stacked bars (review time by thread kind;
+  effort by kind as shares of each week). `too_early` reads _too early to say_; the per-goal pill adds
+  the spread verdict. The note under it gives the current week's figure and, where the trend has a
+  `since`, the date it is counted from.
 
 ## Agent time
 
@@ -242,6 +266,11 @@ Folded shut. Each is a table over the window with a CSV download: agent runs (go
 cost), asks (raised, answered, wait), send-backs (goal, kind, label, line), merges, labels, and every
 supervisor turn's cost, and every trend's weekly points.
 
+The payload ships them as `records`, each a key, a title, its columns and its rows; the page draws
+whichever it is sent, in that order, so a new record needs no cockpit change. Unfolded, each draws
+its first fifty rows with how many there are, and its `.csv` button writes every row, headed by the
+columns, through `web/src/components/csv.ts`. The old tabs' `.json` and `.pdf` exports are gone.
+
 ## What it replaces
 
 Removed with stage 1: the Economics, Allowance, Reliability, Throughput, Causes, Trend, MCP and
@@ -249,6 +278,16 @@ Usage tabs and the pool scope; the routes `/api/spend`, `/api/spend/trend`, `/ap
 `/api/throughput`, `/api/allowance`, `GET /api/usage`, `/api/mcp/usage` and `/api/api-errors`; and
 the builders only they used. `POST /api/usage/events` stays, as do the builders the pool digest,
 the burn watch, the state snapshot, the features and tickets routes read.
+
+**In the cockpit, done.** The eight tabs, the pool scope, the window bar and everything only they
+drew are deleted: the tab components, their charts and format helpers, the per-tab data hook, the
+pool's own status panel, and the getters for the old routes in `web/src/api.ts`. `Place` has no
+Insights fields. The Config page's MCP tab and the cockpit's usage logging stay. The hosted demo
+answers `/api/insights` alone (`test/support/demoInsights.ts`).
+
+**On the server, not yet.** The old routes, their builders and the wire types that ship them still
+exist; the cleanup pass removes them, with the re-exports in `src/wire.ts` that nothing in the cockpit
+names any more.
 
 ## Configuration
 

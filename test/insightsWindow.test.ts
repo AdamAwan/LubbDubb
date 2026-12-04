@@ -14,7 +14,6 @@ import {
   windowView,
   type InsightsWindow,
 } from '../src/insights/insightsWindow.js';
-import { windowButtonLabel } from '../web/src/components/InsightsPage.js';
 
 const NOW = Date.parse('2026-08-21T12:00:00.000Z');
 const HOUR = 60 * 60 * 1000;
@@ -216,20 +215,4 @@ test('the anchor is shipped back, and only ever on the window that has one', () 
 
 test('the session key is one the routes accept', () => {
   assert.equal(InsightsQuery.parse({ window: 'session' }).window, 'session');
-});
-
-test('the window control letters the chosen button with what the server answered', () => {
-  const session = { key: 'session' as const, label: '5h session' };
-  const week = { key: '7d' as const, label: '7d' };
-  const view = (window: ReturnType<typeof resolveWindow>) => windowView(window, timelineSpan(window, null));
-
-  const anchored = view(resolveWindow('session', NOW, limits(90 * 60_000)));
-  assert.equal(windowButtonLabel(session, 'session', anchored), '5h session');
-
-  const loose = view(resolveWindow('session', NOW, null));
-  assert.equal(windowButtonLabel(session, 'session', loose), 'Last 5h');
-
-  assert.equal(windowButtonLabel(session, '7d', view(resolveWindow('7d', NOW, null))), '5h session');
-  assert.equal(windowButtonLabel(week, '7d', view(resolveWindow('7d', NOW, null))), '7d');
-  assert.equal(windowButtonLabel(week, '7d', null), '7d', 'a page still loading letters its buttons statically');
 });

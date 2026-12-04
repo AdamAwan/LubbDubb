@@ -6,7 +6,6 @@ import type {
   EjectionOutcome,
   GoalWatchDeclaration,
   BuildReading,
-  InsightsWindow,
   InvestigationResolution,
   ListenItem,
   JobAttachmentInput,
@@ -24,8 +23,8 @@ import type {
 } from './types.js';
 import type {
   AgentFilesPayload,
-  AllowancePayload,
   GoalAgentsPayload,
+  InsightsPagePayload,
   AgentTranscript,
   CiPolicyPayload,
   BotPrsPayload,
@@ -52,10 +51,6 @@ import type {
   McpChannelPayload,
   PluginInstallPayload,
   PluginStatusPayload,
-  McpUsagePayload,
-  UsagePayload,
-  PoolInsightsPayload,
-  PoolStatePayload,
   PromptsPayload,
   RetrospectivePayload,
   RunClearOut,
@@ -65,10 +60,6 @@ import type {
   ConfigSavePayload,
   ConfigPreviewPayload,
   ScratchpadPayload,
-  ReliabilityPayload,
-  ThroughputPayload,
-  SpendPayload,
-  SpendTrendPayload,
   WorkRootsPayload,
   TicketsPayload,
   DiscussionReading,
@@ -158,18 +149,7 @@ export const api = {
     authFetch(`/api/retrospectives/${encodeURIComponent(ref)}`).then((r) => json<RetrospectivePayload>(r)),
   getScratchpad: (ref: string) =>
     authFetch(`/api/scratchpads/${encodeURIComponent(ref)}`).then((r) => json<ScratchpadPayload>(r)),
-  getSpend: (window: InsightsWindow) => authFetch(`/api/spend?window=${window}`).then((r) => json<SpendPayload>(r)),
-  getSpendTrend: (window: InsightsWindow) =>
-    authFetch(`/api/spend/trend?window=${window}`).then((r) => json<SpendTrendPayload>(r)),
-  getAllowance: (window: InsightsWindow) =>
-    authFetch(`/api/allowance?window=${window}`).then((r) => json<AllowancePayload>(r)),
-  getReliability: (window: InsightsWindow) =>
-    authFetch(`/api/reliability?window=${window}`).then((r) => json<ReliabilityPayload>(r)),
-  getThroughput: (window: InsightsWindow) =>
-    authFetch(`/api/throughput?window=${window}`).then((r) => json<ThroughputPayload>(r)),
-  getMcpUsage: (window: InsightsWindow) =>
-    authFetch(`/api/mcp/usage?window=${window}`).then((r) => json<McpUsagePayload>(r)),
-  getUsage: (window: InsightsWindow) => authFetch(`/api/usage?window=${window}`).then((r) => json<UsagePayload>(r)),
+  getInsights: () => authFetch('/api/insights').then((r) => json<InsightsPagePayload>(r)),
   logUsageEvents: (events: unknown[]): Promise<void> =>
     authFetch('/api/usage/events', {
       method: 'POST',
@@ -180,11 +160,6 @@ export const api = {
       () => undefined,
       () => undefined,
     ),
-  getPoolInsights: (project: string | null) =>
-    authFetch(`/api/pool/insights${project === null ? '' : `?project=${encodeURIComponent(project)}`}`).then((r) =>
-      json<PoolInsightsPayload>(r),
-    ),
-  getPool: () => authFetch('/api/pool').then((r) => json<PoolStatePayload>(r)),
   getPetCatalogue: () => authFetch('/api/pets/catalogue').then((r) => json<PetCatalogue>(r)),
 
   getPrompts: () => authFetch('/api/prompts').then((r) => json<PromptsPayload>(r)),

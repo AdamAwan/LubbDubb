@@ -78,12 +78,12 @@ test('a quiet surface is four different facts, and the fold tells them apart', (
   assert.equal(verdictOf(busy, ['goal', 'retro'], 'retro'), 'linked-never-visited');
 
   assert.equal(
-    verdictOf([...busy, reachRow('pool', 'view', HOUR)], ['goal', 'pool'], 'pool'),
+    verdictOf([...busy, reachRow('feed', 'view', HOUR)], ['goal', 'feed'], 'feed'),
     'visited-never-operated',
   );
 
   assert.equal(
-    verdictOf([...busy, reachRow('pool', 'view', HOUR), reachRow('pool', 'filter', HOUR)], ['goal', 'pool'], 'pool'),
+    verdictOf([...busy, reachRow('feed', 'view', HOUR), reachRow('feed', 'filter', HOUR)], ['goal', 'feed'], 'feed'),
     'operated',
   );
 });
