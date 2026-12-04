@@ -20,6 +20,7 @@ import {
 import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
 import { readTry } from '../tools/readTry.js';
+import { questionAsk } from '../tools/questionAsk.js';
 import { scriptWrite } from '../tools/scriptWrite.js';
 import { readChange, readRegister, readStop } from '../tools/standingReadTools.js';
 import { parentFeature } from './featureOf.js';
@@ -38,6 +39,7 @@ export const FEATURE_TOOL_NAMES = [
   'ask_operator',
   'timer_set',
   'read_try',
+  'question_ask',
   'script_write',
   'read_register',
   'read_change',
@@ -350,6 +352,7 @@ const FEATURE_TOOLS: Record<FeatureToolName, SupervisorToolFactory> = {
   ask_operator: featureAskOperator,
   timer_set: timerSet,
   read_try: readTry,
+  question_ask: questionAsk,
   script_write: scriptWrite,
   read_register: readRegister,
   read_change: readChange,

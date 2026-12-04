@@ -40,6 +40,7 @@ import type { ReviewProber } from '../review/reviewedElsewhere.js';
 import type { EnvironmentProber } from '../environments/prober.js';
 import type { EnvironmentObserver } from '../environments/observer.js';
 import type { ScriptRunner } from '../sources/scriptRunner.js';
+import type { QuestionBrain } from '../sources/questionBrain.js';
 import { WatchDryRun } from '../environments/watchDryRun.js';
 import type { WatchAsks } from '../environments/watchAsks.js';
 import type { StateReader } from '../validation/remote/stateReader.js';
@@ -109,6 +110,7 @@ export interface BuildOptions {
   environmentObserver?: EnvironmentObserver;
   /** Runs a supervisor's source script; the default runs it with `node`. → docs/spec/26-source-reads.md */
   scriptRunner?: ScriptRunner;
+  questionBrain?: QuestionBrain;
   stateReader?: StateReader;
   tenants?: TenantKeeper;
   /** What `loadExtensions` read from `config.extensions`. */

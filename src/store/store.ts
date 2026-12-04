@@ -20,6 +20,7 @@ import { RankingStore } from './rankings.js';
 import { StandupStore } from './standups.js';
 import { SignalStore } from './signals.js';
 import { SourceReadStore } from './sourceReads.js';
+import { ReadQuestionStore } from './readQuestions.js';
 import { ProfileOverrideStore } from './profileOverrides.js';
 import { RemedyStore } from './remedies.js';
 import { McpCallStore } from './mcpCalls.js';
@@ -195,6 +196,7 @@ export class Store {
   readonly standups: StandupStore;
   readonly signals: SignalStore;
   readonly reads: SourceReadStore;
+  readonly readQuestions: ReadQuestionStore;
   readonly pauses: PauseStore;
   readonly handled: HandledStore;
   readonly supervisor: SupervisorStore;
@@ -274,6 +276,7 @@ export class Store {
     this.standups = new StandupStore(ctx);
     this.signals = new SignalStore(ctx);
     this.reads = new SourceReadStore(ctx);
+    this.readQuestions = new ReadQuestionStore(ctx);
     this.pauses = new PauseStore(ctx);
     this.handled = new HandledStore(ctx);
     this.supervisor = new SupervisorStore(ctx);

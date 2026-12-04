@@ -85,6 +85,7 @@ module in the extension is a new module.
 | `timer`             | A timer it set came due, or the weekly look.                                                                         |
 | `source_changed`    | A signals refresh changed an entry for the module, by its name, or for everyone ([20](20-signals.md#who-it-wakes)).  |
 | `read_matched`      | A standing read it registered matched; also `read_failing`, `read_ended` ([26](26-source-reads.md#standing-reads)).  |
+| `question_answered` | A question it asked with `question_ask` has its answer ([26](26-source-reads.md#questions)).                         |
 
 `MODULE_EVENT_KINDS` (`src/supervisor/module/modules.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a module's key.
@@ -174,20 +175,21 @@ module sees the change once it lands.
 `toolsFor` (`src/supervisor/tools.ts`) serves a module's supervisor `buildModuleTools`
 (`src/supervisor/module/moduleTools.ts`).
 
-| Tool                 | Does                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------- |
-| `module_read`        | The document, up to 40,000 characters; its features with notes and goals; its open questions.           |
-| `answer_question`    | Answers a feature's question ([questions](#questions)).                                                 |
-| `forward_question`   | Passes it to the operator as a card.                                                                    |
-| `notify_feature`     | A `module_note` for one live feature in the module; the feature decides.                                |
-| `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).                         |
-| `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.                    |
-| `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                          |
-| `read_try`           | Runs a script or a query now, guarded and recorded ([26](26-source-reads.md#read-now)).                 |
-| `script_write`       | Saves a script to this harness's library ([26](26-source-reads.md#scripts)).                            |
-| `read_register`      | A standing read the harness runs; `read_change`, `read_stop` ([26](26-source-reads.md#standing-reads)). |
-| `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                             |
-| `hold`               | Decides to do nothing now.                                                                              |
+| Tool                 | Does                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `module_read`        | The document, up to 40,000 characters; its features with notes and goals; its open questions.              |
+| `answer_question`    | Answers a feature's question ([questions](#questions)).                                                    |
+| `forward_question`   | Passes it to the operator as a card.                                                                       |
+| `notify_feature`     | A `module_note` for one live feature in the module; the feature decides.                                   |
+| `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).                            |
+| `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.                       |
+| `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                             |
+| `read_try`           | Runs a script, a query or a discussion read now, guarded and recorded ([26](26-source-reads.md#read-now)). |
+| `question_ask`       | Asks a fixed question of what a read finds, answered later ([26](26-source-reads.md#questions)).           |
+| `script_write`       | Saves a script to this harness's library ([26](26-source-reads.md#scripts)).                               |
+| `read_register`      | A standing read the harness runs; `read_change`, `read_stop` ([26](26-source-reads.md#standing-reads)).    |
+| `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                                |
+| `hold`               | Decides to do nothing now.                                                                                 |
 
 `notify_feature`, `answer_question` and `forward_question` name a feature or question without acting
 on it, each refused for one not in its own module. The key a tool acts on is the wake's, never an

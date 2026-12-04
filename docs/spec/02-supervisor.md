@@ -74,6 +74,7 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `module_note`, `module_answered`                                     | For a feature supervisor only, from its module's ([24](24-module-supervisor.md)).                                                                                             |
 | `feature_joined`, `feature_question`, `feature_changed`, `pr_merged` | For a module supervisor only ([24](24-module-supervisor.md#what-wakes-it)).                                                                                                   |
 | `read_matched`, `read_failing`, `read_ended`                         | A standing read the supervisor registered matched, kept failing or ended ([26](26-source-reads.md#standing-reads)).                                                           |
+| `question_answered`                                                  | For a feature or module supervisor: a question it asked has its answer ([26](26-source-reads.md#questions)).                                                                  |
 
 An event may be **held**: written for the supervisor's next wake without causing one. A held event is
 not what `goalsWithUndeliveredEvents` counts, so a goal holding only held events does not wake, and
@@ -87,7 +88,8 @@ enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-thr
 Every kind above has a source. `menu_changed` and `move_outcome` are raised by the supervised dispatcher
 ([03](03-moves.md)), `operator_answered` by `wireOperatorAnswers` ([05](05-reaching-the-operator.md#the-answer)),
 `arrived`, `timer` and `watch_limit` by the timer desk, `read_matched`, `read_failing` and `read_ended`
-by the standing-read desk ([26](26-source-reads.md#standing-reads)), `evidence` by `evidence_record`
+by the standing-read desk ([26](26-source-reads.md#standing-reads)), `question_answered` by
+`ReadQuestions` ([26](26-source-reads.md#questions)), `evidence` by `evidence_record`
 ([04](04-post-merge.md)), `worker_waiting` by `wireWaitingWorkers` ([15](15-shelving.md)) and `app_error` by `SupervisorAppErrors`
 ([04](04-post-merge.md#an-error-on-the-goal)). The two in `src/supervisor/sources.ts`:
 

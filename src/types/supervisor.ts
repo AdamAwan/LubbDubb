@@ -73,7 +73,8 @@ export type SupervisorEventKind =
   | 'source_changed'
   | 'read_matched'
   | 'read_failing'
-  | 'read_ended';
+  | 'read_ended'
+  | 'question_answered';
 
 export interface SupervisorEvent {
   id: number;

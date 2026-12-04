@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import type { ReadAnswer } from '../../sources/reads.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
-import { readField, readLabel, readSpecOf } from './readSpec.js';
+import { readLabel } from '../../sources/condition.js';
+import { readField, readSpecOf } from './readSpec.js';
 
 // → docs/spec/26-source-reads.md#read-now
 

@@ -1,18 +1,17 @@
 import type { ErrorRecorder } from '../errorLog.js';
-import { conditionMatches, conditionText, eachReadingIsNews } from '../sources/condition.js';
-import type { ReadRun, StandingRead } from '../types.js';
+import { conditionMatches, conditionText, eachReadingIsNews, readLabel } from '../sources/condition.js';
+import type { ReadQuestion, ReadRun, StandingRead } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 import { FLEET_GOAL } from './fleet.js';
 import { isFeature } from './feature/features.js';
 import { isModuleKey } from './module/moduleKey.js';
-import { readLabel } from './tools/readSpec.js';
 
 // → docs/spec/26-source-reads.md#standing-reads
 
 /** `unknown` readings in a row before the read is news as failing. */
 const FAILING_STREAK = 3;
 
-type Deps = Pick<SupervisorDeps, 'store' | 'config' | 'events' | 'reads' | 'now'>;
+type Deps = Pick<SupervisorDeps, 'store' | 'config' | 'events' | 'reads' | 'questions' | 'now'>;
 
 /** Whether a supervisor is there to hear about its reads: not retired, and its kind still on. */
 function ownerLive(deps: Pick<SupervisorDeps, 'store' | 'config'>, owner: number): boolean {
@@ -58,8 +57,12 @@ export class StandingReadDesk {
     for (const read of due) {
       if (!this.deps.store.open) return;
       if (this.ended(read, now)) continue;
-      const answer = await this.deps.reads.run(read.owner, read.spec, { standing: read.id, reuse: false });
-      this.afterReading(read, answer.run);
+      const { run } = await this.deps.reads.run(read.owner, read.spec, { standing: read.id, reuse: false });
+      const question =
+        read.prompt !== null && run.status === 'answered'
+          ? await this.deps.questions.askOf(read.owner, read.id, read.prompt, read.reason, run)
+          : null;
+      this.afterReading(read, run, question);
     }
   }
 
@@ -84,17 +87,19 @@ export class StandingReadDesk {
     return true;
   }
 
-  private afterReading(read: StandingRead, run: ReadRun): void {
+  /** A prompt's `unknown` neither matches nor clears, as an `unknown` reading does not. */
+  private afterReading(read: StandingRead, run: ReadRun, question: ReadQuestion | null): void {
     const { store } = this.deps;
-    const matched = conditionMatches(read.condition, run, read.lastAnswered);
+    const matched = conditionMatches(read.condition, run, read.lastAnswered, question?.answer ?? null);
+    const clears = run.status === 'answered' && (read.prompt === null || question?.answer === 'no');
     let { episodeOpen, episodes } = read;
     if (matched && eachReadingIsNews(read.condition))
-      this.tell(read, run, `read:${String(read.id)}:run:${String(run.id)}`);
+      this.tell(read, run, question, `read:${String(read.id)}:run:${String(run.id)}`);
     else if (matched && !episodeOpen) {
       episodes += 1;
       episodeOpen = true;
-      this.tell(read, run, `read:${String(read.id)}:episode:${String(episodes)}`);
-    } else if (!matched && run.status === 'answered') episodeOpen = false;
+      this.tell(read, run, question, `read:${String(read.id)}:episode:${String(episodes)}`);
+    } else if (!matched && clears) episodeOpen = false;
     const unknownStreak = run.status === 'unknown' ? read.unknownStreak + 1 : 0;
     if (unknownStreak === FAILING_STREAK) this.failing(read, run);
     store.reads.progressStanding(read.id, {
@@ -107,11 +112,12 @@ export class StandingReadDesk {
     });
   }
 
-  private tell(read: StandingRead, run: ReadRun, dedupeKey: string): void {
+  private tell(read: StandingRead, run: ReadRun, question: ReadQuestion | null, dedupeKey: string): void {
+    const said = question === null ? run.summary : `"${question.question}" yes — ${question.why ?? ''}`;
     this.deps.events.enqueue({
       goal: read.owner,
       kind: 'read_matched',
-      summary: `read #${String(read.id)} ${readLabel(read.spec)} (${conditionText(read.condition)}): ${run.summary}`,
+      summary: `read #${String(read.id)} ${readLabel(read.spec)} (${conditionText(read.condition)}): ${said}`,
       payload: {
         read: read.id,
         run: run.id,
@@ -121,6 +127,7 @@ export class StandingReadDesk {
         rowCount: run.rowCount,
         values: run.values,
         at: run.startedAt,
+        ...(question === null ? {} : { question: question.id, quotes: question.quotes, why: question.why }),
       },
       dedupeKey,
       held: read.deliver === 'next',

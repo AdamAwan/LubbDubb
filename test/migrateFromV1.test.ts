@@ -34,6 +34,7 @@ const SUPERVISOR_TABLES = [
   'priority_rankings',
   'project_signals',
   'proof_plans',
+  'read_questions',
   'read_runs',
   'shelves',
   'signal_entries',

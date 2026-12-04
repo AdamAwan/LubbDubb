@@ -22,6 +22,7 @@ export const MODULE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([
   'read_matched',
   'read_failing',
   'read_ended',
+  'question_answered',
 ]);
 
 /** The most of a module's document a wake carries; past it, the supervisor reads the file itself. */

@@ -1,4 +1,4 @@
-import type { ConditionOp, ReadCondition, Reading, SourceScript } from '../types.js';
+import type { ConditionOp, QuestionAnswer, ReadCondition, Reading, ReadSpec, SourceScript } from '../types.js';
 
 // → docs/spec/26-source-reads.md#conditions
 
@@ -29,9 +29,15 @@ function compare(left: number, op: ConditionOp, right: number): boolean {
 /**
  * Whether a reading matches. Arithmetic, never a judgement; an `unknown` reading matches nothing, so
  * no condition that means _all well_ is ever met by a read that could not tell. `changed` compares the
- * summary with the last answered one, and a first reading has nothing to differ from.
+ * summary with the last answered one, and a first reading has nothing to differ from. `yes` is the
+ * prompt's answer, which an `unknown` answer never is.
  */
-export function conditionMatches(condition: ReadCondition, reading: Reading, lastAnswered: string | null): boolean {
+export function conditionMatches(
+  condition: ReadCondition,
+  reading: Reading,
+  lastAnswered: string | null,
+  answer: QuestionAnswer | null = null,
+): boolean {
   if (reading.status !== 'answered') return false;
   switch (condition.kind) {
     case 'always':
@@ -44,6 +50,8 @@ export function conditionMatches(condition: ReadCondition, reading: Reading, las
       const value = fieldOf(reading, condition.field);
       return value !== null && compare(value, condition.op, condition.value);
     }
+    case 'yes':
+      return answer === 'yes';
   }
 }
 
@@ -52,8 +60,14 @@ export function eachReadingIsNews(condition: ReadCondition): boolean {
   return condition.kind === 'always' || condition.kind === 'changed';
 }
 
-/** Why a condition cannot be tested on this read, or null. */
-export function conditionRefusal(condition: ReadCondition, script: SourceScript | null): string | null {
+/** Why a condition cannot be tested on this read, or null. A read with a prompt matches on its yes alone. */
+export function conditionRefusal(
+  condition: ReadCondition,
+  script: SourceScript | null,
+  prompt: string | null = null,
+): string | null {
+  if (prompt !== null && condition.kind !== 'yes') return 'a read with a prompt takes the condition yes';
+  if (prompt === null && condition.kind === 'yes') return 'the condition yes needs a prompt';
   if (condition.kind === 'verdict' && script?.kind !== 'check') return 'a verdict condition needs a check script';
   return null;
 }
@@ -68,5 +82,13 @@ export function conditionText(condition: ReadCondition): string {
       return `verdict = ${condition.is}`;
     case 'number':
       return `${condition.field} ${condition.op} ${String(condition.value)}`;
+    case 'yes':
+      return 'when the prompt answers yes';
   }
+}
+
+export function readLabel(spec: ReadSpec): string {
+  if (spec.kind === 'script') return spec.script;
+  if (spec.kind === 'discussion') return `the discussion of #${String(spec.issue)}`;
+  return `a query on ${spec.source}`;
 }

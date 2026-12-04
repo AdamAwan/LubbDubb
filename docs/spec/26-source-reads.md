@@ -13,8 +13,7 @@ standing cost and a model a per-call one ([v1 29](../v1/29-post-deploy-watch.md#
 It was proposed as _source scripts_. v1's post-deploy watch keeps running where configured
 ([04](04-post-merge.md#beside-the-v1-machinery)); this is built beside it and shares its sources.
 
-> **Not yet built:** [questions](#questions), [proof plans](#proof-plans) and
-> [in the cockpit](#in-the-cockpit).
+> **Not yet built:** [proof plans](#proof-plans) and [in the cockpit](#in-the-cockpit).
 
 ## Invariants
 
@@ -33,19 +32,27 @@ It was proposed as _source scripts_. v1's post-deploy watch keeps running where 
 - **Three `unknown` readings in a row are news once**: for the owner, or for the fleet supervisor where the owner is not live. → [§](#health) · `test/standingReads.test.ts`
 - **A read ends with its owner**: at its end it wakes its owner once; with its owner retired it ends unheard. → [§](#the-desk) · `test/standingReads.test.ts`
 - **Only a feature's or a module's supervisor runs a read now or writes a script**; a goal's and the fleet's do not. → [§](#who-reads-what) · `test/sourceReads.test.ts`
+- **A read of a discussion hands over shared entries only**: a private inbox entry never reaches a reading or a question. → [§](#a-discussion) · `test/sourceQuestions.test.ts`
+- **A question quotes; it never judges a number**, and only a feature's or a module's supervisor asks one, never of a `personal` script. → [§](#questions) · `test/sourceQuestions.test.ts`
+- **A question answers later, by event, and the same question over the same items is answered from the record**, with no turn. → [§](#questions) · `test/sourceQuestions.test.ts`
+- **A question that cannot be answered is `unknown`**: the read could not tell, no reading turn can run, or the turn failed or gave no answer. An `unknown` answer neither opens nor clears an episode. → [§](#questions) · `test/sourceQuestions.test.ts`
 
 ## A read
 
-A read is one of two things, written by the owner in its wake:
+A read is one of three things, written by the owner in its wake:
 
-| Way        | What it is                                                     | Reproducible |
-| ---------- | -------------------------------------------------------------- | ------------ |
-| **Query**  | Text in one environment source's language, with a presence one | Yes          |
-| **Script** | Code, for what one query cannot say, from the library          | Yes          |
+| Way            | What it is                                                     | Reproducible |
+| -------------- | -------------------------------------------------------------- | ------------ |
+| **Query**      | Text in one environment source's language, with a presence one | Yes          |
+| **Script**     | Code, for what one query cannot say, from the library          | Yes          |
+| **Discussion** | The entries of one issue's discussion file shared with agents  | Yes          |
 
-The tools take it as `read`: `{ script, args }` or `{ source, environment, query, presence }`, each
-with an optional `sinceMinutes`, how far back `{since}` reaches (a day for `read_try`). A read naming
-both, or neither, is refused.
+The tools take it as `read`: `{ script, args }`, `{ source, environment, query, presence }` or
+`{ discussion }`, each with an optional `sinceMinutes`, how far back `{since}` reaches (a day for
+`read_try` and `question_ask`). A read naming more than one, or none, is refused.
+
+A **prompt** is not a fourth way: it is a fixed question asked of what one of these found
+([questions](#questions)). It is for what no code can answer, and never for a number.
 
 ### A query
 
@@ -66,6 +73,16 @@ The id is a fresh call id, `read-<hex>`.
 - The presence query proves the path ran. Its row count is the reading's `seen`; zero is `unknown`,
   because zero rows from the query is indistinguishable from all well
   ([v1 29](../v1/29-post-deploy-watch.md#presence-and-why-a-signal-is-not-trusted-without-one)).
+
+### A discussion
+
+`{ discussion: <issue> }` reads that issue's discussion file ([v1 40](../v1/40-discussions.md)) through
+`DiscussionFiles`: its entries **shared with agents**, dated on or after `{since}`'s day or undated,
+each a row with its id, kind, heading, date, `text` (cut at 4,000 characters) and `link` (the file and
+the entry's block id). `seen` is the count of shared entries in the file. A private inbox entry is
+never a row, so a transcript pasted into the inbox reaches no read until the operator shares it
+([16](16-inbox.md#private-until-shared)). A file that is absent, or holds no shared entry, is
+`unknown`; with no `discussionsDir` the read is refused.
 
 ## Scripts
 
@@ -141,16 +158,16 @@ nothing else. Rows past 64 KB are cut to what fits.
 
 ## Who reads what
 
-| Supervisor | `read_try`, `script_write` | `read_register`, `read_change`, `read_stop` |
-| ---------- | -------------------------- | ------------------------------------------- |
-| Goal       | No                         | Yes                                         |
-| Feature    | Yes                        | Yes                                         |
-| Module     | Yes                        | Yes                                         |
-| Fleet      | No                         | No; it hears of [failing reads](#health)    |
+| Supervisor | `read_try`, `script_write`, `question_ask` | `read_register`, `read_change`, `read_stop` |
+| ---------- | ------------------------------------------ | ------------------------------------------- |
+| Goal       | No                                         | Yes, without a prompt                       |
+| Feature    | Yes                                        | Yes                                         |
+| Module     | Yes                                        | Yes                                         |
+| Fleet      | No                                         | No; it hears of [failing reads](#health)    |
 
 A goal works from its feature's notes and asks up ([22](22-feature-supervisor.md#sources)); it may
-register a standing read, because its proof plan already runs scripts. The fleet supervisor reads no
-source.
+register a standing read, because its proof plan already runs scripts, but asks no question. The
+fleet supervisor reads no source.
 
 ## In the wake message
 
@@ -172,7 +189,7 @@ maximum watch.
 
 ### Registering
 
-`read_register { read, everyMinutes, forHours, condition, deliver, reason }`, from a goal's, a
+`read_register { read, everyMinutes, forHours, prompt, condition, deliver, reason }`, from a goal's, a
 feature's or a module's supervisor. Nobody else registers one, and the harness never decides what to
 read. It is refused — writing nothing, with why — when:
 
@@ -180,8 +197,11 @@ read. It is refused — writing nothing, with why — when:
 - `everyMinutes` is under `sources.minEveryMinutes` (15) or over a week, or `forHours` over 90 days;
 - the owner already holds `sources.readsPerOwner` (10) active reads;
 - a `verdict` condition is set on anything but a `check` script;
+- it has a `prompt` and a condition other than `yes`, the condition `yes` without a prompt, neither,
+  or a prompt from a goal's supervisor;
 - **its dry run does not answer**: the read is run once, now, and an `unknown` reading refuses it.
-  The dry run is its first reading, and the baseline `changed` compares against.
+  The dry run is its first reading, and the baseline `changed` compares against. A prompt is not
+  asked in the dry run: a turn is spent only on a reading.
 
 No operator approval is asked: every standing read is in the cockpit with its owner and reason, and
 the operator can stop any ([in the cockpit](#in-the-cockpit)). `read_change { id, everyMinutes,
@@ -192,7 +212,7 @@ feed row. A read's `{since}` reaches back `sinceMinutes`, by default its cadence
 Table `standing_reads` (`SourceReadStore`): the owner, the read, the cadence, the end, the condition,
 the delivery, the reason, the status (`active`, `stopped`, `ended`) and why, when it is next due, its
 last run, its `unknown` streak, whether an episode is open and how many there were, and the last
-answered summary.
+answered summary, and the prompt.
 
 ### Conditions
 
@@ -204,6 +224,7 @@ Data, tested against the reading by `conditionMatches` (`src/sources/condition.t
 | `{ kind: 'changed' }`                  | The summary differs from the last answered one.                                   |
 | `{ kind: 'verdict', is }`              | A check's `pass` or `fail`.                                                       |
 | `{ kind: 'number', field, op, value }` | `rows` (the row count), `seen`, or a number the script printed, against a number. |
+| `{ kind: 'yes' }`                      | The read's prompt answered `yes` ([questions](#questions)); the default with one. |
 
 An `unknown` reading matches none of them, so no condition that means _all well_ is ever met by a
 read that could not tell. Nothing asks a model whether a number is a problem
@@ -212,11 +233,13 @@ week-on-week change is the script's to work out and print.
 
 ### Episodes
 
-A `verdict` or `number` condition that keeps matching enqueues once per episode, keyed
+A `verdict`, `number` or `yes` condition that keeps matching enqueues once per episode, keyed
 `read:<id>:episode:<n>`, as app errors are ([04](04-post-merge.md#an-error-on-the-goal)); an
-answered reading that does not match clears it, and the next match is a new episode. `always` and
+answered reading that does not match clears it — for `yes`, only a `no` — and the next match is a new
+episode. `always` and
 `changed` tell every match, keyed by the run. The event is `read_matched`: _read #<id> <read>
-(<condition>): <summary>_, carrying the run, the verdict, `seen`, the row count and the values. Every
+(<condition>): <summary>_, carrying the run, the verdict, `seen`, the row count and the values; with a
+prompt, the question's answer, why and quotes in place of the summary. Every
 reading is stored, matched or not, so the owner sees the trend when it does wake.
 
 ### Deliver
@@ -234,7 +257,9 @@ never waits: a pass while readings are out starts none.
 
 For each read, before it runs: a read whose owner retired is ended, unheard; a read past its end is
 ended with one `read_ended` event, _read #<id> <read> ended; last reading: …_. Otherwise it is run —
-never from the record — and its next reading is due `everyMinutes` after this one.
+never from the record — and its next reading is due `everyMinutes` after this one. A read with a
+prompt that answered is then asked its question, and the desk waits for that answer before the next
+read; it is still beside the cycle, never on its path.
 
 ### Health
 
@@ -245,9 +270,44 @@ all it hears of reads.
 
 ## Questions
 
-> **Not yet built.**
+A question is for what no code can answer — _did a customer ask for scheduled exports?_ of a
+transcript or a document. A read finds the text; a cheap reading turn reads it. It extracts and
+quotes; it never judges a number, which keeps v1's settled rule that nothing asks a model whether a
+reading is a real regression ([v1 29](../v1/29-post-deploy-watch.md#what-is-deliberately-not-added-later)).
+A condition on a query or a script stays arithmetic.
 
-A question is a fixed prompt a cheap reading turn asks of the text a read found.
+- **`question_ask { read, question, reason }`**, from a feature's or a module's supervisor, opens the
+  question and answers `{ question, status: 'asking' }` at once. The read runs (from the record where
+  fresh), then the question is asked beside the wake. The answer arrives as a `question_answered`
+  event, _question #<id> on <read> "<question>": <answer> — <why>_, carrying the quotes, the run and
+  whether it came from the record. Refused — writing nothing — when the read is refused or names a
+  `personal` script. Writes a `read` feed row.
+- **A standing read with a `prompt`** asks it of each answered reading, and its condition is the
+  prompt's `yes` ([conditions](#conditions)). Its answer rides on `read_matched`; no
+  `question_answered` is sent for it.
+- **The turn.** `ReadQuestions` (`src/supervisor/readQuestions.ts`) asks one question at a time, in
+  the reading turn priorities and signals use (`ClaudeQuestionBrain`, `src/sources/questionBrain.ts`,
+  over `src/agents/readingTurn.ts`), on the signals model and effort, with no MCP server: it reads the
+  items it is handed and nothing else. Its system prompt is `read-question`
+  ([09](09-configuration.md)); the question and the items are the turn's user message, never
+  interpolated. Each item is its `link`, its other fields and its `text`, up to 60,000 characters in
+  all; what is cut is named. The answer is the last JSON object: `answer` (`yes`, `no`, `unknown`),
+  `why`, and up to ten `quotes`, each its `text` (cut at 500) and `link`. Tests inject `questionBrain`;
+  where no turn can launch it is null.
+- **What costs no turn.** A read that answered no items is `no`. The same question over the same
+  items — a hash of the question and the rows — is answered from the newest stored `yes` or `no`, with
+  `fromRecord`. An `unknown` is never reused.
+- **`unknown`**: the read answered `unknown`, no reading turn can run here, the turn failed, hit a
+  usage limit, or gave no answer that parses. A question a restart left open is answered `unknown`
+  at boot, so none waits for good.
+- **Privacy.** A `personal` script is never asked a question: its rows are never held past the turn
+  that ran it. A [discussion](#a-discussion) read hands over shared entries only. The prompt forbids a
+  person's details in a quote or in `why`.
+
+Table `read_questions` (`ReadQuestionStore`, `src/store/readQuestions.ts`): the owner, the standing
+read it was asked for, the question, reason and read, the run it read, the items' hash, the status
+(`asking`, `answered`), the answer, quotes and why, whether it came from the record, and when it was
+asked and answered.
 
 ## Proof plans
 

@@ -1,7 +1,7 @@
 import { watchSources } from '../environments/watchSource.js';
 import type { EnvironmentConfig } from '../environments/policy.js';
-import type { ReadRun, ReadSpec, SourceScript, StandingRead } from '../types.js';
-import { conditionText } from './condition.js';
+import type { ReadRun, SourceScript, StandingRead } from '../types.js';
+import { conditionText, readLabel } from './condition.js';
 
 // → docs/spec/26-source-reads.md#in-the-wake-message
 
@@ -14,14 +14,10 @@ export interface ReadsWakeInput {
   standing: readonly { read: StandingRead; last: ReadRun | null }[];
 }
 
-function label(spec: ReadSpec): string {
-  return spec.kind === 'script' ? spec.script : `a query on ${spec.source}`;
-}
-
 function standingLine({ read, last }: { read: StandingRead; last: ReadRun | null }): string {
   const until = read.untilAt === null ? '' : `, until ${read.untilAt}`;
   const reading = last === null ? 'no reading yet' : `last ${last.status} at ${last.startedAt}: ${last.summary}`;
-  return `- #${String(read.id)} ${label(read.spec)}, every ${String(read.everyMinutes)} min${until}, ${conditionText(read.condition)}, deliver ${read.deliver} — ${reading}`;
+  return `- #${String(read.id)} ${readLabel(read.spec)}${read.prompt === null ? '' : ` asking "${read.prompt}"`}, every ${String(read.everyMinutes)} min${until}, ${conditionText(read.condition)}, deliver ${read.deliver} — ${reading}`;
 }
 
 function scriptLine(s: SourceScript): string {
@@ -43,7 +39,9 @@ export function readsWakeLines(input: ReadsWakeInput): string[] {
     '## Reading sources through the harness',
     '',
     input.readsNow
-      ? 'read_try runs a script or a query now and returns its reading; script_write adds a script. Every run is recorded.'
+      ? 'read_try runs a script, a query or a discussion read now and returns its reading; script_write adds a script; ' +
+        'question_ask asks a fixed question of what a read found, answered later by a question_answered event. ' +
+        'Every run is recorded.'
       : 'Your reads run through the harness; every run is recorded.',
     'A query carries {since} and a presence query beside it; a reading that saw nothing is unknown, never all well.',
     '',

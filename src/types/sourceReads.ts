@@ -52,7 +52,14 @@ export interface ScriptRead {
   sinceMinutes: number;
 }
 
-export type ReadSpec = QueryRead | ScriptRead;
+/** The shared entries of one issue's discussion file; a private inbox entry is never read. */
+export interface DiscussionRead {
+  kind: 'discussion';
+  issue: number;
+  sinceMinutes: number;
+}
+
+export type ReadSpec = QueryRead | ScriptRead | DiscussionRead;
 
 export type ReadRow = Record<string, string | number | boolean | null>;
 
@@ -90,13 +97,14 @@ export type ConditionOp = '>' | '>=' | '<' | '<=' | '=' | '!=';
 
 /**
  * When a standing read has something to say. Data, tested by arithmetic; an `unknown` reading matches
- * none. A read with a prompt matches on its `yes` instead.
+ * none. `yes` is a read with a prompt, matching when the prompt answers yes.
  */
 export type ReadCondition =
   | { kind: 'always' }
   | { kind: 'changed' }
   | { kind: 'verdict'; is: 'pass' | 'fail' }
-  | { kind: 'number'; field: string; op: ConditionOp; value: number };
+  | { kind: 'number'; field: string; op: ConditionOp; value: number }
+  | { kind: 'yes' };
 
 /** `wake` enqueues an event that wakes the owner; `next` holds it for the owner's next wake. */
 export type ReadDeliver = 'wake' | 'next';
@@ -133,4 +141,32 @@ export interface StandingRead {
   handedFrom: number | null;
   /** The proof-plan item it reads, for a read the harness set up from a goal's proof plan. */
   proofItem: string | null;
+}
+
+/** What a question's reading turn answered; `unknown` where the read or the turn could not tell. */
+export type QuestionAnswer = 'yes' | 'no' | 'unknown';
+
+export interface QuestionQuote {
+  text: string;
+  link: string | null;
+}
+
+/** A fixed question a reading turn asked of what a read found. → docs/spec/26-source-reads.md#questions */
+export interface ReadQuestion {
+  id: number;
+  owner: number;
+  /** The standing read it was asked for; null for `question_ask`. */
+  standing: number | null;
+  question: string;
+  reason: string;
+  spec: ReadSpec;
+  runId: number | null;
+  status: 'asking' | 'answered';
+  answer: QuestionAnswer | null;
+  quotes: QuestionQuote[];
+  why: string | null;
+  /** Answered from an earlier question with the same text over the same items. */
+  fromRecord: boolean;
+  askedAt: string;
+  answeredAt: string | null;
 }

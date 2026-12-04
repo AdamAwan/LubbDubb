@@ -4,7 +4,9 @@ import { observationAsk, type EnvironmentObserver } from '../environments/observ
 import { resolveWatchSource, type WatchSource } from '../environments/watchSource.js';
 import type { WatchResult } from '../environments/watchResult.js';
 import type { Store } from '../store/store.js';
-import type { QueryRead, Reading, ReadRun, ReadSpec, ScriptRead, SourceScript } from '../types.js';
+import { sharedEntries } from '../discussions/entries.js';
+import type { DiscussionFiles } from '../discussions/discussionFile.js';
+import type { DiscussionRead, QueryRead, Reading, ReadRun, ReadSpec, ScriptRead, SourceScript } from '../types.js';
 import {
   aggregatingQueryRefusal,
   aggregatingTail,
@@ -25,8 +27,12 @@ export interface SourceReadsDeps {
   scripts: ScriptRunner;
   observer: EnvironmentObserver;
   environments: () => readonly EnvironmentConfig[];
+  discussions: Pick<DiscussionFiles, 'enabled' | 'read'>;
   now: () => Date;
 }
+
+/** An entry's text past this is cut: a question reads entries, not whole transcripts. */
+const ENTRY_TEXT_MAX = 4000;
 
 export interface ReadAnswer {
   run: ReadRun;
@@ -38,6 +44,7 @@ export interface ReadAnswer {
 
 /** A read's identity, for reuse: the same read with the same arguments is the same key. */
 function readKey(spec: ReadSpec): string {
+  if (spec.kind === 'discussion') return JSON.stringify(['discussion', spec.issue, spec.sinceMinutes]);
   if (spec.kind === 'query')
     return JSON.stringify(['query', spec.source, spec.environment, spec.query, spec.presence, spec.sinceMinutes]);
   const args = Object.keys(spec.args)
@@ -64,6 +71,8 @@ export class SourceReads {
 
   /** Why a read cannot be run as written, or null. The guards a refusal names, so the owner fixes it now. */
   refusal(spec: ReadSpec): string | null {
+    if (spec.kind === 'discussion')
+      return this.deps.discussions.enabled ? null : 'no discussion files are kept here: discussionsDir is not set';
     return spec.kind === 'query' ? this.queryRefusal(spec) : this.scriptRefusal(spec);
   }
 
@@ -115,7 +124,37 @@ export class SourceReads {
         since,
         until,
       });
+    if (spec.kind === 'discussion') return Promise.resolve(this.discussion(spec, since));
     return this.query(spec, since, until);
+  }
+
+  /** Its shared entries dated on or after `since`'s day, or undated. A private inbox entry is never read. */
+  private discussion(spec: DiscussionRead, since: string): Reading {
+    const doc = this.deps.discussions.read(spec.issue);
+    if (doc === null) return unknownReading(`#${String(spec.issue)} has no discussion file`);
+    const shared = sharedEntries(doc.entries);
+    if (shared.length === 0) return unknownReading('no entry in it is shared with agents');
+    const day = since.slice(0, 10);
+    const rows = shared
+      .filter((e) => e.date === null || e.date >= day)
+      .map((e) => ({
+        id: e.id,
+        kind: e.kind,
+        heading: e.heading,
+        date: e.date,
+        text: e.body.slice(0, ENTRY_TEXT_MAX),
+        link: e.id === null ? doc.path : `${doc.path}#^${e.id}`,
+      }));
+    return {
+      status: 'answered',
+      verdict: null,
+      seen: shared.length,
+      summary: `${String(rows.length)} shared entries since ${day}, of ${String(shared.length)}`,
+      rows,
+      rowCount: rows.length,
+      values: {},
+      detail: null,
+    };
   }
 
   private async query(spec: QueryRead, since: string, until: string): Promise<Reading> {

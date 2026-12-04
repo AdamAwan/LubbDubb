@@ -20,6 +20,15 @@ export const readField = z
       .optional()
       .describe('For a query: the environment to ask; left out, the first that lets the harness read the source.'),
     query: z.string().trim().min(1).optional().describe('For a query: its text, bounded by {since}.'),
+    discussion: z
+      .number()
+      .int()
+      .min(1)
+      .optional()
+      .describe(
+        'An issue whose discussion file to read: its entries shared with agents, dated within sinceMinutes. ' +
+          'A private inbox entry is never read.',
+      ),
     presence: z
       .string()
       .trim()
@@ -34,20 +43,16 @@ export const readField = z
       .optional()
       .describe('How far back {since} reaches, in minutes.'),
   })
-  .describe('What to read: a script, or a query with its presence query.');
+  .describe('What to read: a script, a query with its presence query, or an issue’s discussion entries.');
 
 export type ReadField = z.output<typeof readField>;
 
-/** The read as the harness runs it, or why it is not one. */
-export function readSpecOf(raw: ReadField, defaultSinceMinutes: number): ReadSpec | string {
-  const sinceMinutes = raw.sinceMinutes ?? defaultSinceMinutes;
-  if (raw.script !== undefined && raw.query !== undefined) return 'a read is a script or a query, not both';
-  if (raw.script !== undefined) {
-    if (raw.source !== undefined || raw.presence !== undefined || raw.environment !== undefined)
-      return 'a script read takes no source, environment or presence';
-    return { kind: 'script', script: raw.script, args: raw.args ?? {}, sinceMinutes };
-  }
-  if (raw.query === undefined) return 'a read names a script or a query';
+function hasQueryFields(raw: ReadField): boolean {
+  return raw.source !== undefined || raw.presence !== undefined || raw.environment !== undefined;
+}
+
+function querySpecOf(raw: ReadField, sinceMinutes: number): ReadSpec | string {
+  if (raw.query === undefined) return 'a read names a script, a query or a discussion';
   if (raw.args !== undefined) return 'a query takes no args';
   if (raw.source === undefined) return 'a query names the source it reads';
   if (raw.presence === undefined)
@@ -62,6 +67,19 @@ export function readSpecOf(raw: ReadField, defaultSinceMinutes: number): ReadSpe
   };
 }
 
-export function readLabel(spec: ReadSpec): string {
-  return spec.kind === 'script' ? spec.script : `a query on ${spec.source}`;
+/** The read as the harness runs it, or why it is not one. */
+export function readSpecOf(raw: ReadField, defaultSinceMinutes: number): ReadSpec | string {
+  const sinceMinutes = raw.sinceMinutes ?? defaultSinceMinutes;
+  const named = [raw.script, raw.query, raw.discussion].filter((v) => v !== undefined).length;
+  if (named > 1) return 'a read is one of a script, a query or a discussion';
+  if (raw.discussion !== undefined) {
+    if (hasQueryFields(raw) || raw.args !== undefined)
+      return 'a discussion read takes no source, environment, presence or args';
+    return { kind: 'discussion', issue: raw.discussion, sinceMinutes };
+  }
+  if (raw.script !== undefined) {
+    if (hasQueryFields(raw)) return 'a script read takes no source, environment or presence';
+    return { kind: 'script', script: raw.script, args: raw.args ?? {}, sinceMinutes };
+  }
+  return querySpecOf(raw, sinceMinutes);
 }

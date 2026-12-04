@@ -49,4 +49,25 @@ CREATE TABLE IF NOT EXISTS standing_reads (
 );
 CREATE INDEX IF NOT EXISTS standing_reads_due ON standing_reads (next_due_at) WHERE status = 'active';
 CREATE INDEX IF NOT EXISTS standing_reads_owner ON standing_reads (owner, status);
+
+-- A fixed question a reading turn asked of what a read found. → docs/spec/26-source-reads.md#questions
+CREATE TABLE IF NOT EXISTS read_questions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner       INTEGER NOT NULL,
+  standing_id INTEGER,
+  question    TEXT NOT NULL,
+  reason      TEXT NOT NULL,
+  spec        TEXT NOT NULL,
+  run_id      INTEGER,
+  items_key   TEXT,
+  status      TEXT NOT NULL DEFAULT 'asking',
+  answer      TEXT,
+  quotes      TEXT NOT NULL DEFAULT '[]',
+  why         TEXT,
+  from_record INTEGER NOT NULL DEFAULT 0,
+  asked_at    TEXT NOT NULL,
+  answered_at TEXT
+);
+CREATE INDEX IF NOT EXISTS read_questions_items ON read_questions (items_key) WHERE status = 'answered';
+CREATE INDEX IF NOT EXISTS read_questions_owner ON read_questions (owner, id);
 `;

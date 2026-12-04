@@ -9,6 +9,7 @@ import { PRIORITIES_PROMPTS } from '../priorities/prompt.js';
 import { STANDUP_PROMPTS } from '../standup/prompt.js';
 import { SIGNALS_PROMPTS } from '../signals/prompt.js';
 import { INBOX_PROMPTS } from '../inbox/prompt.js';
+import { READ_QUESTION_PROMPTS } from '../sources/questionPrompt.js';
 
 // → docs/spec/05-dispatcher.md
 
@@ -64,7 +65,8 @@ type PromptId =
   | 'standup'
   | 'signals'
   | 'inbox-sort'
-  | 'inbox-teams-scan';
+  | 'inbox-teams-scan'
+  | 'read-question';
 
 export interface TemplateDef {
   readonly placeholders: readonly string[];
@@ -82,6 +84,7 @@ const REGISTRY: Record<PromptId, TemplateDef> = {
   ...STANDUP_PROMPTS,
   ...SIGNALS_PROMPTS,
   ...INBOX_PROMPTS,
+  ...READ_QUESTION_PROMPTS,
 };
 
 const KNOWN_IDS = Object.keys(REGISTRY) as PromptId[];

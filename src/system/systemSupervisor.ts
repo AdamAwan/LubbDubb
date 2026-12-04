@@ -35,6 +35,8 @@ import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
 import { ScriptLibrary } from '../sources/library.js';
 import { SourceReads } from '../sources/reads.js';
 import { NodeScriptRunner } from '../sources/scriptRunner.js';
+import { ClaudeQuestionBrain, type QuestionBrain } from '../sources/questionBrain.js';
+import { ReadQuestions } from '../supervisor/readQuestions.js';
 import { type ShelfAgents, wireShelves, wireWaitingWorkers } from '../supervisor/shelves.js';
 import { ClaudeSessionTranscripts, type SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
@@ -70,13 +72,27 @@ interface SupervisorWiring {
 
 export function buildSupervisor(
   config: Config,
-  opts: Pick<BuildOptions, 'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts' | 'scriptRunner'>,
-  base: Pick<Foundation, 'store' | 'errors' | 'extensions'>,
+  opts: Pick<
+    BuildOptions,
+    'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts' | 'scriptRunner' | 'questionBrain'
+  >,
+  base: Pick<Foundation, 'store' | 'errors' | 'extensions' | 'discussions'>,
   wiring: SupervisorWiring,
 ): SupervisorParts {
   const { store, errors } = base;
   const feed = new SupervisorFeed(store);
   const events = new SupervisorEvents({ store, errors });
+  const reads = new SourceReads({
+    store,
+    library: new ScriptLibrary(config.scriptsDir, config.repoRoot, (what) =>
+      errors.record({ source: 'cycle', message: `a source script could not be read: ${what}` }),
+    ),
+    scripts: opts.scriptRunner ?? new NodeScriptRunner(config.repoRoot),
+    observer: wiring.envs.environmentObserver,
+    environments: () => config.environments,
+    discussions: base.discussions,
+    now: () => deps.now(),
+  });
 
   const deps: SupervisorDeps = {
     store,
@@ -100,15 +116,14 @@ export function buildSupervisor(
 
     appErrors: wiring.envs.appErrorPayloads,
 
-    reads: new SourceReads({
+    reads,
+
+    questions: new ReadQuestions({
       store,
-      library: new ScriptLibrary(config.scriptsDir, config.repoRoot, (what) =>
-        errors.record({ source: 'cycle', message: `a source script could not be read: ${what}` }),
-      ),
-      scripts: opts.scriptRunner ?? new NodeScriptRunner(config.repoRoot),
-      observer: wiring.envs.environmentObserver,
-      environments: () => config.environments,
-      now: () => deps.now(),
+      reads,
+      events,
+      brain: opts.questionBrain ?? realQuestionBrain(config, wiring),
+      errors,
     }),
   };
 
@@ -131,6 +146,7 @@ export function buildSupervisor(
   const modules = new ModuleDesk({ deps, moduleOf, errors });
 
   const standingReads = new StandingReadDesk(deps, errors);
+  deps.questions.recover();
 
   return { feed, events, deps, desk, features, modules, featureOf, channel, transcripts, standingReads };
 }
@@ -170,6 +186,21 @@ export function launchableSpawner(
   if (opts.supervisorSpawner !== undefined) return opts.supervisorSpawner;
   if (!runtime.realTransport || process.env.NODE_TEST_CONTEXT !== undefined) return null;
   return runtime.spawner;
+}
+
+/** The reading turn a source question is asked in, on the signals model. → docs/spec/26-source-reads.md#questions */
+function realQuestionBrain(config: Config, wiring: SupervisorWiring): QuestionBrain | null {
+  const spawn = launchableSpawner({}, wiring.runtime);
+  if (spawn === null) return null;
+  return new ClaudeQuestionBrain({
+    mcpConfigKey: 'sources.mcpConfig',
+    command: config.claudeCommand,
+    cwd: config.repoRoot,
+    policy: () => ({ model: config.signals.model, effort: config.signals.effort, mcpConfig: '' }),
+    systemPrompt: () => wiring.channels.prompts.render('read-question', {}),
+    spawn,
+    reap: wiring.runtime.reapTree,
+  });
 }
 
 function realBrain(
