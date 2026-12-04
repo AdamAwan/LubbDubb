@@ -34,6 +34,8 @@ import type {
   StandupsPage,
   StandupStarted,
   SignalsPage,
+  SourceReadsPage,
+  ScriptPromoteStarted,
   SignalsRefreshStarted,
   InboxDrop,
   InboxPayload,
@@ -204,6 +206,10 @@ export const api = {
   writeStandup: () => post<StandupStarted>('/api/standups'),
   getSignals: () => authFetch('/api/signals?limit=5').then((r) => json<SignalsPage>(r)),
   refreshSignals: () => post<SignalsRefreshStarted>('/api/signals/refresh'),
+  getSourceReads: () => authFetch('/api/source-reads').then((r) => json<SourceReadsPage>(r)),
+  stopSourceRead: (id: number) => post<{ ok: true; read: number }>(`/api/source-reads/${id}/stop`),
+  promoteSourceScript: (name: string) =>
+    post<ScriptPromoteStarted>(`/api/source-scripts/${encodeURIComponent(name)}/promote`),
   getSupervisorFeed: (query: { goal: number | null; before: number }) =>
     authFetch(
       `/api/supervisor/feed?before=${query.before}${query.goal === null ? '' : `&goal=${query.goal}`}&limit=100`,

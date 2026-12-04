@@ -13,8 +13,8 @@ standing cost and a model a per-call one ([v1 29](../v1/29-post-deploy-watch.md#
 It was proposed as _source scripts_. v1's post-deploy watch keeps running where configured
 ([04](04-post-merge.md#beside-the-v1-machinery)); this is built beside it and shares its sources.
 
-> **Not yet built:** [in the cockpit](#in-the-cockpit), and a goal saying its proof is its feature's
-> standing read ([proof plans](#proof-plans)).
+> **Not yet built:** a goal saying its proof is its feature's standing read
+> ([proof plans](#proof-plans)), and what is [left for later](#later).
 
 ## Invariants
 
@@ -38,6 +38,7 @@ It was proposed as _source scripts_. v1's post-deploy watch keeps running where 
 - **A question answers later, by event, and the same question over the same items is answered from the record**, with no turn. → [§](#questions) · `test/sourceQuestions.test.ts`
 - **A proof plan's `watch` item that names a check script is read by the harness, and every reading is evidence** recorded with no worker; its event waits for the goal's next wake unless the verdict changed. → [§](#proof-plans) · `test/proofReads.test.ts`
 - **A read is handed up only once the goal's verdict is signed off, and only to its live feature**, which keeps it past the goal's maximum watch until it stops it or retires. → [§](#handing-a-read-up) · `test/proofReads.test.ts`
+- **The operator can stop any standing read, and only the operator promotes a script**; a stopped read's owner hears of it at its next wake. → [§](#in-the-cockpit) · `test/sourceReadsCockpit.test.ts`
 - **A question that cannot be answered is `unknown`**: the read could not tell, no reading turn can run, or the turn failed or gave no answer. An `unknown` answer neither opens nor clears an episode. → [§](#questions) · `test/sourceQuestions.test.ts`
 
 ## A read
@@ -353,7 +354,61 @@ as handed up from the goal.
 
 ## In the cockpit
 
-> **Not yet built.**
+The Orchestrator tab's **Reads** view ([06](06-feed.md#the-orchestrator-tab)), from
+`GET /api/source-reads` (`src/server/routes/sourceReads.ts`, wire `SourceReadsPage`):
 
-Every script and standing read, with its author, reason, runs and `unknown` rate, and a Promote
-press.
+- **Standing reads**, active first: the id, the read, its owner (and the goal it was handed up
+  from), its cadence, proof item or prompt, its `unknown` streak, its reason and its last reading,
+  with **Stop**. `POST /api/source-reads/:id/stop` stops it, _stopped by the operator_, and enqueues
+  a held `read_ended` for its owner's next wake; a read no longer active is refused (409).
+- **Scripts**, local and project: the description, kind, origin and whether it is personal; how
+  often it ran and the share that answered `unknown` (`scriptRunCounts`); for a local one, the
+  supervisor that wrote it, when and why, and **Promote**. Runs and `unknown` rate are what tell the
+  operator what to promote and what to delete.
+
+No operator approval is asked before a standing read runs: every one is here with its owner and
+reason, and any can be stopped. A read a proof plan names is covered by the plan's acceptance.
+
+### Promoting a script
+
+Promotion is the operator's press only. `POST /api/source-scripts/:name/promote` queues a `code` job
+whose prompt is `source-script-promote` ([09](09-configuration.md)) with the script's manifest entry
+— its author and reason beside it — and its code appended, never interpolated. The worker copies the
+script into `.claude/skills/lubbdubb-sources/scripts/`, adds its entry to `sources.json` (creating
+the skill where there is none, [07](07-project-knowledge.md)), and opens a pull request. Once merged,
+the project's copy replaces the local one by name ([scripts](#scripts)). A project script is refused
+(409), an unknown name is 404.
+
+## What is kept from v1, and what is not
+
+| v1                                                                        | Here                                                                                 |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| No model per reading                                                      | Kept                                                                                 |
+| The guards — `{since}`, presence, the id echo, the kill — and the dry run | Kept, enforced on the owner's tools, each refusal saying what to fix                 |
+| Sources: a name, a language, a command per environment                    | Kept, and shared: the same config serves v1's windows and these reads                |
+| Declared by planner hint, operator tick, assessor, operator acceptance    | **Dropped.** The owner declares; a proof plan's acceptance covers the reads it names |
+| One fixed window per environment, opened by an arrival                    | **Dropped.** The owner sets the cadence and the end                                  |
+| A verdict per window and a bench row                                      | **Dropped.** A matched condition is an event to the owner, who decides what it means |
+| A source only a person can run, asked twice                               | Not read: the harness cannot run it on a schedule                                    |
+| Only after a deploy                                                       | Any time: before a feature is planned as much as after a goal ships                  |
+
+v1's guards exist because a check that is quietly wrong reads as good news. Its declaration chain put
+what to watch in the hands of agents gone by the time the reading came back; an owner exists now.
+
+Rejected along the way: every script through a pull request (the owner would wait on a review to
+learn something once, and most scripts are for this harness's questions — review is for what is
+shared); a review before a script first runs (an agent could run the same code by hand, so it would
+stop nothing); supervisors running scripts with a shell (the guards and the record live in the tools,
+and a run outside them is invisible); and a model judging each reading.
+
+## Later
+
+- **Suggesting promotion**: the harness could suggest a local script used by several owners and never
+  `unknown`. Promotion stays a manual press until then.
+- **Several machines**: `scriptsDir` is per checkout, so an operator running harnesses on several
+  machines has a set on each until one is promoted.
+- **Budget per source**: a standing read costs no tokens but does cost the source; a cap per source
+  per hour, beside the per-owner and per-pulse caps.
+- **Script-backed signals**: a signal whose source is a fixed query could be a script with no turn
+  ([20](20-signals.md)).
+- **The fleet's sources**: it hears only of [failing reads](#health) and reads none itself.

@@ -361,6 +361,11 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     label: 'Refreshed the project signals',
     blurb: 'Every project signal was asked to be refreshed now',
   },
+  'source-read.stop': { label: 'Stopped a standing read', blurb: 'A supervisor’s standing read was stopped' },
+  'source-read.send': {
+    label: 'Promoted a source script',
+    blurb: 'A local source script was sent to a worker to open a pull request into the project',
+  },
   'validation.close': { label: 'Closed a check pane', blurb: 'The Checks card or a run pane was folded away' },
   'feature.close': { label: 'Folded a feature', blurb: 'One feature’s work on the tickets page was folded' },
   'schedule.close': { label: 'Closed a schedule form', blurb: 'The new-schedule form was hidden' },

@@ -47,7 +47,7 @@ Read in order; each builds on the ones before it.
 | [23 — The pulse](spec/23-pulse.md)                             | Per-pass cadence, what each pass did, and the scan countdown's card    |
 | [24 — The module supervisor](spec/24-module-supervisor.md)     | One supervisor per module: its conventions, its features' questions    |
 | [25 — Insights](spec/25-insights.md)                           | What should you change: vitals, effort, findings, labels — not built   |
-| [26 — Source reads](spec/26-source-reads.md)                   | Scripts and queries the harness runs for supervisors, and records      |
+| [26 — Source reads](spec/26-source-reads.md)                   | Queries, scripts and questions the harness runs for supervisors        |
 
 ## What v2 inherits: `v1/`
 
@@ -86,16 +86,13 @@ follow-ups to the validation page an operator answers once ([36](v1/36-remote-va
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
 [`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run. A fourth,
 [`proposals/bosses.md`](proposals/bosses.md), gives features and modules an owner, as goals have one. A fifth,
-[`proposals/insights.md`](proposals/insights.md), turns Insights into the findings the overseer can act on. A sixth,
-[`proposals/source-scripts.md`](proposals/source-scripts.md), lets supervisors read sources through the
-project's scripts, on a schedule or while deciding, without a model turn per reading.
+[`proposals/insights.md`](proposals/insights.md), turns Insights into the findings the overseer can act on.
 
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same
 reason: once the code has landed it is a second document describing the application, and a reader
-cannot tell by looking which of the two is true. Two are open:
-[`plans/insights.md`](plans/insights.md), building [25](spec/25-insights.md), and
-[`plans/source-scripts.md`](plans/source-scripts.md), building [26](spec/26-source-reads.md).
+cannot tell by looking which of the two is true. One is open:
+[`plans/insights.md`](plans/insights.md), building [25](spec/25-insights.md).
 
 ## `CLAUDE.md` and `spec/` — the division of labour
 
