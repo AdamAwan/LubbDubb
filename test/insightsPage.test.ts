@@ -108,5 +108,5 @@ test('the records are folded shut', () => {
   const html = draw();
   assert.match(html, /Records/);
   assert.doesNotMatch(html, /<table/);
-  assert.match(html, /No test failed then passed on the same commit\./);
+  assert.match(html, /A tool the fleet calls being refused more than half the time\./);
 });

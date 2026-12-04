@@ -1,6 +1,6 @@
 import type { SendBack, UsageEvent, Vital, Vitals } from '../types.js';
-import type { AllowanceProjection } from './allowanceInsights.js';
-import type { AskRecord } from './operatorInsights.js';
+import type { AllowanceProjection } from './allowanceRunway.js';
+import type { AskRecord } from './askRecords.js';
 import { clippedMs, median, quantile, within, type Stretch } from './agentTime.js';
 import { roundUsd } from './issueSpend.js';
 

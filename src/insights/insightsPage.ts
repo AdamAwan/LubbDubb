@@ -6,6 +6,7 @@ import type {
   AgentSpan,
   FineCheck,
   InsightsPage,
+  McpCall,
   PrThreadLabel,
   RecordTable,
   SendBack,
@@ -13,13 +14,14 @@ import type {
   UsageEvent,
   WindowSpan,
 } from '../types.js';
-import type { AllowanceProjection } from './allowanceInsights.js';
+import type { AllowanceProjection } from './allowanceRunway.js';
 import { agentStretches, attributeAgents, clippedMs, within } from './agentTime.js';
 import { buildEffortSplit, type GoalFacts } from './insightsEffort.js';
 import { buildTrends, type ReviewThread } from './insightsTrends.js';
 import { buildVitals, firstSendBacks, type Counting, type Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
-import type { AskRecord } from './operatorInsights.js';
+import { mostlyRefusedTools } from './mcpInsights.js';
+import type { AskRecord } from './askRecords.js';
 
 // → docs/spec/25-insights.md
 
@@ -50,6 +52,7 @@ export interface InsightsPageInput {
   reviewAreas: readonly ReviewAreaRule[];
   botAuthors: readonly string[];
   turns: readonly SupervisorTurn[];
+  mcpCalls: readonly McpCall[];
   recordsSince: number | null;
 }
 
@@ -106,7 +109,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
       now,
       recordsSince: input.recordsSince,
     }),
-    fine: fineChecks(input, vitals.allowanceRunsOut.beforeReset),
+    fine: fineChecks(input, window, vitals.allowanceRunsOut.beforeReset),
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),
   };
 }
@@ -137,11 +140,15 @@ function shippedNotHolding(merges: readonly Merge[], sendBacks: readonly SendBac
   return [...goals].sort((a, b) => a - b);
 }
 
-function fineChecks(input: InsightsPageInput, allowanceBeforeReset: boolean | null): FineCheck[] {
-  const fine: FineCheck[] = [
-    { key: 'flaky_check', line: 'A check going red then green with no new commit.' },
-    { key: 'unreachable_tool', line: 'A tool the fleet calls being refused, or a resource missing on a goal.' },
-  ];
+function fineChecks(
+  input: InsightsPageInput,
+  window: { from: number; to: number },
+  allowanceBeforeReset: boolean | null,
+): FineCheck[] {
+  const fine: FineCheck[] = [];
+  const calls = input.mcpCalls.filter((c) => within(Date.parse(c.createdAt), window.from, window.to));
+  if (mostlyRefusedTools(calls).length === 0)
+    fine.push({ key: 'unreachable_tool', line: 'A tool the fleet calls being refused more than half the time.' });
   if (shippedNotHolding(input.merges, input.sendBacks, input.now).length === 0)
     fine.push({ key: 'shipped_not_holding', line: 'Goals merged in the last fortnight being sent back or reopened.' });
   if (allowanceBeforeReset !== true)

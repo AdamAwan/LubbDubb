@@ -162,6 +162,21 @@ test('GET /api/insights counts agent time, a send-back and a merge on one goal',
   const sendBackRecords = page.records.find((r) => r.key === 'send_backs');
   assert.equal(sendBackRecords?.rows.length, 1);
 
+  assert.ok(
+    page.fine.some((f) => f.key === 'unreachable_tool'),
+    'no tool was refused',
+  );
+  assert.ok(!page.fine.some((f) => f.key === 'flaky_check'), 'a check nothing counts is never called fine');
+  const call = { channel: 'fleet', tool: 'plan_submit', agentId: null, taskId: null, originRef: null } as const;
+  store.mcpCalls.recordMcpCall({ ...call, ok: false, error: 'refused', durationMs: 1, args: {} }, 0);
+  store.mcpCalls.recordMcpCall({ ...call, ok: false, error: 'refused', durationMs: 1, args: {} }, 0);
+  store.mcpCalls.recordMcpCall({ ...call, ok: true, error: null, durationMs: 1, args: {} }, 0);
+  const refused = ((await app.inject({ method: 'GET', url: '/api/insights' })).json() as InsightsPagePayload).page;
+  assert.ok(
+    !refused.fine.some((f) => f.key === 'unreachable_tool'),
+    'a tool refused on two calls of three is not fine',
+  );
+
   await app.close();
   store.close();
 });

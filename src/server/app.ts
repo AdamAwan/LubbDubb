@@ -12,7 +12,6 @@ import { authRefusalHint, createAuthThrottle, describeAuthAttempt, guardRequest,
 import { debugLog } from '../debug.js';
 import type { RouteContext, RouteModule } from './routes/context.js';
 import { register as registerAgents } from './routes/agents.js';
-import { register as registerAllowance } from './routes/allowance.js';
 import {
   artifactSignerFor,
   attachmentSignerFor,
@@ -38,7 +37,6 @@ import { register as registerIssues } from './routes/issues.js';
 import { register as registerJobs } from './routes/jobs.js';
 import { register as registerLocalRun } from './routes/localRun.js';
 import { register as registerLocalValidation } from './routes/localValidation.js';
-import { register as registerMcpUsage } from './routes/mcpUsage.js';
 import { register as registerPlugin } from './routes/plugin.js';
 import { register as registerPets } from './routes/pets.js';
 import { register as registerPool } from './routes/pool.js';
@@ -47,14 +45,10 @@ import { register as registerPrDescriptions } from './routes/prDescriptions.js';
 import { register as registerPrs } from './routes/prs.js';
 import { register as registerReadings } from './routes/readings.js';
 import { register as registerRemoteValidation } from './routes/remoteValidation.js';
-import { register as registerReliability } from './routes/reliability.js';
-import { register as registerApiErrors } from './routes/apiErrors.js';
 import { register as registerAppErrors } from './routes/appErrors.js';
-import { register as registerThroughput } from './routes/throughput.js';
 import { register as registerBotPrs } from './routes/botPrs.js';
 import { register as registerSetup } from './routes/setup.js';
 import { register as registerSchedules } from './routes/schedules.js';
-import { register as registerSpend } from './routes/spend.js';
 import { register as registerSupervisor } from './routes/supervisor.js';
 import { register as registerPriorities } from './routes/priorities.js';
 import { register as registerStandups } from './routes/standups.js';
@@ -74,8 +68,6 @@ import { register as registerWork } from './routes/work.js';
 const ROUTE_MODULES: RouteModule[] = [
   registerState,
   registerAgents,
-  registerAllowance,
-  registerApiErrors,
   registerAppErrors,
   registerArtifacts,
   registerBotPrs,
@@ -94,7 +86,6 @@ const ROUTE_MODULES: RouteModule[] = [
   registerListen,
   registerLocalRun,
   registerLocalValidation,
-  registerMcpUsage,
   registerPlugin,
   registerPets,
   registerPool,
@@ -103,11 +94,8 @@ const ROUTE_MODULES: RouteModule[] = [
   registerPrs,
   registerReadings,
   registerRemoteValidation,
-  registerReliability,
-  registerThroughput,
   registerSchedules,
   registerSetup,
-  registerSpend,
   registerStacks,
   registerSupervisor,
   registerPriorities,

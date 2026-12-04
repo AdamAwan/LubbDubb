@@ -1,14 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 import { issueSubtreeNumber } from '../../issueOrigins.js';
 import type { InsightsPagePayload } from '../../wire.js';
-import { allowanceRunway } from '../../insights/allowanceInsights.js';
+import { allowanceRunway } from '../../insights/allowanceRunway.js';
 import { buildInsightsPage, WINDOW_MS, type SupervisorTurn } from '../../insights/insightsPage.js';
 import { TREND_WEEKS, WEEK_MS } from '../../insights/insightsTrends.js';
 import { issueBehind } from '../../insights/issueSpend.js';
-import { askRecords } from '../../insights/operatorInsights.js';
+import { askRecords } from '../../insights/askRecords.js';
+import type { Merge } from '../../insights/insightsVitals.js';
 import type { Store } from '../../store/store.js';
 import type { Config } from '../../config/config.js';
-import type { InsightsPage } from '../../types.js';
+import type { InsightsPage, Issue, WorkNode } from '../../types.js';
 import type { RouteContext } from './context.js';
 
 // → docs/spec/25-insights.md
@@ -30,15 +31,6 @@ function readInsightsPage(store: Store, config: Config, now: number): InsightsPa
   const world = store.world.getWorldBaseline();
   const issues = new Map((world?.issues ?? []).map((i) => [i.number, i]));
   const nodes = store.graph.listWorkNodes();
-  const parentOf = new Map(nodes.map((n) => [n.ref, n.parentRef]));
-  const linked = new Map(
-    (world?.issues ?? []).flatMap((i) => (i.linkedPrNumber === null ? [] : [[i.linkedPrNumber, i.number] as const])),
-  );
-  const merges = store.world.listWorldEventsOfKindsSince(EPOCH, ['pr_merged']).flatMap((e) => {
-    const pr = Number(/^pr:(\d+)/.exec(e.ref ?? '')?.[1] ?? NaN);
-    if (Number.isNaN(pr)) return [];
-    return [{ pr, goal: issueBehind(e.ref, parentOf) ?? linked.get(pr) ?? null, at: Date.parse(e.createdAt) }];
-  });
 
   const spans = store.agentSpans.list();
   const bugType = (config.issueBugType?.trim() || 'Bug').toLowerCase();
@@ -76,7 +68,7 @@ function readInsightsPage(store: Store, config: Config, now: number): InsightsPa
     tasks: store.tasks.listTasks(),
     nodes,
     usageEvents: store.agents.listUsageEventsSince(EPOCH),
-    merges,
+    merges: mergesOf(store, world?.issues ?? [], nodes),
     sendBacks: store.sendBacks.list(),
     asks: askRecords({
       escalations: store.escalations.listEscalations(),
@@ -105,7 +97,20 @@ function readInsightsPage(store: Store, config: Config, now: number): InsightsPa
     reviewAreas: config.reviewAreas,
     botAuthors: config.review.machineAuthors,
     turns: supervisorTurns(store, trendsFrom),
+    mcpCalls: store.mcpCalls.listMcpCallsSince(new Date(now - WINDOW_MS).toISOString()),
     recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
+  });
+}
+
+function mergesOf(store: Store, issues: readonly Issue[], nodes: readonly WorkNode[]): Merge[] {
+  const parentOf = new Map(nodes.map((n) => [n.ref, n.parentRef]));
+  const linked = new Map(
+    issues.flatMap((i) => (i.linkedPrNumber === null ? [] : [[i.linkedPrNumber, i.number] as const])),
+  );
+  return store.world.listWorldEventsOfKindsSince(EPOCH, ['pr_merged']).flatMap((e) => {
+    const pr = Number(/^pr:(\d+)/.exec(e.ref ?? '')?.[1] ?? NaN);
+    if (Number.isNaN(pr)) return [];
+    return [{ pr, goal: issueBehind(e.ref, parentOf) ?? linked.get(pr) ?? null, at: Date.parse(e.createdAt) }];
   });
 }
 

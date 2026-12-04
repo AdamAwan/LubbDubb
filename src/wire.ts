@@ -91,7 +91,6 @@ export type {
   PlanCaveat,
   PlanCaveatAnswer,
   PlanPart,
-  PoolFleetReading,
   PrComment,
   PrDescriptionDraft,
   PrDescriptionVersion,
@@ -131,8 +130,6 @@ export type {
   WorkNode,
   WorldEvent,
 } from './types.js';
-export type { OperatorRow } from './insights/operatorInsights.js';
-export type { SurfaceRow } from './insights/surfaceReachInsights.js';
 export type { ControlUsage, PlaceKey, UiUsageEvent, UsageArrival, UsageSubject } from './usage/events.js';
 export type { RecoveryVerdict, OrphanedWork } from './agents/crashRecovery.js';
 export type { BuildReading, SnoozeTarget, UpgradeAction } from './selfUpdate/upgradePlan.js';
@@ -153,60 +150,8 @@ export type { PromptTemplateDescription } from './dispatcher/promptTemplates.js'
 export type { UnrecordedWork } from './graph/unrecorded.js';
 export type { RunningConfigEntry, RunningConfigGroup } from './server/runningConfig.js';
 export type { ConfigChange } from './config/configApply.js';
-export type {
-  CiHealth,
-  CiSubject,
-  ReliabilityInsights,
-  RunOutcomeTotal,
-  RunPhaseHealth,
-  RunRepeat,
-} from './insights/reliabilityInsights.js';
-export type {
-  ThroughputBucket,
-  ThroughputConversation,
-  ThroughputInsights,
-  ThroughputLanding,
-  ThroughputSubject,
-  ThroughputTotal,
-} from './insights/throughputInsights.js';
-export type {
-  RemedyCauseTotal,
-  RemedyInsights,
-  RemedyKindHealth,
-  RetroMissInsights,
-} from './insights/remedyInsights.js';
-export type { LessonInsights, LessonRow } from './insights/lessonInsights.js';
-export type { ReviewAreaTotal, ReviewLabelInsights } from './insights/reviewLabelInsights.js';
 export type { PrReviewState, PrReviewStatus } from './review/prReviewState.js';
-export type { PoolRollupRow, PoolTrends } from './pool/aggregate.js';
 export type { RunClearOut } from './runs/endRun.js';
-export type {
-  AllowanceApportionment,
-  AllowanceGoal,
-  AllowanceInsights,
-  AllowanceLane,
-  AllowanceProjection,
-  AllowanceReading,
-} from './insights/allowanceInsights.js';
-export type { SpendGoal, SpendInsights, SpendPhase, SpendPhaseTotal, SpendRun } from './insights/spendInsights.js';
-export type {
-  McpChannelUsage,
-  McpInsights,
-  McpNamingTotal,
-  McpPhaseUsage,
-  McpQuietTool,
-  McpRefusal,
-  McpSilentRun,
-  McpToolUsage,
-} from './insights/mcpInsights.js';
-export type { InsightsWindow, InsightsWindowView } from './insights/insightsWindow.js';
-export type {
-  SpendTrend,
-  SpendTrendComparison,
-  SpendTrendPhaseShift,
-  SpendTrendBucket,
-} from './insights/spendTrend.js';
-export type { ChecksSpend, TaskTypeSpend } from './insights/taskTypeSpend.js';
 export type { PlanDiff } from './plans/planDiff.js';
 export type { CaveatAnswerInput } from './plans/planCaveats.js';
 export type { AcceptanceCriterion } from './plans/parts.js';

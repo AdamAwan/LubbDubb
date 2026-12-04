@@ -1,19 +1,11 @@
 import { issueOriginRef } from '../issueOrigins.js';
 import { prState } from '../pr/prHealth.js';
-import type { CiStatus, Issue, PullRequest, WorldEvent, WorldEventInput, WorldSnapshot } from '../types.js';
+import type { CiStatus, Issue, PullRequest, WorldEventInput, WorldSnapshot } from '../types.js';
 
 // → docs/spec/03-world-model.md
 
-const CI_SUMMARY = /^PR #\d+ CI (passing|failing|pending|unknown)$/;
-
 function ciSummary(number: number, status: CiStatus): string {
   return `PR #${number} CI ${status}`;
-}
-
-export function ciStatusOf(event: Pick<WorldEvent, 'kind' | 'summary'>): CiStatus | null {
-  if (event.kind !== 'pr_ci') return null;
-  const status = CI_SUMMARY.exec(event.summary)?.[1];
-  return status === undefined ? null : (status as CiStatus);
 }
 
 export function diffWorlds(prev: WorldSnapshot, next: WorldSnapshot): WorldEventInput[] {

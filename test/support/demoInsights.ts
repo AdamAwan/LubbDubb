@@ -126,9 +126,8 @@ export function demoInsightsPage(now: number): InsightsPage {
       },
     },
     fine: [
-      { key: 'flaky', line: 'No test failed then passed on the same commit.' },
-      { key: 'reach', line: 'Every tool the fleet called was reached.' },
-      { key: 'holding', line: 'Nothing shipped in the last fortnight was sent back or reopened.' },
+      { key: 'unreachable_tool', line: 'A tool the fleet calls being refused more than half the time.' },
+      { key: 'shipped_not_holding', line: 'Goals merged in the last fortnight being sent back or reopened.' },
     ],
     records: [
       {

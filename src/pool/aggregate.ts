@@ -3,16 +3,16 @@ import { missRate } from '../insights/lessonInsights.js';
 import { PHASE_ORDER, phaseLabel, type SpendPhase } from '../insights/spendInsights.js';
 import type { PoolDigestMirrorRow, PoolLessonMirrorRow } from '../store/pool.js';
 import type { RemedyCause, RemedyGuard, RemedyKind } from '../types.js';
-import { throughputMeasureLabel } from '../insights/throughputInsights.js';
+import { throughputMeasureLabel } from '../insights/throughputMeasures.js';
 import { choiceLabel } from '../insights/choiceInsights.js';
 import type { UsageEvent } from '../usage/events.js';
 import { USAGE_COPY } from '../usage/eventCopy.js';
-import { ruleName } from '../insights/taskTypeSpend.js';
+import { ruleName } from '../insights/ruleNames.js';
 import { quantile } from '../primitives.js';
 
 // → docs/spec/28-cross-fleet-pool.md
 
-export interface PoolRollupRow {
+interface PoolRollupRow {
   key: string;
   label: string;
   count: number;

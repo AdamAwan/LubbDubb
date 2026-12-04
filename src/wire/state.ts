@@ -2,7 +2,7 @@ import type { OrphanedWork } from '../agents/crashRecovery.js';
 import type { AskRow } from '../asks/askRow.js';
 import type { DispatchRule } from '../dispatcher/rules.js';
 import type { FileOverlap } from '../fileOverlap.js';
-import type { RunTally } from '../insights/reliabilityInsights.js';
+import type { RunTally } from '../insights/runOutcomes.js';
 import type { PlanningPolicy } from '../plans/planning.js';
 import type { ControlState } from '../runtimeControl.js';
 import type { BuildReading } from '../selfUpdate/upgradePlan.js';

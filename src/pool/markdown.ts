@@ -7,10 +7,10 @@ import type {
   LessonPeriod,
   PoolLessonRow,
 } from '../types.js';
-import { throughputMeasureLabel } from '../insights/throughputInsights.js';
+import { throughputMeasureLabel } from '../insights/throughputMeasures.js';
 import { choiceLabel } from '../insights/choiceInsights.js';
 import { poolCauseLabel, poolKindCauseLabel, poolPhaseLabel, poolUsageLabel } from './aggregate.js';
-import { ruleName } from '../insights/taskTypeSpend.js';
+import { ruleName } from '../insights/ruleNames.js';
 import { POOL_RETENTION_DAYS } from './digestArm.js';
 import { utcDay } from '../primitives.js';
 
