@@ -21,8 +21,8 @@ writes — until the operator shares it.
 - **The sorting turn names only homes it was shown**; any other number becomes "park it". → [§](#the-answer) · `test/inbox.test.ts`
 - **Every write to Later re-reads the file and replaces only its own section**, keeping every line the operator wrote. → [§](#later) · `test/inbox.test.ts`
 - **An item already written to a discussion file is not undone from the inbox**; it is changed in the file, which is the record ([40](../v1/40-discussions.md#what-it-is-not)). → [§](#checking-what-it-found) · `test/inbox.test.ts`
-- **A suggestion that a parked item is related never holds a goal.** It is a box on the Discussion tab, not an ask and not a hold. → [§](#coming-back) · _no test_
-- **The raw drop never reaches a worker's prompt.** Only what the operator accepts, written as a discussion entry, is handed to agents — and only once shared. → [§](#checking-what-it-found) · _no test_
+- **A suggestion that a parked item is related never holds a goal.** It is a box on the Discussion tab, not an ask and not a hold. → [§](#coming-back) · `test/inboxAgents.test.ts`
+- **The raw drop never reaches a worker's prompt.** Only what the operator accepts, written as a discussion entry, is handed to agents — and only once shared. → [§](#checking-what-it-found) · `test/inboxAgents.test.ts`
 - **An entry the inbox writes is private until the operator shares it**: `discussionSection` hands no agent an entry authored `operator (via the inbox)`. → [§](#private-until-shared) · `test/inboxTeams.test.ts`
 - **The Teams scan can only read.** It may call only the MCP tools `inboxTeams.readTools` names, under `--permission-mode dontAsk`, so any other tool — sending, replying, reacting — is refused, not asked. → [§](#teams) · `test/inboxTeams.test.ts`
 - **A Teams message already saved is not saved again**: its id is kept in `teams.json`. → [§](#teams) · `test/inboxTeams.test.ts`
