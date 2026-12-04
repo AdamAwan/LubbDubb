@@ -246,6 +246,7 @@ shares. Turned off, a module supervisor already born keeps its row and history a
 
 ## Not built yet
 
+- **The owner's case** for the ranking ([14](14-priorities.md#the-owners-case)), as a feature's.
 - **Writing an accepted document change.** It would be a commit to the product's repository, which no
   supervisor makes; the operator commits it.
 - **Correcting a module supervisor's notes from the cockpit.**

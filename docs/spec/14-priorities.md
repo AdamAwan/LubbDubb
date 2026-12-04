@@ -12,6 +12,9 @@ company objectives) counts. The signals themselves are fetched by their own turn
 ([20](20-signals.md)); the ranking turn is handed their summaries with the queue, so it reasons over
 one short message instead of fetching them each time. LubbDubb never knows what the signals mean.
 
+> **Not yet built:** [the owner's case](#the-owners-case). Today the turn weighs the queue against
+> the signals' summaries alone.
+
 ## Invariants
 
 - **Priorities orders; it never dispatches, holds, lifts a hold or exceeds a cap.** Its order is read by the same ranking walk and headroom cut as everything else. → [§](#applying-the-order) · `test/priorities.test.ts`
@@ -67,6 +70,20 @@ The wake message (`src/priorities/message.ts`) is the turn's user message, sent 
 The operator's flag and override are signals to weigh, and heavily, but not rules: the prompt says a
 flagged goal comes first unless the project's signals give a clear reason otherwise, and that reason
 must be in the entry.
+
+### The owner's case
+
+A summary one fleet-wide turn writes for everyone is generic: it does not know what a feature or a
+module is for, what it has already learned, or what is riding on it. The owner does. So each live
+feature and module supervisor keeps a short **case** for its work: how much it matters now and why,
+naming the sources and records it rests on. It writes the case on its own wake, beside its notes, and
+rewrites it when something changes.
+
+The ranking turn is handed, for each queue item placed under a feature or module, that owner's case,
+with its age. The cases are what it ranks from. The signals' headlines stay in the message as a
+check: an owner that calls its work urgent against what the headlines say must have named why, and
+the ranking's reason says which it believed. A case is the owner's claim, not a number; the operator's
+flag still outweighs it as above.
 
 ## The turn
 

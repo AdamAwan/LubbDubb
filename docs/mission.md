@@ -11,8 +11,8 @@ part product owner, part engineer. v1 worked through the list. v2 helps decide w
 It reads everything it can reach: the [inbox](spec/16-inbox.md), customer conversations, company
 goals, usage logs, discussions and plans. From that it:
 
-- **Orders the agreed work.** The stories already in the tracker are ranked by what the sources say
-  matters now. → [14 — Priorities](spec/14-priorities.md)
+- **Orders the agreed work.** The stories already in the tracker are ranked by what their owners
+  say matters now, each case backed by the sources and checked against them. → [14 — Priorities](spec/14-priorities.md)
 - **Suggests changes to stories.** A tweak that would satisfy something a customer asked for on a
   call, put to the story it belongs on.
 - **Raises concerns and conflicts.** Two stories that pull against each other, or a story that pulls
@@ -49,12 +49,17 @@ Anything new, or any change to agreed work, is a suggestion until a person appro
 
 ## Principles
 
-**Ownership, not perfect tickets.** Everything an agent needs being in the ticket is still the ideal,
-and in practice impossible: things change every day and nobody keeps tickets up to date. So, as on a
-team, work has owners who keep up with it — a supervisor owns its goal, and the direction is owners
-for features and modules too, so architecture stays consistent across features and a feature's
-goals are kept on course. New information goes to its owner; a question goes up to the owner above
-before it reaches a person. → [proposals/bosses.md](proposals/bosses.md)
+**The tracker is the record; owners keep it current.** The harness works inside a larger team, and
+the team works from the tracker. So what a feature is and why lives on its ticket, and a module's
+conventions in its document: one copy, which other people own and depend on. The harness never edits
+either; it suggests a change and a person accepts it. Tickets still go stale, because things change
+every day, so work has owners who keep up with it: a supervisor owns its goal, a feature supervisor
+its feature and a module supervisor its module. An owner reads the record fresh, suggests what it
+should now say, and keeps as its notes only what the record does not hold: what it is watching, a
+change it has suggested and not yet had accepted, and the evidence behind it (what it read, where,
+and how) so a conclusion can be reproduced. Its notes are never a second copy of the record, which
+would drift. Those below an owner read the record and do not second-guess it; a question goes up to
+the owner above before it reaches a person. → [proposals/bosses.md](proposals/bosses.md)
 
 **Context, not control.** The harness's job is to make sure agents know what the overseer knows. A
 correction is a sign of a missing source, not a reason to supervise more closely.
@@ -91,6 +96,10 @@ agent time it costs, and checks each change for a fortnight after ([25](spec/25-
 - Suggested changes to stories from sources beyond a feature's owner.
 - Concerns and conflicts between stories, goals and customer requests.
 - Ideas proposed from the sources.
+- The feature's ticket as the record a goal reads, and suggested changes to the feature's own ticket
+  ([22](spec/22-feature-supervisor.md#the-record-and-the-notes)).
+- Ranking from each owner's own case for its work, with the signals as a check
+  ([14](spec/14-priorities.md#the-owners-case)).
 - Recording every correction as a gap: a question passed on to the overseer is recorded with what was
   missing ([25](spec/25-insights.md#gaps)); a correction in a conversation or a declined plan is not,
   nor where the missing thing should have come from.
