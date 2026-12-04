@@ -1,4 +1,12 @@
-import type { MenuItem, SupervisorEvent, SupervisorPick, SupervisorTimer } from '../types.js';
+import type {
+  FeatureQuestion,
+  MenuItem,
+  ModuleQuestion,
+  SupervisorEvent,
+  SupervisorPick,
+  SupervisorTimer,
+  SendBack,
+} from '../types.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
 
 // → docs/spec/02-supervisor.md#the-wake
@@ -13,6 +21,11 @@ interface WakeCard {
 
 interface WakeMessageInput {
   goal: number;
+  /** The feature the goal belongs to: its ticket and its supervisor's notes. → docs/spec/22-feature-supervisor.md#the-record-and-the-notes */
+  feature?: FeatureContext | null;
+  questions?: readonly FeatureQuestion[];
+  /** Its questions its feature passed up to the feature's module. → docs/spec/24-module-supervisor.md#questions */
+  passedUp?: readonly ModuleQuestion[];
   brief: GoalBrief;
   events: readonly SupervisorEvent[];
   menu: readonly MenuItem[];
@@ -21,6 +34,8 @@ interface WakeMessageInput {
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
+  /** Its send-backs no label says the reason for yet, and the list to label them from. → docs/spec/25-insights.md#labels */
+  unlabelled?: { sendBacks: readonly SendBack[]; labels: string };
 }
 
 const HELD_MEANS: Record<string, string> = {
@@ -95,12 +110,21 @@ function menuLines(menu: readonly MenuItem[]): string[] {
   ];
 }
 
-function pickLines(picks: readonly SupervisorPick[], cards: readonly WakeCard[]): string[] {
+function pickLines(
+  picks: readonly SupervisorPick[],
+  cards: readonly WakeCard[],
+  questions: readonly FeatureQuestion[],
+  passedUp: readonly ModuleQuestion[],
+): string[] {
   const lines = [
     ...picks.map(
       (p) => `- Pick ${p.id}: ${p.key === null ? 'a move of your own' : `\`${p.key}\``} — ${oneLine(p.reason)}`,
     ),
     ...cards.map((c) => `- Card ${c.id} to the operator, unanswered: ${oneLine(c.prompt)}`),
+    ...questions.map((q) => `- Question ${q.id} to feature #${q.feature}, unanswered: ${oneLine(q.prompt)}`),
+    ...passedUp.map(
+      (q) => `- Question passed up by feature #${q.feature} to its module, unanswered: ${oneLine(q.prompt)}`,
+    ),
   ];
   return lines.length > 0 ? lines : ['- Nothing.'];
 }
@@ -108,6 +132,59 @@ function pickLines(picks: readonly SupervisorPick[], cards: readonly WakeCard[])
 export function timerLines(timers: readonly SupervisorTimer[]): string[] {
   if (timers.length === 0) return ['- None set.'];
   return timers.map((t) => `- Due ${t.dueAt}: ${oneLine(t.note)}`);
+}
+
+interface FeatureContext {
+  feature: number;
+  ticket: { title: string; body: string } | null;
+  notes: string;
+}
+
+const TICKET_MAX = 3000;
+
+function ticketLines(ticket: FeatureContext['ticket']): string[] {
+  if (ticket === null) return ['(not in the tracker’s current reading)'];
+  const body = ticket.body.trim();
+  return [
+    ticket.title,
+    '',
+    body === '' ? '(no description)' : body.length > TICKET_MAX ? `${body.slice(0, TICKET_MAX)}…` : body,
+  ];
+}
+
+function featureSection(feature: FeatureContext | null): string[] {
+  if (feature === null) return [];
+  const notes = feature.notes.trim();
+  return [
+    `## Your feature: #${feature.feature}`,
+    '',
+    'Its ticket is the record of what the feature is and why; its supervisor’s notes hold what the ticket does ' +
+      'not say yet. Hold your goal to both; a question you would put to the operator goes to it first.',
+    '',
+    '### The ticket',
+    '',
+    ...ticketLines(feature.ticket),
+    '',
+    '### Its supervisor’s notes',
+    '',
+    notes === '' ? '(no notes yet)' : notes,
+    '',
+  ];
+}
+
+function sendBackSection(unlabelled: WakeMessageInput['unlabelled']): string[] {
+  if (unlabelled === undefined || unlabelled.sendBacks.length === 0) return [];
+  return [
+    `## Send-backs to label (${unlabelled.sendBacks.length})`,
+    '',
+    'Your goal’s work came back for more. Say why with label_send_back, one call each: a label from ' +
+      `${unlabelled.labels}, with one line saying what happened.`,
+    '',
+    ...unlabelled.sendBacks.map(
+      (s) => `- send-back ${s.id}: ${s.kind} at ${s.at}${s.detail === null ? '' : ` — ${oneLine(s.detail)}`}`,
+    ),
+    '',
+  ];
 }
 
 const RENEWED = [
@@ -144,12 +221,14 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     '## Already chosen and waiting',
     '',
-    ...pickLines(input.picks, input.cards),
+    ...pickLines(input.picks, input.cards, input.questions ?? [], input.passedUp ?? []),
     '',
     '## Your timers',
     '',
     ...timerLines(input.timers),
     '',
+    ...featureSection(input.feature ?? null),
+    ...sendBackSection(input.unlabelled),
     '## Your notes',
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),

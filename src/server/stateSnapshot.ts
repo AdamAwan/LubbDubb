@@ -11,7 +11,7 @@ import { prReviewState } from '../review/prReviewState.js';
 import { classifyCiFailures } from '../ci/ciPolicy.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
 import { DEFAULT_COOLDOWN } from '../dispatcher/dispatchCooldown.js';
-import { tallyRunOutcomes } from '../insights/reliabilityInsights.js';
+import { tallyRunOutcomes } from '../insights/runOutcomes.js';
 import { readRunway } from '../supply/runway.js';
 import { DISPATCH_RULES } from '../dispatcher/rules.js';
 import { trackerCoordinates } from '../mcp/findings.js';
@@ -161,6 +161,7 @@ function harnessSection(
   | 'recovery'
   | 'build'
   | 'fleetStall'
+  | 'pulse'
   | 'pets'
   | 'localRun'
   | 'localRunTargets'
@@ -213,6 +214,7 @@ function harnessSection(
     recovery: system.recovery.pending(),
     build: system.updates.reading(),
     fleetStall: system.fleetStall.reading(),
+    pulse: system.pulseLedger.reading(system.runtimeHealth.reading().lastCycle),
     pets: system.pets.state(),
     localRun: localRunView(system.localRun.current(), system.localRun, system.localRunWatch.reading(), (ref, origin) =>
       localRunRefFacts(ref, planPartsOf(origin), {

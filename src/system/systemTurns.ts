@@ -14,7 +14,7 @@ export function fleetTurns(
   config: Config,
   opts: BuildOptions,
   base: Foundation,
-  wiring: Parameters<typeof buildPriorities>[3],
+  wiring: Parameters<typeof buildPriorities>[3] & Parameters<typeof buildSignals>[3],
 ): { priorities: PrioritiesDesk | null; standup: StandupDesk | null; signals: SignalsDesk | null } {
   return {
     priorities: buildPriorities(config, opts, base, wiring),

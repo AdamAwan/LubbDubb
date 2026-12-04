@@ -57,6 +57,52 @@ function escalationSettled(
     payload: { kind: mark.kind, escalation: escalation.id, response: escalation.response, context: escalation.context },
     dedupeKey: `escalation:${escalation.id}:${how}`,
   });
+  featureHears(events, escalation, mark.goal, how);
+  moduleHears(events, escalation, mark.goal, how);
+}
+
+/** A question its module passed on: the module hears the operator's answer too. → docs/spec/24-module-supervisor.md#questions */
+function moduleHears(
+  events: SupervisorEvents,
+  escalation: Escalation,
+  goal: number,
+  how: 'answered' | 'dismissed',
+): void {
+  const module = escalation.context.module;
+  if (typeof module !== 'number' || module >= 0 || module === goal) return;
+  const asked = oneLine(escalation.prompt).slice(0, PROMPT_MAX);
+  events.enqueue({
+    goal: module,
+    kind: 'operator_answered',
+    summary:
+      how === 'answered'
+        ? `#${goal}'s question "${asked}" answered: ${oneLine(escalation.response)}`
+        : `#${goal}'s question "${asked}" dismissed`,
+    payload: { kind: 'question', goal, escalation: escalation.id, response: escalation.response },
+    dedupeKey: `escalation:${escalation.id}:${how}:module`,
+  });
+}
+
+/** A goal's question its feature passed on: the feature hears the operator's answer too. → docs/spec/22-feature-supervisor.md#questions */
+function featureHears(
+  events: SupervisorEvents,
+  escalation: Escalation,
+  goal: number,
+  how: 'answered' | 'dismissed',
+): void {
+  const feature = escalation.context.feature;
+  if (typeof feature !== 'number' || feature === goal) return;
+  const asked = oneLine(escalation.prompt).slice(0, PROMPT_MAX);
+  events.enqueue({
+    goal: feature,
+    kind: 'operator_answered',
+    summary:
+      how === 'answered'
+        ? `#${goal}'s question "${asked}" answered: ${oneLine(escalation.response)}`
+        : `#${goal}'s question "${asked}" dismissed`,
+    payload: { kind: 'question', goal, escalation: escalation.id, response: escalation.response },
+    dedupeKey: `escalation:${escalation.id}:${how}:feature`,
+  });
 }
 
 function markSummary(kind: string, escalation: Escalation, how: 'answered' | 'dismissed'): string {
@@ -67,10 +113,17 @@ function markSummary(kind: string, escalation: Escalation, how: 'answered' | 'di
   return how === 'answered' ? `${kind} answered: ${oneLine(escalation.response)}` : `${kind} dismissed`;
 }
 
-function outcomeSettled(events: SupervisorEvents, task: HumanTask): void {
+function outcomeSettled(store: Store, events: SupervisorEvents, task: HumanTask): void {
   if (task.kind !== 'outcome') return;
   const goal = issueSubtreeNumber(task.originRef);
   if (goal === null) return;
+  if (task.status === 'declined')
+    store.sendBacks.record({
+      goal,
+      kind: 'verdict',
+      ref: `human_task:${task.id}:${task.resolvedAt ?? task.updatedAt}`,
+      detail: task.resolution,
+    });
   events.enqueue({
     goal,
     kind: 'operator_answered',
@@ -98,6 +151,6 @@ export function wireOperatorAnswers(store: Store, escalations: EscalationInbox, 
     escalationSettled(store, events, escalation, 'answered'),
   );
   escalations.on('dismissed', (escalation: Escalation) => escalationSettled(store, events, escalation, 'dismissed'));
-  onHumanTaskSettled(store, (task) => outcomeSettled(events, task));
+  onHumanTaskSettled(store, (task) => outcomeSettled(store, events, task));
   onGoalInstruction(store, (instruction) => noteWritten(events, instruction));
 }

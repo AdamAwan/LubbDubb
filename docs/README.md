@@ -20,28 +20,34 @@ the two to differ.
 
 Read in order; each builds on the ones before it.
 
-| Document                                                       | What it specifies                                                     |
-| -------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [01 — Overview](spec/01-overview.md)                           | What v2 changes, the three parts, the fence, what is inherited        |
-| [02 — The supervisor](spec/02-supervisor.md)                   | One saved conversation per goal: its life, events, wakes and budget   |
-| [03 — Moves](spec/03-moves.md)                                 | The menu the rules offer, free moves, picks, and the arbiter          |
-| [04 — After the merge](spec/04-post-merge.md)                  | The proof plan, evidence, timers, the maximum watch, the verdict      |
-| [05 — Reaching the operator](spec/05-reaching-the-operator.md) | A card or a conversation, chosen by the supervisor                    |
-| [06 — The feed](spec/06-feed.md)                               | Every wake and decision streamed; the Orchestrator tab, transcripts   |
-| [07 — Project knowledge](spec/07-project-knowledge.md)         | The skills and scripts a project supplies, with or without LubbDubb   |
-| [08 — The agent runtime](spec/08-runtime.md)                   | One stream-JSON runtime; the terminal runtime removed                 |
-| [09 — Configuration](spec/09-configuration.md)                 | The `supervisor.*` keys, the v2 database                              |
-| [10 — Development](spec/10-development.md)                     | Where a change is specified, and what keeps the documents honest      |
-| [11 — Needs you](spec/11-needs-you.md)                         | The home page: the line of goals, their signals, and the ask in front |
-| [12 — The look](spec/12-look.md)                               | How the cockpit is drawn: rounded corners, the calm palette, spacing  |
-| [13 — Store reads](spec/13-store-reads.md)                     | The read memo, narrow reads on indexes, and the Windows port lister   |
-| [14 — Priorities](spec/14-priorities.md)                       | One fleet-wide turn that orders the work waiting for a slot, and why  |
-| [15 — Shelving](spec/15-shelving.md)                           | A supervisor frees a slot a worker holds waiting on an unanswered ask |
-| [16 — The inbox](spec/16-inbox.md)                             | Capture now, work later: drops, sorting, Later, and coming back       |
-| [17 — Standup](spec/17-standup.md)                             | The daily update the supervisors and orchestrator write for standup   |
-| [18 — Releases](spec/18-releases.md)                           | Every deploy kept, its release name, and work items tagged with it    |
-| [19 — The fleet supervisor](spec/19-fleet-supervisor.md)       | One supervisor for news no goal owns: errors on no goal, stalls       |
-| [20 — Signals](spec/20-signals.md)                             | One turn that keeps summaries of the project's slow-moving signals    |
+| Document                                                       | What it specifies                                                                              |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [01 — Overview](spec/01-overview.md)                           | What v2 changes, the three parts, the fence, what is inherited                                 |
+| [02 — The supervisor](spec/02-supervisor.md)                   | One saved conversation per goal: its life, events, wakes and budget                            |
+| [03 — Moves](spec/03-moves.md)                                 | The menu the rules offer, free moves, picks, and the arbiter                                   |
+| [04 — After the merge](spec/04-post-merge.md)                  | The proof plan, evidence, timers, the maximum watch, the verdict                               |
+| [05 — Reaching the operator](spec/05-reaching-the-operator.md) | A card or a conversation, chosen by the supervisor                                             |
+| [06 — The feed](spec/06-feed.md)                               | Every wake and decision streamed; the Orchestrator tab, transcripts                            |
+| [07 — Project knowledge](spec/07-project-knowledge.md)         | The skills and scripts a project supplies, with or without LubbDubb                            |
+| [08 — The agent runtime](spec/08-runtime.md)                   | One stream-JSON runtime; the terminal runtime removed                                          |
+| [09 — Configuration](spec/09-configuration.md)                 | The `supervisor.*` keys, the v2 database                                                       |
+| [10 — Development](spec/10-development.md)                     | Where a change is specified, and what keeps the documents honest                               |
+| [11 — Needs you](spec/11-needs-you.md)                         | The home page: the line of goals, their signals, and the ask in front                          |
+| [12 — The look](spec/12-look.md)                               | How the cockpit is drawn: rounded corners, the calm palette, spacing                           |
+| [13 — Store reads](spec/13-store-reads.md)                     | The read memo, narrow reads on indexes, and the Windows port lister                            |
+| [14 — Priorities](spec/14-priorities.md)                       | One fleet-wide turn that orders the work waiting for a slot, and why                           |
+| [15 — Shelving](spec/15-shelving.md)                           | A supervisor frees a slot a worker holds waiting on an unanswered ask                          |
+| [16 — The inbox](spec/16-inbox.md)                             | Capture now, work later: drops, sorting, Later, and coming back                                |
+| [17 — Standup](spec/17-standup.md)                             | The daily update the supervisors and orchestrator write for standup                            |
+| [18 — Releases](spec/18-releases.md)                           | Every deploy kept, its release name, and work items tagged with it                             |
+| [19 — The fleet supervisor](spec/19-fleet-supervisor.md)       | One supervisor for news no goal owns: errors on no goal, stalls                                |
+| [20 — Signals](spec/20-signals.md)                             | One turn that keeps summaries of the project's slow-moving signals                             |
+| [21 — The roadmap panel](spec/21-roadmap.md)                   | The roadmap in the cockpit: stages, features, and why each exists                              |
+| [22 — The feature supervisor](spec/22-feature-supervisor.md)   | One supervisor per feature: its requirements, questions, story changes                         |
+| [23 — The pulse](spec/23-pulse.md)                             | Per-pass cadence, what each pass did, and the scan countdown's card                            |
+| [24 — The module supervisor](spec/24-module-supervisor.md)     | One supervisor per module: its conventions, its features' questions                            |
+| [25 — Insights](spec/25-insights.md)                           | What should you change: vitals, findings, effort, trends, labels, who judges, before and after |
+| [26 — Source reads](spec/26-source-reads.md)                   | Queries, scripts and questions the harness runs for supervisors                                |
 
 ## What v2 inherits: `v1/`
 
@@ -57,14 +63,17 @@ cockpit, validation, environments — behaves as it says. It is never edited; wh
 | `spec/`               | The v2 specification. Numbered by the order the documents build on each other.                                                          |
 | `v1/`                 | The v1 specification, frozen. What v2 inherits, and never edited.                                                                       |
 | `trying-v2.md`        | How to run the v2 branch beside a v1 install, and what to look at first.                                                                |
-| `mission.md`          | Why the harness exists: what moves off the engineer's desk, and what deliberately does not.                                             |
+| `mission.md`          | Why the harness exists: the right work, done right; what the overseer validates; where autonomy is heading.                             |
+| `roadmap.md`          | Where the harness has been and where it is going, stage by stage against the mission.                                                   |
+| `finish-list.md`      | The work already started, in the order it is finished, and what "done" means. One item at a time.                                       |
+| `ideas.md`            | The parking lot: ideas written down so nothing starts until the finish list is empty.                                                   |
 | `workflow.md`         | The end-to-end workflow the harness is built to run, and where a different one slots in.                                                |
 | `operating.md`        | The operator's guide: what changes about the job, and the five decisions that stay yours.                                               |
 | `operating.html`      | The same guide as a page to skim — open it in a browser. Kept in step with `operating.md`.                                              |
 | `feature-timeline.md` | What landed when, from the walking skeleton onwards — features, not commits.                                                            |
 | `prompt-templates/`   | Ready-to-copy samples of the rule dispatcher's built-in prompt bodies, one file per prompt id.                                          |
 | `project-skills/`     | The starting set of skills and scripts a team copies into its product repository ([07](spec/07-project-knowledge.md#the-starting-set)). |
-| `plans/`              | Build plans for specs still marked unbuilt. Each is deleted by the change that finishes it.                                             |
+| `plans/`              | Build plans for specs still marked unbuilt, while one is open. Each is deleted by the change that finishes it.                          |
 | `proposals/`          | Design proposals under discussion: the options weighed before a spec is written or changed.                                             |
 
 `spec/` holds the specification and nothing else. A **design proposal** — the options weighed before
@@ -77,13 +86,14 @@ proposal that is declined is deleted too; the rest is in the git history. Two of
 follow-ups to the validation page an operator answers once ([36](v1/36-remote-validation.md#the-ok)):
 [`proposals/watch-length.md`](proposals/watch-length.md) and
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
-[`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run.
+[`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run. A fourth,
+[`proposals/bosses.md`](proposals/bosses.md), holds what is still open about the feature and module
+supervisors.
 
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same
 reason: once the code has landed it is a second document describing the application, and a reader
-cannot tell by looking which of the two is true. None is open now; the last,
-building [41](v1/41-repo-lessons.md), was deleted when its pool section landed.
+cannot tell by looking which of the two is true. None is open.
 
 ## `CLAUDE.md` and `spec/` — the division of labour
 
@@ -122,7 +132,7 @@ deliberately left unchecked, and why, is in
 
 | #                                  | Document                   | Covers                                                                                                                                                               |
 | ---------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [01](spec/01-overview.md)          | System overview            | What the harness is, its components, the pulse, the seams, the standing invariants                                                                                   |
+| [01](v1/01-overview.md)            | System overview            | What the harness is, its components, the pulse, the seams, the standing invariants                                                                                   |
 | [02](v1/02-configuration.md)       | Configuration              | Every config key, its default, precedence, env overrides, path resolution                                                                                            |
 | [03](v1/03-world-model.md)         | World model                | Domain types, the world snapshot, the ref vocabulary, world diffing, closed PRs                                                                                      |
 | [04](v1/04-harness-cycle.md)       | The harness cycle          | Heartbeat, pulse ordering, coalescing, the world baseline, headroom, exclusion                                                                                       |

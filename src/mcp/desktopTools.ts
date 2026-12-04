@@ -36,6 +36,7 @@ import type { DesktopSession, DesktopToolDeps, DesktopToolFactory } from './desk
 import { DESKTOP_TOOL_NAMES, type DesktopToolName } from './names.js';
 import { toolSchema } from './schema.js';
 import { toolError, toolJson, type McpTool, type ToolCallResult } from './protocol.js';
+import { noteFailedReading } from '../validation/sendBack.js';
 
 // → docs/spec/11-mcp-tools.md
 
@@ -285,6 +286,7 @@ function recordReading(
     by: 'desktop',
     ...(capture === undefined ? {} : { capture }),
   });
+  noteFailedReading(deps.store, held.originRef, next);
   session.held = null;
   if (!next) {
     return toolError(

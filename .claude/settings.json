@@ -11,6 +11,11 @@
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/project-skills-reminder.sh\"" }]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/spec-reminder.sh\"" }]
+      }
     ]
   }
 }

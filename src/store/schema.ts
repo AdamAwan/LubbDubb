@@ -66,6 +66,13 @@ import { SUPERVISOR_SCHEMA } from './schema/supervisor.js';
 import { SHELVES_SCHEMA } from './schema/shelves.js';
 import { STANDUPS_SCHEMA } from './schema/standups.js';
 import { SIGNALS_SCHEMA } from './schema/signals.js';
+import { FEATURE_SUPERVISORS_SCHEMA } from './schema/featureSupervisors.js';
+import { MODULE_SUPERVISORS_SCHEMA } from './schema/moduleSupervisors.js';
+import { SOURCE_READS_SCHEMA } from './schema/sourceReads.js';
+import { AGENT_SPANS_SCHEMA } from './schema/agentSpans.js';
+import { SEND_BACKS_SCHEMA } from './schema/sendBacks.js';
+import { FINDINGS_SCHEMA } from './schema/findings.js';
+import { LABELS_SCHEMA } from './schema/labels.js';
 
 export const SCHEMA =
   TASKS_SCHEMA +
@@ -131,6 +138,13 @@ export const SCHEMA =
   LESSONS_SCHEMA +
   HANDLED_SCHEMA +
   SUPERVISOR_SCHEMA +
+  FEATURE_SUPERVISORS_SCHEMA +
+  MODULE_SUPERVISORS_SCHEMA +
   SHELVES_SCHEMA +
   STANDUPS_SCHEMA +
-  SIGNALS_SCHEMA;
+  SIGNALS_SCHEMA +
+  SOURCE_READS_SCHEMA +
+  AGENT_SPANS_SCHEMA +
+  SEND_BACKS_SCHEMA +
+  FINDINGS_SCHEMA +
+  LABELS_SCHEMA;

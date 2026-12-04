@@ -14,7 +14,7 @@ goal's supervisor: what it can do is the smallest set that routes fleet news to 
 - **The fleet supervisor is a supervisor**: it is woken, budgeted, renewed and recorded exactly as a goal's is ([02](02-supervisor.md)), under the reserved goal `0`, which no issue has. → [§](#one-more-supervisor) · `test/fleetSupervisor.test.ts`
 - **It is served the fleet tools and never a goal's**, and a goal's supervisor is never served the fleet's. → [§](#tools) · `test/fleetSupervisor.test.ts`
 - **It never acts on a goal**: `notify_supervisor` only enqueues news for that goal's supervisor, which decides. → [§](#tools) · `test/fleetSupervisor.test.ts`
-- **It wakes only for news no goal owns**: a moved app error on no goal, a fleet stall, an answer to its own card, its own timer. → [§](#what-wakes-it) · `test/fleetSupervisor.test.ts`
+- **It wakes only for news no goal owns**: a moved app error on no goal, a fleet stall, an answer to its own card, its own timer, a count or check of its own, a failing read whose owner is not live. → [§](#what-wakes-it) · `test/fleetSupervisor.test.ts`
 - **Its feed rows are fleet rows** (`goal` null), so no surface draws an issue `#0`. → [§](#in-the-cockpit) · `test/fleetSupervisor.test.ts`
 - **With `supervisor.fleet` off it is never born**: no source enqueues for it. → [§](#configuration) · `test/fleetSupervisor.test.ts`
 
@@ -40,12 +40,15 @@ What differs:
 
 ## What wakes it
 
-| Kind                | Raised when                                                                                           |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `app_error`         | An error moved in an environment and is put on no goal ([04](04-post-merge.md#an-error-on-the-goal)). |
-| `fleet_stall`       | The fleet has started nothing for `fleetStallCycles` cycles with work waiting.                        |
-| `operator_answered` | The operator answered one of its cards.                                                               |
-| `timer`             | A timer it set came due.                                                                              |
+| Kind                | Raised when                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `app_error`         | An error moved in an environment and is put on no goal ([04](04-post-merge.md#an-error-on-the-goal)).                |
+| `fleet_stall`       | The fleet has started nothing for `fleetStallCycles` cycles with work waiting.                                       |
+| `operator_answered` | The operator answered one of its cards.                                                                              |
+| `timer`             | A timer it set came due.                                                                                             |
+| `count_tripped`     | A count nobody else owns tripped ([25](25-insights.md#who-counts-and-who-judges)).                                   |
+| `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                         |
+| `read_failing`      | A standing read answered `unknown` three times in a row and its owner is not live ([26](26-source-reads.md#health)). |
 
 - **An error on no goal.** `SupervisorAppErrors` (`src/supervisor/appErrors.ts`), the desk that hands
   goals their errors, hands the fleet every moved, unmuted group whose `onGoal` is null — the
@@ -63,14 +66,15 @@ What differs:
 (`src/supervisor/fleetTools.ts`), and every other supervisor the goal tools. Both the desk's scripted
 seam and the channel resolve tools through it, so the token's goal still decides what is served.
 
-| Tool                | Does                                                                                                  |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `fleet_read`        | Every live goal supervisor and how it is doing, the moved errors on no goal, each environment's head. |
-| `notify_supervisor` | Enqueues a `fleet_note` event, its note as the summary, for one goal's live supervisor.               |
-| `ask_operator`      | A card, as a goal's ([05](05-reaching-the-operator.md#a-card)); it carries no origin.                 |
-| `timer_set`         | Wake me later ([04](04-post-merge.md#timers)); no maximum watch applies.                              |
-| `notes_write`       | Replaces its notes.                                                                                   |
-| `hold`              | Decides to do nothing now.                                                                            |
+| Tool                | Does                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fleet_read`        | Every live goal supervisor (no feature's) and how it is doing, the moved errors on no goal, each environment's head.                           |
+| `notify_supervisor` | Enqueues a `fleet_note` event, its note as the summary, for one goal's live supervisor.                                                        |
+| `ask_operator`      | A card, as a goal's ([05](05-reaching-the-operator.md#a-card)); it carries no origin.                                                          |
+| `timer_set`         | Wake me later ([04](04-post-merge.md#timers)); no maximum watch applies.                                                                       |
+| `notes_write`       | Replaces its notes.                                                                                                                            |
+| `finding_write`     | Judges a tripped count it owns: why, and which actions; or a line on an ended check it filed ([25](25-insights.md#who-counts-and-who-judges)). |
+| `hold`              | Decides to do nothing now.                                                                                                                     |
 
 `notify_supervisor` is the one supervisor tool that takes a goal as an argument. That does not break
 [02's rule](02-supervisor.md#tools) that a tool acts only on its token's goal, because it does not act

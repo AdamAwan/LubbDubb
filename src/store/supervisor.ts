@@ -56,6 +56,9 @@ export const SUPERVISOR_COLUMNS: ColumnMigrations = {
   supervisor_picks: {
     wake_id: 'TEXT',
   },
+  supervisor_events: {
+    held: 'INTEGER NOT NULL DEFAULT 0',
+  },
 };
 
 export class SupervisorStore {
@@ -155,6 +158,13 @@ export class SupervisorStore {
     return rows.map(wakeFrom);
   }
 
+  listWakesSince(since: string): SupervisorWake[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM supervisor_wakes WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC`)
+      .all(since) as WakeRow[];
+    return rows.map(wakeFrom);
+  }
+
   /** The goal's sessions, newest first, each with the wakes it took. */
   listSessions(goal: number): SupervisorSession[] {
     return this.ctx
@@ -199,12 +209,13 @@ export class SupervisorStore {
     summary: string;
     payload?: Record<string, unknown>;
     dedupeKey?: string | null;
+    held?: boolean;
   }): boolean {
     return (
       this.ctx
         .prep(
-          `INSERT INTO supervisor_events (goal, kind, summary, payload, dedupe_key, created_at)
-           VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+          `INSERT INTO supervisor_events (goal, kind, summary, payload, dedupe_key, created_at, held)
+           VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
         )
         .run(
           input.goal,
@@ -213,6 +224,7 @@ export class SupervisorStore {
           JSON.stringify(input.payload ?? {}),
           input.dedupeKey ?? null,
           this.ctx.now(),
+          input.held === true ? 1 : 0,
         ).changes > 0
     );
   }
@@ -224,11 +236,12 @@ export class SupervisorStore {
     return rows.map(eventFrom);
   }
 
-  /** Goals holding an undelivered event no wake has claimed. */
+  /** Goals holding an undelivered event no wake has claimed, and that is not held for the next wake. */
   goalsWithUndeliveredEvents(): number[] {
     const rows = this.ctx
       .prep(
-        `SELECT DISTINCT goal FROM supervisor_events WHERE delivered_at IS NULL AND wake_id IS NULL ORDER BY goal ASC`,
+        `SELECT DISTINCT goal FROM supervisor_events WHERE delivered_at IS NULL AND wake_id IS NULL AND held = 0
+         ORDER BY goal ASC`,
       )
       .all() as { goal: number }[];
     return rows.map((r) => r.goal);

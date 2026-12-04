@@ -17,7 +17,7 @@ import type {
 
 type LessonVerdict = 'working' | 'not-working' | 'too-early';
 
-export interface LessonRow {
+interface LessonRow {
   id: string;
   groupKey: string;
   kind: RemedyKind;

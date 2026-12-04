@@ -21,8 +21,8 @@ export interface LessonReadingContext {
 }
 
 /**
- * The did-it-work reading over `only` (every draft by default): one fold, read by the Causes tab and
- * the pool digest alike. Every draft's pull request is left out of the counts, whichever are read.
+ * The did-it-work reading over `only` (every draft by default), read by the pool digest. Every draft's
+ * pull request is left out of the counts, whichever are read.
  */
 export function readLessonInsights(
   store: Store,

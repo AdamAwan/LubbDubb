@@ -2,11 +2,12 @@ import type {
   AppState,
   CockpitDecision,
   OfferedMove,
-  SupervisorFeedPage,
   SupervisorGoalPayload,
   SupervisorTranscriptPayload,
   TracePayload,
 } from '../web/src/types.js';
+import type { SupervisorFeedPage } from '../src/wire.js';
+import type { DemoRoutes } from '../test/support/demoRoutes.js';
 
 // → docs/spec/19-development.md#the-demo-cockpit
 
@@ -16,6 +17,7 @@ export type DemoFixtures = {
   fixtureSupervisorTranscript: (now: number, goal: number, session: string | null) => SupervisorTranscriptPayload;
   fixtureOrchestration: (now: number) => { decisions: CockpitDecision[]; offered: OfferedMove[] };
   fixtureTrace: (now: number, of: string, decisions: readonly CockpitDecision[]) => TracePayload | null;
+  routes: DemoRoutes;
 };
 
 const EMPTY_FEED: SupervisorFeedPage = { rows: [], more: false };
@@ -71,7 +73,14 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
   const asks = state.asks
     .filter((ask) => SHOWCASE_ASKS.includes(ask.id))
     .map((ask) => (ask.id === MERGE_ASK.id ? { ...ask, prNumber: MERGE_ASK.prNumber } : ask));
-  return { ...state, asks, ...partAgent(state), ...watchedPr(state), ...orchestration(state, fixtures) };
+  return {
+    ...state,
+    asks,
+    config: { ...state.config, discussions: true },
+    ...partAgent(state),
+    ...watchedPr(state),
+    ...orchestration(state, fixtures),
+  };
 }
 
 /** What the demo answers a cockpit request with — the dev server and the static build share it. */
@@ -99,5 +108,7 @@ export function demoAnswer(fixtures: DemoFixtures, method: string, url: URL): De
       : { status: 200, body: trace };
   }
   if (url.pathname.startsWith('/api/supervisor/')) return { status: 200, body: EMPTY_FEED };
+  const route = fixtures.routes[url.pathname] ?? fixtures.routes[url.pathname.replace(/\/\d+$/, '/:n')];
+  if (route !== undefined) return { status: 200, body: route(url, Date.now()) };
   return { status: 404, body: { error: `The demo world has no data for ${url.pathname}` } };
 }

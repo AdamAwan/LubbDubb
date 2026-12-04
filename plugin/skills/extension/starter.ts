@@ -153,5 +153,35 @@ export default {
       const { id } = (await response.json()) as { id: string };
       return { thread: id };
     },
+
+    // Say which feature a work item belongs to: a Feature work item's number, or null.
+    featureOf(input: {
+      item: {
+        number: number;
+        title: string;
+        type: string | null;
+        labels: string[];
+        parent: { number: number; title: string; type: string | null } | null;
+      };
+    }): { feature: number | null } {
+      const { parent } = input.item;
+      return { feature: parent?.type === 'Feature' ? parent.number : null };
+    },
+
+    // Say which module a feature belongs to, and where its document is in this repository; null where none.
+    moduleOf(input: {
+      item: {
+        number: number;
+        title: string;
+        type: string | null;
+        labels: string[];
+        parent: { number: number; title: string; type: string | null } | null;
+      };
+    }): { module: string; doc: string } | { module: null } {
+      const label = input.item.labels.find((l) => l.startsWith('module:'));
+      if (label === undefined) return { module: null };
+      const module = label.slice('module:'.length);
+      return { module, doc: `docs/architecture/${module}.md` };
+    },
   },
 };

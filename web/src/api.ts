@@ -6,7 +6,6 @@ import type {
   EjectionOutcome,
   GoalWatchDeclaration,
   BuildReading,
-  InsightsWindow,
   InvestigationResolution,
   ListenItem,
   JobAttachmentInput,
@@ -23,9 +22,12 @@ import type {
   PrDescriptionVersion,
 } from './types.js';
 import type {
+  NotesCorrectedPayload,
   AgentFilesPayload,
-  AllowancePayload,
   GoalAgentsPayload,
+  InsightsPagePayload,
+  FindingActedPayload,
+  LabelDecidedPayload,
   AgentTranscript,
   CiPolicyPayload,
   BotPrsPayload,
@@ -34,6 +36,8 @@ import type {
   StandupsPage,
   StandupStarted,
   SignalsPage,
+  SourceReadsPage,
+  ScriptPromoteStarted,
   SignalsRefreshStarted,
   InboxDrop,
   InboxPayload,
@@ -52,10 +56,6 @@ import type {
   McpChannelPayload,
   PluginInstallPayload,
   PluginStatusPayload,
-  McpUsagePayload,
-  UsagePayload,
-  PoolInsightsPayload,
-  PoolStatePayload,
   PromptsPayload,
   RetrospectivePayload,
   RunClearOut,
@@ -65,10 +65,6 @@ import type {
   ConfigSavePayload,
   ConfigPreviewPayload,
   ScratchpadPayload,
-  ReliabilityPayload,
-  ThroughputPayload,
-  SpendPayload,
-  SpendTrendPayload,
   WorkRootsPayload,
   TicketsPayload,
   DiscussionReading,
@@ -158,18 +154,14 @@ export const api = {
     authFetch(`/api/retrospectives/${encodeURIComponent(ref)}`).then((r) => json<RetrospectivePayload>(r)),
   getScratchpad: (ref: string) =>
     authFetch(`/api/scratchpads/${encodeURIComponent(ref)}`).then((r) => json<ScratchpadPayload>(r)),
-  getSpend: (window: InsightsWindow) => authFetch(`/api/spend?window=${window}`).then((r) => json<SpendPayload>(r)),
-  getSpendTrend: (window: InsightsWindow) =>
-    authFetch(`/api/spend/trend?window=${window}`).then((r) => json<SpendTrendPayload>(r)),
-  getAllowance: (window: InsightsWindow) =>
-    authFetch(`/api/allowance?window=${window}`).then((r) => json<AllowancePayload>(r)),
-  getReliability: (window: InsightsWindow) =>
-    authFetch(`/api/reliability?window=${window}`).then((r) => json<ReliabilityPayload>(r)),
-  getThroughput: (window: InsightsWindow) =>
-    authFetch(`/api/throughput?window=${window}`).then((r) => json<ThroughputPayload>(r)),
-  getMcpUsage: (window: InsightsWindow) =>
-    authFetch(`/api/mcp/usage?window=${window}`).then((r) => json<McpUsagePayload>(r)),
-  getUsage: (window: InsightsWindow) => authFetch(`/api/usage?window=${window}`).then((r) => json<UsagePayload>(r)),
+  getInsights: () => authFetch('/api/insights').then((r) => json<InsightsPagePayload>(r)),
+  actOnFinding: (subject: string, action: string) =>
+    post<FindingActedPayload>('/api/insights/findings/act', { subject, action }),
+  decideLabel: (question: string, name: string, into: string | null) =>
+    post<LabelDecidedPayload>(
+      '/api/insights/labels/decide',
+      into === null ? { question, name, decision: 'approve' } : { question, name, decision: 'reject', into },
+    ),
   logUsageEvents: (events: unknown[]): Promise<void> =>
     authFetch('/api/usage/events', {
       method: 'POST',
@@ -180,11 +172,6 @@ export const api = {
       () => undefined,
       () => undefined,
     ),
-  getPoolInsights: (project: string | null) =>
-    authFetch(`/api/pool/insights${project === null ? '' : `?project=${encodeURIComponent(project)}`}`).then((r) =>
-      json<PoolInsightsPayload>(r),
-    ),
-  getPool: () => authFetch('/api/pool').then((r) => json<PoolStatePayload>(r)),
   getPetCatalogue: () => authFetch('/api/pets/catalogue').then((r) => json<PetCatalogue>(r)),
 
   getPrompts: () => authFetch('/api/prompts').then((r) => json<PromptsPayload>(r)),
@@ -204,6 +191,10 @@ export const api = {
   writeStandup: () => post<StandupStarted>('/api/standups'),
   getSignals: () => authFetch('/api/signals?limit=5').then((r) => json<SignalsPage>(r)),
   refreshSignals: () => post<SignalsRefreshStarted>('/api/signals/refresh'),
+  getSourceReads: () => authFetch('/api/source-reads').then((r) => json<SourceReadsPage>(r)),
+  stopSourceRead: (id: number) => post<{ ok: true; read: number }>(`/api/source-reads/${id}/stop`),
+  promoteSourceScript: (name: string) =>
+    post<ScriptPromoteStarted>(`/api/source-scripts/${encodeURIComponent(name)}/promote`),
   getSupervisorFeed: (query: { goal: number | null; before: number }) =>
     authFetch(
       `/api/supervisor/feed?before=${query.before}${query.goal === null ? '' : `&goal=${query.goal}`}&limit=100`,
@@ -283,6 +274,8 @@ export const api = {
           json<{ ok: true }>(r),
         ),
   pulse: () => post('/api/pulse'),
+  correctBossNotes: (key: number, notes: string, reason: string) =>
+    put<NotesCorrectedPayload>(`/api/supervisor/${key}/notes`, { notes, reason }),
   clearErrors: () => post<{ ok: true; cleared: number }>('/api/errors/clear'),
   faultReports: () => authFetch('/api/errors/reports').then((r) => json<FaultReports>(r)),
   answerEscalation: (id: string, response: string) => post(`/api/escalations/${id}/answer`, { response }),

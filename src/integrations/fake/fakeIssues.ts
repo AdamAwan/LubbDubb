@@ -3,6 +3,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { InjectableEvent } from '../connector.js';
 import type {
   IssueCloseInput,
+  IssueBodyInput,
   IssueCommentInput,
   IssueImageInput,
   IssueImageResult,
@@ -24,6 +25,7 @@ import type {
   IssueCloseCapable,
   IssueKeySearchCapable,
   IssueLabelCapable,
+  IssueBodyCapable,
   IssueReopenCapable,
   TicketHistoryCapable,
   WorkItemLinkCapable,
@@ -59,6 +61,7 @@ export class FakeIssuesIntegration
     IssueImageCapable,
     IssueKeySearchCapable,
     IssueReopenCapable,
+    IssueBodyCapable,
     TicketHistoryCapable
 {
   readonly id = 'issues:fake';
@@ -184,6 +187,14 @@ export class FakeIssuesIntegration
           })),
       ]),
     );
+  }
+
+  async setIssueBody(input: IssueBodyInput): Promise<SendResult> {
+    this.world.mutate((world) => {
+      const issue = world.issues.find((i) => i.number === input.number);
+      if (issue) issue.body = input.body;
+    });
+    return { ok: true };
   }
 
   async reopenIssue(number: number): Promise<SendResult> {

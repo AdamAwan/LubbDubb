@@ -40,13 +40,29 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 ### `lubbdubb-signals`
 
 - **Who reads it:** the signals turn that keeps short summaries of your slow-moving signals for the
-  priorities and standup turns. Renamed with `signals.skill`.
+  priorities and standup turns, and each feature and module supervisor, as where your sources are described,
+  when `sources.tools` shares any with it. Renamed with `signals.skill`.
 - **What it gets you:** customer impact, usage and company goals fetched once per freshness window
   instead of on every ranking, so ranking is cheaper and still informed.
 - **Without it:** no signals are stored; ranking and standup work from the queue and the record alone.
 - **Advice:** name each signal, the tool that reaches it and how long it stays fresh; those tools
-  come from the MCP config in `signals.mcpConfig`, nothing else is loaded. Say what to keep in each
-  summary. No secrets and no personal customer details — summaries are stored.
+  come from the MCP config in `sources.mcpConfig`, nothing else is loaded. Say what to keep in each
+  summary, and how to narrow a query to one feature. No secrets and no personal customer details —
+  summaries are stored.
+
+### `lubbdubb-sources`
+
+- **Who reads it:** feature and module supervisors choosing or writing a read, and every goal,
+  feature and module supervisor registering a standing read ([26](../spec/26-source-reads.md)). Its
+  `sources.json` lists the project's scripts, which every developer's harness loads.
+- **What it gets you:** a source read the same way by every supervisor and every developer, with no
+  model turn per reading; a script a supervisor wrote locally (under `scriptsDir`) can be promoted
+  here by pull request.
+- **Without it:** supervisors use queries on the environments' sources and the scripts they write
+  locally.
+- **Advice:** say what each source holds and how to narrow it to one feature. Keep each script a
+  `.mjs` with no dependencies that echoes `LUBBDUBB_CALL_ID` and reports `seen`; mark one that may
+  return a person's details `personal`.
 
 ### `lubbdubb-priorities`
 

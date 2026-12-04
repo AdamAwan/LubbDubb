@@ -24,7 +24,7 @@ export function renderSortMessage(
   if (drop.teams) lines.push(`Read from the Teams chat: ${drop.teams.chat}`);
   if (drop.about !== null) {
     const about = issues.find((i) => i.number === drop.about);
-    lines.push(`The engineer says it is about: #${drop.about}${about ? ` ${about.title}` : ''}`);
+    lines.push(`The operator says it is about: #${drop.about}${about ? ` ${about.title}` : ''}`);
   }
   lines.push('', '## The drop, as pasted', '', '<<<', drop.text.trim() === '' ? '(no text)' : drop.text, '>>>');
   if (imagePaths.length > 0) {

@@ -6,13 +6,13 @@ supervisor, and how a bad decision is traced.
 
 ## Invariants
 
-- **A feed row is written by the harness as a side effect of the tool call or wake step it describes**, never by the supervisor reporting on itself. → [§](#rows) · _no test_
-- **The feed is append-only**; a row is never edited and is removed only by retention. → [§](#rows) · _no test_
-- **A feed row's text is the reason the supervisor gave**, not its reasoning; the transcript of a turn is not shipped. → [§](#rows) · _no test_
+- **A feed row is written by the harness as a side effect of the tool call or wake step it describes**, never by the supervisor reporting on itself. → [§](#rows) · `test/feedRows.test.ts`
+- **The feed is append-only**; a row is never edited and is removed only by retention. → [§](#rows) · `test/feedRows.test.ts`
+- **A feed row's text is the reason the supervisor gave**, not its reasoning; the transcript of a turn is not shipped. → [§](#rows) · `test/feedRows.test.ts`
 - **Rows older than `supervisor.feedRetentionDays` are removed by the retention desk**, at most once a day. → [§](#retention) · `test/supervisorFeed.test.ts`
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
-- **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Orchestrator, Tickets, Insights — whatever the deployment has switched on. → [§](#navigation) · `test/console.test.ts`
+- **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Orchestrator, Tickets, Insights — whatever the deployment has switched on, and Inbox where discussions are on ([16](16-inbox.md)). → [§](#navigation) · `test/console.test.ts`
 - **A transcript is read from Claude Code's own saved session, never stored or shipped by the harness on its own**; only a request for one goal's session reads it, and a session that is not the goal's is refused. → [§](#the-transcript) · `test/supervisorTranscript.test.ts`
 - **A trace is built from links written when each step happened** — the task on its executed decision, the wake and the settling decision on a pick — never guessed from times or text afterwards. → [§](#the-trace) · `test/supervisorMoves.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
@@ -104,7 +104,7 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 
 The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`, so links saved to
 the Feed still land) shows what the harness decided and what each supervisor is doing. Its view is
-`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors**, **Trace**, **Feed**, **Standup** and **Signals**. Over every view
+`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors**, **Trace**, **Feed**, **Standup**, **Signals** and **Reads**. Over every view
 stand five readings: worker slots busy, supervisor turns running against `supervisor.maxWakes`, the
 fleet's wakes this hour against `supervisor.fleetWakesPerHour`, the picks waiting to run, and the
 moves offered and not picked with the oldest one's age.
@@ -130,6 +130,8 @@ moves offered and not picked with the oldest one's age.
   ([17](17-standup.md#in-the-cockpit)).
 - **Signals** is the stored project signals, each stale one marked, with a way to refresh every one
   now ([20](20-signals.md#in-the-cockpit)).
+- **Reads** is every standing read and every source script, with a way to stop a read and to
+  promote a local script ([26](26-source-reads.md#in-the-cockpit)).
 
 An offered move carries `since` (`OfferedMove`), the time the menu board first offered it in this run
 of the harness ([03](03-moves.md#the-menu)); it is null where it is not known, and the board forgets
@@ -203,7 +205,8 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 
 This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
-- The top bar offers Needs you, PRs ([11](11-needs-you.md#pull-requests)), Work, Orchestrator, Tickets and Insights. The overview
+- The top bar offers Needs you, PRs ([11](11-needs-you.md#pull-requests)), Work, Orchestrator, Tickets and Insights, and Inbox between the last two where discussions are on
+  ([16](16-inbox.md)). The overview
   ([11](11-needs-you.md#home)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
 - **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
   other page uses the full width. An ask with no goal page still opens in the ask panel.

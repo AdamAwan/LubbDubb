@@ -2,6 +2,7 @@ import type { Config } from './config.js';
 import { validateInboxPolicy } from '../inbox/policy.js';
 import { validatePrioritiesPolicy } from '../priorities/policy.js';
 import { validateSignalsPolicy } from '../signals/policy.js';
+import { validateSourcesPolicy } from '../sources/sources.js';
 import { validateStandupPolicy } from '../standup/policy.js';
 import { validateSupervisorPolicy } from '../supervisor/policy.js';
 
@@ -11,6 +12,7 @@ export function validateTurnPolicies(merged: Config): void {
   validatePrioritiesPolicy(merged.priorities);
   validateStandupPolicy(merged.standup);
   validateSignalsPolicy(merged.signals);
+  validateSourcesPolicy(merged.sources);
   validateInboxPolicy(merged.inbox);
 }
 

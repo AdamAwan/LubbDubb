@@ -203,6 +203,7 @@ export function buildEnvironmentDesks(
     watchAsks,
     appErrorPayloads,
     appErrorTriage,
+    environmentObserver,
     ...buildRemoteValidationDesks(config, opts, base, { observer: environmentObserver, prober }, proposals),
   };
 }

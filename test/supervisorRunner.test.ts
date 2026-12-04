@@ -182,6 +182,7 @@ const event = (id: number, kind: SupervisorEvent['kind'], summary: string, paylo
   createdAt: '2026-12-01T00:00:00.000Z',
   wakeId: 'w1',
   deliveredAt: null,
+  held: false,
 });
 
 const BRIEF: GoalBrief = {

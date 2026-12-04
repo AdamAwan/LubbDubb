@@ -5,6 +5,8 @@ import type {
   SupervisorFeedRow,
   SupervisorGoalPayload,
   SupervisorLine,
+  FeatureSupervisorLine,
+  ModuleSupervisorLine,
   SupervisorPick,
   SupervisorSection,
   SupervisorSession,
@@ -139,6 +141,37 @@ function fleetLine(now: number): SupervisorLine {
   };
 }
 
+function featureLine(now: number): FeatureSupervisorLine {
+  return {
+    ...fleetLine(now),
+    goal: 350,
+    nextTimerAt: null,
+    lastWord: null,
+    title: 'Checkout and payments',
+    notes:
+      'Refunds keep working on the old provider until every payment has moved (decided on the 2 Dec call).\n' +
+      'A failed charge is retried once, never twice — finance asked, after the double-charge in October.',
+    goals: [390],
+    openQuestions: 1,
+  };
+}
+
+function moduleLine(now: number): ModuleSupervisorLine {
+  return {
+    ...fleetLine(now),
+    goal: -1,
+    nextTimerAt: null,
+    lastWord: null,
+    name: 'payments',
+    doc: 'docs/architecture/payments.md',
+    notes:
+      'Every provider call goes through the payment client; no feature calls a provider directly.\n' +
+      'Watching: checkout and refunds both want their own retry policy — raised as a card on 3 Dec.',
+    features: [350],
+    openQuestions: 0,
+  };
+}
+
 function allTimers(now: number): SupervisorTimer[] {
   return [
     ...timers(now, 364),
@@ -166,7 +199,17 @@ export function fixtureSupervisorSection(now: number): SupervisorSection {
     feed: rows(now),
     supervisors: lines(now),
     fleet: fleetLine(now),
-    budget: { maxWakes: 3, wakesPerHour: 6, fleetWakesPerHour: 60, fleetWakesThisHour: 9, turnsPerSession: 40 },
+    features: [featureLine(now)],
+    modules: [moduleLine(now)],
+    budget: {
+      maxWakes: 3,
+      wakesPerHour: 6,
+      fleetWakesPerHour: 60,
+      fleetWakesThisHour: 9,
+      featureWakesPerHour: 6,
+      moduleWakesPerHour: 4,
+      turnsPerSession: 40,
+    },
     timers: allTimers(now),
   };
 }

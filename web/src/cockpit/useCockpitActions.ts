@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import type { AppliedFix } from '../view/needsYou.js';
-import { goalMove, homeTab, POOL_VIEWS } from './place.js';
+import { goalMove, homeTab } from './place.js';
 import { overNeeds } from './needsPlace.js';
 import type { CockpitActions } from './actions.js';
 import type { useNavigation } from './useNavigation.js';
@@ -232,16 +232,7 @@ function placeActions(go: Go) {
     hatchEgg: (id) => go({ hatch: id }),
     viewScratchpad: (issueRef) => go({ scratchpad: issueRef }),
     openConfig: (where) => go({ tab: 'config', goal: null, ...where }),
-    openInsights: (where) =>
-      go((current) => {
-        const next = { tab: 'insights' as const, goal: null, ...where };
-        /* A tab only a fleet holds about itself cannot survive a move to the
-           pool, so the scope move carries the reading back to Economics rather
-           than drawing a refusal where a tab used to be. */
-        const view = next.insightsView ?? current.insightsView;
-        const scope = next.insightsScope ?? current.insightsScope;
-        return scope === 'pool' && !POOL_VIEWS.includes(view) ? { ...next, insightsView: 'economics' } : next;
-      }),
+    openInsights: () => go({ tab: 'insights', goal: null }),
     selectGoal: (ref) => go((current) => goalMove(current, ref)),
     openGoalPane: (ref, pane) => go((current) => ({ ...goalMove(current, ref), goalTab: pane })),
     selectPr: (prNumber) =>

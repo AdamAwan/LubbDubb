@@ -3,9 +3,9 @@
 How the harness keeps its synchronous store reads off the event loop's critical path. better-sqlite3
 answers on the main thread, so a read that takes 300 ms is 300 ms in which no cockpit request is
 answered and no socket event goes out. This extends
-[`docs/v1/14-persistence.md#reads-are-timed`](v1/14-persistence.md#reads-are-timed), whose timing
+[`docs/v1/14-persistence.md#reads-are-timed`](../v1/14-persistence.md#reads-are-timed), whose timing
 and tally still hold, and replaces the Windows half of the port lister in
-[`docs/v1/23-local-runs.md`](v1/23-local-runs.md).
+[`docs/v1/23-local-runs.md`](../v1/23-local-runs.md).
 
 ## Invariants
 

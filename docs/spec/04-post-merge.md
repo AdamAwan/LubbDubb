@@ -9,7 +9,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 
 - **A proof plan looks for good as well as harm**: one with every item looking for `harm` is refused, so a goal cannot be signed off knowing only that nothing broke. → [§](#what-an-item-looks-for) · `test/supervisorVerdict.test.ts`
 - **A verdict of `proven` is refused unless every `harm` and `effect` item of the accepted proof plan has evidence that passed, every `usage` item has a reading that answered (`pass` or `fail`), and every watch saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
-- **A supervisor cannot record evidence**; evidence is recorded by a worker, with the raw output it rests on. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
+- **A supervisor cannot record evidence**; evidence is recorded by a worker or by the harness, with the raw output it rests on. → [§](#evidence) · `test/proofReads.test.ts`
 - **A `local` item names no environment**: it runs on the goal's branch, in a checkout, before the merge. → [§](#local-items) · `test/supervisorLocalProof.test.ts`
 - **A capture is served only by naming a goal and an evidence row**, never a file name. → [§](#evidence) · `test/supervisorLocalProof.test.ts`
 - **Evidence is append-only**; a later reading never overwrites an earlier one. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
@@ -114,7 +114,8 @@ a group that returns, or spikes after a later deploy, is raised again.
   `medium` confidence or above. A `low` guess is drawn on the goal and never wakes its supervisor.
   A "Not it" takes the goal off the error, as everywhere.
 - **The source.** `SupervisorAppErrors` (`src/supervisor/appErrors.ts`) is a pulse desk
-  (`supervisorAppErrors`, in the reconcile phase, below `supervisorTimers`). It does nothing unless
+  (`supervisorAppErrors`, in the reconcile phase, below `supervisorTimers` and above `standingReads`,
+  [26](26-source-reads.md#standing-reads)). It does nothing unless
   some environment declares `errors` and some goal has a live supervisor. It reads the linked payload
   (`CurrentAppErrors.readLinked`) only when something the payload is built from has moved — a read,
   the link basis, a triage verdict, a dismissal or the set of supervised goals — and never waits on
@@ -155,6 +156,11 @@ Evidence is recorded by the worker tool `evidence_record`, available under `supe
 - Each recording enqueues an `evidence` event, _<item>: <verdict>, seen <n> — <summary>_, keyed
   `evidence:<id>`.
 
+The harness records evidence too: a `watch` item whose `how` names a check script is read by the
+standing-read desk, each reading recorded with no worker (`by_agent` empty), and its `evidence` event
+held for the next wake unless its verdict differs from the item's last
+([26](26-source-reads.md#proof-plans)). A watch item a skill shows is still read by a worker.
+
 The supervisor reads evidence with `goal_read`. It has no tool that writes it.
 
 The goal page's Supervisor pane shows each reading's capture: a video plays in place and an
@@ -173,7 +179,8 @@ deployment has an artifact key, the URL carries a capability minted for that row
 - Not past [the maximum watch](#the-maximum-watch).
 - A kept timer writes a `decided` feed row, _timer in <n> min: <note> — <reason>_.
 
-A timer is how a watch reads again: the supervisor wakes, runs the reading with `run_agent`, sleeps,
+A timer is how a watch a worker reads reads again (one the harness reads needs none,
+[26](26-source-reads.md#proof-plans)): the supervisor wakes, runs the reading with `run_agent`, sleeps,
 wakes on the `evidence` event, and decides whether to read again, and when. The cadence is the
 supervisor's, so a busy path can be read hourly and a weekly job on the day it runs.
 

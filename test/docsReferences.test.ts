@@ -141,3 +141,53 @@ test('every spec opens with an Invariants list, each line linking its section an
     `Each spec's Invariants lines are "- **rule** why. → [§](#section) · \`test/x.test.ts\`" or "· _no test_" (docs/spec/19-development.md#what-holds-the-documentation-honest):\n  ${problems.join('\n  ')}`,
   );
 });
+
+function maintainedDocs(): string[] {
+  const files = readdirSync(join(ROOT, 'docs'))
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => `docs/${f}`);
+  for (const dir of ['docs/spec', 'docs/proposals']) {
+    if (!existsSync(join(ROOT, dir))) continue;
+    for (const entry of readdirSync(join(ROOT, dir))) if (entry.endsWith('.md')) files.push(`${dir}/${entry}`);
+  }
+  return files;
+}
+
+test('every relative link in the maintained docs resolves, anchor included', () => {
+  const broken: string[] = [];
+  const slugsOf = new Map<string, Set<string>>();
+  const slugs = (path: string): Set<string> => {
+    let found = slugsOf.get(path);
+    if (!found) slugsOf.set(path, (found = headingSlugs(readFileSync(path, 'utf8'))));
+    return found;
+  };
+  for (const file of maintainedDocs()) {
+    const text = readFileSync(join(ROOT, file), 'utf8').replace(/```[\s\S]*?```/g, '');
+    for (const match of text.matchAll(/\]\(([^)\s]*)\)/g)) {
+      const [target, anchor] = match[1]!.split('#') as [string, string | undefined];
+      if (/^[a-z]+:/.test(target)) continue;
+      const path = target === '' ? join(ROOT, file) : join(ROOT, dirname(file), target);
+      if (!existsSync(path)) broken.push(`${file}: ${match[1]}`);
+      else if (anchor && path.endsWith('.md') && !slugs(path).has(anchor))
+        broken.push(`${file}: ${match[1]} (no such heading)`);
+    }
+  }
+
+  assert.deepEqual(broken, [], `Documentation links to something that does not exist:\n  ${broken.join('\n  ')}`);
+});
+
+test('no spec writes an existing path in italics, the mark of one not yet written', () => {
+  const stale: string[] = [];
+  for (const file of maintainedDocs()) {
+    const text = readFileSync(join(ROOT, file), 'utf8');
+    for (const match of text.matchAll(/(?<![\w`])_((?:src|web|test|scripts)\/[A-Za-z0-9._/-]+)_(?!\w)/g)) {
+      if (existsSync(join(ROOT, match[1]!))) stale.push(`${file}: ${match[1]}`);
+    }
+  }
+
+  assert.deepEqual(
+    stale,
+    [],
+    `These paths exist but are italic, which says "not yet written" (docs/README.md). Backtick them, and remove any "Not yet built" marker the change made true:\n  ${stale.join('\n  ')}`,
+  );
+});

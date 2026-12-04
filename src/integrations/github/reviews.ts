@@ -28,3 +28,21 @@ export function standingApprovals(reviews: GhReview[]): PrApproval[] {
     .filter((r) => r.state === 'APPROVED')
     .map((r) => ({ by: r.reviewerLogin, at: r.submittedAt ?? undefined }));
 }
+
+function standingChangeRequests(reviews: GhReview[]): PrApproval[] {
+  return latestVerdicts(reviews)
+    .filter((r) => r.state === 'CHANGES_REQUESTED')
+    .map((r) => ({ by: r.reviewerLogin, at: r.submittedAt ?? undefined }));
+}
+
+export function reviewStanding(reviews: GhReview[]): {
+  approved: boolean;
+  approvals: PrApproval[];
+  changesRequested: PrApproval[];
+} {
+  return {
+    approved: computeApproved(reviews),
+    approvals: standingApprovals(reviews),
+    changesRequested: standingChangeRequests(reviews),
+  };
+}

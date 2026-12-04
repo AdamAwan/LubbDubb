@@ -62,6 +62,42 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     why: 'How long a worker may wait on your answer, while other work waits for a slot, before its supervisor may shelve it. 0 never.',
   },
   {
+    path: 'supervisor.feature',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Whether each feature with supervised goals under it gets a feature supervisor, which answers their questions first.',
+  },
+  {
+    path: 'supervisor.featureWakesPerHour',
+    type: 'number',
+    access: 'plain',
+    why: 'Wakes one feature supervisor may have in any hour.',
+  },
+  {
+    path: 'supervisor.featureExtension',
+    type: 'boolean',
+    access: 'advanced',
+    why: 'Ask the project’s extension which feature a work item belongs to, in place of its parent Feature.',
+  },
+  {
+    path: 'supervisor.module',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Whether each module the project’s extension names gets a module supervisor, which keeps its conventions and answers its features’ questions first.',
+  },
+  {
+    path: 'supervisor.moduleWakesPerHour',
+    type: 'number',
+    access: 'plain',
+    why: 'Wakes one module supervisor may have in any hour.',
+  },
+  {
+    path: 'supervisor.moduleExtension',
+    type: 'boolean',
+    access: 'advanced',
+    why: 'Ask the project’s extension which module each feature belongs to. Off, there are no modules.',
+  },
+  {
     path: 'priorities.enabled',
     type: 'boolean',
     access: 'plain',
@@ -134,12 +170,6 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     access: 'plain',
     why: 'The project’s skill that names its signals, where each is and how long it stays fresh.',
   },
-  {
-    path: 'signals.mcpConfig',
-    type: 'string',
-    access: 'plain',
-    why: 'An MCP config file, relative to the repository, whose servers the signals turn may use. Empty: none.',
-  },
   { path: 'signals.wakesPerHour', type: 'number', access: 'advanced', why: 'Signals turns in any hour.' },
   {
     path: 'signals.minFreshMinutes',
@@ -158,6 +188,36 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     type: 'number',
     access: 'advanced',
     why: 'Days a signal no refresh returned is kept before it is removed.',
+  },
+  {
+    path: 'sources.mcpConfig',
+    type: 'string',
+    access: 'plain',
+    why: 'An MCP config file, relative to the repository, naming the project’s sources: the signals turn may use its servers, and a feature or module supervisor the tools listed in sources.tools. Empty: none.',
+  },
+  {
+    path: 'sources.tools',
+    type: 'stringList',
+    access: 'plain',
+    why: 'The tools on those servers a feature or module supervisor may call, as mcp__<server>__<tool>. Listing one shares that source with it; every other tool is refused.',
+  },
+  {
+    path: 'sources.readsPerOwner',
+    type: 'number',
+    access: 'advanced',
+    why: 'Standing reads one supervisor may hold at once.',
+  },
+  {
+    path: 'sources.readsPerPulse',
+    type: 'number',
+    access: 'advanced',
+    why: 'Standing reads run in one pulse, oldest due first; the rest wait for the next pulse.',
+  },
+  {
+    path: 'sources.minEveryMinutes',
+    type: 'number',
+    access: 'advanced',
+    why: 'The shortest cadence a standing read may be registered with, in minutes.',
   },
   {
     path: 'supervisor.fleet',

@@ -19,7 +19,6 @@ import { FeatureBoard, FeaturePage } from '../components/FeatureBoard.js';
 import { Crumb, type CrumbStep } from './Crumb.js';
 import { isContainerType } from '../issueGroups.js';
 import { ConfigPage } from '../components/ConfigPage.js';
-import { PoolStatus } from '../components/PoolStatus.js';
 import { PetsPage } from '../components/PetsPage.js';
 import { InsightsPage } from '../components/InsightsPage.js';
 import { BotPrsPage } from '../components/BotPrsPage.js';
@@ -138,27 +137,7 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
     case 'inflight':
       return <WorkPage view={view} actions={actions} />;
     case 'insights':
-      return (
-        <>
-          {/* This fleet's own side of the cross-fleet pool, above the readings it is
-              about: what has been published, when the pool was last read, and which
-              fleets have been heard from. It sat above the claim store's page until
-              that page went, and Insights is where it belongs anyway — it is a
-              reading about what this fleet publishes and reads, on the tab that
-              answers what the fleet is costing and reaching. It draws nothing at all
-              when no pool is configured; an empty panel there would say something is
-              broken. → docs/spec/28-cross-fleet-pool.md#in-the-cockpit */}
-          <PoolStatus now={view.now} />
-          <InsightsPage
-            view={view.insightsView}
-            scope={view.insightsScope}
-            window={view.insightsWindow}
-            poolProject={view.poolProject}
-            poolStep={view.poolStep}
-            actions={actions}
-          />
-        </>
-      );
+      return <InsightsPage actions={actions} />;
     case 'tickets':
       return <TicketsTab view={view} actions={actions} />;
     default:

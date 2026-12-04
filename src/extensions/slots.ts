@@ -20,6 +20,18 @@ interface ReviewedPr {
   body: string | null;
 }
 
+const FEATURE_OF_TIMEOUT_MS = 60 * 1000;
+const MODULE_OF_TIMEOUT_MS = 60 * 1000;
+const MODULE_NAME_MAX = 80;
+
+interface FeatureItem {
+  number: number;
+  title: string;
+  type: string | null;
+  labels: string[];
+  parent: { number: number; title: string; type: string | null } | null;
+}
+
 // A type alias, not an interface: `ExtensionHost` asks for a `SlotMap`, and only an alias meets its index signature.
 export type ExtensionSlots = {
   ensureTenant: { input: { environment: string; tenant: string | null }; output: { tenant: string } };
@@ -60,6 +72,8 @@ export type ExtensionSlots = {
     };
     output: { thread: string | null };
   };
+  featureOf: { input: { item: FeatureItem }; output: { feature: number | null } };
+  moduleOf: { input: { item: FeatureItem }; output: { module: string; doc: string } | { module: null } };
 };
 
 export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
@@ -131,7 +145,35 @@ export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
       return isOneLineName(thread) ? null : '"thread" must be the one-line id of the thread it published into, or null';
     },
   },
+  featureOf: {
+    timeoutMs: FEATURE_OF_TIMEOUT_MS,
+    check: (value) => {
+      const feature = (value as { feature?: unknown } | null)?.feature;
+      return feature === null || (typeof feature === 'number' && Number.isInteger(feature) && feature > 0)
+        ? null
+        : 'it must answer { feature: <the Feature work item number> } or { feature: null } where it has none';
+    },
+  },
+  moduleOf: { timeoutMs: MODULE_OF_TIMEOUT_MS, check: moduleOfRefusal },
 };
+
+/** A module's document is a path inside the repository: relative, and never climbing out of it. */
+function isRepoPath(value: unknown): value is string {
+  if (!isOneLineName(value) || value !== value.trim()) return false;
+  if (value.startsWith('/') || value.startsWith('\\') || /^[A-Za-z]:/.test(value)) return false;
+  return !value.split(/[\\/]/).includes('..');
+}
+
+function moduleOfRefusal(value: unknown): string | null {
+  const shape =
+    'it must answer { module: "<name>", doc: "<path of its document in the repository>" } or { module: null }';
+  if (typeof value !== 'object' || value === null) return shape;
+  const { module, doc } = value as { module?: unknown; doc?: unknown };
+  if (module === null) return doc === undefined ? null : 'with { module: null }, leave "doc" out';
+  if (!isOneLineName(module) || module !== module.trim() || module.length > MODULE_NAME_MAX)
+    return `"module" must be the module's one-line name, at most ${MODULE_NAME_MAX} characters, or null — ${shape}`;
+  return isRepoPath(doc) ? null : '"doc" must be a path relative to the repository root, inside it';
+}
 
 function isOneLineName(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value);

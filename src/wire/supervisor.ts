@@ -44,12 +44,32 @@ export interface SupervisorLine extends Pick<
   lastWord: FeedRow | null;
 }
 
+/** A feature's supervisor: its line, the feature's title, its notes and the live goals under it. */
+export interface FeatureSupervisorLine extends SupervisorLine {
+  title: string | null;
+  notes: string;
+  goals: number[];
+  openQuestions: number;
+}
+
+/** A module's supervisor: its line, the module's name and document, its notes and the live features in it. */
+export interface ModuleSupervisorLine extends SupervisorLine {
+  name: string;
+  /** The module's document, relative to the repository root. */
+  doc: string;
+  notes: string;
+  features: number[];
+  openQuestions: number;
+}
+
 /** The wake budget and how much of the fleet's has been spent this hour. → docs/spec/02-supervisor.md#budget */
 interface SupervisorBudget {
   maxWakes: number;
   wakesPerHour: number;
   fleetWakesPerHour: number;
   fleetWakesThisHour: number;
+  featureWakesPerHour: number;
+  moduleWakesPerHour: number;
   turnsPerSession: number;
 }
 
@@ -61,9 +81,19 @@ export interface SupervisorSection {
   supervisors: SupervisorLine[];
   /** The fleet supervisor, once born. → docs/spec/19-fleet-supervisor.md */
   fleet: SupervisorLine | null;
+  /** Each feature's supervisor. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+  features: FeatureSupervisorLine[];
+  /** Each module's supervisor. → docs/spec/24-module-supervisor.md#in-the-cockpit */
+  modules: ModuleSupervisorLine[];
   budget: SupervisorBudget;
   /** Every pending timer, soonest first. */
   timers: SupervisorTimer[];
+}
+
+/** `PUT /api/supervisor/:key/notes`: whether the notes changed, and who below was told. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+export interface NotesCorrectedPayload {
+  written: boolean;
+  told: number[];
 }
 
 /** `GET /api/supervisor/feed`: older rows, newest first, and whether there are older still. */

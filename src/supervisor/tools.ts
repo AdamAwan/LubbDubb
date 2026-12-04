@@ -1,11 +1,17 @@
 import type { McpTool } from '../mcp/protocol.js';
+import type { SupervisorKind } from '../sources/sources.js';
 import type { SupervisorDeps } from './deps.js';
 import { isFleet } from './fleet.js';
+import { isFeature } from './feature/features.js';
+import { buildFeatureTools, FEATURE_TOOL_NAMES } from './feature/featureTools.js';
 import { buildFleetTools, FLEET_TOOL_NAMES } from './fleetTools.js';
+import { isModuleKey } from './module/moduleKey.js';
+import { buildModuleTools, MODULE_TOOL_NAMES } from './module/moduleTools.js';
 import type { SupervisorCaller, SupervisorToolFactory } from './tools/context.js';
 import { askOperator } from './tools/askOperator.js';
 import { goalRead } from './tools/goalRead.js';
 import { hold } from './tools/hold.js';
+import { labelSendBack } from './tools/labelSendBack.js';
 import { menuPick } from './tools/menuPick.js';
 import { notesWrite } from './tools/notesWrite.js';
 import { openConversation } from './tools/openConversation.js';
@@ -13,6 +19,8 @@ import { proofPlanWrite } from './tools/proofPlanWrite.js';
 import { runAgent } from './tools/runAgent.js';
 import { shelveWorker } from './tools/shelveWorker.js';
 import { timerSet } from './tools/timerSet.js';
+import { readChange, readRegister, readStop } from './tools/standingReadTools.js';
+import { readHandUp } from './tools/readHandUp.js';
 import { verdictPropose } from './tools/verdictPropose.js';
 
 // → docs/spec/02-supervisor.md#tools
@@ -24,10 +32,15 @@ export const SUPERVISOR_TOOL_NAMES = [
   'ask_operator',
   'open_conversation',
   'timer_set',
+  'read_register',
+  'read_change',
+  'read_stop',
+  'read_hand_up',
   'proof_plan_write',
   'verdict_propose',
   'notes_write',
   'shelve_worker',
+  'label_send_back',
   'hold',
 ] as const;
 
@@ -40,10 +53,15 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   ask_operator: askOperator,
   open_conversation: openConversation,
   timer_set: timerSet,
+  read_register: readRegister,
+  read_change: readChange,
+  read_stop: readStop,
+  read_hand_up: readHandUp,
   proof_plan_write: proofPlanWrite,
   verdict_propose: verdictPropose,
   notes_write: notesWrite,
   shelve_worker: shelveWorker,
+  label_send_back: labelSendBack,
   hold,
 };
 
@@ -52,11 +70,23 @@ export function buildSupervisorTools(deps: SupervisorDeps, caller: SupervisorCal
   return SUPERVISOR_TOOL_NAMES.map((name) => ({ name, ...SUPERVISOR_TOOLS[name](ctx) }));
 }
 
-/** The tools a wake is served: the fleet supervisor's own, or a goal's. → docs/spec/19-fleet-supervisor.md#tools */
-export function toolsFor(deps: SupervisorDeps, caller: SupervisorCaller): McpTool[] {
-  return isFleet(caller.goal) ? buildFleetTools(deps, caller) : buildSupervisorTools(deps, caller);
+/** Which kind of supervisor a key is. */
+export function supervisorKind(deps: SupervisorDeps, goal: number): SupervisorKind {
+  if (isFleet(goal)) return 'fleet';
+  if (isModuleKey(goal)) return 'module';
+  return isFeature(deps, goal) ? 'feature' : 'goal';
 }
 
-export function toolNamesFor(goal: number): readonly string[] {
+/** The tools a wake is served: the fleet supervisor's own, a module's, a feature's, or a goal's. → docs/spec/19-fleet-supervisor.md#tools */
+export function toolsFor(deps: SupervisorDeps, caller: SupervisorCaller): McpTool[] {
+  if (isFleet(caller.goal)) return buildFleetTools(deps, caller);
+  if (isModuleKey(caller.goal)) return buildModuleTools(deps, caller);
+  if (isFeature(deps, caller.goal)) return buildFeatureTools(deps, caller);
+  return buildSupervisorTools(deps, caller);
+}
+
+export function toolNamesFor(goal: number, feature = false): readonly string[] {
+  if (isModuleKey(goal)) return MODULE_TOOL_NAMES;
+  if (feature) return FEATURE_TOOL_NAMES;
   return isFleet(goal) ? FLEET_TOOL_NAMES : SUPERVISOR_TOOL_NAMES;
 }

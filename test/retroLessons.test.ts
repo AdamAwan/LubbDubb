@@ -9,7 +9,6 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { lessonPrBody } from '../src/lessons/evidence.js';
 import { githubRefUrl } from '../src/integrations/github/refUrl.js';
 import { buildLessonInsights } from '../src/insights/lessonInsights.js';
-import { buildRemedyInsights } from '../src/insights/remedyInsights.js';
 import { DAY_MS } from '../src/primitives.js';
 import type { Agent, LessonDraft, RetroMiss, Task, WorldSnapshot } from '../src/types.js';
 import { findTask } from './support/tasks.js';
@@ -372,24 +371,4 @@ test('did it work reads a review lesson’s retro misses, labelled, with retrosp
     'a lesson whose before side predates misses reads retro evidence on neither side',
   );
   assert.equal(row.verdict, 'working');
-});
-
-test('the Causes reading carries retro misses apart from the remedy accounts', () => {
-  const insights = buildRemedyInsights({
-    remedies: [],
-    retroMisses: [retroMiss('issue:1', 0), { ...retroMiss('issue:1', 1), cause: 'clarity', guard: 'documented' }],
-    returnDispatches: [],
-    usageEvents: [],
-  });
-  assert.equal(insights.accounts, 0, 'never summed into the accounts');
-  assert.equal(insights.retros.misses, 2);
-  assert.equal(insights.retros.goals, 1);
-  assert.equal(insights.retros.byCause.find((c) => c.cause === 'convention')?.undocumented, 1);
-  assert.deepEqual(
-    insights.retros.recent.map((r) => [r.ref, r.path]),
-    [
-      ['issue:1', BILLING],
-      ['issue:1', BILLING],
-    ],
-  );
 });

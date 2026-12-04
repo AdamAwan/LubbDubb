@@ -59,7 +59,7 @@ import type {
 import { HydrationCache } from '../hydrationCache.js';
 import { hydrationMaxAgeMs, prReadRef, type ReadPlan } from '../../world/readPlan.js';
 import { githubRefUrl } from './refUrl.js';
-import { computeApproved, standingApprovals, viewerApproved } from './reviews.js';
+import { reviewStanding, viewerApproved } from './reviews.js';
 import { mergeOrSettled } from '../mergeOrSettled.js';
 
 // → docs/spec/15-integrations.md
@@ -68,6 +68,7 @@ interface CachedPullDetail {
   updatedAt: string;
   approved: boolean;
   approvals: PrApproval[];
+  changesRequested: PrApproval[];
   viewerApproved: boolean;
   reviewThreads: PrReviewThread[];
   mergeable: boolean | null;
@@ -168,6 +169,7 @@ export class GitHubSourceControlIntegration
             reviewThreads: detail.reviewThreads,
             approved: detail.approved,
             approvals: detail.approvals,
+            changesRequested: detail.changesRequested,
             mergeableState: detail.mergeableState,
             merged: detail.merged,
             state: detail.merged ? 'merged' : 'open',
@@ -217,8 +219,7 @@ export class GitHubSourceControlIntegration
     ]);
     const fresh: CachedPullDetail = {
       updatedAt: p.updatedAt ?? '',
-      approved: computeApproved(reviews),
-      approvals: standingApprovals(reviews),
+      ...reviewStanding(reviews),
       viewerApproved: viewerApproved(reviews, viewer),
       reviewThreads: buildReviewThreads(comments, threads ?? [], ourReplyRefs(this.opts.sentReplies, p.number)),
       mergeable: detail.mergeable,
