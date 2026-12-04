@@ -5,7 +5,8 @@ skills and scripts that plain Claude Code can run, so an engineer who does not u
 same ones a supervisor does.
 
 > **Not yet built:** under [Without LubbDubb](#without-lubbdubb), the pane beside the chat, and
-> results being posted to one shared place.
+> results being posted to one shared place. Under [What the project supplies](#what-the-project-supplies),
+> the built-in prompt telling a supervisor to say in its proof plan what it could not check.
 
 ## Invariants
 

@@ -8,6 +8,9 @@ hover over the scan countdown.
 
 Everything here not restated behaves as v1 04 says.
 
+> **Not yet built:** the cockpit reading [`pacesItself`](#cadence). The flag is sent, but nothing in
+> `web/src` reads it yet.
+
 ## Invariants
 
 - **A pass runs when it is on, the cycle has the read it needs, and its cadence has come round, and only then**; the first check that fails is the reason recorded. → [§](#when-a-pass-runs) · `test/pulseCadence.test.ts`
