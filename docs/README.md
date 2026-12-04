@@ -85,7 +85,9 @@ follow-ups to the validation page an operator answers once ([36](v1/36-remote-va
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
 [`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run. A fourth,
 [`proposals/bosses.md`](proposals/bosses.md), gives features and modules an owner, as goals have one. A fifth,
-[`proposals/insights.md`](proposals/insights.md), turns Insights into the findings the overseer can act on.
+[`proposals/insights.md`](proposals/insights.md), turns Insights into the findings the overseer can act on. A sixth,
+[`proposals/source-scripts.md`](proposals/source-scripts.md), lets supervisors read sources through the
+project's scripts, on a schedule or while deciding, without a model turn per reading.
 
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same
