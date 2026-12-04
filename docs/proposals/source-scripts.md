@@ -127,18 +127,22 @@ this is built beside them, not over them.
 A script does not need a pull request. It starts **local**, to this harness, and may be **promoted**
 to the project, where every developer's harness has it.
 
-- **Local.** `script_write { name, description, args, code, reason }` stores the script in the
-  harness's own data directory, beside its database, and records who wrote it and why. The owner
-  tries it with `read_try`; from then on every supervisor of this harness sees it. Writing a script is
-  a stored value, as notes are; a supervisor still never runs a command itself — the harness runs it,
-  under the guards ([02](../spec/02-supervisor.md#invariants)).
+- **Local.** `script_write { name, description, args, code, reason }` saves the script under
+  `scriptsDir`, a new key defaulting to `.lubbdubb/scripts` and resolved against `repoRoot` as the
+  other `.lubbdubb/` roots are ([v1 02](../v1/02-configuration.md)), so it is the project's setting and
+  ignored by git like the rest of `.lubbdubb/`. It records who wrote it and why. From then on every
+  supervisor of this harness sees it.
+- **No review to run it.** An agent could run the same code by hand; a review would slow it down and
+  stop nothing. What matters is that it is **tracked**: scripts are written with `script_write` and run
+  with `read_try` or a standing read, never by hand, so every run is recorded — who ran it, with what
+  arguments, what it answered and how long it took. This changes 02's _a supervisor never edits files
+  or runs commands_ ([02](../spec/02-supervisor.md#invariants)) to _only through its tools_.
 - **Project.** In the product's repository beside its skills ([07](../spec/07-project-knowledge.md)),
   listed in `lubbdubb-sources/sources.json`. Reviewed, versioned, runnable by hand
   ([07, without LubbDubb](../spec/07-project-knowledge.md#without-lubbdubb)), and loaded by every
   developer's harness. That answers the bosses' _one skill or two_ with two: `lubbdubb-signals` keeps
   the headlines; `lubbdubb-sources` says how to read each source and lists its scripts.
-- **Promotion.** A local script that keeps earning its place is offered for promotion: by its owner,
-  or on the operator's press. A worker copies it into `lubbdubb-sources` with its manifest entry and
+- **Promotion** is the operator's press, for now. A worker copies it into `lubbdubb-sources` with its manifest entry and
   opens a pull request; once merged, the project's copy replaces the local one by name. A local script
   may not take a project script's name.
 - The cockpit lists every script, local or project, with its author, its reason, how often it ran and
@@ -165,9 +169,9 @@ Each script, wherever it lives, declares:
 - **Credentials are the harness's own**, as v1's sources' are ([v1 29](../v1/29-post-deploy-watch.md#sources)):
   a script reaches what the machine it runs on can reach, and nothing more.
 - **Read-only cannot be enforced on code.** An MCP allowlist can ([22](../spec/22-feature-supervisor.md#sources));
-  a script cannot be held to it by config. A local script is trusted as far as its machine's
-  credentials allow, which is the operator's choice; the cockpit shows every one, and promotion is
-  where a person reviews it.
+  a script cannot be held to it by config. It is trusted as far as its machine's credentials allow,
+  which is the operator's choice, as it is for every worker. The record of every run is what makes a
+  bad one findable.
 
 ### Standing reads (push)
 
@@ -267,26 +271,28 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
 
 ## Alignment with what is built and proposed
 
-| Document                                                                      | How this fits                                                                                                                                                                                                |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [v1 29](../v1/29-post-deploy-watch.md)                                        | Keeps its guards and sources, enforced on the owner's tools; drops its declaration chain and fixed windows ([what is kept](#what-is-kept-from-v1-and-what-is-not)). Its windows keep running beside this.    |
-| [04](../spec/04-post-merge.md)                                                | Proof plan and verdict unchanged. **Changes** who may record evidence (adds the harness) and how a `watch` item is read (a desk, not a worker).                                                              |
-| [02](../spec/02-supervisor.md)                                                | A supervisor still never runs a command. **Adds** event kinds (`read_matched`, `read_failing`, `question_answered`) and events held for the next wake without causing one, which the wake does not do today. |
-| [07](../spec/07-project-knowledge.md)                                         | The `check` kind is its contract. Adds `lookup` beside it, local scripts beside the project's, and a ninth project skill.                                                                                    |
-| [20](../spec/20-signals.md)                                                   | Signals stay the headlines for ranking and standup, and `source_changed` stays the cue. A signal that is a fixed query could later be a script with no turn; not proposed here.                              |
-| [22](../spec/22-feature-supervisor.md), [24](../spec/24-module-supervisor.md) | The MCP allowlist stays for one-off queries. Library tools sit beside it, shared the same way.                                                                                                               |
-| [bosses](bosses.md)                                                           | Keeps _goals do not query sources_. Answers _one skill or two_: two.                                                                                                                                         |
-| [insights](insights.md)                                                       | Same rule, count first. Its _before and after check_, watched for two weeks, is a standing read registered by whoever filed the finding.                                                                     |
-| [watch-length](watch-length.md)                                               | Its bounded reads and running totals apply to a long standing read too; settle them once, for both.                                                                                                          |
-| [owed-telemetry](owed-telemetry.md)                                           | A standing read over telemetry the work adds finds nothing until it ships; the same _not seen yet, owed_ state applies.                                                                                      |
-| [roadmap stage 5](../roadmap.md#5--close-the-gaps)                            | A supervisor writing a script is a gap being closed: what it did not know and where it comes from now.                                                                                                       |
+| Document                                                                      | How this fits                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [v1 29](../v1/29-post-deploy-watch.md)                                        | Keeps its guards and sources, enforced on the owner's tools; drops its declaration chain and fixed windows ([what is kept](#what-is-kept-from-v1-and-what-is-not)). Its windows keep running beside this.                                                           |
+| [04](../spec/04-post-merge.md)                                                | Proof plan and verdict unchanged. **Changes** who may record evidence (adds the harness) and how a `watch` item is read (a desk, not a worker).                                                                                                                     |
+| [02](../spec/02-supervisor.md)                                                | **Changes** _never runs commands_ to _runs scripts only through its tools, every run recorded_. **Adds** event kinds (`read_matched`, `read_failing`, `question_answered`) and events held for the next wake without causing one, which the wake does not do today. |
+| [07](../spec/07-project-knowledge.md)                                         | The `check` kind is its contract. Adds `lookup` beside it, local scripts beside the project's, and a ninth project skill.                                                                                                                                           |
+| [20](../spec/20-signals.md)                                                   | Signals stay the headlines for ranking and standup, and `source_changed` stays the cue. A signal that is a fixed query could later be a script with no turn; not proposed here.                                                                                     |
+| [22](../spec/22-feature-supervisor.md), [24](../spec/24-module-supervisor.md) | The MCP allowlist stays for one-off queries. Library tools sit beside it, shared the same way.                                                                                                                                                                      |
+| [bosses](bosses.md)                                                           | Keeps _goals do not query sources_. Answers _one skill or two_: two.                                                                                                                                                                                                |
+| [insights](insights.md)                                                       | Same rule, count first. Its _before and after check_, watched for two weeks, is a standing read registered by whoever filed the finding.                                                                                                                            |
+| [watch-length](watch-length.md)                                               | Its bounded reads and running totals apply to a long standing read too; settle them once, for both.                                                                                                                                                                 |
+| [owed-telemetry](owed-telemetry.md)                                           | A standing read over telemetry the work adds finds nothing until it ships; the same _not seen yet, owed_ state applies.                                                                                                                                             |
+| [roadmap stage 5](../roadmap.md#5--close-the-gaps)                            | A supervisor writing a script is a gap being closed: what it did not know and where it comes from now.                                                                                                                                                              |
 
 ## Options weighed
 
 - **Every script through a pull request.** Rejected: it makes the supervisor wait on a review to learn
   something once, and most scripts are for this harness's questions. Review is for what is shared.
-- **Supervisors run commands directly.** Rejected: the guards and the record live where the harness
-  runs the read; a supervisor writes a script, the harness runs it.
+- **A review before a script first runs.** Rejected: an agent can do the same by hand, so it would
+  slow the owner and stop nothing. Tracking every run is what is kept.
+- **Supervisors run scripts with a shell.** Rejected: the guards and the record live in the tools,
+  and a run outside them is invisible.
 - **v1's declaration chain, ported.** Rejected: it puts what to watch in the hands of agents that are
   gone by the time the reading comes back, and an owner exists now.
 - **A model judges each reading.** Rejected in v1 for good reasons, and again here.
@@ -295,11 +301,10 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
 
 ## Open questions
 
-- **Local script safety.** A local script runs unreviewed with the harness's credentials. Whether its
-  first run waits for the operator, or a project may require that by config.
-- **Promotion.** Whether the harness suggests it — a local script used by several owners, never
-  `unknown` — or it is always the operator's press.
-- **Where local scripts live** when one operator runs harnesses on several machines.
+- **Suggesting promotion.** Manual for now. Later, the harness could suggest a local script used by
+  several owners and never `unknown`.
+- **Several machines.** `scriptsDir` is per checkout, so an operator running harnesses on several
+  machines has a set on each until one is promoted.
 - **Approval.** Whether a standing read outside a proof plan should be shown to the operator before it
   runs, or only be stoppable after.
 - **Budget.** A standing read costs no tokens but does cost the source: calls per hour per source, or
