@@ -21,15 +21,24 @@ A supervisor learns what a source says in two ways today, and both cost a model 
 The signals turn ([20](../spec/20-signals.md)) cuts the cost for ranking and standup, but it is a
 headline per source, and it too is a model turn per refresh, even for a source that is a fixed query.
 
-v1 already settled the principle for telemetry: **monitoring is a standing cost and a model is a
-per-call one**, so nothing in a reading loop is a model ([v1 29](../v1/29-post-deploy-watch.md#cost)).
-v2's proof-plan watch went back to a model per reading. Insights proposes the same rule for findings:
-count first, think only when something trips ([insights](insights.md#who-finds-them-count-first-think-only-when-something-trips)).
-This proposal applies it to every source a supervisor reads.
+v2 made the supervisor the **owner**: it decides what to look at and reads the source itself. That
+is right, and stays. What it lacks is a way to hand a definitive check to the harness, so every
+reading is still a model turn.
+
+v1 had the opposite. Its watch runs with no model in the loop — **monitoring is a standing cost and a
+model is a per-call one** ([v1 29](../v1/29-post-deploy-watch.md#cost)) — but its checks were declared
+by a chain of planner, assessor and operator, for a fixed window per environment, and nobody owned
+them afterwards. Insights proposes the same rule for findings: count first, think only when
+something trips ([insights](insights.md#who-finds-them-count-first-think-only-when-something-trips)).
+
+This proposal keeps v2's owner and gives it v1's discipline: **the owner sets up the check, the
+harness runs it and guards it, and a model is spent only when the check has something to say.**
+Pull — reading a source to make a decision — stays the owner's, in its wake. Push — being told when
+something changes — becomes a check the owner registers.
 
 ## Direction
 
-Three things, all built on one **library** of the project's scripts:
+Three things, all set up by the owner and run by the harness:
 
 | What              | When                              | Who runs it                    | Wakes a supervisor                         |
 | ----------------- | --------------------------------- | ------------------------------ | ------------------------------------------ |
@@ -39,6 +48,64 @@ Three things, all built on one **library** of the project's scripts:
 
 _Standing read_, not _watch_: "watch" already names v1's window, the proof plan's `watch` item and the
 maximum watch. The name is a placeholder.
+
+### The owner sets it up
+
+A supervisor declares a standing read with its own tools, in the wake where it decides it needs one.
+Nobody else declares it, and the harness never decides what to read. A read is one of two things:
+
+- **A query against a declared source.** The source is v1's: a name, a language, and a command per
+  environment that runs a query ([v1 29](../v1/29-post-deploy-watch.md#sources)). The owner writes
+  the query; the harness hands it to the reviewed command as a value. No new code, so no pull
+  request: a supervisor can set one up in the turn it needs it.
+- **A library script with arguments** ([the library](#the-library)), for what a query cannot say:
+  joining two systems, a lookup by customer, finding new documents.
+
+| Tool            | Does                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `read_try`      | Runs a read once, now, and returns the reading and any refusal. The dry run, and the way to see real output first. |
+| `read_register` | Registers it: `{ read, every, until, condition, deliver, reason }`. Refused unless a dry run of it passes now.     |
+| `read_change`   | Changes its cadence, end, condition or delivery, with a reason.                                                    |
+| `read_stop`     | Stops it, with a reason.                                                                                           |
+
+Its standing reads, with the last reading of each, are in every wake message, so the owner never has
+to remember what it set up. The operator sees every read in the cockpit, with its owner and reason,
+and can stop any of them. A read a proof plan names is covered by the plan's acceptance; any other
+needs no approval, as a timer needs none.
+
+### The guards, applied to an owner
+
+v1's guards exist because a check that is quietly wrong reads as good news. Each is kept, enforced
+at `read_try` and `read_register`, and its refusal says what to fix, so the owner fixes it in the same
+turn:
+
+- **Bounded in time.** A query carries `{since}`, filled in by the harness; an unbounded one is
+  refused ([v1 29](../v1/29-post-deploy-watch.md#every-query-carries-since)).
+- **Silence is never a pass.** A read says what proves it looked: a `seen` count, or a presence query
+  beside a query that should find nothing. A reading with nothing seen is `unknown`, and an `unknown`
+  never satisfies a condition that means _all well_ ([v1 29](../v1/29-post-deploy-watch.md#presence-and-why-a-signal-is-not-trusted-without-one), [07](../spec/07-project-knowledge.md#the-script-contract)).
+- **The answer proves it ran the question.** The query reaches the command as a variable and the
+  harness's id comes back in every row; without it the reading is `unknown`
+  ([v1 29](../v1/29-post-deploy-watch.md#the-query-is-passed-by-environment-variable-and-its-return-is-verified)).
+- **A failure is `unknown`, never `clean`**: a non-zero exit, a wrong shape, 30 seconds without an
+  answer.
+- **The condition is arithmetic**, never a model's judgement of a number.
+
+### What is kept from v1, and what is not
+
+| v1                                                                     | Here                                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| No model per reading                                                   | Kept                                                                                 |
+| The guards above, and the dry run                                      | Kept, enforced on the owner's tools                                                  |
+| Sources: a name, a language, a command per environment                 | Kept, and shared: the same config serves v1's windows and standing reads             |
+| Declared by planner hint, operator tick, assessor, operator acceptance | **Dropped.** The owner declares; a proof plan's acceptance covers the reads it names |
+| One fixed window per environment, opened by an arrival                 | **Dropped.** The owner sets `every` and `until`                                      |
+| A verdict per window and a bench row                                   | **Dropped.** A matched condition is an event to the owner, who decides what it means |
+| A source only a person can run, asked twice                            | Not a standing read: the harness cannot run it on a schedule                         |
+| Only after a deploy                                                    | Any time: before a feature is planned as much as after a goal ships                  |
+
+v1's windows keep running where configured ([04](../spec/04-post-merge.md#beside-the-v1-machinery));
+this is built beside them, not over them.
 
 ### Two kinds of source
 
@@ -53,7 +120,7 @@ A queryable read's condition is arithmetic, always.
 
 ### The library
 
-The project's scripts, in its repository beside its skills ([07](../spec/07-project-knowledge.md)),
+For what a query against a source cannot say. The project's scripts, in its repository beside its skills ([07](../spec/07-project-knowledge.md)),
 listed in a manifest the harness reads: `.claude/skills/lubbdubb-sources/sources.json`. That answers
 the bosses' _one skill or two_ with two: `lubbdubb-signals` keeps saying what the headlines are;
 `lubbdubb-sources` says how to read each source and lists its scripts.
@@ -90,7 +157,7 @@ Each entry:
 
 ### Standing reads (push)
 
-`read_register { script, args, every, until, condition, deliver, reason }`:
+Once registered ([the owner sets it up](#the-owner-sets-it-up)):
 
 - **Condition** is data, tested against the script's output: `verdict = fail`, `seen > 0`,
   `rows.length > 5`, a field above a number, or `changed` (the summary differs from the last reading).
@@ -158,7 +225,9 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
 
 **Goal — #412, fix checkout timeouts**
 
-- Standing read: `checkout-timeouts` hourly until the verdict; `wake` when `verdict = fail`.
+- Standing read, a query on `logs`: checkout requests over ten seconds since `{since}`, with checkout
+  requests as its presence; hourly until the verdict; `wake` when the count is above zero. It tried it
+  with `read_try` first, saw last week's timeouts, and registered it.
 - Standing read: `support-transcripts --tag checkout` daily for seven days, question _"Does the
   customer describe a timeout at checkout? Quote it."_; `wake` on yes.
 
@@ -178,7 +247,8 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
 
 **Module — billing**
 
-- Standing read: `endpoint-errors --area billing` hourly; `wake` when above the seven-day baseline.
+- Standing read, a query on `logs`: failed requests on billing endpoints; hourly; `wake` when above
+  the seven-day baseline.
 - Standing read: `docs-changed --path policy/pricing.md` daily, question _"Does this change a rule in
   the module's conventions?"_; `wake` on yes, else `next`.
 
@@ -190,24 +260,28 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
 
 ## Alignment with what is built and proposed
 
-| Document                                                                      | How this fits                                                                                                                                                                                                                 |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [v1 29](../v1/29-post-deploy-watch.md)                                        | Reuses its rules: no model per reading, argument by variable with an echo, `unknown` never `clean`, a 30-second kill, a cap per pulse. Its windows stay as they are ([04](../spec/04-post-merge.md#beside-the-v1-machinery)). |
-| [04](../spec/04-post-merge.md)                                                | Proof plan and verdict unchanged. **Changes** who may record evidence (adds the harness) and how a `watch` item is read (a desk, not a worker).                                                                               |
-| [02](../spec/02-supervisor.md)                                                | A supervisor still never runs a command. **Adds** event kinds (`read_matched`, `read_failing`, `question_answered`) and events held for the next wake without causing one, which the wake does not do today.                  |
-| [07](../spec/07-project-knowledge.md)                                         | The `check` kind is its contract. Adds `lookup` and `finder` beside it, and a ninth project skill.                                                                                                                            |
-| [20](../spec/20-signals.md)                                                   | Signals stay the headlines for ranking and standup, and `source_changed` stays the cue. A signal that is a fixed query could later be a script with no turn; not proposed here.                                               |
-| [22](../spec/22-feature-supervisor.md), [24](../spec/24-module-supervisor.md) | The MCP allowlist stays for one-off queries. Library tools sit beside it, shared the same way.                                                                                                                                |
-| [bosses](bosses.md)                                                           | Keeps _goals do not query sources_. Answers _one skill or two_: two.                                                                                                                                                          |
-| [insights](insights.md)                                                       | Same rule, count first. Its _before and after check_, watched for two weeks, is a standing read registered by whoever filed the finding.                                                                                      |
-| [watch-length](watch-length.md)                                               | Its bounded reads and running totals apply to a long standing read too; settle them once, for both.                                                                                                                           |
-| [owed-telemetry](owed-telemetry.md)                                           | A standing read over telemetry the work adds finds nothing until it ships; the same _not seen yet, owed_ state applies.                                                                                                       |
-| [roadmap stage 5](../roadmap.md#5--close-the-gaps)                            | A supervisor asking for a script is a gap being closed: what it did not know and where it should come from.                                                                                                                   |
+| Document                                                                      | How this fits                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [v1 29](../v1/29-post-deploy-watch.md)                                        | Keeps its guards and sources, enforced on the owner's tools; drops its declaration chain and fixed windows ([what is kept](#what-is-kept-from-v1-and-what-is-not)). Its windows keep running beside this.    |
+| [04](../spec/04-post-merge.md)                                                | Proof plan and verdict unchanged. **Changes** who may record evidence (adds the harness) and how a `watch` item is read (a desk, not a worker).                                                              |
+| [02](../spec/02-supervisor.md)                                                | A supervisor still never runs a command. **Adds** event kinds (`read_matched`, `read_failing`, `question_answered`) and events held for the next wake without causing one, which the wake does not do today. |
+| [07](../spec/07-project-knowledge.md)                                         | The `check` kind is its contract. Adds `lookup` and `finder` beside it, and a ninth project skill.                                                                                                           |
+| [20](../spec/20-signals.md)                                                   | Signals stay the headlines for ranking and standup, and `source_changed` stays the cue. A signal that is a fixed query could later be a script with no turn; not proposed here.                              |
+| [22](../spec/22-feature-supervisor.md), [24](../spec/24-module-supervisor.md) | The MCP allowlist stays for one-off queries. Library tools sit beside it, shared the same way.                                                                                                               |
+| [bosses](bosses.md)                                                           | Keeps _goals do not query sources_. Answers _one skill or two_: two.                                                                                                                                         |
+| [insights](insights.md)                                                       | Same rule, count first. Its _before and after check_, watched for two weeks, is a standing read registered by whoever filed the finding.                                                                     |
+| [watch-length](watch-length.md)                                               | Its bounded reads and running totals apply to a long standing read too; settle them once, for both.                                                                                                          |
+| [owed-telemetry](owed-telemetry.md)                                           | A standing read over telemetry the work adds finds nothing until it ships; the same _not seen yet, owed_ state applies.                                                                                      |
+| [roadmap stage 5](../roadmap.md#5--close-the-gaps)                            | A supervisor asking for a script is a gap being closed: what it did not know and where it should come from.                                                                                                  |
 
 ## Options weighed
 
 - **Supervisors write and run their own scripts.** Fastest, and rejected: unreviewed code with a
-  production credential, run on an agent's word, breaks _a supervisor never runs commands_.
+  production credential, run on an agent's word, breaks _a supervisor never runs commands_. A query
+  is different: it is a value handed to a reviewed command, bounded and checked, so a supervisor
+  writes those.
+- **v1's declaration chain, ported.** Rejected: it puts what to watch in the hands of agents that are
+  gone by the time the reading comes back, and an owner exists now.
 - **Scripts kept in LubbDubb's store, not the repository.** No pull request to wait for, but unreviewed,
   invisible to an engineer working without LubbDubb, and lost with the database.
 - **A model judges each reading.** Rejected in v1 for good reasons, and again here.
@@ -215,9 +289,11 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
 
 ## Open questions
 
-- **A fast path for scripts.** A pull request is slow for a supervisor mid-decision. Whether a change
-  touching only `lubbdubb-sources/` may merge on review by the module's supervisor, or must wait for a
-  person.
+- **A fast path for scripts.** Queries need none. A new script still waits for a pull request:
+  whether a change touching only `lubbdubb-sources/` may merge on the module supervisor's review, or
+  must wait for a person.
+- **Approval.** Whether a standing read outside a proof plan should be shown to the operator before it
+  runs, or only be stoppable after.
 - **Budget.** A standing read costs no tokens but does cost the source: calls per hour per source, or
   per owner.
 - **Reads per owner.** A cap, as timers have five per goal ([04](../spec/04-post-merge.md#timers)).
