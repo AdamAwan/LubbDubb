@@ -43,8 +43,8 @@ Three things, all set up by the owner and run by the harness:
 | What              | When                              | Who runs it                    | Wakes a supervisor                         |
 | ----------------- | --------------------------------- | ------------------------------ | ------------------------------------------ |
 | **Standing read** | On a cadence the owner registered | The harness, on the pulse      | Only when its condition matches, or at end |
-| **Lookup**        | Inside a wake, when deciding      | The harness, during the turn   | No: the answer is the tool's result        |
-| **Question**      | Inside a wake, over unstructured  | A cheap reading turn, detached | Yes, once, when the answer is ready        |
+| **Read now**      | Inside a wake, when deciding      | The harness, during the turn   | No: the answer is the tool's result        |
+| **Question**      | Inside a wake, over text          | A cheap reading turn, detached | Yes, once, when the answer is ready        |
 
 _Standing read_, not _watch_: "watch" already names v1's window, the proof plan's `watch` item and the
 maximum watch. The name is a placeholder.
@@ -52,14 +52,9 @@ maximum watch. The name is a placeholder.
 ### The owner sets it up
 
 A supervisor declares a standing read with its own tools, in the wake where it decides it needs one.
-Nobody else declares it, and the harness never decides what to read. A read is one of two things:
-
-- **A query against a declared source.** The source is v1's: a name, a language, and a command per
-  environment that runs a query ([v1 29](../v1/29-post-deploy-watch.md#sources)). The owner writes
-  the query; the harness hands it to the reviewed command as a value. No new code, so no pull
-  request: a supervisor can set one up in the turn it needs it.
-- **A library script with arguments** ([the library](#the-library)), for what a query cannot say:
-  joining two systems, a lookup by customer, finding new documents.
+Nobody else declares it, and the harness never decides what to read. A read is built from up to
+three things ([three ways to read](#three-ways-to-read)): a **query**, a **script**, and optionally a
+**prompt** over what either found.
 
 | Tool            | Does                                                                                                               |
 | --------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -107,53 +102,72 @@ turn:
 v1's windows keep running where configured ([04](../spec/04-post-merge.md#beside-the-v1-machinery));
 this is built beside them, not over them.
 
-### Two kinds of source
+### Three ways to read
 
-- **Queryable**: App Insights, a database, an API. A script answers it exactly, with no model.
-- **Unstructured**: meeting transcripts, documents, call notes. No script can answer _"did a customer
-  ask for scheduled exports?"_. A script can only find **what is new** (documents changed since,
-  transcripts tagged with a word), and a cheap reading turn reads that against a fixed question.
+| Way        | What it is                                                          | Reproducible         | Written by             |
+| ---------- | ------------------------------------------------------------------- | -------------------- | ---------------------- |
+| **Query**  | Text in one source's language, handed to that source's command      | Yes                  | The owner, in its wake |
+| **Script** | Code, for what one query cannot say                                 | Yes                  | The owner, in its wake |
+| **Prompt** | A fixed question a cheap model asks of text a query or script found | No, and never judged | The owner, in its wake |
 
-The reading turn extracts from text; it never judges a number. That keeps v1's settled rule — nothing
-asks a model whether a reading is a real regression ([v1 29](../v1/29-post-deploy-watch.md#what-is-deliberately-not-added-later)).
-A queryable read's condition is arithmetic, always.
+- **A query** is the first choice. The source is v1's: a name, a language, and a command per
+  environment that runs a query ([v1 29](../v1/29-post-deploy-watch.md#sources)). The query reaches the
+  command as a value, never as command text.
+- **A script** is a query that needs code: joining two systems (errors in App Insights against
+  customer tier in the database), calling an API with no query language, paging, or working out a
+  baseline or a week-on-week change. Both are reproducible; a script reaches further.
+- **A prompt** is for what no code can answer: _"did a customer ask for scheduled exports?"_ of a
+  transcript or a document. A query or script finds the new text; the prompt reads it. It extracts
+  and quotes; it never judges a number. That keeps v1's settled rule — nothing asks a model whether a
+  reading is a real regression ([v1 29](../v1/29-post-deploy-watch.md#what-is-deliberately-not-added-later)).
+  A condition on a query or a script is arithmetic, always.
 
-### The library
+### Scripts: local first, promoted when useful
 
-For what a query against a source cannot say. The project's scripts, in its repository beside its skills ([07](../spec/07-project-knowledge.md)),
-listed in a manifest the harness reads: `.claude/skills/lubbdubb-sources/sources.json`. That answers
-the bosses' _one skill or two_ with two: `lubbdubb-signals` keeps saying what the headlines are;
-`lubbdubb-sources` says how to read each source and lists its scripts.
+A script does not need a pull request. It starts **local**, to this harness, and may be **promoted**
+to the project, where every developer's harness has it.
 
-Each entry:
+- **Local.** `script_write { name, description, args, code, reason }` stores the script in the
+  harness's own data directory, beside its database, and records who wrote it and why. The owner
+  tries it with `read_try`; from then on every supervisor of this harness sees it. Writing a script is
+  a stored value, as notes are; a supervisor still never runs a command itself — the harness runs it,
+  under the guards ([02](../spec/02-supervisor.md#invariants)).
+- **Project.** In the product's repository beside its skills ([07](../spec/07-project-knowledge.md)),
+  listed in `lubbdubb-sources/sources.json`. Reviewed, versioned, runnable by hand
+  ([07, without LubbDubb](../spec/07-project-knowledge.md#without-lubbdubb)), and loaded by every
+  developer's harness. That answers the bosses' _one skill or two_ with two: `lubbdubb-signals` keeps
+  the headlines; `lubbdubb-sources` says how to read each source and lists its scripts.
+- **Promotion.** A local script that keeps earning its place is offered for promotion: by its owner,
+  or on the operator's press. A worker copies it into `lubbdubb-sources` with its manifest entry and
+  opens a pull request; once merged, the project's copy replaces the local one by name. A local script
+  may not take a project script's name.
+- The cockpit lists every script, local or project, with its author, its reason, how often it ran and
+  how often it answered `unknown` — which is what tells the operator what to promote, and what to
+  delete.
 
-| Field          | Meaning                                                                                                                                                                     |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`         | Kebab-case; the tool name a supervisor sees.                                                                                                                                |
-| `description`  | What it answers, for the supervisor choosing it.                                                                                                                            |
-| `kind`         | `check` (answers the [07 contract](../spec/07-project-knowledge.md#the-script-contract)), `lookup` (rows), or `finder` (new items of an unstructured source, for a reader). |
-| `args`         | Name, type and description of each argument.                                                                                                                                |
-| `run`          | The command, relative to the repository root.                                                                                                                               |
-| `personal`     | It may return a person's details ([privacy](#privacy)).                                                                                                                     |
-| `freshMinutes` | How long an answer may be reused.                                                                                                                                           |
+Each script, wherever it lives, declares:
 
-- **Workers write scripts, never supervisors.** A supervisor that finds no script for what it needs
-  asks for one: a worker writes it with its manifest entry and opens a pull request, so it is
-  reviewed, versioned and runnable by hand ([07, without LubbDubb](../spec/07-project-knowledge.md#without-lubbdubb)).
-  Once merged, every boss sees it. A supervisor still never edits files or runs commands
-  ([02](../spec/02-supervisor.md#invariants)).
+| Field          | Meaning                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------- |
+| `name`         | Kebab-case; the tool name a supervisor sees.                                                         |
+| `description`  | What it answers, for the supervisor choosing it.                                                     |
+| `kind`         | `check` (the [07 contract](../spec/07-project-knowledge.md#the-script-contract)) or `lookup` (rows). |
+| `args`         | Name, type and description of each argument.                                                         |
+| `personal`     | It may return a person's details ([privacy](#privacy)).                                              |
+| `freshMinutes` | How long an answer may be reused.                                                                    |
+
 - **Arguments are values, never command text.** Each reaches the script as an environment variable
   (`LUBBDUBB_ARG_<NAME>`), as v1 passes a query ([v1 29](../v1/29-post-deploy-watch.md#the-query-is-passed-by-environment-variable-and-its-return-is-verified)),
-  and the script echoes a call id back, so a stale script that ignores its arguments is `unknown`, not
-  an answer.
-- **Shapes.** `check` is the 07 contract unchanged, so a proof plan's `how` can name a library script.
-  `lookup` prints `{ summary, rows }`. `finder` prints `{ items: [{ id, title, text, link }] }`. Any
-  other output, a non-zero exit or 30 seconds without an answer is `unknown`, never a pass.
-- **Credentials stay the script's**, as v1's sources' do ([v1 29](../v1/29-post-deploy-watch.md#sources)):
-  the harness holds no opinion about auth. A source only a person can run is not in the library.
-- **Read-only is the script's promise and the review's job.** An MCP allowlist can enforce read-only
-  ([22](../spec/22-feature-supervisor.md#sources)); a script cannot be held to it by config. That is
-  why the pull request is the gate, not a supervisor's say-so.
+  and the script echoes a call id back, so one that ignores its arguments is `unknown`, not an answer.
+- **Shapes.** `check` is the 07 contract unchanged, so a proof plan's `how` can name a script.
+  `lookup` prints `{ summary, rows }`, and a lookup feeding a prompt puts each item's text and link in
+  its rows. Any other output, a non-zero exit or 30 seconds without an answer is `unknown`.
+- **Credentials are the harness's own**, as v1's sources' are ([v1 29](../v1/29-post-deploy-watch.md#sources)):
+  a script reaches what the machine it runs on can reach, and nothing more.
+- **Read-only cannot be enforced on code.** An MCP allowlist can ([22](../spec/22-feature-supervisor.md#sources));
+  a script cannot be held to it by config. A local script is trusted as far as its machine's
+  credentials allow, which is the operator's choice; the cockpit shows every one, and promotion is
+  where a person reviews it.
 
 ### Standing reads (push)
 
@@ -161,7 +175,7 @@ Once registered ([the owner sets it up](#the-owner-sets-it-up)):
 
 - **Condition** is data, tested against the script's output: `verdict = fail`, `seen > 0`,
   `rows.length > 5`, a field above a number, or `changed` (the summary differs from the last reading).
-  For a `finder` with a question, the condition is the reader's `yes`.
+  For a read with a prompt, the condition is the prompt's `yes`.
 - **Deliver** `wake` enqueues an event when the condition matches; `next` holds the reading for the
   owner's next wake without causing one. A scheduled report is a standing read whose condition always
   matches, delivered `next`.
@@ -175,30 +189,23 @@ Once registered ([the owner sets it up](#the-owner-sets-it-up)):
 - **Health.** A read that answers `unknown` three times in a row is an event for its owner, and for the
   fleet supervisor where the owner is gone.
 
-### Lookups (pull, queryable)
+### Pull: reading while deciding
 
-Each `lookup` and `check` script in the library is a tool on a feature's and a module's supervisor,
-named for it. The harness runs it during the turn and returns its output as the tool's result.
-
-- An answer younger than `freshMinutes` for the same script and arguments is returned from the store,
-  so the second boss to ask pays nothing.
-- The same tools a supervisor sees are the ones `sources.tools` would list: sharing a script is listing
-  it, as sharing an MCP tool is.
-
-### Questions (pull, unstructured)
-
-`question_ask { finder, args, question, reason }` runs a `finder`, then one reading turn over what it
-found — the turn `src/agents/readingTurn.ts` already launches for priorities and signals, on the
-signals model. The answer — a yes or no, the quotes, a link to each item — arrives as a
-`question_answered` event. It is stored with its sources, and the same question over the same items is
-answered from the store.
+- **A query or a script** is `read_try`: it runs during the turn and its output is the tool's result.
+  An answer younger than `freshMinutes` for the same read is returned from the store, so the second
+  boss to ask pays nothing.
+- **A prompt** is `question_ask { read, question, reason }`: the read runs, then one reading turn over
+  what it found — the turn `src/agents/readingTurn.ts` already launches for priorities and signals, on
+  the signals model. The answer — yes or no, the quotes, a link to each item — arrives as a
+  `question_answered` event, and is stored with its sources so the same question over the same items is
+  answered from the store.
 
 ### Where the watch lives
 
 A goal's proof plan stays the goal's: _did my change work_ has an end and a verdict
 ([04](../spec/04-post-merge.md)). What changes:
 
-- **A `watch` item naming a library `check`** is run by `StandingReadDesk`, not by a worker. Its
+- **A `watch` item naming a `check` script** is run by `StandingReadDesk`, not by a worker. Its
   readings are evidence like any other, raw output kept. This changes 04's _a supervisor cannot record
   evidence; a worker does_ to _a supervisor cannot record evidence; a worker or the harness does_ —
   still never the supervisor.
@@ -217,7 +224,7 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
   for a later wake and never the subject of a standing read.
 - The rule in the bosses' wake message holds: no person's details in notes or a card
   ([22](../spec/22-feature-supervisor.md#sources)).
-- A `finder` over transcripts reads **shared** inbox entries only. A transcript is pasted into the inbox
+- A read over transcripts reaches **shared** inbox entries only. A transcript is pasted into the inbox
   ([16](../spec/16-inbox.md#not-built-yet)), and an entry is private until the operator shares it
   ([16](../spec/16-inbox.md#private-until-shared)).
 
@@ -242,8 +249,8 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
   notes); question over transcripts and docs for _scheduled exports_ (six mentions, two from those
   three). It writes the requirements citing each source, and registers a standing read on legacy
   export's use, to know when it can be retired.
-- No script answers _which customers are on the old API_: it asks for one, and a worker opens the pull
-  request.
+- No script answers _which customers are on the old API_: it writes one with `script_write`, tries it,
+  and uses it. A month later the module supervisor has used it too, and the operator promotes it.
 
 **Module — billing**
 
@@ -265,33 +272,34 @@ A goal's proof plan stays the goal's: _did my change work_ has an end and a verd
 | [v1 29](../v1/29-post-deploy-watch.md)                                        | Keeps its guards and sources, enforced on the owner's tools; drops its declaration chain and fixed windows ([what is kept](#what-is-kept-from-v1-and-what-is-not)). Its windows keep running beside this.    |
 | [04](../spec/04-post-merge.md)                                                | Proof plan and verdict unchanged. **Changes** who may record evidence (adds the harness) and how a `watch` item is read (a desk, not a worker).                                                              |
 | [02](../spec/02-supervisor.md)                                                | A supervisor still never runs a command. **Adds** event kinds (`read_matched`, `read_failing`, `question_answered`) and events held for the next wake without causing one, which the wake does not do today. |
-| [07](../spec/07-project-knowledge.md)                                         | The `check` kind is its contract. Adds `lookup` and `finder` beside it, and a ninth project skill.                                                                                                           |
+| [07](../spec/07-project-knowledge.md)                                         | The `check` kind is its contract. Adds `lookup` beside it, local scripts beside the project's, and a ninth project skill.                                                                                    |
 | [20](../spec/20-signals.md)                                                   | Signals stay the headlines for ranking and standup, and `source_changed` stays the cue. A signal that is a fixed query could later be a script with no turn; not proposed here.                              |
 | [22](../spec/22-feature-supervisor.md), [24](../spec/24-module-supervisor.md) | The MCP allowlist stays for one-off queries. Library tools sit beside it, shared the same way.                                                                                                               |
 | [bosses](bosses.md)                                                           | Keeps _goals do not query sources_. Answers _one skill or two_: two.                                                                                                                                         |
 | [insights](insights.md)                                                       | Same rule, count first. Its _before and after check_, watched for two weeks, is a standing read registered by whoever filed the finding.                                                                     |
 | [watch-length](watch-length.md)                                               | Its bounded reads and running totals apply to a long standing read too; settle them once, for both.                                                                                                          |
 | [owed-telemetry](owed-telemetry.md)                                           | A standing read over telemetry the work adds finds nothing until it ships; the same _not seen yet, owed_ state applies.                                                                                      |
-| [roadmap stage 5](../roadmap.md#5--close-the-gaps)                            | A supervisor asking for a script is a gap being closed: what it did not know and where it should come from.                                                                                                  |
+| [roadmap stage 5](../roadmap.md#5--close-the-gaps)                            | A supervisor writing a script is a gap being closed: what it did not know and where it comes from now.                                                                                                       |
 
 ## Options weighed
 
-- **Supervisors write and run their own scripts.** Fastest, and rejected: unreviewed code with a
-  production credential, run on an agent's word, breaks _a supervisor never runs commands_. A query
-  is different: it is a value handed to a reviewed command, bounded and checked, so a supervisor
-  writes those.
+- **Every script through a pull request.** Rejected: it makes the supervisor wait on a review to learn
+  something once, and most scripts are for this harness's questions. Review is for what is shared.
+- **Supervisors run commands directly.** Rejected: the guards and the record live where the harness
+  runs the read; a supervisor writes a script, the harness runs it.
 - **v1's declaration chain, ported.** Rejected: it puts what to watch in the hands of agents that are
   gone by the time the reading comes back, and an owner exists now.
-- **Scripts kept in LubbDubb's store, not the repository.** No pull request to wait for, but unreviewed,
-  invisible to an engineer working without LubbDubb, and lost with the database.
 - **A model judges each reading.** Rejected in v1 for good reasons, and again here.
-- **Library in the repository, conditions as data, readers only for text (chosen).**
+- **Queries and scripts by the owner, local first and promoted when useful, prompts only for text
+  (chosen).**
 
 ## Open questions
 
-- **A fast path for scripts.** Queries need none. A new script still waits for a pull request:
-  whether a change touching only `lubbdubb-sources/` may merge on the module supervisor's review, or
-  must wait for a person.
+- **Local script safety.** A local script runs unreviewed with the harness's credentials. Whether its
+  first run waits for the operator, or a project may require that by config.
+- **Promotion.** Whether the harness suggests it — a local script used by several owners, never
+  `unknown` — or it is always the operator's press.
+- **Where local scripts live** when one operator runs harnesses on several machines.
 - **Approval.** Whether a standing read outside a proof plan should be shown to the operator before it
   runs, or only be stoppable after.
 - **Budget.** A standing read costs no tokens but does cost the source: calls per hour per source, or
