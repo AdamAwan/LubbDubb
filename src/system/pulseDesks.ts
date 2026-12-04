@@ -92,6 +92,7 @@ export interface PulseDeps {
   tickets?: { run(): Promise<void> };
   supervisorTimers?: { run(): void };
   supervisorAppErrors?: { run(): void };
+  standingReads?: { run(): void };
   supervisors?: { run(): void };
   /** Where each pass's outcome is recorded; absent records nothing and paces nothing. */
   pulseLedger?: PulseLedger;
@@ -170,6 +171,7 @@ const ENTRIES = [
     { id: 'discussionPulls', pacesItself: true, readWorld: true, run: (d, at) => d.discussionPulls?.run(at.world) },
     { id: 'supervisorTimers', readWorld: false, run: (d) => d.supervisorTimers?.run() },
     { id: 'supervisorAppErrors', readWorld: false, run: (d) => d.supervisorAppErrors?.run() },
+    { id: 'standingReads', readWorld: false, run: (d) => d.standingReads?.run() },
   ]),
   ...phase('open', [
     { id: 'parks', uses: 'fleet', readWorld: false, run: (d) => resumeExpiredParks(d) },

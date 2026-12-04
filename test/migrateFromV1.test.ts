@@ -38,6 +38,7 @@ const SUPERVISOR_TABLES = [
   'shelves',
   'signal_entries',
   'signal_refreshes',
+  'standing_reads',
   'standups',
   'supervisor_events',
   'supervisor_feed',

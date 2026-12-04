@@ -40,12 +40,13 @@ What differs:
 
 ## What wakes it
 
-| Kind                | Raised when                                                                                           |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `app_error`         | An error moved in an environment and is put on no goal ([04](04-post-merge.md#an-error-on-the-goal)). |
-| `fleet_stall`       | The fleet has started nothing for `fleetStallCycles` cycles with work waiting.                        |
-| `operator_answered` | The operator answered one of its cards.                                                               |
-| `timer`             | A timer it set came due.                                                                              |
+| Kind                | Raised when                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `app_error`         | An error moved in an environment and is put on no goal ([04](04-post-merge.md#an-error-on-the-goal)).                |
+| `fleet_stall`       | The fleet has started nothing for `fleetStallCycles` cycles with work waiting.                                       |
+| `operator_answered` | The operator answered one of its cards.                                                                              |
+| `timer`             | A timer it set came due.                                                                                             |
+| `read_failing`      | A standing read answered `unknown` three times in a row and its owner is not live ([26](26-source-reads.md#health)). |
 
 - **An error on no goal.** `SupervisorAppErrors` (`src/supervisor/appErrors.ts`), the desk that hands
   goals their errors, hands the fleet every moved, unmuted group whose `onGoal` is null — the

@@ -248,6 +248,10 @@ export class SupervisorDesk {
       scripts: reads.scripts(),
       environments: config.environments,
       readsNow: kind === 'feature' || kind === 'module',
+      standing: this.d.deps.store.reads.activeStanding(wake.goal).map((read) => ({
+        read,
+        last: read.lastRunId === null ? null : this.d.deps.store.reads.getRun(read.lastRunId),
+      })),
     });
     return [this.ownMessage(wake), ...lines].join('\n');
   }

@@ -114,7 +114,8 @@ a group that returns, or spikes after a later deploy, is raised again.
   `medium` confidence or above. A `low` guess is drawn on the goal and never wakes its supervisor.
   A "Not it" takes the goal off the error, as everywhere.
 - **The source.** `SupervisorAppErrors` (`src/supervisor/appErrors.ts`) is a pulse desk
-  (`supervisorAppErrors`, in the reconcile phase, below `supervisorTimers`). It does nothing unless
+  (`supervisorAppErrors`, in the reconcile phase, below `supervisorTimers` and above `standingReads`,
+  [26](26-source-reads.md#standing-reads)). It does nothing unless
   some environment declares `errors` and some goal has a live supervisor. It reads the linked payload
   (`CurrentAppErrors.readLinked`) only when something the payload is built from has moved — a read,
   the link basis, a triage verdict, a dismissal or the set of supervised goals — and never waits on

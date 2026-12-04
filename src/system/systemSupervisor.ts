@@ -11,6 +11,7 @@ import {
   SupervisorChannel,
 } from '../mcp/supervisorChannel.js';
 import { wireOperatorAnswers } from '../supervisor/answers.js';
+import { SupervisorAppErrors } from '../supervisor/appErrors.js';
 import type { SupervisorBrain } from '../supervisor/brain.js';
 import type { SupervisorDeps } from '../supervisor/deps.js';
 import { SupervisorEvents } from '../supervisor/events.js';
@@ -21,6 +22,7 @@ import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
 import { wireSupervisorSources as wireSources } from '../supervisor/sources.js';
 import { SupervisorDesk } from '../supervisor/supervisorDesk.js';
+import { StandingReadDesk } from '../supervisor/standingReads.js';
 import { FeatureDesk } from '../supervisor/feature/featureDesk.js';
 import { type FeatureOf, routedFeatureOf } from '../supervisor/feature/featureOf.js';
 import { wireFeatureInbox } from '../supervisor/feature/featureInbox.js';
@@ -52,6 +54,8 @@ export interface SupervisorParts {
   /** Places features in their modules, keeps the weekly look, passes on questions left too long. → docs/spec/24-module-supervisor.md */
   modules: ModuleDesk;
   channel: SupervisorChannel;
+  /** Runs the standing reads that are due. → docs/spec/26-source-reads.md#standing-reads */
+  standingReads: StandingReadDesk;
   /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
   transcripts: SupervisorTranscripts;
 }
@@ -126,7 +130,21 @@ export function buildSupervisor(
   const moduleOf = routedModuleOf(config.supervisor.moduleExtension, { host: base.extensions, errors });
   const modules = new ModuleDesk({ deps, moduleOf, errors });
 
-  return { feed, events, deps, desk, features, modules, featureOf, channel, transcripts };
+  const standingReads = new StandingReadDesk(deps, errors);
+
+  return { feed, events, deps, desk, features, modules, featureOf, channel, transcripts, standingReads };
+}
+
+/** The supervisor passes in the reconcile phase that are not the timers. */
+export function supervisorPulseDesks(
+  supervisor: SupervisorParts,
+  envs: Pick<EnvironmentDesks, 'appErrorPayloads'>,
+  errors: Foundation['errors'],
+): { supervisorAppErrors: SupervisorAppErrors; standingReads: StandingReadDesk } {
+  return {
+    supervisorAppErrors: new SupervisorAppErrors({ deps: supervisor.deps, current: envs.appErrorPayloads, errors }),
+    standingReads: supervisor.standingReads,
+  };
 }
 
 const refuseSupervisorSpawn: Spawner = (command) => {

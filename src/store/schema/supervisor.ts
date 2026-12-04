@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS supervisor_events (
   dedupe_key   TEXT,
   created_at   TEXT NOT NULL,
   wake_id      TEXT,
-  delivered_at TEXT
+  delivered_at TEXT,
+  held         INTEGER NOT NULL DEFAULT 0
 );
 CREATE UNIQUE INDEX IF NOT EXISTS supervisor_events_dedupe ON supervisor_events (dedupe_key) WHERE dedupe_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS supervisor_events_undelivered ON supervisor_events (goal, id) WHERE delivered_at IS NULL;

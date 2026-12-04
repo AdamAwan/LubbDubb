@@ -13,8 +13,8 @@ standing cost and a model a per-call one ([v1 29](../v1/29-post-deploy-watch.md#
 It was proposed as _source scripts_. v1's post-deploy watch keeps running where configured
 ([04](04-post-merge.md#beside-the-v1-machinery)); this is built beside it and shares its sources.
 
-> **Not yet built:** [standing reads](#standing-reads), [questions](#questions),
-> [proof plans](#proof-plans) and [in the cockpit](#in-the-cockpit).
+> **Not yet built:** [questions](#questions), [proof plans](#proof-plans) and
+> [in the cockpit](#in-the-cockpit).
 
 ## Invariants
 
@@ -25,6 +25,13 @@ It was proposed as _source scripts_. v1's post-deploy watch keeps running where 
 - **Arguments are values, never command text**: each reaches a script as `LUBBDUBB_ARG_<NAME>`, a query as a variable. → [§](#running-a-script) · `test/sourceReads.test.ts`
 - **A `personal` script's rows are never stored** and its answer is never reused. → [§](#the-record) · `test/sourceReads.test.ts`
 - **A project script replaces a local one of its name, and a local one may not take a project script's name.** → [§](#scripts) · `test/sourceReads.test.ts`
+- **A standing read is registered only when its dry run answers now**, and never over a `personal` script; an owner holds at most `sources.readsPerOwner`, read at most every `sources.minEveryMinutes`. → [§](#registering) · `test/standingReads.test.ts`
+- **A condition is arithmetic, and an `unknown` reading matches none**, neither opening nor clearing an episode. → [§](#conditions) · `test/standingReads.test.ts`
+- **A condition that keeps matching tells its owner once per episode**, and again only after an answered reading clears it. → [§](#episodes) · `test/standingReads.test.ts`
+- **A read delivered `next` causes no wake**; its event waits for the owner's next one. → [§](#deliver) · `test/standingReads.test.ts`
+- **Nothing on a cycle's path waits for a reading**, and at most `sources.readsPerPulse` run in one pulse, the longest overdue first; the rest are deferred, never dropped. → [§](#the-desk) · `test/standingReads.test.ts`
+- **Three `unknown` readings in a row are news once**: for the owner, or for the fleet supervisor where the owner is not live. → [§](#health) · `test/standingReads.test.ts`
+- **A read ends with its owner**: at its end it wakes its owner once; with its owner retired it ends unheard. → [§](#the-desk) · `test/standingReads.test.ts`
 - **Only a feature's or a module's supervisor runs a read now or writes a script**; a goal's and the fleet's do not. → [§](#who-reads-what) · `test/sourceReads.test.ts`
 
 ## A read
@@ -134,12 +141,12 @@ nothing else. Rows past 64 KB are cut to what fits.
 
 ## Who reads what
 
-| Supervisor | `read_try`, `script_write` | Standing reads |
-| ---------- | -------------------------- | -------------- |
-| Goal       | No                         | Yes            |
-| Feature    | Yes                        | Yes            |
-| Module     | Yes                        | Yes            |
-| Fleet      | No                         | No             |
+| Supervisor | `read_try`, `script_write` | `read_register`, `read_change`, `read_stop` |
+| ---------- | -------------------------- | ------------------------------------------- |
+| Goal       | No                         | Yes                                         |
+| Feature    | Yes                        | Yes                                         |
+| Module     | Yes                        | Yes                                         |
+| Fleet      | No                         | No; it hears of [failing reads](#health)    |
 
 A goal works from its feature's notes and asks up ([22](22-feature-supervisor.md#sources)); it may
 register a standing read, because its proof plan already runs scripts. The fleet supervisor reads no
@@ -148,15 +155,93 @@ source.
 ## In the wake message
 
 A goal's, a feature's and a module's wake message ends with **Reading sources through the harness**
-(`readsWakeLines`, `src/sources/wake.ts`): every script in the library, with its arguments, kind,
+(`readsWakeLines`, `src/sources/wake.ts`): its own active standing reads, each with its cadence,
+end, condition, delivery and last reading, so it never has to remember what it set up; every script in the library, with its arguments, kind,
 origin and whether it is personal, and every source a query may read, by environment and language.
 It is appended to the message, never a placeholder in a prompt.
 
 ## Standing reads
 
-> **Not yet built.**
+A standing read runs on a cadence its owner registered, with no model turn per reading, and tells its
+owner only when its condition matches, when it keeps failing, or when it ends. Monitoring is a
+standing cost and a model a per-call one; a timer that woke the supervisor to dispatch a worker to
+read was two wakes and a worker per reading, to learn on most that nothing changed.
 
-A standing read runs on a cadence the owner registered and wakes it only when its condition matches.
+_Standing read_, not _watch_: "watch" already names v1's window, the proof plan's `watch` item and the
+maximum watch.
+
+### Registering
+
+`read_register { read, everyMinutes, forHours, condition, deliver, reason }`, from a goal's, a
+feature's or a module's supervisor. Nobody else registers one, and the harness never decides what to
+read. It is refused — writing nothing, with why — when:
+
+- the read itself is refused ([a read](#a-read)), or names a `personal` script;
+- `everyMinutes` is under `sources.minEveryMinutes` (15) or over a week, or `forHours` over 90 days;
+- the owner already holds `sources.readsPerOwner` (10) active reads;
+- a `verdict` condition is set on anything but a `check` script;
+- **its dry run does not answer**: the read is run once, now, and an `unknown` reading refuses it.
+  The dry run is its first reading, and the baseline `changed` compares against.
+
+No operator approval is asked: every standing read is in the cockpit with its owner and reason, and
+the operator can stop any ([in the cockpit](#in-the-cockpit)). `read_change { id, everyMinutes,
+forHours, condition, deliver, reason }` changes its own; a new condition closes an open episode.
+`read_stop { id, reason }` stops its own. Another owner's read is refused. Each writes a `decided`
+feed row. A read's `{since}` reaches back `sinceMinutes`, by default its cadence.
+
+Table `standing_reads` (`SourceReadStore`): the owner, the read, the cadence, the end, the condition,
+the delivery, the reason, the status (`active`, `stopped`, `ended`) and why, when it is next due, its
+last run, its `unknown` streak, whether an episode is open and how many there were, and the last
+answered summary.
+
+### Conditions
+
+Data, tested against the reading by `conditionMatches` (`src/sources/condition.ts`, pure):
+
+| Condition                              | Matches                                                                           |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `{ kind: 'always' }`                   | Every answered reading: a scheduled report, usually delivered `next`.             |
+| `{ kind: 'changed' }`                  | The summary differs from the last answered one.                                   |
+| `{ kind: 'verdict', is }`              | A check's `pass` or `fail`.                                                       |
+| `{ kind: 'number', field, op, value }` | `rows` (the row count), `seen`, or a number the script printed, against a number. |
+
+An `unknown` reading matches none of them, so no condition that means _all well_ is ever met by a
+read that could not tell. Nothing asks a model whether a number is a problem
+([v1 29](../v1/29-post-deploy-watch.md#what-is-deliberately-not-added-later)); a baseline or a
+week-on-week change is the script's to work out and print.
+
+### Episodes
+
+A `verdict` or `number` condition that keeps matching enqueues once per episode, keyed
+`read:<id>:episode:<n>`, as app errors are ([04](04-post-merge.md#an-error-on-the-goal)); an
+answered reading that does not match clears it, and the next match is a new episode. `always` and
+`changed` tell every match, keyed by the run. The event is `read_matched`: _read #<id> <read>
+(<condition>): <summary>_, carrying the run, the verdict, `seen`, the row count and the values. Every
+reading is stored, matched or not, so the owner sees the trend when it does wake.
+
+### Deliver
+
+`wake` enqueues the event as any other. `next` holds it ([02](02-supervisor.md#events)): it causes no
+wake, and is claimed by the owner's next one, whatever woke it.
+
+### The desk
+
+`StandingReadDesk` (`src/supervisor/standingReads.ts`) is a pulse desk (`standingReads`, in the
+reconcile phase, after `supervisorAppErrors`). Each pass it takes the active reads due, the longest
+overdue first, at most `sources.readsPerPulse` (20), as v1 caps its windows
+([v1 29](../v1/29-post-deploy-watch.md#cost)); the rest stay due for the next pass. It starts them and
+never waits: a pass while readings are out starts none.
+
+For each read, before it runs: a read whose owner retired is ended, unheard; a read past its end is
+ended with one `read_ended` event, _read #<id> <read> ended; last reading: …_. Otherwise it is run —
+never from the record — and its next reading is due `everyMinutes` after this one.
+
+### Health
+
+A read that answers `unknown` three times in a row (`FAILING_STREAK`) is a `read_failing` event, once
+per streak: to its owner where the owner is live, or to the fleet supervisor where it is not (its row
+is gone, or its kind is turned off) and `supervisor.fleet` is on. The fleet reads no source; this is
+all it hears of reads.
 
 ## Questions
 

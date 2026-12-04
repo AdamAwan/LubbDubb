@@ -1,5 +1,4 @@
 import { prRefStyle } from '../pr/prRef.js';
-import { SupervisorAppErrors } from '../supervisor/appErrors.js';
 import { configFilePath, projectConfigFilePath, type Config } from '../config/config.js';
 import { Store } from '../store/store.js';
 import { CompositeConnector } from '../integrations/compositeConnector.js';
@@ -77,7 +76,7 @@ import {
 import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
 import { harnessReads } from './systemHarnessReads.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
-import { buildSupervisor, type SupervisorParts, wireSupervisor } from './systemSupervisor.js';
+import { buildSupervisor, type SupervisorParts, supervisorPulseDesks, wireSupervisor } from './systemSupervisor.js';
 import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
 import type { StandupDesk } from '../standup/standupDesk.js';
 import type { SignalsDesk } from '../signals/signalsDesk.js';
@@ -429,7 +428,7 @@ function buildHarness(
     pool: bench.pool,
     discussionPulls: base.discussionPulls,
     supervisorTimers: { run: () => late.get().postMerge.timers.run() },
-    supervisorAppErrors: new SupervisorAppErrors({ deps: supervisor.deps, current: envs.appErrorPayloads, errors }),
+    ...supervisorPulseDesks(supervisor, envs, errors),
     heartbeatIntervalMs: config.heartbeatIntervalMs,
     idleHeartbeatIntervalMs: config.idleHeartbeatIntervalMs,
     stuckCycleAfterMs: opts.stuckCycleAfterMs,

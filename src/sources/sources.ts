@@ -7,9 +7,21 @@ import { MCP_SERVER_ID } from '../mcp/names.js';
 export interface SourcesPolicy {
   mcpConfig: string;
   tools: string[];
+  /** Standing reads one supervisor may hold. → docs/spec/26-source-reads.md#standing-reads */
+  readsPerOwner: number;
+  /** Standing reads run in one pulse, oldest due first; the rest wait for the next. */
+  readsPerPulse: number;
+  /** The shortest cadence a standing read may have. */
+  minEveryMinutes: number;
 }
 
-export const DEFAULT_SOURCES: SourcesPolicy = { mcpConfig: '', tools: [] };
+export const DEFAULT_SOURCES: SourcesPolicy = {
+  mcpConfig: '',
+  tools: [],
+  readsPerOwner: 10,
+  readsPerPulse: 20,
+  minEveryMinutes: 15,
+};
 
 const ONE_MCP_TOOL = /^mcp__([^*_][^*]*?)__[^*_][^*]*$/;
 
@@ -18,6 +30,11 @@ export function validateSourcesPolicy(policy: SourcesPolicy): void {
     throw new Error(`sources.mcpConfig: must be a path, or empty. Got ${JSON.stringify(policy.mcpConfig)}.`);
   if (!Array.isArray(policy.tools))
     throw new Error(`sources.tools: must be a list of MCP tool names. Got ${JSON.stringify(policy.tools)}.`);
+  for (const key of ['readsPerOwner', 'readsPerPulse', 'minEveryMinutes'] as const) {
+    const value = policy[key];
+    if (!Number.isInteger(value) || value < 1)
+      throw new Error(`sources.${key}: must be a whole number of at least 1. Got ${JSON.stringify(value)}.`);
+  }
   const seen = new Set<string>();
   for (const tool of policy.tools) {
     const server = typeof tool === 'string' ? ONE_MCP_TOOL.exec(tool)?.[1] : undefined;
@@ -56,7 +73,11 @@ export type SupervisorKind = 'goal' | 'feature' | 'module' | 'fleet';
 const QUERIES_SOURCES: Record<SupervisorKind, boolean> = { goal: false, feature: true, module: true, fleet: false };
 
 /** The project's sources a supervisor of this kind may read, or null: none for its kind, or none configured. */
-export function sourcesFor(kind: SupervisorKind, policy: SourcesPolicy, repoRoot: string): ProjectSources | null {
+export function sourcesFor(
+  kind: SupervisorKind,
+  policy: Pick<SourcesPolicy, 'mcpConfig' | 'tools'>,
+  repoRoot: string,
+): ProjectSources | null {
   if (!QUERIES_SOURCES[kind]) return null;
   if (policy.mcpConfig.trim() === '' || policy.tools.length === 0) return null;
   return { configPath: mcpConfigPath(policy.mcpConfig.trim(), repoRoot), tools: policy.tools };

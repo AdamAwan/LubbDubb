@@ -20,6 +20,7 @@ import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
 import { readTry } from '../tools/readTry.js';
 import { scriptWrite } from '../tools/scriptWrite.js';
+import { readChange, readRegister, readStop } from '../tools/standingReadTools.js';
 import { liveFeaturesOf, moduleFor, notifyFeatures, readModuleDoc } from './modules.js';
 import { forwardModuleQuestion } from './questions.js';
 
@@ -35,6 +36,9 @@ export const MODULE_TOOL_NAMES = [
   'timer_set',
   'read_try',
   'script_write',
+  'read_register',
+  'read_change',
+  'read_stop',
   'notes_write',
   'hold',
 ] as const;
@@ -294,6 +298,9 @@ const MODULE_TOOLS: Record<ModuleToolName, SupervisorToolFactory> = {
   timer_set: timerSet,
   read_try: readTry,
   script_write: scriptWrite,
+  read_register: readRegister,
+  read_change: readChange,
+  read_stop: readStop,
   notes_write: moduleNotesWrite,
   hold,
 };

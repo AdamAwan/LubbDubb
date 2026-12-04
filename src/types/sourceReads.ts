@@ -84,3 +84,53 @@ export interface ReadRun extends Reading {
   startedAt: string;
   ms: number;
 }
+
+/** A number a condition may test: the row count, `seen`, or one of the reading's values. */
+export type ConditionOp = '>' | '>=' | '<' | '<=' | '=' | '!=';
+
+/**
+ * When a standing read has something to say. Data, tested by arithmetic; an `unknown` reading matches
+ * none. A read with a prompt matches on its `yes` instead.
+ */
+export type ReadCondition =
+  | { kind: 'always' }
+  | { kind: 'changed' }
+  | { kind: 'verdict'; is: 'pass' | 'fail' }
+  | { kind: 'number'; field: string; op: ConditionOp; value: number };
+
+/** `wake` enqueues an event that wakes the owner; `next` holds it for the owner's next wake. */
+export type ReadDeliver = 'wake' | 'next';
+
+export type StandingReadStatus = 'active' | 'stopped' | 'ended';
+
+export interface StandingRead {
+  id: number;
+  /** The supervisor key that owns it. */
+  owner: number;
+  spec: ReadSpec;
+  everyMinutes: number;
+  /** When it ends by itself; null runs until it is stopped or its owner retires. */
+  untilAt: string | null;
+  condition: ReadCondition;
+  deliver: ReadDeliver;
+  reason: string;
+  status: StandingReadStatus;
+  /** Why it stopped or ended. */
+  endedWhy: string | null;
+  createdAt: string;
+  nextDueAt: string;
+  lastRunId: number | null;
+  /** `unknown` readings in a row. */
+  unknownStreak: number;
+  /** Its condition matched and has not yet cleared. */
+  episodeOpen: boolean;
+  episodes: number;
+  /** The last answered reading's summary, which `changed` compares against. */
+  lastAnswered: string | null;
+  /** A fixed question a reading turn asks of what the read found. */
+  prompt: string | null;
+  /** The goal that handed it up, for a read a feature took over. */
+  handedFrom: number | null;
+  /** The proof-plan item it reads, for a read the harness set up from a goal's proof plan. */
+  proofItem: string | null;
+}
