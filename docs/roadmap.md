@@ -117,7 +117,7 @@ placeholders.
   signed off. The cockpit lists every read and script, stops any, and promotes a local script into
   the project. → [26](spec/26-source-reads.md)
 - **Signals as the watcher** — done: a signal splits into entries by feature or module, and a
-  refresh that changes one wakes its owner with a `source_changed` cue; an unscoped entry wakes every
+  refresh that changes one wakes its owner with a `source_changed` cue, and the turn is handed the live features and modules to scope by; an unscoped entry wakes every
   module supervisor. → [20](spec/20-signals.md#who-it-wakes)
 - The bosses above a goal suggest and advise; they never dispatch.
 
@@ -125,10 +125,8 @@ Next, in order:
 
 1. **Prove sources on a real `claude`.** Two `--mcp-config` files and an unlisted tool refused under
    `--permission-mode dontAsk` are tested only against a fake spawner.
-2. **Hand the signals turn the live features and modules**, so it can scope entries without the
-   project's skill naming them. Until then the watcher wakes few owners.
-3. **Correct a boss's notes from the cockpit**: today a feature's and a module's notes are read only.
-4. **Tidy the ModuleBoss**: decide whether a question may wait up to an hour (30 minutes at the
+2. **Correct a boss's notes from the cockpit**: today a feature's and a module's notes are read only.
+3. **Tidy the ModuleBoss**: decide whether a question may wait up to an hour (30 minutes at the
    feature, 30 at the module) before it reaches the overseer. Retiring a module's supervisor with no
    live feature, including after a rename in the extension, is done
    ([24](spec/24-module-supervisor.md#one-more-supervisor)).

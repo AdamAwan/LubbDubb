@@ -7,7 +7,7 @@ import { ClaudeSignalsBrain } from '../signals/runner.js';
 import { SignalsDesk } from '../signals/signalsDesk.js';
 import type { SupervisorEvents } from '../supervisor/events.js';
 import type { SupervisorFeed } from '../supervisor/feed.js';
-import { anyBossLive, tellSourceChanged } from '../supervisor/sourceChanged.js';
+import { anyBossLive, liveOwners, tellSourceChanged } from '../supervisor/sourceChanged.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
 
@@ -42,6 +42,7 @@ export function buildSignals(
         bossesLive: () => anyBossLive({ store, config }),
         now,
       }),
+    owners: () => liveOwners({ store, config }),
     entriesChanged: (refreshId, changed) =>
       tellSourceChanged({ store, config, events: wiring.supervisor.events }, refreshId, changed),
   });

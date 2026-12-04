@@ -2,6 +2,7 @@ import type { Config } from '../config/config.js';
 import type { ChangedEntry } from '../store/signals.js';
 import type { Store } from '../store/store.js';
 import { scopeLabel } from '../signals/entries.js';
+import type { SignalOwners } from '../signals/message.js';
 import type { SupervisorEvents } from './events.js';
 import { featureLive } from './feature/features.js';
 import { moduleKey } from './module/moduleKey.js';
@@ -10,15 +11,16 @@ import { moduleLive } from './module/modules.js';
 // → docs/spec/20-signals.md#who-it-wakes
 
 type Deps = { store: Store; config: Config; events: SupervisorEvents };
+type LiveDeps = Omit<Deps, 'events'>;
 
-function liveModules(deps: Deps): number[] {
+function liveModules(deps: LiveDeps): number[] {
   return deps.store.modules
     .list()
     .map((m) => moduleKey(m.id))
     .filter((key) => moduleLive(deps, key));
 }
 
-function liveFeatures(deps: Deps): number[] {
+function liveFeatures(deps: LiveDeps): number[] {
   return deps.store.features.features().filter((feature) => featureLive(deps, feature));
 }
 
@@ -52,8 +54,20 @@ export function tellSourceChanged(deps: Deps, refreshId: string, changed: readon
   return told;
 }
 
+/** The live features, with their titles where the tracker's last reading has them, and the live modules by name. */
+export function liveOwners(deps: LiveDeps): SignalOwners {
+  const issues = new Map((deps.store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i.title]));
+  return {
+    features: liveFeatures(deps).map((number) => ({ number, title: issues.get(number) ?? null })),
+    modules: deps.store.modules
+      .list()
+      .filter((m) => moduleLive(deps, moduleKey(m.id)))
+      .map((m) => m.name),
+  };
+}
+
 /** Whether any feature or module supervisor lives to be told of a source changing. */
-export function anyBossLive(deps: Omit<Deps, 'events'>): boolean {
+export function anyBossLive(deps: LiveDeps): boolean {
   return (
     deps.store.features.features().some((feature) => featureLive(deps, feature)) ||
     deps.store.modules.list().some((m) => moduleLive(deps, moduleKey(m.id)))
