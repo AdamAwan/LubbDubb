@@ -182,6 +182,8 @@ module sees the change once it lands.
 | `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).               |
 | `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.          |
 | `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                |
+| `read_try`           | Runs a script or a query now, guarded and recorded ([26](26-source-reads.md#read-now)).       |
+| `script_write`       | Saves a script to this harness's library ([26](26-source-reads.md#scripts)).                  |
 | `notes_write`        | Replaces its notes and tells its features ([context](#context-flows-down)).                   |
 | `hold`               | Decides to do nothing now.                                                                    |
 
@@ -193,7 +195,8 @@ argument ([02](02-supervisor.md#tools)).
 
 A module supervisor queries the project's sources as a feature supervisor does
 ([22](22-feature-supervisor.md#sources)): `sourcesFor('module', …)` answers the same servers and the
-same `sources.tools` allowlist, under `--permission-mode dontAsk`. Its wake message carries the same
+same `sources.tools` allowlist, under `--permission-mode dontAsk`, and runs reads the harness records
+as a feature does ([26](26-source-reads.md)). Its wake message carries the same
 **Sources you may read** section, worded for one module, with the same privacy rule. Its queries count
 against `supervisor.moduleWakesPerHour`. A wake carrying a `source_changed` event has the same **A source changed**
 section after its events ([22](22-feature-supervisor.md#sources)). An unscoped entry — what concerns

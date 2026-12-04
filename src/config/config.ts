@@ -142,6 +142,8 @@ export interface Config {
   deskRoot: string;
   attachmentRoot: string;
   validationRoot: string;
+  /** Where supervisors' own scripts are kept. → docs/spec/26-source-reads.md#scripts */
+  scriptsDir: string;
   localRunRoot: string;
   discussionsDir?: string;
   /** Teams as an inbox source, read through an MCP server. → docs/spec/16-inbox.md#teams */
@@ -334,6 +336,7 @@ const DEFAULTS: Config = {
   deskRoot: '.lubbdubb/desk',
   attachmentRoot: '.lubbdubb/attachments',
   validationRoot: '.lubbdubb/validation',
+  scriptsDir: '.lubbdubb/scripts',
   localRunRoot: '.lubbdubb/local-run',
   repoRoot: process.cwd(),
   defaultBranch: 'main',
@@ -350,6 +353,7 @@ function resolveRootPaths(merged: Config): void {
   merged.deskRoot = resolve(merged.repoRoot, merged.deskRoot);
   merged.attachmentRoot = resolve(merged.repoRoot, merged.attachmentRoot);
   merged.validationRoot = resolve(merged.repoRoot, merged.validationRoot);
+  merged.scriptsDir = resolve(merged.repoRoot, merged.scriptsDir);
   merged.localRunRoot = resolve(merged.repoRoot, merged.localRunRoot);
   if (merged.discussionsDir !== undefined && merged.discussionsDir.trim() !== '') {
     merged.discussionsDir = resolve(merged.repoRoot, merged.discussionsDir);

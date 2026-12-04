@@ -87,6 +87,12 @@ The `standup.*` keys are specified with the turn they configure, in
 The `signals.*` keys are specified with the turn they configure, in
 [20](20-signals.md#configuration). `signals.mcpConfig` moved to `sources.mcpConfig`.
 
+## scriptsDir
+
+`scriptsDir`, default `.lubbdubb/scripts`, resolved against `repoRoot` as the other `.lubbdubb/`
+roots are ([v1 02](../v1/02-configuration.md)): where supervisors keep the scripts they write, local
+to this checkout ([26](26-source-reads.md#scripts)).
+
 ## sources
 
 The `sources.*` keys — the MCP config naming the project's sources, and the tools on it a feature

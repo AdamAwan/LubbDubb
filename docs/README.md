@@ -47,6 +47,7 @@ Read in order; each builds on the ones before it.
 | [23 — The pulse](spec/23-pulse.md)                             | Per-pass cadence, what each pass did, and the scan countdown's card    |
 | [24 — The module supervisor](spec/24-module-supervisor.md)     | One supervisor per module: its conventions, its features' questions    |
 | [25 — Insights](spec/25-insights.md)                           | What should you change: vitals, effort, findings, labels — not built   |
+| [26 — Source reads](spec/26-source-reads.md)                   | Scripts and queries the harness runs for supervisors, and records      |
 
 ## What v2 inherits: `v1/`
 
@@ -92,8 +93,9 @@ project's scripts, on a schedule or while deciding, without a model turn per rea
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same
 reason: once the code has landed it is a second document describing the application, and a reader
-cannot tell by looking which of the two is true. One is open:
-[`plans/insights.md`](plans/insights.md), building [25](spec/25-insights.md).
+cannot tell by looking which of the two is true. Two are open:
+[`plans/insights.md`](plans/insights.md), building [25](spec/25-insights.md), and
+[`plans/source-scripts.md`](plans/source-scripts.md), building [26](spec/26-source-reads.md).
 
 ## `CLAUDE.md` and `spec/` — the division of labour
 

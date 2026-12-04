@@ -25,6 +25,12 @@ export const DEPLOYMENT_FIELDS: readonly ConfigField[] = [
   { path: 'attachmentRoot', type: 'string', access: 'advanced', why: 'Where brief attachments are written.' },
   { path: 'validationRoot', type: 'string', access: 'advanced', why: 'Where validation resources are written.' },
   {
+    path: 'scriptsDir',
+    type: 'string',
+    access: 'advanced',
+    why: 'Where supervisors keep the scripts they write for reading the project’s sources, local to this harness.',
+  },
+  {
     path: 'localRunRoot',
     type: 'string',
     access: 'advanced',

@@ -1,0 +1,13 @@
+{
+  "scripts": [
+    {
+      "name": "feature-usage",
+      "description": "How many accounts used a feature since LUBBDUBB_SINCE",
+      "kind": "lookup",
+      "args": [{ "name": "feature", "type": "string", "description": "The feature's flag name" }],
+      "personal": false,
+      "freshMinutes": 60,
+      "path": "scripts/feature-usage.mjs"
+    }
+  ]
+}

@@ -31,3 +31,4 @@ export type * from './types/handled.js';
 export type * from './types/inbox.js';
 export type * from './types/listen.js';
 export type * from './types/supervisor.js';
+export type * from './types/sourceReads.js';

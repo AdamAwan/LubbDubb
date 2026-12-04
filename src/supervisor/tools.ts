@@ -1,4 +1,5 @@
 import type { McpTool } from '../mcp/protocol.js';
+import type { SupervisorKind } from '../sources/sources.js';
 import type { SupervisorDeps } from './deps.js';
 import { isFleet } from './fleet.js';
 import { isFeature } from './feature/features.js';
@@ -54,6 +55,13 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
 export function buildSupervisorTools(deps: SupervisorDeps, caller: SupervisorCaller): McpTool[] {
   const ctx = { deps, caller };
   return SUPERVISOR_TOOL_NAMES.map((name) => ({ name, ...SUPERVISOR_TOOLS[name](ctx) }));
+}
+
+/** Which kind of supervisor a key is. */
+export function supervisorKind(deps: SupervisorDeps, goal: number): SupervisorKind {
+  if (isFleet(goal)) return 'fleet';
+  if (isModuleKey(goal)) return 'module';
+  return isFeature(deps, goal) ? 'feature' : 'goal';
 }
 
 /** The tools a wake is served: the fleet supervisor's own, a module's, a feature's, or a goal's. → docs/spec/19-fleet-supervisor.md#tools */

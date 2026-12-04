@@ -30,6 +30,9 @@ import { isModuleKey } from '../supervisor/module/moduleKey.js';
 import { routedModuleOf } from '../supervisor/module/moduleOf.js';
 import { toolNamesFor } from '../supervisor/tools.js';
 import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
+import { ScriptLibrary } from '../sources/library.js';
+import { SourceReads } from '../sources/reads.js';
+import { NodeScriptRunner } from '../sources/scriptRunner.js';
 import { type ShelfAgents, wireShelves, wireWaitingWorkers } from '../supervisor/shelves.js';
 import { ClaudeSessionTranscripts, type SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
@@ -58,12 +61,12 @@ interface SupervisorWiring {
   listener: Listener;
   channels: { prompts: PromptTemplates };
   runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
-  envs: Pick<EnvironmentDesks, 'appErrorPayloads'>;
+  envs: Pick<EnvironmentDesks, 'appErrorPayloads' | 'environmentObserver'>;
 }
 
 export function buildSupervisor(
   config: Config,
-  opts: Pick<BuildOptions, 'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts'>,
+  opts: Pick<BuildOptions, 'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts' | 'scriptRunner'>,
   base: Pick<Foundation, 'store' | 'errors' | 'extensions'>,
   wiring: SupervisorWiring,
 ): SupervisorParts {
@@ -92,6 +95,17 @@ export function buildSupervisor(
     agents: wiring.fleet.agents,
 
     appErrors: wiring.envs.appErrorPayloads,
+
+    reads: new SourceReads({
+      store,
+      library: new ScriptLibrary(config.scriptsDir, config.repoRoot, (what) =>
+        errors.record({ source: 'cycle', message: `a source script could not be read: ${what}` }),
+      ),
+      scripts: opts.scriptRunner ?? new NodeScriptRunner(config.repoRoot),
+      observer: wiring.envs.environmentObserver,
+      environments: () => config.environments,
+      now: () => deps.now(),
+    }),
   };
 
   const channel = new SupervisorChannel({

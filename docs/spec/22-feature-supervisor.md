@@ -202,6 +202,8 @@ reads it.
 | `suggest_change`   | A card suggesting a story's new description ([§](#suggesting-a-change)).                               |
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)). |
 | `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                         |
+| `read_try`         | Runs a script or a query now, guarded and recorded ([26](26-source-reads.md#read-now)).                |
+| `script_write`     | Saves a script to this harness's library ([26](26-source-reads.md#scripts)).                           |
 | `notes_write`      | Replaces its notes and tells its goals ([context](#context-flows-down)).                               |
 | `hold`             | Decides to do nothing now.                                                                             |
 
@@ -210,7 +212,8 @@ Like `notify_supervisor` ([19](19-fleet-supervisor.md#tools)), `notify_goal`, `a
 goal or question not under its own feature, and the goal's supervisor decides on its own turn.
 
 Beside these, its turn may call the project's tools listed in `sources.tools`, and only those
-([sources](#sources)).
+([sources](#sources)). The MCP allowlist stays for a one-off query; a read the harness can run again —
+a script or a query on an environment source — goes through `read_try` ([26](26-source-reads.md)).
 
 ## Sources
 

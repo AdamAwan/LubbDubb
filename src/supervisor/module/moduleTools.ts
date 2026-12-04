@@ -18,6 +18,8 @@ import {
 } from '../tools/context.js';
 import { hold } from '../tools/hold.js';
 import { timerSet } from '../tools/timerSet.js';
+import { readTry } from '../tools/readTry.js';
+import { scriptWrite } from '../tools/scriptWrite.js';
 import { liveFeaturesOf, moduleFor, notifyFeatures, readModuleDoc } from './modules.js';
 import { forwardModuleQuestion } from './questions.js';
 
@@ -31,6 +33,8 @@ export const MODULE_TOOL_NAMES = [
   'suggest_doc_change',
   'ask_operator',
   'timer_set',
+  'read_try',
+  'script_write',
   'notes_write',
   'hold',
 ] as const;
@@ -288,6 +292,8 @@ const MODULE_TOOLS: Record<ModuleToolName, SupervisorToolFactory> = {
   suggest_doc_change: suggestDocChange,
   ask_operator: moduleAskOperator,
   timer_set: timerSet,
+  read_try: readTry,
+  script_write: scriptWrite,
   notes_write: moduleNotesWrite,
   hold,
 };

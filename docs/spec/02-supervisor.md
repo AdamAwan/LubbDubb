@@ -10,7 +10,7 @@ news about its goal, and costs nothing while asleep.
 - **An event is delivered at least once and survives a restart**: it is acknowledged only after the turn that received it ended. → [§](#events) · `test/supervisorWake.test.ts`
 - **A supervisor turn never holds a worker slot** and is never counted as a live agent, so supervision cannot starve the work it supervises. → [§](#the-turn) · `test/supervisorWake.test.ts`
 - **The goal a supervisor acts on comes from its channel token, never from an argument** so one goal's supervisor cannot act on another's. → [§](#tools) · `test/supervisorWake.test.ts`
-- **A supervisor never edits files or runs commands**; it reads and it chooses. → [§](#the-turn) · `test/supervisorRunner.test.ts`
+- **A supervisor never edits files, and runs a script or a query only through its tools**, every run recorded ([26](26-source-reads.md)); it reads and it chooses. → [§](#the-turn) · `test/supervisorRunner.test.ts`
 - **Wakes are budgeted per goal and per fleet**, and a goal over either budget queues its events instead of waking. → [§](#budget) · `test/supervisorWake.test.ts`
 - **Nothing on a cycle's path waits for a wake**; a turn runs beside the cycle that started it, so a ten-minute turn never stalls the fleet. → [§](#the-wake) · `test/supervisorWake.test.ts`
 
@@ -131,7 +131,8 @@ or a worker's question — the proof plan, the readings and the watch), the even
 already say), the goal's current menu ([03](03-moves.md#the-menu)) by key and summary with held moves
 listed apart and why each is held, what is already chosen and waiting (pending picks, the
 supervisor's own unanswered cards, its questions to its feature, and those its feature passed up to its module), its timers, its feature's notes
-where it has a feature supervisor ([22](22-feature-supervisor.md#context-flows-down)), and the notes. It carries enough that a turn calls
+where it has a feature supervisor ([22](22-feature-supervisor.md#context-flows-down)), and the notes, then
+the scripts and sources it may read through the harness ([26](26-source-reads.md#in-the-wake-message)). It carries enough that a turn calls
 `goal_read` only for what it leaves out — the whole ticket, CI checks, review threads, a reading's
 detail. It is the turn's user message, sent after the supervisor prompt
 and never interpolated into it.
@@ -149,7 +150,8 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
 - Tools: `--mcp-config` names the supervisor's channel alone (`--strict-mcp-config`); allowed are its
   eleven tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
   are disallowed. A goal's supervisor never gets the project's sources; a feature's or a module's may
-  ([22](22-feature-supervisor.md#sources), [24](24-module-supervisor.md#sources)).
+  ([22](22-feature-supervisor.md#sources), [24](24-module-supervisor.md#sources)). A script or a query
+  runs only through a tool that guards and records it ([26](26-source-reads.md)), never by hand.
 - The wake message is written as one stream-JSON user message. The first `result` event ends the
   turn: standard input is closed and the process exits, and is reaped if it has not within 30
   seconds. There is no sentinel and no nudge. A turn still running after ten minutes is failed, its
