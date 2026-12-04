@@ -14,6 +14,9 @@ never knows a signal's name or source.
 
 The ranking turn is handed every stored summary with its queue, stale ones marked, and is woken
 again when a refresh writes a signal after its current order started ([14](14-priorities.md#what-it-is-shown)).
+A summary is generic by design: the ranking is meant to rank from each owner's own case for its work,
+and to keep the summaries as a check on those cases ([14](14-priorities.md#the-owners-case), not yet
+built).
 It never waits for a refresh: stale beats none. The standup turn is handed the same section at the
 end of its record ([17](17-standup.md#what-it-is-shown)), as context for why a goal matters, and
 never waits for a refresh either.

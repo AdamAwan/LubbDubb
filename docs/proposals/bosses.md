@@ -102,12 +102,12 @@ quiet one's, and a feature that needs the detail behind an objective gets a line
 
 So the bosses above a goal query the project's sources themselves, while they are awake.
 
-| Level                     | Queries sources | Why                                                                                                            |
-| ------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| ModuleBoss                | Yes             | Weighs a module against company goals and across its features.                                                 |
-| FeatureBoss               | Yes             | Keeps a feature's requirements current from what customers, usage and goals say.                               |
-| GoalBoss                  | No              | Works from its brief: its feature's notes and its ticket. What it lacks, it asks up, and the boss looks it up. |
-| Ranking and standup turns | No              | Keep reading the signals' summaries: they need a headline per signal, fast and cheap.                          |
+| Level                     | Queries sources | Why                                                                                                  |
+| ------------------------- | --------------- | ---------------------------------------------------------------------------------------------------- |
+| ModuleBoss                | Yes             | Weighs a module against company goals and across its features.                                       |
+| FeatureBoss               | Yes             | Keeps a feature's requirements current from what customers, usage and goals say.                     |
+| GoalBoss                  | No              | Works from its brief: its feature's ticket and notes, and its own ticket. What it lacks, it asks up. |
+| Ranking and standup turns | No              | Keep reading the signals' summaries: they need a headline per signal, fast and cheap.                |
 
 Keeping goals off the sources keeps each goal's context small, and keeps what a goal is told passing
 through an owner who knows what it needs.

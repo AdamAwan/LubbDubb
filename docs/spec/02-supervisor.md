@@ -256,7 +256,8 @@ shows them (CI, unresolved threads), the workers active on it and its open asks.
 
 The notes are the supervisor's own memory of the goal, at most 4,000 characters, replaced whole by
 `notes_write`; a longer write is refused and changes nothing. They are what a renewed session starts from, so they hold what was decided and why,
-not a transcript.
+and the evidence for it, not a transcript. They never copy the goal's ticket or its feature's
+([22](22-feature-supervisor.md#the-record-and-the-notes)): the tracker is the record.
 
 ## Budget
 
