@@ -6,9 +6,9 @@ supervisor, and how a bad decision is traced.
 
 ## Invariants
 
-- **A feed row is written by the harness as a side effect of the tool call or wake step it describes**, never by the supervisor reporting on itself. → [§](#rows) · _no test_
-- **The feed is append-only**; a row is never edited and is removed only by retention. → [§](#rows) · _no test_
-- **A feed row's text is the reason the supervisor gave**, not its reasoning; the transcript of a turn is not shipped. → [§](#rows) · _no test_
+- **A feed row is written by the harness as a side effect of the tool call or wake step it describes**, never by the supervisor reporting on itself. → [§](#rows) · `test/feedRows.test.ts`
+- **The feed is append-only**; a row is never edited and is removed only by retention. → [§](#rows) · `test/feedRows.test.ts`
+- **A feed row's text is the reason the supervisor gave**, not its reasoning; the transcript of a turn is not shipped. → [§](#rows) · `test/feedRows.test.ts`
 - **Rows older than `supervisor.feedRetentionDays` are removed by the retention desk**, at most once a day. → [§](#retention) · `test/supervisorFeed.test.ts`
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`

@@ -33,3 +33,26 @@ test('every stage and feature says what it is and why it exists', () => {
 test('the panel opens on the first stage that is not done', () => {
   assert.equal(currentStage(ROADMAP), 2);
 });
+
+test('the roadmap panel reads nothing from the server', () => {
+  const panelModules = ['web/src/components/RoadmapPanel.tsx', 'web/src/console/roadmap.ts'];
+  const serverReads =
+    /(?:\/api(?:Transport|Socket)?\.js|\/hooks\.js|\/cockpit\/)['"]|\bfetch\(|\bWebSocket\b|\bEventSource\b/;
+  for (const file of panelModules) {
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      serverReads,
+      `${file} reaches the server; the panel draws from its own data alone`,
+    );
+  }
+  assert.match(
+    readFileSync('web/src/components/RoadmapPanel.tsx', 'utf8'),
+    /export function RoadmapPanel\(\): JSX\.Element/,
+    'the panel takes no props, so nothing the cockpit read can reach it',
+  );
+  assert.match(
+    readFileSync('web/src/console/ConsoleRootPanels.tsx', 'utf8'),
+    /<RoadmapPanel \/>/,
+    'the panel is mounted with nothing passed in',
+  );
+});

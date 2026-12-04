@@ -11,12 +11,12 @@ to leave out and where to look for more — is the project's**: its `lubbdubb-st
 
 ## Invariants
 
-- **The standup turn reads and writes nothing else**: no tool that edits, runs or dispatches, and its answer changes no state but its own record. → [§](#the-turn) · _no test_
+- **The standup turn reads and writes nothing else**: no tool that edits, runs or dispatches, and its answer changes no state but its own record. → [§](#the-turn) · `test/fleetReadingTurns.test.ts`
 - **At most one scheduled update a day**, written once the day's `standup.time` has passed, and none on a weekend while `standup.weekdaysOnly` is on. → [§](#when-it-is-written) · `test/standup.test.ts`
 - **The operator can always ask for one now**, whatever `standup.enabled` says, but never while one is being written. → [§](#asking-for-one-now) · `test/standup.test.ts`
 - **Every update, including a failed one, is stored**, with why it failed. → [§](#the-record) · `test/standup.test.ts`
 - **An update never waits for the signals**: it is handed whatever summaries are stored, stale or none, each marked with its age. → [§](#what-it-is-shown) · `test/standup.test.ts`
-- **Nothing on a cycle's path waits for the standup turn.** → [§](#when-it-is-written) · _no test_
+- **Nothing on a cycle's path waits for the standup turn.** → [§](#when-it-is-written) · `test/fleetReadingTurns.test.ts`
 
 ## When it is written
 

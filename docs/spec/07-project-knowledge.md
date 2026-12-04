@@ -5,14 +5,13 @@ skills and scripts that plain Claude Code can run, so an engineer who does not u
 same ones a supervisor does.
 
 > **Not yet built:** under [Without LubbDubb](#without-lubbdubb), the pane beside the chat, and
-> results being posted to one shared place.
+> results being posted to one shared place. Under [What the project supplies](#what-the-project-supplies),
+> the built-in prompt telling a supervisor to say in its proof plan what it could not check.
 
 ## Invariants
 
-- **LubbDubb ships no product-specific test or watch logic**; a supervisor names a project skill and a worker runs it. → [§](#what-the-project-supplies) · _no test_
-- **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · _no test_
+- **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · `test/projectSkillsScripts.test.ts`
 - **`docs/project-skills/README.md` is the one list of what a project supplies: every starting-set skill has a section there, and every skill config key is named in it.** → [§](#the-starting-set) · `test/projectSkillsReadme.test.ts`
-- **A project that supplies nothing still works**: the supervisor falls back to the built-in prompt and says in its proof plan what it could not check. → [§](#what-the-project-supplies) · _no test_
 
 ## What the project supplies
 
@@ -33,6 +32,11 @@ All optional, all in the project repository:
 
 A supervisor's turn runs in the project's root, so Claude Code loads these itself. Workers run in a
 checkout of the same repository and get them the same way.
+
+LubbDubb ships no product-specific test or watch logic: a supervisor names a project skill and a
+worker runs it. A project that supplies nothing still works: the supervisor falls back to the
+built-in prompt and says in its proof plan what it could not check. Both are judged by what an agent
+does with the prompt, not by code, so no test holds them.
 
 ## The starting set
 

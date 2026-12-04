@@ -24,7 +24,7 @@ one short message instead of fetching them each time. LubbDubb never knows what 
 - **Every ranking, including a failed one, is stored with its reasons**, so any order the fleet worked in can be explained afterwards. → [§](#the-record) · `test/priorities.test.ts`
 - **Nothing on a cycle's path waits for a ranking turn.** → [§](#when-it-wakes) · `test/priorities.test.ts`
 - **A ranking never waits for the signals**: it is handed whatever summaries are stored, stale or none, each marked with its age. Stale beats none. → [§](#what-it-is-shown) · `test/priorities.test.ts`
-- **The project's MCP servers are reachable only when the operator names their file in config**; nothing an agent writes can widen them. → [§](#the-turn) · _no test_
+- **The project's MCP servers are reachable only when the operator names their file in config**; nothing an agent writes can widen them. → [§](#the-turn) · `test/priorities.test.ts`
 
 ## When it wakes
 

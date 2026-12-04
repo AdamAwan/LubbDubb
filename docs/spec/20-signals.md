@@ -33,7 +33,7 @@ an entry wakes its owner with the entry as a cue ([who it wakes](#who-it-wakes))
 
 ## Invariants
 
-- **The signals turn reads and writes nothing else**: no tool that edits, runs or dispatches, and its answer changes no state but the stored summaries and its own record. → [§](#the-turn) · _no test_
+- **The signals turn reads and writes nothing else**: no tool that edits, runs or dispatches, and its answer changes no state but the stored summaries and its own record. → [§](#the-turn) · `test/fleetReadingTurns.test.ts`
 - **A turn runs only when a summary is missing or stale and a turn that reads them will run soon**: work waiting for a slot, or the standup due within the hour. → [§](#when-it-wakes) · `test/signals.test.ts`
 - **A refresh that fails, or hits a usage limit, keeps every old summary**; only an answer that parses writes one. → [§](#the-record) · `test/signals.test.ts`
 - **A stale signal a successful refresh leaves out is not asked for again for `signals.minFreshMinutes`.** → [§](#the-record) · `test/signals.test.ts`
@@ -45,8 +45,8 @@ an entry wakes its owner with the entry as a cue ([who it wakes](#who-it-wakes))
 - **The ranking and standup turns are handed headlines, never a scoped entry.** → [§](#what-it-is-shown) · `test/signalEntries.test.ts`
 - **Every refresh, including a failed one, is stored**, and a refresh a restart left `running` is marked `failed` on boot. → [§](#the-record) · `test/signals.test.ts`
 - **An operator's ask refreshes every signal, fresh or stale, whoever needs them**, and is refused while a turn runs, while refreshes are paused on a usage limit, or where no turn can launch. → [§](#asking-for-a-refresh) · `test/signals.test.ts`
-- **Nothing on a cycle's path waits for a signals turn.** → [§](#when-it-wakes) · _no test_
-- **The project's MCP servers are reachable only when the operator names their file in `sources.mcpConfig`.** → [§](#the-turn) · _no test_
+- **Nothing on a cycle's path waits for a signals turn.** → [§](#when-it-wakes) · `test/fleetReadingTurns.test.ts`
+- **The project's MCP servers are reachable only when the operator names their file in `sources.mcpConfig`.** → [§](#the-turn) · `test/fleetReadingTurns.test.ts`
 
 ## When it wakes
 
