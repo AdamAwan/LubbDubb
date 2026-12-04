@@ -156,6 +156,7 @@ export type WorldEventKind =
   | 'issue_opened'
   | 'issue_closed'
   | 'issue_reopened'
+  | 'issue_edited'
   | 'issue_linked';
 
 export interface WorldEvent {

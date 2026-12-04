@@ -80,6 +80,13 @@ function issueEvents(prev: WorldSnapshot, next: WorldSnapshot): WorldEventInput[
     if (before.state === 'closed' && issue.state === 'open') {
       events.push({ kind: 'issue_reopened', ref: issueRef(issue), summary: `Issue #${issue.number} reopened` });
     }
+    if (before.title !== issue.title || before.body !== issue.body) {
+      events.push({
+        kind: 'issue_edited',
+        ref: issueRef(issue),
+        summary: `Issue #${issue.number} edited: ${issue.title}`,
+      });
+    }
     if (before.linkedPrNumber === null && issue.linkedPrNumber !== null) {
       events.push({
         kind: 'issue_linked',

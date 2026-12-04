@@ -17,10 +17,8 @@ on one of its stories reaches it as news. It may suggest a change to the feature
 card; nothing changes in the tracker unless the operator accepts. It never dispatches work and never
 picks a goal's move.
 
-> **Not yet built:** a goal's wake carrying the feature's ticket, a change to that ticket waking the
-> feature's goals, a suggested change to the feature's own ticket, and the owner's case for the
-> ranking ([not built yet](#not-built-yet)). Today a goal is handed the notes alone, and the prompt,
-> the wake message and `notes_write` still tell the supervisor its notes are the requirements.
+> **Not yet built:** a suggested change to the feature's own ticket, and the owner's case for the
+> ranking ([not built yet](#not-built-yet)).
 
 It was proposed as the _FeatureBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The level
 above it, a module's, is the module supervisor ([24](24-module-supervisor.md)). The name in code, config and the cockpit is _feature
@@ -33,8 +31,8 @@ supervisor_; personas for the levels are for later.
 - **It hears only its own kinds of news**; any other source's event for its number is dropped. → [§](#what-wakes-it) · `test/featureSupervisor.test.ts`
 - **A goal's question reaches the operator unless its feature supervisor, or its feature's module supervisor, answers it**: passed on by the supervisor, at the end of the turn it was woken for, after `QUESTION_WAIT_MS`, or at once where the feature has no live supervisor. → [§](#questions) · `test/featureSupervisor.test.ts`
 - **A goal holds at most three open cards and questions to its feature together.** → [§](#questions) · `test/featureSupervisor.test.ts`
-- **The feature's ticket is the record of what the feature is and why; the notes never copy it.** A goal's wake carries the ticket, read from the world, beside the notes. → [§](#the-record-and-the-notes) · _no test_
-- **A change to the feature's ticket wakes every live goal under it**, as a change to the notes does. → [§](#the-record-and-the-notes) · _no test_
+- **The feature's ticket is the record of what the feature is and why; the notes never copy it.** A goal's wake carries the ticket, read from the world, beside the notes. → [§](#the-record-and-the-notes) · `test/featureSupervisor.test.ts`
+- **A change to the feature's ticket wakes every live goal under it**, as a change to the notes does, and expires no hold. → [§](#the-record-and-the-notes) · `test/featureSupervisor.test.ts`
 - **Nothing changes in the tracker unless the operator accepts**, and an accepted change is not written over a description that changed since it was suggested. → [§](#suggesting-a-change) · `test/featureSupervisor.test.ts`
 - **An inbox entry reaches it only once the operator shares it**, so nothing private ([16](16-inbox.md#private-until-shared)) reaches its notes and from there a goal or a worker. → [§](#inbox-entries) · `test/featureSupervisor.test.ts`
 - **An operator's correction of a boss's notes is the supervisor's own write, and the supervisor hears it**: those below are told as for `notes_write`, and the boss is woken with `notes_corrected`. → [§](#correcting-the-notes) · `test/featureSupervisor.test.ts`
@@ -118,9 +116,6 @@ where the operator shares any, the project's sources ([sources](#sources)).
 
 ### The record and the notes
 
-> **Not yet built:** the ticket in a goal's wake, and a change to it waking the goals
-> ([not built yet](#not-built-yet)).
-
 The feature supervisor owns the feature, and the feature's ticket in the tracker is where that
 ownership is written down: the **record** of what the feature is and why. Owning it is keeping the
 ticket right, not keeping the truth in its own notes. The team works from the ticket, depends on it
@@ -140,15 +135,28 @@ The notes never restate the ticket. A second copy drifts: the supervisor learns 
 ticket lags, or someone on the team edits the ticket and the notes lag.
 
 A goal's wake message carries, under **Your feature: #N** (`renderWakeMessage`,
-`src/supervisor/wakeMessage.ts`), the feature's title and description as the world reads them, then
-the notes, on every wake of a goal placed under a live feature supervisor. A goal works from the
+`src/supervisor/wakeMessage.ts`), **The ticket** — the feature's title and description as the world
+baseline reads them, the description cut at 3,000 characters — then **Its supervisor's notes**, on
+every wake of a goal placed under a live feature supervisor. A Feature not in the current reading says
+so in the ticket's place. A goal works from the
 feature's ticket and its own; it does not second-guess them, and what it cannot settle from them it
 asks up ([questions](#questions)). A goal that has to ask why its work exists is a gap, recorded
 once its question is passed on to the operator ([25](25-insights.md#gaps)).
 
 When `notes_write` changes the notes, or a `world` event says the feature's ticket changed, every live
-goal under the feature is enqueued a `feature_note` (`notifyGoals`), and its live module supervisor a
-`feature_changed`. A write that leaves the notes as they were wakes no one.
+goal under the feature is enqueued a `feature_note`, and its live module supervisor a
+`feature_changed` (`tellFeatureChanged`, `src/supervisor/bossNotes.ts`). A write that leaves the notes
+as they were wakes no one.
+
+The ticket changed is an `issue_edited` world event: a world read sees an issue's title or
+description differ from the last reading (`diffWorlds`, `src/world/worldDiff.ts`), a kind beyond
+those [v1 03](../v1/03-world-model.md) lists. Labels, state and relations do not count. It reaches
+the feature supervisor as any `world` event; `src/supervisor/sources.ts` then tells the goals and the
+module, each keyed `world:<event id>:goal:<n>` or `world:<event id>:module`, so a replayed batch tells
+no one twice. A goal's own ticket edited wakes its supervisor with `world` as any event on its issue.
+An edit is not a signal: `listWorldEventsSince`, which every hold that lapses on news of its ref
+reads ([v1 05](../v1/05-dispatcher.md)), leaves it out, so editing a ticket never lifts a rejection
+or a delivery hold.
 
 ### Context from above
 
@@ -367,11 +375,6 @@ more.
 
 ## Not built yet
 
-- **The feature's ticket in a goal's wake.** Today a goal is handed the notes alone, and the
-  `feature-supervisor` prompt, the feature's wake message and `notes_write` still call the notes the
-  requirements.
-- **A change to the feature's ticket waking its goals.** Today a `world` event on the feature wakes
-  only the feature supervisor.
 - **A suggested change to the feature's own ticket.** Today `suggest_change` takes one of its stories only.
 - **The owner's case** for the ranking ([14](14-priorities.md#the-owners-case)).
 - **Changes to a story other than its description** — title, acceptance criteria as its own field.

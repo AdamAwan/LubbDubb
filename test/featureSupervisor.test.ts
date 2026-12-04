@@ -300,6 +300,55 @@ test('the feature’s notes reach every goal’s wake, and a change wakes them w
   assert.match(told.message, /## Your feature: #50[\s\S]*Exports are CSV only/);
 });
 
+test('a goal’s wake carries its feature’s ticket as the world reads it, beside the notes', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {});
+  await wakeAll(system);
+  const turn = brain.turns.find((t) => t.goal === GOAL);
+  assert.ok(turn, 'the goal was woken');
+  assert.match(
+    turn.message,
+    /## Your feature: #50[\s\S]*### The ticket\n\nAccount export\n\nExport what an account holds\.[\s\S]*### Its supervisor’s notes/,
+  );
+});
+
+test('an edit to the feature’s ticket wakes every live goal under it, once, with the ticket fresh', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {});
+  await wakeAll(system);
+  const baseline = system.store.world.getWorldBaseline()!;
+  const feature = baseline.issues.find((i) => i.number === FEATURE)!;
+  feature.body = 'Export what an account holds, as CSV.';
+  system.store.world.setWorldBaseline(baseline);
+  const events = [
+    { id: 'we9', kind: 'issue_edited' as const, ref: `issue:${FEATURE}`, summary: 'Issue #50 edited', createdAt: '' },
+  ];
+  system.harness.emit('world:events', { events });
+  system.harness.emit('cycle:end', { cycleId: 'c1' } as never);
+  system.harness.emit('world:events', { events });
+  system.harness.emit('cycle:end', { cycleId: 'c2' } as never);
+  for (const goal of [GOAL, OTHER]) {
+    const notes = system.store.supervisor.undeliveredEvents(goal).filter((e) => e.kind === 'feature_note');
+    assert.equal(notes.length, 1, `#${goal} told once`);
+  }
+  assert.equal(system.store.supervisor.undeliveredEvents(FEATURE).filter((e) => e.kind === 'world').length, 1);
+  await wakeAll(system);
+  const told = brain.turns.find((t) => t.goal === GOAL && heard(t, 'feature_note'))!;
+  assert.match(told.message, /Export what an account holds, as CSV\./);
+});
+
+test('an edit to a ticket expires no hold: it is not among the signals on its ref', () => {
+  const { system } = build();
+  system.store.world.recordWorldEvents([
+    { kind: 'issue_edited', ref: 'issue:12', summary: 'Issue #12 edited' },
+    { kind: 'issue_linked', ref: 'issue:12', summary: 'Issue #12 linked to PR #41' },
+  ]);
+  assert.deepEqual(
+    system.store.world.listWorldEventsSince('', ['issue:12']).map((e) => e.kind),
+    ['issue_linked'],
+  );
+});
+
 test('a feature supervisor’s wakes are budgeted by supervisor.featureWakesPerHour', async () => {
   const { system, brain } = await placed({}, { featureWakesPerHour: 1 });
   scripted(brain, {});

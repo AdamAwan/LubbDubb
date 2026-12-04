@@ -57,11 +57,19 @@ export function liveGoalsOf(deps: Pick<SupervisorDeps, 'store'>, feature: number
   });
 }
 
-/** What a goal's wake carries of its feature: the feature's notes. */
-export function featureNotesFor(deps: Deps, goal: number): { feature: number; notes: string } | null {
+/** What a goal's wake carries of its feature: its ticket as the world reads it, and its supervisor's notes. */
+export function featureContextFor(
+  deps: Deps,
+  goal: number,
+): { feature: number; ticket: { title: string; body: string } | null; notes: string } | null {
   const feature = liveFeatureOf(deps, goal);
   if (feature === null) return null;
-  return { feature, notes: deps.store.supervisor.get(feature)?.notes ?? '' };
+  const issue = deps.store.world.getWorldBaseline()?.issues.find((i) => i.number === feature);
+  return {
+    feature,
+    ticket: issue === undefined ? null : { title: issue.title, body: issue.body },
+    notes: deps.store.supervisor.get(feature)?.notes ?? '',
+  };
 }
 
 type ForwardDeps = Pick<SupervisorDeps, 'store' | 'feed' | 'escalations'>;
@@ -111,9 +119,16 @@ export function notifyGoals(
   feature: number,
   summary: string,
   payload: Record<string, unknown>,
+  dedupe?: string,
 ): number[] {
   const goals = liveGoalsOf(deps, feature);
   for (const goal of goals)
-    deps.events.enqueue({ goal, kind: 'feature_note', summary, payload: { feature, ...payload } });
+    deps.events.enqueue({
+      goal,
+      kind: 'feature_note',
+      summary,
+      payload: { feature, ...payload },
+      ...(dedupe === undefined ? {} : { dedupeKey: `${dedupe}:goal:${goal}` }),
+    });
   return goals;
 }

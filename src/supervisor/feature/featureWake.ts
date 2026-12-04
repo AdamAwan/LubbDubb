@@ -31,8 +31,8 @@ const RENEWED = [
 
 const CLOSING =
   'Answer each open question you can settle from what the feature holds; pass on the rest with ' +
-  'forward_question — an open question left at the end of this turn is passed on for you. Keep your notes ' +
-  'the feature’s current requirements and why. Suggest a change to a story only with its source. You never ' +
+  'forward_question — an open question left at the end of this turn is passed on for you. Keep your notes to ' +
+  'what the feature’s ticket does not hold, never a copy of it. Suggest a change to a story only with its source. You never ' +
   'dispatch work or choose a goal’s move. Give each choice a one-line reason for the operator, and end your turn.';
 
 /** What a supervisor above a goal may read of the project's sources, and the privacy rule. → docs/spec/22-feature-supervisor.md#sources */
@@ -150,7 +150,7 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     '',
     ...timerLines(input.timers),
     '',
-    '## Your notes: the feature’s requirements and why',
+    '## Your notes: what the ticket does not hold',
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
     '',

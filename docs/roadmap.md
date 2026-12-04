@@ -97,7 +97,8 @@ module's architecture so its features stay consistent. Context flows down to the
 flow up before they reach the overseer, and new information goes to whoever owns it. Names are
 placeholders.
 
-- **FeatureBoss** — done, as the feature supervisor. Its notes are handed to every goal under it, a
+- **FeatureBoss** — done, as the feature supervisor. The feature's ticket and its notes are handed
+  to every goal under it, and an edit to the ticket wakes them, a
   goal's question goes to it first, a shared inbox entry on one of its stories reaches it, it
   suggests story changes, and it queries the sources the operator shares with it. The operator can
   correct its notes from the cockpit.
