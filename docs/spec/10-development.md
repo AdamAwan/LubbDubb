@@ -6,7 +6,7 @@ v2 changes.
 
 ## Invariants
 
-- **A change to behaviour updates the document in `docs/spec/` that owns it, in the same change**; a document in `docs/v1/` is never edited. → [§](#where-a-change-is-specified) · _no test_
+- **A document in `docs/v1/` is never edited, added or removed.** A change to inherited behaviour is specified here instead. → [§](#where-a-change-is-specified) · `test/v1Frozen.test.ts`
 - **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A backticked repository path in a specification exists; a path not yet written is in italics, and an italic path does not exist.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
@@ -14,9 +14,14 @@ v2 changes.
 
 ## Where a change is specified
 
+A change to behaviour updates the document in `docs/spec/` that owns it, in the same change. No
+test can decide whether a diff changed behaviour, so this is asked by the Stop hook
+([below](#what-holds-the-documentation-honest)) rather than held as an invariant.
+
 - Behaviour this specification describes: change the document that describes it.
 - Behaviour inherited from v1 that a change alters: add or extend a document here that states the new
-  behaviour, and say in it which v1 section it replaces. Do not edit `docs/v1/`.
+  behaviour, and say in it which v1 section it replaces. Do not edit `docs/v1/`:
+  `test/v1Frozen.test.ts` holds a digest of every file in it and fails on any change.
 - An invariant gains its test in the change that makes it testable. `_no test_` on a built behaviour
   is a debt, and the "Not yet built" marker at a document's top is removed by the change that makes
   it false.

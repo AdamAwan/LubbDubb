@@ -7,7 +7,7 @@ the bar's menu, read rather than worked on, like Record.
 ## Invariants
 
 - **The panel and `docs/roadmap.md` name the same stages, in the same order, with the same status**; the document is the long form and the panel is its summary. → [§](#where-it-comes-from) · `test/roadmap.test.ts`
-- **The panel reads nothing from the server**, so it draws the same in the demo cockpit and offline. → [§](#where-it-comes-from) · _no test_
+- **The panel reads nothing from the server**, so it draws the same in the demo cockpit and offline. → [§](#where-it-comes-from) · `test/roadmap.test.ts`
 
 ## Where it is
 
@@ -33,4 +33,4 @@ and `roadmap.close`.
 The stages and features are data in `web/src/console/roadmap.ts`, drawn by `RoadmapPanel`
 (`web/src/components/RoadmapPanel.tsx`). A change to the roadmap is made in both `docs/roadmap.md`
 and that file, in the same change; `test/roadmap.test.ts` fails when their stages, order or statuses
-differ.
+differ, and when the panel's modules reach the server or the panel is given props to draw from.

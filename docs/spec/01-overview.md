@@ -6,10 +6,9 @@ and watch a product lives in that product's own repository.
 
 ## Invariants
 
-- **Nothing is dispatched, proposed or raised for a goal unless that goal's supervisor chose it**, except the pass-through acts the configuration names. → [§](#who-decides) · _no test_
-- **The supervisor only ever chooses; the harness validates, ranks, authorizes and records** so a wrong choice costs one refused or wasted attempt and never an unguarded act. → [§](#the-fence) · _no test_
-- **LubbDubb holds no product knowledge**; how to test and watch a product is read from the project's own skills and scripts. → [§](#the-three-parts) · _no test_
-- **`docs/v1/` is a frozen record and is never edited**; where it disagrees with `docs/spec/` or with the code, it is the one that is wrong. → [§](#what-v2-inherits) · _no test_
+- **Nothing is dispatched, proposed or raised for a goal unless that goal's supervisor chose it**, except the pass-through acts the configuration names. → [§](#who-decides) · `test/supervisorMoves.test.ts`
+- **The supervisor only ever chooses; the harness validates, ranks, authorizes and records** so a wrong choice costs one refused or wasted attempt and never an unguarded act. → [§](#the-fence) · `test/supervisorMoves.test.ts`
+- **`docs/v1/` is a frozen record and is never edited**; where it disagrees with `docs/spec/` or with the code, it is the one that is wrong. → [§](#what-v2-inherits) · `test/v1Frozen.test.ts`
 
 ## The problem v2 answers
 
@@ -34,7 +33,10 @@ Three things the rule pipeline could not do:
    reaches the operator as a card or a conversation, and streams every decision to the cockpit.
    → [05](05-reaching-the-operator.md), [06](06-feed.md)
 
-LubbDubb is the orchestrator and the poker.
+LubbDubb is the orchestrator and the poker. It holds no product knowledge: how to test and watch a
+product is read from the project's own skills and scripts, never written into the harness. No test
+can decide that the harness's code knows nothing about a product, so this is a rule for review rather
+than an invariant ([07](07-project-knowledge.md#what-the-project-supplies)).
 
 ## Who decides
 
