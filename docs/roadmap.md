@@ -31,7 +31,7 @@ under **Roadmap** in the bar's menu ([21](spec/21-roadmap.md)); a change here is
   per kind of work.
 - **After the merge.** Environments, arrivals, validation, a post-deploy watch.
 - **Knowledge.** One store for what agents learn, lessons the repository keeps, a cross-fleet pool.
-- **The cockpit.** Needs you, insights, the runway, config health, the error log, self-update.
+- **The cockpit.** Needs you, Insights (what to change, ranked by the agent time it costs), the runway, config health, the error log, self-update.
 
 ## 2 — Decide how
 
@@ -140,9 +140,11 @@ Next, in order:
   correction made in a conversation or a declined plan, and where the missing thing should have come
   from as its own field.
 - **Show the gaps**: which sources are missing most often, so the overseer knows what to connect
-  next. Built first: Insights finds three gaps with the same label in a week and offers a goal to put
-  it on the ticket template.
+  next. Built first: gaps are recorded and shown — Insights finds three gaps with the same label in a
+  week and offers a goal to put it on the ticket template.
 - **Check a gap is closed**: a correction made twice for the same reason is surfaced, not repeated.
+  Built first: acting on a finding opens a fortnight's before and after; a count that did not move
+  brings the finding back, saying what was tried ([25](spec/25-insights.md#after-you-act)).
 
 ## 6 — Earn autonomy
 

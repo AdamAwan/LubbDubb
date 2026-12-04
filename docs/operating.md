@@ -186,16 +186,16 @@ reason. Restore, requeue or remove each one.
 worktree while they wait. The rail sorts most-holding first for exactly that reason, and it never
 re-sorts under you.
 
-**Glance at four readings in the top bar**, in this order:
+**Glance at the faults in the top bar** — recorded failures. Amber, blocks nothing, but a rising
+count means something is quietly not working.
 
-- **Faults** — recorded failures. Amber, blocks nothing, but a rising count means something is
-  quietly not working.
-- **Output** — the one reading against _time_, and the only way to tell a fleet that is producing from
-  one that is merely busy. The number to watch is **dispatches per merge**: effort over output. A
-  rising first line over a flat second one is a fleet spinning, and the fix is almost always upstream —
-  goals too vague, plans too coarse, a check nobody classified.
-- **Yield** — how runs ended, the CI red rate, and the median time back to green.
-- **Spend** — where the money went, by phase and by goal.
+**Open Insights once a day.** It is one page headed _What should you change?_ over the last seven
+days: four vitals (how long asks wait on you, when the allowance runs out, the share merged without a
+send-back, agent time per shipped goal), then the findings, ranked by the agent time they cost, each
+with the one to three things you can do about it. Press one and it is done through the cockpit's own
+controls, then checked for a fortnight: under _Checked and fine_ you see whether the count moved, and
+a finding whose count did not move comes back saying what was tried. A quiet page reads _Nothing to
+change this week_. → [25](spec/25-insights.md)
 
 **Check Up next.** It is the dispatcher's ranked plan with a cut-line at your current headroom, each
 row carrying its reason verbatim. If the order is wrong, drag it; the override persists. If the
@@ -297,5 +297,6 @@ you try to work around them:
 | What gets picked up, and why one didn't        | [06 — Issue pickup and labels](v1/06-issue-pickup.md)         |
 | Plans, parts and approval                      | [08 — The planning funnel](v1/08-planning.md)                 |
 | Jobs, findings, schedules and human tasks      | [13 — Jobs, findings, human tasks](v1/13-jobs-and-tickets.md) |
-| Spend, yield and the fault log                 | [18 — Observability](v1/18-observability.md)                  |
+| What to change, and what it cost               | [25 — Insights](spec/25-insights.md)                          |
+| The fault log                                  | [18 — Observability](v1/18-observability.md)                  |
 | Every config key and its default               | [02 — Configuration](v1/02-configuration.md)                  |
