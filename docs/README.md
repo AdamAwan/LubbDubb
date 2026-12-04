@@ -46,6 +46,7 @@ Read in order; each builds on the ones before it.
 | [22 — The feature supervisor](spec/22-feature-supervisor.md)   | One supervisor per feature: its requirements, questions, story changes |
 | [23 — The pulse](spec/23-pulse.md)                             | Per-pass cadence, what each pass did, and the scan countdown's card    |
 | [24 — The module supervisor](spec/24-module-supervisor.md)     | One supervisor per module: its conventions, its features' questions    |
+| [25 — Insights](spec/25-insights.md)                           | What should you change: vitals, effort, findings, labels — not built   |
 
 ## What v2 inherits: `v1/`
 
@@ -89,8 +90,8 @@ follow-ups to the validation page an operator answers once ([36](v1/36-remote-va
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same
 reason: once the code has landed it is a second document describing the application, and a reader
-cannot tell by looking which of the two is true. None is open now; the last,
-building [41](v1/41-repo-lessons.md), was deleted when its pool section landed.
+cannot tell by looking which of the two is true. One is open:
+[`plans/insights.md`](plans/insights.md), building [25](spec/25-insights.md).
 
 ## `CLAUDE.md` and `spec/` — the division of labour
 
