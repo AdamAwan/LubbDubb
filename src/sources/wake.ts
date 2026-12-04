@@ -17,7 +17,13 @@ export interface ReadsWakeInput {
 function standingLine({ read, last }: { read: StandingRead; last: ReadRun | null }): string {
   const until = read.untilAt === null ? '' : `, until ${read.untilAt}`;
   const reading = last === null ? 'no reading yet' : `last ${last.status} at ${last.startedAt}: ${last.summary}`;
-  return `- #${String(read.id)} ${readLabel(read.spec)}${read.prompt === null ? '' : ` asking "${read.prompt}"`}, every ${String(read.everyMinutes)} min${until}, ${conditionText(read.condition)}, deliver ${read.deliver} — ${reading}`;
+  const whence =
+    read.proofItem !== null
+      ? ` (proof item ${read.proofItem}, each reading is evidence)`
+      : read.handedFrom !== null
+        ? ` (handed up from #${String(read.handedFrom)})`
+        : '';
+  return `- #${String(read.id)} ${readLabel(read.spec)}${whence}${read.prompt === null ? '' : ` asking "${read.prompt}"`}, every ${String(read.everyMinutes)} min${until}, ${conditionText(read.condition)}, deliver ${read.deliver} — ${reading}`;
 }
 
 function scriptLine(s: SourceScript): string {
@@ -47,7 +53,11 @@ export function readsWakeLines(input: ReadsWakeInput): string[] {
     '',
     '### Your standing reads',
     '',
-    'read_register sets one up, run by the harness with no model turn; read_change and read_stop change or end it.',
+    'read_register sets one up, run by the harness with no model turn; read_change and read_stop change or end it.' +
+      (input.readsNow
+        ? ''
+        : ' A watch item of an accepted proof plan whose how names a check script is read by the harness, each ' +
+          'reading recorded as evidence; once your verdict is signed off, read_hand_up hands a read to your feature.'),
     '',
     ...(input.standing.length > 0 ? input.standing.map(standingLine) : ['- None.']),
     '',

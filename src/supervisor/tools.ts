@@ -19,6 +19,7 @@ import { runAgent } from './tools/runAgent.js';
 import { shelveWorker } from './tools/shelveWorker.js';
 import { timerSet } from './tools/timerSet.js';
 import { readChange, readRegister, readStop } from './tools/standingReadTools.js';
+import { readHandUp } from './tools/readHandUp.js';
 import { verdictPropose } from './tools/verdictPropose.js';
 
 // → docs/spec/02-supervisor.md#tools
@@ -33,6 +34,7 @@ export const SUPERVISOR_TOOL_NAMES = [
   'read_register',
   'read_change',
   'read_stop',
+  'read_hand_up',
   'proof_plan_write',
   'verdict_propose',
   'notes_write',
@@ -52,6 +54,7 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   read_register: readRegister,
   read_change: readChange,
   read_stop: readStop,
+  read_hand_up: readHandUp,
   proof_plan_write: proofPlanWrite,
   verdict_propose: verdictPropose,
   notes_write: notesWrite,

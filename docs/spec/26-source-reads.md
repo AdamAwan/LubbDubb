@@ -13,7 +13,8 @@ standing cost and a model a per-call one ([v1 29](../v1/29-post-deploy-watch.md#
 It was proposed as _source scripts_. v1's post-deploy watch keeps running where configured
 ([04](04-post-merge.md#beside-the-v1-machinery)); this is built beside it and shares its sources.
 
-> **Not yet built:** [proof plans](#proof-plans) and [in the cockpit](#in-the-cockpit).
+> **Not yet built:** [in the cockpit](#in-the-cockpit), and a goal saying its proof is its feature's
+> standing read ([proof plans](#proof-plans)).
 
 ## Invariants
 
@@ -35,6 +36,8 @@ It was proposed as _source scripts_. v1's post-deploy watch keeps running where 
 - **A read of a discussion hands over shared entries only**: a private inbox entry never reaches a reading or a question. → [§](#a-discussion) · `test/sourceQuestions.test.ts`
 - **A question quotes; it never judges a number**, and only a feature's or a module's supervisor asks one, never of a `personal` script. → [§](#questions) · `test/sourceQuestions.test.ts`
 - **A question answers later, by event, and the same question over the same items is answered from the record**, with no turn. → [§](#questions) · `test/sourceQuestions.test.ts`
+- **A proof plan's `watch` item that names a check script is read by the harness, and every reading is evidence** recorded with no worker; its event waits for the goal's next wake unless the verdict changed. → [§](#proof-plans) · `test/proofReads.test.ts`
+- **A read is handed up only once the goal's verdict is signed off, and only to its live feature**, which keeps it past the goal's maximum watch until it stops it or retires. → [§](#handing-a-read-up) · `test/proofReads.test.ts`
 - **A question that cannot be answered is `unknown`**: the read could not tell, no reading turn can run, or the turn failed or gave no answer. An `unknown` answer neither opens nor clears an episode. → [§](#questions) · `test/sourceQuestions.test.ts`
 
 ## A read
@@ -160,7 +163,7 @@ nothing else. Rows past 64 KB are cut to what fits.
 
 | Supervisor | `read_try`, `script_write`, `question_ask` | `read_register`, `read_change`, `read_stop` |
 | ---------- | ------------------------------------------ | ------------------------------------------- |
-| Goal       | No                                         | Yes, without a prompt                       |
+| Goal       | No                                         | Yes, without a prompt; and `read_hand_up`   |
 | Feature    | Yes                                        | Yes                                         |
 | Module     | Yes                                        | Yes                                         |
 | Fleet      | No                                         | No; it hears of [failing reads](#health)    |
@@ -311,10 +314,42 @@ asked and answered.
 
 ## Proof plans
 
-> **Not yet built.**
+A goal's proof plan stays the goal's: _did my change work_ has an end and a verdict
+([04](04-post-merge.md)). A check script keeps the 07 contract, so a plan's `how` can name one; read
+by a worker on a timer, that was two wakes and a worker per reading.
 
-A proof plan's `watch` item naming a check script is run by the harness, and its readings are
-evidence.
+- **A `watch` item whose `how` is the name of a `check` script** that takes no argument, or only a
+  string `environment` (given the item's own), is read by the harness. `setUpProofReads`
+  (`src/supervisor/proofReads.ts`), at the start of each pass of the standing-read desk, sets up one
+  standing read per such item of a goal's **accepted** plan once the goal's watch has started: owned
+  by the goal, every 60 minutes, its `{since}` the hour, ending at the watch's limit, delivered
+  `next`, with `proof_item` naming the item. It is set up once per goal and item — one the goal
+  stopped is not set up again — and does not count against `sources.readsPerOwner`. A `watch` item
+  a skill shows is still a worker's to read ([04](04-post-merge.md#timers)).
+- **Each reading is evidence** (`recordProofReading`): the item, the environment, the verdict
+  (`unknown` where the reading was), `seen`, the summary, and under it the run's status, detail,
+  values and rows; no worker. Its `evidence` event is held unless the verdict differs from the item's
+  last, so a goal hears of a change, and sees the rest when it wakes. A proof read tells nothing
+  through its condition, and ends at the limit without a `read_ended`: `watch_limit` says it.
+- This changes 04's _a supervisor cannot record evidence; a worker does_ to _a worker or the harness
+  does_ — still never the supervisor.
+- A goal's wake lists its proof reads with their item ([in the wake message](#in-the-wake-message)).
+
+> **Not yet built:** a goal with nothing to watch saying its proof is its feature's standing read,
+> rather than inventing an item. The plan's rule that something looks for `effect` or `usage` still
+> holds.
+
+### Handing a read up
+
+Ongoing health — _are export errors creeping up_ — has no end, and a goal does.
+`read_hand_up { id, condition, deliver, reason }`, from a goal's supervisor only, hands one of its
+active standing reads to the live supervisor of its feature (`liveFeatureOf`). It is refused until
+the goal's verdict is signed off (its `outcome` task is done), and where the goal has no live
+feature. The read keeps its id and history; its owner becomes the feature, `handed_from` the goal,
+and it runs with no end, past the goal's maximum watch, until the feature stops it or retires
+([the desk](#the-desk)). A proof read stops recording evidence; unless a condition is given it
+becomes `verdict = fail`, delivered `wake`. Writes a `decided` feed row. The feature's wake lists it
+as handed up from the goal.
 
 ## In the cockpit
 

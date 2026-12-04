@@ -21,7 +21,7 @@ import { isModuleKey } from '../module/moduleKey.js';
 const MAX_EVERY_MINUTES = 7 * 24 * 60;
 const MAX_FOR_HOURS = 90 * 24;
 
-const conditionField = z
+export const conditionField = z
   .discriminatedUnion('kind', [
     z.object({ kind: z.literal('always') }),
     z.object({ kind: z.literal('changed') }),
@@ -52,7 +52,7 @@ const forField = z
   .min(1)
   .max(MAX_FOR_HOURS)
   .describe('Hours it runs for before it ends by itself, waking you once; left out, until you stop it.');
-const deliverField = z
+export const deliverField = z
   .enum(['wake', 'next'])
   .describe('wake: a match wakes you. next: a match waits for your next wake, causing none.');
 

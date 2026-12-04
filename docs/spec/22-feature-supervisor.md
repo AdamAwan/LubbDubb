@@ -195,21 +195,21 @@ reads it.
 `toolsFor` (`src/supervisor/tools.ts`) serves a feature's supervisor `buildFeatureTools`
 (`src/supervisor/feature/featureTools.ts`).
 
-| Tool               | Does                                                                                                       |
-| ------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `feature_read`     | The feature, its stories, its goals with their supervisors' notes, its open questions.                     |
-| `answer_question`  | Answers a goal's question ([questions](#questions)).                                                       |
-| `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card.                             |
-| `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                    |
-| `suggest_change`   | A card suggesting a story's new description ([§](#suggesting-a-change)).                                   |
-| `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)).     |
-| `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                             |
-| `read_try`         | Runs a script, a query or a discussion read now, guarded and recorded ([26](26-source-reads.md#read-now)). |
-| `question_ask`     | Asks a fixed question of what a read finds, answered later ([26](26-source-reads.md#questions)).           |
-| `script_write`     | Saves a script to this harness's library ([26](26-source-reads.md#scripts)).                               |
-| `read_register`    | A standing read the harness runs; `read_change`, `read_stop` ([26](26-source-reads.md#standing-reads)).    |
-| `notes_write`      | Replaces its notes and tells its goals ([context](#context-flows-down)).                                   |
-| `hold`             | Decides to do nothing now.                                                                                 |
+| Tool               | Does                                                                                                                                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `feature_read`     | The feature, its stories, its goals with their supervisors' notes, its open questions.                                                                                                       |
+| `answer_question`  | Answers a goal's question ([questions](#questions)).                                                                                                                                         |
+| `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card.                                                                                                               |
+| `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                                                                                                      |
+| `suggest_change`   | A card suggesting a story's new description ([§](#suggesting-a-change)).                                                                                                                     |
+| `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)).                                                                                       |
+| `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                                                                                                               |
+| `read_try`         | Runs a script, a query or a discussion read now, guarded and recorded ([26](26-source-reads.md#read-now)).                                                                                   |
+| `question_ask`     | Asks a fixed question of what a read finds, answered later ([26](26-source-reads.md#questions)).                                                                                             |
+| `script_write`     | Saves a script to this harness's library ([26](26-source-reads.md#scripts)).                                                                                                                 |
+| `read_register`    | A standing read the harness runs; `read_change`, `read_stop` ([26](26-source-reads.md#standing-reads)); a goal may hand it one once signed off ([26](26-source-reads.md#handing-a-read-up)). |
+| `notes_write`      | Replaces its notes and tells its goals ([context](#context-flows-down)).                                                                                                                     |
+| `hold`             | Decides to do nothing now.                                                                                                                                                                   |
 
 Like `notify_supervisor` ([19](19-fleet-supervisor.md#tools)), `notify_goal`, `answer_question` and
 `forward_question` name a goal without acting on it: each writes an event or a card, refused for a

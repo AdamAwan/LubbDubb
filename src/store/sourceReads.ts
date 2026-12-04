@@ -241,6 +241,14 @@ export class SourceReadStore {
     ).map(standingFrom);
   }
 
+  /** The read the harness set up for a goal's proof-plan item, in any status. */
+  proofReadOf(owner: number, item: string): StandingRead | null {
+    const row = this.ctx
+      .prep(`SELECT * FROM standing_reads WHERE owner = ? AND proof_item = ? ORDER BY id DESC LIMIT 1`)
+      .get(owner, item) as StandingRow | undefined;
+    return row === undefined ? null : standingFrom(row);
+  }
+
   /** Every standing read, newest first. */
   listStanding(limit: number): StandingRead[] {
     return (this.ctx.prep(`SELECT * FROM standing_reads ORDER BY id DESC LIMIT ?`).all(limit) as StandingRow[]).map(
@@ -265,6 +273,7 @@ export class SourceReadStore {
       Pick<StandingRead, 'everyMinutes' | 'untilAt' | 'condition' | 'deliver' | 'nextDueAt' | 'owner'>
     > & {
       handedFrom?: number;
+      proofItem?: null;
     },
   ): void {
     const now = this.getStanding(id);
@@ -274,7 +283,7 @@ export class SourceReadStore {
     this.ctx
       .prep(
         `UPDATE standing_reads SET every_minutes = ?, until_at = ?, condition = ?, deliver = ?, next_due_at = ?,
-           owner = ?, handed_from = ?, episode_open = ? WHERE id = ?`,
+           owner = ?, handed_from = ?, proof_item = ?, episode_open = ? WHERE id = ?`,
       )
       .run(
         change.everyMinutes ?? now.everyMinutes,
@@ -284,6 +293,7 @@ export class SourceReadStore {
         change.nextDueAt ?? now.nextDueAt,
         change.owner ?? now.owner,
         change.handedFrom ?? now.handedFrom,
+        change.proofItem === undefined ? now.proofItem : change.proofItem,
         conditionChanged ? 0 : now.episodeOpen ? 1 : 0,
         id,
       );

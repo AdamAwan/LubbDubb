@@ -3,6 +3,7 @@ import { conditionMatches, conditionText, eachReadingIsNews, readLabel } from '.
 import type { ReadQuestion, ReadRun, StandingRead } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 import { FLEET_GOAL } from './fleet.js';
+import { recordProofReading, setUpProofReads } from './proofReads.js';
 import { isFeature } from './feature/features.js';
 import { isModuleKey } from './module/moduleKey.js';
 
@@ -39,6 +40,11 @@ export class StandingReadDesk {
     if (this.running !== null) return;
     const { store, config } = this.deps;
     const now = this.deps.now();
+    try {
+      setUpProofReads(this.deps, now);
+    } catch (err) {
+      this.errors.record({ source: 'cycle', message: `setting up proof reads failed: ${(err as Error).message}` });
+    }
     const due = store.reads.dueStanding(now.toISOString(), config.sources.readsPerPulse);
     if (due.length === 0) return;
     this.running = this.readAll(due, now)
@@ -76,6 +82,7 @@ export class StandingReadDesk {
     }
     if (read.untilAt === null || Date.parse(read.untilAt) > now.getTime()) return false;
     if (!store.reads.endStanding(read.id, 'ended', `it ran until ${read.untilAt}`)) return true;
+    if (read.proofItem !== null) return true;
     const last = read.lastRunId === null ? null : store.reads.getRun(read.lastRunId);
     events.enqueue({
       goal: read.owner,
@@ -90,16 +97,11 @@ export class StandingReadDesk {
   /** A prompt's `unknown` neither matches nor clears, as an `unknown` reading does not. */
   private afterReading(read: StandingRead, run: ReadRun, question: ReadQuestion | null): void {
     const { store } = this.deps;
-    const matched = conditionMatches(read.condition, run, read.lastAnswered, question?.answer ?? null);
+    if (read.proofItem !== null) recordProofReading(this.deps, read, run);
+    const matched =
+      read.proofItem === null && conditionMatches(read.condition, run, read.lastAnswered, question?.answer ?? null);
     const clears = run.status === 'answered' && (read.prompt === null || question?.answer === 'no');
-    let { episodeOpen, episodes } = read;
-    if (matched && eachReadingIsNews(read.condition))
-      this.tell(read, run, question, `read:${String(read.id)}:run:${String(run.id)}`);
-    else if (matched && !episodeOpen) {
-      episodes += 1;
-      episodeOpen = true;
-      this.tell(read, run, question, `read:${String(read.id)}:episode:${String(episodes)}`);
-    } else if (!matched && clears) episodeOpen = false;
+    const { episodeOpen, episodes } = this.episode(read, run, question, matched, clears);
     const unknownStreak = run.status === 'unknown' ? read.unknownStreak + 1 : 0;
     if (unknownStreak === FAILING_STREAK) this.failing(read, run);
     store.reads.progressStanding(read.id, {
@@ -110,6 +112,25 @@ export class StandingReadDesk {
       episodes,
       lastAnswered: run.status === 'answered' ? run.summary : read.lastAnswered,
     });
+  }
+
+  /** Tells a match: every one for `always` and `changed`, else once per episode until a reading clears it. */
+  private episode(
+    read: StandingRead,
+    run: ReadRun,
+    question: ReadQuestion | null,
+    matched: boolean,
+    clears: boolean,
+  ): { episodeOpen: boolean; episodes: number } {
+    let { episodeOpen, episodes } = read;
+    if (matched && eachReadingIsNews(read.condition))
+      this.tell(read, run, question, `read:${String(read.id)}:run:${String(run.id)}`);
+    else if (matched && !episodeOpen) {
+      episodes += 1;
+      episodeOpen = true;
+      this.tell(read, run, question, `read:${String(read.id)}:episode:${String(episodes)}`);
+    } else if (!matched && clears) episodeOpen = false;
+    return { episodeOpen, episodes };
   }
 
   private tell(read: StandingRead, run: ReadRun, question: ReadQuestion | null, dedupeKey: string): void {
