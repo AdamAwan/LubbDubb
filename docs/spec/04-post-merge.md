@@ -9,6 +9,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 
 - **A proof plan looks for good as well as harm**: one with every item looking for `harm` is refused, so a goal cannot be signed off knowing only that nothing broke. → [§](#what-an-item-looks-for) · `test/supervisorVerdict.test.ts`
 - **A verdict of `proven` is refused unless every `harm` and `effect` item of the accepted proof plan has evidence that passed, every `usage` item has a reading that answered (`pass` or `fail`), and every watch saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
+- **A proof plan written without the project's `proof-plan` skill says what it cannot check**: `proof_plan_write` refuses an empty `cannotCheck` when `.claude/skills/proof-plan/SKILL.md` is missing from the project, and the operator's card shows it. → [§](#the-proof-plan) · `test/proofPlanCannotCheck.test.ts`
 - **A supervisor cannot record evidence**; evidence is recorded by a worker or by the harness, with the raw output it rests on. → [§](#evidence) · `test/proofReads.test.ts`
 - **A `local` item names no environment**: it runs on the goal's branch, in a checkout, before the merge. → [§](#local-items) · `test/supervisorLocalProof.test.ts`
 - **A capture is served only by naming a goal and an evidence row**, never a file name. → [§](#evidence) · `test/supervisorLocalProof.test.ts`
@@ -20,7 +21,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 
 ## The proof plan
 
-`proof_plan_write { items, doneWhen, reason }` proposes the plan. An item is:
+`proof_plan_write { items, doneWhen, [cannotCheck], reason }` proposes the plan. An item is:
 
 | Field         | Meaning                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -33,7 +34,12 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 | `seenWhen`    | What counts as the changed path having run. Required for a `watch`.                                          |
 | `environment` | Where, when the project has more than one. Never on a `local` item.                                          |
 
-Table `proof_plans`: goal, version, the items, `doneWhen`, a status (`proposed`, `accepted`,
+`cannotCheck` says what the plan cannot check, and why. It is required when the project has no
+`.claude/skills/proof-plan/SKILL.md`: without the project's own knowledge the plan is generic, and
+the operator must read what it leaves unproven before accepting it
+([07](07-project-knowledge.md#what-the-project-supplies)).
+
+Table `proof_plans`: goal, version, the items, `doneWhen`, `cannotCheck`, a status (`proposed`, `accepted`,
 `sent_back`) and the operator's note.
 
 - The items are refused unless each `id` is unique, `what`, `how` and `passWhen` are not empty, a
@@ -41,7 +47,7 @@ Table `proof_plans`: goal, version, the items, `doneWhen`, a status (`proposed`,
   `usage`, and there is at least one. A refused plan writes nothing.
 - A proposed plan raises one card for the operator (`EscalationInbox.create`, type
   `approve_change`, options _Accept_ and _Send back_). Its prompt names the goal and the version,
-  one line per item, and `doneWhen`. Its context carries the goal's root origin and
+  one line per item, `doneWhen`, and `cannotCheck` when there is one. Its context carries the goal's root origin and
   `supervisor: { goal, kind: 'proof_plan', version }`.
 - The answer sets the version's status (`src/supervisor/proofPlans.ts`): an answer that starts with
   _accept_, _approve_, _yes_, _ok_ or _lgtm_ accepts it, keeping any words after as the note; any

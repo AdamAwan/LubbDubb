@@ -10,7 +10,16 @@ const TEST: ProofItem = { id: 'smoke', kind: 'test', looksFor: 'effect', what: '
 const WATCH: ProofItem = { id: 'reads', kind: 'watch', what: 'w', how: 'h', passWhen: 'p', seenWhen: 's' };
 
 function plan(status: ProofPlan['status'] = 'accepted', items: ProofItem[] = [TEST, WATCH]): ProofPlan {
-  return { goal: 1, version: 3, items, doneWhen: 'd', status, note: null, createdAt: '2026-01-01T00:00:00.000Z' };
+  return {
+    goal: 1,
+    version: 3,
+    items,
+    doneWhen: 'd',
+    cannotCheck: null,
+    status,
+    note: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
 }
 
 let nextId = 1;

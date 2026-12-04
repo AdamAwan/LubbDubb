@@ -220,6 +220,7 @@ test('a proof plan is versioned, and only the newest is read', () => {
     version: 2,
     items,
     doneWhen: 'd2',
+    cannotCheck: null,
     status: 'proposed',
     note: null,
     createdAt: T,

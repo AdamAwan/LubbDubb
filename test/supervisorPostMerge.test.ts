@@ -83,6 +83,7 @@ function lastFeed(sys: System): string {
 }
 
 const PLAN = {
+  cannotCheck: 'Nothing project-specific: this repo has no proof-plan skill',
   items: [
     {
       id: 'smoke',

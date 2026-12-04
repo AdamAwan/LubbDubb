@@ -60,6 +60,9 @@ export const SUPERVISOR_COLUMNS: ColumnMigrations = {
   supervisor_events: {
     held: 'INTEGER NOT NULL DEFAULT 0',
   },
+  proof_plans: {
+    cannot_check: 'TEXT',
+  },
 };
 
 export class SupervisorStore {
@@ -441,13 +444,25 @@ export class SupervisorStore {
     return this.ctx.prep(`DELETE FROM supervisor_feed WHERE at < ?`).run(iso).changes;
   }
 
-  writeProofPlan(input: { goal: number; items: ProofItem[]; doneWhen: string }): ProofPlan {
+  writeProofPlan(input: {
+    goal: number;
+    items: ProofItem[];
+    doneWhen: string;
+    cannotCheck?: string | null;
+  }): ProofPlan {
     const row = this.ctx
       .prep(
-        `INSERT INTO proof_plans (goal, version, items, done_when, created_at)
-         VALUES (?, (SELECT COALESCE(MAX(version), 0) + 1 FROM proof_plans WHERE goal = ?), ?, ?, ?) RETURNING *`,
+        `INSERT INTO proof_plans (goal, version, items, done_when, cannot_check, created_at)
+         VALUES (?, (SELECT COALESCE(MAX(version), 0) + 1 FROM proof_plans WHERE goal = ?), ?, ?, ?, ?) RETURNING *`,
       )
-      .get(input.goal, input.goal, JSON.stringify(input.items), input.doneWhen, this.ctx.now()) as ProofPlanRow;
+      .get(
+        input.goal,
+        input.goal,
+        JSON.stringify(input.items),
+        input.doneWhen,
+        input.cannotCheck ?? null,
+        this.ctx.now(),
+      ) as ProofPlanRow;
     return proofPlanFrom(row);
   }
 

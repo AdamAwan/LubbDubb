@@ -25,8 +25,10 @@ An item is ticked only when every box is true:
 
 ## 1 — Harden what is built
 
-1. **The built-in prompt says what a proof plan could not check** when the project supplies no skill.
-   → [07](spec/07-project-knowledge.md#what-the-project-supplies)
+1. **Prove `cannotCheck` on a real `claude`.** Built: `proof_plan_write` refuses a plan with no
+   `cannotCheck` when the project has no `proof-plan` skill, tested against a fake. Left: one real
+   supervisor reading the refusal and writing a plan that says what it cannot check.
+   → [04](spec/04-post-merge.md#the-proof-plan)
 2. **Prove sources on a real `claude`.** Two `--mcp-config` files, and an unlisted tool refused
    under `--permission-mode dontAsk`, are tested only against a fake. Needs an environment with a
    logged-in `claude`. → [26](spec/26-source-reads.md)

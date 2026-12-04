@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS proof_plans (
   version    INTEGER NOT NULL,
   items      TEXT NOT NULL,
   done_when  TEXT NOT NULL,
+  cannot_check TEXT,
   status     TEXT NOT NULL DEFAULT 'proposed',
   note       TEXT,
   created_at TEXT NOT NULL,

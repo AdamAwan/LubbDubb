@@ -53,6 +53,7 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
         <Tag tone={PLAN_TONE[plan.status]}>{plan.status.replace('_', ' ')}</Tag> version {plan.version} · done when{' '}
         {plan.doneWhen}
       </p>
+      {plan.cannotCheck !== null && <p className="sf-note">Cannot check: {plan.cannotCheck}</p>}
       {plan.note !== null && <p className="sf-note">Operator’s note: {plan.note}</p>}
       <table className="sf-table">
         <thead>

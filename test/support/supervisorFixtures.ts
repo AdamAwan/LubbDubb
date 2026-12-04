@@ -225,6 +225,7 @@ function proofPlan(now: number): ProofPlan {
     goal: 364,
     version: 2,
     status: 'accepted',
+    cannotCheck: null,
     note: 'Fine — but read the job on a Monday, the only day it reorders.',
     doneWhen: 'The smoke passes on production and one weekly run is seen reordering the shelves.',
     createdAt: iso(now, 58),

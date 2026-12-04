@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Escalation, ProofItem, ProofLooksFor, ProofPlanStatus } from '../types.js';
@@ -32,11 +34,18 @@ export function proofPlanProblems(items: readonly ProofItem[]): string[] {
   return out;
 }
 
+const PROOF_PLAN_SKILL = join('.claude', 'skills', 'proof-plan', 'SKILL.md');
+
+export function hasProofPlanSkill(repoRoot: string): boolean {
+  return existsSync(join(repoRoot, PROOF_PLAN_SKILL));
+}
+
 export function proofPlanPrompt(input: {
   goal: number;
   version: number;
   items: readonly ProofItem[];
   doneWhen: string;
+  cannotCheck: string | null;
 }): string {
   const lines = input.items.map((item) => {
     const where = item.environment === undefined ? '' : ` (${item.environment})`;
@@ -49,6 +58,7 @@ export function proofPlanPrompt(input: {
     ...lines,
     '',
     `Done when: ${input.doneWhen}`,
+    ...(input.cannotCheck === null ? [] : [`Cannot check: ${input.cannotCheck}`]),
   ].join('\n');
 }
 

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { issueOriginRef } from '../../issueOrigins.js';
 import type { ProofItem } from '../../types.js';
-import { openProofPlanCards, proofPlanProblems, proofPlanPrompt } from '../proofPlans.js';
+import { hasProofPlanSkill, openProofPlanCards, proofPlanProblems, proofPlanPrompt } from '../proofPlans.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
 // → docs/spec/04-post-merge.md#the-proof-plan
@@ -38,6 +38,13 @@ const item = z.object({
 const schema = z.object({
   items: z.array(item).min(1),
   doneWhen: z.string().trim().min(1).describe('When the goal counts as proven, in one sentence.'),
+  cannotCheck: z
+    .string()
+    .optional()
+    .describe(
+      'What this plan cannot check, and why. Required when the project has no `proof-plan` skill, so the ' +
+        'operator knows what a generic plan leaves unproven.',
+    ),
   reason: reasonField,
 });
 
@@ -69,14 +76,27 @@ export const proofPlanWrite: SupervisorToolFactory = (ctx) => ({
     const problems = proofPlanProblems(items);
     if (problems.length > 0) return refuse(ctx, 'proof_plan_write', problems.join('; '));
     const { deps, caller } = ctx;
+    const cannotCheck = parsed.value.cannotCheck?.trim() || null;
+    if (cannotCheck === null && !hasProofPlanSkill(deps.config.repoRoot))
+      return refuse(
+        ctx,
+        'proof_plan_write',
+        'this project has no proof-plan skill, so the plan is generic: say in cannotCheck what it cannot check, and why',
+      );
     const goal = caller.goal;
     const older = openProofPlanCards(deps.store.escalations.listOpenEscalations(), goal);
-    const plan = deps.store.supervisor.writeProofPlan({ goal, items, doneWhen: parsed.value.doneWhen });
+    const plan = deps.store.supervisor.writeProofPlan({ goal, items, doneWhen: parsed.value.doneWhen, cannotCheck });
     for (const card of older)
       deps.escalations.dismiss(card.id, `Superseded by version ${plan.version} of the proof plan.`);
     const card = deps.escalations.create({
       type: 'approve_change',
-      prompt: proofPlanPrompt({ goal, version: plan.version, items, doneWhen: plan.doneWhen }),
+      prompt: proofPlanPrompt({
+        goal,
+        version: plan.version,
+        items,
+        doneWhen: plan.doneWhen,
+        cannotCheck: plan.cannotCheck,
+      }),
       context: {
         originRef: issueOriginRef('root', goal),
         supervisor: { goal, kind: 'proof_plan', version: plan.version },

@@ -168,6 +168,7 @@ export interface ProofPlanRow {
   version: number;
   items: string;
   done_when: string;
+  cannot_check: string | null;
   status: ProofPlanStatus;
   note: string | null;
   created_at: string;
@@ -179,6 +180,7 @@ export function proofPlanFrom(r: ProofPlanRow): ProofPlan {
     version: r.version,
     items: JSON.parse(r.items) as ProofItem[],
     doneWhen: r.done_when,
+    cannotCheck: r.cannot_check,
     status: r.status,
     note: r.note,
     createdAt: r.created_at,

@@ -156,6 +156,7 @@ async function workerCalls(w: Walk, agent: Agent, tool: string, args: Record<str
 }
 
 const PROOF_PLAN = {
+  cannotCheck: 'Nothing project-specific: this repo has no proof-plan skill',
   items: [
     {
       id: 'export-opens',

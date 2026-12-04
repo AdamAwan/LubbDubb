@@ -5,8 +5,7 @@ skills and scripts that plain Claude Code can run, so an engineer who does not u
 same ones a supervisor does.
 
 > **Not yet built:** under [Without LubbDubb](#without-lubbdubb), the pane beside the chat, and
-> results being posted to one shared place. Under [What the project supplies](#what-the-project-supplies),
-> the built-in prompt telling a supervisor to say in its proof plan what it could not check.
+> results being posted to one shared place.
 
 ## Invariants
 
@@ -35,8 +34,10 @@ checkout of the same repository and get them the same way.
 
 LubbDubb ships no product-specific test or watch logic: a supervisor names a project skill and a
 worker runs it. A project that supplies nothing still works: the supervisor falls back to the
-built-in prompt and says in its proof plan what it could not check. Both are judged by what an agent
-does with the prompt, not by code, so no test holds them.
+built-in prompt, and its proof plan says what it cannot check: `proof_plan_write` refuses a plan
+with an empty `cannotCheck` when the project has no `.claude/skills/proof-plan/SKILL.md`
+([04](04-post-merge.md#the-proof-plan)). How good the fallback plan is stays judged by what an agent
+does with the prompt, not by code.
 
 ## The starting set
 

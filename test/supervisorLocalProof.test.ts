@@ -67,6 +67,7 @@ test('a local item is refused an environment, and otherwise counts toward proven
     version: 1,
     items: [LOCAL],
     doneWhen: 'd',
+    cannotCheck: null,
     status: 'accepted' as const,
     note: null,
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -95,7 +96,12 @@ test('a local item is refused an environment, and otherwise counts toward proven
 
 test('proof_plan_write takes a local item', async () => {
   const system = supervised();
-  const written = await call(system, 960, 'proof_plan_write', { items: [LOCAL], doneWhen: 'd', reason: 'r' });
+  const written = await call(system, 960, 'proof_plan_write', {
+    items: [LOCAL],
+    doneWhen: 'd',
+    cannotCheck: 'c',
+    reason: 'r',
+  });
   assert.equal(written.isError, undefined);
   assert.equal(system.store.supervisor.newestProofPlan(960)?.items[0]?.kind, 'local');
   system.store.close();
