@@ -7,7 +7,7 @@ import type { SupervisorFeed } from '../supervisor/feed.js';
 import type { FeedKind, SignalRefreshStatus } from '../types.js';
 import { parseSignals } from './answer.js';
 import type { SignalsBrain } from './brain.js';
-import { renderSignalsMessage } from './message.js';
+import { renderSignalsMessage, type SignalOwners } from './message.js';
 import type { SignalsPolicy } from './policy.js';
 
 // → docs/spec/20-signals.md#when-it-wakes
@@ -25,6 +25,8 @@ interface SignalsDeskDeps {
   neededSoon: (now: Date) => string | null;
   /** Wakes the owners of the entries a refresh changed; answers how many were told. */
   entriesChanged: (refreshId: string, changed: readonly ChangedEntry[]) => number;
+  /** The live features and modules an entry can be scoped to. */
+  owners: () => SignalOwners;
   now?: () => Date;
   newId?: () => string;
 }
@@ -138,7 +140,13 @@ export class SignalsDesk {
 
   private wake(why: string, now: Date, all = false): string {
     const id = (this.d.newId ?? randomUUID)();
-    const message = renderSignalsMessage({ why, now, signals: this.d.store.signals.listSignals(), all });
+    const message = renderSignalsMessage({
+      why,
+      now,
+      signals: this.d.store.signals.listSignals(),
+      all,
+      owners: this.d.owners(),
+    });
     this.d.store.signals.startRefresh(id);
     this.post('woke', id, `refreshing, because ${why}.`);
     this.running = Promise.resolve()

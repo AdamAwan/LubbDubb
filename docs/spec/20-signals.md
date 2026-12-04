@@ -38,6 +38,7 @@ an entry wakes its owner with the entry as a cue ([who it wakes](#who-it-wakes))
 - **Only well-formed entries are kept**: a non-empty summary, at most one of a feature number or a module name, each scope once per signal, at most fifty, each cut to 2,000 characters; a signal with entries and no summary is headed by its unscoped entry, else by the scopes it covers. → [§](#the-answer) · `test/signalEntries.test.ts`
 - **A refresh that changes an entry wakes its owner once; one that leaves it unchanged, or removes it, wakes no one.** → [§](#who-it-wakes) · `test/signalEntries.test.ts`
 - **An unscoped entry wakes every live module supervisor, or every live feature supervisor where none lives**; a scoped entry whose owner is not live wakes no one. → [§](#who-it-wakes) · `test/signalEntries.test.ts`
+- **The signals turn is handed every live feature and module supervisor's scope.** → [§](#what-it-is-shown) · `test/signalEntries.test.ts`
 - **The ranking and standup turns are handed headlines, never a scoped entry.** → [§](#what-it-is-shown) · `test/signalEntries.test.ts`
 - **Every refresh, including a failed one, is stored**, and a refresh a restart left `running` is marked `failed` on boot. → [§](#the-record) · `test/signals.test.ts`
 - **An operator's ask refreshes every signal, fresh or stale, whoever needs them**, and is refused while a turn runs, while refreshes are paused on a usage limit, or where no turn can launch. → [§](#asking-for-a-refresh) · `test/signals.test.ts`
@@ -88,7 +89,11 @@ listed, and says a signal left out keeps its summary; when the operator asked, i
 signal the skill names, the fresh ones too, and the prompt says that is the one time to fetch a
 fresh one. A signal with entries lists them in full where it is to be refreshed (stale, or every
 signal on the operator's ask), so an entry nothing changed can be given back word for word; a fresh
-one names only the scopes it is split into. The message ends with how to answer `entries`, so an
+one names only the scopes it is split into. Before that, under **Who an entry can name**, it lists every live feature supervisor's feature by
+number, with its title where the tracker's last reading has it, and every live module supervisor's
+module by name (`liveOwners`, `src/supervisor/sourceChanged.ts`), so the turn can scope an entry
+without the project's skill naming them; with none live, it says an entry scoped to one wakes no one.
+The message ends with how to answer `entries`, so an
 operator's override of the prompt that never learned them still hears it.
 
 The **Project signals** section the ranking and standup turns are handed is rendered by the same
@@ -244,9 +249,3 @@ The MCP config the turn uses is `sources.mcpConfig` ([22](22-feature-supervisor.
 shared with the feature supervisors. It was `signals.mcpConfig`; that key is no longer read, and
 nothing warns that it is set ([09](09-configuration.md#old-keys)). Move its value to
 `sources.mcpConfig`.
-
-## Not built yet
-
-- **Handing the signals turn the live features and modules.** It scopes an entry only by what the
-  project's skill says of feature numbers and module names; a skill that does not say leaves every
-  entry unscoped.

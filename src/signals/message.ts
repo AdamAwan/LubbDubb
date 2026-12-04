@@ -3,12 +3,19 @@ import { scopeLabel } from './entries.js';
 
 // → docs/spec/20-signals.md#what-it-is-shown
 
+/** The live feature and module supervisors an entry can be scoped to. */
+export interface SignalOwners {
+  features: readonly { number: number; title: string | null }[];
+  modules: readonly string[];
+}
+
 export interface SignalsView {
   why: string;
   now: Date;
   signals: readonly ProjectSignal[];
   /** Asked for by the operator: every signal, the fresh ones too. */
   all?: boolean;
+  owners: SignalOwners;
 }
 
 export function isStale(signal: ProjectSignal, now: Date): boolean {
@@ -71,6 +78,16 @@ const ENTRIES =
   'the entries you give it now; an entry whose text changed wakes the supervisor that owns it, so where ' +
   'nothing an entry says has changed, give it word for word as listed above.';
 
+function ownerLines(owners: SignalOwners): string[] {
+  const lines = ['## Who an entry can name', ''];
+  if (owners.features.length === 0 && owners.modules.length === 0)
+    return [...lines, 'No feature or module has a live supervisor: an entry scoped to one wakes no one.', ''];
+  lines.push('An entry scoped to one of these wakes its supervisor; one scoped to anything else wakes no one.', '');
+  for (const f of owners.features) lines.push(`- feature ${f.number}${f.title === null ? '' : `: ${f.title}`}`);
+  for (const m of owners.modules) lines.push(`- module \`${m}\``);
+  return [...lines, ''];
+}
+
 export function renderSignalsMessage(view: SignalsView): string {
   const lines = [
     `You were woken because ${view.why}.`,
@@ -85,6 +102,7 @@ export function renderSignalsMessage(view: SignalsView): string {
   for (const s of view.signals)
     lines.push(...signalBlock(s, view.now, freshSuffix, entryLines(s, view.now, view.all === true)), '');
   lines.push(
+    ...ownerLines(view.owners),
     view.all === true
       ? 'The operator asked for every signal now: refresh every signal your skill names, the fresh ones too. A signal you cannot reach keeps the summary above.'
       : 'Refresh the stale signals, and any your skill names that are not listed. A signal you leave out keeps the summary above.',

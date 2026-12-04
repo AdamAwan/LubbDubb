@@ -238,6 +238,10 @@ test('a live feature or module supervisor is a consumer: a stale signal is refre
   assert.equal(bench.refresher.calls.length, 1);
   assert.match(bench.refresher.calls[0]!.message, /a feature or module supervisor watches the sources/);
   assert.match(bench.refresher.calls[0]!.message, /give that signal `entries`/);
+  const owners = bench.refresher.calls[0]!.message.split('## Who an entry can name')[1] ?? '';
+  assert.match(owners, new RegExp(`- feature ${FEATURE}\\b`));
+  assert.match(owners, new RegExp(`- feature ${LONE}\\b`));
+  assert.match(owners, /- module `billing`/);
 });
 
 test('the ranking and standup section carries headlines and what concerns everyone, never a scoped entry', () => {
