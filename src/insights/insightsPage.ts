@@ -4,7 +4,7 @@ import { authorKind } from '../review/authors.js';
 import type {
   Agent,
   AgentSpan,
-  FineCheck,
+  FindingActed,
   InsightsPage,
   McpCall,
   PrThreadLabel,
@@ -20,13 +20,12 @@ import { buildEffortSplit, type GoalFacts } from './insightsEffort.js';
 import { buildTrends, type ReviewThread } from './insightsTrends.js';
 import { buildVitals, firstSendBacks, type Counting, type Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
-import { mostlyRefusedTools } from './mcpInsights.js';
+import { countFindings } from './findings.js';
 import type { AskRecord } from './askRecords.js';
 
 // → docs/spec/25-insights.md
 
 export const WINDOW_MS = 7 * 24 * 3_600_000;
-const HOLDING_MS = 14 * 24 * 3_600_000;
 
 export interface SupervisorTurn {
   kind: 'goal' | 'ranking' | 'standup' | 'signals';
@@ -54,6 +53,7 @@ export interface InsightsPageInput {
   turns: readonly SupervisorTurn[];
   mcpCalls: readonly McpCall[];
   recordsSince: number | null;
+  acted: (subject: string) => FindingActed | null;
 }
 
 export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
@@ -96,20 +96,40 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
   }
 
   const vitals = buildVitals({ counting, window, before, allowance: input.allowance });
+  const trends = buildTrends({
+    counting,
+    kinds,
+    threads: reviewThreads(input),
+    now,
+    recordsSince: input.recordsSince,
+  });
+  const { findings, fine } = countFindings({
+    now,
+    window,
+    before,
+    stretches,
+    events: input.usageEvents,
+    goalOfAgent: attribution.goalOfAgent,
+    asks: input.asks,
+    askWait: { now: vitals.askWaitMs.now, before: vitals.askWaitMs.before },
+    allowance: input.allowance.now,
+    facts,
+    firstSendBack: kinds.firstSendBack,
+    merges: input.merges,
+    sendBacks: input.sendBacks,
+    mcpCalls: input.mcpCalls.filter((c) => within(Date.parse(c.createdAt), window.from, window.to)),
+    reviewStacks: trends.reviewComments.stacks,
+    acted: input.acted,
+  });
   return {
     window: span(window),
     before: span(before),
     countedAt: new Date(now).toISOString(),
     vitals,
+    findings,
     effort: buildEffortSplit({ ...kinds, facts, byGoal, from: window.from, to: window.to }),
-    trends: buildTrends({
-      counting,
-      kinds,
-      threads: reviewThreads(input),
-      now,
-      recordsSince: input.recordsSince,
-    }),
-    fine: fineChecks(input, window, vitals.allowanceRunsOut.beforeReset),
+    trends,
+    fine,
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),
   };
 }
@@ -128,32 +148,6 @@ function reviewThreads(input: InsightsPageInput): ReviewThread[] {
       part: `${area} · ${authorKind(label.author, label.authorIsBot, input.botAuthors)}`,
     };
   });
-}
-
-/** Goals whose work merged in the fortnight and were sent back after it. */
-function shippedNotHolding(merges: readonly Merge[], sendBacks: readonly SendBack[], now: number): number[] {
-  const goals = new Set<number>();
-  for (const m of merges) {
-    if (m.goal === null || !within(m.at, now - HOLDING_MS, now)) continue;
-    if (sendBacks.some((s) => s.goal === m.goal && Date.parse(s.at) > m.at)) goals.add(m.goal);
-  }
-  return [...goals].sort((a, b) => a - b);
-}
-
-function fineChecks(
-  input: InsightsPageInput,
-  window: { from: number; to: number },
-  allowanceBeforeReset: boolean | null,
-): FineCheck[] {
-  const fine: FineCheck[] = [];
-  const calls = input.mcpCalls.filter((c) => within(Date.parse(c.createdAt), window.from, window.to));
-  if (mostlyRefusedTools(calls).length === 0)
-    fine.push({ key: 'unreachable_tool', line: 'A tool the fleet calls being refused more than half the time.' });
-  if (shippedNotHolding(input.merges, input.sendBacks, input.now).length === 0)
-    fine.push({ key: 'shipped_not_holding', line: 'Goals merged in the last fortnight being sent back or reopened.' });
-  if (allowanceBeforeReset !== true)
-    fine.push({ key: 'allowance', line: 'The weekly allowance running out before its reset.' });
-  return fine;
 }
 
 function records(

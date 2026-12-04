@@ -1,10 +1,11 @@
 # 25 — Insights
 
-**Partly built.** Stage 1 of [`plans/insights.md`](../plans/insights.md) is built: the page, its
-counting, agent time, send-backs, trends, checked and fine, records, and the removal of the old tabs
-and routes. Stages 2–5 are not: [findings](#findings), [ranking](#ranking),
-[who judges](#who-counts-and-who-judges), [labels](#labels) and [after you act](#after-you-act) each
-say so at their head, and each stage removes the marker on what it builds.
+**Partly built.** Stages 1 and 2 of [`plans/insights.md`](../plans/insights.md) are built: the page,
+its counting, agent time, send-backs, trends, checked and fine, records, the removal of the old tabs
+and routes, and LubbDubb's scripted [findings](#findings) with their [ranking](#ranking) and
+[actions](#acting-on-a-finding). Stages 3–5 are not: [who judges](#who-counts-and-who-judges),
+[labels](#labels), [after you act](#after-you-act) and the findings that need either each say so
+where they are described, and each stage removes the marker on what it builds.
 
 v1's Insights was eight tabs, six windows and two scopes. Each tab answered a question, but the
 overseer had to go and read it, judge whether a number was bad and work out what to do, and most of
@@ -19,16 +20,17 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 
 ## Invariants
 
-- **A finding is drawn only with at least one action**; anything with none is on the checked-and-fine list or in the records. Not built yet. → [§](#findings) · _no test_
+- **A finding is drawn only with at least one action**; anything with none is on the checked-and-fine list or in the records. → [§](#findings) · `test/insightsFindings.test.ts`
 - **Every number on the page is counted by LubbDubb from the store**; a supervisor never supplies one, and a finding whose numbers no longer hold when the page is read is not drawn. → [§](#who-counts-and-who-judges) · `test/insightsRoute.test.ts`
-- **Checked and fine lists only a check that was counted and did not trip**; a check nothing counts is not on it. → [§](#checked-and-fine-until-findings) · `test/insightsRoute.test.ts`
+- **Checked and fine lists only a check that was counted and did not trip**; a check nothing counts is not on it. → [§](#checked-and-fine) · `test/insightsFindings.test.ts`
 - **A send-back is recorded once**, however often the review, verdict or reading behind it is read again. → [§](#send-backs) · `test/sendBackSightings.test.ts`
 - **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
 - **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · `test/cockpitPlace.test.ts`
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
-- **Findings are ranked by the agent time they cost**, then by money. Not built yet. → [§](#ranking) · _no test_
+- **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
-- **A finding raises no card on Needs you.** Not built yet. → [§](#findings) · _no test_
+- **A finding raises no card on Needs you.** → [§](#findings) · `test/insightsFindingsRoute.test.ts`
+- **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
 - **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. Not built yet. → [§](#labels) · _no test_
 - **A question holds at most three provisional labels and fifteen labels in all.** Not built yet. → [§](#labels) · _no test_
 
@@ -44,7 +46,7 @@ to bottom:
 1. **What should you change?** — the heading, with the window's dates and when it was counted.
 2. **Vitals** — four tiles ([vitals](#vitals)).
 3. **Findings** — ranked by cost ([findings](#findings)), or one line saying there is nothing to
-   change this week. _Not built yet_ (stage 2).
+   change this week.
 4. **Labels to decide** — each provisional label, to approve or fold ([labels](#labels)); not drawn
    when there is none. _Not built yet_ (stage 3).
 5. **Where the effort went** — three bars ([§](#where-the-effort-went)).
@@ -61,17 +63,23 @@ and drawn nowhere until every fleet is on v2.
 `poolProject` and `poolStep`. An old `?view=`, `?scope=`, `?win=`, `?step=` or `?project=` on an
 Insights address is ignored, so a saved link lands on the page. The top bar's usage chip opens it.
 The page logs one usage subject, `insights`: `view` on arrival, `expand` and `close` on the records'
-fold, `send` on a CSV download; the per-tab `insights.filter` and the `pool` subject are gone
+fold, `accept` on a finding's action, `send` on a CSV download; the per-tab `insights.filter` and the `pool` subject are gone
 (`src/usage/events.ts`).
 
-What the page draws, as built (stage 1; findings and labels come with stages 2 and 3, and until then
-neither section is drawn):
+What the page draws, as built (labels come with stage 3, and until then that section is not drawn):
 
 - **The heading** carries the window's first and last day and how long ago it was counted.
 - **Each vital** is its number in large type, a line under it with the week before and the context
   (how many it is the median of, the oldest open ask, the reset, the cost per goal), and the word
   _worse_ beside its name, with the number in the attention tone, when the payload marks it worse. A
   vital with nothing to count reads _nothing merged_, _none answered_ or _no reading_.
+- **Findings** are one card, a row each in ranked order (`FindingsSection`): each line's sentence in
+  bold with the finding's goal as a `<Ref>` before the first, its detail under it with any goals it
+  names as refs beside, the cost on the right (agent time with `agent time`, `parked` or `at risk`,
+  and the money, or the note where there is no money, in smaller type under it), then the actions as
+  buttons, the first the primary one, each with the goal it acts on as a ref beside it, and _filed by
+  LubbDubb_ at the end of the row, after _acted …_ where it was acted on. With no finding it reads
+  _Nothing to change this week._
 - **Where the effort went** is a card per bar, by goal (each goal drawn with `<Ref>`, its title, its
   rank as an ordinal and ★ where the operator put it first, then _N more_ for the rest), by module
   only when the payload carries one, and by kind. Each row is agent time with its cost under it in
@@ -214,18 +222,22 @@ matches) and whether a person or a bot left it, as `pr_thread_labels` holds it (
 `authorKind`): `area · person` or `area · bot`. A run's time is split evenly across the threads it
 answered; a run that recorded none is `unlabelled`.
 
-### Checked and fine, until findings
+### Checked and fine
 
-Until [findings](#findings) are built, `fine` lists each check that was counted over the window and
-did not trip, with what it looks at (`fineChecks`, `src/insights/insightsPage.ts`). A check that
-trips is left off; a check nothing counts is never on it, since a line reading fine for something
-nobody looked at is silence passed off as success ([mission](../mission.md)). Three are counted:
+`fine` lists each scripted [finding](#findings)'s check that was counted over the window and did not
+trip, with what it looks at (`countFindings`, `src/insights/findings.ts`). A check that trips is a
+finding instead; a check nothing counts is never on it, since a line reading fine for something
+nobody looked at is silence passed off as success ([mission](../mission.md)). A check is counted
+when there was something for it to look at:
 
-- **A tool being refused** — of the window's `mcp_calls`, a tool (per channel) refused on more than
-  half its calls (`mostlyRefusedTools`, `src/insights/mcpInsights.ts`). A resource missing on a goal
-  is not counted yet.
-- **Shipped work not holding** — a goal merged in the last fortnight with a send-back after it.
-- **The allowance** — the allowance vital reading a time before the reset.
+- **Asks** — asks were settled in both the window and the week before.
+- **A goal over its rank** — a current ranking places at least two goals with agent time in the window.
+- **Bug fixes in a module** — `supervisor.moduleExtension` is set.
+- **The allowance** — the allowance vital has a reading that says whether it runs out before the
+  reset.
+- **A tool being refused** — the fleet made at least one MCP call in the window.
+- **A kind of review comment** — the review-comments trend has review time in its last four weeks.
+- **Shipped work** — a goal merged in the last fortnight.
 
 **A flaky check is not counted, so it is not listed.** The finding wants a check that went red then
 green on a pull request with no new commit, and nothing stored can say that: a `pr_ci` world event
@@ -234,46 +246,105 @@ counted once the world records each check's verdict with its head commit.
 
 ## Findings
 
-**Not built yet** (stage 2 of the plan; supervisors filing them is stage 4).
+**Built:** LubbDubb's scripted findings. **Not built yet:** supervisors filing them (stage 4), and the
+two that need [labels](#labels) (stage 3).
 
 A **finding** is one sentence with its number, what it costs, and one to three actions that do
 something. Each names who filed it: _LubbDubb_ for a scripted one, or a supervisor. Findings live on
 this page only: none raises a card on Needs you, since the asks there are the overseer's constraint
 and a finding is a suggestion, not an ask.
 
-| Finding                                        | Trips when                                                                                | Actions                                                      |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you); let small asks be handled           |
-| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it; split it                 |
-| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                            |
-| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template; connect the source            |
-| One test keeps failing then passing            | A check went red then green with no new commit on two pull requests (not countable yet).  | Have the fleet fix it                                        |
-| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | A cheaper model for a phase; hold low ranks                  |
-| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup                                                 |
-| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Add it to the module's document; open a goal for a lint rule |
-| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan                                       |
-| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                            | Approve a proposed label                                     |
+| Finding                                        | Trips when                                                                                | Actions                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you)                           |
+| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it                |
+| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                 |
+| Goals keep asking about the same missing thing | Three gaps with the same label in the window. _Not built yet_ (labels).                   | Add it to the ticket template; connect the source |
+| One test keeps failing then passing            | A check went red then green with no new commit on two pull requests (not countable yet).  | Have the fleet fix it                             |
+| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | Hold the lowest rank; a cheaper model (setup)     |
+| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup                                      |
+| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Open a goal for a lint rule                       |
+| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan (the goal's Validate pane) |
+| The `other` label is used too much             | Over a third of a question's labels in the window are `other`. _Not built yet_ (labels).  | Approve a proposed label                          |
 
-The thresholds are LubbDubb's, in _src/insights/findings.ts_, not config.
+The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As built, one detector each
+(`askWait`, `goalOverRank`, `moduleBugs`, `allowance`, `unreachableTool`, `reviewKind`,
+`shippedNotHolding`), run by `countFindings` on every read of the page:
+
+- **Asks** compare the asks vital's median with the week before's. Its cost is the time workers sat
+  parked on the asks in the window — an escalation or human task raised by an agent, from raised to
+  settled (or now) — and its note the asks still open.
+- **A goal over its rank** reads the current ranking ([14](14-priorities.md)): a ranked goal with at
+  least an hour of agent time in the window, over twice that of a goal ranked above it that has some.
+  A goal the operator put first is never one; it holds what it holds. The goal above named is the
+  highest-ranked that trips it, and _put first_ is offered only when it is not first already. Its
+  cost is its agent time beyond that goal's.
+- **Bug fixes in a module** need `supervisor.moduleExtension`; a goal is placed as
+  [where the effort went](#where-the-effort-went) places it, and its bug-fix time is the time before
+  its first send-back (after it, the time is rework). A module from nothing the week before trips on
+  two hours alone.
+- **The allowance** puts at risk the gap from when it runs out to the reset, times the agents the
+  fleet ran on average over the window. _Hold the lowest rank_ pauses the lowest-ranked goal with
+  agent time in the window that the operator did not put first.
+- **A tool** is refused per channel and name, over the window's `mcp_calls`. Its cost is no agent
+  time, and its note the refused calls, so it ranks below anything that cost time. A resource missing
+  on a goal is not counted yet.
+- **A kind of review comment** reads the review-comments trend's stacks: the last four weeks each
+  above the one before, the last over an hour. `unlabelled` is never a kind.
+- **Shipped work** is a goal merged in the last fortnight with a send-back after its first merge; its
+  cost is the goal's agent time since that send-back, in the window.
+
+The flaky-check finding is not built: nothing records which check moved on which commit
+([checked and fine](#checked-and-fine)). With it not built, nothing offers _hand a check to the
+fleet as a job_. _Let small asks be handled_, _split it_ and _add it to the module's document_ have
+no control in the cockpit, so nothing offers them.
 
 An **action** is a control the cockpit already has, never a free instruction: open Needs you; put a
-goal first or pause it ([14](14-priorities.md)); open a goal, filed through `ticketFiler`
-(`src/tickets/filing.ts`) with the watch label so it is dispatched for; open setup's check; hand a
-check to the fleet as a job. Acting records which action and when on the finding.
+goal first ([14](14-priorities.md), the goal page's _Prioritise_) or pause it (the goal pause pickup
+honours, [06](../v1/06-issue-pickup.md)); open a goal, filed through `ticketFiler`
+(`src/tickets/filing.ts`) with the watch label so it is dispatched for; open setup — the Config
+page's MCP tab for a tool, its values for a model; open the goal's Validate pane, where its proof
+plan is; hand a check to the fleet as a job (not offered yet). Acting records which action and when
+on the finding.
+
+### Acting on a finding
+
+A finding's action is pressed on the page and goes to `POST /api/insights/findings/act` with the
+finding's subject and the action's id (`actOnFinding`, `src/insights/findingActs.ts`). The page is
+counted again first: a finding that no longer holds is refused (409), and an action the finding does
+not offer is refused (400), so nothing is filed or steered from a stale page.
+
+- _Put first_ sets the operator's priority flag on the goal, as `POST /api/issues/:number/priority` does.
+- _Pause_ sets the goal pause, as the feature board's pause does.
+- _Open a goal_ files the action's ticket — its title and body come from the finding — through
+  `ticketFiler` with the watch label (none where the deployment has no label prefix, so every item
+  is watched), and answers the tracker's ref. A tracker refusal is recorded and answers 502.
+- _Open Needs you_, _open setup_ and _tighten the proof plan_ only record; the cockpit then opens the
+  page itself.
+
+Every act is a row in `findings` (`src/store/findings.ts`): the subject, the checks and sentences the
+finding carried then, the action's id and when. A finding drawn again carries its latest act as
+`acted`, which the page shows; [after you act](#after-you-act) builds its before and after on these
+rows.
 
 ### Ranking
-
-**Not built yet** (stage 2).
 
 Findings are ranked by the agent time they cost in the window — held beyond what a goal's rank
 deserves, spent on rework, held by workers parked on the asks, spent on reruns of a flaky check — then
 by money. A finding whose cost is a date (the allowance) or weaker proof is ranked by the agent time
 it puts at risk: the slots the fleet would lose until the reset. Findings about the same thing (one
-goal, one module, one check) are merged into one, keeping every filer's line.
+goal, one module, one check) are merged into one, keeping every filer's line (`mergeFindings`,
+`rankFindings`).
+
+A finding's **subject** says what it is about: `goal:<n>`, `module:<name>`, `asks`, `allowance`,
+`tool:<channel>:<tool>`, `review:<kind>`. Merged, the finding keeps every line, the larger of the
+costs, and the actions pooled in order to three. A finding left with no action is not drawn. Ties in
+agent time and money fall back to the subject, so a page reads the same twice.
 
 ## Who counts and who judges
 
-**Built:** LubbDubb counts. **Not built yet** (stage 4): the supervisors' judging below.
+**Built:** LubbDubb counts, and counts every finding again on each read. **Not built yet** (stage 4):
+the supervisors' judging below.
 
 LubbDubb counts. Every vital, every bar and every finding's number comes from the store, and a
 finding's numbers are counted again when the page is read; one that no longer holds is dropped.

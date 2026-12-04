@@ -93,13 +93,84 @@ export interface RecordTable {
   rows: (string | number | null)[][];
 }
 
+export type FindingCheck =
+  | 'ask_wait'
+  | 'goal_over_rank'
+  | 'module_bugs'
+  | 'allowance'
+  | 'unreachable_tool'
+  | 'review_kind'
+  | 'shipped_not_holding';
+
+/** What a finding's cost counts: agent time spent, workers parked on a person, or slots at risk. */
+type FindingCostKind = 'agent' | 'parked' | 'at_risk';
+
+export interface FindingCost {
+  agentMs: number;
+  costUsd: number | null;
+  kind: FindingCostKind;
+  /** A second, smaller figure where there is no money: `3 goals waiting`, `2 refused calls`. */
+  note: string | null;
+}
+
+type FindingActionKind = 'needs_you' | 'put_first' | 'pause' | 'open_goal' | 'proof' | 'setup';
+
+export interface FindingAction {
+  /** Unique within its finding, and stable across reads: `put_first:398`, `setup:mcp`. */
+  id: string;
+  kind: FindingActionKind;
+  label: string;
+  /** The goal a `put_first`, `pause` or `proof` acts on. */
+  goal: number | null;
+  /** The Config tab a `setup` opens. */
+  configTab: 'mcp' | 'values' | null;
+  /** What an `open_goal` files. */
+  ticket: { title: string; body: string } | null;
+}
+
+export interface FindingLine {
+  check: FindingCheck;
+  filedBy: 'lubbdubb';
+  sentence: string;
+  detail: string | null;
+  /** Goals the line names besides the finding's own, drawn as references beside it. */
+  goals: number[];
+}
+
+export interface FindingActed {
+  action: string;
+  at: string;
+}
+
+export interface Finding {
+  /** What it is about — `goal:412`, `module:billing`, `asks` — and the key acting records it under. */
+  subject: string;
+  goal: number | null;
+  lines: FindingLine[];
+  cost: FindingCost;
+  actions: FindingAction[];
+  acted: FindingActed | null;
+}
+
 export interface InsightsPage {
   window: WindowSpan;
   before: WindowSpan;
   countedAt: string;
   vitals: Vitals;
+  findings: Finding[];
   effort: EffortSplit;
   trends: Trends;
   fine: FineCheck[];
   records: RecordTable[];
 }
+
+/** A finding acted on, as the `findings` table keeps it. */
+export interface FindingAct {
+  subject: string;
+  checks: FindingCheck[];
+  sentence: string;
+  action: string;
+  actedAt: string;
+}
+
+export type FindingActInput = Omit<FindingAct, 'actedAt'>;

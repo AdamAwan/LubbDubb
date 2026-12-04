@@ -1,5 +1,6 @@
 import { useState, type JSX, type ReactNode } from 'react';
 import { api } from '../api.js';
+import type { CockpitActions } from '../cockpit/actions.js';
 import { usePolled, useNow } from '../hooks.js';
 import type { InsightsPagePayload } from '../types.js';
 import { Button } from './button.js';
@@ -16,16 +17,29 @@ type Page = InsightsPagePayload['page'];
 type Vitals = Page['vitals'];
 type Effort = Page['effort'];
 type RecordTable = Page['records'][number];
+type Finding = Page['findings'][number];
+type FindingAction = Finding['actions'][number];
+
+/** What pressing a finding's action does in the cockpit, once the server has recorded it. */
+export type FindingActHandler = (finding: Finding, action: FindingAction) => Promise<string | null>;
 
 const REFRESH_MS = 5 * 60_000;
 const RECORD_ROWS = 50;
 
 const loadInsights = (): Promise<Page> => api.getInsights().then((payload) => payload.page);
 
-export function InsightsPage(): JSX.Element {
-  const { reading, failed } = usePolled(loadInsights, REFRESH_MS);
+export function InsightsPage({ actions }: { actions: CockpitActions }): JSX.Element {
+  const { reading, failed, reload } = usePolled(loadInsights, REFRESH_MS);
   const now = useNow(60_000);
-  if (reading !== null) return <InsightsReading page={reading} now={now} />;
+  const onAct: FindingActHandler = async (finding, action) => {
+    const done = await api.actOnFinding(finding.subject, action.id);
+    reload();
+    if (action.kind === 'needs_you') actions.openTab('needs');
+    if (action.kind === 'setup') actions.openConfig({ configTab: action.configTab ?? 'values' });
+    if (action.kind === 'proof' && action.goal !== null) actions.openGoalPane(`issue:${action.goal}`, 'validate');
+    return done.ticketRef === null ? null : `Filed ${done.ticketRef}.`;
+  };
+  if (reading !== null) return <InsightsReading page={reading} now={now} onAct={onAct} />;
   return (
     <div className="cn-ins">
       <p className="empty">{failed ? 'Insights could not be read.' : 'Counting the week…'}</p>
@@ -33,7 +47,15 @@ export function InsightsPage(): JSX.Element {
   );
 }
 
-export function InsightsReading({ page, now }: { page: Page; now: number }): JSX.Element {
+export function InsightsReading({
+  page,
+  now,
+  onAct,
+}: {
+  page: Page;
+  now: number;
+  onAct: FindingActHandler;
+}): JSX.Element {
   return (
     <div className="cn-ins cn-plainrefs">
       <header className="cn-ins-head">
@@ -44,6 +66,7 @@ export function InsightsReading({ page, now }: { page: Page; now: number }): JSX
         </p>
       </header>
       <VitalTiles vitals={page.vitals} />
+      <FindingsSection findings={page.findings} now={now} onAct={onAct} />
       <EffortSection effort={page.effort} />
       <TrendsSection trends={page.trends} />
       <FineSection fine={page.fine} />
@@ -248,6 +271,141 @@ function EffortSection({ effort }: { effort: Effort }): JSX.Element {
             tone: KIND_TONES[k.kind],
           }))}
         />
+      </div>
+    </section>
+  );
+}
+
+const COST_WORDS = { agent: 'agent time', parked: 'parked', at_risk: 'at risk' } as const;
+
+function FindingCostView({ cost }: { cost: Finding['cost'] }): JSX.Element {
+  const small = cost.costUsd !== null ? money(cost.costUsd) : cost.note;
+  if (cost.agentMs === 0 && cost.note !== null)
+    return (
+      <div className="cn-ins-cost">
+        <div className="cn-ins-cost-t">{cost.note}</div>
+      </div>
+    );
+  return (
+    <div className="cn-ins-cost">
+      <div className="cn-ins-cost-t">
+        {agentTime(cost.agentMs)} {COST_WORDS[cost.kind]}
+      </div>
+      {small !== null && small !== '' && <div className="cn-ins-cost-m">{small}</div>}
+    </div>
+  );
+}
+
+function FindingActionButton({
+  finding,
+  action,
+  primary,
+  onAct,
+}: {
+  finding: Finding;
+  action: FindingAction;
+  primary: boolean;
+  onAct: FindingActHandler;
+}): JSX.Element {
+  const [state, setState] = useState<{ busy: boolean; said: string | null }>({ busy: false, said: null });
+  const press = (): void => {
+    setState({ busy: true, said: null });
+    onAct(finding, action).then(
+      (said) => setState({ busy: false, said }),
+      (err: unknown) => setState({ busy: false, said: err instanceof Error ? err.message : String(err) }),
+    );
+  };
+  return (
+    <span className="cn-ins-act">
+      <Button
+        tone={primary ? 'primary' : undefined}
+        size="small"
+        usage={{ counted: 'insights.accept' }}
+        disabled={state.busy}
+        title={action.ticket === null ? undefined : `Files “${action.ticket.title}” for the fleet to pick up`}
+        onClick={press}
+      >
+        {action.label}
+      </Button>
+      {action.goal !== null && (
+        <span className="cn-refs">
+          <Ref to={`issue:${action.goal}`} />
+        </span>
+      )}
+      {state.said !== null && <span className="cn-ins-quiet">{state.said}</span>}
+    </span>
+  );
+}
+
+function FindingView({
+  finding,
+  now,
+  onAct,
+}: {
+  finding: Finding;
+  now: number;
+  onAct: FindingActHandler;
+}): JSX.Element {
+  return (
+    <div className="cn-ins-finding">
+      <div>
+        {finding.lines.map((line, i) => (
+          <div key={`${line.check}-${i}`} className="cn-ins-finding-line">
+            <div className="cn-ins-what">
+              {i === 0 && finding.goal !== null && (
+                <>
+                  <Ref to={`issue:${finding.goal}`} />{' '}
+                </>
+              )}
+              {line.sentence}
+            </div>
+            {(line.detail !== null || line.goals.length > 0) && (
+              <div className="cn-ins-why">
+                {line.detail}
+                {line.goals.length > 0 && (
+                  <span className="cn-refs">
+                    {line.goals.map((goal) => (
+                      <Ref key={goal} to={`issue:${goal}`} />
+                    ))}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <FindingCostView cost={finding.cost} />
+      <div className="cn-ins-acts">
+        {finding.actions.map((action, i) => (
+          <FindingActionButton key={action.id} finding={finding} action={action} primary={i === 0} onAct={onAct} />
+        ))}
+        <span className="cn-ins-by">
+          {finding.acted !== null && `acted ${relTime(finding.acted.at, now)} · `}filed by LubbDubb
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function FindingsSection({
+  findings,
+  now,
+  onAct,
+}: {
+  findings: Page['findings'];
+  now: number;
+  onAct: FindingActHandler;
+}): JSX.Element {
+  return (
+    <section>
+      <h3 className="cn-ins-h">
+        Findings <small>ranked by the agent time they cost</small>
+      </h3>
+      <div className="cn-ins-card cn-ins-findings">
+        {findings.length === 0 && <p className="cn-ins-none">Nothing to change this week.</p>}
+        {findings.map((finding) => (
+          <FindingView key={finding.subject} finding={finding} now={now} onAct={onAct} />
+        ))}
       </div>
     </section>
   );

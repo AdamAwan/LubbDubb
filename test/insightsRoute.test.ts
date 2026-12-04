@@ -154,7 +154,7 @@ test('GET /api/insights counts agent time, a send-back and a merge on one goal',
   assert.equal(page.trends.mergedClean.points.length, 12);
   assert.equal(page.trends.mergedClean.points.at(-1)?.value, null, 'one merge is too few to draw');
   assert.equal(page.trends.mergedClean.verdict, 'too_early');
-  assert.ok(page.fine.some((f) => f.key === 'allowance'));
+  assert.ok(!page.fine.some((f) => f.key === 'allowance'), 'no allowance reading, so the allowance was not checked');
   assert.ok(
     page.fine.some((f) => f.key === 'shipped_not_holding'),
     'the send-back came before the merge, so the shipped work held',
@@ -162,19 +162,25 @@ test('GET /api/insights counts agent time, a send-back and a merge on one goal',
   const sendBackRecords = page.records.find((r) => r.key === 'send_backs');
   assert.equal(sendBackRecords?.rows.length, 1);
 
-  assert.ok(
-    page.fine.some((f) => f.key === 'unreachable_tool'),
-    'no tool was refused',
-  );
+  assert.ok(!page.fine.some((f) => f.key === 'unreachable_tool'), 'no tool was called, so none was checked');
   assert.ok(!page.fine.some((f) => f.key === 'flaky_check'), 'a check nothing counts is never called fine');
   const call = { channel: 'fleet', tool: 'plan_submit', agentId: null, taskId: null, originRef: null } as const;
-  store.mcpCalls.recordMcpCall({ ...call, ok: false, error: 'refused', durationMs: 1, args: {} }, 0);
-  store.mcpCalls.recordMcpCall({ ...call, ok: false, error: 'refused', durationMs: 1, args: {} }, 0);
   store.mcpCalls.recordMcpCall({ ...call, ok: true, error: null, durationMs: 1, args: {} }, 0);
+  const called = ((await app.inject({ method: 'GET', url: '/api/insights' })).json() as InsightsPagePayload).page;
+  assert.ok(
+    called.fine.some((f) => f.key === 'unreachable_tool'),
+    'a tool called and not refused is checked and fine',
+  );
+  store.mcpCalls.recordMcpCall({ ...call, ok: false, error: 'refused', durationMs: 1, args: {} }, 0);
+  store.mcpCalls.recordMcpCall({ ...call, ok: false, error: 'refused', durationMs: 1, args: {} }, 0);
   const refused = ((await app.inject({ method: 'GET', url: '/api/insights' })).json() as InsightsPagePayload).page;
   assert.ok(
     !refused.fine.some((f) => f.key === 'unreachable_tool'),
     'a tool refused on two calls of three is not fine',
+  );
+  assert.ok(
+    refused.findings.some((f) => f.subject === 'tool:fleet:plan_submit'),
+    'it is a finding instead',
   );
 
   await app.close();

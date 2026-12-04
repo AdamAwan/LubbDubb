@@ -1,4 +1,4 @@
-import type { InsightsPage, StackPoint, TrendPoint } from '../../src/types.js';
+import type { Finding, FindingAction, InsightsPage, StackPoint, TrendPoint } from '../../src/types.js';
 import type { InsightsPagePayload } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
 
@@ -25,6 +25,91 @@ function stacks(starts: readonly string[], rows: readonly Record<string, number>
 
 const h = (hours: number): number => Math.round(hours * HOUR);
 
+function act(kind: FindingAction['kind'], label: string, extra: Partial<FindingAction> = {}): FindingAction {
+  const goal = extra.goal ?? null;
+  const configTab = extra.configTab ?? null;
+  const id = goal !== null ? `${kind}:${goal}` : configTab !== null ? `${kind}:${configTab}` : kind;
+  return { id, kind, label, goal, configTab, ticket: extra.ticket ?? null };
+}
+
+/** The mockup's findings that need no label and no supervisor, filed by LubbDubb. */
+function demoFindings(): Finding[] {
+  const findings: Finding[] = [
+    {
+      subject: 'asks',
+      goal: null,
+      lines: [
+        {
+          check: 'ask_wait',
+          filedBy: 'lubbdubb',
+          sentence: 'Asks wait on you 1.9 times as long as the week before.',
+          detail: 'Median 3h 10m, was 1h 40m. 4 workers sat parked 9h in all.',
+          goals: [],
+        },
+      ],
+      cost: { agentMs: h(9), costUsd: null, kind: 'parked', note: '5 asks open' },
+      actions: [act('needs_you', 'Answer 5 asks')],
+      acted: null,
+    },
+    {
+      subject: 'goal:412',
+      goal: 412,
+      lines: [
+        {
+          check: 'goal_over_rank',
+          filedBy: 'lubbdubb',
+          sentence: 'Holds 31% of agent time; it is ranked 6th.',
+          detail: 'A goal ranked 2nd held 11%.',
+          goals: [405],
+        },
+      ],
+      cost: { agentMs: h(9), costUsd: 58, kind: 'agent', note: null },
+      actions: [act('put_first', 'Put first', { goal: 405 }), act('pause', 'Pause', { goal: 412 })],
+      acted: null,
+    },
+    {
+      subject: 'module:billing',
+      goal: null,
+      lines: [
+        {
+          check: 'module_bugs',
+          filedBy: 'lubbdubb',
+          sentence: 'Bug fixes in billing rose from 2h to 7h.',
+          detail: '4 bug goals this week.',
+          goals: [410, 414, 417, 419],
+        },
+      ],
+      cost: { agentMs: h(7), costUsd: 29, kind: 'agent', note: null },
+      actions: [
+        act('open_goal', 'Open a goal to clean up billing', {
+          ticket: { title: "Clean up the code behind billing's bug fixes", body: 'Filed from Insights by LubbDubb.' },
+        }),
+      ],
+      acted: null,
+    },
+    {
+      subject: 'allowance',
+      goal: null,
+      lines: [
+        {
+          check: 'allowance',
+          filedBy: 'lubbdubb',
+          sentence: 'The weekly allowance runs out 45h before its reset.',
+          detail: 'At this pace the fleet stands idle until it resets.',
+          goals: [],
+        },
+      ],
+      cost: { agentMs: h(43), costUsd: null, kind: 'at_risk', note: 'idle fleet' },
+      actions: [
+        act('pause', 'Hold the lowest rank (12th)', { goal: 421 }),
+        act('setup', 'Choose a cheaper model', { configTab: 'values' }),
+      ],
+      acted: null,
+    },
+  ];
+  return findings.sort((a, b) => b.cost.agentMs - a.cost.agentMs);
+}
+
 /** The week the mockup draws: an expensive goal ranked low, asks waiting longer, rework rising. */
 export function demoInsightsPage(now: number): InsightsPage {
   const starts = weeks(now);
@@ -48,6 +133,7 @@ export function demoInsightsPage(now: number): InsightsPage {
       mergedClean: { now: 7 / 11, before: 0.58, worse: false, clean: 7, merged: 11 },
       agentMsPerShippedGoal: { now: h(4.33), before: h(5.08), worse: false, costUsd: 11, shipped: 11 },
     },
+    findings: demoFindings(),
     effort: {
       total: { agentMs: h(45), costUsd: 187 },
       byGoal: [
@@ -127,6 +213,7 @@ export function demoInsightsPage(now: number): InsightsPage {
     },
     fine: [
       { key: 'unreachable_tool', line: 'A tool the fleet calls being refused more than half the time.' },
+      { key: 'review_kind', line: 'One kind of review comment rising three weeks running.' },
       { key: 'shipped_not_holding', line: 'Goals merged in the last fortnight being sent back or reopened.' },
     ],
     records: [

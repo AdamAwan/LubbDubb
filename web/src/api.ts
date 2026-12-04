@@ -25,6 +25,7 @@ import type {
   AgentFilesPayload,
   GoalAgentsPayload,
   InsightsPagePayload,
+  FindingActedPayload,
   AgentTranscript,
   CiPolicyPayload,
   BotPrsPayload,
@@ -150,6 +151,8 @@ export const api = {
   getScratchpad: (ref: string) =>
     authFetch(`/api/scratchpads/${encodeURIComponent(ref)}`).then((r) => json<ScratchpadPayload>(r)),
   getInsights: () => authFetch('/api/insights').then((r) => json<InsightsPagePayload>(r)),
+  actOnFinding: (subject: string, action: string) =>
+    post<FindingActedPayload>('/api/insights/findings/act', { subject, action }),
   logUsageEvents: (events: unknown[]): Promise<void> =>
     authFetch('/api/usage/events', {
       method: 'POST',

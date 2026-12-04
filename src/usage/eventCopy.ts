@@ -64,6 +64,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'scratchpad.edit': { label: 'Wrote in the scratchpad', blurb: 'The shared notes were changed' },
   'insights.view': { label: 'Opened Insights', blurb: 'The page was reached' },
   'insights.expand': { label: 'Opened the records', blurb: 'The raw tables were unfolded' },
+  'insights.accept': { label: 'Acted on a finding', blurb: 'One of a finding’s actions was pressed' },
   'config.view': { label: 'Opened configuration', blurb: 'The settings were reached' },
   'config.edit': { label: 'Changed configuration', blurb: 'A key the harness reads was written' },
   'upgrade.view': { label: 'Opened the build', blurb: 'The harness’s own build was reached' },

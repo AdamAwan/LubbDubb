@@ -6,16 +6,15 @@ with its spec update (markers removed), tests at the `buildSystem` seam, and a g
 ## Stage 1 — Count, and the new page
 
 Done: the page, agent spans, send-backs, the vitals, effort and trends, checked and fine, records,
-and the old tabs, routes and builders deleted. What 25 still marks unbuilt is stages 2–5. Carried
-into stage 2: the flaky-check finding needs each check's verdict with its head commit, which
-nothing records yet.
+and the old tabs, routes and builders deleted.
 
 ## Stage 2 — Scripted findings
 
-`src/insights/findings.ts`: each detector in 25's table that needs no label, its cost, its actions,
-merged by subject, ranked. Actions wired to existing controls (Needs you, priority flag, pause,
-`ticketFiler` with the watch label, setup check, a job). Acting records the action on a `findings`
-row. Filed by _LubbDubb_.
+Done: `src/insights/findings.ts` with a detector for each finding in 25's table that needs no label,
+merged by subject and ranked; actions through `POST /api/insights/findings/act` (Needs you, the
+priority flag, the goal pause, `ticketFiler` with the watch label, setup, the goal's proof); each act
+a `findings` row. Left open: the flaky-check finding and its _hand to the fleet as a job_ action
+need each check's verdict with its head commit, which nothing records yet.
 
 ## Stage 3 — Labels (with roadmap stage 5)
 

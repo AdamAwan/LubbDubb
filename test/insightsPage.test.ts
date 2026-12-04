@@ -26,7 +26,7 @@ function draw(mutate: (page: InsightsPage) => void = () => {}): string {
       hasGoal: () => true,
       openPr: () => undefined,
       hasPr: () => false,
-      children: createElement(InsightsReading, { page, now: NOW }),
+      children: createElement(InsightsReading, { page, now: NOW, onAct: async () => null }),
     }),
   );
 }
@@ -109,4 +109,45 @@ test('the records are folded shut', () => {
   assert.match(html, /Records/);
   assert.doesNotMatch(html, /<table/);
   assert.match(html, /A tool the fleet calls being refused more than half the time\./);
+});
+
+test('findings sit under the vitals, ranked, each with its cost, its actions and who filed it', () => {
+  const html = draw();
+  const vitals = html.indexOf('Agent time per shipped goal');
+  const findings = html.indexOf('Findings <small>');
+  const effort = html.indexOf('Where the effort went');
+  assert.ok(vitals < findings && findings < effort, 'between the vitals and the effort');
+  const order = [
+    'The weekly allowance runs out',
+    'Asks wait on you 1.9 times',
+    'Holds 31% of agent time',
+    'Bug fixes in billing',
+  ];
+  const at = order.map((sentence) => html.indexOf(sentence));
+  assert.ok(
+    at.every((n, i) => n > findings && (i === 0 || n > at[i - 1]!)),
+    `ranked by agent time: ${at.join(', ')}`,
+  );
+  assert.match(html, /43h at risk/);
+  assert.match(html, /9h parked<\/div><div class="cn-ins-cost-m">5 asks open/);
+  assert.match(html, /9h agent time<\/div><div class="cn-ins-cost-m">\$58/);
+  assert.match(html, /Answer 5 asks<\/button>/);
+  assert.match(html, /Open a goal to clean up billing<\/button>/);
+  assert.equal(html.match(/filed by LubbDubb/g)?.length, 4);
+  assert.doesNotMatch(html, /class="btn btn[^"]*">[^<]*#\d/, 'no reference inside an action button');
+  assert.match(html, />Put first<\/button><span class="cn-refs"><button[^>]*>#405</, 'the reference beside it');
+});
+
+test('a week with nothing to change says so in one line', () => {
+  const html = draw((page) => {
+    page.findings = [];
+  });
+  assert.match(html, /Nothing to change this week\./);
+});
+
+test('a finding acted on says when', () => {
+  const html = draw((page) => {
+    page.findings[0]!.acted = { action: 'setup:values', at: new Date(NOW - 3 * 3_600_000).toISOString() };
+  });
+  assert.match(html, /acted 3h ago · filed by LubbDubb/);
 });

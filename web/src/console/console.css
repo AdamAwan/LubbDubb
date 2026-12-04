@@ -10079,6 +10079,70 @@ span.cn-gl-dot {
   border-radius: var(--r-xs);
   margin: 0 4px 0 6px;
 }
+.cn-ins-finding {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 18px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--cn-line);
+}
+.cn-ins-finding:first-child {
+  border-top: 0;
+}
+.cn-ins-finding-line + .cn-ins-finding-line {
+  margin-top: 8px;
+}
+.cn-ins-what {
+  font-weight: 600;
+}
+.cn-ins-why {
+  color: var(--cn-fg-dim);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.cn-ins-why .cn-refs,
+.cn-ins-act .cn-refs {
+  display: inline-flex;
+  width: auto;
+  justify-content: flex-start;
+  margin-left: 6px;
+}
+.cn-ins-act .cn-refs {
+  margin-left: 0;
+}
+.cn-ins-cost {
+  text-align: right;
+}
+.cn-ins-cost-t {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cn-ins-cost-m {
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+}
+.cn-ins-acts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.cn-ins-act {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.cn-ins-by {
+  margin-left: auto;
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+}
+.cn-ins-none {
+  padding: 14px 18px;
+  margin: 0;
+  color: var(--cn-fg-dim);
+}
 .cn-ins-fine {
   padding: 6px 18px;
 }

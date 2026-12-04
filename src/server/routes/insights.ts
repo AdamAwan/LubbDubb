@@ -1,6 +1,10 @@
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import { issueSubtreeNumber } from '../../issueOrigins.js';
-import type { InsightsPagePayload } from '../../wire.js';
+import type { FindingActedPayload, InsightsPagePayload } from '../../wire.js';
+import { actOnFinding } from '../../insights/findingActs.js';
+import { watchLabelFor } from '../../watchLabels.js';
+import { checked, requiredText } from '../validation.js';
 import { allowanceRunway } from '../../insights/allowanceRunway.js';
 import { buildInsightsPage, WINDOW_MS, type SupervisorTurn } from '../../insights/insightsPage.js';
 import { TREND_WEEKS, WEEK_MS } from '../../insights/insightsTrends.js';
@@ -19,10 +23,42 @@ const RUNWAY_LOOKBACK_MS = 3 * 24 * 3_600_000;
 const ALL = 100_000;
 const TURN_ROWS = 500;
 
-export function register(app: FastifyInstance, { system }: RouteContext): void {
+const ActBody = z.object({
+  subject: requiredText('subject required'),
+  action: requiredText('action required'),
+});
+
+export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   app.get(
     '/api/insights',
     async () => ({ page: readInsightsPage(system.store, system.config, Date.now()) }) satisfies InsightsPagePayload,
+  );
+
+  app.post(
+    '/api/insights/findings/act',
+    checked({ body: ActBody }, async ({ body, reply }) => {
+      const { findings } = readInsightsPage(system.store, system.config, Date.now());
+      const outcome = await actOnFinding(
+        { store: system.store, filing: system.filing, watchLabel: watchLabelFor(system.config.labelPrefix) },
+        findings,
+        body.subject,
+        body.action,
+      );
+      if (!outcome.ok) {
+        if (outcome.status === 502)
+          system.errors.record({ source: 'provider', message: `opening a goal from a finding: ${outcome.error}` });
+        return reply.code(outcome.status).send({ error: outcome.error });
+      }
+      if (outcome.steered) {
+        hub.broadcast({ type: 'world:changed' });
+        system.harness.startCycle('manual');
+      }
+      return {
+        ok: true,
+        acted: { action: outcome.act.action, at: outcome.act.actedAt },
+        ticketRef: outcome.ticketRef,
+      } satisfies FindingActedPayload;
+    }),
   );
 }
 
@@ -59,6 +95,7 @@ function readInsightsPage(store: Store, config: Config, now: number): InsightsPa
   );
   const beforeAt = now - WINDOW_MS;
   const firstSpan = store.agentSpans.firstSpanAt();
+  const acts = store.findings.latestActs();
 
   return buildInsightsPage({
     now,
@@ -99,6 +136,10 @@ function readInsightsPage(store: Store, config: Config, now: number): InsightsPa
     turns: supervisorTurns(store, trendsFrom),
     mcpCalls: store.mcpCalls.listMcpCallsSince(new Date(now - WINDOW_MS).toISOString()),
     recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
+    acted: (subject) => {
+      const act = acts.get(subject);
+      return act === undefined ? null : { action: act.action, at: act.actedAt };
+    },
   });
 }
 

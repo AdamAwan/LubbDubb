@@ -1,6 +1,7 @@
 import type { PoolStatus } from '../pool/poolDesk.js';
 import type {
   AssessedBotPr,
+  FindingActed,
   InsightsPage,
   BotPrRiskStanding,
   BotPrsReading,
@@ -30,4 +31,10 @@ export interface PoolStatePayload {
 
 export interface InsightsPagePayload {
   page: InsightsPage;
+}
+
+export interface FindingActedPayload {
+  ok: true;
+  acted: FindingActed;
+  ticketRef: string | null;
 }

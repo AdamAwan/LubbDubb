@@ -137,7 +137,7 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
     case 'inflight':
       return <WorkPage view={view} actions={actions} />;
     case 'insights':
-      return <InsightsPage />;
+      return <InsightsPage actions={actions} />;
     case 'tickets':
       return <TicketsTab view={view} actions={actions} />;
     default:
