@@ -1,3 +1,4 @@
+import type { AskRow } from '../asks/askRow.js';
 import type { QueueItem } from '../dispatcher/dispatcher.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import { projectSignalLines } from '../signals/message.js';
@@ -16,6 +17,7 @@ export interface QueueView {
   why: string;
   signals: readonly ProjectSignal[];
   now: Date;
+  asks: readonly AskRow[];
 }
 
 export function rankable(items: readonly QueueItem[]): QueueItem[] {
@@ -41,8 +43,10 @@ export function renderQueueMessage(view: QueueView): string {
     lines.push(`Given ${view.last.startedAt}: ${view.last.summary ?? ''}`);
     for (const e of view.last.entries) lines.push(`${e.rank + 1}. \`${e.origin}\` — ${e.reason}`);
   }
+  lines.push(...askLines(view.asks));
   lines.push(...projectSignalLines(view.signals, view.now, 'Weigh the queue on what it shows here.'));
   lines.push('', 'Answer with the JSON object your instructions describe.');
+  if (view.asks.length > 0) lines.push(...URGENT_ANSWER);
   return lines.join('\n');
 }
 
@@ -66,3 +70,19 @@ function goalText(origin: string, view: QueueView): string {
   const title = view.issueTitle(goal);
   return title === null ? ` (goal #${goal})` : ` (goal #${goal}: ${title})`;
 }
+
+// → docs/spec/14-priorities.md#urgent-asks
+function askLines(asks: readonly AskRow[]): string[] {
+  const lines = ['', `## Waiting on the operator (${asks.length})`, ''];
+  if (asks.length === 0) lines.push('- Nothing.');
+  for (const ask of asks) lines.push(`- \`${ask.id}\` — ${ask.kind}: ${ask.title}`);
+  return lines;
+}
+
+const URGENT_ANSWER = [
+  '',
+  'Also add an "urgent" list to that object, naming any ask above the operator should handle before the rest:',
+  '`"urgent": [{ "ask": "<the ask id exactly as given>", "reason": "One line on why first" }]`.',
+  'An ask is urgent only for exposure: customers are hit by it now, or unverified work is about to reach them',
+  'behind a flag. A release date alone never makes it urgent. Most readings name none; then send `"urgent": []`.',
+];

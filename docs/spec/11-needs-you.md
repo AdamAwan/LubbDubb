@@ -88,9 +88,9 @@ no alert of its own; it reorders and marks what is already there.
 - **The queue.** `buildAskQueue` (`src/asks/queue.ts`) takes the reasons as a map from ask id and
   sets `AskRow.priority`. An urgent ask is answer-now (`urgency: 'now'`) and stands first in the
   one-at-a-time order, and in the rail's order after only the recovery asks, so the cockpit, Focus mode and Claude Code read the same
-  order. **Not yet built: nothing on the server supplies the reasons**; only the demo fixtures mark
-  two asks. They are meant to come from the project's judgement, as [Priorities](14-priorities.md)
-  gives one for the queue of work.
+  order. The reasons are the project's judgement: the [Priorities](14-priorities.md#urgent-asks) turn
+  reads the asks on goals and marks the urgent ones, and the current ranking's marks are what the
+  server passes in.
 - **The line.** `goalLine` puts every goal holding an urgent ask (`isUrgent`) first, the rest after,
   each in its own order. An "Urgent · handle first" heading stands above them on a faint red ground,
   and "Everything else" above the rest; with no urgent ask neither heading is drawn.

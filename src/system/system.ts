@@ -277,7 +277,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     errors: base.errors,
     runtimeHealth: base.runtimeHealth,
     supervisor,
-    ...fleetTurns(config, opts, base, { supervisor, harness, pulse, channels, runtime }),
+    ...fleetTurns(config, opts, base, { supervisor, harness, pulse, channels, runtime, late }),
     ...buildInbox(config, opts, base, { harness, channels, runtime }),
   };
   late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads: lateReads(system) }));

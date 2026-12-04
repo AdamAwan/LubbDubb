@@ -24,6 +24,7 @@ const SUPERVISOR_TABLES = [
   'decision_links',
   'environment_deploys',
   'goal_evidence',
+  'priority_ranking_asks',
   'priority_ranking_entries',
   'priority_rankings',
   'project_signals',

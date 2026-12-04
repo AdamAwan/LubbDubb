@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { Config } from '../src/config/config.js';
 import { rankByPriorityOverride } from '../src/dispatcher/priorityOverride.js';
 import type { DispatchRuleId } from '../src/dispatcher/rules.js';
+import { askQueue } from '../src/server/askReads.js';
 import { buildApp } from '../src/server/app.js';
 import { parseRanking } from '../src/priorities/answer.js';
 import type { PrioritiesBrain, RankInput } from '../src/priorities/brain.js';
@@ -354,4 +355,84 @@ test('a ranking turn that failed after seeing a refresh does not wake again for 
   await system.harness.runCycle('manual');
   await system.priorities!.settled();
   assert.equal(brain.calls.length, 2, 'the failed turn already saw the refresh');
+});
+
+// → docs/spec/14-priorities.md#urgent-asks
+
+test('an answer marks only asks it was shown, and an empty queue needs no order', () => {
+  const parsed = parseRanking(
+    '{"urgent":[{"ask":"esc-1","reason":"customers hit"},{"ask":"esc-9","reason":"?"},{"ask":"esc-2","reason":""}]}',
+    new Set(),
+    new Set(['esc-1', 'esc-2']),
+  );
+  assert.ok(parsed.ok);
+  assert.deepEqual(parsed.entries, []);
+  assert.deepEqual(parsed.asks, [
+    { askId: 'esc-1', reason: 'customers hit' },
+    { askId: 'esc-2', reason: null },
+  ]);
+  assert.deepEqual(parsed.dropped, ['esc-9', 'esc-2']);
+});
+
+function raiseQuestion(system: System): string {
+  return system.store.escalations.createEscalation({
+    type: 'answer_question',
+    prompt: 'Turn the flag off for the failing tenant?',
+    context: { originRef: 'issue:12' },
+    agentId: null,
+    taskId: null,
+  }).id;
+}
+
+function marking(id: string): (input: RankInput) => TurnOutcome {
+  return () => ({
+    kind: 'ok',
+    usage: null,
+    text: JSON.stringify({ summary: 'Read', order: [], urgent: [{ ask: id, reason: 'Customers hit it now' }] }),
+  });
+}
+
+test('a standing ask wakes a reading without contention, and the reading puts its urgent ask first', async () => {
+  let id = '';
+  const brain = new ScriptedRanker((input) => marking(id)(input));
+  const system = fleet(brain, { maxConcurrentAgents: 5 });
+  id = raiseQuestion(system);
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+
+  assert.equal(brain.calls.length, 1);
+  assert.match(brain.calls[0]!.message, new RegExp(`\`${id}\``));
+  assert.match(brain.calls[0]!.message, /"urgent"/);
+  const row = askQueue(system).find((r) => r.id === id);
+  assert.deepEqual(row?.priority, { reason: 'Customers hit it now' });
+  assert.equal(row?.urgency, 'now');
+
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 1, 'an ask already read does not wake another turn');
+
+  system.config.priorities.enabled = false;
+  assert.equal(askQueue(system).find((r) => r.id === id)?.priority, undefined, 'off, no reason applies');
+});
+
+test('a new ask wakes a fresh reading, which can clear an earlier mark', async () => {
+  const answers: string[] = [];
+  const brain = new ScriptedRanker((input) => marking(answers.shift() ?? '')(input));
+  const system = fleet(brain, { maxConcurrentAgents: 5 });
+  const first = raiseQuestion(system);
+  answers.push(first);
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.ok(askQueue(system).find((r) => r.id === first)?.priority);
+
+  const second = raiseQuestion(system);
+  answers.push('none');
+  await system.harness.runCycle('manual');
+  await system.priorities!.settled();
+  assert.equal(brain.calls.length, 2);
+  assert.match(brain.calls[1]!.message, /1 ask\(s\) waiting on the operator are not in your last reading/);
+  assert.ok(
+    askQueue(system).every((r) => r.priority === undefined),
+    `${second} and ${first} are ordinary now`,
+  );
 });

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { AskRow } from '../asks/askRow.js';
 import type { TurnOutcome } from '../agents/headlessTurn.js';
 import type { QueueItem } from '../dispatcher/dispatcher.js';
 import type { ErrorRecorder } from '../errorLog.js';
@@ -21,6 +22,7 @@ interface PrioritiesDeskDeps {
   brain: PrioritiesBrain;
   policy: () => PrioritiesPolicy;
   upcoming: () => readonly QueueItem[] | null;
+  asks: () => readonly AskRow[];
   slots: () => { cap: number; free: number };
   requestCycle: () => void;
   now?: () => Date;
@@ -30,6 +32,7 @@ interface PrioritiesDeskDeps {
 interface Queue {
   waiting: QueueItem[];
   running: QueueItem[];
+  asks: readonly AskRow[];
 }
 
 export class PrioritiesDesk {
@@ -86,11 +89,17 @@ export class PrioritiesDesk {
   private maybeWake(): void {
     const now = this.now;
     if (now.getTime() < this.pausedUntil) return;
-    const items = this.d.upcoming();
-    if (items === null || !items.some((item) => item.status === 'waiting')) return;
-    const queue = { waiting: rankable(items), running: items.filter((item) => item.status === 'dispatching') };
+    const items = this.d.upcoming() ?? [];
+    const contention = items.some((item) => item.status === 'waiting');
+    const asks = this.d.asks();
+    if (!contention && asks.length === 0) return;
+    const queue = {
+      waiting: contention ? rankable(items) : [],
+      running: items.filter((item) => item.status === 'dispatching'),
+      asks,
+    };
     const current = this.d.store.rankings.currentRanking();
-    const why = this.whyWake(queue.waiting, current, now);
+    const why = (contention ? this.whyWake(queue.waiting, current, now) : null) ?? this.whyAsks(asks, current);
     if (why === null) return;
     const { wakesPerHour } = this.d.policy();
     if (this.d.store.rankings.countStartedSince(new Date(now.getTime() - HOUR_MS).toISOString()) >= wakesPerHour) {
@@ -110,13 +119,27 @@ export class PrioritiesDesk {
     if (unplaced > 0) return `${unplaced} ready item(s) are not in your last order`;
     if (this.operatorSignals() !== this.signalsRanked)
       return 'the operator changed their priority flags or Up next order';
-    const written = this.d.store.signals.lastFetchedAt();
-    if (written !== null && written !== this.fetchedShown && Date.parse(written) > Date.parse(current.startedAt))
-      return 'project signals were refreshed since your last order';
+    if (this.signalsRefreshed(current)) return 'project signals were refreshed since your last order';
     const { refreshMinutes } = this.d.policy();
     if (now.getTime() - Date.parse(current.startedAt) >= refreshMinutes * 60_000)
       return `your last order is more than ${refreshMinutes} minutes old`;
     return null;
+  }
+
+  /** → docs/spec/14-priorities.md#urgent-asks */
+  private whyAsks(asks: readonly AskRow[], current: PriorityRanking | null): string | null {
+    if (asks.length === 0) return null;
+    if (current === null) return "there is no reading of the operator's asks yet";
+    const seen = new Set(current.asks.map((a) => a.askId));
+    const unseen = asks.filter((ask) => !seen.has(ask.id)).length;
+    if (unseen > 0) return `${unseen} ask(s) waiting on the operator are not in your last reading`;
+    if (this.signalsRefreshed(current)) return 'project signals were refreshed since your last reading';
+    return null;
+  }
+
+  private signalsRefreshed(current: PriorityRanking): boolean {
+    const written = this.d.store.signals.lastFetchedAt();
+    return written !== null && written !== this.fetchedShown && Date.parse(written) > Date.parse(current.startedAt);
   }
 
   private operatorSignals(): string {
@@ -144,20 +167,28 @@ export class PrioritiesDesk {
       why,
       signals: store.signals.listSignals(),
       now: this.now,
+      asks: queue.asks,
     });
     store.rankings.startRanking(id, queue.waiting.length);
-    this.post('woke', id, `ranking ${queue.waiting.length} waiting item(s), because ${why}.`);
+    this.post(
+      'woke',
+      id,
+      `ranking ${queue.waiting.length} waiting item(s) and reading ${queue.asks.length} ask(s), because ${why}.`,
+    );
     const shown = new Set(queue.waiting.map((item) => item.origin));
+    const shownAsks = new Set(queue.asks.map((ask) => ask.id));
     this.running = Promise.resolve()
       .then(() => this.d.brain.rank({ rankingId: id, message }))
       .catch((err: unknown): TurnOutcome => ({ kind: 'failed', why: (err as Error).message, usage: null }))
-      .then((outcome) => this.guarded('Recording the priorities ranking', () => this.record(id, outcome, shown)))
+      .then((outcome) =>
+        this.guarded('Recording the priorities ranking', () => this.record(id, outcome, shown, shownAsks)),
+      )
       .finally(() => {
         this.running = null;
       });
   }
 
-  private record(id: string, outcome: TurnOutcome, shown: ReadonlySet<string>): void {
+  private record(id: string, outcome: TurnOutcome, shown: ReadonlySet<string>, shownAsks: ReadonlySet<string>): void {
     const costUsd = outcome.usage?.costUsd ?? null;
     const fail = (status: Exclude<RankingStatus, 'running' | 'ok'>, summary: string, text: string): void => {
       this.d.store.rankings.endRanking(id, { status, summary, costUsd });
@@ -174,14 +205,17 @@ export class PrioritiesDesk {
       fail('failed', outcome.why, `the ranking turn failed: ${outcome.why}`);
       return;
     }
-    const parsed = parseRanking(outcome.text ?? '', shown);
+    const parsed = parseRanking(outcome.text ?? '', shown, shownAsks);
     if (!parsed.ok) {
       fail('failed', parsed.why, `no order was kept: ${parsed.why}.`);
       return;
     }
-    this.d.store.rankings.endRanking(id, { status: 'ok', summary: parsed.summary, costUsd, entries: parsed.entries });
+    const { entries, asks } = parsed;
+    this.d.store.rankings.endRanking(id, { status: 'ok', summary: parsed.summary, costUsd, entries, asks });
     const dropped = parsed.dropped.length > 0 ? ` (${parsed.dropped.length} entry(s) dropped)` : '';
-    this.post('decided', id, `ordered ${parsed.entries.length} item(s)${dropped}. ${parsed.summary}`);
+    const urgent = asks.filter((a) => a.reason !== null).length;
+    const marked = urgent > 0 ? `, marked ${urgent} ask(s) urgent` : '';
+    this.post('decided', id, `ordered ${entries.length} item(s)${marked}${dropped}. ${parsed.summary}`);
     this.d.requestCycle();
   }
 }
