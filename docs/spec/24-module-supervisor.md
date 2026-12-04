@@ -145,9 +145,11 @@ The module settles a question one of two ways:
   context carries `module` (the key), and `feature` where a goal asked, so when it is answered or
   dismissed the goal, the feature and the module each hear it as `operator_answered`
   ([05](05-reaching-the-operator.md#the-answer)). The feature's and the module's notes are added to
-  the prompt.
+  the prompt. It requires a `gap` — what was missing, as a label and a line
+  ([25](25-insights.md#gaps)) — which replaces the one the feature passed it up with.
 
-A question is never lost. One left open is passed to the operator the same way:
+A question is never lost. One left open is passed to the operator the same way, recording the gap
+the feature passed it up with, else `other`:
 
 - at the end of a successful module wake that carried it (`forwardUnhandled`);
 - by `ModuleDesk` once it is `QUESTION_WAIT_MS` (30 minutes) old;
@@ -177,7 +179,7 @@ module sees the change once it lands.
 | -------------------- | --------------------------------------------------------------------------------------------- |
 | `module_read`        | The document, up to 40,000 characters; its features with notes and goals; its open questions. |
 | `answer_question`    | Answers a feature's question ([questions](#questions)).                                       |
-| `forward_question`   | Passes it to the operator as a card.                                                          |
+| `forward_question`   | Passes it to the operator as a card, with its gap.                                            |
 | `notify_feature`     | A `module_note` for one live feature in the module; the feature decides.                      |
 | `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).               |
 | `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.          |
@@ -228,5 +230,4 @@ shares. Turned off, a module supervisor already born keeps its row and history a
 - **Correcting a module supervisor's notes from the cockpit.**
 - **Telling a goal's supervisor directly** where its work drifts from the module's conventions; today
   that goes through its feature (`notify_feature`, then `notify_goal`).
-- **Recording a question that reached the operator as a gap.**
 - **Showing on a goal or feature that it has no module.**

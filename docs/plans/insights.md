@@ -18,14 +18,12 @@ need each check's verdict with its head commit, which nothing records yet.
 
 ## Stage 3 — Labels (with roadmap stage 5)
 
-1. Gaps: a supervisor's question reaching the operator carries a gap label and line
-   (`forward_question`, the feature's and module's `forwardUnhandled`). Required argument on the
-   tool, with `other` always valid; a new tool argument, not a prompt sentence.
-2. Send-back reasons: the goal's supervisor labels a send-back on its next wake (`label_send_back`).
-3. Review-comment kind: a label argument on the worker's thread-reply tool, stored beside
-   `pr_thread_labels`; the review-comments trend stacks by it, and the rising-kind finding.
-4. Provisional labels, approve / reject-and-fold on the page, caps, the `other` share finding, the
-   gap finding. Roadmap stage 5 moves to Started.
+Done: `labels` and `label_uses`; the gap on feature and module `forward_question` (required) and
+on every automatic forward (`other` with the first line, or the feature's gap); `label_send_back`
+and the wake's _Send-backs to label_; `kind` on `reply_to_review`, which the review-comments trend
+and the rising-kind finding read; proposals within the caps, approve / reject-and-fold and removal
+of an unused label on the page; the same-gap and `other` findings; the labels record. Roadmap stage 5
+is Started. Left open: a goal's own `ask_operator` with no feature above it records no gap.
 
 ## Stage 4 — Supervisors judge
 

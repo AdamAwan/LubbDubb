@@ -10,6 +10,7 @@ import type { SupervisorCaller, SupervisorToolFactory } from './tools/context.js
 import { askOperator } from './tools/askOperator.js';
 import { goalRead } from './tools/goalRead.js';
 import { hold } from './tools/hold.js';
+import { labelSendBack } from './tools/labelSendBack.js';
 import { menuPick } from './tools/menuPick.js';
 import { notesWrite } from './tools/notesWrite.js';
 import { openConversation } from './tools/openConversation.js';
@@ -32,6 +33,7 @@ export const SUPERVISOR_TOOL_NAMES = [
   'verdict_propose',
   'notes_write',
   'shelve_worker',
+  'label_send_back',
   'hold',
 ] as const;
 
@@ -48,6 +50,7 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   verdict_propose: verdictPropose,
   notes_write: notesWrite,
   shelve_worker: shelveWorker,
+  label_send_back: labelSendBack,
   hold,
 };
 

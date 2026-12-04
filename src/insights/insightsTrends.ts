@@ -22,7 +22,7 @@ const TOO_FEW = 3;
 export interface ReviewThread {
   agentId: string;
   answeredAt: number;
-  /** `area · person` or `area · bot`. */
+  /** The thread's review-comment label, else `area · person` or `area · bot`. */
   part: string;
 }
 

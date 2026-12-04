@@ -26,7 +26,12 @@ function draw(mutate: (page: InsightsPage) => void = () => {}): string {
       hasGoal: () => true,
       openPr: () => undefined,
       hasPr: () => false,
-      children: createElement(InsightsReading, { page, now: NOW, onAct: async () => null }),
+      children: createElement(InsightsReading, {
+        page,
+        now: NOW,
+        onAct: async () => null,
+        onDecide: async () => undefined,
+      }),
     }),
   );
 }
@@ -133,7 +138,7 @@ test('findings sit under the vitals, ranked, each with its cost, its actions and
   assert.match(html, /9h agent time<\/div><div class="cn-ins-cost-m">\$58/);
   assert.match(html, /Answer 5 asks<\/button>/);
   assert.match(html, /Open a goal to clean up billing<\/button>/);
-  assert.equal(html.match(/filed by LubbDubb/g)?.length, 4);
+  assert.equal(html.match(/filed by LubbDubb/g)?.length, 5);
   assert.doesNotMatch(html, /class="btn btn[^"]*">[^<]*#\d/, 'no reference inside an action button');
   assert.match(html, />Put first<\/button><span class="cn-refs"><button[^>]*>#405</, 'the reference beside it');
 });
@@ -150,4 +155,25 @@ test('a finding acted on says when', () => {
     page.findings[0]!.acted = { action: 'setup:values', at: new Date(NOW - 3 * 3_600_000).toISOString() };
   });
   assert.match(html, /acted 3h ago · filed by LubbDubb/);
+});
+
+test('labels to decide sit under the findings: approve or fold a provisional one, remove one unused', () => {
+  const html = draw();
+  const findings = html.indexOf('Findings <small>');
+  const labels = html.indexOf('Labels to decide');
+  const effort = html.indexOf('Where the effort went');
+  assert.ok(findings < labels && labels < effort, 'between the findings and the effort');
+  assert.match(html, /copy-text<\/span> proposed, used 4 times\. Would fold into <span class="cn-ins-tag">incomplete/);
+  assert.match(html, />Approve<\/button>/);
+  assert.match(html, />Reject, fold into incomplete<\/button>/);
+  assert.match(html, /Fold elsewhere…/);
+  assert.match(html, /pricing<\/span> not used for 41 days; proposed for removal/);
+  assert.match(html, />Remove, fold into other<\/button>/);
+});
+
+test('with no label to decide and nothing asking, the section is not drawn', () => {
+  const html = draw((page) => {
+    page.labels = [];
+  });
+  assert.doesNotMatch(html, /Labels to decide/);
 });

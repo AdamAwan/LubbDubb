@@ -206,19 +206,20 @@ names with `--mcp-config`, and released, with its file, when the turn ends. A ca
 to its goal and wake and is served by the tools built for them; a released or unknown token is
 refused. `main` starts it at boot.
 
-| Tool                | Does                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `goal_read`         | The goal as the harness holds it: issue, plan, pull requests, workers, evidence, menu.     |
-| `menu_pick`         | Chooses an offered move, optionally with a note ([03](03-moves.md#picking)).               |
-| `run_agent`         | A free move: a worker with a brief of the supervisor's own ([03](03-moves.md#free-moves)). |
-| `ask_operator`      | A card ([05](05-reaching-the-operator.md#a-card)).                                         |
-| `open_conversation` | A conversation ([05](05-reaching-the-operator.md#a-conversation)).                         |
-| `timer_set`         | Wake me later ([04](04-post-merge.md#timers)).                                             |
-| `proof_plan_write`  | Proposes the goal's proof plan ([04](04-post-merge.md#the-proof-plan)).                    |
-| `verdict_propose`   | Proposes the goal's verdict ([04](04-post-merge.md#the-verdict)).                          |
-| `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                               |
-| `shelve_worker`     | Stops a worker waiting on the operator to free its slot ([15](15-shelving.md#shelving)).   |
-| `hold`              | Decides to do nothing now, and says why.                                                   |
+| Tool                | Does                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| `goal_read`         | The goal as the harness holds it: issue, plan, pull requests, workers, evidence, menu.          |
+| `menu_pick`         | Chooses an offered move, optionally with a note ([03](03-moves.md#picking)).                    |
+| `run_agent`         | A free move: a worker with a brief of the supervisor's own ([03](03-moves.md#free-moves)).      |
+| `ask_operator`      | A card ([05](05-reaching-the-operator.md#a-card)).                                              |
+| `open_conversation` | A conversation ([05](05-reaching-the-operator.md#a-conversation)).                              |
+| `timer_set`         | Wake me later ([04](04-post-merge.md#timers)).                                                  |
+| `proof_plan_write`  | Proposes the goal's proof plan ([04](04-post-merge.md#the-proof-plan)).                         |
+| `verdict_propose`   | Proposes the goal's verdict ([04](04-post-merge.md#the-verdict)).                               |
+| `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                                    |
+| `shelve_worker`     | Stops a worker waiting on the operator to free its slot ([15](15-shelving.md#shelving)).        |
+| `label_send_back`   | Says why a send-back on the goal happened, as a label ([25](25-insights.md#send-back-reasons)). |
+| `hold`              | Decides to do nothing now, and says why.                                                        |
 
 Every tool but `goal_read` requires `reason`. Each call writes a feed row ([06](06-feed.md)). A
 refused call answers with what was refused and why, and writes a `refused` row; arguments that do

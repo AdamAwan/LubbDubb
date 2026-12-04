@@ -6,6 +6,8 @@ import type {
   AgentSpan,
   FindingActed,
   InsightsPage,
+  LabelToDecide,
+  LabelUse,
   McpCall,
   PrThreadLabel,
   RecordTable,
@@ -22,6 +24,7 @@ import { buildVitals, firstSendBacks, type Counting, type Merge } from './insigh
 import { roundUsd } from './issueSpend.js';
 import { countFindings } from './findings.js';
 import type { AskRecord } from './askRecords.js';
+import { threadSubject } from './labels.js';
 
 // → docs/spec/25-insights.md
 
@@ -54,6 +57,9 @@ export interface InsightsPageInput {
   mcpCalls: readonly McpCall[];
   recordsSince: number | null;
   acted: (subject: string) => FindingActed | null;
+  /** Every label use since the trends' first week. */
+  labelUses: readonly LabelUse[];
+  labelsToDecide: LabelToDecide[];
 }
 
 export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
@@ -119,6 +125,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     sendBacks: input.sendBacks,
     mcpCalls: input.mcpCalls.filter((c) => within(Date.parse(c.createdAt), window.from, window.to)),
     reviewStacks: trends.reviewComments.stacks,
+    labelUses: input.labelUses.filter((u) => within(Date.parse(u.at), window.from, window.to)),
     acted: input.acted,
   });
   return {
@@ -127,6 +134,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     countedAt: new Date(now).toISOString(),
     vitals,
     findings,
+    labels: input.labelsToDecide,
     effort: buildEffortSplit({ ...kinds, facts, byGoal, from: window.from, to: window.to }),
     trends,
     fine,
@@ -139,7 +147,12 @@ function span(w: { from: number; to: number }): WindowSpan {
 }
 
 function reviewThreads(input: InsightsPageInput): ReviewThread[] {
+  const kinds = new Map(
+    input.labelUses.filter((u) => u.question === 'review_comment').map((u) => [u.subject, u.label] as const),
+  );
   return input.threadLabels.map((label) => {
+    const kind = kinds.get(threadSubject(label.prNumber, label.threadId));
+    if (kind !== undefined) return { agentId: label.agentId, answeredAt: Date.parse(label.answeredAt), part: kind };
     const areas = areasForPath(label.path, input.reviewAreas);
     const area = areas === null ? 'no file' : (areas[0] ?? 'other');
     return {
@@ -200,12 +213,7 @@ function records(
         .sort((a, b) => String(a[4]).localeCompare(String(b[4]))),
     },
     asksTable(input.asks, inWindow, to),
-    {
-      key: 'send_backs',
-      title: 'Send-backs',
-      columns: ['goal', 'kind', 'at', 'detail'],
-      rows: input.sendBacks.filter((s) => inWindow(s.at)).map((s) => [s.goal, s.kind, s.at, s.detail]),
-    },
+    ...labelTables(input, inWindow),
     {
       key: 'merges',
       title: 'Merges',
@@ -220,6 +228,33 @@ function records(
         .filter((t) => inWindow(t.startedAt))
         .map((t) => [t.kind, t.goal, t.startedAt, t.costUsd])
         .sort((a, b) => String(a[2]).localeCompare(String(b[2]))),
+    },
+  ];
+}
+
+function labelTables(input: InsightsPageInput, inWindow: (iso: string | null) => boolean): RecordTable[] {
+  const sendBackLabels = new Map(
+    input.labelUses.filter((u) => u.question === 'send_back').map((u) => [u.subject, u] as const),
+  );
+  return [
+    {
+      key: 'send_backs',
+      title: 'Send-backs',
+      columns: ['goal', 'kind', 'at', 'detail', 'label', 'line'],
+      rows: input.sendBacks
+        .filter((s) => inWindow(s.at))
+        .map((s) => {
+          const use = sendBackLabels.get(`send_back:${s.id}`);
+          return [s.goal, s.kind, s.at, s.detail, use?.label ?? null, use?.line ?? null];
+        }),
+    },
+    {
+      key: 'labels',
+      title: 'Labels',
+      columns: ['question', 'label', 'line', 'goal', 'what', 'by', 'at'],
+      rows: input.labelUses
+        .filter((u) => inWindow(u.at))
+        .map((u) => [u.question, u.label, u.line, u.goal, u.subject, u.by, u.at]),
     },
   ];
 }

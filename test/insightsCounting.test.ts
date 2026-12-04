@@ -64,7 +64,7 @@ test('agent time after a goal’s first send-back is rework; a bug label makes t
       stretches,
       events: [],
       goalOfAgent: new Map(),
-      firstSendBack: firstSendBacks([{ goal: 1, at: at(3), kind: 'verdict', ref: 'x', detail: null }]),
+      firstSendBack: firstSendBacks([{ id: 1, goal: 1, at: at(3), kind: 'verdict', ref: 'x', detail: null }]),
       isBug: (goal) => goal === 2,
     },
     T0,
@@ -103,7 +103,7 @@ test('the vitals compare the window with the one before and call a quarter the w
       { pr: 20, goal: 2, at: T0 + week + 5 * HOUR },
     ],
     sendBacks: [
-      { goal: 2, at: new Date(T0 + week + HOUR).toISOString(), kind: 'review_changes', ref: 'r', detail: null },
+      { id: 1, goal: 2, at: new Date(T0 + week + HOUR).toISOString(), kind: 'review_changes', ref: 'r', detail: null },
     ],
     asks: [
       { kind: 'escalation', title: 'q', openedAt: at(0), settledAt: at(1), open: false, agentId: null },

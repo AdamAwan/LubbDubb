@@ -279,4 +279,6 @@ export interface ModuleQuestion {
   escalationId: string | null;
   createdAt: string;
   settledAt: string | null;
+  /** The gap the feature labelled it with when it passed it up. → docs/spec/25-insights.md#labels */
+  gap: { label: string; line: string } | null;
 }

@@ -9,6 +9,7 @@ export interface AgentSpan {
 export type SendBackKind = 'review_changes' | 'verdict' | 'proof_plan' | 'validation' | 'reopened';
 
 export interface SendBack {
+  id: number;
   goal: number;
   at: string;
   kind: SendBackKind;
@@ -16,4 +17,4 @@ export interface SendBack {
   detail: string | null;
 }
 
-export type SendBackInput = Omit<SendBack, 'at'> & { at?: string };
+export type SendBackInput = Omit<SendBack, 'at' | 'id'> & { at?: string };

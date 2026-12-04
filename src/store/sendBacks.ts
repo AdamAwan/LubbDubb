@@ -16,20 +16,27 @@ export class SendBackStore {
 
   list(): SendBack[] {
     const rows = this.ctx
-      .prep(`SELECT goal, at, kind, ref, detail FROM send_backs ORDER BY at ASC, id ASC`)
+      .prep(`SELECT id, goal, at, kind, ref, detail FROM send_backs ORDER BY at ASC, id ASC`)
       .all() as Row[];
     return rows.map(hydrate);
   }
 
+  get(id: number): SendBack | null {
+    const row = this.ctx.prep(`SELECT id, goal, at, kind, ref, detail FROM send_backs WHERE id = ?`).get(id) as
+      Row | undefined;
+    return row === undefined ? null : hydrate(row);
+  }
+
   listForGoal(goal: number): SendBack[] {
     const rows = this.ctx
-      .prep(`SELECT goal, at, kind, ref, detail FROM send_backs WHERE goal = ? ORDER BY at ASC, id ASC`)
+      .prep(`SELECT id, goal, at, kind, ref, detail FROM send_backs WHERE goal = ? ORDER BY at ASC, id ASC`)
       .all(goal) as Row[];
     return rows.map(hydrate);
   }
 }
 
 interface Row {
+  id: number;
   goal: number;
   at: string;
   kind: string;
@@ -38,5 +45,5 @@ interface Row {
 }
 
 function hydrate(row: Row): SendBack {
-  return { goal: row.goal, at: row.at, kind: row.kind as SendBackKind, ref: row.ref, detail: row.detail };
+  return { id: row.id, goal: row.goal, at: row.at, kind: row.kind as SendBackKind, ref: row.ref, detail: row.detail };
 }

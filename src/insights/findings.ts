@@ -5,7 +5,7 @@ import type {
   FindingActed,
   FindingCheck,
   FindingCost,
-  FindingLine,
+  LabelUse,
   McpCall,
   SendBack,
   StackPoint,
@@ -17,6 +17,8 @@ import { clippedMs, within, type Stretch } from './agentTime.js';
 import type { GoalFacts } from './insightsEffort.js';
 import type { Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
+import { action, line, type Detected, type Draft } from './findingParts.js';
+import { gapRepeats, otherOverused } from './labelFindings.js';
 
 // → docs/spec/25-insights.md#findings
 
@@ -59,15 +61,9 @@ export interface FindingsInput {
   mcpCalls: readonly McpCall[];
   /** The review-comments trend's weekly stacks, oldest first, the last being the window. */
   reviewStacks: readonly StackPoint[];
+  /** The window's label uses, every question. */
+  labelUses: readonly LabelUse[];
   acted: (subject: string) => FindingActed | null;
-}
-
-type Draft = Omit<Finding, 'acted'>;
-
-interface Detected {
-  /** Whether anything was there to count; a check that counted nothing is never called fine. */
-  counted: boolean;
-  found: Draft[];
 }
 
 interface Check {
@@ -96,6 +92,8 @@ const CHECKS: readonly Check[] = [
     fine: 'Goals merged in the last fortnight being sent back or reopened.',
     detect: shippedNotHolding,
   },
+  { key: 'gap_repeats', fine: 'Questions reaching you for want of the same thing.', detect: gapRepeats },
+  { key: 'other_overused', fine: 'The `other` label standing for a reason the lists lack.', detect: otherOverused },
 ];
 
 /** Every scripted check, counted afresh: what tripped, merged and ranked, and what was counted and did not. */
@@ -162,17 +160,6 @@ function ordinal(n: number): string {
 
 function pct(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
-}
-
-function line(check: FindingCheck, sentence: string, detail: string | null, goals: number[] = []): FindingLine {
-  return { check, filedBy: 'lubbdubb', sentence, detail, goals };
-}
-
-function action(kind: FindingAction['kind'], label: string, extra: Partial<FindingAction> = {}): FindingAction {
-  const goal = extra.goal ?? null;
-  const configTab = extra.configTab ?? null;
-  const id = goal !== null ? `${kind}:${goal}` : configTab !== null ? `${kind}:${configTab}` : kind;
-  return { id, kind, label, goal, configTab, ticket: extra.ticket ?? null };
 }
 
 function goalCost(input: FindingsInput, goal: number, from: number, to: number): number {
@@ -429,15 +416,16 @@ export function reviewKind(input: FindingsInput): Detected {
     const series = tail.map((p) => p.parts[kind] ?? 0);
     const last = series.at(-1) ?? 0;
     if (last <= REVIEW_MIN_MS || !series.every((v, i) => i === 0 || v > series[i - 1]!)) continue;
+    const labelled = !kind.includes(' · ');
     const [area = kind, author = 'person'] = kind.split(' · ');
-    const from = author === 'bot' ? 'a bot' : 'people';
+    const about = labelled ? `asking for ${kind}` : `on ${area} from ${author === 'bot' ? 'a bot' : 'people'}`;
     found.push({
       subject: `review:${kind}`,
       goal: null,
       lines: [
         line(
           'review_kind',
-          `Answering review comments on ${area} from ${from} rose ${REVIEW_RISING_WEEKS} weeks running, to ${duration(last)}.`,
+          `Answering review comments ${about} rose ${REVIEW_RISING_WEEKS} weeks running, to ${duration(last)}.`,
           series.map((v) => duration(v)).join(' → '),
         ),
       ],
@@ -445,9 +433,11 @@ export function reviewKind(input: FindingsInput): Detected {
       actions: [
         action('open_goal', 'Open a goal for a lint rule', {
           ticket: {
-            title: `A lint rule for the review comments on ${area}`,
+            title: labelled
+              ? `A lint rule for review comments asking for ${kind}`
+              : `A lint rule for the review comments on ${area}`,
             body: [
-              `Answering review comments on ${area} from ${from} took ${series.map((v) => duration(v)).join(', ')} of agent time over the last ${series.length} weeks, rising each week.`,
+              `Answering review comments ${about} took ${series.map((v) => duration(v)).join(', ')} of agent time over the last ${series.length} weeks, rising each week.`,
               '',
               'Find what those comments keep asking for and make a lint rule or check catch it before review.',
               '',

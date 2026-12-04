@@ -106,6 +106,12 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'Labels that make a goal a bug fix on the Insights page, where its tracker type is not already Bug. Everything else not rework is a new feature.',
   },
   {
+    path: 'insights.labels',
+    type: 'json',
+    access: 'plain',
+    why: 'The project’s own labels per question, beyond the core list — {"gap": [...], "send_back": [...], "review_comment": [...]}, each a lowercase word or words joined by hyphens. A supervisor, or a worker answering a review thread, picks the reason from the list; they count toward the fifteen a question may hold. Belongs in lubbdubb.project.json: what a project keeps asking about is a fact about the project.',
+  },
+  {
     path: 'lessons.minGoals',
     type: 'number',
     access: 'plain',

@@ -38,3 +38,8 @@ export interface FindingActedPayload {
   acted: FindingActed;
   ticketRef: string | null;
 }
+
+export interface LabelDecidedPayload {
+  ok: true;
+  relabelled: number;
+}

@@ -5,6 +5,7 @@ import type {
   SupervisorEvent,
   SupervisorPick,
   SupervisorTimer,
+  SendBack,
 } from '../types.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
 
@@ -33,6 +34,8 @@ interface WakeMessageInput {
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
+  /** Its send-backs no label says the reason for yet, and the list to label them from. → docs/spec/25-insights.md#labels */
+  unlabelled?: { sendBacks: readonly SendBack[]; labels: string };
 }
 
 const HELD_MEANS: Record<string, string> = {
@@ -145,6 +148,21 @@ function featureSection(feature: { feature: number; notes: string } | null): str
   ];
 }
 
+function sendBackSection(unlabelled: WakeMessageInput['unlabelled']): string[] {
+  if (unlabelled === undefined || unlabelled.sendBacks.length === 0) return [];
+  return [
+    `## Send-backs to label (${unlabelled.sendBacks.length})`,
+    '',
+    'Your goal’s work came back for more. Say why with label_send_back, one call each: a label from ' +
+      `${unlabelled.labels}, with one line saying what happened.`,
+    '',
+    ...unlabelled.sendBacks.map(
+      (s) => `- send-back ${s.id}: ${s.kind} at ${s.at}${s.detail === null ? '' : ` — ${oneLine(s.detail)}`}`,
+    ),
+    '',
+  ];
+}
+
 const RENEWED = [
   '## You are resuming from notes',
   '',
@@ -186,6 +204,7 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     ...timerLines(input.timers),
     '',
     ...featureSection(input.feature ?? null),
+    ...sendBackSection(input.unlabelled),
     '## Your notes',
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),

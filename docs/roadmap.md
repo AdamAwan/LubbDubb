@@ -10,7 +10,7 @@ deciding what belongs on it.
 | [2 — Decide how](#2--decide-how)                       | decides how each goal is delivered and proven        | Done        |
 | [3 — Suggest what](#3--suggest-what)                   | reads the company and suggests what should change    | Started     |
 | [4 — Owners at every level](#4--owners-at-every-level) | owns features and modules, not only goals            | Started     |
-| [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Not started |
+| [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Started     |
 | [6 — Earn autonomy](#6--earn-autonomy)                 | acts without sign-off where it has proven it can     | Not started |
 
 [`feature-timeline.md`](feature-timeline.md) has the detail of what landed when. The cockpit draws this roadmap
@@ -128,12 +128,18 @@ Next, in order:
 
 ## 5 — Close the gaps
 
-**Not started.** Every correction the overseer makes is treated as a missing source.
+**Started.** → [25](spec/25-insights.md#labels) Every correction the overseer makes is treated as a missing source.
 
 - **Record a correction as a gap**: what the agent did not know, and where it should have come from.
-  First: a question a boss passes on to the overseer, recorded with what was missing.
+  Built first: a question a feature or module supervisor passes on to the overseer carries a gap
+  label from a short list, with one line (`other`, with the question's first line, where none judged
+  it); a send-back carries its goal supervisor's reason, and a review thread the kind of comment.
+  Labels can be proposed and are approved or folded on the Insights page. Still to build: a
+  correction made in a conversation or a declined plan, and where the missing thing should have come
+  from as its own field.
 - **Show the gaps**: which sources are missing most often, so the overseer knows what to connect
-  next.
+  next. Built first: Insights finds three gaps with the same label in a week and offers a goal to put
+  it on the ticket template.
 - **Check a gap is closed**: a correction made twice for the same reason is surfaced, not repeated.
 
 ## 6 — Earn autonomy

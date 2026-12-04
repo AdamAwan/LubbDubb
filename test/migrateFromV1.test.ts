@@ -29,6 +29,8 @@ const SUPERVISOR_TABLES = [
   'feature_supervisors',
   'findings',
   'goal_evidence',
+  'label_uses',
+  'labels',
   'module_features',
   'module_questions',
   'modules',

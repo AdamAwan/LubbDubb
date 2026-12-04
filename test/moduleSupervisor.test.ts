@@ -150,7 +150,12 @@ function askAndPassUp(): Record<number, Script> {
       const asked = featureAsked(input);
       if (asked === null) return void (await call('hold', { reason: 'nothing asked' }));
       const passed = json(
-        await call('forward_question', { question: asked, note: 'requirements say nothing', reason: 'a convention' }),
+        await call('forward_question', {
+          question: asked,
+          note: 'requirements say nothing',
+          gap: { label: 'requirement', line: 'the requirements say nothing' },
+          reason: 'a convention',
+        }),
       );
       assert.equal(passed.to, 'module');
     },
@@ -286,6 +291,12 @@ test('a question the module passes on, or leaves open, is the goal’s card, and
   assert.equal(card.context.feature, FEATURE);
   assert.equal(card.context.module, MODULE);
   assert.match(card.prompt, /From the supervisor of feature #50: requirements say nothing/);
+  const gap = system.store.labels.useOf('gap', `escalation:${card.id}`);
+  assert.deepEqual(
+    [gap?.label, gap?.by],
+    ['requirement', 'feature #50'],
+    'the module left it open, so the gap the feature passed it up with is the one recorded',
+  );
 
   system.escalations.answer(card.id, 'Twice');
   for (const who of [GOAL, FEATURE, MODULE])
@@ -334,7 +345,16 @@ test('a feature in no module passes a goal’s question straight to the operator
     [LONE]: async (input, call) => {
       const asked = featureAsked(input);
       if (asked === null) return void (await call('hold', { reason: 'nothing' }));
-      assert.equal(json(await call('forward_question', { question: asked, reason: 'not mine' })).to, 'operator');
+      assert.equal(
+        json(
+          await call('forward_question', {
+            question: asked,
+            gap: { label: 'decision', line: 'nobody decided' },
+            reason: 'not mine',
+          }),
+        ).to,
+        'operator',
+      );
     },
   });
   await wakeAll(system);

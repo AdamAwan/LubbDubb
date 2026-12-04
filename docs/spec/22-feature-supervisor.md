@@ -148,8 +148,11 @@ where it has none ([24](24-module-supervisor.md#questions)).
 
 `open_conversation` is not routed: something to talk through reaches the operator as before.
 
-Recording a question that reached the operator as a **gap** — what was missing and where it should
-have come from — is not built ([roadmap, stage 5](../roadmap.md#5--close-the-gaps)).
+A question that reaches the operator carries a **gap** — what was missing, as a label from a short
+list and one line ([25](25-insights.md#gaps)). `forward_question` requires one (`gap: {label, line}`
+or a proposed label); where the question goes up to the module, it travels with the question, and the
+module's own replaces it. A question passed on with no judgement — the end of a turn, the wait, no
+live supervisor — records the gap it was passed up with, else `other` with its first line.
 
 ## Inbox entries
 
@@ -197,7 +200,7 @@ reads it.
 | ------------------ | ------------------------------------------------------------------------------------------------------ |
 | `feature_read`     | The feature, its stories, its goals with their supervisors' notes, its open questions.                 |
 | `answer_question`  | Answers a goal's question ([questions](#questions)).                                                   |
-| `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card.                         |
+| `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card, with its gap.           |
 | `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                |
 | `suggest_change`   | A card suggesting a story's new description ([§](#suggesting-a-change)).                               |
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)). |
@@ -293,6 +296,5 @@ more.
 
 ## Not built yet
 
-- **Recording a passed-on question as a gap.**
 - **Correcting a feature supervisor's notes from the cockpit.**
 - **Changes to a story other than its description** — title, acceptance criteria as its own field.

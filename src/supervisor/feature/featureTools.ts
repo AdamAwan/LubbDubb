@@ -4,7 +4,9 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { McpTool, ToolCallResult } from '../../mcp/protocol.js';
 import { toolSchema } from '../../mcp/schema.js';
 import type { FeatureQuestion, Issue } from '../../types.js';
+import { checkChoice, labelsText, settleChoice } from '../../insights/labels.js';
 import { cardLimitRefusal } from '../cards.js';
+import { gapSchema, labelDepsOf } from '../labelling.js';
 import type { SupervisorDeps } from '../deps.js';
 import { askOperator } from '../tools/askOperator.js';
 import {
@@ -142,33 +144,45 @@ const answerQuestion: SupervisorToolFactory = (ctx) => ({
   },
 });
 
-const forwardSchema = z.object({
-  question: z.number().int().describe('The id of the open question.'),
-  note: z.string().trim().max(NOTE_MAX).optional().describe('What you know that may help the operator answer.'),
-  reason: reasonField,
-});
+function forwardSchema(list: string) {
+  return z.object({
+    question: z.number().int().describe('The id of the open question.'),
+    note: z.string().trim().max(NOTE_MAX).optional().describe('What you know that may help the operator answer.'),
+    gap: gapSchema(list),
+    reason: reasonField,
+  });
+}
 
-const forwardQuestionTool: SupervisorToolFactory = (ctx) => ({
-  description:
-    'Pass a goal’s question on when you cannot answer it: to your module’s supervisor where the feature has one, ' +
-    'else to the operator as a card on that goal. The answer reaches the goal, and you hear it.',
-  inputSchema: toolSchema(forwardSchema),
-  handler: (args) => {
-    const parsed = parseArgs(ctx, 'forward_question', forwardSchema, args);
-    if (!parsed.ok) return parsed.result;
-    const { question: id, note, reason } = parsed.value;
-    const own = ownQuestion(ctx, 'forward_question', id);
-    if (!own.ok) return own.result;
-    const module = liveModuleOf(ctx.deps, ctx.caller.goal);
-    passOnQuestion(ctx.deps, own.question, reason, note);
-    feedRow(
-      ctx,
-      'asked',
-      `passed #${own.question.goal}'s question to ${module === null ? 'the operator' : 'its module'}: ${oneLine(own.question.prompt)} — ${reason}`,
-    );
-    return done({ forwarded: id, to: module === null ? 'operator' : 'module' });
-  },
-});
+const forwardQuestionTool: SupervisorToolFactory = (ctx) => {
+  const labels = labelDepsOf(ctx.deps);
+  const schema = forwardSchema(labelsText(labels, 'gap'));
+  return {
+    description:
+      'Pass a goal’s question on when you cannot answer it: to your module’s supervisor where the feature has one, ' +
+      'else to the operator as a card on that goal. The answer reaches the goal, and you hear it. Say with `gap` ' +
+      `what was missing that the goal had to ask — one of: ${labelsText(labels, 'gap')} — with one line.`,
+    inputSchema: toolSchema(schema),
+    handler: (args) => {
+      const parsed = parseArgs(ctx, 'forward_question', schema, args);
+      if (!parsed.ok) return parsed.result;
+      const { question: id, note, gap, reason } = parsed.value;
+      const own = ownQuestion(ctx, 'forward_question', id);
+      if (!own.ok) return own.result;
+      const by = `feature #${ctx.caller.goal}`;
+      const checked = checkChoice(labels, 'gap', gap, by);
+      if (!checked.ok) return refuse(ctx, 'forward_question', `gap: ${checked.error}`);
+      const label = settleChoice(labels, checked.value);
+      const module = liveModuleOf(ctx.deps, ctx.caller.goal);
+      passOnQuestion(ctx.deps, own.question, reason, note, { label, line: checked.value.line, by });
+      feedRow(
+        ctx,
+        'asked',
+        `passed #${own.question.goal}'s question to ${module === null ? 'the operator' : 'its module'} (gap: ${label}): ${oneLine(own.question.prompt)} — ${reason}`,
+      );
+      return done({ forwarded: id, to: module === null ? 'operator' : 'module', gap: label });
+    },
+  };
+};
 
 const notifySchema = z.object({
   goal: z.number().int().min(1).describe('A goal under this feature.'),

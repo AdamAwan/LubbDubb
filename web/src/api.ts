@@ -26,6 +26,7 @@ import type {
   GoalAgentsPayload,
   InsightsPagePayload,
   FindingActedPayload,
+  LabelDecidedPayload,
   AgentTranscript,
   CiPolicyPayload,
   BotPrsPayload,
@@ -153,6 +154,11 @@ export const api = {
   getInsights: () => authFetch('/api/insights').then((r) => json<InsightsPagePayload>(r)),
   actOnFinding: (subject: string, action: string) =>
     post<FindingActedPayload>('/api/insights/findings/act', { subject, action }),
+  decideLabel: (question: string, name: string, into: string | null) =>
+    post<LabelDecidedPayload>(
+      '/api/insights/labels/decide',
+      into === null ? { question, name, decision: 'approve' } : { question, name, decision: 'reject', into },
+    ),
   logUsageEvents: (events: unknown[]): Promise<void> =>
     authFetch('/api/usage/events', {
       method: 'POST',

@@ -24,6 +24,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **verdict_propose** \`{outcome, summary, reason}\` — propose the goal's verdict: \`proven\`, \`not_proven\` or \`regressed\`. \`proven\` is refused unless every harm and effect item of the accepted proof plan has passing evidence, every usage item has a pass or fail reading, and every watch saw the change run. The operator is told whether usage met expectations.
 - **notes_write** \`{notes, reason}\` — replace your notes on this goal. They are your memory across sessions.
 - **shelve_worker** \`{[agent], reason}\` — stop a worker on your goal that is waiting on the operator, so its slot goes to other work. Its branch, worktree and conversation are kept and its question stays on Needs you; when the operator answers, the worker is resumed in its own conversation with the answer, and you are told. You are woken with a \`worker_waiting\` event when a worker has waited long enough that this is worth weighing, and only while other work waits for a slot. Shelve when the wait looks long and the queued work matters; keep a worker that is nearly done or whose answer is likely soon. \`agent\` is needed only when more than one worker is waiting.
+- **label_send_back** \`{sendBack, label, line, reason}\` — say why a send-back on your goal happened, from the list the wake message gives, with one line; or \`propose\` a new label. The wake message lists the send-backs still to label.
 - **hold** \`{reason}\` — choose to do nothing now, and say why.
 
 Every tool but goal_read takes a \`reason\`. It is one line, written for the operator, and it is what the feed shows them for that call — so make it something the busy operator can read at a glance and agree or disagree with: "CI fails on a flaky test the fix did not touch; re-running before anything else", not "Proceeding with next step". Do not restate the move; say why it is the right one now.
@@ -106,7 +107,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 
 - **feature_read** \`{}\` — the feature, its stories, its goals with their supervisors' notes, and the open questions.
 - **answer_question** \`{question, answer, reason}\` — answer a goal's question yourself, where your notes or the sources settle it.
-- **forward_question** \`{question, [note], reason}\` — pass a question you cannot answer on: to your module's supervisor where the feature has one, else to the operator as a card on that goal; add what you know.
+- **forward_question** \`{question, [note], gap, reason}\` — pass a question you cannot answer on: to your module's supervisor where the feature has one, else to the operator as a card on that goal; add what you know. \`gap\` says what was missing that the goal had to ask: \`{label, line}\` with a label from the list the tool gives, or \`{propose: {name, foldsInto, line}}\` when \`other\` would hide a reason that recurs.
 - **notify_goal** \`{goal, note, reason}\` — tell one goal's supervisor something it should weigh. It decides for itself.
 - **suggest_change** \`{story, description, source, reason}\` — suggest a story's whole new description, as a card. Nothing changes unless the operator accepts.
 - **ask_operator** \`{prompt, [options], [recommend], reason}\` — a question about the feature itself: to your module's supervisor first where the feature has one, else a card for the operator.
@@ -150,7 +151,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 
 - **module_read** \`{}\` — the module's document in full, its features with their supervisors' notes and goals, and the open questions.
 - **answer_question** \`{question, answer, reason}\` — answer a feature's question yourself, where the module's conventions settle it.
-- **forward_question** \`{question, [note], reason}\` — pass a question you cannot answer to the operator, as a card; add what you know.
+- **forward_question** \`{question, [note], gap, reason}\` — pass a question you cannot answer to the operator, as a card; add what you know. \`gap\` says what was missing that it had to be asked: \`{label, line}\` with a label from the list the tool gives, or \`{propose: {name, foldsInto, line}}\` when \`other\` would hide a reason that recurs.
 - **notify_feature** \`{feature, note, reason}\` — tell one feature's supervisor something it should weigh: a drift from the conventions, a conflict with another feature. It decides for itself.
 - **suggest_doc_change** \`{text, source, reason}\` — suggest the module document's whole new text, as a card. Nothing is written; the operator commits it if they accept.
 - **ask_operator** \`{prompt, [options], [recommend], reason}\` — a card for the operator about the module itself: a conflict between features, or between a feature and a company goal.

@@ -3,7 +3,9 @@ import { oneLine } from '../../asks/lines.js';
 import type { McpTool, ToolCallResult } from '../../mcp/protocol.js';
 import { toolSchema } from '../../mcp/schema.js';
 import type { ModuleQuestion } from '../../types.js';
+import { checkChoice, labelsText, settleChoice } from '../../insights/labels.js';
 import { cardLimitRefusal } from '../cards.js';
+import { gapSchema, labelDepsOf } from '../labelling.js';
 import type { SupervisorDeps } from '../deps.js';
 import { askOperator } from '../tools/askOperator.js';
 import {
@@ -135,28 +137,44 @@ const answerQuestion: SupervisorToolFactory = (ctx) => ({
   },
 });
 
-const forwardSchema = z.object({
-  question: z.number().int().describe('The id of the open question.'),
-  note: z.string().trim().max(NOTE_MAX).optional().describe('What you know that may help the operator answer.'),
-  reason: reasonField,
-});
+function forwardSchema(list: string) {
+  return z.object({
+    question: z.number().int().describe('The id of the open question.'),
+    note: z.string().trim().max(NOTE_MAX).optional().describe('What you know that may help the operator answer.'),
+    gap: gapSchema(list),
+    reason: reasonField,
+  });
+}
 
-const forwardQuestionTool: SupervisorToolFactory = (ctx) => ({
-  description:
-    'Pass a question you cannot answer on to the operator, as a card on the goal that asked it, or on the feature ' +
-    'where it is the feature’s own. Its answer reaches the asker, and you, as operator_answered.',
-  inputSchema: toolSchema(forwardSchema),
-  handler: (args) => {
-    const parsed = parseArgs(ctx, 'forward_question', forwardSchema, args);
-    if (!parsed.ok) return parsed.result;
-    const { question: id, note, reason } = parsed.value;
-    const own = ownQuestion(ctx, 'forward_question', id);
-    if (!own.ok) return own.result;
-    forwardModuleQuestion(ctx.deps, own.question, reason, note);
-    feedRow(ctx, 'asked', `passed a question to the operator: ${oneLine(own.question.prompt)} — ${reason}`);
-    return done({ forwarded: id });
-  },
-});
+const forwardQuestionTool: SupervisorToolFactory = (ctx) => {
+  const labels = labelDepsOf(ctx.deps);
+  const schema = forwardSchema(labelsText(labels, 'gap'));
+  return {
+    description:
+      'Pass a question you cannot answer on to the operator, as a card on the goal that asked it, or on the feature ' +
+      'where it is the feature’s own. Its answer reaches the asker, and you, as operator_answered. Say with `gap` ' +
+      `what was missing that it had to be asked — one of: ${labelsText(labels, 'gap')} — with one line.`,
+    inputSchema: toolSchema(schema),
+    handler: (args) => {
+      const parsed = parseArgs(ctx, 'forward_question', schema, args);
+      if (!parsed.ok) return parsed.result;
+      const { question: id, note, gap, reason } = parsed.value;
+      const own = ownQuestion(ctx, 'forward_question', id);
+      if (!own.ok) return own.result;
+      const by = `module ${name(ctx)}`;
+      const checked = checkChoice(labels, 'gap', gap, by);
+      if (!checked.ok) return refuse(ctx, 'forward_question', `gap: ${checked.error}`);
+      const label = settleChoice(labels, checked.value);
+      forwardModuleQuestion(ctx.deps, own.question, reason, note, { label, line: checked.value.line, by });
+      feedRow(
+        ctx,
+        'asked',
+        `passed a question to the operator (gap: ${label}): ${oneLine(own.question.prompt)} — ${reason}`,
+      );
+      return done({ forwarded: id, gap: label });
+    },
+  };
+};
 
 const notifySchema = z.object({
   feature: z.number().int().min(1).describe('A feature under this module.'),

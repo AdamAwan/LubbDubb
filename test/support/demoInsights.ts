@@ -32,7 +32,7 @@ function act(kind: FindingAction['kind'], label: string, extra: Partial<FindingA
   return { id, kind, label, goal, configTab, ticket: extra.ticket ?? null };
 }
 
-/** The mockup's findings that need no label and no supervisor, filed by LubbDubb. */
+/** The mockup's findings that need no supervisor, filed by LubbDubb. */
 function demoFindings(): Finding[] {
   const findings: Finding[] = [
     {
@@ -88,6 +88,27 @@ function demoFindings(): Finding[] {
       acted: null,
     },
     {
+      subject: 'gap:customer',
+      goal: null,
+      lines: [
+        {
+          check: 'gap_repeats',
+          filedBy: 'lubbdubb',
+          sentence: '3 questions reached you this week for want of the same thing: customer.',
+          detail:
+            'Which customers get the export first · Whether the reseller sees its customers’ invoices · Who owns the SSO tenant',
+          goals: [412, 410, 398],
+        },
+      ],
+      cost: { agentMs: 0, costUsd: null, kind: 'agent', note: '3 questions' },
+      actions: [
+        act('open_goal', 'Add it to the ticket template', {
+          ticket: { title: 'Ask for the customer when a ticket is filed', body: 'Filed from Insights by LubbDubb.' },
+        }),
+      ],
+      acted: null,
+    },
+    {
       subject: 'allowance',
       goal: null,
       lines: [
@@ -134,6 +155,30 @@ export function demoInsightsPage(now: number): InsightsPage {
       agentMsPerShippedGoal: { now: h(4.33), before: h(5.08), worse: false, costUsd: 11, shipped: 11 },
     },
     findings: demoFindings(),
+    labels: [
+      {
+        question: 'send_back',
+        name: 'copy-text',
+        ask: 'provisional',
+        foldsInto: 'incomplete',
+        line: 'The wording on the screen was not what the ticket asked for.',
+        proposedBy: 'supervisor of #412',
+        uses: 4,
+        lastUsedAt: iso(now - 2 * DAY),
+        folds: ['misread', 'incomplete', 'broken', 'convention', 'proof', 'quality', 'other'],
+      },
+      {
+        question: 'gap',
+        name: 'pricing',
+        ask: 'unused',
+        foldsInto: 'decision',
+        line: 'The price of a plan was not on the ticket.',
+        proposedBy: 'feature #401',
+        uses: 2,
+        lastUsedAt: iso(now - 41 * DAY),
+        folds: ['requirement', 'decision', 'customer', 'constraint', 'access', 'test-data', 'design', 'other'],
+      },
+    ],
     effort: {
       total: { agentMs: h(45), costUsd: 187 },
       byGoal: [
@@ -191,8 +236,8 @@ export function demoInsightsPage(now: number): InsightsPage {
         stacks: stacks(
           starts,
           starts.map((_, i) => ({
-            'naming · person': h(3 + i * 0.35),
-            'tests · person': h(1 + (i % 3) * 0.2),
+            naming: h(3 + i * 0.35),
+            tests: h(1 + (i % 3) * 0.2),
             'bug · bot': h(1 + (i % 2) * 0.2),
             other: h(0.7),
           })),
@@ -245,8 +290,8 @@ export function demoInsightsPage(now: number): InsightsPage {
         title: 'Send-backs',
         columns: ['Goal', 'Kind', 'Label', 'Line'],
         rows: [
-          ['#412', 'review', null, 'The export dropped the header row.'],
-          ['#412', 'verdict', null, 'Dates were written in local time.'],
+          ['#412', 'review', 'incomplete', 'The export dropped the header row.'],
+          ['#412', 'verdict', 'copy-text', 'Dates were written in local time.'],
         ],
       },
     ],

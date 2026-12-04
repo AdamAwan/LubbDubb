@@ -8,6 +8,7 @@ import { FoldToggle } from './collapsible.js';
 import { saveCsv } from './csv.js';
 import { agentTime, dayAndTime, dayMonth, money, ordinal, share } from './insightsText.js';
 import { TrendsSection } from './insightsTrends.js';
+import { LABELS_ID, LabelsSection, type LabelDecideHandler } from './insightsLabels.js';
 import { Ref } from './refs.js';
 import { relTime } from './util.js';
 
@@ -37,9 +38,14 @@ export function InsightsPage({ actions }: { actions: CockpitActions }): JSX.Elem
     if (action.kind === 'needs_you') actions.openTab('needs');
     if (action.kind === 'setup') actions.openConfig({ configTab: action.configTab ?? 'values' });
     if (action.kind === 'proof' && action.goal !== null) actions.openGoalPane(`issue:${action.goal}`, 'validate');
+    if (action.kind === 'labels') document.getElementById(LABELS_ID)?.scrollIntoView({ behavior: 'smooth' });
     return done.ticketRef === null ? null : `Filed ${done.ticketRef}.`;
   };
-  if (reading !== null) return <InsightsReading page={reading} now={now} onAct={onAct} />;
+  const onDecide: LabelDecideHandler = async (label, into) => {
+    await api.decideLabel(label.question, label.name, into);
+    reload();
+  };
+  if (reading !== null) return <InsightsReading page={reading} now={now} onAct={onAct} onDecide={onDecide} />;
   return (
     <div className="cn-ins">
       <p className="empty">{failed ? 'Insights could not be read.' : 'Counting the week…'}</p>
@@ -51,10 +57,12 @@ export function InsightsReading({
   page,
   now,
   onAct,
+  onDecide,
 }: {
   page: Page;
   now: number;
   onAct: FindingActHandler;
+  onDecide: LabelDecideHandler;
 }): JSX.Element {
   return (
     <div className="cn-ins cn-plainrefs">
@@ -67,6 +75,12 @@ export function InsightsReading({
       </header>
       <VitalTiles vitals={page.vitals} />
       <FindingsSection findings={page.findings} now={now} onAct={onAct} />
+      <LabelsSection
+        labels={page.labels}
+        asked={page.findings.some((f) => f.actions.some((a) => a.kind === 'labels'))}
+        now={now}
+        onDecide={onDecide}
+      />
       <EffortSection effort={page.effort} />
       <TrendsSection trends={page.trends} />
       <FineSection fine={page.fine} />

@@ -7,6 +7,8 @@ import { isFleet, renderFleetWakeMessage, supervisorName } from './fleet.js';
 import { toolsFor } from './tools.js';
 import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
+import { labelsText } from '../insights/labels.js';
+import { labelDepsOf } from './labelling.js';
 import { retireIfDone } from './retire.js';
 import { featureNotesFor, isFeature, liveGoalsOf } from './feature/features.js';
 import { renderFeatureWakeMessage } from './feature/featureWake.js';
@@ -22,6 +24,7 @@ const DEBOUNCE_MS = 2_000;
 const HOUR_MS = 60 * 60_000;
 const UNKNOWN_RESET_PAUSE_MS = HOUR_MS;
 const FAILURES_BEFORE_CARD = 3;
+const UNLABELLED_SHOWN = 10;
 
 interface DeskDeps {
   deps: SupervisorDeps;
@@ -265,6 +268,13 @@ export class SupervisorDesk {
       timers: store.supervisor.pendingTimers(wake.goal),
       notes: supervisor?.notes ?? '',
       renewed: wake.renewed,
+      unlabelled: {
+        sendBacks: store.sendBacks
+          .listForGoal(wake.goal)
+          .filter((s) => store.labels.useOf('send_back', `send_back:${s.id}`) === null)
+          .slice(-UNLABELLED_SHOWN),
+        labels: labelsText(labelDepsOf(this.d.deps), 'send_back'),
+      },
     });
   }
 

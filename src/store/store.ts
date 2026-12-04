@@ -12,7 +12,7 @@ import { PauseStore } from './pauses.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
 import { FeatureSupervisorStore } from './featureSupervisors.js';
-import { ModuleSupervisorStore } from './moduleSupervisors.js';
+import { ModuleSupervisorStore, MODULE_SUPERVISOR_COLUMNS } from './moduleSupervisors.js';
 import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
 import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
@@ -46,6 +46,7 @@ import { AgentStore, AGENT_COLUMNS } from './agents.js';
 import { AgentSpanStore } from './agentSpans.js';
 import { SendBackStore } from './sendBacks.js';
 import { FindingStore } from './findings.js';
+import { LabelStore } from './labels.js';
 import { TranscriptStore } from './transcripts.js';
 import { EscalationStore } from './escalations.js';
 import { StackLandingStore } from './landings.js';
@@ -157,6 +158,7 @@ function migrate(db: Database.Database, clock: Clock): void {
     PR_DESCRIPTION_COLUMNS,
     APP_ERROR_COLUMNS,
     SUPERVISOR_COLUMNS,
+    MODULE_SUPERVISOR_COLUMNS,
   ]) {
     addedColumns.push(...ensureColumns(db, columns));
   }
@@ -223,6 +225,7 @@ export class Store {
   readonly agentSpans: AgentSpanStore;
   readonly sendBacks: SendBackStore;
   readonly findings: FindingStore;
+  readonly labels: LabelStore;
   readonly transcripts: TranscriptStore;
   readonly escalations: EscalationStore;
   readonly landings: StackLandingStore;
@@ -300,6 +303,7 @@ export class Store {
     this.agentSpans = new AgentSpanStore(ctx);
     this.sendBacks = new SendBackStore(ctx);
     this.findings = new FindingStore(ctx);
+    this.labels = new LabelStore(ctx);
     this.agents = new AgentStore(ctx);
     this.transcripts = new TranscriptStore(ctx);
     this.escalations = new EscalationStore(ctx);

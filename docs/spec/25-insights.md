@@ -1,10 +1,10 @@
 # 25 — Insights
 
-**Partly built.** Stages 1 and 2 of [`plans/insights.md`](../plans/insights.md) are built: the page,
+**Partly built.** Stages 1–3 of [`plans/insights.md`](../plans/insights.md) are built: the page,
 its counting, agent time, send-backs, trends, checked and fine, records, the removal of the old tabs
-and routes, and LubbDubb's scripted [findings](#findings) with their [ranking](#ranking) and
-[actions](#acting-on-a-finding). Stages 3–5 are not: [who judges](#who-counts-and-who-judges),
-[labels](#labels), [after you act](#after-you-act) and the findings that need either each say so
+and routes, LubbDubb's scripted [findings](#findings) with their [ranking](#ranking) and
+[actions](#acting-on-a-finding), and [labels](#labels) with the findings that read them. Stages 4–5
+are not: [who judges](#who-counts-and-who-judges) and [after you act](#after-you-act) each say so
 where they are described, and each stage removes the marker on what it builds.
 
 v1's Insights was eight tabs, six windows and two scopes. Each tab answered a question, but the
@@ -31,8 +31,9 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
 - **A finding raises no card on Needs you.** → [§](#findings) · `test/insightsFindingsRoute.test.ts`
 - **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
-- **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. Not built yet. → [§](#labels) · _no test_
-- **A question holds at most three provisional labels and fifteen labels in all.** Not built yet. → [§](#labels) · _no test_
+- **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · `test/insightsLabels.test.ts`
+- **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · `test/insightsLabels.test.ts`
+- **A question that reaches the operator from a supervisor records a gap**, the passer's or, with no judgement, `other`. → [§](#gaps) · `test/insightsLabels.test.ts`
 
 ## The page
 
@@ -47,8 +48,8 @@ to bottom:
 2. **Vitals** — four tiles ([vitals](#vitals)).
 3. **Findings** — ranked by cost ([findings](#findings)), or one line saying there is nothing to
    change this week.
-4. **Labels to decide** — each provisional label, to approve or fold ([labels](#labels)); not drawn
-   when there is none. _Not built yet_ (stage 3).
+4. **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
+   ([labels](#labels)); not drawn when there is none and no finding sends you there.
 5. **Where the effort went** — three bars ([§](#where-the-effort-went)).
 6. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
 7. **Checked and fine** — one line per check that ran and did not trip.
@@ -66,7 +67,7 @@ The page logs one usage subject, `insights`: `view` on arrival, `expand` and `cl
 fold, `accept` on a finding's action, `send` on a CSV download; the per-tab `insights.filter` and the `pool` subject are gone
 (`src/usage/events.ts`).
 
-What the page draws, as built (labels come with stage 3, and until then that section is not drawn):
+What the page draws, as built:
 
 - **The heading** carries the window's first and last day and how long ago it was counted.
 - **Each vital** is its number in large type, a line under it with the week before and the context
@@ -80,6 +81,13 @@ What the page draws, as built (labels come with stage 3, and until then that sec
   buttons, the first the primary one, each with the goal it acts on as a ref beside it, and _filed by
   LubbDubb_ at the end of the row, after _acted …_ where it was acted on. With no finding it reads
   _Nothing to change this week._
+- **Labels to decide** is one card (`LabelsSection`, `web/src/components/insightsLabels.tsx`), a row each: the question, the label as a tag
+  (amber while provisional), _proposed, used N times. Would fold into …_ or _not used for N days;
+  proposed for removal_, and the proposer's line and name under it. A provisional label offers
+  **Approve** and **Reject, fold into** its suggestion; an unused one **Remove, fold into other**; both
+  a _Fold elsewhere…_ list of the question's other settled labels. Each posts to
+  `POST /api/insights/labels/decide` and reads the page again. With nothing to decide but an
+  [`other` finding](#findings) pointing here, it reads that no label is proposed yet.
 - **Where the effort went** is a card per bar, by goal (each goal drawn with `<Ref>`, its title, its
   rank as an ordinal and ★ where the operator put it first, then _N more_ for the rest), by module
   only when the payload carries one, and by kind. Each row is agent time with its cost under it in
@@ -149,7 +157,7 @@ A vital with nothing to count is `null` — _nothing merged this week_ — never
 
 A **send-back** is delivered work returned for more. Each is a row in `send_backs`
 (`src/store/sendBacks.ts`) — goal, when, which kind, a `ref` naming what was returned and a line of
-detail; a label is added once [labels](#labels) are built. `ref` is unique per kind, so a re-read of
+detail; its reason is a [label](#labels) the goal's supervisor gives it. `ref` is unique per kind, so a re-read of
 the same review, verdict or reading records once. Before this table a send-back was only the latest
 state of several tables, so "merged without one" could not be counted. Written at:
 
@@ -200,7 +208,7 @@ effort bars: a trend that has an action is also a finding.
 - **Merged without a send-back** — the share, with the number of goals merged that week.
 - **Asks wait on you** — the median wait, with the number of asks settled.
 - **Review comments** — agent time on tasks whose origin is `pr:<n>:comments`, stacked by the
-  threads' kind, with threads answered per pull request merged that week. Lower is better.
+  threads' [kind](#labels), with threads answered per pull request merged that week. Lower is better.
 - **Effort by kind of work** — the week's agent time split new features, bug fixes, rework, as
   shares. Its verdict reads the rework share; lower is better.
 
@@ -216,8 +224,9 @@ value `null`, and the line breaks there. **Before a record existed** — `agent_
 send-back share draws no point for a week before it; agent time before `agent_spans` falls back to
 start and end as [above](#agent-time).
 
-**A review thread's kind**, until [labels](#labels) are recorded, is the thread's first area from
-its path under `reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule
+**A review thread's kind** is its review-comment [label](#labels) where the worker gave one
+(`thread:<pr>:<thread>` in `label_uses`). A thread with none falls back to its first area from its
+path under `reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule
 matches) and whether a person or a bot left it, as `pr_thread_labels` holds it (`areasForPath`,
 `authorKind`): `area · person` or `area · bot`. A run's time is split evenly across the threads it
 answered; a run that recorded none is `unlabelled`.
@@ -238,6 +247,8 @@ when there was something for it to look at:
 - **A tool being refused** — the fleet made at least one MCP call in the window.
 - **A kind of review comment** — the review-comments trend has review time in its last four weeks.
 - **Shipped work** — a goal merged in the last fortnight.
+- **The same gap** — a gap was recorded in the window.
+- **`other` used too much** — a label of any question was recorded in the window.
 
 **A flaky check is not counted, so it is not listed.** The finding wants a check that went red then
 green on a pull request with no new commit, and nothing stored can say that: a `pr_ci` world event
@@ -246,8 +257,7 @@ counted once the world records each check's verdict with its head commit.
 
 ## Findings
 
-**Built:** LubbDubb's scripted findings. **Not built yet:** supervisors filing them (stage 4), and the
-two that need [labels](#labels) (stage 3).
+**Built:** LubbDubb's scripted findings. **Not built yet:** supervisors filing them (stage 4).
 
 A **finding** is one sentence with its number, what it costs, and one to three actions that do
 something. Each names who filed it: _LubbDubb_ for a scripted one, or a supervisor. Findings live on
@@ -259,17 +269,17 @@ and a finding is a suggestion, not an ask.
 | Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you)                           |
 | A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it                |
 | Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                 |
-| Goals keep asking about the same missing thing | Three gaps with the same label in the window. _Not built yet_ (labels).                   | Add it to the ticket template; connect the source |
+| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template                     |
 | One test keeps failing then passing            | A check went red then green with no new commit on two pull requests (not countable yet).  | Have the fleet fix it                             |
 | The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | Hold the lowest rank; a cheaper model (setup)     |
 | The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup                                      |
 | One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Open a goal for a lint rule                       |
 | Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan (the goal's Validate pane) |
-| The `other` label is used too much             | Over a third of a question's labels in the window are `other`. _Not built yet_ (labels).  | Approve a proposed label                          |
+| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                            | Decide the labels                                 |
 
 The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As built, one detector each
 (`askWait`, `goalOverRank`, `moduleBugs`, `allowance`, `unreachableTool`, `reviewKind`,
-`shippedNotHolding`), run by `countFindings` on every read of the page:
+`shippedNotHolding`, `gapRepeats`, `otherOverused`), run by `countFindings` on every read of the page:
 
 - **Asks** compare the asks vital's median with the week before's. Its cost is the time workers sat
   parked on the asks in the window — an escalation or human task raised by an agent, from raised to
@@ -290,9 +300,18 @@ The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As bui
   time, and its note the refused calls, so it ranks below anything that cost time. A resource missing
   on a goal is not counted yet.
 - **A kind of review comment** reads the review-comments trend's stacks: the last four weeks each
-  above the one before, the last over an hour. `unlabelled` is never a kind.
+  above the one before, the last over an hour. `unlabelled` is never a kind. A labelled kind reads
+  _comments asking for naming_; the fallback _comments on billing from people_.
 - **Shipped work** is a goal merged in the last fortnight with a send-back after its first merge; its
   cost is the goal's agent time since that send-back, in the window.
+- **The same gap** is three or more gap uses of one label in the window, `other` never counted as
+  one thing; subject `gap:<label>`. It costs no agent time and notes the questions, so it ranks with
+  the tool finding. Its action opens a goal to put what was missing on the ticket template (or
+  connect its source), naming each question's goal and line. _Connect the source_ has no control of
+  its own, so it is said in that goal's body rather than offered.
+- **`other` used too much** is, per question, at least three uses in the window with `other` over a
+  third of them; subject `labels:<question>`. Its one action, _Decide the labels_, records and
+  scrolls the page to [labels to decide](#the-page).
 
 The flaky-check finding is not built: nothing records which check moved on which commit
 ([checked and fine](#checked-and-fine)). With it not built, nothing offers _hand a check to the
@@ -304,7 +323,7 @@ goal first ([14](14-priorities.md), the goal page's _Prioritise_) or pause it (t
 honours, [06](../v1/06-issue-pickup.md)); open a goal, filed through `ticketFiler`
 (`src/tickets/filing.ts`) with the watch label so it is dispatched for; open setup — the Config
 page's MCP tab for a tool, its values for a model; open the goal's Validate pane, where its proof
-plan is; hand a check to the fleet as a job (not offered yet). Acting records which action and when
+plan is; go to the labels to decide; hand a check to the fleet as a job (not offered yet). Acting records which action and when
 on the finding.
 
 ### Acting on a finding
@@ -319,8 +338,8 @@ not offer is refused (400), so nothing is filed or steered from a stale page.
 - _Open a goal_ files the action's ticket — its title and body come from the finding — through
   `ticketFiler` with the watch label (none where the deployment has no label prefix, so every item
   is watched), and answers the tracker's ref. A tracker refusal is recorded and answers 502.
-- _Open Needs you_, _open setup_ and _tighten the proof plan_ only record; the cockpit then opens the
-  page itself.
+- _Open Needs you_, _open setup_, _tighten the proof plan_ and _decide the labels_ only record; the
+  cockpit then opens the page, or scrolls to the section, itself.
 
 Every act is a row in `findings` (`src/store/findings.ts`): the subject, the checks and sentences the
 finding carried then, the action's id and when. A finding drawn again carries its latest act as
@@ -337,7 +356,7 @@ goal, one module, one check) are merged into one, keeping every filer's line (`m
 `rankFindings`).
 
 A finding's **subject** says what it is about: `goal:<n>`, `module:<name>`, `asks`, `allowance`,
-`tool:<channel>:<tool>`, `review:<kind>`. Merged, the finding keeps every line, the larger of the
+`tool:<channel>:<tool>`, `review:<kind>`, `gap:<label>`, `labels:<question>`. Merged, the finding keeps every line, the larger of the
 costs, and the actions pooled in order to three. A finding left with no action is not drawn. Ties in
 agent time and money fall back to the subject, so a page reads the same twice.
 
@@ -362,37 +381,83 @@ nothing.
 
 ## Labels
 
-**Not built yet** (stage 3). Until then a review thread's kind is its area and author kind
-([trends](#trends)), and a send-back carries no label.
-
 A **label** is a short reason recorded with a decision, from a list, so the reasons can be counted.
-It is recorded at the moment the decision is made, by whoever makes it, when it already knows why.
+It is recorded at the moment the decision is made, by whoever makes it, when it already knows why —
+always as a **tool argument**, never a sentence in a prompt, so an operator's override of a prompt
+cannot drop it ([CLAUDE.md](../../CLAUDE.md#prompts-and-templates)).
 
 | Question                               | Recorded when                                      | By                                                     |
 | -------------------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
 | **Gap** — what was missing             | A question reaches the operator from a supervisor. | The supervisor that passed it on.                      |
-| **Send-back** — why                    | A send-back is recorded.                           | The supervisor of the goal.                            |
+| **Send-back** — why                    | The goal's supervisor next wakes after one.        | The supervisor of the goal.                            |
 | **Review comment** — what it asked for | A worker answers a review thread.                  | The worker, in the reply tool that records the thread. |
 
 A gap is the record [roadmap stage 5](../roadmap.md#5--close-the-gaps) starts with: a question that
 nobody above knew, kept with what was missing.
 
-- **The core list**, plus `other`. Gaps: `requirement`, `decision`, `customer`, `constraint`,
-  `access`, `test-data`, `design`. Send-backs: `misread`, `incomplete`, `broken`, `convention`,
-  `proof`, `quality`. Review comments: `bug`, `naming`, `style`, `tests`, `design`, `docs`,
-  `scope`. A project may add its own in _`insights.labels`_; they count toward the cap.
-- **Every label comes with one line** saying what happened, so the detail is never lost.
-- **A repeated `other` becomes a proposal.** A supervisor that picks `other` may propose a new label
-  with the existing one it would fold into. A proposed label is **provisional** and is used at once:
-  counts and findings read it.
-- **The overseer approves or rejects it**, on this page. Approved, it joins the project's list.
-  Rejected, the overseer picks where it folds — the suggested label, another, or `other` — and every
-  row that used it is relabelled. Unanswered, it stays provisional.
+- **The core list**, plus `other` (`CORE_LABELS`, `src/insights/labels.ts`). Gaps: `requirement`,
+  `decision`, `customer`, `constraint`, `access`, `test-data`, `design`. Send-backs: `misread`,
+  `incomplete`, `broken`, `convention`, `proof`, `quality`. Review comments: `bug`, `naming`,
+  `style`, `tests`, `design`, `docs`, `scope`. A project may add its own in _`insights.labels`_
+  (`{"gap": [...], ...}`; a name that is not lowercase words joined by hyphens is ignored); they
+  count toward the cap. A question's list (`labelList`) is the core list, the project's, the
+  approved, the provisional, then `other`; a rejected label is never on it, a core or project one
+  included.
+- **Every label comes with one line** saying what happened, so the detail is never lost. A label off
+  the list, a label with no line, or a line of more than one line is refused with the list.
+- **Every labelling argument has one shape**: `{label, line}`, or `{propose: {name, foldsInto, line}}`
+  (`labelChoiceFields`, checked by `checkChoice`). Each tool's description carries its question's list
+  as it stands.
+- **A repeated `other` becomes a proposal.** A caller that would pick `other` may propose a new
+  label with the settled label it would fold into (never another provisional one). A proposed label is
+  **provisional** and is used at once: counts and findings read it.
+- **The overseer approves or rejects it**, on this page. Approved, it joins the list (stored as
+  `approved`; the config file is never written). Rejected, the overseer picks where it folds — the
+  suggested label, another settled one, or `other` — and every row that used it is relabelled in one
+  transaction; a use recorded later under the rejected name lands on its fold. Unanswered, it stays
+  provisional.
 - **Bounded.** At most three provisional labels per question at once, and fifteen labels per question
-  in all; a proposal past either is refused with the reason. A label unused for thirty days is
-  proposed for removal.
+  in all, `other` counted; a proposal past either is refused with the reason. An approved label with
+  no use for thirty days (since its last use, else its approval) is listed for removal; removing it
+  folds it into `other` (or elsewhere) exactly as a rejection does. A core or project label is never
+  listed: the code or the config file holds it.
 
-Labels are kept in _`labels`_ and _`label_uses`_ (_src/store/labels.ts_).
+### Gaps
+
+A question reaches the operator from a supervisor when a feature or module supervisor turns it into a
+card (`forwardQuestion`, `forwardModuleQuestion`). Each records one gap use against the card
+(`recordGap`; subject `escalation:<id>`, goal the asking goal, or the feature for a feature's own):
+
+- **`forward_question`** — the feature's and the module's — takes a required `gap`. A feature whose
+  question goes up to its module keeps its gap on the module question (`module_questions.gap_label`,
+  `gap_line`); the module's own `gap` replaces it when the module passes it on.
+- **A forward with no judgement** — the end of a turn that left the question open, the 30-minute
+  wait, no live supervisor ([22](22-feature-supervisor.md#questions),
+  [24](24-module-supervisor.md#questions)) — records the gap the feature passed it up with where
+  there is one, else `other` with the question's first line, by `lubbdubb`.
+- **A supervisor's own card is not a gap**: a goal's `ask_operator` with no feature above it, or a
+  feature's or module's own, was not passed on by anyone who could have known.
+
+### Send-back reasons
+
+The goal's wake message carries a _Send-backs to label_ section listing its send-backs with no label
+(up to ten, newest), with the send-back list — appended to the message, never a template placeholder.
+The goal's supervisor labels each with **`label_send_back {sendBack, label, line | propose, reason}`**
+([02](02-supervisor.md#tools)); one not on its own goal is refused. Labelling again replaces it. A
+send-back is not itself a wake: it is labelled on the goal's next wake.
+
+### Review-comment kind
+
+The worker's `reply_to_review` takes an optional **`kind`** (`{label, line}` or a proposal), stored as a
+use with subject `thread:<pr>:<thread>`, by `agent <id>`. It needs `thread`; it is checked before the
+reply is handed over, so a refused kind sends nothing.
+
+Labels are kept in _`labels`_ (a proposal and the overseer's decision: question, name, status,
+`folds_into`, the proposer's line, who, when) and _`label_uses`_ (question, label, line, goal, subject,
+when, by; one per question and subject) in `src/store/labels.ts`. A decision is
+`POST /api/insights/labels/decide {question, name, decision: 'approve' | 'reject', into}`
+(`decideLabel`): approve only a provisional label (409 otherwise); reject a provisional or approved
+one into a settled label of its question (400 otherwise).
 
 ## After you act
 
@@ -408,8 +473,9 @@ you changed moved them.
 ## Records
 
 Folded shut. Each is a table over the window with a CSV download: agent runs (goal, kind, agent time,
-cost), asks (raised, answered, wait), send-backs (goal, kind, label, line), merges, labels, and every
-supervisor turn's cost, and every trend's weekly points.
+cost), asks (raised, answered, wait), send-backs (goal, kind, detail, label, line), labels (question,
+label, line, goal, what it labels, by, when), merges, and every supervisor turn's cost, and every
+trend's weekly points.
 
 The payload ships them as `records`, each a key, a title, its columns and its rows; the page draws
 whichever it is sent, in that order, so a new record needs no cockpit change. Unfolded, each draws
@@ -440,4 +506,4 @@ unchanged.
 | Key                  | Default   | Meaning                                                                  |
 | -------------------- | --------- | ------------------------------------------------------------------------ |
 | `insights.bugLabels` | `["bug"]` | A goal carrying one of these is a bug fix ([§](#where-the-effort-went)). |
-| _`insights.labels`_  | `{}`      | A project's labels per question, beyond the core list.                   |
+| `insights.labels`    | `{}`      | A project's labels per question, beyond the core list ([§](#labels)).    |

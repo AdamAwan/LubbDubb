@@ -13,8 +13,9 @@ import {
   unreachableTool,
   type FindingsInput,
 } from '../src/insights/findings.js';
+import { gapRepeats, otherOverused } from '../src/insights/labelFindings.js';
 import type { Stretch } from '../src/insights/agentTime.js';
-import type { Finding, McpCall } from '../src/types.js';
+import type { Finding, LabelQuestion, LabelUse, McpCall } from '../src/types.js';
 
 // → docs/spec/25-insights.md#findings
 
@@ -51,6 +52,7 @@ function input(over: Partial<FindingsInput> = {}): FindingsInput {
     sendBacks: [],
     mcpCalls: [],
     reviewStacks: [],
+    labelUses: [],
     acted: () => null,
     ...over,
   };
@@ -243,7 +245,14 @@ test('a review-comment kind trips when it rose three weeks running and is over a
 
 test('a goal sent back after it merged trips, costing the rework since', () => {
   const merged = { pr: 41, goal: 12, at: NOW - 3 * DAY };
-  const sentBack = { goal: 12, at: iso(NOW - 2 * DAY), kind: 'verdict' as const, ref: 'v', detail: 'Still red.' };
+  const sentBack = {
+    id: 1,
+    goal: 12,
+    at: iso(NOW - 2 * DAY),
+    kind: 'verdict' as const,
+    ref: 'v',
+    detail: 'Still red.',
+  };
   const { found } = shippedNotHolding(
     input({ merges: [merged], sendBacks: [sentBack], stretches: [stretch(12, NOW - 4 * DAY, 4 * 24)] }),
   );
@@ -325,4 +334,59 @@ test('checked and fine lists only what was counted and did not trip', () => {
     fine.map((f) => f.key),
     ['ask_wait'],
   );
+});
+
+function use(question: LabelQuestion, label: string, n: number, goal: number | null = 10 + n): LabelUse {
+  return {
+    question,
+    label,
+    line: `line ${n}`,
+    goal,
+    subject: `${question}:${n}`,
+    at: iso(NOW - n * HOUR),
+    by: 'feature #50',
+  };
+}
+
+test('three gaps with the same label trip, and the action files a goal to put it on the ticket template', () => {
+  const two = [use('gap', 'customer', 1), use('gap', 'customer', 2), use('gap', 'other', 3), use('gap', 'other', 4)];
+  assert.deepEqual(gapRepeats(input({ labelUses: two })), { counted: true, found: [] }, '`other` is never one thing');
+  const { found } = gapRepeats(
+    input({ labelUses: [...two, use('gap', 'customer', 5), use('send_back', 'misread', 6)] }),
+  );
+  assert.equal(found.length, 1);
+  assert.equal(found[0]!.subject, 'gap:customer');
+  assert.equal(found[0]!.lines[0]!.sentence, '3 questions reached you this week for want of the same thing: customer.');
+  assert.deepEqual(found[0]!.lines[0]!.goals, [11, 12, 15]);
+  const [act] = found[0]!.actions;
+  assert.equal(act!.kind, 'open_goal');
+  assert.match(act!.ticket!.title, /customer/);
+  assert.match(act!.ticket!.body, /- #11: line 1/);
+  assert.equal(gapRepeats(input()).counted, false, 'no gap, nothing counted');
+});
+
+test('`other` over a third of a question’s labels trips, and sends the overseer to the labels to decide', () => {
+  const uses = [use('send_back', 'misread', 1), use('send_back', 'other', 2), use('send_back', 'broken', 3)];
+  assert.deepEqual(otherOverused(input({ labelUses: uses })), { counted: true, found: [] }, 'a third is not over');
+  const { found } = otherOverused(input({ labelUses: [...uses, use('send_back', 'other', 4)] }));
+  assert.equal(found.length, 1);
+  assert.equal(found[0]!.subject, 'labels:send_back');
+  assert.equal(found[0]!.lines[0]!.sentence, '`other` was 2 of the 4 send-back labels this week.');
+  assert.deepEqual(
+    found[0]!.actions.map((a) => a.kind),
+    ['labels'],
+  );
+  assert.equal(
+    otherOverused(input({ labelUses: [use('gap', 'other', 1), use('gap', 'other', 2)] })).found.length,
+    0,
+    'too few to say',
+  );
+});
+
+test('a labelled review-comment kind reads as what the comments asked for', () => {
+  const tail = [0.5, 1, 1.5, 2].map((h, i) => ({ weekStart: iso(NOW - (4 - i) * WEEK), parts: { naming: h * HOUR } }));
+  const { found } = reviewKind(input({ reviewStacks: tail }));
+  assert.equal(found[0]!.subject, 'review:naming');
+  assert.match(found[0]!.lines[0]!.sentence, /^Answering review comments asking for naming rose 3 weeks running/);
+  assert.match(found[0]!.actions[0]!.ticket!.title, /asking for naming/);
 });

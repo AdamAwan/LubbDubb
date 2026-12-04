@@ -1,3 +1,5 @@
+import type { LabelToDecide } from './labels.js';
+
 export type EffortKind = 'feature' | 'bug' | 'rework';
 
 export interface Effort {
@@ -100,7 +102,9 @@ export type FindingCheck =
   | 'allowance'
   | 'unreachable_tool'
   | 'review_kind'
-  | 'shipped_not_holding';
+  | 'shipped_not_holding'
+  | 'gap_repeats'
+  | 'other_overused';
 
 /** What a finding's cost counts: agent time spent, workers parked on a person, or slots at risk. */
 type FindingCostKind = 'agent' | 'parked' | 'at_risk';
@@ -113,7 +117,7 @@ export interface FindingCost {
   note: string | null;
 }
 
-type FindingActionKind = 'needs_you' | 'put_first' | 'pause' | 'open_goal' | 'proof' | 'setup';
+type FindingActionKind = 'needs_you' | 'put_first' | 'pause' | 'open_goal' | 'proof' | 'setup' | 'labels';
 
 export interface FindingAction {
   /** Unique within its finding, and stable across reads: `put_first:398`, `setup:mcp`. */
@@ -158,6 +162,8 @@ export interface InsightsPage {
   countedAt: string;
   vitals: Vitals;
   findings: Finding[];
+  /** Labels to decide: provisional ones, and approved ones unused for thirty days. */
+  labels: LabelToDecide[];
   effort: EffortSplit;
   trends: Trends;
   fine: FineCheck[];

@@ -107,7 +107,9 @@ scan's model and effort — are specified with the scan they configure, in [16](
 
 The `insights.*` keys are specified with the page they configure, in
 [25](25-insights.md#configuration). `insights.bugLabels` (default `["bug"]`) names the labels that
-make a goal a bug fix.
+make a goal a bug fix. `insights.labels` (default `{}`) adds a project's own reasons to a question's
+list — `{"gap": [...], "send_back": [...], "review_comment": [...]}` — beyond the core list
+([25](25-insights.md#labels)).
 
 ## The database
 

@@ -71,6 +71,7 @@ import { MODULE_SUPERVISORS_SCHEMA } from './schema/moduleSupervisors.js';
 import { AGENT_SPANS_SCHEMA } from './schema/agentSpans.js';
 import { SEND_BACKS_SCHEMA } from './schema/sendBacks.js';
 import { FINDINGS_SCHEMA } from './schema/findings.js';
+import { LABELS_SCHEMA } from './schema/labels.js';
 
 export const SCHEMA =
   TASKS_SCHEMA +
@@ -143,4 +144,5 @@ export const SCHEMA =
   SIGNALS_SCHEMA +
   AGENT_SPANS_SCHEMA +
   SEND_BACKS_SCHEMA +
-  FINDINGS_SCHEMA;
+  FINDINGS_SCHEMA +
+  LABELS_SCHEMA;

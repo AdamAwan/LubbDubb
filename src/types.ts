@@ -33,3 +33,4 @@ export type * from './types/listen.js';
 export type * from './types/supervisor.js';
 export type * from './types/insights.js';
 export type * from './types/effort.js';
+export type * from './types/labels.js';
