@@ -88,13 +88,13 @@ export const ROADMAP: RoadmapStage[] = [
   {
     n: 2,
     title: 'Decide how',
-    status: 'done',
+    status: 'started',
     line: 'decides how each goal is delivered and proven',
     why: 'Rules only handle the case they were written for. A supervisor per goal can handle the rest, so fewer things become questions for a person.',
     features: [
       {
         name: 'A supervisor per goal',
-        status: 'done',
+        status: 'started',
         what: 'One saved conversation per goal that wakes on news and picks each move from what the rules offer.',
         why: 'Gives each piece of work an owner with judgement, inside the same guard rails.',
         spec: '02',
@@ -108,14 +108,14 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         name: 'Project knowledge',
-        status: 'done',
+        status: 'started',
         what: 'How to test, watch and prioritise a product lives in the product’s own skills, usable without LubbDubb.',
         why: 'LubbDubb holds no product knowledge, so it works for any product and for teammates who do not run it.',
         spec: '07',
       },
       {
         name: 'Priorities',
-        status: 'done',
+        status: 'started',
         what: 'One fleet-wide turn that orders the waiting work, reading the signals the project’s skill names: customers, logs, objectives.',
         why: 'The order work is done in should follow what matters to the business, not fixed tiers.',
         spec: '14',
@@ -129,7 +129,7 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         name: 'Reaching you',
-        status: 'done',
+        status: 'started',
         what: 'Needs you as the home page, the feed of every decision, shelving, a daily standup, releases and a fleet supervisor.',
         why: 'The overseer’s time is the constraint, so every ask has to be worth it and every decision explainable.',
         spec: '11',

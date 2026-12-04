@@ -31,5 +31,5 @@ test('every stage and feature says what it is and why it exists', () => {
 });
 
 test('the panel opens on the first stage that is not done', () => {
-  assert.equal(currentStage(ROADMAP), 3);
+  assert.equal(currentStage(ROADMAP), 2);
 });
