@@ -7,7 +7,7 @@ deciding what belongs on it.
 | Stage                                                  | The harness…                                         | Status      |
 | ------------------------------------------------------ | ---------------------------------------------------- | ----------- |
 | [1 — Work through the list](#1--work-through-the-list) | delivers agreed work, gated by a person at each step | Done        |
-| [2 — Decide how](#2--decide-how)                       | decides how each goal is delivered and proven        | Done        |
+| [2 — Decide how](#2--decide-how)                       | decides how each goal is delivered and proven        | Started     |
 | [3 — Suggest what](#3--suggest-what)                   | reads the company and suggests what should change    | Started     |
 | [4 — Owners at every level](#4--owners-at-every-level) | owns features and modules, not only goals            | Started     |
 | [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Started     |
@@ -35,7 +35,7 @@ under **Roadmap** in the bar's menu ([21](spec/21-roadmap.md)); a change here is
 
 ## 2 — Decide how
 
-**Done** (v2, December 2026). A supervisor per goal replaces the rule pipeline. Product knowledge
+**Started** (v2, December 2026). A supervisor per goal replaces the rule pipeline. Product knowledge
 moves into the product's repository.
 
 - **A supervisor per goal** chooses each move from what the rules offer, inside the same guard rails.
@@ -57,6 +57,9 @@ moves into the product's repository.
 
 **Left over from this stage:**
 
+- Supervisor notes keep the evidence and never copy the ticket. → [02](spec/02-supervisor.md)
+- The owner's case for the ranking, a feature's and a module's, weighed by Priorities.
+  → [14](spec/14-priorities.md#the-owners-case)
 - Reasons for an urgent ask come from the project's judgement, not only demo fixtures.
   → [11](spec/11-needs-you.md)
 - The pane beside the chat for teams working without LubbDubb, and results posted to one shared
