@@ -38,8 +38,8 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 ## The page
 
 `?tab=insights`, the top bar's Insights tab: `web/src/components/InsightsPage.tsx`, its trend charts
-in `web/src/components/insightsTrends.tsx`. Its read is one route, _`GET /api/insights`_ (`getInsights`
-in `web/src/api.ts`, polled every five minutes), built by _src/insights/insightsPage.ts_ and shipped as
+in `web/src/components/insightsTrends.tsx`. Its read is one route, `GET /api/insights` (`getInsights`
+in `web/src/api.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and shipped as
 `InsightsPagePayload { page: InsightsPage }` (`src/wire/insights.ts`, the page's shape in
 `src/types/insights.ts`). The cockpit draws what the payload counted and counts nothing itself. Top
 to bottom:
@@ -368,7 +368,7 @@ A supervisor judges, and only when a count trips.
 - **When a count trips** (`CountTripDesk`, `src/supervisor/findings/tripDesk.ts`). At the end of a
   cycle, after the feature and module desks and at most every thirty minutes, the findings are counted
   without the filings. A subject and check that newly holds opens a row in `finding_trips` and
-  enqueues _`count_tripped`_ to its owner, keyed `count_tripped:<trip id>`, so it is told once per
+  enqueues `count_tripped` to its owner, keyed `count_tripped:<trip id>`, so it is told once per
   trip. Its payload carries the subject, the check that tripped, every check and sentence on the
   finding, its cost and its actions (`id`, `kind`, `label`). A trip that no longer holds is cleared; if
   it trips again later, that is a new trip and is told again. `count_tripped` is in
@@ -416,7 +416,7 @@ nobody above knew, kept with what was missing.
 - **The core list**, plus `other` (`CORE_LABELS`, `src/insights/labels.ts`). Gaps: `requirement`,
   `decision`, `customer`, `constraint`, `access`, `test-data`, `design`. Send-backs: `misread`,
   `incomplete`, `broken`, `convention`, `proof`, `quality`. Review comments: `bug`, `naming`,
-  `style`, `tests`, `design`, `docs`, `scope`. A project may add its own in _`insights.labels`_
+  `style`, `tests`, `design`, `docs`, `scope`. A project may add its own in `insights.labels`
   (`{"gap": [...], ...}`; a name that is not lowercase words joined by hyphens is ignored); they
   count toward the cap. A question's list (`labelList`) is the core list, the project's, the
   approved, the provisional, then `other`; a rejected label is never on it, a core or project one
@@ -470,8 +470,8 @@ The worker's `reply_to_review` takes an optional **`kind`** (`{label, line}` or 
 use with subject `thread:<pr>:<thread>`, by `agent <id>`. It needs `thread`; it is checked before the
 reply is handed over, so a refused kind sends nothing.
 
-Labels are kept in _`labels`_ (a proposal and the overseer's decision: question, name, status,
-`folds_into`, the proposer's line, who, when) and _`label_uses`_ (question, label, line, goal, subject,
+Labels are kept in `labels` (a proposal and the overseer's decision: question, name, status,
+`folds_into`, the proposer's line, who, when) and `label_uses` (question, label, line, goal, subject,
 when, by; one per question and subject) in `src/store/labels.ts`. A decision is
 `POST /api/insights/labels/decide {question, name, decision: 'approve' | 'reject', into}`
 (`decideLabel`): approve only a provisional label (409 otherwise); reject a provisional or approved
@@ -483,7 +483,7 @@ Acting on a finding turns it into a **before and after**: a check for fourteen d
 count that tripped moved. With [trends](#trends) it replaces v1's Trend tab: a trend says whether
 things are moving, and a before and after says whether what you changed moved them.
 
-- **Opened by the act** (`openCheck`, `src/insights/findingActs.ts`), one row in _`finding_checks`_
+- **Opened by the act** (`openCheck`, `src/insights/findingActs.ts`), one row in `finding_checks`
   (`src/store/findings.ts`): the subject, the checks the finding carried, the action's id and label,
   its owner, the count before, when it started and when it ends, fourteen days on. A later act on the
   same subject opens a new check; the page reads only the latest per subject.
@@ -507,7 +507,7 @@ things are moving, and a before and after says whether what you changed moved th
   fortnight's count and the week before's. A returned finding the page no longer counts is not
   drawn: a finding's numbers must hold now.
 - **Its filer hears it once.** A check owned by a supervisor still live (the fleet's while
-  `supervisor.fleet` is on; a feature's or module's not retired) enqueues _`check_ended`_ to it, keyed
+  `supervisor.fleet` is on; a feature's or module's not retired) enqueues `check_ended` to it, keyed
   `check_ended:<check id>`, with the subject, the action, the count before and over the fortnight,
   the goals counted and the result (`held` or `returned`). `check_ended` is in `FEATURE_EVENT_KINDS`
   and `MODULE_EVENT_KINDS`. A check LubbDubb owns wakes nobody.
@@ -577,4 +577,3 @@ unchanged.
   counted.
 - **Actions with no cockpit control**: _let small asks be handled_, _split a goal_ and _add it to the
   module's document_. Nothing offers them until the cockpit has a control that does each.
-- **A goal's own `ask_operator` with no feature above it records no gap** ([§](#gaps)).

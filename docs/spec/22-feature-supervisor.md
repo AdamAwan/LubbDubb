@@ -19,8 +19,8 @@ picks a goal's move.
 
 > **Not yet built:** a goal's wake carrying the feature's ticket, a change to that ticket waking the
 > feature's goals, a suggested change to the feature's own ticket, and the owner's case for the
-> ranking ([not built yet](#not-built-yet)). Today a goal is handed the notes alone, and the prompt
-> still tells the supervisor its notes are the requirements.
+> ranking ([not built yet](#not-built-yet)). Today a goal is handed the notes alone, and the prompt,
+> the wake message and `notes_write` still tell the supervisor its notes are the requirements.
 
 It was proposed as the _FeatureBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The level
 above it, a module's, is the module supervisor ([24](24-module-supervisor.md)). The name in code, config and the cockpit is _feature
@@ -115,6 +115,9 @@ where the operator shares any, the project's sources ([sources](#sources)).
 ## Context flows down
 
 ### The record and the notes
+
+> **Not yet built:** the ticket in a goal's wake, and a change to it waking the goals
+> ([not built yet](#not-built-yet)).
 
 The feature supervisor owns the feature, and the feature's ticket in the tracker is where that
 ownership is written down: the **record** of what the feature is and why. Owning it is keeping the
@@ -212,8 +215,8 @@ agents**, tells no one.
 `suggest_change { story, description, source, reason }` puts a story's, or the feature's own, whole
 new description to the operator as a card. It is how the feature supervisor keeps the record
 current: what it learns goes onto the ticket by a change a person accepts, never into its notes in
-the ticket's place. A change to the feature's own ticket is not yet built; today `story` must be a
-child story. The card is an `answer_question` escalation on the story (`originRef` its root), marked
+the ticket's place. A change to the feature's own ticket is not yet built; today `story` must be one
+of its stories. The card is an `answer_question` escalation on the story (`originRef` its root), marked
 `{ goal: <feature>, kind: 'story_change' }`, with the options **Accept** and **Decline**, and the
 change — the story, its type, the description as it read when suggested, the new one, the source and
 the reason — in its context. It is refused for a story not open in the world, not placed under the
@@ -295,8 +298,7 @@ to narrow a query to one feature, and states the rules:
 - Listing a tool is the operator sharing that source; no other tool on its server will run.
 - It never copies a person's details — names, emails, contact details, the text of a private
   conversation — into its notes or a card.
-- Its notes keep its own account of what it read, how, and a reference to the record, so it can be
-  read again; what that changes about the feature goes onto the ticket as a suggested change.
+- Its notes keep its own account of what it read, with a reference to the record, never the record.
 - Every card and suggested change names the source and the record it read.
 
 Where the wake carries a `source_changed` event, an **A source changed** section follows the events
@@ -349,10 +351,11 @@ more.
 ## Not built yet
 
 - **The feature's ticket in a goal's wake.** Today a goal is handed the notes alone, and the
-  `feature-supervisor` prompt still calls the notes the requirements.
+  `feature-supervisor` prompt, the feature's wake message and `notes_write` still call the notes the
+  requirements.
 - **A change to the feature's ticket waking its goals.** Today a `world` event on the feature wakes
   only the feature supervisor.
-- **A suggested change to the feature's own ticket.** Today `suggest_change` takes a child story only.
+- **A suggested change to the feature's own ticket.** Today `suggest_change` takes one of its stories only.
 - **The owner's case** for the ranking ([14](14-priorities.md#the-owners-case)).
 - **Correcting a feature supervisor's notes from the cockpit.**
 - **Changes to a story other than its description** — title, acceptance criteria as its own field.

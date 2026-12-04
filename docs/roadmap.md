@@ -57,7 +57,6 @@ moves into the product's repository.
 
 **Left over from this stage:**
 
-- The cockpit draws what the rules offered a supervisor and it did not pick. → [03](spec/03-moves.md)
 - Reasons for an urgent ask come from the project's judgement, not only demo fixtures.
   → [11](spec/11-needs-you.md)
 - The pane beside the chat for teams working without LubbDubb, and results posted to one shared
