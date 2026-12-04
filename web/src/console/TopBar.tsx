@@ -289,7 +289,7 @@ function Usage({ view, actions }: { view: CockpitView; actions: CockpitActions }
     <BareButton
       usage={{ counted: 'insights.view' }}
       className={`cn-sub cn-act ${tone} ${stale}`}
-      onClick={() => actions.openInsights({ insightsView: 'economics', insightsWindow: 'session' })}
+      onClick={() => actions.openInsights()}
       title={title}
       aria-label={title}
     >

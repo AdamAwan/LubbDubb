@@ -14,7 +14,6 @@ import type {
   TicketStateFilter,
   TicketTrackingFilter,
   TicketWatchFilter,
-  InsightsWindow,
   GoalAgentsPayload,
 } from '../types.js';
 import { needsYouOf } from './needsYou.js';
@@ -24,7 +23,7 @@ import { goalOfOrigin } from './goalRefs.js';
 import type { GoalPageView, GoalTab } from './goalPage.js';
 import { buildPrPage } from './prPage.js';
 import type { PrPageView } from './prPage.js';
-import type { ConfigTab, ConsolePanel, ConsoleTab, InsightsScope, InsightsView } from '../cockpit/actions.js';
+import type { ConfigTab, ConsolePanel, ConsoleTab } from '../cockpit/actions.js';
 import type {
   ErrorsShow,
   ErrorsSort,
@@ -126,11 +125,6 @@ export interface CockpitView {
   viewingRetro: string | null;
   hatching: string | null;
   viewingScratchpad: string | null;
-  insightsView: InsightsView;
-  insightsScope: InsightsScope;
-  insightsWindow: InsightsWindow;
-  poolProject: string | null;
-  poolStep: string | null;
   sheetEnvironment: string | null;
 }
 
@@ -176,11 +170,6 @@ interface StateInputs {
   viewingRetro: string | null;
   hatching: string | null;
   viewingScratchpad: string | null;
-  insightsView: InsightsView;
-  insightsScope?: InsightsScope;
-  insightsWindow: InsightsWindow;
-  poolProject?: string | null;
-  poolStep?: string | null;
   sheetEnvironment?: string | null;
   selectedGoal: string | null;
   selectedPr?: number | null;
@@ -341,11 +330,6 @@ function placeView(input: StateInputs) {
   return {
     consolePanel: input.consolePanel,
     tab: input.tab,
-    insightsView: input.insightsView,
-    insightsScope: input.insightsScope ?? 'mine',
-    insightsWindow: input.insightsWindow,
-    poolProject: input.poolProject ?? null,
-    poolStep: input.poolStep ?? null,
     sheetEnvironment: input.sheetEnvironment ?? null,
     collapsedFeatures: new Set(input.collapsed ?? []),
     goalTab: input.goalTab ?? null,

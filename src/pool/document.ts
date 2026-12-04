@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { isThroughputMeasure } from '../insights/throughputInsights.js';
+import { isThroughputMeasure } from '../insights/throughputMeasures.js';
 import { CAUSES_BY_KIND } from '../remedies/remedies.js';
 import { LESSON_FIXES } from '../lessons/fixes.js';
 import type {

@@ -51,8 +51,6 @@ function view(state: AppState, selectedGoal: string | null = null, goalTab: Goal
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal,
     consolePanel: null,
     tab: 'overview',

@@ -37,6 +37,7 @@ import type { GoalAppraisalVerdictName } from '../goalAppraisal.js';
 import type { AreaPathTree } from '../../intake/placement.js';
 import type { RemedySubmission } from '../../remedies/remedies.js';
 import type { ReviewThreadLabelSubmission } from '../../review/threadLabels.js';
+import type { ProjectLabels } from '../../insights/labels.js';
 import type { FeatureSummaryInput } from '../../featureSummaries/featureSummary.js';
 import type { BotPrRiskInput, BotPrRiskRecorded } from '../../botPrs/riskRecord.js';
 import type { AppErrorDetailRead, AppErrorTriageInput, AppErrorTriageRecorded } from '../../appErrors/triageRecord.js';
@@ -217,6 +218,8 @@ export interface McpToolDeps {
   errors?: ErrorRecorder;
   /** Where `evidence_record` tells a goal's supervisor. → docs/spec/04-post-merge.md#evidence */
   postMerge?: Pick<PostMerge, 'events' | 'validationRoot'>;
+  /** `insights.labels`: the project's labels beyond the core list. → docs/spec/25-insights.md#labels */
+  projectLabels?: ProjectLabels;
 }
 
 interface PrReplyDesk {

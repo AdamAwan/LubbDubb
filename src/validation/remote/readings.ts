@@ -14,6 +14,7 @@ import { handsBackAScreen, stepArea, stepDriven, stepScript } from '../steps.js'
 import { remoteValidationRunDir } from './origin.js';
 import { foldCapture, foldRowOutcome, parseRunReport, type RowOutcome, type RunReport } from './report.js';
 import { atCommand } from '../../environments/readingExtensions.js';
+import { noteFailedReading } from '../sendBack.js';
 
 // → docs/spec/36-remote-validation.md#the-report-is-the-only-source-of-row-outcomes
 
@@ -421,12 +422,13 @@ export class RemoteReadingDesk {
           `This is not written onto the goal's own check: it already reads \`${check.state}\`, recorded by ` +
           `${whose(check)}, and a reading somebody took is theirs. The sheet keeps this one instead.`,
       };
-    this.deps.store.validation.recordValidationResult(run.goalRef, check.id, {
+    const written = this.deps.store.validation.recordValidationResult(run.goalRef, check.id, {
       state: folded.outcome === 'passed' ? 'passed' : folded.outcome === 'captured' ? 'captured' : 'failed',
       note: `${folded.detail ?? 'the run reported it.'} → the validation sheet for \`${run.environment}\`.`,
       by: took,
       ...(capture === null ? {} : { capture }),
     });
+    noteFailedReading(this.deps.store, run.goalRef, written);
     return { wrote: true, kept: null };
   }
 

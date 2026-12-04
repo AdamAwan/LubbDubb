@@ -665,7 +665,7 @@
             <li><a href="#moves">Your five moves</a></li>
             <li><a href="#rail">What you're asked</a></li>
             <li><a href="#day">A day</a></li>
-            <li><a href="#readings">Four readings</a></li>
+            <li><a href="#readings">Insights</a></li>
             <li><a href="#avoid">Four ways to fail</a></li>
             <li><a href="#fixed">Not negotiable</a></li>
             <li><a href="#week">First week</a></li>
@@ -927,8 +927,9 @@
               <li>
                 <div class="when">Glance</div>
                 <div class="what">
-                  <b>Four readings in the top bar</b>
-                  Faults, then Output, then Yield, then Spend — in that order. What each is for is below.
+                  <b>Faults, then Insights</b>
+                  The fault count in the top bar, then Insights once a day: what should you change this week. What it
+                  draws is below.
                 </div>
               </li>
               <li>
@@ -962,43 +963,35 @@
 
           <section class="band" id="readings">
             <p class="kicker">06 — Instruments</p>
-            <h2>Four readings, and the one number that matters</h2>
+            <h2>What should you change?</h2>
             <div class="cards">
               <article class="card">
                 <h3>Faults</h3>
-                <p>Recorded failures. Blocks nothing.</p>
+                <p>Recorded failures, in the top bar. Blocks nothing.</p>
                 <p class="watch">A rising count means something is quietly not working.</p>
               </article>
               <article class="card">
-                <h3>Output</h3>
+                <h3>Vitals</h3>
                 <p>
-                  The only reading against <em>time</em> — the only way to tell a fleet that's producing from one that's
-                  merely busy.
+                  How long asks wait on you, when the allowance runs out, the share merged without a send-back, agent
+                  time per shipped goal — each against the week before.
                 </p>
-                <p class="watch">Dispatches per merge: effort over output.</p>
+                <p class="watch">The word <em>worse</em> beside one.</p>
               </article>
               <article class="card">
-                <h3>Yield</h3>
-                <p>How runs ended, the CI red rate, and the median time back to green.</p>
-                <p class="watch">The repeats table — a goal that quietly went round four times.</p>
+                <h3>Findings</h3>
+                <p>What to change, ranked by the agent time it costs, each with the one to three things you can do.</p>
+                <p class="watch">The first one. Press its action; nothing else to read.</p>
               </article>
               <article class="card">
-                <h3>Spend</h3>
-                <p>Where the money went, split by phase and by goal.</p>
-                <p class="watch">Which phase is eating the budget, not the total.</p>
+                <h3>Checked and fine</h3>
+                <p>What was counted and did not trip, and each change you made, checked for a fortnight after.</p>
+                <p class="watch">A finding that came back: what you tried did not move it.</p>
               </article>
             </div>
             <p class="note">
-              <b>A rising dispatch line over a flat merge line is a fleet spinning</b>, and the fix is almost always
-              upstream of the agents: goals too vague, plans too coarse, or a check nobody classified so an agent keeps
-              being sent at a wall it was never getting through.
-            </p>
-            <p>
-              Throughput has two dials, and neither is the model. <strong>Concurrency</strong> is the fleet cap,
-              adjustable live — but its real ceiling is how fast you answer the rail, so if the rail is always full,
-              lower it. Parked agents holding slots are worse than idle ones. The other dial is
-              <strong>how much you had to answer</strong>: a goal that ran ticket to merge on two clicks is the point; a
-              goal that took nine escalations was a goal whose owner was missing something.
+              <b>Effort is agent time, not money</b>: the slots are what the fleet has least of. Cost is drawn beside
+              it, never in its place. The raw tables and their CSV are one click down, under Records.
             </p>
           </section>
 

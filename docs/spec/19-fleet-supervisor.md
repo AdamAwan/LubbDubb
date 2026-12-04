@@ -46,6 +46,8 @@ What differs:
 | `fleet_stall`       | The fleet has started nothing for `fleetStallCycles` cycles with work waiting.                                       |
 | `operator_answered` | The operator answered one of its cards.                                                                              |
 | `timer`             | A timer it set came due.                                                                                             |
+| `count_tripped`     | A count nobody else owns tripped ([25](25-insights.md#who-counts-and-who-judges)).                                   |
+| `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                         |
 | `read_failing`      | A standing read answered `unknown` three times in a row and its owner is not live ([26](26-source-reads.md#health)). |
 
 - **An error on no goal.** `SupervisorAppErrors` (`src/supervisor/appErrors.ts`), the desk that hands
@@ -64,14 +66,15 @@ What differs:
 (`src/supervisor/fleetTools.ts`), and every other supervisor the goal tools. Both the desk's scripted
 seam and the channel resolve tools through it, so the token's goal still decides what is served.
 
-| Tool                | Does                                                                                                                 |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `fleet_read`        | Every live goal supervisor (no feature's) and how it is doing, the moved errors on no goal, each environment's head. |
-| `notify_supervisor` | Enqueues a `fleet_note` event, its note as the summary, for one goal's live supervisor.                              |
-| `ask_operator`      | A card, as a goal's ([05](05-reaching-the-operator.md#a-card)); it carries no origin.                                |
-| `timer_set`         | Wake me later ([04](04-post-merge.md#timers)); no maximum watch applies.                                             |
-| `notes_write`       | Replaces its notes.                                                                                                  |
-| `hold`              | Decides to do nothing now.                                                                                           |
+| Tool                | Does                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fleet_read`        | Every live goal supervisor (no feature's) and how it is doing, the moved errors on no goal, each environment's head.                           |
+| `notify_supervisor` | Enqueues a `fleet_note` event, its note as the summary, for one goal's live supervisor.                                                        |
+| `ask_operator`      | A card, as a goal's ([05](05-reaching-the-operator.md#a-card)); it carries no origin.                                                          |
+| `timer_set`         | Wake me later ([04](04-post-merge.md#timers)); no maximum watch applies.                                                                       |
+| `notes_write`       | Replaces its notes.                                                                                                                            |
+| `finding_write`     | Judges a tripped count it owns: why, and which actions; or a line on an ended check it filed ([25](25-insights.md#who-counts-and-who-judges)). |
+| `hold`              | Decides to do nothing now.                                                                                                                     |
 
 `notify_supervisor` is the one supervisor tool that takes a goal as an argument. That does not break
 [02's rule](02-supervisor.md#tools) that a tool acts only on its token's goal, because it does not act

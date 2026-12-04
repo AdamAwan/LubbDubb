@@ -1,0 +1,179 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as React from 'react';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { InsightsPage } from '../src/types.js';
+import { demoInsightsPage } from './support/demoInsights.js';
+
+(globalThis as { React?: typeof React }).React = React;
+
+const { InsightsReading } = await import('../web/src/components/InsightsPage.js');
+const { RefLinks } = await import('../web/src/components/refs.js');
+const { toCsv } = await import('../web/src/components/csv.js');
+
+// → docs/spec/25-insights.md#the-page
+
+const NOW = Date.parse('2026-12-04T12:00:00.000Z');
+
+function draw(mutate: (page: InsightsPage) => void = () => {}): string {
+  const page = demoInsightsPage(NOW);
+  mutate(page);
+  return renderToStaticMarkup(
+    createElement(RefLinks, {
+      refUrls: {},
+      openGoal: () => undefined,
+      hasGoal: () => true,
+      openPr: () => undefined,
+      hasPr: () => false,
+      children: createElement(InsightsReading, {
+        page,
+        now: NOW,
+        onAct: async () => null,
+        onDecide: async () => undefined,
+      }),
+    }),
+  );
+}
+
+function card(html: string, title: string): string {
+  const at = html.indexOf(`<span>${title}</span>`);
+  assert.notEqual(at, -1, `no trend card titled ${title}`);
+  const end = html.indexOf('</svg>', at);
+  return html.slice(at, end);
+}
+
+test('a field is quoted when it must be, and left alone when it need not be', () => {
+  assert.equal(toCsv([['plain', 1]]), 'plain,1');
+  assert.equal(toCsv([['a,b']]), '"a,b"');
+  assert.equal(toCsv([['say "hi"']]), '"say ""hi"""');
+  assert.equal(toCsv([['two\nlines']]), '"two\nlines"');
+  assert.equal(toCsv([[' padded ']]), '" padded "');
+  assert.equal(toCsv([[null, 'x']]), ',x');
+});
+
+test('the page asks its question over the window, and draws the four vitals', () => {
+  const html = draw();
+  assert.match(html, /<h2>What should you change\?<\/h2>/);
+  assert.match(html, /counted 2m ago/);
+  for (const label of [
+    'Asks wait on you',
+    'Allowance runs out',
+    'Merged without a send-back',
+    'Agent time per shipped goal',
+  ])
+    assert.ok(html.includes(label), label);
+  assert.match(html, /7 of 11/);
+  assert.match(html, /4h 20m/);
+  assert.equal(html.match(/class="cn-ins-worse"/g)?.length, 2, 'the two vitals that moved the wrong way say so');
+});
+
+test('a vital with nothing to count says so rather than drawing a zero', () => {
+  const html = draw((page) => {
+    page.vitals.mergedClean = { now: null, before: null, worse: false, clean: 0, merged: 0 };
+    page.vitals.agentMsPerShippedGoal = { now: null, before: null, worse: false, costUsd: null, shipped: 0 };
+  });
+  assert.equal(html.match(/nothing merged/g)?.length, 2);
+});
+
+test('effort by goal carries rank and flag, the rest as one row, and agent time before cost', () => {
+  const html = draw();
+  assert.match(html, /6th<\/span>/);
+  assert.match(html, /1st ★/);
+  assert.match(html, /8 more/);
+  assert.match(html, /14h<small>\$58<\/small>/);
+  assert.match(html, /By module/);
+  assert.match(html, /no module/);
+});
+
+test('without the module extension there is no split by module', () => {
+  const html = draw((page) => {
+    page.effort.byModule = null;
+  });
+  assert.doesNotMatch(html, /By module/);
+  assert.match(html, /By goal/);
+  assert.match(html, /By kind of work/);
+});
+
+test('a week with too little to count breaks the line rather than drawing a zero', () => {
+  const merged = card(draw(), 'Merged without a send-back');
+  assert.equal(merged.match(/<polyline/g)?.length, 2, 'the gap at the fifth week splits the line in two');
+  assert.match(draw(), /Counted since/);
+});
+
+test('a trend with too few weeks reads too early to say', () => {
+  const html = draw((page) => {
+    page.trends.askWaitMs.verdict = 'too_early';
+  });
+  assert.match(card(html, 'Asks wait on you'), /too early to say/);
+  assert.match(card(html, 'Agent time per shipped goal'), /better · converging/);
+});
+
+test('the records are folded shut', () => {
+  const html = draw();
+  assert.match(html, /Records/);
+  assert.doesNotMatch(html, /<table/);
+  assert.match(html, /A tool the fleet calls being refused more than half the time\./);
+});
+
+test('findings sit under the vitals, ranked, each with its cost, its actions and who filed it', () => {
+  const html = draw();
+  const vitals = html.indexOf('Agent time per shipped goal');
+  const findings = html.indexOf('Findings <small>');
+  const effort = html.indexOf('Where the effort went');
+  assert.ok(vitals < findings && findings < effort, 'between the vitals and the effort');
+  const order = [
+    'The weekly allowance runs out',
+    'Asks wait on you 1.9 times',
+    'Holds 31% of agent time',
+    'Bug fixes in billing',
+  ];
+  const at = order.map((sentence) => html.indexOf(sentence));
+  assert.ok(
+    at.every((n, i) => n > findings && (i === 0 || n > at[i - 1]!)),
+    `ranked by agent time: ${at.join(', ')}`,
+  );
+  assert.match(html, /43h at risk/);
+  assert.match(html, /9h parked<\/div><div class="cn-ins-cost-m">5 asks open/);
+  assert.match(html, /9h agent time<\/div><div class="cn-ins-cost-m">\$58/);
+  assert.match(html, /Answer 5 asks<\/button>/);
+  assert.match(html, /Open a goal to clean up billing<\/button>/);
+  assert.equal(html.match(/filed by LubbDubb/g)?.length, 5);
+  assert.doesNotMatch(html, /class="btn btn[^"]*">[^<]*#\d/, 'no reference inside an action button');
+  assert.match(html, />Put first<\/button><span class="cn-refs"><button[^>]*>#405</, 'the reference beside it');
+});
+
+test('a week with nothing to change says so in one line', () => {
+  const html = draw((page) => {
+    page.findings = [];
+  });
+  assert.match(html, /Nothing to change this week\./);
+});
+
+test('a finding acted on says when', () => {
+  const html = draw((page) => {
+    page.findings[0]!.acted = { action: 'setup:values', at: new Date(NOW - 3 * 3_600_000).toISOString() };
+  });
+  assert.match(html, /acted 3h ago · filed by LubbDubb/);
+});
+
+test('labels to decide sit under the findings: approve or fold a provisional one, remove one unused', () => {
+  const html = draw();
+  const findings = html.indexOf('Findings <small>');
+  const labels = html.indexOf('Labels to decide');
+  const effort = html.indexOf('Where the effort went');
+  assert.ok(findings < labels && labels < effort, 'between the findings and the effort');
+  assert.match(html, /copy-text<\/span> proposed, used 4 times\. Would fold into <span class="cn-ins-tag">incomplete/);
+  assert.match(html, />Approve<\/button>/);
+  assert.match(html, />Reject, fold into incomplete<\/button>/);
+  assert.match(html, /Fold elsewhere…/);
+  assert.match(html, /pricing<\/span> not used for 41 days; proposed for removal/);
+  assert.match(html, />Remove, fold into other<\/button>/);
+});
+
+test('with no label to decide and nothing asking, the section is not drawn', () => {
+  const html = draw((page) => {
+    page.labels = [];
+  });
+  assert.doesNotMatch(html, /Labels to decide/);
+});

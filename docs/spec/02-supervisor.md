@@ -73,6 +73,8 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `goal_joined`, `goal_question`, `inbox_shared`                       | For a feature supervisor only ([22](22-feature-supervisor.md#what-wakes-it)).                                                                                                 |
 | `module_note`, `module_answered`                                     | For a feature supervisor only, from its module's ([24](24-module-supervisor.md)).                                                                                             |
 | `feature_joined`, `feature_question`, `feature_changed`, `pr_merged` | For a module supervisor only ([24](24-module-supervisor.md#what-wakes-it)).                                                                                                   |
+| `count_tripped`                                                      | For the fleet, a feature or a module supervisor: a count it owns tripped on Insights ([25](25-insights.md#who-counts-and-who-judges)).                                        |
+| `check_ended`                                                        | For the fleet, a feature or a module supervisor: the fortnight after the operator acted on a finding it filed is up ([25](25-insights.md#after-you-act)).                     |
 | `read_matched`, `read_failing`, `read_ended`                         | A standing read the supervisor registered matched, kept failing or ended ([26](26-source-reads.md#standing-reads)).                                                           |
 | `question_answered`                                                  | For a feature or module supervisor: a question it asked has its answer ([26](26-source-reads.md#questions)).                                                                  |
 
@@ -159,7 +161,7 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
   `CLAUDE.md` are loaded. It is the same directory every turn, because a session resumes only in the
   directory it was created in.
 - Tools: `--mcp-config` names the supervisor's channel alone (`--strict-mcp-config`); allowed are its
-  fifteen tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
+  sixteen tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
   are disallowed. A goal's supervisor never gets the project's sources; a feature's or a module's may
   ([22](22-feature-supervisor.md#sources), [24](24-module-supervisor.md#sources)). A script or a query
   runs only through a tool that guards and records it ([26](26-source-reads.md)), never by hand.
@@ -227,14 +229,15 @@ refused. `main` starts it at boot.
 | `ask_operator`      | A card ([05](05-reaching-the-operator.md#a-card)).                                                                |
 | `open_conversation` | A conversation ([05](05-reaching-the-operator.md#a-conversation)).                                                |
 | `timer_set`         | Wake me later ([04](04-post-merge.md#timers)).                                                                    |
-| `read_register`     | A standing read the harness runs ([26](26-source-reads.md#standing-reads)).                                       |
-| `read_change`       | Changes one of its standing reads.                                                                                |
-| `read_stop`         | Stops one of its standing reads.                                                                                  |
-| `read_hand_up`      | Hands a standing read to its feature once its verdict is signed off ([26](26-source-reads.md#handing-a-read-up)). |
 | `proof_plan_write`  | Proposes the goal's proof plan ([04](04-post-merge.md#the-proof-plan)).                                           |
 | `verdict_propose`   | Proposes the goal's verdict ([04](04-post-merge.md#the-verdict)).                                                 |
 | `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                                                      |
 | `shelve_worker`     | Stops a worker waiting on the operator to free its slot ([15](15-shelving.md#shelving)).                          |
+| `label_send_back`   | Says why a send-back on the goal happened, as a label ([25](25-insights.md#send-back-reasons)).                   |
+| `read_register`     | A standing read the harness runs ([26](26-source-reads.md#standing-reads)).                                       |
+| `read_change`       | Changes one of its standing reads.                                                                                |
+| `read_stop`         | Stops one of its standing reads.                                                                                  |
+| `read_hand_up`      | Hands a standing read to its feature once its verdict is signed off ([26](26-source-reads.md#handing-a-read-up)). |
 | `hold`              | Decides to do nothing now, and says why.                                                                          |
 
 Every tool but `goal_read` requires `reason`. Each call writes a feed row ([06](06-feed.md)). A

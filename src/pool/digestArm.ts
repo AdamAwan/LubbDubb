@@ -1,5 +1,5 @@
 import { CAUSES_BY_KIND, GUARD_ORDER } from '../remedies/remedies.js';
-import { isReturnOrigin } from '../insights/remedyInsights.js';
+import { isReturnOrigin } from '../insights/returnOrigins.js';
 import { PHASE_ORDER, phaseOf, type SpendPhase } from '../insights/spendInsights.js';
 import type { Store } from '../store/store.js';
 import type {
@@ -18,11 +18,11 @@ import {
   poolableThroughputMeasures,
   THROUGHPUT_EVENT_KINDS,
   throughputMeasureOf,
-} from '../insights/throughputInsights.js';
+} from '../insights/throughputMeasures.js';
 import { VERBS_BY_SUBJECT } from '../usage/events.js';
 import { choiceKey, choiceSightings } from '../insights/choiceInsights.js';
 import { POOL_SCHEMA_VERSION } from './document.js';
-import { isDispatchRule } from '../insights/taskTypeSpend.js';
+import { isDispatchRule } from '../insights/ruleNames.js';
 import { DAY_MS, utcDay } from '../primitives.js';
 import { lessonGuardCounts } from '../lessons/evidence.js';
 import { readLessonInsights, type LessonReadingContext } from '../lessons/lessonReading.js';
@@ -120,7 +120,7 @@ function poolLessons(store: Store, context: PoolLessonContext, since: string, no
 }
 
 /** The first instant the pool's ninety days reach back to from `now`. */
-export function retentionStart(now: string): string {
+function retentionStart(now: string): string {
   return new Date(new Date(now).getTime() - POOL_RETENTION_DAYS * DAY_MS).toISOString();
 }
 

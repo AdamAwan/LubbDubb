@@ -27,6 +27,8 @@ import { FeatureDesk } from '../supervisor/feature/featureDesk.js';
 import { type FeatureOf, routedFeatureOf } from '../supervisor/feature/featureOf.js';
 import { wireFeatureInbox } from '../supervisor/feature/featureInbox.js';
 import { wireStoryChanges } from '../supervisor/feature/storyChanges.js';
+import { BeforeAfterDesk } from '../supervisor/findings/checkDesk.js';
+import { CountTripDesk } from '../supervisor/findings/tripDesk.js';
 import { ModuleDesk } from '../supervisor/module/moduleDesk.js';
 import { isModuleKey } from '../supervisor/module/moduleKey.js';
 import { routedModuleOf } from '../supervisor/module/moduleOf.js';
@@ -55,6 +57,9 @@ export interface SupervisorParts {
   features: FeatureDesk;
   /** Places features in their modules, keeps the weekly look, passes on questions left too long. → docs/spec/24-module-supervisor.md */
   modules: ModuleDesk;
+  /** Tells a tripped count's owner, at most every half hour. → docs/spec/25-insights.md#who-counts-and-who-judges */
+  trips: CountTripDesk;
+  checks: BeforeAfterDesk;
   channel: SupervisorChannel;
   /** Runs the standing reads that are due. → docs/spec/26-source-reads.md#standing-reads */
   standingReads: StandingReadDesk;
@@ -144,11 +149,13 @@ export function buildSupervisor(
   const features = new FeatureDesk({ deps, featureOf, errors });
   const moduleOf = routedModuleOf(config.supervisor.moduleExtension, { host: base.extensions, errors });
   const modules = new ModuleDesk({ deps, moduleOf, errors });
+  const trips = new CountTripDesk({ deps, errors });
+  const checks = new BeforeAfterDesk({ deps, errors });
 
   const standingReads = new StandingReadDesk(deps, errors);
   deps.questions.recover();
 
-  return { feed, events, deps, desk, features, modules, featureOf, channel, transcripts, standingReads };
+  return { feed, events, deps, desk, features, modules, trips, checks, featureOf, channel, transcripts, standingReads };
 }
 
 /** The supervisor passes in the reconcile phase that are not the timers. */
@@ -252,6 +259,8 @@ export function wireSupervisor(
   late.harness.on('cycle:end', () => {
     parts.features.run();
     parts.modules.run();
+    parts.trips.run();
+    parts.checks.run();
   });
   wireFeatureInbox(base.discussions, { deps: parts.deps, featureOf: parts.featureOf, errors: base.errors });
   wireStoryChanges({

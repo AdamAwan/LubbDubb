@@ -43,8 +43,6 @@ function view(over: Partial<Parameters<typeof buildViewModel>[0]> = {}): Cockpit
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
     tab: 'feed',

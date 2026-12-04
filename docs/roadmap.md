@@ -10,7 +10,7 @@ deciding what belongs on it.
 | [2 — Decide how](#2--decide-how)                       | decides how each goal is delivered and proven        | Done        |
 | [3 — Suggest what](#3--suggest-what)                   | reads the company and suggests what should change    | Started     |
 | [4 — Owners at every level](#4--owners-at-every-level) | owns features and modules, not only goals            | Started     |
-| [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Not started |
+| [5 — Close the gaps](#5--close-the-gaps)               | learns from every correction what it was missing     | Started     |
 | [6 — Earn autonomy](#6--earn-autonomy)                 | acts without sign-off where it has proven it can     | Not started |
 
 [`feature-timeline.md`](feature-timeline.md) has the detail of what landed when. The cockpit draws this roadmap
@@ -31,7 +31,7 @@ under **Roadmap** in the bar's menu ([21](spec/21-roadmap.md)); a change here is
   per kind of work.
 - **After the merge.** Environments, arrivals, validation, a post-deploy watch.
 - **Knowledge.** One store for what agents learn, lessons the repository keeps, a cross-fleet pool.
-- **The cockpit.** Needs you, insights, the runway, config health, the error log, self-update.
+- **The cockpit.** Needs you, Insights (what to change, ranked by the agent time it costs), the runway, config health, the error log, self-update.
 
 ## 2 — Decide how
 
@@ -108,7 +108,8 @@ placeholders.
   repository, read fresh on every wake, is its source; its notes reach every feature in it; a
   feature's question goes to it before the overseer; it suggests changes to the document as a card;
   a new feature, a feature's question or notes, a merged pull request, an arrival, a shared inbox
-  item and a weekly look wake it. Not built: retiring it and writing an accepted document change.
+  item and a weekly look wake it; with no live feature left it retires, passing its open questions
+  to the overseer first. Not built: writing an accepted document change.
   → [24](spec/24-module-supervisor.md)
 - **Source reads** — done: a supervisor reads a source through a query, a script or a question the
   harness runs and records, now or on a cadence, with no model turn per reading; a proof plan's watch
@@ -127,19 +128,28 @@ Next, in order:
 2. **Hand the signals turn the live features and modules**, so it can scope entries without the
    project's skill naming them. Until then the watcher wakes few owners.
 3. **Correct a boss's notes from the cockpit**: today a feature's and a module's notes are read only.
-4. **Tidy the ModuleBoss**: retire a module's supervisor, including after a rename in the extension,
-   which today leaves the old one live; and decide whether a question may wait up to an hour (30
-   minutes at the feature, 30 at the module) before it reaches the overseer.
+4. **Tidy the ModuleBoss**: decide whether a question may wait up to an hour (30 minutes at the
+   feature, 30 at the module) before it reaches the overseer. Retiring a module's supervisor with no
+   live feature, including after a rename in the extension, is done
+   ([24](spec/24-module-supervisor.md#one-more-supervisor)).
 
 ## 5 — Close the gaps
 
-**Not started.** Every correction the overseer makes is treated as a missing source.
+**Started.** → [25](spec/25-insights.md#labels) Every correction the overseer makes is treated as a missing source.
 
 - **Record a correction as a gap**: what the agent did not know, and where it should have come from.
-  First: a question a boss passes on to the overseer, recorded with what was missing.
+  Built first: a question a feature or module supervisor passes on to the overseer carries a gap
+  label from a short list, with one line (`other`, with the question's first line, where none judged
+  it); a send-back carries its goal supervisor's reason, and a review thread the kind of comment.
+  Labels can be proposed and are approved or folded on the Insights page. Still to build: a
+  correction made in a conversation or a declined plan, and where the missing thing should have come
+  from as its own field.
 - **Show the gaps**: which sources are missing most often, so the overseer knows what to connect
-  next.
+  next. Built first: gaps are recorded and shown — Insights finds three gaps with the same label in a
+  week and offers a goal to put it on the ticket template.
 - **Check a gap is closed**: a correction made twice for the same reason is surfaced, not repeated.
+  Built first: acting on a finding opens a fortnight's before and after; a count that did not move
+  brings the finding back, saying what was tried ([25](spec/25-insights.md#after-you-act)).
 
 ## 6 — Earn autonomy
 

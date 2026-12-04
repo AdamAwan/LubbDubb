@@ -6,6 +6,7 @@ import type { RateLimitPark } from './streamJsonSession.js';
 import { debugLog } from '../debug.js';
 import type { AgentChannels } from './agentChannels.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
+import { updateAgent } from './agentStatus.js';
 
 // → docs/spec/10-agent-runtimes.md
 
@@ -123,7 +124,7 @@ export class AgentParks {
     }
     const reason = agent.waitingReason ?? 'Resumed agent is awaiting your input.';
     this.parked.add(agent.id);
-    this.store.agents.updateAgent(agent.id, { status: 'waiting', waitingReason: reason });
+    updateAgent(this.store, agent.id, { status: 'waiting', waitingReason: reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agent.id, task.id);
     const hasOpen = this.store.escalations.listOpenEscalations().some((e) => e.agentId === agent.id);
@@ -185,7 +186,7 @@ export class AgentParks {
     }
     this.parked.add(agentId);
     this.store.agents.setAgentResumed(agentId, null);
-    this.store.agents.updateAgent(agentId, { status: 'waiting', waitingReason: reason });
+    updateAgent(this.store, agentId, { status: 'waiting', waitingReason: reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agentId, task.id);
     this.events.emit('waiting', { agentId, taskId: task.id, reason, ask });
@@ -201,10 +202,7 @@ export class AgentParks {
     this.parked.add(agentId);
     this.stalled.delete(agentId);
     this.store.agents.setAgentResumed(agentId, null);
-    this.store.agents.updateAgent(
-      agentId,
-      asked ? { status: 'waiting' } : { status: 'waiting', waitingReason: reason },
-    );
+    updateAgent(this.store, agentId, asked ? { status: 'waiting' } : { status: 'waiting', waitingReason: reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agentId, task.id);
     this.events.emit('limited', { agentId, taskId: task.id, reason, resetsAt: park.resetsAt });
@@ -214,7 +212,7 @@ export class AgentParks {
   reinstateLimitPark(agentId: string, task: Task, park: LimitPark): void {
     this.limited.set(agentId, park);
     this.parked.add(agentId);
-    this.store.agents.updateAgent(agentId, { status: 'waiting', waitingReason: park.reason });
+    updateAgent(this.store, agentId, { status: 'waiting', waitingReason: park.reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agentId, task.id);
   }
