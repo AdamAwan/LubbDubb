@@ -17,6 +17,8 @@ interface ModuleWakeInput {
   notes: string;
   renewed: boolean;
   sources: { tools: readonly string[]; skill: string } | null;
+  /** The module's counts, on the weekly look's wake only. */
+  counts?: readonly string[] | null;
 }
 
 const RENEWED = [
@@ -90,6 +92,7 @@ export function renderModuleWakeMessage(input: ModuleWakeInput): string {
     ...eventLines(input.events),
     '',
     ...sourceChangedLines(input.events, input.sources !== null, 'module'),
+    ...(input.counts ?? []),
     '## Questions put to you',
     '',
     ...questionLines(input.questions),

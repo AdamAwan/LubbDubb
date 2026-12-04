@@ -91,6 +91,13 @@ function settleProofPlan(
   const newest = store.supervisor.newestProofPlan(card.goal);
   if (newest === null || newest.version !== card.version || newest.status !== 'proposed') return;
   store.supervisor.setProofPlanStatus(card.goal, card.version, answer.status, answer.note);
+  if (answer.status === 'sent_back')
+    store.sendBacks.record({
+      goal: card.goal,
+      kind: 'proof_plan',
+      ref: `proof_plan:${card.goal}:${card.version}`,
+      detail: answer.note,
+    });
 }
 
 export function listenForProofPlanAnswers(

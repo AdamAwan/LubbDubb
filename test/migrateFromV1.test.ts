@@ -21,12 +21,19 @@ import { buildSystem, type System } from './support/system.js';
 // v1 itself; its header says which goal is in which state). → docs/spec/09-configuration.md#migrating-from-v1
 
 const SUPERVISOR_TABLES = [
+  'agent_spans',
   'decision_links',
   'environment_deploys',
   'feature_goals',
   'feature_questions',
   'feature_supervisors',
+  'finding_checks',
+  'finding_filings',
+  'finding_trips',
+  'findings',
   'goal_evidence',
+  'label_uses',
+  'labels',
   'module_features',
   'module_questions',
   'modules',
@@ -34,6 +41,7 @@ const SUPERVISOR_TABLES = [
   'priority_rankings',
   'project_signals',
   'proof_plans',
+  'send_backs',
   'shelves',
   'signal_entries',
   'signal_refreshes',

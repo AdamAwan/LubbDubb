@@ -5,7 +5,6 @@ import type {
   EjectionOutcome,
   FaultReports,
   FilingTargetProbe,
-  InsightsWindow,
   IssueFiled,
   RecoveryVerdict,
   UpgradeAction,
@@ -63,13 +62,6 @@ export type ConsoleTab =
   | 'config'
   | 'feed';
 
-export type InsightsView =
-  'economics' | 'allowance' | 'reliability' | 'throughput' | 'causes' | 'trend' | 'mcp' | 'usage';
-
-/* Whose numbers a reading is over. Every tab answers for this fleet; four of them
-   the pool can answer too. → docs/spec/17-cockpit.md#just-me-or-the-pool */
-export type InsightsScope = 'mine' | 'pool';
-
 export interface CockpitActions {
   refresh(): Promise<void>;
   pulse(): Promise<void>;
@@ -123,13 +115,7 @@ export interface CockpitActions {
   hatchEgg(id: string | null): void;
   viewScratchpad(issueRef: string | null): void;
   openConfig(where: { configTab?: ConfigTab; configGroup?: string | null }): void;
-  openInsights(where: {
-    insightsView?: InsightsView;
-    insightsScope?: InsightsScope;
-    insightsWindow?: InsightsWindow;
-    poolProject?: string | null;
-    poolStep?: string | null;
-  }): void;
+  openInsights(): void;
   selectGoal(ref: string | null): void;
   /**
    * The goal, opened on the pane the ask being pressed is answered in. `selectGoal`

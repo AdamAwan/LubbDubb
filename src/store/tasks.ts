@@ -149,15 +149,6 @@ export class TaskStore {
     return rows.map(rowToSummary);
   }
 
-  countTasksNamingTools(since: string, names: readonly string[]): Map<string, number> {
-    if (names.length === 0) return new Map();
-    const columns = names.map((_, i) => `SUM(CASE WHEN instr(prompt, ?) > 0 THEN 1 ELSE 0 END) AS n${i}`).join(', ');
-    const row = this.ctx.db
-      .prepare(`SELECT ${columns} FROM tasks WHERE created_at >= ?`)
-      .get(...names, since) as Record<string, number | null>;
-    return new Map(names.map((name, i) => [name, row[`n${i}`] ?? 0]));
-  }
-
   listOutstandingTasks(): Task[] {
     const rows = this.ctx
       .prep(`SELECT * FROM tasks WHERE status IN ${ACTIVE_TASK_STATUS_SQL} ORDER BY created_at ASC`)

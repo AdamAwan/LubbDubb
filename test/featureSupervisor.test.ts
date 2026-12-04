@@ -213,6 +213,7 @@ test('a question the feature passes on is the goal’s card; the operator’s an
           await call('forward_question', {
             question: asked,
             note: 'no date in the notes',
+            gap: { label: 'decision', line: 'no ship date was decided' },
             reason: 'not mine',
           }),
         );

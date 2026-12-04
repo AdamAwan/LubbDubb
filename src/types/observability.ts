@@ -107,7 +107,7 @@ export interface RuntimeHealthReading {
   stateBuilds: { whole: StateBuildTimings | null; sections: StateBuildTimings | null };
 }
 
-export type McpChannel = 'fleet' | 'desktop';
+type McpChannel = 'fleet' | 'desktop';
 
 export interface McpCall {
   id: string;

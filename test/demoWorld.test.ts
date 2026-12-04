@@ -36,15 +36,7 @@ const PAGE_READS = [
   '/api/config',
   '/api/setup',
   '/api/plugin',
-  '/api/spend?window=24h',
-  '/api/spend/trend?window=24h',
-  '/api/reliability?window=24h',
-  '/api/allowance?window=24h',
-  '/api/throughput?window=24h',
-  '/api/mcp/usage?window=24h',
-  '/api/usage?window=24h',
-  '/api/pool',
-  '/api/pool/insights',
+  '/api/insights',
 ];
 
 const ask = (method: string, path: string) => demoAnswer(fixtures, method, new URL(path, 'http://demo'));

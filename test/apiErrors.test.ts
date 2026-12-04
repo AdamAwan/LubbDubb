@@ -6,10 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './support/config.js';
 import { buildSystem } from './support/system.js';
-import { buildApp } from '../src/server/app.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import type { ApiErrorsPayload } from '../src/wire.js';
 import { workedAsOnePart } from './support/plans.js';
 
 class FakeChild extends EventEmitter implements StreamChild {
@@ -34,7 +32,7 @@ const REFUSAL =
   "This sometimes happens with safe, normal conversations. Claude Code can't respond to this message with Opus 5.5.\n\n" +
   'Details: `[reasoning_extraction]`';
 
-test('a refused turn on the stream is recorded and counted by /api/api-errors', async () => {
+test('a refused turn on the stream is recorded with its code and origin', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-api-errors-'));
   const children: FakeChild[] = [];
   const spawner: Spawner = () => {
@@ -71,20 +69,4 @@ test('a refused turn on the stream is recorded and counted by /api/api-errors', 
   assert.equal(rows[0]!.kind, 'safeguards');
   assert.equal(rows[0]!.code, 'reasoning_extraction');
   assert.equal(rows[0]!.originRef, 'issue:902:part:whole');
-
-  const { app } = await buildApp(system);
-  const res = await app.inject({ method: 'GET', url: '/api/api-errors?window=all' });
-  assert.equal(res.statusCode, 200);
-  const { insights } = res.json() as ApiErrorsPayload;
-  assert.equal(insights.total, 1);
-  assert.equal(insights.agentsAffected, 1);
-  assert.equal(insights.agentsStarted, 1);
-  assert.equal(insights.affectedRate, 1);
-  assert.deepEqual(insights.byCode, [{ key: 'reasoning_extraction', count: 1 }]);
-  assert.deepEqual(insights.byKind, [{ key: 'safeguards', count: 1 }]);
-  assert.equal(
-    insights.byDay.reduce((n, d) => n + d.errors, 0),
-    1,
-  );
-  await app.close();
 });

@@ -312,6 +312,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
     profiles: orderedProfiles(config.agentModels),
     reviewModes: reviewModeNames(config.review),
     reviewAllowSkip: config.review.allowSkip,
+    projectLabels: config.insights.labels,
     reviewPublisher: base.reviewPublisher,
     checkSets: config.validation.checkSets,
     autoUseAgentDescriptions: config.autoUseAgentDescriptions,

@@ -79,6 +79,8 @@ marked.
 | `module_note`       | Its module supervisor changed its notes or told it something ([24](24-module-supervisor.md#context-flows-down)). |
 | `module_answered`   | Its module supervisor answered a question it passed up or asked ([24](24-module-supervisor.md#questions)).       |
 | `source_changed`    | A signals refresh changed an entry for the feature, or for everyone ([20](20-signals.md#who-it-wakes)).          |
+| `count_tripped`     | A count tripped on one of its goals ([25](25-insights.md#who-counts-and-who-judges)).                            |
+| `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                     |
 
 `FEATURE_EVENT_KINDS` (`src/supervisor/feature/features.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a feature, so a worker on Feature-level work, which passes through
@@ -148,8 +150,11 @@ where it has none ([24](24-module-supervisor.md#questions)).
 
 `open_conversation` is not routed: something to talk through reaches the operator as before.
 
-Recording a question that reached the operator as a **gap** — what was missing and where it should
-have come from — is not built ([roadmap, stage 5](../roadmap.md#5--close-the-gaps)).
+A question that reaches the operator carries a **gap** — what was missing, as a label from a short
+list and one line ([25](25-insights.md#gaps)). `forward_question` requires one (`gap: {label, line}`
+or a proposed label); where the question goes up to the module, it travels with the question, and the
+module's own replaces it. A question passed on with no judgement — the end of a turn, the wait, no
+live supervisor — records the gap it was passed up with, else `other` with its first line.
 
 ## Inbox entries
 
@@ -193,17 +198,18 @@ reads it.
 `toolsFor` (`src/supervisor/tools.ts`) serves a feature's supervisor `buildFeatureTools`
 (`src/supervisor/feature/featureTools.ts`).
 
-| Tool               | Does                                                                                                   |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| `feature_read`     | The feature, its stories, its goals with their supervisors' notes, its open questions.                 |
-| `answer_question`  | Answers a goal's question ([questions](#questions)).                                                   |
-| `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card.                         |
-| `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                |
-| `suggest_change`   | A card suggesting a story's new description ([§](#suggesting-a-change)).                               |
-| `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)). |
-| `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                         |
-| `notes_write`      | Replaces its notes and tells its goals ([context](#context-flows-down)).                               |
-| `hold`             | Decides to do nothing now.                                                                             |
+| Tool               | Does                                                                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `feature_read`     | The feature, its stories, its goals with their supervisors' notes, its open questions.                                                    |
+| `answer_question`  | Answers a goal's question ([questions](#questions)).                                                                                      |
+| `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card, with its gap.                                              |
+| `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                                                   |
+| `suggest_change`   | A card suggesting a story's new description ([§](#suggesting-a-change)).                                                                  |
+| `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)).                                    |
+| `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                                                            |
+| `notes_write`      | Replaces its notes and tells its goals ([context](#context-flows-down)).                                                                  |
+| `finding_write`    | Judges a tripped count on one of its goals, or writes a line on an ended check it filed ([25](25-insights.md#who-counts-and-who-judges)). |
+| `hold`             | Decides to do nothing now.                                                                                                                |
 
 Like `notify_supervisor` ([19](19-fleet-supervisor.md#tools)), `notify_goal`, `answer_question` and
 `forward_question` name a goal without acting on it: each writes an event or a card, refused for a
@@ -293,6 +299,5 @@ more.
 
 ## Not built yet
 
-- **Recording a passed-on question as a gap.**
 - **Correcting a feature supervisor's notes from the cockpit.**
 - **Changes to a story other than its description** — title, acceptance criteria as its own field.
