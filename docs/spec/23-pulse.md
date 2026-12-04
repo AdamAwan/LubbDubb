@@ -13,8 +13,7 @@ Everything here not restated behaves as v1 04 says.
 - **A pass runs when it is on, the cycle has the read it needs, and its cadence has come round, and only then**; the first check that fails is the reason recorded. → [§](#when-a-pass-runs) · `test/pulseCadence.test.ts`
 - **A pass with a cadence runs on the first cycle after boot.** A cadence delays the repeat, never the first run. → [§](#cadence) · `test/pulseCadence.test.ts`
 - **Every pass names the dependency whose absence turns it off, or says it needs none, and the harness is handed every one of them.** A pass whose dependency is never handed is off for good without anything failing. → [§](#off) · `test/pulseCadence.test.ts`
-- **Cadence lives on the registry entry, not in the desk.** A desk that keeps its own finer clock declares `pacesItself` so the cockpit does not read it as running every cycle. → [§](#cadence) · _no test_
-- **The ledger is in memory.** A restart runs every pass with a cadence on its next cycle. → [§](#what-each-pass-did) · _no test_
+- **The ledger is in memory.** A restart runs every pass with a cadence on its next cycle. → [§](#what-each-pass-did) · `test/pulseLedgerRestart.test.ts`
 
 ## When a pass runs
 
@@ -29,6 +28,10 @@ For each entry of the phase being walked, `runPulse` asks in order:
 Otherwise it runs, and the harness records when it started and how long it took.
 
 ## Cadence
+
+Cadence lives on the registry entry, not in the desk. A desk that keeps its own finer clock declares
+`pacesItself` so the cockpit does not read it as running every cycle. No test can hold this: a clock
+kept inside a desk is invisible from the registry.
 
 `every` is in milliseconds. Today only `pool` has one (five minutes): it fetches the shared pool
 document on every pass, and nothing it reads moves faster than that.
