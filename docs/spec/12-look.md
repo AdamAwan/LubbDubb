@@ -9,6 +9,7 @@ else there (tokens only, presets, the print sheet, links) still holds.
 - **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
 - **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
+- **On a phone (720px or less) no page is wider than the screen.** → [§](#phone) · _no test_
 
 ## Shape
 
@@ -43,6 +44,19 @@ buttons are 26px tall, its tabs pad 7px a side, the fleet gauge's cap stepper dr
 (Fleet already names it), the pull requests tab is named PRs, and the Needs you tab carries no "new"
 tag, since it is the page the cockpit opens on. It
 still wraps rather than crops when it runs out of room on a narrower window.
+
+## Phone
+
+At 720px wide or less the cockpit is laid out for a phone. It does not have to be as good as the
+desktop, only usable: nothing makes the page wider than the screen, so the browser never zooms out.
+
+- The page scrolls as one, so the top bar scrolls away instead of holding a third of the screen.
+- The tabs scroll sideways in their own strip; the readings drop under them.
+- Multi-column layouts (the config rail, the orchestrator's split, the insights grid) stack.
+- The goal line's map scrolls sideways inside its card, and its ask callout opens as a sheet at
+  the foot of the screen.
+
+All of it is one `@media (max-width: 720px)` block at the end of `web/src/console/console.css`.
 
 ## The ask in front
 

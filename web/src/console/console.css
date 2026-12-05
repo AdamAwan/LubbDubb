@@ -10259,3 +10259,96 @@ span.cn-gl-dot {
   border-radius: var(--cn-r-sm);
   padding: 3px 6px;
 }
+
+/* ── Phone ───────────────────────────────────────────────────────────────────
+   Nothing may be wider than the screen: the tabs scroll sideways in their own
+   strip, the readings drop under them, and the goal line's ask opens as a sheet
+   at the foot of the screen. The page scrolls as one, so the bar scrolls
+   away rather than holding a third of a phone. → docs/spec/12-look.md#phone */
+@media (max-width: 720px) {
+  .cn,
+  .cn-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cn {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .cn-body {
+    overflow: visible;
+  }
+  .cn-q {
+    grid-template-columns: 3px minmax(0, 1fr);
+  }
+  .cn-bar {
+    padding: 6px 10px;
+    row-gap: 6px;
+  }
+  .cn-nav {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cn-reads {
+    margin-left: 0;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+  .cn-gl {
+    padding: 10px;
+    overflow-x: auto;
+  }
+  .cn-gl-grid {
+    grid-template-columns: minmax(84px, 34%) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .cn-gl-callout:not(.cn-gl-callout-big) {
+    position: fixed;
+    inset: auto 8px 8px 8px !important;
+    width: auto;
+    max-height: 70vh;
+    overflow: auto;
+    z-index: 50;
+  }
+  .cn-gl-callout-tip {
+    display: none;
+  }
+  .cn-gl-callout-shade {
+    padding: 8px;
+  }
+  .cn-gl-callout.cn-gl-callout-big {
+    padding: 12px;
+  }
+  .ib-drop-head .btn {
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  .bp,
+  .orc-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cfg-tab {
+    white-space: nowrap;
+  }
+  .cfg-tabs,
+  .orc-seg {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .cfg-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cfg-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cn-ins-grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .orc-col,
+  .orc-split > * {
+    min-width: 0;
+  }
+}
