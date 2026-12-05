@@ -44,8 +44,10 @@ An item is ticked only when every box is true:
 
 ## 3 — Finish stage 4 (Owners at every level)
 
-5. **Decide**: may a question wait up to an hour (30 min at the feature, 30 at the module) before
-   it reaches the overseer? A decision, then a spec edit. → [24](spec/24-module-supervisor.md)
+5. **Show waiting questions, and let the overseer answer early.** Decided: a question may wait up to
+   an hour (30 min at the feature, 30 at the module), as long as each waiting question shows in the
+   cockpit — where it waits and for how long — and the overseer can answer it there. Today the cards
+   show only a count. → [24](spec/24-module-supervisor.md#not-built-yet)
 6. **A goal's proof can be its feature's standing read**, instead of inventing a watch item.
    → [26](spec/26-source-reads.md#proof-plans)
 7. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
