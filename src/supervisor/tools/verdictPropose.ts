@@ -4,7 +4,15 @@ import { toolSchema } from '../../mcp/schema.js';
 import type { GoalEvidence, ProofLooksFor, ProofPlan } from '../../types.js';
 import { looksFor } from '../proofPlans.js';
 import { provenShortfalls, reception, type Reception } from '../verdict.js';
-import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
+import {
+  done,
+  feedRow,
+  parseArgs,
+  reasonField,
+  refuse,
+  type SupervisorToolContext,
+  type SupervisorToolFactory,
+} from './context.js';
 
 // → docs/spec/04-post-merge.md#the-verdict
 
@@ -45,6 +53,12 @@ function evidenceSections(plan: ProofPlan | null, evidence: readonly GoalEvidenc
   return out.slice(1);
 }
 
+function goalTitle(ctx: SupervisorToolContext, goal: number): string | null {
+  const { store } = ctx.deps;
+  const open = store.world.getWorldBaseline()?.issues.find((i) => i.number === goal)?.title;
+  return open ?? store.tickets.readTrackerItems([goal])[0]?.title ?? null;
+}
+
 export const verdictPropose: SupervisorToolFactory = (ctx) => ({
   description:
     "Propose your goal's verdict. `proven` is refused unless every harm and effect item of the accepted proof plan " +
@@ -69,8 +83,10 @@ export const verdictPropose: SupervisorToolFactory = (ctx) => ({
     }
     const said = OUTCOME_SAID[outcome];
     const usage = RECEPTION_SAID[reception(plan, evidence)];
+    const title = goalTitle(ctx, goal);
+    const named = title === null ? `#${goal}` : `#${goal} “${title}”`;
     const detail = [
-      `The supervisor proposes that #${goal} is ${said}; ${usage}.`,
+      `The supervisor proposes that ${named} is ${said}; ${usage}.`,
       '',
       summary,
       '',
@@ -80,7 +96,7 @@ export const verdictPropose: SupervisorToolFactory = (ctx) => ({
     const originRef = issueOriginRef('root', goal);
     const recorded = humanTasks.recordHumanTask({
       kind: 'outcome',
-      title: `Sign off the verdict on #${goal}: ${said}, ${usage}`,
+      title: `Sign off the verdict on ${named}: ${said}, ${usage}`,
       detail,
       originRef,
       agentId: null,

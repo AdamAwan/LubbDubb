@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { NeedRow } from '../view/needsYou.js';
-import type { Issue } from '../types.js';
+import type { Escalation, Issue } from '../types.js';
 import { AsyncButton } from '../components/AsyncButton.js';
 import { DesktopLink } from '../components/DesktopLink.js';
 import { ButtonRow } from '../components/button.js';
@@ -47,6 +47,40 @@ export function intakeBody(row: NeedRow, view: CockpitView, actions: CockpitActi
           prompt={discussPrompt(issue.number)}
           explain="so the gaps are talked through with a session that can rewrite the ticket — the hold stands until the goal's text changes or you override it here."
         />
+      </ButtonRow>
+    </>
+  );
+}
+
+function supervisorGoal(escalation: Escalation): number | null {
+  const mark = escalation.context.supervisor;
+  if (typeof mark !== 'object' || mark === null) return null;
+  const { goal } = mark as Record<string, unknown>;
+  return typeof goal === 'number' ? goal : null;
+}
+
+/**
+ * The intake hold, drawn under the supervisor's own card on a goal held at intake: the queue raises
+ * no separate intake ask while that card is open. → docs/spec/05-reaching-the-operator.md#a-card
+ */
+export function heldAtIntake(escalation: Escalation, view: CockpitView, actions: CockpitActions): ReactNode {
+  const goal = supervisorGoal(escalation);
+  const issue = goal === null ? undefined : goalIssue(view.state, `issue:${goal}`);
+  if (issue?.appraisal?.verdict !== 'unclear') return null;
+  return (
+    <>
+      <p className="cn-tick">
+        <strong>Held at intake</strong> — nothing is dispatched for it until the ticket&rsquo;s text changes or you
+        override the hold.
+      </p>
+      <ButtonRow bar>
+        <AsyncButton
+          usage="intake.accept"
+          onClick={() => actions.setIssueAppraisal(issue.number, 'workable')}
+          title="Work it anyway — the harness stops holding pickup and runs a cycle now"
+        >
+          Override → workable
+        </AsyncButton>
       </ButtonRow>
     </>
   );

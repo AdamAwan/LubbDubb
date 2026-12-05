@@ -9,6 +9,7 @@ it says nothing.
 - **A conversation that no chat is listening for becomes a card**, so choosing a conversation can never lose the ask. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **The operator's answer reaches the supervisor as an event**, never typed into a worker or left for a later dispatch to find. → [§](#the-answer) · `test/supervisorReach.test.ts`
 - **A goal holds at most three open supervisor cards**; a fourth is refused. → [§](#a-card) · `test/supervisorReach.test.ts`
+- **A goal held at intake with a supervisor card open shows that card alone**, carrying the override. → [§](#a-card) · `test/askQueue.test.ts`
 - **A conversation decides nothing by itself**: the session it opens acts only on the operator's word. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **Only a supervisor sends a goal item**; the page's send route refuses one. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 
@@ -43,6 +44,11 @@ the goal, since its context's `originRef` is the goal's root origin.
 - A goal with three open supervisor cards — open escalations marked for the goal with kind `card` or
   `conversation_fallback` — is refused a fourth, the refusal listing the three.
 - It writes an `asked` feed row: `card: <prompt, shortened> — <reason>`.
+- **A goal held at intake shows one card, not two.** While any supervisor card is open on a goal whose
+  appraisal is `unclear`, the queue raises no `intake` ask for it (`intakeRows`,
+  `src/asks/issueAsks.ts`); the supervisor's card draws the hold under its question with the same
+  _Override → workable_ button (`heldAtIntake`, `web/src/console/appraisalAsks.tsx`). Once the card
+  is settled the `intake` ask stands again if the hold does.
 - **A goal under a live feature supervisor raises no card**: the question goes to that supervisor
   first, which answers it or passes it on — up to its module's supervisor where it has one
   ([24](24-module-supervisor.md#questions)), else as this same card — and open questions count toward
