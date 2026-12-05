@@ -44,7 +44,8 @@ moves into the product's repository.
   on the branch before merge, with video, and after release, looking for good and usage as well as
   harm. → [04](spec/04-post-merge.md)
 - **Project knowledge.** How to test, watch and prioritise a product lives in the product's own
-  skills, usable without LubbDubb. → [07](spec/07-project-knowledge.md)
+  skills, usable without LubbDubb. LubbDubb runs the starting set on itself.
+  → [07](spec/07-project-knowledge.md)
 - **Priorities.** One fleet-wide turn orders the waiting work from each feature's and module's case
   for it, checked against whatever signals the project's skill names — customer insights, logs,
   company objectives. → [14](spec/14-priorities.md)

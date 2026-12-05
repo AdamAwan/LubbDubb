@@ -4,13 +4,11 @@ How to test and watch a product belongs to that product. It lives in the project
 skills and scripts that plain Claude Code can run, so an engineer who does not use LubbDubb uses the
 same ones a supervisor does.
 
-> **Not yet built:** the [starting set](#the-starting-set) as LubbDubb's own skills, used on
-> LubbDubb itself.
-
 ## Invariants
 
 - **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · `test/projectSkillsScripts.test.ts`
 - **`docs/project-skills/README.md` is the one list of what a project supplies: every starting-set skill has a section there, and every skill config key is named in it.** → [§](#the-starting-set) · `test/projectSkillsReadme.test.ts`
+- **LubbDubb's own `.claude/skills/` holds every starting-set skill with no placeholder left, runs `record.mjs` and `smoke.mjs` byte for byte as the starting set ships them, and its `watch-release` and `lubbdubb-sources` scripts read a running instance's own database and never pass on nothing seen.** → [§](#lubbdubbs-own) · `test/ownProjectSkills.test.ts`
 
 ## What the project supplies
 
@@ -45,7 +43,8 @@ does with the prompt, not by code.
 ## The starting set
 
 LubbDubb uses its own: the starting set is the project skills of LubbDubb's own repository, run on
-LubbDubb by its own fleet and by hand, so every example a team copies has worked on a real project.
+LubbDubb by its own fleet and by hand, so every example a team copies has worked on a real project
+([LubbDubb's own](#lubbdubbs-own)).
 
 A copyable starting set is kept in `docs/project-skills/`: the nine skills above, and four example
 scripts that keep [the contract](#the-script-contract), `test-local/scripts/record.mjs` (start the
@@ -63,7 +62,8 @@ edit that adds one the README does not yet list.
 
 - The scripts are Node `.mjs` with no dependencies, so they run on the mix of machines a team has,
   Windows included. `record.mjs` drives a browser with the project's own Playwright, resolved from
-  the working directory; where there is none its verdict is `unknown`.
+  the working directory; where there is none its verdict is `unknown`. A video Playwright could not
+  save (its ffmpeg missing) leaves `video` null; the pages are still checked and judged.
 - `record.mjs` picks a free port, passes it in the variable the app reads (`--port-env`, default
   `PORT`), waits for `--ready`, visits each `--visit` path, checks each `--contains` text, and stops
   the app whatever happens. Its output adds `video` and `screenshot`, the files it saved under
@@ -80,6 +80,27 @@ edit that adds one the README does not yet list.
   choices for the team.
 - LubbDubb itself reads none of this folder. It is documentation a team copies, not code the harness
   runs.
+
+### LubbDubb's own
+
+`.claude/skills/` holds the nine, filled in for LubbDubb. What a team would replace is replaced with
+what LubbDubb is:
+
+- **One environment, `instance`:** the operator's own running LubbDubb. A change is released when
+  it merges to `v2` and reaches the instance when it restarts onto that commit, which `/api/state`
+  shows as `build.standing.head`.
+- **Before merge,** `test-local` records the cockpit with `npm run demo`, which takes its port from
+  `PORT`; a server change's `local` item is `npm run check`.
+- **Its telemetry is its own database.** `watch-release`'s `runQuery()` and the `lubbdubb-sources`
+  scripts open the instance's SQLite read-only (`LUBBDUBB_DB`, else `.lubbdubb/lubbdubb-v2.sqlite`)
+  with Node's built-in `node:sqlite`, and read the decision log, the tool calls and the error log:
+  `action-health`, `errors` and `tool-usage`; `tool-usage` and `recent-errors` as lookups. `seen` is
+  the decisions, pulses or calls that ran. A missing database is `unknown` with `seen` 0. Values reach
+  a query quoted, never as SQL.
+- **Its signals** are the mission, roadmap and finish list in the repository, and the two lookups.
+  It has no customers' accounts and no release calendar, so no such signal.
+
+`record.mjs` and `smoke.mjs` are run unchanged, so a change to either is made in both copies.
 
 ## The judgement skill
 
