@@ -157,7 +157,20 @@ function featureLine(now: number): FeatureSupervisorLine {
       writtenAt: new Date(now - 3 * 3_600_000).toISOString(),
     },
     goals: [390],
-    openQuestions: 1,
+    questions: [
+      {
+        id: 7,
+        feature: 350,
+        goal: 390,
+        prompt: 'Should a retried charge show as one line on the receipt, or two?',
+        options: ['One line', 'Two lines'],
+        recommend: 'One line',
+        reason: 'The story says nothing about receipts.',
+        note: null,
+        createdAt: new Date(now - 12 * 60_000).toISOString(),
+        passesOnAt: new Date(now + 18 * 60_000).toISOString(),
+      },
+    ],
   };
 }
 
@@ -174,7 +187,7 @@ function moduleLine(now: number): ModuleSupervisorLine {
       'Watching: checkout and refunds both want their own retry policy — raised as a card on 3 Dec.',
     case: null,
     features: [350],
-    openQuestions: 0,
+    questions: [],
   };
 }
 

@@ -1,6 +1,7 @@
 import type {
   FeedRow,
   GoalEvidence,
+  ModuleQuestion,
   OwnerCase,
   ProofPlan,
   Supervisor,
@@ -52,7 +53,7 @@ export interface FeatureSupervisorLine extends SupervisorLine {
   /** Its case for the ranking, where it wrote one. → docs/spec/14-priorities.md#the-owners-case */
   case: OwnerCase | null;
   goals: number[];
-  openQuestions: number;
+  questions: WaitingQuestion[];
 }
 
 /** A module's supervisor: its line, the module's name and document, its notes and the live features in it. */
@@ -63,7 +64,16 @@ export interface ModuleSupervisorLine extends SupervisorLine {
   notes: string;
   case: OwnerCase | null;
   features: number[];
-  openQuestions: number;
+  questions: WaitingQuestion[];
+}
+
+/** A question waiting on a feature's or module's supervisor, which the operator can answer before it is passed on. → docs/spec/24-module-supervisor.md#waiting-questions */
+export interface WaitingQuestion extends Pick<
+  ModuleQuestion,
+  'id' | 'feature' | 'goal' | 'prompt' | 'options' | 'recommend' | 'reason' | 'note' | 'createdAt'
+> {
+  /** When it is passed on, if nobody answers it first. */
+  passesOnAt: string;
 }
 
 /** The wake budget and how much of the fleet's has been spent this hour. → docs/spec/02-supervisor.md#budget */

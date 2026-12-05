@@ -110,7 +110,9 @@ placeholders.
   feature's question goes to it before the overseer; it suggests changes to the document as a card;
   a new feature, a feature's question or notes, a merged pull request, an arrival, a shared inbox
   item and a weekly look wake it; with no live feature left it retires, passing its open questions
-  to the overseer first. Not built: writing an accepted document change.
+  to the overseer first; each question waiting on a feature or module shows on its card, with how
+  long it has waited, and the overseer can answer it there. Not built: writing an accepted document
+  change.
   → [24](spec/24-module-supervisor.md)
 - **Source reads** — done: a supervisor reads a source through a query, a script or a question the
   harness runs and records, now or on a cadence, with no model turn per reading; a proof plan's watch
@@ -126,11 +128,6 @@ Next, in order:
 
 1. **Prove sources on a real `claude`.** Two `--mcp-config` files and an unlisted tool refused under
    `--permission-mode dontAsk` are tested only against a fake spawner.
-2. **Tidy the ModuleBoss**: show each question waiting on a feature or module supervisor in the
-   cockpit, with how long it has waited, and let the overseer answer it there. Decided: a question
-   may wait up to an hour (30 minutes at the feature, 30 at the module) on that condition. Retiring a module's supervisor with no
-   live feature, including after a rename in the extension, is done
-   ([24](spec/24-module-supervisor.md#one-more-supervisor)).
 
 ## 5 — Close the gaps
 

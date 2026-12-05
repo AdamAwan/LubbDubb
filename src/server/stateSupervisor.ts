@@ -1,8 +1,9 @@
 import type { Config } from '../config/config.js';
 import type { Store } from '../store/store.js';
-import type { GoalEvidence, Supervisor, SupervisorSession } from '../types.js';
+import type { FeatureQuestion, GoalEvidence, ModuleQuestion, Supervisor, SupervisorSession } from '../types.js';
 import { FLEET_GOAL, isIssueKey } from '../supervisor/fleet.js';
 import { moduleKey } from '../supervisor/module/moduleKey.js';
+import { QUESTION_WAIT_MS } from '../supervisor/feature/features.js';
 import { mediaKind } from '../validation/media.js';
 import type { EvidenceCaptureSigner } from './routes/artifacts.js';
 import { signed } from './stateEnvironmentViews.js';
@@ -13,6 +14,7 @@ import type {
   SupervisorGoalPayload,
   SupervisorLine,
   SupervisorSection,
+  WaitingQuestion,
 } from '../wire.js';
 
 // → docs/spec/06-feed.md#streaming
@@ -48,6 +50,22 @@ function supervisorLine(store: Store, supervisor: Supervisor): SupervisorLine {
   };
 }
 
+/** → docs/spec/24-module-supervisor.md#waiting-questions */
+function waiting(question: FeatureQuestion | ModuleQuestion): WaitingQuestion {
+  return {
+    id: question.id,
+    feature: question.feature,
+    goal: question.goal,
+    prompt: question.prompt,
+    options: question.options,
+    recommend: question.recommend,
+    reason: question.reason,
+    note: 'note' in question ? question.note : null,
+    createdAt: question.createdAt,
+    passesOnAt: new Date(Date.parse(question.createdAt) + QUESTION_WAIT_MS).toISOString(),
+  };
+}
+
 function fleetLine(store: Store): SupervisorLine | null {
   const fleet = store.supervisor.get(FLEET_GOAL);
   return fleet === null ? null : supervisorLine(store, fleet);
@@ -68,7 +86,7 @@ function featureLines(store: Store): FeatureSupervisorLine[] {
         const row = store.supervisor.get(g);
         return row !== null && row.status !== 'retired';
       }),
-      openQuestions: store.features.openQuestions(s.goal).length,
+      questions: store.features.openQuestions(s.goal).map(waiting),
     }));
 }
 
@@ -88,7 +106,7 @@ function moduleLines(store: Store): ModuleSupervisorLine[] {
           const feature = store.supervisor.get(f);
           return feature !== null && feature.status !== 'retired' && store.features.isFeature(f);
         }),
-        openQuestions: store.modules.openQuestions(module.id).length,
+        questions: store.modules.openQuestions(module.id).map(waiting),
       },
     ];
   });

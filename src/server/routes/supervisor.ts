@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { checked, integerParam, optionalText, positiveInteger } from '../validation.js';
 import { bossLive, NOTES_MAX, writeBossNotes } from '../../supervisor/bossNotes.js';
+import { answerWaiting } from '../../supervisor/module/questions.js';
 import type { RouteContext } from './context.js';
 import type {
   NotesCorrectedPayload,
@@ -34,6 +35,12 @@ const BossParams = z.object({ key: integerParam('supervisor key') });
 const NotesBody = z.object({
   notes: z.string({ error: 'notes must be a string' }),
   reason: optionalText('reason'),
+});
+
+const QuestionParams = z.object({ key: integerParam('supervisor key'), id: integerParam('question id') });
+
+const AnswerBody = z.object({
+  answer: z.string({ error: 'answer must be a string' }).trim().min(1, 'answer must not be empty'),
 });
 
 const TraceQuery = z.object({
@@ -101,6 +108,18 @@ export function register(app: FastifyInstance, { system, artifactKey, hub }: Rou
       });
       hub.broadcast({ type: 'dirty' });
       return payload;
+    }),
+  );
+
+  app.post(
+    '/api/supervisor/:key/questions/:id/answer',
+    checked({ params: QuestionParams, body: AnswerBody }, ({ params, body, reply }) => {
+      if (!answerWaiting(system.supervisor.deps, params.key, params.id, body.answer))
+        return reply
+          .code(409)
+          .send({ error: `question ${params.id} no longer waits on ${params.key}: it was answered or passed on` });
+      hub.broadcast({ type: 'dirty' });
+      return { answered: params.id };
     }),
   );
 

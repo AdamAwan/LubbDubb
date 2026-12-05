@@ -7,6 +7,7 @@ import { BossNotes } from './bossNotes.js';
 import { HeadRow } from './panel.js';
 import { Ref } from './refs.js';
 import { relTime } from './util.js';
+import { WaitingQuestions } from './waitingQuestions.js';
 
 // → docs/spec/22-feature-supervisor.md#in-the-cockpit
 
@@ -33,9 +34,10 @@ export function FeatureSupervisorCard({ line, view }: { line: FeatureSupervisorL
           wakes {line.wakesThisHour}/{budget.featureWakesPerHour} this hour
         </span>
         <span>{plural(line.goals.length, 'goal')}</span>
-        {line.openQuestions > 0 && <span>{plural(line.openQuestions, 'question')} open</span>}
+        {line.questions.length > 0 && <span>{plural(line.questions.length, 'question')} waiting</span>}
         <span>{line.nextTimerAt === null ? 'no timer' : `next look ${aheadOf(line.nextTimerAt, view.now)}`}</span>
       </p>
+      <WaitingQuestions bossKey={line.goal} questions={line.questions} now={view.now} />
       {line.goals.length > 0 && (
         <p className="cn-refs">
           {line.goals.map((goal) => (
