@@ -12,6 +12,7 @@ it says nothing.
 - **A goal held at intake with a supervisor card open shows that card alone**, carrying the override. → [§](#a-card) · `test/askQueue.test.ts`
 - **A conversation decides nothing by itself**: the session it opens acts only on the operator's word. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **Only a supervisor sends a goal item**; the page's send route refuses one. → [§](#a-conversation) · `test/supervisorReach.test.ts`
+- **Writing an instruction records the words and, if the goal was delivered, clears that delivery — nothing else**: no verdict, no plan rewind. → [§](#the-answer) · `test/goalInstructions.test.ts`
 
 ## Which one
 
@@ -115,6 +116,22 @@ of these into an `operator_answered` event for the goal. Like every source it on
   (`src/goalInstructions.ts`), which tells the listeners `onGoalInstruction` registered: the event's
   summary is `note: <text>` and its payload the full text. A conversation the operator closes without
   a note tells the supervisor nothing, and it may ask again.
+
+  `writeGoalInstruction` does exactly that one thing and, when the goal is parked as delivered,
+  un-parks it: it records the instruction, clears a standing delivery directly
+  (`store.verdicts.clearDelivery`) if one is standing, and fires the listeners. It writes **no**
+  operator `more_work` verdict and rewinds **no** plan — a goal whose plan had rolled up `complete`
+  stays `complete`; nothing here routes it back to a planner. The two HTTP and desktop callers
+  (`POST /api/issues/:number/instruction`, the `goal_instruct` tool) carry that through: their
+  response is `{instruction}`, with no `conclusion` and no `replanned`. This supersedes
+  `docs/v1/08-planning.md`'s "An instruction written on a goal whose plan has rolled up `complete`"
+  bullet (the door into `planning` it names) and its amendments-section sentence "more work on a
+  delivered goal is an instruction on the goal", and supersedes `docs/v1/16-http-api.md`'s account of
+  the `/instruction` route writing a `more_work` conclusion and rewinding a settled plan, and of
+  `DELETE /instruction/:id` describing a plan "sent back to a planner" that stays in `planning`. A
+  goal whose plan is already finished and that is not delivered is left exactly as the instruction
+  found it; whatever happens to it next happens through the ordinary dispatch rules reading its words,
+  not through this call forcing a route. → `test/goalInstructions.test.ts`
 - **An ask on the goal that is not the supervisor's own** — a plan's approval, a worker's question —
   answered or dismissed, where its context's `originRef`, or its task's origin, is in the goal's
   subtree. The summary is `ask answered: "<prompt, shortened>" — <response>` or `ask dismissed`; the

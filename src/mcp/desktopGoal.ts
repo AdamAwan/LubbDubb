@@ -287,25 +287,20 @@ export const goalInstruct: DesktopToolFactory = (deps) => ({
         standing: outcome.standing,
         means:
           outcome.standing === 0
-            ? 'nothing of yours stands on this goal now, and the operator `more_work` verdict the write left ' +
-              'went with it. A delivery it retracted stays retracted and a plan it sent back stays in planning.'
+            ? 'nothing of yours stands on this goal now.'
             : 'the rest of your instructions still stand and still reach the next agent.',
       });
     }
 
     if (text.length > MAX_INSTRUCTION) return toolError(`text is too long (max ${MAX_INSTRUCTION} characters).`);
-    const { instruction, conclusion, replanned } = writeGoalInstruction(deps.store, originRef, text);
+    const { instruction } = writeGoalInstruction(deps.store, originRef, text);
     await deps.runCycle();
     return toolJson({
       issue: ref.issue,
       instruction: { id: instruction.id, at: instruction.createdAt },
-      conclusion: conclusion.verdict,
-      replanned: replanned === null ? null : { plan: replanned.id, status: replanned.status },
       means:
-        'the goal is back in front of the fleet and your words go with every dispatch on it until an agent ' +
-        'concludes it. The ticket is not edited from here — an agent decides whether what you asked for ' +
-        'changes the goal itself, and amends it if it does.' +
-        (replanned === null ? '' : ' Its finished plan has gone back to a planner, which will amend it.'),
+        'your words go with every dispatch on this goal until an agent concludes it. The ticket is not edited ' +
+        'from here — an agent decides whether what you asked for changes the goal itself, and amends it if it does.',
     });
   },
 });

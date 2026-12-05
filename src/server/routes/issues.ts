@@ -216,14 +216,10 @@ function registerSteering(app: FastifyInstance, { system, hub }: RouteContext): 
   app.post(
     '/api/issues/:number/instruction',
     checked({ params: IssueNumberParams, body: InstructionBody }, async ({ params, body }) => {
-      const { instruction, conclusion, replanned } = writeGoalInstruction(
-        store,
-        issueConclusionOrigin(params.number),
-        body.text,
-      );
+      const { instruction } = writeGoalInstruction(store, issueConclusionOrigin(params.number), body.text);
       hub.broadcast({ type: 'world:changed' });
       harness.startCycle('manual');
-      return { ok: true, instruction, conclusion, replanned };
+      return { ok: true, instruction };
     }),
   );
 

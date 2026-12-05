@@ -135,7 +135,7 @@ function spawnAgent(system: System, originRef: string): Agent {
   return system.agents.spawn(task, mkdtempSync(join(tmpdir(), 'lubbdubb-wt-')));
 }
 
-test('writing an instruction records the words and the verdict that gets them read', async () => {
+test('writing an instruction records the words, and writes no verdict and no replan', async () => {
   const system = build();
   const { app } = await buildApp(system);
   try {
@@ -145,14 +145,12 @@ test('writing an instruction records the words and the verdict that gets them re
       payload: { text: 'change the button to primary' },
     });
     assert.equal(res.statusCode, 200);
+    assert.deepEqual(Object.keys(res.json() as object).sort(), ['instruction', 'ok']);
 
     const standing = system.store.instructions.listStandingInstructions('issue:1');
     assert.equal(standing.length, 1);
     assert.equal(standing[0]?.text, 'change the button to primary');
-    const conclusion = system.store.verdicts.getIssueConclusion('issue:1');
-    assert.equal(conclusion?.verdict, 'more_work');
-    assert.equal(conclusion?.by, 'operator');
-    assert.doesNotMatch(conclusion?.note ?? '', /primary/, 'the words live in one place, not two');
+    assert.equal(system.store.verdicts.getIssueConclusion('issue:1'), null, 'no verdict is written on its account');
   } finally {
     await app.close();
     await system.harness.idle();
@@ -192,12 +190,18 @@ test('an empty instruction is refused', async () => {
   }
 });
 
-test('withdrawing the last instruction takes its verdict with it', async () => {
+test('withdrawing the last instruction takes a standing operator verdict with it', async () => {
   const system = build();
   const { app } = await buildApp(system);
   try {
     await app.inject({ method: 'POST', url: '/api/issues/1/instruction', payload: { text: 'first' } });
     await app.inject({ method: 'POST', url: '/api/issues/1/instruction', payload: { text: 'second' } });
+    system.store.verdicts.recordIssueConclusion({
+      originRef: 'issue:1',
+      verdict: 'more_work',
+      note: 'set from the cockpit',
+      by: 'operator',
+    });
     const [first, second] = system.store.instructions.listStandingInstructions('issue:1');
 
     const one = await app.inject({ method: 'DELETE', url: `/api/issues/1/instruction/${first?.id}` });
@@ -328,7 +332,7 @@ test('an instruction on a delivered goal takes the park down with it', async () 
 
     await app.inject({ method: 'POST', url: '/api/issues/1/instruction', payload: { text: 'the button is wrong' } });
     assert.equal(system.store.verdicts.getDelivery('issue:1'), null, 'the goal is not delivered any more');
-    assert.equal(system.store.verdicts.getIssueConclusion('issue:1')?.verdict, 'more_work');
+    assert.equal(system.store.verdicts.getIssueConclusion('issue:1'), null, 'and no verdict is written to do it');
 
     await system.harness.runCycle('manual');
     const dispatched = system.store.tasks.listTasks().filter((t) => t.originRef?.startsWith('issue:1') === true);
@@ -344,7 +348,7 @@ test('an instruction on a delivered goal takes the park down with it', async () 
   }
 });
 
-test('an instruction on a goal whose plan is finished sends the plan back to a planner', async () => {
+test('an instruction on a goal whose plan is finished leaves the plan exactly where it is', async () => {
   const system = build();
   const { app } = await buildApp(system);
   try {
@@ -353,13 +357,18 @@ test('an instruction on a goal whose plan is finished sends the plan back to a p
     assert.equal(system.store.plans.getPlan(plan.id)?.status, 'complete', 'the state the funnel used to stop in');
 
     await app.inject({ method: 'POST', url: '/api/issues/1/instruction', payload: { text: 'the button is wrong' } });
-    assert.equal(system.store.plans.getPlan(plan.id)?.status, 'planning');
+    assert.equal(
+      system.store.plans.getPlan(plan.id)?.status,
+      'complete',
+      'an instruction never rewinds a finished plan',
+    );
 
     await system.harness.runCycle('manual');
-    const replanner = findTask(system.store, (t) => t.originRef === 'issue:1:plan');
-    assert.ok(replanner, 'a planner was dispatched');
-    assert.match(replanner.title, /Replan issue #1/, 'primed with the plan that exists, not asked to plan it cold');
-    assert.match(replanner.prompt, /the button is wrong/, 'and it reads what the operator asked for');
+    assert.equal(
+      findTask(system.store, (t) => t.originRef === 'issue:1:plan'),
+      undefined,
+      'no planner is dispatched on the instruction’s account',
+    );
   } finally {
     await app.close();
     await system.harness.idle();
@@ -382,12 +391,12 @@ test('a plan still in flight is left exactly where it is', async () => {
   }
 });
 
-test('the goal in issue #603: delivered, plan complete, written up — and More work restarts it', async () => {
+test('the goal in issue #603: delivered, plan complete, written up — and an instruction un-parks it', async () => {
   const system = build();
   const { app } = await buildApp(system);
   try {
     system.connector.inject({ kind: 'new_issue', number: 1, title: 'Ship the thing', body: 'Please.' });
-    settledPlan(system, 1);
+    const plan = settledPlan(system, 1);
     system.store.verdicts.recordDelivery({ originRef: 'issue:1', summary: 'assessed as delivered', by: 'assessor' });
     await system.harness.runCycle('manual');
     assert.ok(
@@ -396,11 +405,8 @@ test('the goal in issue #603: delivered, plan complete, written up — and More 
     );
 
     await app.inject({ method: 'POST', url: '/api/issues/1/instruction', payload: { text: 'the button is wrong' } });
-    await system.harness.runCycle('manual');
-
-    const replanner = findTask(system.store, (t) => t.originRef === 'issue:1:plan');
-    assert.ok(replanner, 'a planner is on it');
-    assert.match(replanner.prompt, /the button is wrong/, 'and it reads what the operator asked for');
+    assert.equal(system.store.verdicts.getDelivery('issue:1'), null, 'the park comes down with the instruction');
+    assert.equal(system.store.plans.getPlan(plan.id)?.status, 'complete', 'the plan itself is left alone');
   } finally {
     await app.close();
     await system.harness.idle();
