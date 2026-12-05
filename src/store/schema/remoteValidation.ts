@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS remote_runs (
   id          TEXT PRIMARY KEY,
   goal_ref    TEXT NOT NULL,      -- issue:<n>
   environment TEXT NOT NULL,
-  tenant      TEXT NOT NULL,      -- the tenant's *key*; never a tenantEnv's value, and '' where no shape supplies one
+  tenant      TEXT NOT NULL,      -- the tenant's own name, a tenantEnv's trimmed value included; '' where no shape supplies one
   status      TEXT NOT NULL,      -- pending | dispatched | ended | abandoned; the first two are live
   started_sha TEXT,               -- what the environment's at said when the pin was taken
   ended_sha   TEXT,               -- and what it said when the run finished
