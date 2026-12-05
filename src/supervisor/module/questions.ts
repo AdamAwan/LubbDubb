@@ -156,3 +156,69 @@ export function forwardUnhandled(deps: QuestionDeps, events: readonly Supervisor
     }
   }
 }
+
+/** Where a waiting question waits: on a feature's supervisor, or a module's. */
+type WaitLevel = 'feature' | 'module';
+
+function operatorAnswered(
+  deps: QuestionDeps,
+  to: number,
+  summary: string,
+  payload: Record<string, unknown>,
+  dedupeKey: string,
+): void {
+  deps.events.enqueue({ goal: to, kind: 'operator_answered', summary, payload, dedupeKey });
+}
+
+/**
+ * The operator answers a question still waiting on a feature or module supervisor, before it is passed on: it is
+ * closed at that level, and the goal, the feature and the module it passed through each hear the answer.
+ * False where it is no longer open there.
+ */
+export function answerWaiting(deps: QuestionDeps, key: number, id: number, answer: string): boolean {
+  const level: WaitLevel = key < 0 ? 'module' : 'feature';
+  const question = level === 'module' ? deps.store.modules.question(id) : deps.store.features.question(id);
+  if (question === null || question.status !== 'open') return false;
+  if (level === 'module' ? -(question as ModuleQuestion).module !== key : question.feature !== key) return false;
+  const settled =
+    level === 'module'
+      ? deps.store.modules.settle(id, 'answered', answer, null)
+      : deps.store.features.settle(id, 'answered', answer, null);
+  if (!settled) return false;
+  const asked = oneLine(question.prompt);
+  const said = oneLine(answer);
+  const payload = { kind: 'question', question: id, response: answer };
+  const dedupe = `${level}_question:${id}:operator`;
+  if (question.goal !== null) {
+    operatorAnswered(
+      deps,
+      question.goal,
+      `your question "${asked}" answered by the operator: ${said}`,
+      payload,
+      `${dedupe}:goal`,
+    );
+    deps.feed.append({
+      goal: question.goal,
+      wakeId: null,
+      kind: 'decided',
+      text: `question answered by the operator while it waited on ${level === 'module' ? `module ${moduleName(deps, key)}` : `feature #${question.feature}`}: ${said}`,
+    });
+  }
+  const whose = question.goal === null ? 'your' : `#${question.goal}'s`;
+  operatorAnswered(
+    deps,
+    question.feature,
+    `${whose} question "${asked}" answered by the operator: ${said}`,
+    { ...payload, goal: question.goal },
+    `${dedupe}:feature`,
+  );
+  if (level === 'module')
+    operatorAnswered(
+      deps,
+      key,
+      `${question.goal === null ? `feature #${question.feature}'s` : `#${question.goal}'s`} question "${asked}" answered by the operator: ${said}`,
+      { ...payload, goal: question.goal, feature: question.feature },
+      `${dedupe}:module`,
+    );
+  return true;
+}

@@ -507,3 +507,95 @@ test('the operator corrects a module’s notes from the cockpit: its features ar
   assert.ok(brain.turns.some((t) => t.goal === MODULE && heard(t, 'notes_corrected')));
   await app.close();
 });
+
+test('the operator sees each question waiting on a feature or module, and answers it there before it is passed on', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {});
+  await wakeAll(system);
+  const atFeature = system.store.features.ask({
+    feature: FEATURE,
+    goal: GOAL,
+    prompt: 'Refund to the card?',
+    options: ['Card', 'Credit'],
+    recommend: 'Card',
+    reason: 'story silent',
+  });
+  const atModule = system.store.modules.ask({
+    module: 1,
+    feature: FEATURE,
+    goal: GOAL,
+    prompt: 'Retry a failed charge?',
+    options: null,
+    recommend: null,
+    reason: 'ticket silent',
+    note: 'requirements say nothing',
+  });
+
+  const section = supervisorSection(system.store, system.config);
+  const feature = section.features.find((l) => l.goal === FEATURE)!;
+  const module = section.modules.find((l) => l.goal === MODULE)!;
+  assert.deepEqual(
+    feature.questions.map((q) => [q.id, q.goal, q.prompt, q.options]),
+    [[atFeature.id, GOAL, 'Refund to the card?', ['Card', 'Credit']]],
+  );
+  assert.deepEqual(
+    module.questions.map((q) => [q.id, q.feature, q.note]),
+    [[atModule.id, FEATURE, 'requirements say nothing']],
+  );
+  assert.equal(
+    Date.parse(module.questions[0]!.passesOnAt) - Date.parse(atModule.createdAt),
+    QUESTION_WAIT_MS,
+    'it says when it is passed on',
+  );
+
+  const { app } = await buildApp(system);
+  const wrong = await app.inject({
+    method: 'POST',
+    url: `/api/supervisor/${LONE}/questions/${atFeature.id}/answer`,
+    payload: { answer: 'Card' },
+  });
+  assert.equal(wrong.statusCode, 409, 'a question is answered only where it waits');
+
+  const res = await app.inject({
+    method: 'POST',
+    url: `/api/supervisor/${MODULE}/questions/${atModule.id}/answer`,
+    payload: { answer: 'Once, never twice' },
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(system.store.modules.question(atModule.id)?.status, 'answered');
+  for (const who of [GOAL, FEATURE, MODULE])
+    assert.ok(
+      system.store.supervisor
+        .undeliveredEvents(who)
+        .some((e) => e.kind === 'operator_answered' && e.summary.includes('Once, never twice')),
+      `${who} hears the answer`,
+    );
+
+  const featureAnswer = await app.inject({
+    method: 'POST',
+    url: `/api/supervisor/${FEATURE}/questions/${atFeature.id}/answer`,
+    payload: { answer: 'Card' },
+  });
+  assert.equal(featureAnswer.statusCode, 200);
+  assert.equal(system.store.features.question(atFeature.id)?.status, 'answered');
+  assert.equal(
+    system.store.supervisor.undeliveredEvents(MODULE).filter((e) => e.summary.includes('Card')).length,
+    0,
+    'a question answered at its feature never reached the module, so the module does not hear it',
+  );
+
+  const again = await app.inject({
+    method: 'POST',
+    url: `/api/supervisor/${FEATURE}/questions/${atFeature.id}/answer`,
+    payload: { answer: 'Credit' },
+  });
+  assert.equal(again.statusCode, 409, 'an answered question is not answered twice');
+
+  const after = supervisorSection(system.store, system.config);
+  assert.equal(after.features.find((l) => l.goal === FEATURE)!.questions.length, 0);
+  assert.equal(after.modules.find((l) => l.goal === MODULE)!.questions.length, 0);
+  system.supervisor.features.run();
+  system.supervisor.modules.run();
+  assert.equal(system.store.escalations.listOpenEscalations().length, 0, 'nothing answered reaches the operator again');
+  await app.close();
+});

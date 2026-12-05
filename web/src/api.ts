@@ -274,6 +274,8 @@ export const api = {
           json<{ ok: true }>(r),
         ),
   pulse: () => post('/api/pulse'),
+  answerWaitingQuestion: (key: number, id: number, answer: string) =>
+    post<{ answered: number }>(`/api/supervisor/${key}/questions/${id}/answer`, { answer }),
   correctBossNotes: (key: number, notes: string, reason: string) =>
     put<NotesCorrectedPayload>(`/api/supervisor/${key}/notes`, { notes, reason }),
   clearErrors: () => post<{ ok: true; cleared: number }>('/api/errors/clear'),

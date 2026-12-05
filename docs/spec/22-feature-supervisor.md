@@ -327,8 +327,8 @@ retried by the harness.
 
 The Supervisors view draws a card per feature supervisor after the fleet's
 (`FeatureSupervisorCard`, `web/src/components/featureSupervisorCard.tsx`): the feature, its notes
-in full, wakes this hour against `featureWakesPerHour`, its goals as references, and how many
-questions wait on it. `SupervisorSection.features` carries them; `SupervisorSection.supervisors`
+in full, wakes this hour against `featureWakesPerHour`, its goals as references, and each question
+waiting on it, answerable there ([24](24-module-supervisor.md#waiting-questions)). `SupervisorSection.features` carries them; `SupervisorSection.supervisors`
 lists goals only. The demo cockpit's fixture world has one.
 
 ### Correcting the notes

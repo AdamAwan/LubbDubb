@@ -9137,6 +9137,11 @@ span.cn-gl-dot {
   max-height: 220px;
   overflow: auto;
 }
+.orc-waiting {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 .orc-word-head {
   display: flex;
   align-items: center;

@@ -220,6 +220,7 @@ export type {
   SupervisorLine,
   FeatureSupervisorLine,
   ModuleSupervisorLine,
+  WaitingQuestion,
   SupervisorPick,
   SupervisorSection,
   SupervisorSession,

@@ -11,9 +11,6 @@ handed to every feature supervisor in the module, and through them their goals' 
 it: a feature's question goes to it before the operator. It may suggest a new text for the document,
 as a card; nothing is written. It never dispatches work and never picks a goal's move.
 
-> **Not yet built:** waiting questions shown in the cockpit and answerable before they reach the
-> operator ([not built yet](#not-built-yet)).
-
 It was proposed as the _ModuleBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The name in
 code, config and the cockpit is _module supervisor_. One supervisor over every module and feature was
 weighed and rejected: it would hold far more than one turn can read, and ownership is what keeps each
@@ -30,6 +27,7 @@ supervisor's context small enough to be good.
 - **Its document is read from the repository on every wake**, never copied; a missing file is said, and a long one is cut and said. → [§](#the-wake) · `test/moduleSupervisor.test.ts`
 - **A question a feature passes on reaches the operator unless the module supervisor answers it**: passed on by it, at the end of the turn it was woken for, after `QUESTION_WAIT_MS`, or at once where the module has no live supervisor. A feature with no live module passes it to the operator as before. → [§](#questions) · `test/moduleSupervisor.test.ts`
 - **Nothing is written to the repository**: a suggested document change is a card, and accepting it writes nothing. → [§](#suggesting-a-document-change) · `test/moduleSupervisor.test.ts`
+- **The operator sees every question waiting on a feature or module supervisor, and can answer it there**: answered, it is closed where it waits, and the goal, the feature and the module it passed through each hear the answer; nothing answered is passed on again. → [§](#waiting-questions) · `test/moduleSupervisor.test.ts`
 - **Its tools act only inside its module**: a feature or question not in it is refused. → [§](#tools) · `test/moduleSupervisor.test.ts`
 - **It reaches the project's sources as a feature supervisor does**, through `sources.tools` only; a goal's supervisor does not. → [§](#sources) · `test/moduleSupervisor.test.ts`
 
@@ -180,8 +178,26 @@ the feature passed it up with, else `other`:
 A goal's question can so wait up to 30 minutes at its feature and 30 more at its module before it
 reaches the operator. That is decided, and the wait stays, on one condition: the operator sees every
 waiting question — the question, where it waits, and for how long — and can answer it there, before
-it reaches them. A question answered that way is closed at every level it passed through. Today a
-supervisor card shows only how many questions wait on it ([not built yet](#not-built-yet)).
+it reaches them ([waiting questions](#waiting-questions)).
+
+### Waiting questions
+
+Each feature and module card lists the questions still open on it (`WaitingQuestions`,
+`web/src/components/waitingQuestions.tsx`): who asked, the question and its options, the reason, the
+feature's note where one passed it up, how long ago it was asked, and when it is passed on
+(`passesOnAt`, its `createdAt` plus `QUESTION_WAIT_MS`). `FeatureSupervisorLine.questions` and
+`ModuleSupervisorLine.questions` carry them as `WaitingQuestion`s.
+
+The operator answers with an option or a line of their own. That sends
+`POST /api/supervisor/:key/questions/:id/answer` with `{ answer }` (`src/server/routes/supervisor.ts`),
+where the key is the feature's number or the module's negative key. `answerWaiting`
+(`src/supervisor/module/questions.ts`) settles it `answered` where it waits, and an
+`operator_answered` event goes to the goal that asked, to the feature, and, for a question waiting on
+a module, to the module, so every level it passed through hears it. The goal's feed reads
+`question answered by the operator while it waited on …`. A question no longer open there — answered,
+passed on, or waiting somewhere else — is a 409, and nothing changes. An answer given this way raises
+no card and records no gap: the gap is recorded when a question is passed on to the operator
+([25](25-insights.md#gaps)).
 
 ## Suggesting a document change
 
@@ -239,7 +255,8 @@ module hands down what matters for it in its notes ([20](20-signals.md#who-it-wa
 The Supervisors view draws a card per module supervisor after the fleet's and before the features'
 (`ModuleSupervisorCard`, `web/src/components/moduleSupervisorCard.tsx`): the module's name and
 document path, its notes in full, wakes this hour against `moduleWakesPerHour`, its live features as
-references, and how many questions wait on it. `SupervisorSection.modules` carries them. The
+references, and the questions waiting on it ([waiting questions](#waiting-questions)).
+`SupervisorSection.modules` carries them. The
 operator corrects the notes from the card as a feature's are, under the module's negative key
 ([22](22-feature-supervisor.md#correcting-the-notes)): every live feature in the module hears a
 `module_note`, and the module supervisor a `notes_corrected`. The demo cockpit's fixture world has
@@ -259,9 +276,6 @@ shares. Turned off, a module supervisor already born keeps its row and history a
 
 ## Not built yet
 
-- **Waiting questions in the cockpit, answerable early.** Each question waiting on a feature or
-  module supervisor, with where it waits and how long it has waited, and the operator able to answer
-  it before it is passed on ([questions](#questions)). Today the cards show a count.
 - **Writing an accepted document change.** It would be a commit to the product's repository, which no
   supervisor makes; the operator commits it.
 - **Telling a goal's supervisor directly** where its work drifts from the module's conventions; today
