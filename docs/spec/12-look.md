@@ -53,6 +53,10 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
 - The page scrolls as one, so the top bar scrolls away instead of holding a third of the screen.
 - The tabs scroll sideways in their own strip; the readings drop under them.
 - Multi-column layouts (the config rail, the orchestrator's split, the insights grid) stack.
+- The tickets table drops its columns: each row is a small card, the title (wrapping) and its
+  reference on top, the feature under it when the list is flat, then watch, state, cost and changed
+  on one line. The plain `#id` is hidden, since the reference already names it. Only the sortable
+  headings stay.
 - The goal line's map scrolls sideways inside its card, and its ask callout opens as a sheet at
   the foot of the screen.
 

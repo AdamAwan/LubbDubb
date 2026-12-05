@@ -235,14 +235,14 @@ function TicketRowView({
           now={now}
         />
         {showFeature && (
-          <span>
+          <span className="tickets-c-feat">
             <FeatureCell row={row} />
           </span>
         )}
-        <span>
+        <span className="tickets-c-watch">
           <WatchSwitch issue={issue} row={row} view={view} actions={actions} />
         </span>
-        <span>
+        <span className="tickets-c-state">
           <StateChip row={row} colours={view.state.config.stateColours} />
         </span>
         {/* An em dash, not `$0.00`: never worked and worked for free are different

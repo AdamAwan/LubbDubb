@@ -10365,4 +10365,91 @@ span.cn-gl-dot {
   .orc-split > * {
     min-width: 0;
   }
+  .tickets-rows,
+  .tickets-rows:not(.grouped) {
+    display: block;
+  }
+  .tickets-thead {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+  .tickets-thead > span:not(.tickets-num) {
+    display: none;
+  }
+  .tickets-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'what what what ref'
+      'feat feat feat feat'
+      'watch state cost added';
+    row-gap: 8px;
+  }
+  .tickets-id {
+    display: none;
+  }
+  .tickets-what {
+    grid-area: what;
+  }
+  .tickets-name {
+    white-space: normal;
+  }
+  .tickets-row > .cn-refs {
+    grid-area: ref;
+    align-self: start;
+  }
+  .tickets-c-feat {
+    grid-area: feat;
+    min-width: 0;
+  }
+  .tickets-c-watch {
+    grid-area: watch;
+  }
+  .tickets-c-state {
+    grid-area: state;
+  }
+  .tickets-cost {
+    grid-area: cost;
+  }
+  .tickets-added {
+    grid-area: added;
+  }
+  .tickets-row:not(:has(.tickets-c-feat)) {
+    grid-template-areas:
+      'what what what ref'
+      'watch state cost added';
+  }
+  .tickets-switch button {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .tickets-why-b {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+  .tickets-fhead {
+    grid-template-columns: 22px 10px minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .tickets-fhead > .tickets-switch {
+    grid-column: 3 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .tickets-fhead > .cn-refs {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .tickets-fname {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .tickets-rows .tickets-why {
+    padding-left: 12px;
+  }
+  .tickets-sum {
+    margin-left: 0;
+    white-space: normal;
+  }
 }
