@@ -14,22 +14,29 @@ export function workItemBackToPickup(s: StageContext): void {
   for (const issue of s.ctx.world.issues) {
     if (s.retained.has(issue.number)) continue;
     if (issue.state !== 'open' || issue.workItemState !== inReviewState) continue;
-    const conclusion = workItemRelease(s, issue);
-    if (!conclusion) continue;
+    const verdict = workItemRelease(s, issue);
+    if (!verdict) continue;
+    const prompt =
+      verdict.kind === 'more_work'
+        ? `Work item #${issue.number} ("${issue.title}") is in "${inReviewState}" with no open PR, and ` +
+          `${outstandingBy(verdict.conclusion)}. The harness never moves a work item backwards, so nothing will ` +
+          `pick it up while it sits there. Move it back to "${returnState}" if the fleet should do the rest, or ` +
+          `mark the issue done if no more work is expected.`
+        : `Work item #${issue.number} ("${issue.title}") is in "${inReviewState}" with no open PR, and its ` +
+          `plan was sent back to a planner by a replan. The harness never moves a work item backwards, so ` +
+          `nothing will pick it up while it sits there. Move it back to "${returnState}" so the fleet can ` +
+          `pick up the amended plan.`;
     const ref = issueOriginRef('reviewStranded', issue.number);
     if (askedAlready(ref, s.ctx.openEscalations, s.ctx.recentDecisions)) continue;
     s.raw.push({
       type: 'escalate_to_human',
       escalationType: 'resolve_ambiguity',
-      prompt:
-        `Work item #${issue.number} ("${issue.title}") is in "${inReviewState}" with no open PR, and ` +
-        `${outstandingBy(conclusion)}. The harness never moves a work item backwards, so nothing will pick ` +
-        `it up while it sits there. Move it back to "${returnState}" if the fleet should do the rest, or ` +
-        `mark the issue done if no more work is expected.`,
+      prompt,
       context: { originRef: ref, issueNumber: issue.number, taskTitle: issue.title },
       rule: 'work-item-back-to-pickup',
       reason:
-        `Work item #${issue.number} is open in "${inReviewState}" with no open PR and work reported outstanding; ` +
+        `Work item #${issue.number} is open in "${inReviewState}" with no open PR and ` +
+        `${verdict.kind === 'more_work' ? 'work reported outstanding' : 'its plan sent back for a replan'}; ` +
         `ask a human whether to move it back rather than moving it.`,
     } satisfies RawAction);
   }

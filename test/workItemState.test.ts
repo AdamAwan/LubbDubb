@@ -12,6 +12,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { Plan } from '../src/types.js';
 import { failAppraisalOpen, planWithOnePart, workedAsOnePart } from './support/plans.js';
+import { buildApp } from '../src/server/app.js';
 
 function testConfig() {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-'));
@@ -224,6 +225,38 @@ function walkSystem(
     gitObserver: new FakeGitObserver(),
     errorMirror: () => {},
   });
+}
+
+async function walkSystemWithApp(
+  states: Partial<Pick<Config, 'issuePickupStates' | 'issueInProgressState' | 'issueInReviewState'>>,
+): Promise<{ system: System; app: Awaited<ReturnType<typeof buildApp>>['app']; close: () => Promise<void> }> {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-progress-'));
+  const config = loadConfig({
+    selfUpdate: { enabled: false } as never,
+    auth: { enabled: false } as never,
+    labelPrefix: '',
+    dbPath: ':memory:',
+    deskRoot: join(dir, 'desk'),
+    worktreeRoot: join(dir, 'wt'),
+    heartbeatIntervalMs: 999_999,
+    maxConcurrentAgents: 3,
+    ...states,
+  });
+  const system = buildSystem(config, {
+    worktrees: new FakeWorktreeManager(),
+    gitObserver: new FakeGitObserver(),
+    errorMirror: () => {},
+  });
+  const { app } = await buildApp(system);
+  return {
+    system,
+    app,
+    close: async () => {
+      await app.close();
+      await system.harness.idle();
+      system.store.close();
+    },
+  };
 }
 
 async function trackedIssue(system: System, number: number, state: string): Promise<void> {
@@ -474,4 +507,33 @@ test('a shortfall between one part merging and the next opening does not strand 
   for (let i = 0; i < 3; i++) await system.harness.runCycle('manual');
   assert.equal(strandedAsks(system, 30).length, 0, 'a plan with parts still to go is not stranded');
   system.store.close();
+});
+
+test('a replan on a review-state item asks the operator once, and never moves it', async () => {
+  const { system, app, close } = await walkSystemWithApp({
+    issuePickupStates: ['Ready'],
+    issueInReviewState: 'In Review',
+  });
+  await trackedIssue(system, 57, 'In Review');
+  const plan = planWithOnePart(system.store, 57);
+  finishPlan(system, plan);
+
+  const res = await app.inject({ method: 'POST', url: `/api/plans/${plan.id}/replan` });
+  assert.equal(res.statusCode, 200);
+  assert.equal(system.store.plans.getPlan(plan.id)!.status, 'planning');
+
+  await system.harness.runCycle('manual');
+  const asked = strandedAsks(system, 57);
+  assert.equal(asked.length, 1, 'the operator is asked once');
+  assert.match(asked[0]!.prompt, /replan/);
+  assert.deepEqual(transitions(system), [], 'the harness never moves a work item backwards');
+
+  await system.harness.runCycle('manual');
+  assert.equal(strandedAsks(system, 57).length, 1, 'a second cycle does not repeat the ask');
+  assert.equal(
+    system.store.decisions.listDecisions().some((d) => d.action.type === 'set_work_item_state'),
+    false,
+    'no set_work_item_state decision is ever recorded',
+  );
+  await close();
 });
