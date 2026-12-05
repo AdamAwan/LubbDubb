@@ -12,6 +12,7 @@ import type { CockpitActions } from './actions.js';
 import { useCockpitActions } from './useCockpitActions.js';
 import { fireNotifications, loadNotifyPrefs, notifiableChanges, notifySnapshot } from './notify.js';
 import { reconnectWatch } from './reconnect.js';
+import { reloadIfRebuilt } from './buildCheck.js';
 import { goalPrNumbers } from '../view/goalRefs.js';
 import { liveFeed } from './liveFeed.js';
 import { supervisorFeed } from './supervisorFeed.js';
@@ -167,6 +168,7 @@ function useLiveState() {
       (isConnected) => {
         setConnected(isConnected);
         if (!rejoined.current(isConnected)) return;
+        void reloadIfRebuilt();
         void scheduleRefresh();
         window.dispatchEvent(new Event('lubbdubb:config-changed'));
       },

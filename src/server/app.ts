@@ -151,7 +151,10 @@ function installFailureHandling(app: FastifyInstance, system: System): void {
 async function serveCockpitBuild(app: FastifyInstance): Promise<void> {
   const distDir = resolve(process.cwd(), 'web/dist');
   if (existsSync(distDir)) {
-    await app.register(fastifyStatic, { root: distDir });
+    await app.register(fastifyStatic, {
+      root: distDir,
+      setHeaders: (res, path) => res.header('cache-control', cockpitCacheControl(path)),
+    });
     app.setNotFoundHandler((req, reply) => {
       if (!wantsAppShell(req.url)) return reply.code(404).send({ error: 'not found' });
       return reply.sendFile('index.html');
@@ -275,6 +278,10 @@ export async function buildApp(system: System): Promise<BuiltApp> {
     tokenPath: auth?.source === 'minted' ? auth.path : null,
     apiUrl: url,
   };
+}
+
+export function cockpitCacheControl(path: string): string {
+  return /[\\/]assets[\\/][^\\/]+$/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache';
 }
 
 export function wantsAppShell(url: string): boolean {
