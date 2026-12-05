@@ -264,8 +264,8 @@ function fromTenantEnv(input: {
   const { variable, stamps, freshnessMs, now } = input;
   const tenant = (input.env ?? process.env)[variable]?.trim() ?? '';
   if (tenant !== '') return dated({ tenant, value: tenant, stamps, freshnessMs, now });
-  const named = input.operatorTenants?.[input.environment.name];
-  if (named !== undefined) return dated({ tenant: named, value: named, stamps, freshnessMs, now });
+  const named = input.operatorTenants?.[input.environment.name]?.trim();
+  if (named !== undefined && named !== '') return dated({ tenant: named, value: named, stamps, freshnessMs, now });
   return {
     value: null,
     standing: noStanding({

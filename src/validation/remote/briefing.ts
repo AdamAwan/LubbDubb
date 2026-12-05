@@ -13,7 +13,6 @@ import {
 } from './origin.js';
 import { briefing, type RunDrive, type RunScreen, type RunScript } from './remoteRunBriefingText.js';
 import { remoteRunIsLive } from './sheet.js';
-import { resolveTenant, type OperatorTenants, type TenantEnvironment } from './tenants.js';
 
 // → docs/spec/36-remote-validation.md#the-dispatch--rule-remote-validation
 
@@ -28,9 +27,6 @@ interface BriefInput {
    */
   browser?: ExtraMcpServer | null;
   now?: () => number;
-  /** Where a `tenantEnv`'s value is read from. Injected so a test never reads the machine's own. */
-  env?: TenantEnvironment;
-  operatorTenants?: OperatorTenants;
 }
 
 export function configuredRemoteRunBriefs(
@@ -44,7 +40,6 @@ export function configuredRemoteRunBriefs(
     // The one browser block, read by both dispatches. Off the live config each pulse, so an
     // operator who configures one does not have to restart the harness to use it.
     browser: config.localValidation.browser,
-    operatorTenants: config.remoteValidation.tenants,
   });
 }
 
@@ -88,13 +83,10 @@ function runBrief(input: BriefInput, run: RemoteRun, rows: readonly RemoteSheetR
   const origin = remoteValidationOrigin(issueNumber, run.id);
   const runDir = remoteValidationRunDir(input.validationRoot, run.goalRef, run.id);
   const browserServer = browserServerFor(input, run, runDir);
-  const tenant = resolveTenant({
-    environment,
-    stamped: store.remoteValidation.listRemoteTenants(),
-    now: input.now?.() ?? Date.now(),
-    env: input.env,
-    operatorTenants: input.operatorTenants,
-  }).standing.tenant;
+  // The run's own key, not a fresh resolve: the variable can be changed or unset while a run is
+  // pending, and a brief naming a tenant the run is not locked on points the agent at another
+  // tenant. '' is the absence. → docs/spec/30-remote-validation.md#the-brief-names-the-runs-own-tenant
+  const tenant = run.tenant === '' ? null : run.tenant;
 
   return {
     runId: run.id,

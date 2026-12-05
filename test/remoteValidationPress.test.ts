@@ -725,11 +725,46 @@ test('a tenantEnv’s trimmed value is the lock’s key and the tenant the brief
       store: b.store,
       environments: [FROM_ENV],
       validationRoot: NO_CAPTURES,
-      env,
     })[0];
     assert.ok(brief, 'the run is live, with a browser half for an agent');
     assert.equal(brief.briefing.includes('LUBBDUBB_TENANT=tenant-9'), true, 'and the brief names it too');
     assert.doesNotMatch(brief.briefing, /\$VALIDATION_TENANT/, 'never a $VARIABLE the agent’s shell would expand');
+  } finally {
+    b.close();
+  }
+});
+
+/*
+ * The brief is built from the run's own key, not from a fresh resolve: a variable changed or unset
+ * while a run is still pending must not re-point the agent at another tenant, nor print a
+ * `$VARIABLE` its shell would expand. → docs/spec/30-remote-validation.md#the-brief-names-the-runs-own-tenant
+ */
+test('a variable changed after the press does not move the tenant the brief names', async () => {
+  const FROM_ENV: EnvironmentConfig = {
+    ...ACCEPTANCE,
+    validate: {
+      permits: ['check'],
+      tenantEnv: 'VALIDATION_TENANT',
+      browser: { runner: 'npm run e2e -- --project=validation' },
+    },
+  };
+  const env: Record<string, string | undefined> = { VALIDATION_TENANT: 'tenant-9' };
+  const b = bench({ environments: [FROM_ENV], env });
+  try {
+    seed(b, {
+      environment: FROM_ENV,
+      steps: resolveSteps([{ kind: 'suite', do: 'Run the checkout area', area: 'checkout' }], {
+        ...NO_STEP_CAPABILITIES,
+        browser: true,
+      }),
+    });
+    assert.equal((await b.runs.press('issue:12', 'acceptance')).ok, true);
+
+    delete env['VALIDATION_TENANT'];
+    const brief = remoteRunBriefs({ store: b.store, environments: [FROM_ENV], validationRoot: NO_CAPTURES })[0];
+    assert.ok(brief);
+    assert.equal(brief.briefing.includes('LUBBDUBB_TENANT=tenant-9'), true, 'still the tenant it locked on');
+    assert.doesNotMatch(brief.briefing, /\$VALIDATION_TENANT/, 'and never the blocked branch’s $VARIABLE');
   } finally {
     b.close();
   }

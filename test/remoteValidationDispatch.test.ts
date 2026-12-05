@@ -748,7 +748,8 @@ test('a tenantEnv’s value is the tenant the prompt names, not the variable', (
   const b = bench();
   try {
     seed(b, 'acceptance');
-    press(b.store);
+    // The resolver put the variable's value on the run when it was pressed; the brief draws that.
+    press(b.store, 'acceptance', 'per-operator-customer-77');
     const environments: EnvironmentConfig[] = [
       { ...ACCEPTANCE, validate: { ...ACCEPTANCE.validate!, tenant: undefined, tenantEnv: 'VALIDATION_TENANT' } },
     ];
@@ -756,7 +757,6 @@ test('a tenantEnv’s value is the tenant the prompt names, not the variable', (
       store: b.store,
       environments,
       validationRoot: '/srv/validation',
-      env: { VALIDATION_TENANT: 'per-operator-customer-77' },
     })[0];
     assert.ok(brief);
     assert.match(brief.briefing, /LUBBDUBB_TENANT=per-operator-customer-77/, 'the prompt names the tenant');
