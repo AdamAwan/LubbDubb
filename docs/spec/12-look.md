@@ -51,8 +51,23 @@ At 720px wide or less the cockpit is laid out for a phone. It does not have to b
 desktop, only usable: nothing makes the page wider than the screen, so the browser never zooms out.
 
 - The page scrolls as one, so the top bar scrolls away instead of holding a third of the screen.
-- The tabs scroll sideways in their own strip; the readings drop under them.
-- Multi-column layouts (the config rail, the orchestrator's split, the insights grid) stack.
+- The top bar folds to two lines: the logo with a Fleet button showing live/cap (or "paused"), and
+  the tabs, which scroll sideways in their own strip. The Fleet button opens the rest of the bar
+  (fleet controls, environments, Issue and Question, the usage pill, the menu) under the tabs. While
+  folded it carries the menu's dot when the menu or an environment has something to look at, so
+  folding hides no warning. On a wider screen the button is not drawn and the bar is unchanged.
+- Multi-column layouts (the config rail, the orchestrator's split, the insights grid, one column) stack.
+- The tickets table drops its columns: each row is a small card, the title (wrapping) and its
+  reference on top, the feature under it when the list is flat, then watch, state, cost and changed
+  on one line. The plain `#id` is hidden, since the reference already names it. Only the sortable
+  headings stay.
+- A card's one-line rows (Overview's fleet and goals, among others) wrap: the title takes the
+  line, and the state word, readings and references drop under it at their natural width. On Work,
+  a goal's line does the same.
+- Titles wrap instead of being cut off with an ellipsis: Work's goal titles and stage names, card
+  row names, pull request card and stack titles, and Insights' bar names.
+- Wide tables (errors, the orchestrator's cycles, the pet catalogue) keep their columns and scroll
+  sideways inside their card.
 - The goal line's map scrolls sideways inside its card, and its ask callout opens as a sheet at
   the foot of the screen.
 

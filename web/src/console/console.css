@@ -10279,6 +10279,9 @@ span.cn-gl-dot {
    strip, the readings drop under them, and the goal line's ask opens as a sheet
    at the foot of the screen. The page scrolls as one, so the bar scrolls
    away rather than holding a third of a phone. → docs/spec/12-look.md#phone */
+.cn-bar > .cn-bar-more {
+  display: none;
+}
 @media (max-width: 720px) {
   .cn,
   .cn-body {
@@ -10359,10 +10362,154 @@ span.cn-gl-dot {
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .cn-ins-grid3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
   .orc-col,
   .orc-split > * {
     min-width: 0;
+  }
+  .tickets-rows,
+  .tickets-rows:not(.grouped) {
+    display: block;
+  }
+  .tickets-thead {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+  .tickets-thead > span:not(.tickets-num) {
+    display: none;
+  }
+  .tickets-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'what what what ref'
+      'feat feat feat feat'
+      'watch state cost added';
+    row-gap: 8px;
+  }
+  .tickets-id {
+    display: none;
+  }
+  .tickets-what {
+    grid-area: what;
+  }
+  .tickets-name {
+    white-space: normal;
+  }
+  .tickets-row > .cn-refs {
+    grid-area: ref;
+    align-self: start;
+  }
+  .tickets-c-feat {
+    grid-area: feat;
+    min-width: 0;
+  }
+  .tickets-c-watch {
+    grid-area: watch;
+  }
+  .tickets-c-state {
+    grid-area: state;
+  }
+  .tickets-cost {
+    grid-area: cost;
+  }
+  .tickets-added {
+    grid-area: added;
+  }
+  .tickets-row:not(:has(.tickets-c-feat)) {
+    grid-template-areas:
+      'what what what ref'
+      'watch state cost added';
+  }
+  .tickets-switch button {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .tickets-why-b {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+  .tickets-fhead {
+    grid-template-columns: 22px 10px minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .tickets-fhead > .tickets-switch {
+    grid-column: 3 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .tickets-fhead > .cn-refs {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .tickets-fname {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .tickets-rows .tickets-why {
+    padding-left: 12px;
+  }
+  .tickets-sum {
+    margin-left: 0;
+    white-space: normal;
+  }
+  .cn-frow.cn-frow:not(.cn-srow) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+  .cn-frow:not(.cn-srow) > .cn-grow {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .cn-frow:not(.cn-srow) > .cn-slot:first-child:not(:empty) + .cn-grow {
+    flex-basis: calc(100% - var(--cn-w-lamp, 8px) - 8px);
+  }
+  .cn-frow:not(.cn-srow) > .cn-slot {
+    flex: none;
+  }
+  .cn-frow:not(.cn-srow) .cn-why-chip {
+    width: auto;
+    padding: 0 6px;
+  }
+  .cn-frow:not(.cn-srow) > .cn-slot:empty {
+    display: none;
+  }
+  .cn-wk-line {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .cn .cn-wk-line > .cn-wk-title {
+    flex: 1 1 calc(100% - 32px);
+    white-space: normal;
+    text-align: left;
+  }
+  .cn-wk-segname {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cn-bar > .cn-bar-more {
+    display: inline-flex;
+    position: relative;
+    margin-left: auto;
+  }
+  .cn-bar > .cn-sep {
+    display: none;
+  }
+  .cn-bar:not(.cn-bar-open) > .cn-read:not(.cn-bar-more),
+  .cn-bar:not(.cn-bar-open) > .cn-reads {
+    display: none;
+  }
+  .cn-frow .cn-name,
+  .cn .cn-prcard-title,
+  .cn .cn-prstack-title,
+  .cn-ins-nm {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
   }
 }

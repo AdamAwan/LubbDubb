@@ -388,6 +388,11 @@ function BarMenu({ view, actions }: { view: CockpitView; actions: CockpitActions
 
 export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const { state } = view;
+  const [more, setMore] = useState(false);
+  const health = state.environmentHealth ?? [];
+  const flagged =
+    menuEntries(view, actions, useThemeUnsaved()).some((entry) => entry.tone !== null || entry.pending === true) ||
+    (health.length > 0 && !environmentsReading(health, view.now).quiet);
 
   if (!view.connected) {
     return (
@@ -408,8 +413,19 @@ export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitA
   }
 
   return (
-    <div className="cn-bar">
+    <div className={`cn-bar ${more ? 'cn-bar-open' : ''}`}>
       <Ident view={view} />
+      <BareButton
+        usage={more ? 'menu.close' : 'menu.expand'}
+        className={`cn-read cn-act cn-bar-more ${more ? 'cn-on' : ''} ${flagged && !more ? 'cn-menu-flag' : ''}`}
+        aria-expanded={more}
+        onClick={() => setMore((was) => !was)}
+        title={more ? 'Hide the fleet controls and readings' : 'Show the fleet controls and readings'}
+      >
+        <span>Fleet</span>
+        <b>{state.control.paused ? 'paused' : `${view.live.length}/${state.control.cap}`}</b>
+        <i className="cn-chev">{more ? '⌃' : '⌄'}</i>
+      </BareButton>
       <div className="cn-sep" />
 
       <Nav view={view} actions={actions} />
