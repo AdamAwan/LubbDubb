@@ -18,6 +18,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **A verdict closes nothing**; the operator signs it off and the ticket stays theirs to close. → [§](#the-verdict) · `test/supervisorWalk.test.ts`
 - **An arrival is a supervisor event and never a `WorldEvent`**, which would un-park the goal. → [§](#arrival) · `test/supervisorPostMerge.test.ts`
 - **An app error reaches a supervisor only when it is put on its goal by a link or by a guess of `medium` or above**, once per episode; a `low` guess, an unlinked error or a goal with no supervisor wakes nothing. → [§](#an-error-on-the-goal) · `test/supervisorAppErrors.test.ts`
+- **A check-set record with no pending `validation_plan` proposal never holds a delivered goal's close-out.** → [§](#the-close-waits-on-a-live-ask-not-an-unanswered-record) · `test/deliveryCloseOut.test.ts`
 
 ## The proof plan
 
@@ -254,3 +255,23 @@ The v1 validation and watch machinery (`docs/v1/20-validation.md`, `docs/v1/29-p
 
 So a goal can be proven both ways while the two are compared. A project that configures neither gets
 the proof plan alone.
+
+### The close waits on a live ask, not an unanswered record
+
+v1's "[the bench asks for one thing at a time](../v1/24-environments.md#the-bench-asks-for-one-thing-at-a-time)"
+held a delivered goal's close-out while its check-set record was merely unanswered — authored and
+awaiting accept, or sent back and being rewritten — whether or not anyone was actually going to be
+asked about it. The `validation-plan` and `validation-plan-approval` rules that put a card on the
+bench only run when `validation.checkSets` is on (off by default) and only when a goal's supervisor
+picks them, and the planner rule has no escalate at its attempt cap — so on an ordinary deployment,
+or whenever the supervisor passes the rule by, or the planner spends its cap, the record could sit
+unanswered forever with nothing on the bench to explain why, and the close-out stayed withheld with
+it.
+
+`DeliveryCloseOutDesk` now holds the close-out on a check set only while a `validation_plan` proposal
+for the goal is still **pending** — a card actually on the bench — in addition to the unchanged hold
+for an open `validate` human task. A set that is authored and unreleased, or sent back for rewriting,
+with no live proposal, no longer holds the close-out; a goal whose origin is not a plain root origin
+holds nothing from this arm. The trade-off this accepts: a sent-back set with nobody asking about it
+no longer strands the close, even though nobody has answered it either — `closeOutDetail` already
+carries the check set's state on the row, so this is not a silent loss of visibility.
