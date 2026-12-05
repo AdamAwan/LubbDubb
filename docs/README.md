@@ -49,6 +49,7 @@ Read in order; each builds on the ones before it.
 | [25 — Insights](spec/25-insights.md)                                   | What should you change: vitals, findings, effort, trends, labels, who judges, before and after    |
 | [26 — Source reads](spec/26-source-reads.md)                           | Queries, scripts and questions the harness runs for supervisors                                   |
 | [27 — Pull request descriptions](spec/27-pull-request-descriptions.md) | A description belongs to the pull request it describes, so a part's second one starts undescribed |
+| [28 — A fresh cockpit after an upgrade](spec/28-cockpit-freshness.md)  | Cache headers for the bundle and the open tab reloading onto a new build                          |
 
 ## What v2 inherits: `v1/`
 
