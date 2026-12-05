@@ -12,6 +12,7 @@ it says nothing.
 - **A goal held at intake with a supervisor card open shows that card alone**, carrying the override. → [§](#a-card) · `test/askQueue.test.ts`
 - **A conversation decides nothing by itself**: the session it opens acts only on the operator's word. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **Only a supervisor sends a goal item**; the page's send route refuses one. → [§](#a-conversation) · `test/supervisorReach.test.ts`
+- **A review-state item whose plan a replan sent back to `planning` is asked about, not left silent**, the same way an unresolved `more_work` verdict is. → [§](#a-replan-can-strand-a-review-state-item-too) · `test/workItemState.test.ts`
 
 ## Which one
 
@@ -54,6 +55,20 @@ the goal, since its context's `originRef` is the goal's root origin.
   ([24](24-module-supervisor.md#questions)), else as this same card — and open questions count toward
   the three ([22](22-feature-supervisor.md#questions)). A feature supervisor's own card goes to its
   module's supervisor first the same way.
+
+## A replan can strand a review-state item too
+
+Dispatcher rule `work-item-back-to-pickup` (`docs/v1/05-dispatcher.md#issue-shortfall--routing-a-failed-assessment`)
+already asks the operator once when a work item parked in the review state has an unresolved
+`more_work` verdict and no open PR — the harness never moves a tracker item backwards, so only a
+person can send it back to pickup. Sending a plan back to a planner is the same shape of dead end
+from the other side: both `POST /api/plans/:id/replan` and accepting a plan-cause shortfall
+(`actOnShortfall`, `src/plans/planApproval.ts`) set the plan's status to `planning`, which
+`planInFlight` reads as work already in hand, so the rule's existing check (`workItemRelease`) stays
+silent and nothing ever asks. `work-item-back-to-pickup` now also fires when the item's plan is
+`planning` with no open PR, regardless of verdict, asking the operator to move the item back so the
+fleet can pick up the new plan. → `test/workItemState.test.ts` ("a replan on a review-state item asks
+the operator once, and never moves it")
 
 ## A conversation
 
