@@ -10,7 +10,9 @@ deploy rather than the latest two, and tags each work item with the release it s
 It extends v1's [The head](../v1/24-environments.md#the-head), its [`arrival`](../v1/24-environments.md#what-an-arrival-means)
 keys, and the `deployedCommits` slot of [v1 42](../v1/42-extensions.md#the-slots). It replaces one
 sentence of v1 24's [`workItemState`](../v1/24-environments.md#workitemstate): _"A label is still
-**not** written"_. Where `arrival.tagRelease` is set, one is.
+**not** written"_. Where `arrival.tagRelease` is set, one is. It also replaces v1 24's
+["When a held goal is going nowhere"](../v1/24-environments.md#when-a-held-goal-is-going-nowhere),
+whose stuck check measured from `observed_at`: see [A reading's status-since](#a-readings-status-since).
 
 ## Invariants
 
@@ -19,6 +21,48 @@ sentence of v1 24's [`workItemState`](../v1/24-environments.md#workitemstate): _
 - **A tag rides the announce pass's freshness guard and stamp**, so switching it on tags the next goal to arrive, never every goal the deployment has shipped. → [§](#tagging-a-work-item) · `test/environmentReleases.test.ts`
 - **A tag that does not land is recorded on the error log and holds nothing back**: the comment, the state move and the stamp go ahead. → [§](#tagging-a-work-item) · `test/environmentReleases.test.ts`
 - **An environment without `tagRelease` writes no label**, as before. → [§](#tagging-a-work-item) · `test/environments.test.ts`
+- **A reach row's `status_since` is carried across a re-probe that repeats the same status, and reset by any change, including a bounce through `unknown`.** The stuck-goal check measures from it; `due()` and the arrival freshness guard are untouched and keep reading `observed_at`. → [§](#a-readings-status-since) · `test/environments.test.ts`
+
+## A reading's status-since
+
+`environment_reach` carries two timestamps, not one. `observed_at` is "last probed" — what
+`EnvironmentDesk.due()` and the arrival freshness guard need, and both keep reading it unchanged.
+`status_since` is "when the current status began" — what the stuck-goal check
+(`stuckGoals`, `src/environments/stuck.ts`) needs, and what it reads instead of `observed_at` now.
+
+Before this, the two were conflated: `recordEnvironmentReach` was a bare `INSERT OR REPLACE` that
+stamped `observed_at` to now on every probe regardless of whether the status changed, and
+`stuckGoals` read that same field as "how long has this been true." Because `due()` re-probes any
+non-`reached` landing every interval, an `absent` reading's `observed_at` could never fall more than
+about one interval behind, so the stuck check's six-interval floor was never crossed by a real probe
+cycle — a goal held behind a gate whose merge never actually reached the environment went
+unreported for as long as the harness kept probing.
+
+`EnvironmentStore.recordEnvironmentReach` is now an upsert keyed on `environment_reach`'s
+`(sha, environment)` primary key:
+
+- **A write that repeats the row's last status carries `status_since` forward**, falling back to
+  `observed_at` where the row predates this column (see below) — a probe confirming the same answer
+  again does not reset the clock.
+- **A write whose status differs from the row's last — including a transition to or from
+  `unknown` — resets `status_since` to that write's `observed_at`.** A flapping reading (absent →
+  unknown → absent) never accumulates stuck time from before the flap; see "What this does not cover"
+  below for the one case this leaves open.
+- `observed_at` is stamped to now on every write, exactly as before.
+
+`status_since` is `TEXT`, nullable, added via `ENVIRONMENT_COLUMNS` (`src/store/environments.ts`).
+There is no boot backfill: a row written before this column existed reads `status_since` as
+`observed_at` (`listEnvironmentReach`'s `r.status_since ?? r.observed_at`), which is the honest value
+for a status nobody tracked separately before now — not a wrong answer that needs correcting, so
+nothing rewrites it. The one cost is self-resolving: a landing that was already silently stuck before
+this ships reads as freshly-absent on upgrade, and needs another six probe intervals before it is
+reported again.
+
+What this does not cover: `stuckGoals` resets the clock on *any* change through `unknown`, on the
+view that a reading nobody could get an answer for should not quietly keep counting as the same
+absence. The consequence is that a reading stuck except for one inconclusive probe never gets
+reported, because that one `unknown` resets it. If that turns out to matter, `unknown` should be
+ignored for clock purposes instead of treated as a change — not decided here.
 
 ## The deploy history
 

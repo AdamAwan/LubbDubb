@@ -1,4 +1,4 @@
-# 27 — A fresh cockpit after an upgrade
+# 28 — A fresh cockpit after an upgrade
 
 An upgrade rebuilds `web/dist` and restarts the server
 ([v1 21](../v1/21-self-update.md#applying-it)), but a browser that still holds the last bundle went

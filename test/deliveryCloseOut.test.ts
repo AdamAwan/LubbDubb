@@ -16,7 +16,8 @@ import { Store } from '../src/store/store.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
 import { validatePlanDocument } from '../src/plans/planDocument.js';
 import type { GoalValidation } from '../src/validation/goal.js';
-import type { HumanTask, Issue, IssueDelivery, ValidationVerdict } from '../src/types.js';
+import { validationPlanProposalRef } from '../src/validation/planApproval.js';
+import type { Action, HumanTask, Issue, IssueDelivery, ValidationVerdict } from '../src/types.js';
 
 function verdict(over: Partial<ValidationVerdict> = {}): ValidationVerdict {
   return {
@@ -506,7 +507,7 @@ test('an ordinary ask has no ticket to close', async () => {
   await app.close();
 });
 
-test('the close waits on a check set still awaiting your accept, and on one sent back to be rewritten', () => {
+test('a written-but-unanswered check set with nobody asking about it does not hold the close', () => {
   const store = new Store(':memory:');
   const desk = new DeliveryCloseOutDesk(store);
   const closeOuts = () => store.humanTasks.listHumanTasksOfKind('close_out');
@@ -514,14 +515,29 @@ test('the close waits on a check set still awaiting your accept, and on one sent
   store.verdicts.recordDelivery({ originRef: 'issue:12', summary: 'PR #40 landed it', by: 'assessor' });
   store.validation.recordValidationAuthoring('issue:12', { note: 'two checks', emptyReason: null });
   desk.run({ issues: [issue(12)] });
-  assert.deepEqual(closeOuts(), [], 'checks and close are not asked for in the same breath');
+  assert.equal(closeOuts().length, 1, 'nothing is asking about the set, so it does not strand the close');
 
   store.validation.withdrawValidationAuthoring('issue:12');
   desk.run({ issues: [issue(12)] });
-  assert.deepEqual(closeOuts(), [], 'a set sent back is still being written');
+  assert.equal(closeOuts().length, 1, 'a set sent back and left unanswered still does not hold it');
+});
 
-  store.validation.recordValidationAuthoring('issue:12', { note: 'two checks, amended', emptyReason: null });
-  store.validation.releaseValidationPlan('issue:12');
+test('a pending validation-plan proposal holds the close until decided', () => {
+  const store = new Store(':memory:');
+  const desk = new DeliveryCloseOutDesk(store);
+  const closeOuts = () => store.humanTasks.listHumanTasksOfKind('close_out');
+
+  store.verdicts.recordDelivery({ originRef: 'issue:12', summary: 'PR #40 landed it', by: 'assessor' });
+  const proposal = store.escalations.createProposal({
+    kind: 'validation_plan',
+    ref: validationPlanProposalRef(12),
+    action: { type: 'propose_validation_plan' } as unknown as Action,
+    escalationId: null,
+  });
   desk.run({ issues: [issue(12)] });
-  assert.equal(closeOuts().length, 1, 'once answered, the validate row is what holds it');
+  assert.deepEqual(closeOuts(), [], 'a card is live on the bench, so the close waits on it');
+
+  store.escalations.decideProposal(proposal.id, 'accepted', 'looks right', 'human');
+  desk.run({ issues: [issue(12)] });
+  assert.equal(closeOuts().length, 1, 'once decided, nothing holds the close from this arm');
 });
