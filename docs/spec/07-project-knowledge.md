@@ -4,9 +4,6 @@ How to test and watch a product belongs to that product. It lives in the project
 skills and scripts that plain Claude Code can run, so an engineer who does not use LubbDubb uses the
 same ones a supervisor does.
 
-> **Not yet built:** under [Without LubbDubb](#without-lubbdubb), results saved in the project
-> repository.
-
 ## Invariants
 
 - **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · `test/projectSkillsScripts.test.ts`
@@ -32,8 +29,11 @@ All optional, all in the project repository:
 A supervisor's turn runs in the project's root, so Claude Code loads these itself. Workers run in a
 checkout of the same repository and get them the same way.
 
-LubbDubb ships no product-specific test or watch logic: a supervisor names a project skill and a
-worker runs it. A project that supplies nothing still works: the supervisor falls back to the
+LubbDubb ships no product-specific test or watch logic, and no skill a project must install from
+it. LubbDubb owns **when** a skill runs (before merge, after a release, on the watch timer) and the
+**contract** it is called by: the skill's name and the shape of what it returns. The project owns
+**how**: what the skill does, against which environment, and where its results go. A supervisor
+names a project skill and a worker runs it. A project that supplies nothing still works: the supervisor falls back to the
 built-in prompt, and its proof plan says what it cannot check: `proof_plan_write` refuses a plan
 with an empty `cannotCheck` when the project has no `.claude/skills/proof-plan/SKILL.md`
 ([04](04-post-merge.md#the-proof-plan)). How good the fallback plan is stays judged by what an agent
@@ -70,8 +70,8 @@ edit that adds one the README does not yet list.
   `operation-health` (harm), `operation-effect` (effect: the failure rate since the release against
   the same span before it) and `operation-usage` (usage: runs and distinct users against an expected
   number).
-- Where a hands-on engineer writes a proof plan is left as a marked choice for the team. Where
-  results go is not: the project repository ([Without LubbDubb](#without-lubbdubb)).
+- Where a hands-on engineer writes a proof plan, and where results are posted, are left as marked
+  choices for the team.
 - LubbDubb itself reads none of this folder. It is documentation a team copies, not code the harness
   runs.
 
@@ -116,25 +116,15 @@ promoted into `lubbdubb-sources`.
 
 ## Without LubbDubb
 
-An engineer who does not want the automation still gets the project's tooling and standards, as
-skills in the project repository that plain Claude Code runs.
+Nothing is built for an engineer who does not use LubbDubb, on purpose. Because the skills live in
+the project's repository, plain Claude Code runs them as they are: `/test-local` on a branch,
+`/test-release` after a deploy, `/watch-release` for a reading. Nothing of LubbDubb's has to be
+installed, and where an engineer's results go is the project skill's choice.
 
-A step gets a skill only when the project has something of its own for it: a script, an
-environment, a standard. A step plain Claude Code already does well (planning, building, reviewing,
-answering comments) gets none until it does, so the set stays small. Today that is testing a
-branch, testing a release and watching one:
+A project adds a skill only for a step where it has something of its own: a script, an environment,
+a standard. A step plain Claude Code already does well gets none.
 
-- `/test-local` on a branch before merge, `/test-release` after a deploy, and `/watch-release` for a
-  reading. Each reports a table and
-  offers to post it; a LubbDubb worker records the same results with `evidence_record` instead.
-- A local scheduled task in the Claude Code desktop app repeats the watch: created with **Only on
-  this computer** and the repository's folder, hourly at most, run only while the app is open and
-  the computer is awake, with one catch-up run for what it missed. Its prompt names the goal and
-  tells Claude to run the release watch skill and post the result; the starting set's `README.md`
-  has one to paste. A cloud scheduled task does not suit, because it needs the repository on GitHub.
-- Results are saved in the project repository, the place the team and the harness share, so there
-  is one record. Where in it, and in what form, is decided with the change that builds it.
-
-Nothing beyond the repository and plain Claude Code is required of them: no pane, plugin or app of
-ours to install. What they do not get is what the harness adds: waking on the release itself, watching while the app
-is closed, and the guards enforced in code.
+A local scheduled task in the Claude Code desktop app can repeat the watch by hand; the starting
+set's `README.md` has a prompt to paste. What such an engineer does not get is what the harness
+adds: running the skill at the right moment, watching while the app is closed, and the guards
+enforced in code.
