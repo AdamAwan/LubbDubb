@@ -442,7 +442,8 @@ export class PrDescriptionStore {
           `INSERT INTO pr_description_bodies (origin_ref, pr_number, tail, opened_at)
            VALUES (@originRef, @prNumber, @tail, @openedAt)
            ON CONFLICT(origin_ref) DO UPDATE SET pr_number=excluded.pr_number, tail=excluded.tail,
-             opened_at=excluded.opened_at`,
+             opened_at=CASE WHEN pr_description_bodies.pr_number = excluded.pr_number
+               THEN pr_description_bodies.opened_at ELSE excluded.opened_at END`,
         )
         .run({ ...input, openedAt: this.ctx.now() });
     });

@@ -1313,3 +1313,26 @@ test('a version written before any pull request opened still reaches the first o
     system.store.close();
   }
 });
+
+test('re-recording the same pull request leaves the ask’s age alone', () => {
+  const system = systemWith();
+  try {
+    const ref = 'issue:390:part:validate';
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 413, tail: 'evidence' });
+    const first = system.store.prDescriptions.undescribedOpenParts()[0]!.openedAt;
+
+    // The describe ask is aged by this stamp, so a repeat open_pr for the same pull
+    // request must not push the ask back to the front of the queue.
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 413, tail: 'longer evidence' });
+    const again = system.store.prDescriptions.undescribedOpenParts()[0]!;
+    assert.equal(again.openedAt, first, 'the same pull request opened once');
+    assert.equal(again.prNumber, 413);
+
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 414, tail: 'evidence' });
+    const moved = system.store.prDescriptions.undescribedOpenParts()[0]!;
+    assert.equal(moved.prNumber, 414);
+    assert.ok(moved.openedAt >= first, 'a different pull request opened when it opened');
+  } finally {
+    system.store.close();
+  }
+});

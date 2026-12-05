@@ -21,8 +21,8 @@ above the footer — is unchanged and still read there.
 - **A part's new pull request starts undescribed**: versions, push and check stamps, and the draft of an earlier pull request of the same part are never read as the new one's. → [§](#a-part-with-a-second-pull-request) · `test/prDescriptions.test.ts`
 - **A version is written for the pull request the part has open when it is written**, or for none, and the one it was written for never changes. → [§](#which-pull-request-a-version-is-for) · `test/prDescriptions.test.ts`
 - **A version written before any pull request opened reaches the first one that does.** → [§](#which-pull-request-a-version-is-for) · `test/prDescriptions.test.ts`
-- **`version` counts the part's whole chain and `supersedes` only the current pull request's**, so a second pull request's first version is numbered without colliding and supersedes nothing. → [§](#the-chain) · `test/prDescriptions.test.ts`
-- **Re-recording the same pull request's body changes nothing about the chain.** → [§](#a-part-with-a-second-pull-request) · `test/prDescriptions.test.ts`
+- **`version` counts the part's whole chain and `supersedes` only the current pull request's**, so a second pull request's first version is numbered without colliding and supersedes nothing — and nothing shows `version` to a person as a count of rewrites. → [§](#the-chain) · `test/prDescriptions.test.ts`
+- **Re-recording the same pull request's body changes nothing**: not the chain, not the draft, not the open time the ask is aged by. → [§](#a-part-with-a-second-pull-request) · `test/prDescriptions.test.ts`
 - **An earlier pull request's versions are kept, pinned to it**, because what shipped stays readable. → [§](#the-chain) · `test/prDescriptions.test.ts`
 
 ## Which pull request a version is for
@@ -64,11 +64,18 @@ When `open_pr` records a body for a part that already has one, against a **diffe
 All of it in one transaction, because a pinned chain beside an unpinned body record is the same bug
 with state that looks fixed.
 
+Dropping the draft row drops with it the sighting the usage metric kept of a draft the operator took
+for the first pull request ([v1 34](../v1/34-usage-metrics.md)). That is a count, not a decision, and
+a part that restarts inside the digest window loses a day's agent side of it; keeping the row would
+mean a hand-over on record for a pull request that is no longer the part's, which is the state the
+operator was shown as "already described".
+
 The new pull request therefore has no version in scope: it is undescribed, it appears on the rail as
 an ask under its own number, its page offers the agent's draft, and nothing is written above its
 footer until somebody describes it.
 
-Recording the **same** pull request again changes none of this. A repeated `open_pr` is not a new
+Recording the **same** pull request again changes none of this — not the chain, not the draft, and
+not the time it opened, which is what the describe ask is aged by. A repeated `open_pr` is not a new
 pull request, and pinning the live chain to it would strand it: never pushed, never asked about
 again.
 
@@ -80,6 +87,11 @@ first one's. What the chain _means_ is carried by `supersedes`, which points at 
 written for the same pull request and is null for the first of each. So "the first description
 somebody wrote for a pull request" is `supersedes IS NULL`, which is what the usage metric counts
 ([v1 34](../v1/34-usage-metrics.md)).
+
+So `version` is not "the nth rewrite of this pull request's description", and nothing drawing it for
+a person may read it that way: a second pull request described once holds version 2 with no history
+behind it. What a reader wants there is the length of the chain in scope, which is what the pull
+request's page counts.
 
 An earlier pull request's versions are kept. The table is append-only for the reason v1 gives — what
 shipped on a pull request stays readable after it has been rewritten — and deleting them on a new
