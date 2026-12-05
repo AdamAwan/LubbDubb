@@ -25,9 +25,10 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 - **The harness never generates or infers a tenant identifier, anywhere.** Environments reap tenants
   matching a name pattern past a short age, so an invented name survives about an hour and its
   disappearance presents as mysterious mass failure. No tenant configured is a `blocked` row **naming
-  the command or variable that would provide one** — and a `tenantEnv`'s _value_ goes into the spawn
-  env and nowhere else: the lock, the cockpit and every prompt carry the **variable's own name**.
-  → [36](../../docs/v1/36-remote-validation.md#tenants)
+  the command or variable that would provide one** — but a `tenantEnv`'s _value_ **is** the tenant's
+  name, so the lock, the cockpit and every prompt carry it, trimmed. Set a variable and the tenant is
+  what it says; the harness still invents nothing where nothing is set.
+  → [30](../../docs/spec/30-remote-validation.md)
 
 ## Remote validation
 

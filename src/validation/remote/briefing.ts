@@ -28,7 +28,7 @@ interface BriefInput {
    */
   browser?: ExtraMcpServer | null;
   now?: () => number;
-  /** Where a `tenantEnv`'s value is read from. Never folded into a brief — the *name* is. */
+  /** Where a `tenantEnv`'s value is read from. Injected so a test never reads the machine's own. */
   env?: TenantEnvironment;
   operatorTenants?: OperatorTenants;
 }
