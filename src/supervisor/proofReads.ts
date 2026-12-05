@@ -1,7 +1,7 @@
 import type { ProofItem, ReadRun, ScriptRead, SourceScript, StandingRead } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 import { isIssueKey } from './fleet.js';
-import { isFeature } from './feature/features.js';
+import { isFeature, liveFeatureOf } from './feature/features.js';
 
 // → docs/spec/26-source-reads.md#proof-plans
 
@@ -9,6 +9,40 @@ import { isFeature } from './feature/features.js';
 const PROOF_EVERY_MINUTES = 60;
 
 type Deps = Pick<SupervisorDeps, 'store' | 'reads' | 'events' | 'now'>;
+
+const FEATURE_READ = /^read:#?(\d+)$/;
+
+/** The feature's standing read a `watch` item's `how` names, as `read:#<id>`; null when it names none. */
+function featureReadId(how: string): number | null {
+  const match = FEATURE_READ.exec(how.trim());
+  return match === null ? null : Number(match[1]);
+}
+
+/** A read the harness can take as evidence: a script read of a `check` script. */
+function checkSpec(deps: Pick<Deps, 'reads'>, read: StandingRead): ScriptRead | null {
+  if (read.spec.kind !== 'script' || deps.reads.script(read.spec)?.kind !== 'check') return null;
+  return { ...read.spec, sinceMinutes: PROOF_EVERY_MINUTES };
+}
+
+/** Why a `watch` item cannot stand on the feature read it names; null when it can, or names none. */
+export function featureReadRefusal(
+  deps: Pick<SupervisorDeps, 'store' | 'reads' | 'config'>,
+  goal: number,
+  item: ProofItem,
+): string | null {
+  const id = featureReadId(item.how);
+  if (id === null) return null;
+  const name = `${item.id}: read #${String(id)}`;
+  if (item.kind !== 'watch') return `${item.id}: only a watch item can stand on its feature's standing read`;
+  const feature = liveFeatureOf(deps, goal);
+  if (feature === null) return `${name}: your goal has no live feature supervisor`;
+  const read = deps.store.reads.getStanding(id);
+  if (read === null || read.owner !== feature)
+    return `${name} is not a standing read of your feature #${String(feature)}`;
+  if (read.status !== 'active') return `${name} is ${read.status}`;
+  if (checkSpec(deps, read) === null) return `${name} does not run a check script, so its readings carry no verdict`;
+  return null;
+}
 
 /** The read a `watch` item stands for: its `how` names a check script that needs nothing but its environment. */
 function proofSpec(item: ProofItem, script: SourceScript | null): ScriptRead | null {
@@ -26,13 +60,21 @@ function proofSpec(item: ProofItem, script: SourceScript | null): ScriptRead | n
   };
 }
 
+/** A `watch` item naming its feature's read stands on a copy of that read's spec, owned by the goal. */
+function itemSpec(deps: Deps, item: ProofItem): ScriptRead | null {
+  const id = featureReadId(item.how);
+  if (id === null) return proofSpec(item, deps.reads.library.get(item.how.trim()));
+  const read = deps.store.reads.getStanding(id);
+  return item.kind === 'watch' && read !== null ? checkSpec(deps, read) : null;
+}
+
 /**
  * Sets up a standing read for every `watch` item of an accepted proof plan that names a check script,
  * once the goal's watch has started and until its limit. Each is set up once per goal and item: one its
  * owner stopped is not set up again.
  */
 export function setUpProofReads(deps: Deps, now: Date): void {
-  const { store, reads } = deps;
+  const { store } = deps;
   for (const row of store.supervisor.list()) {
     const goal = row.goal;
     if (!isIssueKey(goal) || isFeature(deps, goal) || row.status === 'retired') continue;
@@ -41,7 +83,7 @@ export function setUpProofReads(deps: Deps, now: Date): void {
     const plan = store.supervisor.newestProofPlan(goal);
     if (plan?.status !== 'accepted') continue;
     for (const item of plan.items) {
-      const spec = proofSpec(item, reads.library.get(item.how.trim()));
+      const spec = itemSpec(deps, item);
       if (spec === null || store.reads.proofReadOf(goal, item.id) !== null) continue;
       store.reads.addStanding({
         owner: goal,

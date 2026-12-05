@@ -42,23 +42,21 @@ An item is ticked only when every box is true:
 
 ## 3 — Finish stage 4 (Owners at every level)
 
-4. **A goal's proof can be its feature's standing read**, instead of inventing a watch item.
-   → [26](spec/26-source-reads.md#proof-plans)
-5. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
+4. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
    acceptance criteria, not only its description. → [22](spec/22-feature-supervisor.md#not-built-yet)
-6. **A module supervisor tells a goal directly** where its work drifts from the module's
+5. **A module supervisor tells a goal directly** where its work drifts from the module's
    conventions. Decide whether an accepted document change stays the operator's commit.
    → [24](spec/24-module-supervisor.md#not-built-yet)
-7. **Show on a goal or feature that it has no module.** → [24](spec/24-module-supervisor.md#not-built-yet)
+6. **Show on a goal or feature that it has no module.** → [24](spec/24-module-supervisor.md#not-built-yet)
 
 ## 4 — Finish what is started in stages 3 and 5
 
-8. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
+7. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
    field. → [25](spec/25-insights.md)
-9. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
+8. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
    → [25](spec/25-insights.md#not-built-yet)
-10. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
-11. **Better matching** — a model-judged match in place of word overlap.
+9. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
+10. **Better matching** — a model-judged match in place of word overlap.
     → [16](spec/16-inbox.md#not-built-yet)
 
 ## After this list

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { issueOriginRef } from '../../issueOrigins.js';
 import type { ProofItem } from '../../types.js';
+import { featureReadRefusal } from '../proofReads.js';
 import { hasProofPlanSkill, openProofPlanCards, proofPlanProblems, proofPlanPrompt } from '../proofPlans.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
@@ -26,7 +27,14 @@ const item = z.object({
         'much the changed thing is used (runs, distinct users), against what passWhen expects; always a watch.',
     ),
   what: z.string().trim().min(1).describe('What is being shown, in one sentence.'),
-  how: z.string().trim().min(1).describe('The project skill or script that shows it.'),
+  how: z
+    .string()
+    .trim()
+    .min(1)
+    .describe(
+      'The project skill or script that shows it. A watch item may instead name your feature’s standing read ' +
+        'of a check script, as `read:#<id>`, rather than inventing its own.',
+    ),
   passWhen: z.string().trim().min(1).describe('What counts as a pass.'),
   seenWhen: z.string().optional().describe('What counts as the changed path having run. Required for a `watch`.'),
   environment: z
@@ -73,9 +81,12 @@ export const proofPlanWrite: SupervisorToolFactory = (ctx) => ({
     const parsed = parseArgs(ctx, 'proof_plan_write', schema, args);
     if (!parsed.ok) return parsed.result;
     const items = parsed.value.items.map(cleanItem);
-    const problems = proofPlanProblems(items);
-    if (problems.length > 0) return refuse(ctx, 'proof_plan_write', problems.join('; '));
     const { deps, caller } = ctx;
+    const problems = [
+      ...proofPlanProblems(items),
+      ...items.flatMap((i) => featureReadRefusal(deps, caller.goal, i) ?? []),
+    ];
+    if (problems.length > 0) return refuse(ctx, 'proof_plan_write', problems.join('; '));
     const cannotCheck = parsed.value.cannotCheck?.trim() || null;
     if (cannotCheck === null && !hasProofPlanSkill(deps.config.repoRoot))
       return refuse(
