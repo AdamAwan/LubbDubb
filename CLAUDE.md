@@ -24,6 +24,9 @@ written account of the behaviour wrong — and every later agent reads that acco
 code. Treat the spec edit as part of the change, not a follow-up: a diff that touches behaviour and
 no spec is incomplete. [`docs/README.md`](docs/README.md) says which spec owns what.
 
+**Every change is checked against [`docs/mission.md`](docs/mission.md)**, and every pull request
+body says how in a `Mission check:` line. The mission is never edited without the owner's consent.
+
 ## Making a change
 
 1. Find the spec that owns the behaviour and read the invariants it states.

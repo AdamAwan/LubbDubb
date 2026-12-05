@@ -5,21 +5,28 @@ skills, what each one gets you, what happens without it, and how to write it wel
 has a copyable starting version in this folder. The specification is
 [07 — Project knowledge](../spec/07-project-knowledge.md).
 
+LubbDubb ships none of these skills and installs nothing in your repository: it decides **when**
+each runs and what shape it must answer in; your project decides **how**. The folders here are
+starting points to copy and change, not code LubbDubb runs.
+
 All of them are optional. A project with none still works: LubbDubb falls back to its built-in
 prompts and says in each proof plan what it could not check. Every skill you add makes the fleet
 know your product a little better. They live in your repository, not in LubbDubb, so a supervisor
 and an engineer working by hand in Claude Code use the same ones.
 
-| Folder                 | Run as              | One line                                                            |
-| ---------------------- | ------------------- | ------------------------------------------------------------------- |
-| `lubbdubb-supervisor/` | read by supervisors | Your team's policy for supervisors: what to decide, what to ask.    |
-| `lubbdubb-signals/`    | read by signals     | Your signals: where each is, how long it stays fresh, what to keep. |
-| `lubbdubb-priorities/` | read by priorities  | How much each signal counts when ordering work.                     |
-| `lubbdubb-standup/`    | read by standup     | The style and content of the daily standup update.                  |
-| `proof-plan/`          | `/proof-plan`       | How to write a goal's proof plan.                                   |
-| `test-local/`          | `/test-local`       | How to test a branch locally; `scripts/record.mjs` records video.   |
-| `test-release/`        | `/test-release`     | How to test a release; `scripts/smoke.mjs` is an example check.     |
-| `watch-release/`       | `/watch-release`    | One telemetry reading; `scripts/reading.mjs` is an example query.   |
+| Folder                 | LubbDubb runs it when                         | It must give back                                                             |
+| ---------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- |
+| `lubbdubb-supervisor/` | every supervisor wake                         | Advice only: your team's policy on what to decide and what to ask.            |
+| `lubbdubb-signals/`    | the signals turn                              | Your signals: where each is, how long it stays fresh, what to keep.           |
+| `lubbdubb-sources/`    | a supervisor reads a source                   | `sources.json` and scripts keeping [the script contract][contract].           |
+| `lubbdubb-priorities/` | the priorities turn orders work               | Advice only: how much each signal counts.                                     |
+| `lubbdubb-standup/`    | the daily standup                             | Advice only: the update's style and content.                                  |
+| `proof-plan/`          | a supervisor plans a goal                     | A proof plan, saying what it cannot check.                                    |
+| `test-local/`          | a goal's branch is ready, before merge        | A verdict per check: `pass`, `fail` or `unknown`, with `seen` ([contract][]). |
+| `test-release/`        | a release reaches an environment              | The same verdict shape, per release test.                                     |
+| `watch-release/`       | the supervisor's watch timer, after a release | The same verdict shape, per reading; never `pass` with `seen` at `0`.         |
+
+[contract]: ../spec/07-project-knowledge.md#the-script-contract
 
 Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-plan`, `test-local`,
 `test-release`, `watch-release`, then `lubbdubb-signals`, `lubbdubb-priorities` and `lubbdubb-standup`.

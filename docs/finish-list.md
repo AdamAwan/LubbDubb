@@ -33,14 +33,16 @@ An item is ticked only when every box is true:
    under `--permission-mode dontAsk`, are tested only against a fake. Needs an environment with a
    logged-in `claude`. → [26](spec/26-source-reads.md)
 
+3. **LubbDubb uses its own project skills.** The starting set in `docs/project-skills/` becomes
+   LubbDubb's own `.claude/skills/`, run on LubbDubb, so every example is proven on a real project.
+   → [07](spec/07-project-knowledge.md#the-starting-set)
+
 ## 2 — Finish stage 2 (Decide how)
 
-3. **Prove urgent asks and the owner's case on a real `claude`.** The priorities turn marks urgent
+4. **Prove urgent asks and the owner's case on a real `claude`.** The priorities turn marks urgent
    asks and ranks from the cases feature and module supervisors write with `case_write`; both are
    tested only against fakes. → [14](spec/14-priorities.md#urgent-asks),
    [14](spec/14-priorities.md#the-owners-case)
-4. **Without LubbDubb: the pane beside the chat, and results posted to one shared place.**
-   → [07](spec/07-project-knowledge.md)
 
 ## 3 — Finish stage 4 (Owners at every level)
 

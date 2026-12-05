@@ -64,6 +64,14 @@ would drift. Those below an owner read the record and do not second-guess it; a 
 the owner above before it reaches a person. → [22](spec/22-feature-supervisor.md#the-record-and-the-notes),
 [24](spec/24-module-supervisor.md)
 
+**The project defines how; the harness decides when.** Anything specific to a product (how to
+test it, which environment to use, what normal looks like in its logs, where results go) lives in
+that product's repository as a skill or script, never in LubbDubb. LubbDubb triggers those skills at
+the right moment and holds them to a contract: the names it calls and the shape of what they
+return. So an engineer who wants none of the automation runs the same skills with plain Claude Code
+and installs nothing of ours, and the harness never bakes in one product's way of working.
+→ [07](spec/07-project-knowledge.md), [the skills a project supplies](project-skills/README.md)
+
 **Context, not control.** The harness's job is to make sure agents know what the overseer knows. A
 correction is a sign of a missing source, not a reason to supervise more closely.
 

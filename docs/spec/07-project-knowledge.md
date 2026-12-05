@@ -4,8 +4,8 @@ How to test and watch a product belongs to that product. It lives in the project
 skills and scripts that plain Claude Code can run, so an engineer who does not use LubbDubb uses the
 same ones a supervisor does.
 
-> **Not yet built:** under [Without LubbDubb](#without-lubbdubb), the pane beside the chat, and
-> results being posted to one shared place.
+> **Not yet built:** the [starting set](#the-starting-set) as LubbDubb's own skills, used on
+> LubbDubb itself.
 
 ## Invariants
 
@@ -32,14 +32,20 @@ All optional, all in the project repository:
 A supervisor's turn runs in the project's root, so Claude Code loads these itself. Workers run in a
 checkout of the same repository and get them the same way.
 
-LubbDubb ships no product-specific test or watch logic: a supervisor names a project skill and a
-worker runs it. A project that supplies nothing still works: the supervisor falls back to the
+LubbDubb ships no product-specific test or watch logic, and no skill a project must install from
+it. LubbDubb owns **when** a skill runs (before merge, after a release, on the watch timer) and the
+**contract** it is called by: the skill's name and the shape of what it returns. The project owns
+**how**: what the skill does, against which environment, and where its results go. A supervisor
+names a project skill and a worker runs it. A project that supplies nothing still works: the supervisor falls back to the
 built-in prompt, and its proof plan says what it cannot check: `proof_plan_write` refuses a plan
 with an empty `cannotCheck` when the project has no `.claude/skills/proof-plan/SKILL.md`
 ([04](04-post-merge.md#the-proof-plan)). How good the fallback plan is stays judged by what an agent
 does with the prompt, not by code.
 
 ## The starting set
+
+LubbDubb uses its own: the starting set is the project skills of LubbDubb's own repository, run on
+LubbDubb by its own fleet and by hand, so every example a team copies has worked on a real project.
 
 A copyable starting set is kept in `docs/project-skills/`: the nine skills above, and four example
 scripts that keep [the contract](#the-script-contract), `test-local/scripts/record.mjs` (start the
@@ -116,18 +122,15 @@ promoted into `lubbdubb-sources`.
 
 ## Without LubbDubb
 
-An engineer working hands-on in Claude Code runs the same skills:
+Nothing is built for an engineer who does not use LubbDubb, on purpose. Because the skills live in
+the project's repository, plain Claude Code runs them as they are: `/test-local` on a branch,
+`/test-release` after a deploy, `/watch-release` for a reading. Nothing of LubbDubb's has to be
+installed, and where an engineer's results go is the project skill's choice.
 
-- `/test-local` on a branch before merge, `/test-release` after a deploy, and `/watch-release` for a
-  reading. Each reports a table and
-  offers to post it; a LubbDubb worker records the same results with `evidence_record` instead.
-- A local scheduled task in the Claude Code desktop app repeats the watch: created with **Only on
-  this computer** and the repository's folder, hourly at most, run only while the app is open and
-  the computer is awake, with one catch-up run for what it missed. Its prompt names the goal and
-  tells Claude to run the release watch skill and post the result; the starting set's `README.md`
-  has one to paste. A cloud scheduled task does not suit, because it needs the repository on GitHub.
-- A pane beside the chat shows what is being watched and the last reading.
-- Results are posted where the supervisor's are, so the team has one record.
+A project adds a skill only for a step where it has something of its own: a script, an environment,
+a standard. A step plain Claude Code already does well gets none.
 
-What they do not get is what the harness adds: waking on the release itself, watching while the app
-is closed, and the guards enforced in code.
+A local scheduled task in the Claude Code desktop app can repeat the watch by hand; the starting
+set's `README.md` has a prompt to paste. What such an engineer does not get is what the harness
+adds: running the skill at the right moment, watching while the app is closed, and the guards
+enforced in code.
