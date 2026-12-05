@@ -25,8 +25,9 @@ import { fetchRemote } from '../git/gitCli.js';
 import { boundedFetch, CYCLE_FETCH_WAIT_MS } from '../git/boundedFetch.js';
 import { ReadyingBoard } from '../executor/readying.js';
 import { RuleDispatcher } from '../dispatcher/ruleDispatcher.js';
+import { SupervisedDispatcher } from '../dispatcher/supervisedDispatcher.js';
+import { supervisorMenus } from '../supervisor/menus.js';
 import type { PromptTemplates } from '../dispatcher/promptTemplates.js';
-import type { Dispatcher } from '../dispatcher/dispatcher.js';
 import { issueWatchGateReason, type IssuePickupPolicy } from '../dispatcher/issuePickup.js';
 import { featureSummariesOn } from '../features/featureBoard.js';
 import { featureRecords, type FeatureBoardFacts } from '../featureSummaries/featureRecord.js';
@@ -101,13 +102,11 @@ export function buildAgentManager(
     createSession: agentSetup.factory,
     initialInput: agentSetup.initialInput,
     resumeInput: agentSetup.resumeInput,
-    promptDelayMs: agentSetup.promptDelayMs,
-    waitingPatterns: config.agentWaitingPatterns,
     stallNudges: config.agentStallNudges,
     stallParkMs: config.agentStallParkMs,
     stallExtendMs: config.agentStallExtendMs,
     silenceParkMs: config.agentSilenceParkMs,
-    resumable: agentSetup.resumable,
+    resumable: true,
     resumeAttempts: config.agentResumeAttempts,
     fileEvents,
     docsFolderPrefix: config.docsFolderPrefix,
@@ -127,7 +126,6 @@ export function buildFleet(
   config: Config,
   opts: BuildOptions,
   base: Foundation,
-  { agentSetup }: AgentRuntime,
   { prompts, reviewCharters }: Channels,
   crew: Crew,
 ) {
@@ -139,7 +137,7 @@ export function buildFleet(
     store,
     agents,
     escalations,
-    resumable: agentSetup.resumable,
+    resumable: true,
     bootedAt: opts.bootedAt,
     errors,
   });
@@ -207,7 +205,7 @@ export function buildFleet(
 
 function buildDispatch(
   config: Config,
-  { runtimeControl, watchLabel, reviewRouter, reviewPublisher, errors }: Foundation,
+  { store, runtimeControl, watchLabel, reviewRouter, reviewPublisher, errors }: Foundation,
   prompts: PromptTemplates,
   reviewCharters: Channels['reviewCharters'],
 ) {
@@ -249,7 +247,7 @@ function buildDispatch(
     lessonsOn: config.lessons.minGoals > 0,
     validationPlanNote: validationPlanNote(config.environments),
   });
-  const dispatcher: Dispatcher = rules;
+  const supervised = new SupervisedDispatcher({ rules, store, config, menus: supervisorMenus(store), errors });
 
   const liveConfig = new LiveConfig({
     running: config,
@@ -260,5 +258,5 @@ function buildDispatch(
       if (message !== null) errors.record({ source: 'runtime', message });
     },
   });
-  return { issuePickup, dispatcher, liveConfig };
+  return { issuePickup, dispatcher: supervised, supervised, liveConfig };
 }

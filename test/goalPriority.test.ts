@@ -11,11 +11,10 @@ import { buildFeatureBoard } from '../src/features/featureBoard.js';
 import type { MirroredTicket } from '../src/store/tickets.js';
 import { issueBranch } from '../src/dispatcher/issuePickup.js';
 import type { Issue, Plan, PlanPart, PullRequest, WorldSnapshot } from '../src/types.js';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { onePartPlanRows, spentAppraisalAttempts } from './support/plans.js';
 
@@ -224,12 +223,11 @@ function build(): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 }
 

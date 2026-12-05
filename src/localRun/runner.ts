@@ -224,10 +224,8 @@ ${RESUME_RULES}`);
           'The harness restarted and nothing holds this environment, so there is no session to tell. ' +
           'Stop it and start it again.',
       };
-    if (!session.recordsSentMessages) {
-      const at = new Date((this.deps.now ?? Date.now)()).toISOString();
-      this.takeIn(renderBlocks([{ type: HUMAN_BLOCK, text: message }], at));
-    }
+    const at = new Date((this.deps.now ?? Date.now)()).toISOString();
+    this.takeIn(renderBlocks([{ type: HUMAN_BLOCK, text: message }], at));
     this.inFlight = 'message';
     session.send(message);
     this.emit('changed');

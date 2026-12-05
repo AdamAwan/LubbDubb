@@ -10,14 +10,14 @@ import { Ref } from '../components/refs.js';
 import { buildPrPage } from '../view/prPage.js';
 import { oneLine } from '../view/needLines.js';
 import { relTime } from '../components/util.js';
-import { KIND_VERB, holdingLabel } from './QueueRail.js';
+import { KIND_VERB, holdingLabel } from './askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 import { BareButton, Button, ButtonRow } from '../components/button.js';
 import { taskBody } from './taskAsks.js';
 import { placementBody } from './placementAsks.js';
 import { AssignButtons, assignBody } from './assignAsks.js';
 import { botPrBody } from './botPrAsks.js';
-import { findingsBody, intakeBody, Lines, profileBody, questionsBody } from './appraisalAsks.js';
+import { findingsBody, heldAtIntake, intakeBody, Lines, profileBody, questionsBody } from './appraisalAsks.js';
 import { assignAskOf } from '../view/askGroups.js';
 import { quickAnswer } from '../view/quickAnswer.js';
 import type { QuickAnswer } from '../view/quickAnswer.js';
@@ -403,28 +403,31 @@ function escalationBody(row: NeedRow, view: CockpitView, actions: CockpitActions
   const escalation = view.state.escalations.find((e) => e.id === row.id);
   if (!escalation) return null;
   return (
-    <EscalationCard
-      escalation={escalation}
-      proposal={view.proposalFor.get(escalation.id)}
-      resumedAt={escalation.agentId ? (view.agentById.get(escalation.agentId)?.resumedAt ?? null) : null}
-      now={view.now}
-      refUrls={view.state.refUrls}
-      desktopFolder={view.state.config.desktopFolder}
-      onAnswer={(text) => actions.answerEscalation(escalation.id, text)}
-      onAnswerQuestions={(answers) => actions.answerQuestions(escalation.id, answers)}
-      onDecide={(id, verdict, note, acknowledged, answers, declined) =>
-        actions.decideProposal(id, verdict, note, acknowledged, answers, declined)
-      }
-      onBackOut={(id, verdict, note) => actions.backOutProposal(id, verdict, note)}
-      onOverrule={(issueNumber, proposalId, text) => actions.overruleShortfall(issueNumber, proposalId, text)}
-      onPermission={(id, allow, note) => actions.decidePermission(id, allow, note)}
-      onDismiss={(id, note) => actions.dismissEscalation(id, note)}
-      onOpenAgent={(id) => actions.select(id)}
-      onComplete={(id) => actions.completeAgent(id)}
-      stallExpiresAt={escalation.agentId ? (view.stallExpiryByAgent.get(escalation.agentId) ?? null) : null}
-      onExtend={(id) => actions.extendStall(id)}
-      onViewPlan={(id) => actions.viewPlan(id)}
-    />
+    <>
+      <EscalationCard
+        escalation={escalation}
+        proposal={view.proposalFor.get(escalation.id)}
+        resumedAt={escalation.agentId ? (view.agentById.get(escalation.agentId)?.resumedAt ?? null) : null}
+        now={view.now}
+        refUrls={view.state.refUrls}
+        desktopFolder={view.state.config.desktopFolder}
+        onAnswer={(text) => actions.answerEscalation(escalation.id, text)}
+        onAnswerQuestions={(answers) => actions.answerQuestions(escalation.id, answers)}
+        onDecide={(id, verdict, note, acknowledged, answers, declined) =>
+          actions.decideProposal(id, verdict, note, acknowledged, answers, declined)
+        }
+        onBackOut={(id, verdict, note) => actions.backOutProposal(id, verdict, note)}
+        onOverrule={(issueNumber, proposalId, text) => actions.overruleShortfall(issueNumber, proposalId, text)}
+        onPermission={(id, allow, note) => actions.decidePermission(id, allow, note)}
+        onDismiss={(id, note) => actions.dismissEscalation(id, note)}
+        onOpenAgent={(id) => actions.select(id)}
+        onComplete={(id) => actions.completeAgent(id)}
+        stallExpiresAt={escalation.agentId ? (view.stallExpiryByAgent.get(escalation.agentId) ?? null) : null}
+        onExtend={(id) => actions.extendStall(id)}
+        onViewPlan={(id) => actions.viewPlan(id)}
+      />
+      {heldAtIntake(escalation, view, actions)}
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import type { AskDraft, AskInputs } from './queue.js';
 import { askTitle, opensAt } from './lines.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
+import { supervisorMark } from '../escalation/context.js';
 
 // → docs/spec/17-cockpit.md#the-queue-rail--needs-you
 
@@ -22,11 +23,22 @@ function issueRow(
   };
 }
 
+/** Goals whose supervisor has a card open: the intake hold is drawn inside that card, not beside it. */
+function goalsAskedBySupervisor(state: AskInputs): Set<number> {
+  const goals = new Set<number>();
+  for (const e of state.escalations) {
+    const mark = e.status === 'open' ? supervisorMark(e.context) : null;
+    if (mark !== null) goals.add(mark.goal);
+  }
+  return goals;
+}
+
 export function intakeRows(state: AskInputs): AskDraft[] {
   const rows: AskDraft[] = [];
+  const asked = goalsAskedBySupervisor(state);
   for (const issue of state.world.issues) {
     if (issue.state !== 'open' || issue.appraisal?.verdict !== 'unclear') continue;
-    if (!watched(issue.labels, state.config.watchLabel)) continue;
+    if (!watched(issue.labels, state.config.watchLabel) || asked.has(issue.number)) continue;
     const base = issueRow(issue.number);
     rows.push({
       ...base,

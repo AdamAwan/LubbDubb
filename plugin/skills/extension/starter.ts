@@ -50,12 +50,16 @@ export default {
     },
 
     // Which commit an environment with "atExtension": true is running. Several services: one commit each.
-    // Not knowing is a throw, never an empty list.
-    async deployedCommits(input: { environment: string }, { signal }: SlotContext): Promise<{ commits: string[] }> {
+    // Not knowing is a throw, never an empty list. `release`, optional, names the release it went out as.
+    async deployedCommits(
+      input: { environment: string },
+      { signal }: SlotContext,
+    ): Promise<{ commits: string[]; release?: string }> {
       const response = await fetch(`${API}/environments/${encodeURIComponent(input.environment)}/version`, { signal });
       if (!response.ok) throw new Error(`the version API answered ${response.status}`);
-      const { commit } = (await response.json()) as { commit: string };
-      return { commits: [commit] };
+      const { commit, branch } = (await response.json()) as { commit: string; branch?: string };
+      const release = /^(?:refs\/heads\/)?live\/(.+)$/.exec(branch ?? '')?.[1];
+      return release === undefined ? { commits: [commit] } : { commits: [commit], release };
     },
 
     // The error groups since `since`, for an environment with "errors": { "extension": true }. Return the
@@ -148,6 +152,36 @@ export default {
       if (!response.ok) throw new Error(`the review API answered ${response.status}`);
       const { id } = (await response.json()) as { id: string };
       return { thread: id };
+    },
+
+    // Say which feature a work item belongs to: a Feature work item's number, or null.
+    featureOf(input: {
+      item: {
+        number: number;
+        title: string;
+        type: string | null;
+        labels: string[];
+        parent: { number: number; title: string; type: string | null } | null;
+      };
+    }): { feature: number | null } {
+      const { parent } = input.item;
+      return { feature: parent?.type === 'Feature' ? parent.number : null };
+    },
+
+    // Say which module a feature belongs to, and where its document is in this repository; null where none.
+    moduleOf(input: {
+      item: {
+        number: number;
+        title: string;
+        type: string | null;
+        labels: string[];
+        parent: { number: number; title: string; type: string | null } | null;
+      };
+    }): { module: string; doc: string } | { module: null } {
+      const label = input.item.labels.find((l) => l.startsWith('module:'));
+      if (label === undefined) return { module: null };
+      const module = label.slice('module:'.length);
+      return { module, doc: `docs/architecture/${module}.md` };
     },
   },
 };

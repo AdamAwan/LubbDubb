@@ -6,6 +6,7 @@ import type {
   BranchDeleteInput,
   CiCheckRequeueInput,
   IssueCloseInput,
+  IssueBodyInput,
   IssueCommentInput,
   IssueCreateInput,
   IssueImageInput,
@@ -321,6 +322,17 @@ export interface IssueKeySearchCapable {
 
 export function isIssueKeySearchCapable(x: Integration): x is Integration & IssueKeySearchCapable {
   return typeof (x as Partial<IssueKeySearchCapable>).findIssuesByKeys === 'function';
+}
+
+export interface IssueBodyCapable {
+  setIssueBody(input: IssueBodyInput): Promise<SendResult>;
+  /** False where the provider's API client cannot write a description. */
+  canSetIssueBody?(): boolean;
+}
+
+export function isIssueBodyCapable(x: Integration): x is Integration & IssueBodyCapable {
+  const candidate = x as Partial<IssueBodyCapable>;
+  return typeof candidate.setIssueBody === 'function' && (candidate.canSetIssueBody?.() ?? true);
 }
 
 export interface IssueReopenCapable {

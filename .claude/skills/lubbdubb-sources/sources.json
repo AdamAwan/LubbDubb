@@ -1,0 +1,22 @@
+{
+  "scripts": [
+    {
+      "name": "tool-usage",
+      "description": "How much agents called each tool on LubbDubb's channel since LUBBDUBB_SINCE, from the instance's own database",
+      "kind": "lookup",
+      "args": [{ "name": "tool", "type": "string", "description": "Text the tool's name contains; empty for every tool" }],
+      "personal": false,
+      "freshMinutes": 60,
+      "path": "scripts/tool-usage.mjs"
+    },
+    {
+      "name": "recent-errors",
+      "description": "The errors the instance logged since LUBBDUBB_SINCE, grouped by source and message, with how many pulses ran",
+      "kind": "lookup",
+      "args": [{ "name": "match", "type": "string", "description": "Text the message contains; empty for every error" }],
+      "personal": false,
+      "freshMinutes": 15,
+      "path": "scripts/recent-errors.mjs"
+    }
+  ]
+}

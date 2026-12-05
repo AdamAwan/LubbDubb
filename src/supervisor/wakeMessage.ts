@@ -1,0 +1,248 @@
+import type {
+  FeatureQuestion,
+  MenuItem,
+  ModuleQuestion,
+  SupervisorEvent,
+  SupervisorPick,
+  SupervisorTimer,
+  SendBack,
+} from '../types.js';
+import { briefLines, type GoalBrief } from './goalBrief.js';
+
+// → docs/spec/02-supervisor.md#the-wake
+
+const PAYLOAD_MAX = 400;
+const FEED_EVENT_MAX = 80;
+
+interface WakeCard {
+  id: string;
+  prompt: string;
+}
+
+interface WakeMessageInput {
+  goal: number;
+  /** The feature the goal belongs to: its ticket and its supervisor's notes. → docs/spec/22-feature-supervisor.md#the-record-and-the-notes */
+  feature?: FeatureContext | null;
+  questions?: readonly FeatureQuestion[];
+  /** Its questions its feature passed up to the feature's module. → docs/spec/24-module-supervisor.md#questions */
+  passedUp?: readonly ModuleQuestion[];
+  brief: GoalBrief;
+  events: readonly SupervisorEvent[];
+  menu: readonly MenuItem[];
+  picks: readonly SupervisorPick[];
+  cards: readonly WakeCard[];
+  timers: readonly SupervisorTimer[];
+  notes: string;
+  renewed: boolean;
+  /** Its send-backs no label says the reason for yet, and the list to label them from. → docs/spec/25-insights.md#labels */
+  unlabelled?: { sendBacks: readonly SendBack[]; labels: string };
+}
+
+const HELD_MEANS: Record<string, string> = {
+  cooldown: 'tried recently; it waits out its cooldown',
+  capped: 'its attempts are spent',
+  unapproved: "it waits on the operator's approval of the plan",
+  superseded: 'another move for this goal has to come first',
+  sequenced: 'it waits on an earlier part or story',
+  questions: 'it waits on open questions to the operator',
+};
+
+function only(payload: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(
+    keys.filter((k) => payload[k] !== undefined && payload[k] !== null).map((k) => [k, payload[k]]),
+  );
+}
+
+/** Only what an event's summary does not already say; the menu has its own section. */
+function eventPayload(event: SupervisorEvent): Record<string, unknown> {
+  const p = event.payload;
+  switch (event.kind) {
+    case 'goal_opened':
+    case 'menu_changed':
+      return {};
+    case 'move_outcome':
+      return only(p, ['detail']);
+    case 'agent_finished':
+      return only(p, ['rule', 'by', 'conclusion']);
+    case 'operator_answered':
+      return only(p, ['kind', 'response', 'text', 'note', 'status']);
+    default:
+      return p;
+  }
+}
+
+function compactPayload(payload: Record<string, unknown>): string {
+  if (Object.keys(payload).length === 0) return '';
+  const json = JSON.stringify(payload);
+  return json.length > PAYLOAD_MAX ? `${json.slice(0, PAYLOAD_MAX)}…` : json;
+}
+
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function unheld(summary: string): string {
+  return oneLine(summary).replace(/ \(held: [^)]*\)$/, '');
+}
+
+export function eventLines(events: readonly SupervisorEvent[]): string[] {
+  if (events.length === 0) return ['- Nothing new: you were woken to look again.'];
+  return events.map((e) => {
+    const payload = compactPayload(eventPayload(e));
+    return `- [${e.kind}] ${oneLine(e.summary)}${payload ? ` — ${payload}` : ''}`;
+  });
+}
+
+function menuLines(menu: readonly MenuItem[]): string[] {
+  if (menu.length === 0)
+    return ['- Nothing is offered by the rules right now: hold, or make a move of your own if one is needed.'];
+  const ready = menu.filter((m) => m.held === undefined);
+  const held = menu.filter((m) => m.held !== undefined);
+  const lines =
+    ready.length === 0 ? ['- Nothing can run now.'] : ready.map((m) => `- \`${m.key}\` — ${unheld(m.summary)}`);
+  if (held.length === 0) return lines;
+  return [
+    ...lines,
+    '',
+    'Offered but held — picking one only queues it until the hold lifts:',
+    '',
+    ...held.map((m) => `- \`${m.key}\` — ${unheld(m.summary)} — held: ${HELD_MEANS[m.held ?? ''] ?? m.held}`),
+  ];
+}
+
+function pickLines(
+  picks: readonly SupervisorPick[],
+  cards: readonly WakeCard[],
+  questions: readonly FeatureQuestion[],
+  passedUp: readonly ModuleQuestion[],
+): string[] {
+  const lines = [
+    ...picks.map(
+      (p) => `- Pick ${p.id}: ${p.key === null ? 'a move of your own' : `\`${p.key}\``} — ${oneLine(p.reason)}`,
+    ),
+    ...cards.map((c) => `- Card ${c.id} to the operator, unanswered: ${oneLine(c.prompt)}`),
+    ...questions.map((q) => `- Question ${q.id} to feature #${q.feature}, unanswered: ${oneLine(q.prompt)}`),
+    ...passedUp.map(
+      (q) => `- Question passed up by feature #${q.feature} to its module, unanswered: ${oneLine(q.prompt)}`,
+    ),
+  ];
+  return lines.length > 0 ? lines : ['- Nothing.'];
+}
+
+export function timerLines(timers: readonly SupervisorTimer[]): string[] {
+  if (timers.length === 0) return ['- None set.'];
+  return timers.map((t) => `- Due ${t.dueAt}: ${oneLine(t.note)}`);
+}
+
+interface FeatureContext {
+  feature: number;
+  ticket: { title: string; body: string } | null;
+  notes: string;
+}
+
+const TICKET_MAX = 3000;
+
+function ticketLines(ticket: FeatureContext['ticket']): string[] {
+  if (ticket === null) return ['(not in the tracker’s current reading)'];
+  const body = ticket.body.trim();
+  return [
+    ticket.title,
+    '',
+    body === '' ? '(no description)' : body.length > TICKET_MAX ? `${body.slice(0, TICKET_MAX)}…` : body,
+  ];
+}
+
+function featureSection(feature: FeatureContext | null): string[] {
+  if (feature === null) return [];
+  const notes = feature.notes.trim();
+  return [
+    `## Your feature: #${feature.feature}`,
+    '',
+    'Its ticket is the record of what the feature is and why; its supervisor’s notes hold what the ticket does ' +
+      'not say yet. Hold your goal to both; a question you would put to the operator goes to it first.',
+    '',
+    '### The ticket',
+    '',
+    ...ticketLines(feature.ticket),
+    '',
+    '### Its supervisor’s notes',
+    '',
+    notes === '' ? '(no notes yet)' : notes,
+    '',
+  ];
+}
+
+function sendBackSection(unlabelled: WakeMessageInput['unlabelled']): string[] {
+  if (unlabelled === undefined || unlabelled.sendBacks.length === 0) return [];
+  return [
+    `## Send-backs to label (${unlabelled.sendBacks.length})`,
+    '',
+    'Your goal’s work came back for more. Say why with label_send_back, one call each: a label from ' +
+      `${unlabelled.labels}, with one line saying what happened.`,
+    '',
+    ...unlabelled.sendBacks.map(
+      (s) => `- send-back ${s.id}: ${s.kind} at ${s.at}${s.detail === null ? '' : ` — ${oneLine(s.detail)}`}`,
+    ),
+    '',
+  ];
+}
+
+const RENEWED = [
+  '## You are resuming from notes',
+  '',
+  'This is a fresh session for a goal you have supervised before. Your earlier conversation is not loaded: ' +
+    'your notes below are what you kept of it. Call goal_read before you choose, and rewrite your notes ' +
+    'before you end this turn if anything in them is out of date.',
+  '',
+];
+
+const CLOSING =
+  'This message is current. Call goal_read only for what it does not say — the whole ticket, CI checks, ' +
+  'review threads, the detail of a reading. Then choose: menu_pick with a key exactly as listed, a move of ' +
+  'your own, a card, or hold when the right thing is to wait. Give each a one-line reason for the operator, ' +
+  'and end your turn.';
+
+export function renderWakeMessage(input: WakeMessageInput): string {
+  return [
+    `# Wake: #${input.goal}`,
+    '',
+    ...(input.renewed ? RENEWED : []),
+    '## The goal',
+    '',
+    ...briefLines(input.goal, input.brief),
+    '',
+    `## What happened (${input.events.length})`,
+    '',
+    ...eventLines(input.events),
+    '',
+    '## Moves on offer (menu_pick takes the key in backticks)',
+    '',
+    ...menuLines(input.menu),
+    '',
+    '## Already chosen and waiting',
+    '',
+    ...pickLines(input.picks, input.cards, input.questions ?? [], input.passedUp ?? []),
+    '',
+    '## Your timers',
+    '',
+    ...timerLines(input.timers),
+    '',
+    ...featureSection(input.feature ?? null),
+    ...sendBackSection(input.unlabelled),
+    '## Your notes',
+    '',
+    input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
+    '',
+    CLOSING,
+  ].join('\n');
+}
+
+export function eventsInBrief(events: readonly SupervisorEvent[]): string {
+  if (events.length === 0) return 'to look again';
+  return events
+    .map((e) => {
+      const line = `${e.kind}: ${oneLine(e.summary)}`;
+      return line.length > FEED_EVENT_MAX ? `${line.slice(0, FEED_EVENT_MAX - 1)}…` : line;
+    })
+    .join('; ');
+}

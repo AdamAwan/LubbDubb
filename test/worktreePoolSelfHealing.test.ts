@@ -4,10 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ErrorLogEntry, ErrorLogInput } from '../src/types.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { RuntimeControl } from '../src/runtimeControl.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
 import { defaultPoolSize, WorktreeManager } from '../src/worktree/worktreeManager.js';
 import { FakeSlotProcesses } from '../src/worktree/fakeSlotProcesses.js';
 import { tmpDir } from './support/gitRepo.js';
@@ -100,14 +99,11 @@ test('the bound is the live cap through the composition root', async () => {
   const base = {
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw' as const,
     deskRoot: join(dir, 'desk'),
     heartbeatIntervalMs: 999_999,
     maxConcurrentAgents: 1,
   };
-  const derived = buildSystem(loadConfig({ ...base, repoRoot: initRepo(), worktreeRoot: join(dir, 'a') }), {
-    backend: new FakePtyBackend(),
-  });
+  const derived = buildSystem(loadConfig({ ...base, repoRoot: initRepo(), worktreeRoot: join(dir, 'a') }));
   for (const n of [1, 2, 3]) await derived.worktrees.ensure(`issue/${n}`, 'main');
   await assert.rejects(() => derived.worktrees.ensure('issue/4', 'main'));
   derived.runtimeControl.apply({ cap: 5 });

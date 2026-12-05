@@ -111,7 +111,7 @@ function featureBoardPayload(system: RouteContext['system']): FeatureBoardPayloa
     shortfalls,
     summaries: new Map(store.tickets.listFeatureSummaries().map((f) => [f.originRef, f])),
     sequences: new Map(store.sequences.listFeatureSequences().map((s) => [s.originRef, s])),
-    escalations: store.escalations.listEscalations(),
+    escalations: store.escalations.listOpenEscalations(),
     costs: new Map(goals.map((g) => [g.issueNumber, g.costUsd])),
     featureSlots,
     running: new Map(

@@ -1,0 +1,387 @@
+import type { Finding, FindingAction, InsightsPage, StackPoint, TrendPoint } from '../../src/types.js';
+import type { InsightsPagePayload } from '../../src/wire.js';
+import type { DemoRoutes } from './demoRoutes.js';
+
+// → docs/spec/10-development.md#the-hosted-demo
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const WEEK = 7 * DAY;
+
+const iso = (ms: number): string => new Date(ms).toISOString();
+
+function weeks(now: number): string[] {
+  return Array.from({ length: 12 }, (_, i) => iso(now - (12 - i) * WEEK));
+}
+
+function line(starts: readonly string[], values: readonly (number | null)[], counts: readonly number[]): TrendPoint[] {
+  return starts.map((weekStart, i) => ({ weekStart, value: values[i] ?? null, count: counts[i] ?? 0 }));
+}
+
+function stacks(starts: readonly string[], rows: readonly Record<string, number>[]): StackPoint[] {
+  return starts.map((weekStart, i) => ({ weekStart, parts: rows[i] ?? {} }));
+}
+
+const h = (hours: number): number => Math.round(hours * HOUR);
+
+function act(kind: FindingAction['kind'], label: string, extra: Partial<FindingAction> = {}): FindingAction {
+  const goal = extra.goal ?? null;
+  const configTab = extra.configTab ?? null;
+  const id = goal !== null ? `${kind}:${goal}` : configTab !== null ? `${kind}:${configTab}` : kind;
+  return { id, kind, label, goal, configTab, ticket: extra.ticket ?? null };
+}
+
+/** The mockup's findings, filed by LubbDubb, one judged by its module's supervisor. */
+function demoFindings(): Finding[] {
+  const findings: Finding[] = [
+    {
+      subject: 'asks',
+      goal: null,
+      lines: [
+        {
+          check: 'ask_wait',
+          filedBy: 'lubbdubb',
+          filer: null,
+          sentence: 'Asks wait on you 1.9 times as long as the week before.',
+          detail: 'Median 3h 10m, was 1h 40m. 4 workers sat parked 9h in all.',
+          goals: [],
+        },
+      ],
+      cost: { agentMs: h(9), costUsd: null, kind: 'parked', note: '5 asks open' },
+      actions: [act('needs_you', 'Answer 5 asks')],
+      acted: null,
+    },
+    {
+      subject: 'goal:412',
+      goal: 412,
+      lines: [
+        {
+          check: 'goal_over_rank',
+          filedBy: 'lubbdubb',
+          filer: null,
+          sentence: 'Holds 31% of agent time; it is ranked 6th.',
+          detail: 'A goal ranked 2nd held 11%.',
+          goals: [405],
+        },
+      ],
+      cost: { agentMs: h(9), costUsd: 58, kind: 'agent', note: null },
+      actions: [act('put_first', 'Put first', { goal: 405 }), act('pause', 'Pause', { goal: 412 })],
+      acted: null,
+    },
+    {
+      subject: 'module:billing',
+      goal: null,
+      lines: [
+        {
+          check: 'module_bugs',
+          filedBy: 'lubbdubb',
+          filer: null,
+          sentence: 'Bug fixes in billing rose from 2h to 7h.',
+          detail: '4 bug goals this week.',
+          goals: [410, 414, 417, 419],
+        },
+        {
+          check: 'module_bugs',
+          filedBy: 'module',
+          filer: { name: 'module billing', goal: null },
+          sentence:
+            'Three of the four fixes patch the same retry path in the payment client, which the module document ' +
+            'says nothing about. One goal to settle how a failed charge is retried would stop the next ones.',
+          detail: null,
+          goals: [],
+        },
+      ],
+      cost: { agentMs: h(7), costUsd: 29, kind: 'agent', note: null },
+      actions: [
+        act('open_goal', 'Open a goal to clean up billing', {
+          ticket: { title: "Clean up the code behind billing's bug fixes", body: 'Filed from Insights by LubbDubb.' },
+        }),
+      ],
+      acted: null,
+    },
+    {
+      subject: 'gap:customer',
+      goal: null,
+      lines: [
+        {
+          check: 'gap_repeats',
+          filedBy: 'lubbdubb',
+          filer: null,
+          sentence: '3 questions reached you this week for want of the same thing: customer.',
+          detail:
+            'Which customers get the export first · Whether the reseller sees its customers’ invoices · Who owns the SSO tenant',
+          goals: [412, 410, 398],
+        },
+      ],
+      cost: { agentMs: 0, costUsd: null, kind: 'agent', note: '3 questions' },
+      actions: [
+        act('open_goal', 'Add it to the ticket template', {
+          ticket: { title: 'Ask for the customer when a ticket is filed', body: 'Filed from Insights by LubbDubb.' },
+        }),
+      ],
+      acted: null,
+    },
+    {
+      subject: 'allowance',
+      goal: null,
+      lines: [
+        {
+          check: 'allowance',
+          filedBy: 'lubbdubb',
+          filer: null,
+          sentence: 'The weekly allowance runs out 45h before its reset.',
+          detail: 'At this pace the fleet stands idle until it resets.',
+          goals: [],
+        },
+      ],
+      cost: { agentMs: h(43), costUsd: null, kind: 'at_risk', note: 'idle fleet' },
+      actions: [
+        act('pause', 'Hold the lowest rank (12th)', { goal: 421 }),
+        act('setup', 'Choose a cheaper model', { configTab: 'values' }),
+      ],
+      acted: null,
+    },
+  ];
+  return findings.sort((a, b) => b.cost.agentMs - a.cost.agentMs);
+}
+
+function day(ms: number): string {
+  return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/** The week the mockup draws: an expensive goal ranked low, asks waiting longer, rework rising. */
+export function demoInsightsPage(now: number): InsightsPage {
+  const starts = weeks(now);
+  const goalMedian = [6.5, 6.2, 6.6, 6.0, 5.9, 6.0, 5.5, 5.6, 5.3, 5.1, 5.05, 4.33];
+  const merged = [2, 2, 3, 4, 5, 3, 6, 7, 8, 9, 10, 11];
+  const clean = [null, null, 0.4, 0.45, null, 0.5, 0.52, 0.55, 0.6, 0.57, 0.58, 0.64];
+  const waits = [1.4, 1.6, 1.3, 1.5, 1.45, 1.7, 1.4, 1.6, 1.75, 1.5, 1.67, 3.17];
+  return {
+    window: { from: iso(now - WEEK), to: iso(now) },
+    before: { from: iso(now - 2 * WEEK), to: iso(now - WEEK) },
+    countedAt: iso(now - 2 * MINUTE),
+    vitals: {
+      askWaitMs: { now: h(3.17), before: h(1.67), worse: true, oldestOpenMs: h(19), answered: 14 },
+      allowanceRunsOut: {
+        now: iso(now + 2 * DAY + 3 * HOUR),
+        before: null,
+        worse: true,
+        resetsAt: iso(now + 4 * DAY),
+        beforeReset: true,
+      },
+      mergedClean: { now: 7 / 11, before: 0.58, worse: false, clean: 7, merged: 11 },
+      agentMsPerShippedGoal: { now: h(4.33), before: h(5.08), worse: false, costUsd: 11, shipped: 11 },
+    },
+    findings: demoFindings(),
+    labels: [
+      {
+        question: 'send_back',
+        name: 'copy-text',
+        ask: 'provisional',
+        foldsInto: 'incomplete',
+        line: 'The wording on the screen was not what the ticket asked for.',
+        proposedBy: 'supervisor of #412',
+        uses: 4,
+        lastUsedAt: iso(now - 2 * DAY),
+        folds: ['misread', 'incomplete', 'broken', 'convention', 'proof', 'quality', 'other'],
+      },
+      {
+        question: 'gap',
+        name: 'pricing',
+        ask: 'unused',
+        foldsInto: 'decision',
+        line: 'The price of a plan was not on the ticket.',
+        proposedBy: 'feature #401',
+        uses: 2,
+        lastUsedAt: iso(now - 41 * DAY),
+        folds: ['requirement', 'decision', 'customer', 'constraint', 'access', 'test-data', 'design', 'other'],
+      },
+    ],
+    effort: {
+      total: { agentMs: h(45), costUsd: 187 },
+      byGoal: [
+        { goal: 412, title: 'Export to CSV', rank: 6, flagged: false, agentMs: h(14), costUsd: 58 },
+        { goal: 398, title: 'Login with SSO', rank: 1, flagged: true, agentMs: h(6), costUsd: 24 },
+        { goal: 405, title: 'Search the catalogue', rank: 2, flagged: false, agentMs: h(5), costUsd: 21 },
+        { goal: 410, title: 'Invoice reminders', rank: 3, flagged: false, agentMs: h(4), costUsd: 17 },
+      ],
+      rest: { goals: 8, agentMs: h(16), costUsd: 67 },
+      byModule: [
+        { module: 'billing', agentMs: h(21), costUsd: 88 },
+        { module: 'reports', agentMs: h(13), costUsd: 54 },
+        { module: 'auth', agentMs: h(6), costUsd: 24 },
+        { module: null, agentMs: h(5), costUsd: 21 },
+      ],
+      byKind: [
+        { kind: 'feature', agentMs: h(24), costUsd: 99 },
+        { kind: 'bug', agentMs: h(11), costUsd: 46 },
+        { kind: 'rework', agentMs: h(10), costUsd: 42 },
+      ],
+      fallbackMs: h(2),
+    },
+    supervisors: [
+      {
+        level: 'goal',
+        supervisors: 6,
+        wakes: 84,
+        acted: 61,
+        failed: 1,
+        costUsd: 42.1,
+        costBeforeUsd: 38.4,
+        idleCostUsd: 7.9,
+        costPerActUsd: 0.69,
+        filed: 0,
+      },
+      {
+        level: 'feature',
+        supervisors: 3,
+        wakes: 22,
+        acted: 9,
+        failed: 0,
+        costUsd: 18.6,
+        costBeforeUsd: 11.2,
+        idleCostUsd: 9.8,
+        costPerActUsd: 2.07,
+        filed: 2,
+      },
+      {
+        level: 'module',
+        supervisors: 2,
+        wakes: 9,
+        acted: 2,
+        failed: 0,
+        costUsd: 9.4,
+        costBeforeUsd: 9.9,
+        idleCostUsd: 7.1,
+        costPerActUsd: 4.7,
+        filed: 1,
+      },
+      {
+        level: 'fleet',
+        supervisors: 1,
+        wakes: 14,
+        acted: 8,
+        failed: 0,
+        costUsd: 6.3,
+        costBeforeUsd: 5.8,
+        idleCostUsd: 2.4,
+        costPerActUsd: 0.79,
+        filed: 3,
+      },
+    ],
+    trends: {
+      agentMsPerShippedGoal: {
+        verdict: 'better',
+        spread: 'converging',
+        since: null,
+        points: starts.map((weekStart, i) => ({
+          weekStart,
+          value: merged[i]! < 3 ? null : h(goalMedian[i]!),
+          count: merged[i]!,
+          p25: merged[i]! < 3 ? null : h(goalMedian[i]! * 0.65),
+          p75: merged[i]! < 3 ? null : h(goalMedian[i]! * (1.9 - i * 0.05)),
+          costUsd: merged[i]! < 3 ? null : Math.round(goalMedian[i]! * 2.6),
+        })),
+      },
+      mergedClean: { verdict: 'better', since: starts[2]!, points: line(starts, clean, merged) },
+      askWaitMs: {
+        verdict: 'worse',
+        since: null,
+        points: line(
+          starts,
+          waits.map((v) => h(v)),
+          waits.map((_, i) => 9 + (i % 4)),
+        ),
+      },
+      reviewComments: {
+        verdict: 'worse',
+        since: null,
+        points: line(
+          starts,
+          starts.map((_, i) => h(5 + i * 0.4)),
+          starts.map(() => 0),
+        ),
+        stacks: stacks(
+          starts,
+          starts.map((_, i) => ({
+            naming: h(3 + i * 0.35),
+            tests: h(1 + (i % 3) * 0.2),
+            'bug · bot': h(1 + (i % 2) * 0.2),
+            other: h(0.7),
+          })),
+        ),
+        threadsPerMerge: line(
+          starts,
+          starts.map((_, i) => 1.4 + i * 0.06),
+          merged,
+        ),
+      },
+      effortByKind: {
+        verdict: 'steady',
+        stacks: stacks(
+          starts,
+          starts.map((_, i) => ({ feature: 70 - i * 1.4, bug: 20 + i * 0.3, rework: 10 + i * 1.1 })),
+        ),
+      },
+    },
+    fine: [
+      { key: 'unreachable_tool', line: 'A tool the fleet calls being refused more than half the time.' },
+      { key: 'review_kind', line: 'One kind of review comment rising three weeks running.' },
+      { key: 'shipped_not_holding', line: 'Goals merged in the last fortnight being sent back or reopened.' },
+    ],
+    beforeAfter: [
+      {
+        id: 1,
+        subject: 'gap:customer',
+        status: 'open',
+        line:
+          `Since add it to the ticket template on ${day(now - 9 * DAY)}: 0 questions vs 4 questions the week before, ` +
+          '5 goals counted since.',
+        owner: 'the fleet supervisor',
+        endsAt: iso(now + 5 * DAY),
+        note: null,
+      },
+    ],
+    records: [
+      {
+        key: 'agent-runs',
+        title: 'Agent runs',
+        columns: ['Goal', 'Kind', 'Agent time (min)', 'Cost (USD)'],
+        rows: [
+          ['#412', 'rework', 312, 21.4],
+          ['#412', 'feature', 528, 36.6],
+          ['#398', 'feature', 360, 24.1],
+          ['#405', 'feature', 300, 20.8],
+          ['#410', 'bug', 240, 17.2],
+          [null, 'feature', 45, null],
+        ],
+      },
+      {
+        key: 'asks',
+        title: 'Asks',
+        columns: ['Raised', 'Answered', 'Wait (min)'],
+        rows: [
+          [iso(now - 5 * DAY), iso(now - 5 * DAY + h(2)), 120],
+          [iso(now - 3 * DAY), iso(now - 3 * DAY + h(4)), 240],
+          [iso(now - 19 * HOUR), null, null],
+        ],
+      },
+      {
+        key: 'send-backs',
+        title: 'Send-backs',
+        columns: ['Goal', 'Kind', 'Label', 'Line'],
+        rows: [
+          ['#412', 'review', 'incomplete', 'The export dropped the header row.'],
+          ['#412', 'verdict', 'copy-text', 'Dates were written in local time.'],
+        ],
+      },
+    ],
+  };
+}
+
+const insights = (_url: URL, now: number): InsightsPagePayload => ({ page: demoInsightsPage(now) });
+
+export const demoInsightsRoutes: DemoRoutes = {
+  '/api/insights': insights,
+};

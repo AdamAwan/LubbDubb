@@ -11,7 +11,6 @@ export function FleetControl({ live, cap, paused }: { live: number; cap: number;
   const spinner = <span className="spinner" aria-hidden />;
   return (
     <div className={`fleet-control ${paused ? 'paused' : ''}`}>
-      <span className="fc-label">cap</span>
       <AsyncButton
         ghost
         className="fc-step"

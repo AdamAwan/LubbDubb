@@ -59,20 +59,6 @@ export class McpCallStore {
       .all(since) as McpCallRow[];
     return rows.map(rowToCall);
   }
-
-  lastMcpCallByTool(): Map<string, string> {
-    const rows = this.ctx
-      .prep(`SELECT channel, tool, MAX(created_at) AS last FROM mcp_calls GROUP BY channel, tool`)
-      .all() as { channel: string; tool: string; last: string }[];
-    return new Map(rows.map((r) => [`${r.channel}:${r.tool}`, r.last]));
-  }
-
-  countMcpCallsByAgent(): Map<string, number> {
-    const rows = this.ctx
-      .prep(`SELECT agent_id AS agentId, COUNT(*) AS n FROM mcp_calls WHERE agent_id IS NOT NULL GROUP BY agent_id`)
-      .all() as { agentId: string; n: number }[];
-    return new Map(rows.map((r) => [r.agentId, r.n]));
-  }
 }
 
 export const DEFAULT_MCP_ARGS_RETENTION_DAYS = 14;

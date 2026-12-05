@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 
@@ -48,7 +47,6 @@ function testConfig() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -58,7 +56,7 @@ function testConfig() {
 
 test('a dispatch waiting on the worktree pool is on the wire, as a row that is not an agent', async () => {
   const worktrees = new ParkedWorktrees();
-  const system = buildSystem(testConfig(), { worktrees, backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees });
 
   const job = system.store.jobs.createJob({
     title: 'Remove the scan-check pollers',
@@ -93,7 +91,7 @@ test('a dispatch waiting on the worktree pool is on the wire, as a row that is n
 });
 
 test('a dispatch that throws takes its readying row with it', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FailingWorktrees(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FailingWorktrees() });
 
   system.store.jobs.createJob({
     title: 'Remove the scan-check pollers',
@@ -114,7 +112,7 @@ test('a dispatch that throws takes its readying row with it', async () => {
 
 test('the board announces itself, so a cockpit sees the row without waiting for the pulse to end', async () => {
   const worktrees = new ParkedWorktrees();
-  const system = buildSystem(testConfig(), { worktrees, backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees });
 
   const steps: string[] = [];
   system.readying.on('changed', () => steps.push(system.readying.list()[0]?.step ?? 'none'));
@@ -134,7 +132,7 @@ const REPORTABLE_WAIT_MS = 150;
 
 test('the row says how long each step took, and the decision keeps the breakdown after the row is gone', async () => {
   const worktrees = new ParkedWorktrees();
-  const system = buildSystem(testConfig(), { worktrees, backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees });
 
   system.store.jobs.createJob({ title: 'Look into it', prompt: 'Look into it.', kind: 'code', branch: 'issue/1/look' });
   const cycle = system.harness.runCycle('manual');

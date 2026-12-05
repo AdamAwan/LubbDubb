@@ -15,7 +15,7 @@ import type { SetupProbes } from './probes.js';
 
 export type SetupVerdict = 'ok' | 'warn' | 'bad' | 'unknown';
 
-export type SetupFix =
+type SetupFix =
   | {
       kind: 'config';
       label: string;
@@ -105,7 +105,7 @@ const SETTLED_BY: Readonly<Record<string, readonly string[]>> = {
   fleet: ['fleetId'],
   eligibility: ['ownWorkOnly'],
   watch: ['labelPrefix'],
-  agent: ['agentMode', 'claudeCommand'],
+  agent: ['claudeCommand'],
 };
 
 function awaitingRestart(check: SetupCheck, pending: readonly ConfigChange[]): SetupCheck | null {
@@ -477,22 +477,6 @@ function describeNaming(named: readonly string[]): string {
 }
 
 async function agentCheck(config: Config, probes: SetupProbes): Promise<SetupCheck> {
-  if (config.agentMode === 'raw') {
-    return {
-      id: 'agent',
-      label: 'Agent runtime',
-      verdict: 'warn',
-      detail: 'agentMode is raw, the mock — a dispatch writes a transcript and never calls a model.',
-      remedy: 'Set agentMode to stream.',
-      fix: {
-        kind: 'config',
-        label: 'Set agentMode to stream',
-        set: { agentMode: 'stream' },
-        confidence: 'confirmed',
-        group: 'Agents',
-      },
-    };
-  }
   const version = await probes.agentVersion(config.claudeCommand);
   if (version === null) {
     return {
@@ -509,7 +493,7 @@ async function agentCheck(config: Config, probes: SetupProbes): Promise<SetupChe
       },
     };
   }
-  return { id: 'agent', label: 'Agent runtime', verdict: 'ok', detail: `${config.agentMode} · ${version}` };
+  return { id: 'agent', label: 'Agent runtime', verdict: 'ok', detail: version };
 }
 
 function billingCheck(probes: SetupProbes): SetupCheck {

@@ -10,7 +10,7 @@ import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { Issue, Plan, WorldSnapshot } from '../src/types.js';
 import { spentAppraisalAttempts } from './support/plans.js';
 
-// → docs/spec/20-validation.md#who-carries-a-step
+// → docs/v1/20-validation.md#who-carries-a-step
 
 const NO_BROWSER: EnvironmentConfig[] = [{ name: 'acceptance', at: 'echo sha' }];
 
@@ -204,7 +204,7 @@ test('the test plan note sends a look-at-it check to `screenshot` rather than `m
 });
 
 test('the same correction is made at plan time, where the part form of it lives', () => {
-  const spec = readFileSync('docs/spec/08-planning.md', 'utf8');
+  const spec = readFileSync('docs/v1/08-planning.md', 'utf8');
   const section = spec.slice(spec.indexOf('### A step for a person'));
   assert.doesNotMatch(
     section.slice(0, section.indexOf('\n## ')),

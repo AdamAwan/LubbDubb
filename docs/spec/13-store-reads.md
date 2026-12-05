@@ -1,0 +1,82 @@
+# 13 — Store reads
+
+How the harness keeps its synchronous store reads off the event loop's critical path. better-sqlite3
+answers on the main thread, so a read that takes 300 ms is 300 ms in which no cockpit request is
+answered and no socket event goes out. This extends
+[`docs/v1/14-persistence.md#reads-are-timed`](../v1/14-persistence.md#reads-are-timed), whose timing
+and tally still hold, and replaces the Windows half of the port lister in
+[`docs/v1/23-local-runs.md`](../v1/23-local-runs.md).
+
+## Invariants
+
+- **A memoised read is answered from memory until a write touches a table it read.** → [§](#the-read-memo) · `test/readMemo.test.ts`
+- **Any write the memo cannot place, and any other connection's commit, forget everything.** → [§](#what-forgets) · `test/readMemo.test.ts`
+- **Nothing read inside a transaction is held.** → [§](#what-forgets) · `test/readMemo.test.ts`
+- **A held answer is shared: its rows are frozen and each caller gets its own list.** → [§](#the-read-memo) · `test/readMemo.test.ts`
+- **A hot path reads the slice it needs, on an index.** → [§](#narrow-reads) · `test/escalationReads.test.ts`
+
+## The read memo
+
+The store reloaded whole tables many times over: `listPlans` alone has more than a dozen callers,
+among them every cycle and every `/api/state`, and the pets scan read five tables after every cycle
+and every POST. Most of those reads came between two writes to the table, so they returned what the
+last one did.
+
+`ReadMemo` (`src/store/readMemo.ts`) generalises the `listTasks` memo of v1 14 to every statement
+that goes through `prep`. A `get` or `all` of a read-only statement is keyed on its SQL and its
+arguments; a repeat is answered from memory. The tables a statement touches come from SQLite's own
+plan: on its first call the memo runs `EXPLAIN` with the same arguments and maps every `OpenRead` and
+`OpenWrite` root page to its table through `sqlite_schema`. That is read once per SQL, and it is the
+reason the memo needs no parsing of SQL text.
+
+A held answer is shared by every later caller, so its rows are frozen and an `all` returns a fresh
+array each time: a caller that sorts its list cannot reorder another's, and one that edits a row
+throws rather than corrupting the next reader. The memo holds at most 2,000 answers, oldest dropped
+first.
+
+A read is never held when:
+
+- its SQL names the clock or `random()` (`'now'`, `CURRENT_TIME`, `CURRENT_DATE`);
+- its statement has been put in another mode (`pluck`, `raw`, `expand`, `iterate`, `bind`): those
+  change the shape of the answer for every later caller of the statement;
+- its plan opens nothing the memo can place, a table-valued `pragma_…` function for one.
+
+## What forgets
+
+- **A write through `prep`** forgets the tables its plan opens. A `DELETE` with no `WHERE` empties
+  its table with `Clear` and opens nothing to write, so a write that opens no table forgets
+  everything.
+- **A write around `prep`** (a `ctx.db.prepare(...)` site, `db.exec`) forgets everything. The memo
+  wraps the connection's `prepare` and `exec` when it is built, which is after the migration pass.
+- **Another connection's commit** forgets everything. Before each memoised read the memo reads
+  `PRAGMA data_version`, which moves only when another connection has committed: a test writing
+  through its own handle, or an operator with the `sqlite3` shell open on the store.
+- **A transaction.** Nothing read while a transaction is open is held, so a rollback cannot leave a
+  row the database never kept. A write inside the transaction forgets as it runs, as outside one.
+
+A write forgets only once it has run: a statement that throws changed nothing.
+
+## Narrow reads
+
+The memo does not help a read whose table is written between every two reads, and a cold read is
+still as slow as its query. So a hot path reads the slice it uses, on an index:
+
+- **The pets scan** reads each answered escalation's id and time (`answeredEscalationTimes`), not
+  every escalation's prompt and context. The per-kind count since the last hatch finds each kind's
+  last hatch once, in a `WITH`, rather than once per row: the correlated form was quadratic in
+  `pet_actions`.
+- **A resumed agent** reads its own escalations (`escalationsOfAgent`, on `idx_escalations_agent`).
+- **The feature board and standings** read the open escalations (`listOpenEscalations`, on
+  `idx_escalations_status`), the only ones they draw.
+- **A goal's decisions** (`listDecisionsForGoal`) are found on `idx_decisions_origin`, an index on
+  `json_extract(action, '$.originRef')`. Its parts' decisions are the range strictly between `ref:`
+  and `ref;`, the character after `:`, which an index can walk and `LIKE 'ref:%'` could not.
+
+## The port lister on Windows
+
+The local run's port lister ran two PowerShell processes on every ten-second tick, and
+`Get-NetTCPConnection` regularly outran the command timeout on a busy machine. The listening sockets
+now come from `netstat -ano -p TCP` and `-p TCPv6`, which are native and fast; PowerShell is left
+reading only the process table, which `owners` needs for command lines. A listening row is told by
+its remote end, `*:0`, not by its state column, which Windows translates. A command killed by the
+timeout is recorded as having timed out, rather than as the bare command line `execFile` reports.

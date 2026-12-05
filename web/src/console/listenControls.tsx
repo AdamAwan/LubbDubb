@@ -15,6 +15,11 @@ import { askRef } from './askCard.js';
 
 // → docs/spec/44-needs-you.md#the-claude-button
 
+function claudePrompt(item: ListenItem): string {
+  if (item.kind === 'ask') return askOnlyPrompt(item.id);
+  return item.kind === 'goal' ? item.skill : prPrompt(item.number);
+}
+
 export function SentLine({ item, view }: { item: ListenItem; view: CockpitView }): JSX.Element | null {
   const at = view.state.listener.sent.find((entry) => sameItem(entry.item, item))?.sentAt;
   return at === undefined ? null : <SentStrip at={at} now={view.now} />;
@@ -41,7 +46,7 @@ export function ClaudeButton({
         control={false}
         className="cn-ny-claude"
         folder={folder}
-        prompt={item.kind === 'ask' ? askOnlyPrompt(item.id) : prPrompt(item.number)}
+        prompt={claudePrompt(item)}
         label="Open in Claude"
         ready="in a new chat"
         explain="to talk this one through."
@@ -79,6 +84,7 @@ function SentStrip({ at, now }: { at: string; now: number }): JSX.Element {
 function OnItem({ item, asks }: { item: ListenItem | null; asks: readonly NeedRow[] }): ReactNode {
   if (item === null) return 'an item';
   if (item.kind === 'pr') return <Ref to={`pr:${item.number}`} />;
+  if (item.kind === 'goal') return <Ref to={`issue:${item.goal}`} />;
   const row = asks.find((r) => r.id === item.id);
   const ref = row === undefined ? null : askRef(row);
   return ref === null ? 'an ask' : <Ref to={ref} />;

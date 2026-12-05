@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { neighbourSeedPaths, priorWorkBriefing, type PriorWorkInput } from '../src/briefing/priorWork.js';
 import { Store } from '../src/store/store.js';
 import { gitRepo } from './support/gitRepo.js';
@@ -315,14 +314,13 @@ function systemFor(): System {
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       repoRoot: gitRepo(),
       heartbeatIntervalMs: 999_999,
       maxConcurrentAgents: 3,
     }),
-    { backend: new FakePtyBackend(), errorMirror: () => {} },
+    { errorMirror: () => {} },
   );
 }
 
@@ -502,13 +500,12 @@ function systemWithWorktrees(): System {
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       maxConcurrentAgents: 6,
     }),
-    { backend: new FakePtyBackend(), worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 }
 

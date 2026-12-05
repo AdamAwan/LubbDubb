@@ -2,6 +2,7 @@ import type { QueueItem } from '../dispatcher/dispatcher.js';
 import type { AcceptanceCriterion } from '../plans/parts.js';
 import type { PlanDiff } from '../plans/planDiff.js';
 import type {
+  OfferedMove,
   Plan,
   PlanAmendmentAuthor,
   PlanPart,
@@ -81,4 +82,6 @@ export interface UpcomingPlan {
   cycleId: string;
   at: string;
   items: QueueItem[];
+  /** Each goal's menu items no pick has chosen. → docs/spec/03-moves.md#the-arbiter */
+  offered?: OfferedMove[];
 }

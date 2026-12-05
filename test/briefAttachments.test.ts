@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildClaudeStreamArgs } from '../src/agents/agentProtocol.js';
 import {
@@ -26,7 +25,6 @@ function testConfig() {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     attachmentRoot: join(dir, 'attachments'),
@@ -37,7 +35,6 @@ function testConfig() {
 
 function buildTestSystem() {
   return buildSystem(testConfig(), {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
     errorMirror: () => {},
   });

@@ -48,6 +48,7 @@ export const MCP_TOOL_NAMES = [
   'description_review',
   'report_remedy',
   'lesson_conclude',
+  'evidence_record',
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
@@ -95,6 +96,7 @@ export const TOOL_NAMING: Record<McpToolName, 'addendum' | 'point-of-use'> = {
   state_declare: 'point-of-use',
   report_remedy: 'point-of-use',
   lesson_conclude: 'point-of-use',
+  evidence_record: 'point-of-use',
   request_permission: 'point-of-use',
 };
 
@@ -156,6 +158,7 @@ export const RULE_TOOLS: Record<DispatchRuleId, readonly McpToolName[]> = {
   'app-error-triage': ['app_error_triage', 'app_error_detail'],
   'feature-summary': ['feature_summary'],
   'feature-sequence': ['sequence_submit'],
+  'supervisor-run': ['evidence_record'],
   'branch-notify': [],
   'cooldown-escalate': [],
   idle: [],

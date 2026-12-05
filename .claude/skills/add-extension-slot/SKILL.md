@@ -5,21 +5,21 @@ description: Add a new extension slot to LubbDubb, so a behaviour only one proje
 
 # Adding an extension slot
 
-The contract is [42 § Adding a slot](../../../docs/spec/42-extensions.md#adding-a-slot). Read it and
-[42 § When to use one](../../../docs/spec/42-extensions.md#when-to-use-one) first. This skill is the
+The contract is [42 § Adding a slot](../../../docs/v1/42-extensions.md#adding-a-slot). Read it and
+[42 § When to use one](../../../docs/v1/42-extensions.md#when-to-use-one) first. This skill is the
 how-to. The worked example is the tenant slots: `src/extensions/slots.ts`,
 `src/validation/remote/extensionTenants.ts`, `test/extensionTenants.test.ts`, and
-[36 § A tenant from the project's extension](../../../docs/spec/36-remote-validation.md#a-tenant-from-the-projects-extension).
+[36 § A tenant from the project's extension](../../../docs/v1/36-remote-validation.md#a-tenant-from-the-projects-extension).
 A second example, for a feature with no existing seam interface, is the review slots:
 `src/review/extensionReview.ts`, `test/extensionReview.test.ts`, and
-[07 § The review from the project's extension](../../../docs/spec/07-pull-requests.md#the-review-from-the-projects-extension).
+[07 § The review from the project's extension](../../../docs/v1/07-pull-requests.md#the-review-from-the-projects-extension).
 A third, for slots that replace a **shell command with an output contract**, one opt-in per environment,
 is the reading slots (`deployedCommits`, `appErrors`, `appErrorDetail`, `watchReading`,
 `watchExposure`): `src/environments/readingExtensions.ts`, `extensionProber.ts`, `extensionObserver.ts`,
 `src/appErrors/extensionReader.ts`, `test/extensionReadings.test.ts`, and the "From the project's
-extension" sections of [24](../../../docs/spec/24-environments.md#from-the-projects-extension),
-[29](../../../docs/spec/29-post-deploy-watch.md#from-the-projects-extension) and
-[39](../../../docs/spec/39-app-errors.md#from-the-projects-extension).
+extension" sections of [24](../../../docs/v1/24-environments.md#from-the-projects-extension),
+[29](../../../docs/v1/29-post-deploy-watch.md#from-the-projects-extension) and
+[39](../../../docs/v1/39-app-errors.md#from-the-projects-extension).
 
 ## 1. Find the seam
 
@@ -113,7 +113,7 @@ existing tests and operators read it.
 
 ## 7. Specs and check
 
-- Spec 42: add a row to [The slots](../../../docs/spec/42-extensions.md#the-slots).
+- Spec 42: add a row to [The slots](../../../docs/v1/42-extensions.md#the-slots).
 - Teach it to project authors: add a row to the slots table in `plugin/skills/extension/SKILL.md` and
   a stub in `plugin/skills/extension/starter.ts`. `test/extensionSkill.test.ts` fails without them.
 - The feature's own spec: add a section on the extension path, and an `## Invariants` bullet that the

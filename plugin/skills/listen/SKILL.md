@@ -1,6 +1,6 @@
 ---
 name: listen
-description: Wait for what the operator sends from the cockpit's Needs you page — an ask or a pull request — or what the harness sends by itself, and start a linked session (or fork) for each, so it can be talked through. Use for "/lubbdubb:listen", "listen for the cockpit", "wait for what I send you".
+description: Wait for what the operator sends from the cockpit's Needs you page — an ask or a pull request — or what the harness sends by itself, including a goal its supervisor wants talked through, and start a linked session (or fork) for each, so it can be talked through. Use for "/lubbdubb:listen", "listen for the cockpit", "wait for what I send you".
 argument-hint: ''
 ---
 
@@ -10,8 +10,9 @@ The operator works from the cockpit's **Needs you** page. When they press
 **Talk it through** on an ask or a pull request, it is sent to this chat. Where the
 operator turned it on, the harness also sends a pull request by itself — one they were asked to
 review (`why: "review"`), or one of theirs or the fleet's that is ready (`why: "ready"`) — once all its
-CI passes. You wait for it, hand it to a thread of its own, and wait again. You decide nothing: each
-item is worked the way the `next` and `pr` skills say, and the operator answers.
+CI passes. A goal's supervisor can also send its goal (`goal`), with `why` it wants the operator to talk
+it through. You wait for it, hand it to a thread of its own, and wait again. You decide nothing: each
+item is worked the way its `skill` line says, and the operator answers.
 
 ### The loop
 
@@ -28,8 +29,15 @@ item is worked the way the `next` and `pr` skills say, and the operator answers.
 2. **An item → a thread of its own.** The thread runs one skill for the item and
    nothing else: the `skill` line `ask_wait` returned with it — for an ask,
    `/lubbdubb:next <id> only`; for a pull request, the operator's chosen skill
-   (`/lubbdubb:pr` unless they named their own) and its number. Run that line
-   exactly as given.
+   (`/lubbdubb:pr` unless they named their own) and its number; for a goal, the
+   line its supervisor chose (`/lubbdubb:ask <goal>` unless it or the operator
+   named another). Run that line exactly as given.
+
+   **A goal item** carries `why`: what its supervisor wants talked through. Give
+   it to the thread as its opening context, and tell the thread that it must end
+   by leaving a note on the goal with `goal_instruct` saying what the operator
+   decided — that note is the only way the supervisor hears the outcome. If the
+   operator decides nothing, the thread leaves no note and says "left open".
 
    Use the first of these you can:
 
@@ -41,17 +49,21 @@ item is worked the way the `next` and `pr` skills say, and the operator answers.
    - `title`: the `title` `ask_wait` returned ("Review #212", "Ready #212",
      "Talk through #212", "Talk through ask <id>");
    - `prompt`: the `skill` line, then "Talk it through with the operator;
-     do not decide. End with one line: what landed, or 'left open'.";
+     do not decide. End with one line: what landed, or 'left open'." For a goal
+     item, put `why` before that, and add: "When the operator has decided, leave
+     a note on goal <goal> with goal_instruct saying what was decided.";
    - `background`: this item came from the cockpit's Needs you page through the
      listen loop — or, with a `why`, the harness sent it by itself because a
      review was asked of the operator or the pull request is ready with all CI
-     passing; this session holds the conversation for that one item.
+     passing — or, for a goal, its supervisor asked for this conversation; this
+     session holds the conversation for that one item.
 
    Then tell the operator in one line that the session sits under this one in
    the sidebar.
 
    **b. A fork** — otherwise, where `Agent` can fork. `subagent_type: "fork"`, a
-   short `description` (the `title`), and the `skill` line as the prompt. Say the prompt ends with one line back — what
+   short `description` (the `title`), and the `skill` line as the prompt — with
+   `why` and the `goal_instruct` note for a goal item, as above. Say the prompt ends with one line back — what
    landed, or "left open". Then tell the operator in one line where it is: in
    the panel under the prompt, select its row and press `Enter` to talk to it,
    `Esc` to come back.

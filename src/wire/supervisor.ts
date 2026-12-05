@@ -1,0 +1,148 @@
+import type {
+  FeedRow,
+  GoalEvidence,
+  ModuleQuestion,
+  OwnerCase,
+  ProofPlan,
+  Supervisor,
+  SupervisorPick,
+  SupervisorSession,
+  SupervisorTimer,
+  SupervisorWake,
+  TranscriptEntry,
+  ValidationMediaKind,
+} from '../types.js';
+
+// → docs/spec/06-feed.md
+
+export type {
+  EvidenceVerdict,
+  FeedKind,
+  GoalEvidence,
+  OfferedMove,
+  ProofPlan,
+  SupervisorPick,
+  SupervisorSession,
+  SupervisorTimer,
+  SupervisorWake,
+  TranscriptEntry,
+  TranscriptRole,
+} from '../types.js';
+
+export type SupervisorFeedRow = FeedRow;
+
+/** One supervisor as the Feed tab's strip and the goal page draw it. */
+export interface SupervisorLine extends Pick<
+  Supervisor,
+  'goal' | 'status' | 'lastWakeAt' | 'turns' | 'sessionTurns' | 'failedWakes'
+> {
+  nextTimerAt: string | null;
+  pendingPicks: number;
+  /** Wakes started in the last hour, against `SupervisorBudget.wakesPerHour`. */
+  wakesThisHour: number;
+  /** Events not yet delivered: waiting for a wake, or claimed by the one running. */
+  queuedEvents: number;
+  /** The newest row in which the supervisor chose, asked, decided or was refused. */
+  lastWord: FeedRow | null;
+}
+
+/** A feature's supervisor: its line, the feature's title, its notes and the live goals under it. */
+export interface FeatureSupervisorLine extends SupervisorLine {
+  title: string | null;
+  notes: string;
+  /** Its case for the ranking, where it wrote one. → docs/spec/14-priorities.md#the-owners-case */
+  case: OwnerCase | null;
+  goals: number[];
+  questions: WaitingQuestion[];
+}
+
+/** A module's supervisor: its line, the module's name and document, its notes and the live features in it. */
+export interface ModuleSupervisorLine extends SupervisorLine {
+  name: string;
+  /** The module's document, relative to the repository root. */
+  doc: string;
+  notes: string;
+  case: OwnerCase | null;
+  features: number[];
+  questions: WaitingQuestion[];
+}
+
+/** A question waiting on a feature's or module's supervisor, which the operator can answer before it is passed on. → docs/spec/24-module-supervisor.md#waiting-questions */
+export interface WaitingQuestion extends Pick<
+  ModuleQuestion,
+  'id' | 'feature' | 'goal' | 'prompt' | 'options' | 'recommend' | 'reason' | 'note' | 'createdAt'
+> {
+  /** When it is passed on, if nobody answers it first. */
+  passesOnAt: string;
+}
+
+/** The wake budget and how much of the fleet's has been spent this hour. → docs/spec/02-supervisor.md#budget */
+interface SupervisorBudget {
+  maxWakes: number;
+  wakesPerHour: number;
+  fleetWakesPerHour: number;
+  fleetWakesThisHour: number;
+  featureWakesPerHour: number;
+  moduleWakesPerHour: number;
+  turnsPerSession: number;
+}
+
+/** The `supervisor` section of the state snapshot. */
+export interface SupervisorSection {
+  /** The newest rows, newest first. */
+  feed: SupervisorFeedRow[];
+  /** Every goal's supervisor; the fleet supervisor is `fleet`. */
+  supervisors: SupervisorLine[];
+  /** The fleet supervisor, once born. → docs/spec/19-fleet-supervisor.md */
+  fleet: SupervisorLine | null;
+  /** Each feature's supervisor. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+  features: FeatureSupervisorLine[];
+  /** Each module's supervisor. → docs/spec/24-module-supervisor.md#in-the-cockpit */
+  modules: ModuleSupervisorLine[];
+  budget: SupervisorBudget;
+  /** Every pending timer, soonest first. */
+  timers: SupervisorTimer[];
+}
+
+/** `PUT /api/supervisor/:key/notes`: whether the notes changed, and who below was told. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
+export interface NotesCorrectedPayload {
+  written: boolean;
+  told: number[];
+}
+
+/** `GET /api/supervisor/feed`: older rows, newest first, and whether there are older still. */
+export interface SupervisorFeedPage {
+  rows: SupervisorFeedRow[];
+  more: boolean;
+}
+
+/** A reading, plus where its capture can be looked at. Null where it has none. → docs/spec/04-post-merge.md#evidence */
+export interface GoalEvidenceView extends GoalEvidence {
+  captureUrl: string | null;
+  captureKind: ValidationMediaKind | null;
+}
+
+/** `GET /api/supervisor/goal/:goal`: everything the goal page's Supervisor pane draws. */
+export interface SupervisorGoalPayload {
+  goal: number;
+  line: SupervisorLine | null;
+  picks: SupervisorPick[];
+  timers: SupervisorTimer[];
+  proofPlan: ProofPlan | null;
+  evidence: GoalEvidenceView[];
+  feed: SupervisorFeedRow[];
+  /** The supervisor's own memory of the goal. */
+  notes: string;
+  /** The newest wakes, newest first. */
+  wakes: SupervisorWake[];
+  /** Every saved conversation, newest first; the first is the one in use. */
+  sessions: SupervisorSession[];
+}
+
+/** `GET /api/supervisor/goal/:goal/transcript`: one session's saved conversation. → docs/spec/06-feed.md#the-transcript */
+export interface SupervisorTranscriptPayload {
+  goal: number;
+  session: string | null;
+  /** Null where no transcript is saved on this machine for the session. */
+  entries: TranscriptEntry[] | null;
+}

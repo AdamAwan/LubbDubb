@@ -77,12 +77,17 @@ export function statusDot(status: string): JSX.Element {
   return <span className={`dot ${cls}`} title={status} />;
 }
 
-export function relTime(iso: string, now: number = Date.now()): string {
+/** How long ago, with no "ago": `42s`, `7m`, `3h`. */
+export function age(iso: string, now: number = Date.now()): string {
   const then = new Date(iso).getTime();
   const secs = Math.max(0, Math.round((now - then) / 1000));
-  if (secs < 60) return `${secs}s ago`;
-  if (secs < 3600) return `${Math.round(secs / 60)}m ago`;
-  return `${Math.round(secs / 3600)}h ago`;
+  if (secs < 60) return `${secs}s`;
+  if (secs < 3600) return `${Math.round(secs / 60)}m`;
+  return `${Math.round(secs / 3600)}h`;
+}
+
+export function relTime(iso: string, now: number = Date.now()): string {
+  return `${age(iso, now)} ago`;
 }
 
 export function untilTime(iso: string, now: number = Date.now()): string {

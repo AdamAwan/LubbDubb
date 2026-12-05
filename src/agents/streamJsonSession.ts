@@ -22,7 +22,7 @@ export interface StreamChild {
 
 export type Spawner = (command: string, args: string[], opts: { cwd: string; env: NodeJS.ProcessEnv }) => StreamChild;
 
-const defaultSpawner: Spawner = (command, args, opts) => {
+export const defaultSpawner: Spawner = (command, args, opts) => {
   const resolved = resolveExecutable(command, opts.env);
   return nodeSpawn(resolved, args, {
     cwd: opts.cwd,
@@ -32,7 +32,7 @@ const defaultSpawner: Spawner = (command, args, opts) => {
   }) as unknown as StreamChild;
 };
 
-function parseEventLine(line: string): StreamEvent | null {
+export function parseEventLine(line: string): StreamEvent | null {
   for (let i = line.indexOf('{'); i !== -1; i = line.indexOf('{', i + 1)) {
     try {
       return JSON.parse(line.slice(i)) as StreamEvent;
@@ -102,10 +102,10 @@ export class StreamJsonSession extends EventEmitter implements AgentSession {
       } catch {
         /* ignore */
       }
+      this.setStatus('killed');
       const pid = this.child.pid;
       if (pid !== undefined) this.reap(pid);
       this.child.kill(signal);
-      this.setStatus('killed');
     }
   }
 
@@ -255,7 +255,7 @@ export interface RateLimitPark {
   overage: boolean;
 }
 
-function rateLimitPark(info: RateLimitInfo | undefined): RateLimitPark | null {
+export function rateLimitPark(info: RateLimitInfo | undefined): RateLimitPark | null {
   if (!info) return null;
   const overage = info.isUsingOverage === true && info.overageStatus === 'rejected';
   if (info.status !== 'rejected' && !overage) return null;
@@ -284,7 +284,7 @@ function readWindow(w: { utilization?: unknown; resetsAt?: unknown } | undefined
   };
 }
 
-interface StreamEvent {
+export interface StreamEvent {
   type: string;
   subtype?: string;
   message?: { content?: ContentBlock[] | string };
@@ -300,7 +300,7 @@ interface StreamEvent {
   };
 }
 
-function resultUsage(ev: StreamEvent): AgentUsage | null {
+export function resultUsage(ev: StreamEvent): AgentUsage | null {
   const u = ev.usage;
   if (ev.total_cost_usd === undefined && ev.num_turns === undefined && u === undefined) return null;
   return {

@@ -380,6 +380,6 @@ function remoteCaptureUrl(
   return signed(base, signer?.(reading.runId, reading.rowId));
 }
 
-function signed(base: string, token: string | undefined): string {
+export function signed(base: string, token: string | undefined): string {
   return token === undefined ? base : `${base}?tk=${encodeURIComponent(token)}`;
 }

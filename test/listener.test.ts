@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { McpDesktopServer } from '../src/mcp/desktop.js';
@@ -31,7 +30,7 @@ import { desktopDeps } from './support/desktop.js';
 const NOBODY: ListenStanding = () => false;
 
 function stands(askIds: string[], prs: number[]): ListenStanding {
-  return (item) => (item.kind === 'ask' ? askIds.includes(item.id) : prs.includes(item.number));
+  return (item) => (item.kind === 'ask' ? askIds.includes(item.id) : item.kind === 'pr' && prs.includes(item.number));
 }
 const ASK = { kind: 'ask', id: 'a1' } as const;
 const PR = { kind: 'pr', number: 212 } as const;
@@ -256,14 +255,12 @@ function system(clock: FakeListenClock): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
       listenClock: clock,

@@ -2,7 +2,7 @@ import type { OrphanedWork } from '../agents/crashRecovery.js';
 import type { AskRow } from '../asks/askRow.js';
 import type { DispatchRule } from '../dispatcher/rules.js';
 import type { FileOverlap } from '../fileOverlap.js';
-import type { RunTally } from '../insights/reliabilityInsights.js';
+import type { RunTally } from '../insights/runOutcomes.js';
 import type { PlanningPolicy } from '../plans/planning.js';
 import type { ControlState } from '../runtimeControl.js';
 import type { BuildReading } from '../selfUpdate/upgradePlan.js';
@@ -35,6 +35,7 @@ import type {
   ListenerView,
   NoSheet,
   PlanAtom,
+  PulseReading,
   PlanCaveatAnswer,
   Proposal,
   ReadyingAction,
@@ -60,6 +61,7 @@ import type {
   ValidationResourceView,
 } from './plans.js';
 import type { RemoteSheetView, TenantCommandView } from './remoteValidation.js';
+import type { SupervisorSection } from './supervisor.js';
 import type { GoalWatchView, WatchAskView } from './watch.js';
 import type { CockpitWorld, Issue, PullRequest } from './world.js';
 
@@ -137,7 +139,17 @@ interface CockpitUsage {
 }
 
 export type StateSection =
-  'harness' | 'control' | 'goals' | 'plans' | 'fleet' | 'queue' | 'inbox' | 'activity' | 'asks' | 'listener';
+  | 'harness'
+  | 'control'
+  | 'goals'
+  | 'plans'
+  | 'fleet'
+  | 'queue'
+  | 'inbox'
+  | 'activity'
+  | 'asks'
+  | 'listener'
+  | 'supervisor';
 
 export interface CockpitState {
   config: CockpitConfig;
@@ -148,6 +160,8 @@ export interface CockpitState {
   build: BuildReading;
   /** → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching */
   fleetStall: FleetStall | null;
+  /** What each pulse pass did on the last cycle that reached it. → docs/spec/23-pulse.md#in-the-cockpit */
+  pulse: PulseReading;
   retainedRuns: Issue[];
   archivedPullRequests: PullRequest[];
   plans: PlanView[];
@@ -251,6 +265,8 @@ export interface CockpitState {
   handledOpen: number;
   /** Whether a Claude chat is running `/lubbdubb:listen`, and what it was sent. → docs/spec/44-needs-you.md */
   listener: ListenerView;
+  /** Every supervisor's line and the newest feed rows. → docs/spec/06-feed.md#streaming */
+  supervisor: SupervisorSection;
 }
 
 export interface EjectionView extends Ejection {

@@ -280,8 +280,6 @@ test('the view model exposes the queue and the selected goal together', async ()
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: ref,
     consolePanel: null,
     tab: 'overview',
@@ -308,8 +306,6 @@ test('no selected goal means no goal page', async () => {
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
     tab: 'overview',
@@ -424,6 +420,18 @@ test('a goal the appraisal refused is a row, and an unwatched or workable one is
     askRows(held({ verdict: 'unclear', watched: false })),
     [],
     'the drop outranks a verdict cast before it',
+  );
+
+  const asked = held({ verdict: 'unclear', watched: true });
+  const card = escalation({
+    id: 'sup',
+    agentId: null,
+    context: { originRef: `issue:${goal.number}`, supervisor: { goal: goal.number, kind: 'card' } },
+  });
+  assert.deepEqual(
+    askRows({ ...asked, escalations: [card] }).map((r) => r.kind),
+    ['escalation'],
+    "the supervisor's open card carries the hold, so intake raises no second ask",
   );
 });
 

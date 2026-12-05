@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { Store } from '../src/store/store.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { GitHubSourceControlIntegration } from '../src/integrations/github/sourceControl.js';
 import { AzureDevOpsSourceControlIntegration } from '../src/integrations/azure/sourceControl.js';
@@ -27,7 +26,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-attrib-'));
   return loadConfig({
     dbPath: ':memory:',
-    agentMode: 'raw',
     userId: OPERATOR,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
@@ -39,7 +37,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
 function build(sink?: ActionSink): System {
   return buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
     ...(sink ? { sink } : {}),
   });

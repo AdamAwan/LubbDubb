@@ -14,9 +14,8 @@ import { unrecordedWork, workItemTicketFields } from '../src/graph/unrecorded.js
 import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';
 import { jobBranch } from '../src/jobs/naming.js';
 import { Store } from '../src/store/store.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { buildApp } from '../src/server/app.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -576,14 +575,12 @@ function buildServed(over: Record<string, unknown> = {}) {
     auth: { enabled: false } as never,
     dbPath: ':memory:',
     labelPrefix: '',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
     ...over,
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }

@@ -39,7 +39,7 @@ export function featureRecords(store: Store, opts: FeatureBoardFacts): FeatureRe
   const items = store.tickets.listTrackerItems();
   const deliveries = new Map(store.verdicts.listDeliveries().map((d) => [d.originRef, d]));
   const shortfalls = new Map(store.verdicts.listShortfalls().map((s) => [s.originRef, s]));
-  const questions = openQuestionsByGoal(store.escalations.listEscalations());
+  const questions = openQuestionsByGoal(store.escalations.listOpenEscalations());
   const running = new Map(
     store.runs
       .listIssueRuns()

@@ -18,7 +18,7 @@ export function indexHumanTasksByKind(db: Database.Database): void {
 export function declineRetiredOutcomeRows(db: Database.Database, now: string): void {
   db.prepare(
     `UPDATE human_tasks SET status='declined', resolution=?, updated_at=?, resolved_at=?
-      WHERE kind='outcome' AND status='open'`,
+      WHERE kind='outcome' AND status='open' AND title LIKE 'Say whether the plan for #%'`,
   ).run(DESK_SETTLED + 'the bench no longer asks whether the plan turned out right', now, now);
 }
 

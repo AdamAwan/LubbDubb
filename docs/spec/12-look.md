@@ -1,0 +1,78 @@
+# 12 — The look
+
+How the cockpit is drawn: calm and rounded rather than square and dense. It replaces the
+"square, everywhere" shape and the Dark palette in `docs/v1/17-cockpit.md#tokens`. Everything
+else there (tokens only, presets, the print sheet, links) still holds.
+
+## Invariants
+
+- **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
+- **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
+- **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
+- **On a phone (720px or less) no page is wider than the screen.** → [§](#phone) · _no test_
+
+## Shape
+
+- Corners are rounded everywhere. Cards take `--cn-r` (12px); buttons `--r-md` (10px); chips,
+  tags, inputs and reference chips `--r-sm` (6–8px); bars and marks `--r-xs`; counts and
+  pills `--r-pill`.
+- A literal radius in a sheet is refused by a test, so the whole cockpit rounds as one and a theme
+  can change it in one place.
+
+## Palette
+
+The Dark preset (`:root`) is a low-contrast, cool ground with soft hues:
+
+- Ground `#0e0f13`, cards `#16181d`, raised `#1d2027`, borders `#262a33`.
+- Text `#e9eaee`, muted `#a3a9b6`.
+- Accent orange `#ff7a59` (the filled primary button), link blue `#8ab4ff`, green `#5fd39a`,
+  stopped/attention a soft orange `#ff9466`.
+
+Other presets keep their own colours and take the new shape.
+
+## Spacing and type
+
+- The UI font is Inter first, at 14px.
+- Card heads pad 14px 18px; rows 12px 18px; the top bar is at least 54px tall.
+- A button is at least 36px tall (28px small). The primary button is filled with the accent.
+- A tag is a soft tinted box: its tone's fill under its tone's border.
+
+## The top bar
+
+The bar is one line at 1440px wide. To fit, it is the one place controls stay compact: its
+buttons are 26px tall, its tabs pad 7px a side, the fleet gauge's cap stepper drops its "cap" label
+(Fleet already names it), the pull requests tab is named PRs, and the Needs you tab carries no "new"
+tag, since it is the page the cockpit opens on. It
+still wraps rather than crops when it runs out of room on a narrower window.
+
+## Phone
+
+At 720px wide or less the cockpit is laid out for a phone. It does not have to be as good as the
+desktop, only usable: nothing makes the page wider than the screen, so the browser never zooms out.
+
+- The page scrolls as one, so the top bar scrolls away instead of holding a third of the screen.
+- The tabs scroll sideways in their own strip; the readings drop under them.
+- Multi-column layouts (the config rail, the orchestrator's split, the insights grid) stack.
+- The goal line's map scrolls sideways inside its card, and its ask callout opens as a sheet at
+  the foot of the screen.
+
+All of it is one `@media (max-width: 720px)` block at the end of `web/src/console/console.css`.
+
+## The ask in front
+
+On Needs you ([11](11-needs-you.md#the-ask-in-front)) the ask in front reads as the one question on
+the page: its headline is 24px and wraps rather than cutting off, its body 14.5px.
+That holds in the card below the line and in an enlarged callout. On the line the callout keeps the
+ask card's own sizes, so it covers as few rows as it can.
+
+## The goal page
+
+The goal page is kept minimal. This replaces the header in `docs/v1/17-cockpit.md#the-headers-controls`
+and `#who-is-on-the-goal`.
+
+- The header is the goal's number and title, its type and state, and any problems on it. It draws
+  no verdict, appraisal or investigation chips, and no agent count or cost.
+- Under it, one row: Give instructions, Open in Claude Code, Open ticket, and More.
+- More shows the rest: the run state (working, done, abandon), watch, prioritise, the profile pin,
+  and filing a bug.
+- The asks, the stage tabs and their panes are unchanged.

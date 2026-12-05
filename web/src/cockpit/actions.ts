@@ -5,7 +5,6 @@ import type {
   EjectionOutcome,
   FaultReports,
   FilingTargetProbe,
-  InsightsWindow,
   IssueFiled,
   RecoveryVerdict,
   UpgradeAction,
@@ -17,6 +16,7 @@ import type {
   ListenItem,
 } from '../types.js';
 import type { FeatureMode, OverviewShape, Place } from './place.js';
+import type { OrchView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
 // → docs/spec/17-cockpit.md#the-address-bar
@@ -38,6 +38,7 @@ export type ConsolePanel =
   | 'tenants'
   | 'setup'
   | 'record'
+  | 'roadmap'
   | 'upnext'
   | 'signals'
   | 'environments'
@@ -47,23 +48,19 @@ export type ConsolePanel =
 export type ConsoleTab =
   | 'overview'
   | 'needs'
+  | 'prs'
   | 'inflight'
   | 'tickets'
   | 'features'
   | 'bots'
   | 'handled'
+  | 'inbox'
   | 'reviewers'
   | 'errors'
   | 'insights'
   | 'pets'
-  | 'config';
-
-export type InsightsView =
-  'economics' | 'allowance' | 'reliability' | 'throughput' | 'causes' | 'trend' | 'mcp' | 'usage';
-
-/* Whose numbers a reading is over. Every tab answers for this fleet; four of them
-   the pool can answer too. → docs/spec/17-cockpit.md#just-me-or-the-pool */
-export type InsightsScope = 'mine' | 'pool';
+  | 'config'
+  | 'feed';
 
 export interface CockpitActions {
   refresh(): Promise<void>;
@@ -118,13 +115,7 @@ export interface CockpitActions {
   hatchEgg(id: string | null): void;
   viewScratchpad(issueRef: string | null): void;
   openConfig(where: { configTab?: ConfigTab; configGroup?: string | null }): void;
-  openInsights(where: {
-    insightsView?: InsightsView;
-    insightsScope?: InsightsScope;
-    insightsWindow?: InsightsWindow;
-    poolProject?: string | null;
-    poolStep?: string | null;
-  }): void;
+  openInsights(): void;
   selectGoal(ref: string | null): void;
   /**
    * The goal, opened on the pane the ask being pressed is answered in. `selectGoal`
@@ -207,8 +198,24 @@ export interface CockpitActions {
   placePet(id: string, placed: boolean): Promise<void>;
   blendPet(id: string): Promise<void>;
   showBlendedPets(show: boolean): void;
+  /** The Feed tab, narrowed to one goal or none — a place, never a useState. */
+  filterFeed(goal: number | null): void;
+  /** The Orchestrator tab on one of its views — a place, never a useState. */
+  openOrchestrator(view: OrchView): void;
+  /** The Orchestrator tab with one cycle's decisions open. */
+  openCycle(cycleId: string): void;
+  /** The Orchestrator tab's Trace view, following `of` (`task:<id>`, `decision:<id>`, `pick:<id>`) back. */
+  openTrace(of: string): void;
+  /** A goal's page on its Supervisor tab, on one of that tab's views. */
+  openSupervisor(goal: number, view: SupervisorView): void;
+  /** The goal page's Supervisor tab, switched to another of its views, and to a saved session's transcript. */
+  setSupervisorView(view: SupervisorView, session?: string | null): void;
   /** The Work tab's open row and whether it draws the goals not in flight — a place, never a useState. */
   setWork(next: Partial<Pick<Place, 'workRow' | 'workLater'>>): void;
+  /** Needs you's ask in front, its fold and the line's opened and folded goals — a place, never a useState. */
+  setNeeds(next: Partial<Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>>): void;
+  /** Needs you, with this ask in front and open. */
+  openAsk(id: string): void;
   /** The Errors tab, on a band, with steady and gone drawn or folded, ordered and narrowed — a place, never a useState. */
   openErrors(
     where: Partial<Pick<Place, 'errorsBand' | 'errorsSteady' | 'errorsSort' | 'errorsShow' | 'errorsText'>>,

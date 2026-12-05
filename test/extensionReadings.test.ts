@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { loadExtensions } from '../src/extensions/load.js';
 import { buildExtensionHost } from '../src/extensions/host.js';
 import { EXTENSION_SLOTS } from '../src/extensions/slots.js';
@@ -13,8 +13,7 @@ import { FakeAppErrorDetailRunner, FakeAppErrorReader } from '../src/appErrors/f
 import { ExtensionAppErrorDetailRunner, RoutedAppErrorDetail } from '../src/appErrors/extensionReader.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { mergeShaFor } from '../src/integrations/fake/fakeGitHub.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { GoalWatchInput } from '../src/types.js';
 import { gitRepo } from './support/gitRepo.js';
@@ -75,7 +74,6 @@ async function bench(
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: over.dbPath ?? ':memory:',
-    agentMode: 'raw',
     repoRoot,
     deskRoot: join(repoRoot, 'desk'),
     worktreeRoot: join(repoRoot, 'wt'),
@@ -94,7 +92,6 @@ async function bench(
   const system = buildSystem(config, {
     extensions: await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS }),
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     environmentProber: prober,
     environmentObserver: observer,
     appErrorReader: reader,

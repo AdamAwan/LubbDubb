@@ -20,11 +20,23 @@ interface ReviewedPr {
   body: string | null;
 }
 
+const FEATURE_OF_TIMEOUT_MS = 60 * 1000;
+const MODULE_OF_TIMEOUT_MS = 60 * 1000;
+const MODULE_NAME_MAX = 80;
+
+interface FeatureItem {
+  number: number;
+  title: string;
+  type: string | null;
+  labels: string[];
+  parent: { number: number; title: string; type: string | null } | null;
+}
+
 // A type alias, not an interface: `ExtensionHost` asks for a `SlotMap`, and only an alias meets its index signature.
 export type ExtensionSlots = {
   ensureTenant: { input: { environment: string; tenant: string | null }; output: { tenant: string } };
   reseedTenant: { input: { environment: string; tenant: string }; output: undefined };
-  deployedCommits: { input: { environment: string }; output: { commits: string[] } };
+  deployedCommits: { input: { environment: string }; output: { commits: string[]; release?: string } };
   appErrors: { input: { environment: string; since: string }; output: unknown };
   appErrorDetail: {
     input: { environment: string; fingerprint: string; since: string };
@@ -60,6 +72,8 @@ export type ExtensionSlots = {
     };
     output: { thread: string | null };
   };
+  featureOf: { input: { item: FeatureItem }; output: { feature: number | null } };
+  moduleOf: { input: { item: FeatureItem }; output: { module: string; doc: string } | { module: null } };
 };
 
 export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
@@ -68,7 +82,7 @@ export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
     check: (value) => {
       if (typeof value !== 'object' || value === null) return 'it must answer { tenant: "<name>" }';
       const { tenant } = value as { tenant?: unknown };
-      if (typeof tenant !== 'string' || tenant.trim() === '' || /[\r\n]/.test(tenant))
+      if (!isOneLineName(tenant))
         return '"tenant" must be the one-line name of the tenant it provisioned — the harness never invents one';
       return null;
     },
@@ -128,12 +142,49 @@ export const EXTENSION_SLOTS: SlotBook<ExtensionSlots> = {
       if (typeof value !== 'object' || value === null) return 'it must answer { thread: "<id>" } or { thread: null }';
       const { thread } = value as { thread?: unknown };
       if (thread === null) return null;
-      return typeof thread === 'string' && thread.trim() !== '' && !/[\r\n]/.test(thread)
-        ? null
-        : '"thread" must be the one-line id of the thread it published into, or null';
+      return isOneLineName(thread) ? null : '"thread" must be the one-line id of the thread it published into, or null';
     },
   },
+  featureOf: {
+    timeoutMs: FEATURE_OF_TIMEOUT_MS,
+    check: (value) => {
+      const feature = (value as { feature?: unknown } | null)?.feature;
+      return feature === null || (typeof feature === 'number' && Number.isInteger(feature) && feature > 0)
+        ? null
+        : 'it must answer { feature: <the Feature work item number> } or { feature: null } where it has none';
+    },
+  },
+  moduleOf: { timeoutMs: MODULE_OF_TIMEOUT_MS, check: moduleOfRefusal },
 };
+
+/** A module's document is a path inside the repository: relative, and never climbing out of it. */
+function isRepoPath(value: unknown): value is string {
+  if (!isOneLineName(value) || value !== value.trim()) return false;
+  if (value.startsWith('/') || value.startsWith('\\') || /^[A-Za-z]:/.test(value)) return false;
+  return !value.split(/[\\/]/).includes('..');
+}
+
+function moduleOfRefusal(value: unknown): string | null {
+  const shape =
+    'it must answer { module: "<name>", doc: "<path of its document in the repository>" } or { module: null }';
+  if (typeof value !== 'object' || value === null) return shape;
+  const { module, doc } = value as { module?: unknown; doc?: unknown };
+  if (module === null) return doc === undefined ? null : 'with { module: null }, leave "doc" out';
+  if (!isOneLineName(module) || module !== module.trim() || module.length > MODULE_NAME_MAX)
+    return `"module" must be the module's one-line name, at most ${MODULE_NAME_MAX} characters, or null — ${shape}`;
+  return isRepoPath(doc) ? null : '"doc" must be a path relative to the repository root, inside it';
+}
+
+function isOneLineName(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value);
+}
+
+/** A release name becomes a tracker label: GitHub caps one at 50 characters, Azure DevOps splits tags on ";". */
+const RELEASE_NAME_MAX = 50;
+
+function isReleaseName(value: unknown): boolean {
+  return isOneLineName(value) && value === value.trim() && value.length <= RELEASE_NAME_MAX && !/[;,]/.test(value);
+}
 
 function deployedCommitsRefusal(value: unknown): string | null {
   const commits = (value as { commits?: unknown } | null)?.commits;
@@ -141,5 +192,11 @@ function deployedCommitsRefusal(value: unknown): string | null {
     return 'it must answer { commits: ["<sha>", …] } naming at least one commit — not knowing is a throw';
   if (!commits.every((c) => typeof c === 'string' && c.trim() !== '' && !/\s/.test(c)))
     return 'each entry of "commits" must be one commit, a non-blank token with no spaces';
+  const release = (value as { release?: unknown }).release;
+  if (release !== undefined && !isReleaseName(release))
+    return (
+      `"release" must be the name of the release these commits went out as — one line, no surrounding spaces, ` +
+      `no ";" or ",", at most ${RELEASE_NAME_MAX} characters — or be left out`
+    );
   return null;
 }

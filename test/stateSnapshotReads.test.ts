@@ -1,16 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentHealthProber } from '../src/environments/fakeHealthProber.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
 import { FakeTenantKeeper } from '../src/validation/remote/fakeTenantKeeper.js';
 
 const COUNTED = ['all', 'get', 'run'] as const;
+/** The read memo's own statements: a plan read once per SQL, the schema's root pages, and `data_version`. */
+const MEMO_BOOKKEEPING = /^(EXPLAIN |PRAGMA data_version|SELECT rootpage, tbl_name FROM sqlite_schema)/;
 
 /**
  * Every statement one call executes, counted by its SQL. The prototype is shared by every open
@@ -25,7 +26,7 @@ function countStatements<T>(run: () => T): { result: T; counts: Map<string, numb
     const original = proto[method] as (this: unknown, ...args: unknown[]) => unknown;
     originals.set(method, original);
     proto[method] = function (this: { source: string }, ...args: unknown[]): unknown {
-      counts.set(this.source, (counts.get(this.source) ?? 0) + 1);
+      if (!MEMO_BOOKKEEPING.test(this.source)) counts.set(this.source, (counts.get(this.source) ?? 0) + 1);
       return original.apply(this, args);
     };
   }
@@ -69,7 +70,6 @@ function seeded() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     environmentProbeIntervalMs: 0,
     environmentHealthIntervalMs: 0,
@@ -84,7 +84,6 @@ function seeded() {
     ],
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
     environmentHealthProber: new FakeEnvironmentHealthProber(),
     stateReader: new FakeStateReader(),

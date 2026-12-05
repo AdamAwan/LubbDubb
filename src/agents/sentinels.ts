@@ -3,8 +3,8 @@
 export const DONE_SENTINEL = '@@LUBBDUBB_DONE@@';
 const WAIT_PREFIX = '@@LUBBDUBB_WAITING:';
 const WAIT_SUFFIX = '@@';
-export const FLAG_PREFIX = '@@LUBBDUBB_FLAG:';
-export const FLAG_SUFFIX = '@@';
+const FLAG_PREFIX = '@@LUBBDUBB_FLAG:';
+const FLAG_SUFFIX = '@@';
 
 export interface ParsedFlag {
   kind: string;

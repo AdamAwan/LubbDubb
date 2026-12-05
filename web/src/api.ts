@@ -6,7 +6,6 @@ import type {
   EjectionOutcome,
   GoalWatchDeclaration,
   BuildReading,
-  InsightsWindow,
   InvestigationResolution,
   ListenItem,
   JobAttachmentInput,
@@ -23,14 +22,26 @@ import type {
   PrDescriptionVersion,
 } from './types.js';
 import type {
+  NotesCorrectedPayload,
   AgentFilesPayload,
-  AllowancePayload,
   GoalAgentsPayload,
+  InsightsPagePayload,
+  FindingActedPayload,
+  LabelDecidedPayload,
   AgentTranscript,
   CiPolicyPayload,
   BotPrsPayload,
   HandledAction,
   HandledPayload,
+  StandupsPage,
+  StandupStarted,
+  SignalsPage,
+  SourceReadsPage,
+  ScriptPromoteStarted,
+  SignalsRefreshStarted,
+  InboxDrop,
+  InboxPayload,
+  LaterMatchesPayload,
   AppErrorsPayload,
   AppErrorDetail,
   AppErrorDismissPayload,
@@ -45,10 +56,6 @@ import type {
   McpChannelPayload,
   PluginInstallPayload,
   PluginStatusPayload,
-  McpUsagePayload,
-  UsagePayload,
-  PoolInsightsPayload,
-  PoolStatePayload,
   PromptsPayload,
   RetrospectivePayload,
   RunClearOut,
@@ -58,10 +65,6 @@ import type {
   ConfigSavePayload,
   ConfigPreviewPayload,
   ScratchpadPayload,
-  ReliabilityPayload,
-  ThroughputPayload,
-  SpendPayload,
-  SpendTrendPayload,
   WorkRootsPayload,
   TicketsPayload,
   DiscussionReading,
@@ -69,6 +72,10 @@ import type {
   FeatureSequence,
   WorkSubtreePayload,
   TenantCommandOutput,
+  SupervisorFeedPage,
+  SupervisorGoalPayload,
+  SupervisorTranscriptPayload,
+  TracePayload,
 } from '../../src/wire.js';
 import { authFetch, del, json, post, put } from './apiTransport.js';
 
@@ -147,18 +154,14 @@ export const api = {
     authFetch(`/api/retrospectives/${encodeURIComponent(ref)}`).then((r) => json<RetrospectivePayload>(r)),
   getScratchpad: (ref: string) =>
     authFetch(`/api/scratchpads/${encodeURIComponent(ref)}`).then((r) => json<ScratchpadPayload>(r)),
-  getSpend: (window: InsightsWindow) => authFetch(`/api/spend?window=${window}`).then((r) => json<SpendPayload>(r)),
-  getSpendTrend: (window: InsightsWindow) =>
-    authFetch(`/api/spend/trend?window=${window}`).then((r) => json<SpendTrendPayload>(r)),
-  getAllowance: (window: InsightsWindow) =>
-    authFetch(`/api/allowance?window=${window}`).then((r) => json<AllowancePayload>(r)),
-  getReliability: (window: InsightsWindow) =>
-    authFetch(`/api/reliability?window=${window}`).then((r) => json<ReliabilityPayload>(r)),
-  getThroughput: (window: InsightsWindow) =>
-    authFetch(`/api/throughput?window=${window}`).then((r) => json<ThroughputPayload>(r)),
-  getMcpUsage: (window: InsightsWindow) =>
-    authFetch(`/api/mcp/usage?window=${window}`).then((r) => json<McpUsagePayload>(r)),
-  getUsage: (window: InsightsWindow) => authFetch(`/api/usage?window=${window}`).then((r) => json<UsagePayload>(r)),
+  getInsights: () => authFetch('/api/insights').then((r) => json<InsightsPagePayload>(r)),
+  actOnFinding: (subject: string, action: string) =>
+    post<FindingActedPayload>('/api/insights/findings/act', { subject, action }),
+  decideLabel: (question: string, name: string, into: string | null) =>
+    post<LabelDecidedPayload>(
+      '/api/insights/labels/decide',
+      into === null ? { question, name, decision: 'approve' } : { question, name, decision: 'reject', into },
+    ),
   logUsageEvents: (events: unknown[]): Promise<void> =>
     authFetch('/api/usage/events', {
       method: 'POST',
@@ -169,11 +172,6 @@ export const api = {
       () => undefined,
       () => undefined,
     ),
-  getPoolInsights: (project: string | null) =>
-    authFetch(`/api/pool/insights${project === null ? '' : `?project=${encodeURIComponent(project)}`}`).then((r) =>
-      json<PoolInsightsPayload>(r),
-    ),
-  getPool: () => authFetch('/api/pool').then((r) => json<PoolStatePayload>(r)),
   getPetCatalogue: () => authFetch('/api/pets/catalogue').then((r) => json<PetCatalogue>(r)),
 
   getPrompts: () => authFetch('/api/prompts').then((r) => json<PromptsPayload>(r)),
@@ -189,9 +187,60 @@ export const api = {
   saveRawConfig: (edits: { text: string; baseline: string }) => post<ConfigSavePayload>('/api/config/raw', edits),
   getCiPolicy: () => authFetch('/api/ci-policy').then((r) => json<CiPolicyPayload>(r)),
   getHandled: () => authFetch('/api/handled').then((r) => json<HandledPayload>(r)),
+  getStandups: () => authFetch('/api/standups?limit=10').then((r) => json<StandupsPage>(r)),
+  writeStandup: () => post<StandupStarted>('/api/standups'),
+  getSignals: () => authFetch('/api/signals?limit=5').then((r) => json<SignalsPage>(r)),
+  refreshSignals: () => post<SignalsRefreshStarted>('/api/signals/refresh'),
+  getSourceReads: () => authFetch('/api/source-reads').then((r) => json<SourceReadsPage>(r)),
+  stopSourceRead: (id: number) => post<{ ok: true; read: number }>(`/api/source-reads/${id}/stop`),
+  promoteSourceScript: (name: string) =>
+    post<ScriptPromoteStarted>(`/api/source-scripts/${encodeURIComponent(name)}/promote`),
+  getSupervisorFeed: (query: { goal: number | null; before: number }) =>
+    authFetch(
+      `/api/supervisor/feed?before=${query.before}${query.goal === null ? '' : `&goal=${query.goal}`}&limit=100`,
+    ).then((r) => json<SupervisorFeedPage>(r)),
+  getSupervisorGoal: (goal: number) =>
+    authFetch(`/api/supervisor/goal/${goal}`).then((r) => json<SupervisorGoalPayload>(r)),
+  getSupervisorTranscript: (goal: number, session: string | null) =>
+    authFetch(
+      `/api/supervisor/goal/${goal}/transcript${session === null ? '' : `?session=${encodeURIComponent(session)}`}`,
+    ).then((r) => json<SupervisorTranscriptPayload>(r)),
+  getTrace: (of: string) => authFetch(`/api/trace?of=${encodeURIComponent(of)}`).then((r) => json<TracePayload>(r)),
   checkHandled: (ids: number[]) => post<{ ok: true }>('/api/handled/check', { ids }),
   revertHandled: (id: number, direction: 'undo' | 'redo') =>
     post<{ ok: true; action: HandledAction }>(`/api/handled/${id}/${direction}`),
+  getInbox: () => authFetch('/api/inbox').then((r) => json<InboxPayload>(r)),
+  dropInInbox: (body: {
+    text: string;
+    from?: string;
+    about?: number;
+    attachments?: { name: string; data: string }[];
+  }) => post<{ ok: true; drop: InboxDrop }>('/api/inbox', body),
+  scanTeams: () => post<{ ok: true; started: boolean }>('/api/inbox/teams/scan'),
+  sortInboxAgain: (id: string) => post<{ ok: true }>(`/api/inbox/${encodeURIComponent(id)}/again`),
+  removeInboxDrop: (id: string) => post<{ ok: true }>(`/api/inbox/${encodeURIComponent(id)}/remove`),
+  settleInboxItem: (
+    id: string,
+    item: string,
+    action: 'accept' | 'park' | 'drop' | 'ticketed' | 'reopen',
+    home?: number,
+  ) =>
+    post<{ ok: true; drop: InboxDrop }>(
+      `/api/inbox/${encodeURIComponent(id)}/items/${encodeURIComponent(item)}`,
+      home === undefined ? { action } : { action, home },
+    ),
+  settleLaterItem: (id: string, action: 'move' | 'drop' | 'not-related', number?: number) =>
+    post<{ ok: true }>(
+      `/api/inbox/later/${encodeURIComponent(id)}`,
+      number === undefined ? { action } : { action, number },
+    ),
+  getLaterMatches: (number: number) =>
+    authFetch(`/api/inbox/related/${number}`).then((r) => json<LaterMatchesPayload>(r)),
+  getInboxImage: (id: string, file: string) =>
+    authFetch(`/api/inbox/${encodeURIComponent(id)}/images/${encodeURIComponent(file)}`).then(async (r) => {
+      if (!r.ok) throw new Error(`${r.status}`);
+      return URL.createObjectURL(await r.blob());
+    }),
   getBotPrs: () => authFetch('/api/bot-prs').then((r) => json<BotPrsPayload>(r)),
   getAppErrors: () => authFetch('/api/app-errors').then((r) => json<AppErrorsPayload>(r)),
   getAppErrorDetail: (environment: string, fingerprint: string) =>
@@ -225,6 +274,10 @@ export const api = {
           json<{ ok: true }>(r),
         ),
   pulse: () => post('/api/pulse'),
+  answerWaitingQuestion: (key: number, id: number, answer: string) =>
+    post<{ answered: number }>(`/api/supervisor/${key}/questions/${id}/answer`, { answer }),
+  correctBossNotes: (key: number, notes: string, reason: string) =>
+    put<NotesCorrectedPayload>(`/api/supervisor/${key}/notes`, { notes, reason }),
   clearErrors: () => post<{ ok: true; cleared: number }>('/api/errors/clear'),
   faultReports: () => authFetch('/api/errors/reports').then((r) => json<FaultReports>(r)),
   answerEscalation: (id: string, response: string) => post(`/api/escalations/${id}/answer`, { response }),
@@ -353,6 +406,8 @@ export const api = {
     ),
   extendWatch: (issueNumber: number, environment: string) =>
     post<{ ok: true }>(`/api/issues/${issueNumber}/watch/${encodeURIComponent(environment)}/extend`),
+  shareDiscussionEntry: (issueNumber: number, id: string) =>
+    post<{ ok: true }>(`/api/discussions/${issueNumber}/entries/${encodeURIComponent(id)}/share`),
   discussWatchOutcome: (issueNumber: number) => post<{ ok: true }>(`/api/discussions/${issueNumber}/watch-outcome`),
   getPlanHistory: (planId: string) => authFetch(`/api/plans/${planId}/history`).then((r) => json<PlanHistory>(r)),
   passValidation: (issueNumber: number, checkIds: string[]) =>

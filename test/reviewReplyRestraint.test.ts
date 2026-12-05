@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { reviewRecheckNote } from '../src/dispatcher/reviewThreads.js';
 import type { ActionSink, PrReplyInput } from '../src/sink/actionSink.js';
@@ -58,7 +57,6 @@ function build(s: ActionSink, autoSend = true): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-restraint-'));
   const config = loadConfig({
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -66,7 +64,6 @@ function build(s: ActionSink, autoSend = true): System {
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     sink: s,
     errorMirror: () => {},
   });

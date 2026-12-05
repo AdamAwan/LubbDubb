@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import type { ActionSink, SendResult, WorkItemStateInput } from '../src/sink/actionSink.js';
 import type { DispatchResult } from '../src/dispatcher/dispatcher.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -110,7 +110,6 @@ test('set_work_item_state routes to the sink and is audited (no auto-send gate)'
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     gitObserver: new FakeGitObserver(),
-    backend: new FakePtyBackend(),
     sink,
   });
   await system.executor.execute('cyc', statePlan(101, 'In Review'));
@@ -195,7 +194,6 @@ test('a failing transition is recorded as rejected, not escalated', async () => 
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     gitObserver: new FakeGitObserver(),
-    backend: new FakePtyBackend(),
     sink: failingSink,
   });
   await system.executor.execute('cyc', statePlan(7, 'In Review'));
@@ -215,7 +213,6 @@ function walkSystem(
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -225,7 +222,6 @@ function walkSystem(
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
     gitObserver: new FakeGitObserver(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
@@ -395,7 +391,6 @@ test('a work item moved too often in an hour is held and logged once', async () 
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     gitObserver: new FakeGitObserver(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
     sink,
   });

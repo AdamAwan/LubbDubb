@@ -9,10 +9,10 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 - **Changing a slot's input or answer bumps `EXTENSION_API_VERSION`.** Extensions live in other
   repositories and no typecheck here sees them, so an extension written against the old shape keeps
   loading and reads the new input wrongly. The bump turns that into a refusal at boot.
-  → [42](../../docs/spec/42-extensions.md#adding-a-slot)
+  → [42](../../docs/v1/42-extensions.md#adding-a-slot)
 - **A slot's `check` is the only guard on what an extension returns.** It is untyped JavaScript at
   runtime; a `check` that accepts anything hands a wrong-shaped answer to the desk that asked.
-  → [42](../../docs/spec/42-extensions.md#adding-a-slot)
+  → [42](../../docs/v1/42-extensions.md#adding-a-slot)
 - **Adding a slot has a skill: `.claude/skills/add-extension-slot/SKILL.md`.** The step most often
   missed is routing in one object: a desk that picks the keeper in one place and the step labels in
-  another can run a slot label as a shell command. → [42](../../docs/spec/42-extensions.md#adding-a-slot)
+  another can run a slot label as a shell command. → [42](../../docs/v1/42-extensions.md#adding-a-slot)

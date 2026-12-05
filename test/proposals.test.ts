@@ -4,10 +4,9 @@ import Database from 'better-sqlite3';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { Store } from '../src/store/store.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';
 import { replyToolNote, reviewRecheckNote, reviewThreadsNote } from '../src/dispatcher/reviewThreads.js';
 import { remedyAskNote } from '../src/remedies/remedies.js';
@@ -163,7 +162,7 @@ function countingSink(fail = false, alreadyMerged = false): ActionSink & { merge
 
 test('a gated merge becomes a pending proposal, and accepting it merges — once', async () => {
   const sink = countingSink();
-  const system = buildSystem(testConfig(), { backend: new FakePtyBackend(), sink });
+  const system = buildSystem(testConfig(), { sink });
 
   await system.executor.execute('cyc', mergePlan());
 
@@ -192,7 +191,7 @@ test('a gated merge becomes a pending proposal, and accepting it merges — once
 
 test('a rejected proposal posts nothing and records the reason', async () => {
   const sink = countingSink();
-  const system = buildSystem(testConfig(), { backend: new FakePtyBackend(), sink });
+  const system = buildSystem(testConfig(), { sink });
   await system.executor.execute('cyc', mergePlan());
   const [proposal] = system.store.escalations.listProposals();
 
@@ -212,7 +211,7 @@ test('a rejected proposal posts nothing and records the reason', async () => {
 
 test('an accepted act whose send fails re-escalates rather than dropping', async () => {
   const sink = countingSink(true);
-  const system = buildSystem(testConfig(), { backend: new FakePtyBackend(), sink });
+  const system = buildSystem(testConfig(), { sink });
   await system.executor.execute('cyc', mergePlan());
   const [proposal] = system.store.escalations.listProposals();
 
@@ -233,7 +232,7 @@ test('an accepted act whose send fails re-escalates rather than dropping', async
 
 test('a pending proposal suppresses re-proposal on the next cycle', async () => {
   const sink = countingSink();
-  const system = buildSystem(testConfig(), { backend: new FakePtyBackend(), sink });
+  const system = buildSystem(testConfig(), { sink });
 
   system.connector.inject({
     kind: 'new_pr',
@@ -271,7 +270,6 @@ test('a pending proposal suppresses re-proposal on the next cycle', async () => 
 test('a merge that lands while the ask is standing withdraws it, and the card clears', async () => {
   const sink = countingSink();
   const system = buildSystem(testConfig(), {
-    backend: new FakePtyBackend(),
     sink,
     worktrees: new FakeWorktreeManager(),
   });
@@ -304,7 +302,6 @@ test('a merge that lands while the ask is standing withdraws it, and the card cl
 test('a merge that failed because the PR was already merged stops re-asking', async () => {
   const sink = countingSink(true);
   const system = buildSystem(testConfig(), {
-    backend: new FakePtyBackend(),
     sink,
     worktrees: new FakeWorktreeManager(),
   });
@@ -327,7 +324,7 @@ test('a merge that failed because the PR was already merged stops re-asking', as
 
 test('accepting a merge ask for a PR that already merged settles it without an error or a new ask', async () => {
   const sink = countingSink(false, true);
-  const system = buildSystem(testConfig(), { backend: new FakePtyBackend(), sink });
+  const system = buildSystem(testConfig(), { sink });
   await system.executor.execute('cyc', mergePlan());
   const [proposal] = system.store.escalations.listProposals();
 
@@ -402,7 +399,7 @@ test('settledMergeAsks takes only the merge asks, and only for a settled PR', ()
 
 test('a rejection stands while nothing happens to the PR, and stops standing when something does', async () => {
   const sink = countingSink();
-  const system = buildSystem(testConfig({ startPaused: true }), { backend: new FakePtyBackend(), sink });
+  const system = buildSystem(testConfig({ startPaused: true }), { sink });
   mergeReadyPr(system, 7);
 
   await system.harness.runCycle('manual');
@@ -445,12 +442,10 @@ test("a rejection reaches the next agent on that ref, in the operator's own word
   const system = buildSystem(
     testConfig({
       repoRoot: gitRepo(),
-      agentMode: 'raw',
       maxConcurrentAgents: 4,
       sendPrRepliesWithoutApproval: false,
     }),
     {
-      backend: new FakePtyBackend(),
       sink: countingSink(),
       errorMirror: () => {},
     },
@@ -485,7 +480,7 @@ test("a rejection reaches the next agent on that ref, in the operator's own word
 
 test('the executor refuses a duplicate proposal even when the dispatcher gate is bypassed', async () => {
   const sink = countingSink();
-  const system = buildSystem(testConfig(), { backend: new FakePtyBackend(), sink });
+  const system = buildSystem(testConfig(), { sink });
 
   await system.executor.execute('cyc-1', mergePlan());
   await system.executor.execute('cyc-2', mergePlan());
@@ -502,7 +497,6 @@ test('the executor refuses a duplicate proposal even when the dispatcher gate is
 test('a drafted reply is proposed, and accepting it sends that draft', async () => {
   const sink = countingSink();
   const system = buildSystem(testConfig({ sendPrRepliesWithoutApproval: false }), {
-    backend: new FakePtyBackend(),
     sink,
   });
   const plan = {

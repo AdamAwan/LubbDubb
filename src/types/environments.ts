@@ -10,12 +10,19 @@ export interface GoalLanding {
 
 export type EnvironmentReachStatus = 'reached' | 'absent' | 'unknown';
 
+/**
+ * `observedAt` is "last probed" — what `due()` and the arrival freshness guard read. `statusSince`
+ * is when `status` last changed (including through `unknown`); a pre-migration row with no stored
+ * value reads it as `observedAt`, the honest answer for a status nobody tracked separately before
+ * now. → docs/spec/18-releases.md#a-readings-status-since
+ */
 export interface EnvironmentReading {
   sha: string;
   environment: string;
   status: EnvironmentReachStatus;
   detail: string | null;
   observedAt: string;
+  statusSince: string;
 }
 
 export type EnvironmentHealthState = 'healthy' | 'unhealthy' | 'unknown';
@@ -42,6 +49,18 @@ export interface DeployedHead {
   previousSha: string | null;
   observedAt: string;
   changedAt: string | null;
+}
+
+/**
+ * One deploy: a head the environment moved to, and the release it went out as where the probe named
+ * one. `deployedAt` is null for the first head ever read, which is no deploy. → docs/spec/18-releases.md
+ */
+export interface EnvironmentDeploy {
+  environment: string;
+  sha: string;
+  release: string | null;
+  observedAt: string;
+  deployedAt: string | null;
 }
 
 export type GoalReachStatus = 'reached' | 'partial' | 'absent' | 'unknown';

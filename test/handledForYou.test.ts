@@ -3,11 +3,10 @@ import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
-import { buildSystem, type System } from '../src/system/system.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { goalFingerprint } from '../src/intake/appraisal.js';
 import { handleAppraisal, handledContext } from '../src/handled/handled.js';
@@ -29,7 +28,6 @@ function build(): { system: System; writes: string[] } {
       auth: { enabled: false } as never,
       labelPrefix: 'ld',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -41,7 +39,7 @@ function build(): { system: System; writes: string[] } {
         default: 'fast',
       },
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
   const writes: string[] = [];
   system.connector.canPlaceWorkItem = () => true;

@@ -3,7 +3,8 @@ import test from 'node:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { diffConfig } from '../src/config/configApply.js';
 import type { SetupProbes } from '../src/setup/probes.js';
 import {
@@ -15,7 +16,7 @@ import { RETIRED_TOOL_NAMES } from '../src/mcp/names.js';
 import { buildSetupReading } from '../src/setup/reading.js';
 import { parseRemote, credentialVar } from '../src/setup/remote.js';
 import { resolveFromRepo } from '../src/setup/resolve.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 
 function probes(over: Partial<SetupProbes> = {}): SetupProbes {
   return {
@@ -82,7 +83,7 @@ test('the two answers derive the provider, the target and the branch without bei
   assert.equal(resolved.writes['github.owner'], 'acme');
   assert.equal(resolved.writes['github.repo'], 'app');
   assert.equal(resolved.writes.maxConcurrentAgents, 1);
-  assert.equal(resolved.writes.agentMode, 'stream');
+  assert.equal('agentMode' in resolved.writes, false, 'a retired key is never written');
 });
 
 test('a login nothing could confirm is never written as one', async () => {

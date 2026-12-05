@@ -82,7 +82,7 @@ test('PORT and LUBBDUBB_DB env vars are honored', () => {
     assert.equal(cfg.port, 9999);
     assert.equal(cfg.dbPath, '/tmp/some.sqlite');
     assert.equal(loadConfig().port, 4300, 'loadConfig reads no env var');
-    assert.equal(loadConfig().dbPath, '.lubbdubb/lubbdubb.sqlite');
+    assert.equal(loadConfig().dbPath, '.lubbdubb/lubbdubb-v2.sqlite');
   } finally {
     if (prevPort === undefined) delete process.env.PORT;
     else process.env.PORT = prevPort;
@@ -162,213 +162,31 @@ test('defaultBranch defaults to main and is overridable', () => {
 });
 
 test('a relative claudeArg that points at a real file is resolved to an absolute path', () => {
-  const cfg = loadConfig({ claudeArgs: ['scripts/mock-agent.sh', '--flag'] });
+  const cfg = loadConfig({ claudeArgs: ['scripts/smoke.ts', '--flag'] });
   assert.ok(cfg.claudeArgs[0]!.startsWith('/'), 'existing script path is made absolute');
-  assert.ok(cfg.claudeArgs[0]!.endsWith('scripts/mock-agent.sh'));
+  assert.ok(cfg.claudeArgs[0]!.endsWith('scripts/smoke.ts'));
   assert.equal(cfg.claudeArgs[1], '--flag', 'a non-file arg is left untouched');
 });
 
-test('a config file naming a removed key is refused, with the key named', async (t) => {
+test('a file or env still setting decider boots, and nothing reads it', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
   const cwd = process.cwd();
   process.chdir(dir);
+  process.env.LUBBDUBB_DECIDER = 'rules';
   t.after(() => {
-    process.chdir(cwd);
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  for (const [key, value] of [
-    ['dispatcher', 'claude'],
-    ['steeringPriorities', ['ship the release']],
-    ['autoSend', { enabled: true, allowedActions: ['merge_pr'] }],
-  ] as const) {
-    writeFileSync(join(dir, 'lubbdubb.config.json'), JSON.stringify({ [key]: value }), 'utf8');
-    assert.throws(
-      () => loadDeploymentConfig(),
-      (err: Error) => err.message.includes(key) && err.message.includes('no longer exists'),
-      `${key} must be refused by name`,
-    );
-  }
-
-  writeFileSync(join(dir, 'lubbdubb.config.json'), JSON.stringify({ maxConcurrentAgents: 9 }), 'utf8');
-  assert.equal(loadDeploymentConfig().maxConcurrentAgents, 9);
-});
-
-test('a config file setting a retired switch warns and boots rather than refusing', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
-  const cwd = process.cwd();
-  process.chdir(dir);
-  const warnings: string[] = [];
-  const realWarn = console.warn;
-  console.warn = (msg: string): void => void warnings.push(msg);
-  t.after(() => {
-    console.warn = realWarn;
+    delete process.env.LUBBDUBB_DECIDER;
     process.chdir(cwd);
     rmSync(dir, { recursive: true, force: true });
   });
 
   writeFileSync(
     join(dir, 'lubbdubb.config.json'),
-    JSON.stringify({
-      planning: { enabled: false, maxConcurrentPartsPerIssue: 4 },
-      validation: { enabled: false, desktopClaimMinutes: 30 },
-    }),
+    JSON.stringify({ decider: 'rules', maxConcurrentAgents: 9 }),
     'utf8',
   );
-
   const cfg = loadDeploymentConfig();
-  assert.equal(cfg.planning.maxConcurrentPartsPerIssue, 4, 'the rest of the block is still honoured');
-  assert.equal(cfg.validation.desktopClaimMinutes, 30);
-  assert.ok(!Object.hasOwn(cfg.planning, 'enabled'));
-  assert.ok(!Object.hasOwn(cfg.validation, 'enabled'));
-  assert.equal(warnings.length, 2, 'and the operator hears about both, by name');
-  assert.ok(warnings.some((w) => w.includes('planning.enabled')));
-  assert.ok(warnings.some((w) => w.includes('validation.enabled')));
-});
-
-test('the retired approval gate and pool bound are dropped by name, and the harness boots', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
-  const cwd = process.cwd();
-  process.chdir(dir);
-  const warnings: string[] = [];
-  const realWarn = console.warn;
-  console.warn = (msg: string): void => void warnings.push(msg);
-  t.after(() => {
-    console.warn = realWarn;
-    process.chdir(cwd);
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  writeFileSync(
-    join(dir, 'lubbdubb.config.json'),
-    JSON.stringify({
-      planning: { requireApproval: false, maxConcurrentPartsPerIssue: 4 },
-      worktreePoolSize: 1,
-      maxConcurrentAgents: 9,
-    }),
-    'utf8',
-  );
-
-  const cfg = loadDeploymentConfig();
-  assert.equal(cfg.maxConcurrentAgents, 9, 'the rest of the file is still honoured');
-  assert.equal(cfg.planning.maxConcurrentPartsPerIssue, 4, 'and the rest of the block');
-  assert.ok(!Object.hasOwn(cfg.planning, 'requireApproval'));
-  assert.ok(!Object.hasOwn(cfg, 'worktreePoolSize'));
-  assert.ok(warnings.some((w) => w.includes('planning.requireApproval')));
-  assert.ok(warnings.some((w) => w.includes('worktreePoolSize')));
-});
-
-test('a config file switching the desktop channel off loads, drops the key and says so', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
-  const cwd = process.cwd();
-  process.chdir(dir);
-  const warnings: string[] = [];
-  const realWarn = console.warn;
-  console.warn = (msg: string): void => void warnings.push(msg);
-  t.after(() => {
-    console.warn = realWarn;
-    process.chdir(cwd);
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  writeFileSync(
-    join(dir, 'lubbdubb.config.json'),
-    JSON.stringify({ validation: { desktop: false, desktopSkillPath: '/tmp/skill.md' } }),
-    'utf8',
-  );
-
-  const cfg = loadDeploymentConfig();
-  assert.equal(cfg.validation.desktopSkillPath, '/tmp/skill.md', 'the paths are still real choices');
-  assert.ok(!Object.hasOwn(cfg.validation, 'desktop'), 'and nothing later can read the value back off the policy');
-  assert.equal(warnings.length, 1);
-  assert.ok(warnings[0]?.includes('validation.desktop'));
-});
-
-test('a retired top-level key and a retired whole block are both dropped, not merged into nothing', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
-  const cwd = process.cwd();
-  process.chdir(dir);
-  const warnings: string[] = [];
-  const realWarn = console.warn;
-  console.warn = (msg: string): void => void warnings.push(msg);
-  t.after(() => {
-    console.warn = realWarn;
-    process.chdir(cwd);
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  writeFileSync(
-    join(dir, 'lubbdubb.config.json'),
-    JSON.stringify({
-      reapMergedBranches: false,
-      issuePickupRequireOwnLabel: true,
-      mcp: { enabled: false, permissionEscalation: false },
-      appraisal: { enabled: false },
-      github: { owner: 'acme', repo: 'app', defaultAssignee: 'someone-else' },
-      maxConcurrentAgents: 9,
-    }),
-    'utf8',
-  );
-
-  const cfg = loadDeploymentConfig();
-  assert.equal(cfg.maxConcurrentAgents, 9, 'the rest of the file is still honoured');
-  assert.deepEqual(cfg.github, { owner: 'acme', repo: 'app' }, 'the block survives, the retired field does not');
-  for (const key of ['reapMergedBranches', 'issuePickupRequireOwnLabel', 'mcp', 'appraisal'] as const) {
-    assert.ok(!Object.hasOwn(cfg, key), `${key} must not survive onto the config object`);
-    assert.ok(
-      warnings.some((w) => w.includes(key)),
-      `${key} must be named on the boot log`,
-    );
-  }
-  assert.ok(warnings.every((w) => w.includes('no longer exists')));
-});
-
-test("the removed pty runtime's two keys warn, are dropped, and name what replaced them", async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
-  const cwd = process.cwd();
-  process.chdir(dir);
-  const warnings: string[] = [];
-  const realWarn = console.warn;
-  console.warn = (msg: string): void => void warnings.push(msg);
-  t.after(() => {
-    console.warn = realWarn;
-    process.chdir(cwd);
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  writeFileSync(
-    join(dir, 'lubbdubb.config.json'),
-    JSON.stringify({
-      agentIdleWaitMs: 90_000,
-      sessionTranscriptRoot: '~/.claude/projects',
-      agentSilenceParkMs: 111,
-    }),
-    'utf8',
-  );
-
-  const cfg = loadDeploymentConfig();
-  assert.equal(cfg.agentSilenceParkMs, 111, 'the rest of the file is still honoured');
-  for (const key of ['agentIdleWaitMs', 'sessionTranscriptRoot'] as const) {
-    assert.ok(!Object.hasOwn(cfg, key), `${key} must not survive onto the config object`);
-    assert.ok(
-      warnings.some((w) => w.includes(key) && w.includes('no longer exists')),
-      `${key} must be named on the boot log`,
-    );
-  }
-  assert.ok(
-    warnings.some((w) => w.includes('agentIdleWaitMs') && w.includes('agentSilenceParkMs')),
-    'the replacement is named, or a tuned deployment silently boots on a default',
-  );
-});
-
-test('agentMode "pty" is refused by name, and the two modes that are left still load', () => {
-  assert.throws(
-    () => loadConfig({ agentMode: 'pty' as never }),
-    (err: Error) =>
-      err.message.includes('agentMode') && err.message.includes('"pty" is gone') && err.message.includes('"stream"'),
-  );
-  assert.equal(loadConfig({ agentMode: 'stream' }).agentMode, 'stream');
-  assert.equal(loadConfig({ agentMode: 'raw' }).agentMode, 'raw');
+  assert.equal(cfg.maxConcurrentAgents, 9);
+  assert.ok(!CONFIG_FIELDS.some((f) => f.path === 'decider'), 'no field reads it');
 });
 
 test('loadConfig ignores a config file in the launch directory; loadDeploymentConfig reads it', async (t) => {
@@ -497,42 +315,6 @@ test('a project config setting repoRoot is refused by name', async (t) => {
     () => loadDeploymentConfig(),
     (err: Error) => err.message.includes('repoRoot') && err.message.includes('lubbdubb.project.json'),
     'the refusal names the key and the file',
-  );
-});
-
-test('a project config naming a removed key is refused, and a retired one warns', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-config-'));
-  const repo = mkdtempSync(join(tmpdir(), 'lubbdubb-repo-'));
-  const cwd = process.cwd();
-  const realWarn = console.warn;
-  const warnings: string[] = [];
-  console.warn = (msg: string): void => void warnings.push(msg);
-  process.chdir(dir);
-  t.after(() => {
-    console.warn = realWarn;
-    process.chdir(cwd);
-    rmSync(dir, { recursive: true, force: true });
-    rmSync(repo, { recursive: true, force: true });
-  });
-
-  writeFileSync(join(dir, 'lubbdubb.config.json'), JSON.stringify({ repoRoot: repo }), 'utf8');
-  writeFileSync(join(repo, 'lubbdubb.project.json'), JSON.stringify({ dispatcher: 'claude' }), 'utf8');
-  assert.throws(
-    () => loadDeploymentConfig(),
-    (err: Error) => err.message.includes('dispatcher') && err.message.includes('lubbdubb.project.json'),
-  );
-
-  writeFileSync(
-    join(repo, 'lubbdubb.project.json'),
-    JSON.stringify({ planning: { enabled: false, maxConcurrentPartsPerIssue: 4 } }),
-    'utf8',
-  );
-  const cfg = loadDeploymentConfig();
-  assert.equal(cfg.planning.maxConcurrentPartsPerIssue, 4);
-  assert.ok(!Object.hasOwn(cfg.planning, 'enabled'));
-  assert.ok(
-    warnings.some((line) => line.includes('planning.enabled') && line.includes('lubbdubb.project.json')),
-    'the warning names the file the stale key is in, which is not the one the operator edits',
   );
 });
 

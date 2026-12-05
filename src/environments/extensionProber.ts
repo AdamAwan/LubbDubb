@@ -15,7 +15,8 @@ export class ExtensionEnvironmentProber implements EnvironmentProber {
   async at(environment: string): Promise<EnvironmentHead> {
     const answer = await this.host.call('deployedCommits', { environment });
     if (!answer.ok) return { commits: null, detail: answer.detail };
-    return { commits: answer.value.commits, detail: null };
+    const { commits, release } = answer.value;
+    return release === undefined ? { commits, detail: null } : { commits, detail: null, release };
   }
 }
 

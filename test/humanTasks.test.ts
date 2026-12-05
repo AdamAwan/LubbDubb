@@ -7,11 +7,10 @@ import { buildApp } from '../src/server/app.js';
 import { validateHumanTask } from '../src/mcp/humanTasks.js';
 import { MCP_TOOL_NAMES } from '../src/mcp/names.js';
 import { buildTools } from '../src/mcp/tools.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
 import { DEFAULT_PLANNING } from '../src/plans/planning.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
@@ -25,7 +24,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -38,7 +36,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
 function build(overrides: Record<string, unknown> = {}): System {
   return buildSystem(testConfig(overrides), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     errorMirror: () => {},
   });

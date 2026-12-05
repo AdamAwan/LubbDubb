@@ -112,4 +112,6 @@ export interface AskRow {
   /** The press that answers this row, where the kind's verb would name the wrong one. */
   verb?: string;
   refusal?: AskRefusal;
+  /** Why this ask should be handled before the rest; absent for an ordinary ask. */
+  priority?: { reason: string };
 }

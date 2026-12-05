@@ -4,10 +4,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { replyOrigin } from '../src/dispatcher/reviewThreads.js';
 import { DEFAULT_PR_REVIEW, type PrReviewPolicy } from '../src/review/policy.js';
@@ -19,7 +18,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-review-pub-'));
   return loadConfig({
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -80,7 +78,6 @@ function replySink(script: { threadRef?: string } = { threadRef: 'thread-9' }): 
 function build(sink: ActionSink): System {
   return buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     sink,
     errorMirror: () => {},
   });

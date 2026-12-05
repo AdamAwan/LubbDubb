@@ -1,0 +1,163 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
+import { allWorking, branchesOpen, goalLine, shownParts } from '../web/src/view/goalLine.js';
+import { buildAskQueue } from '../src/asks/queue.js';
+import { withAsks } from './support/asks.js';
+
+const { buildFixtureState } = await import('./support/cockpitFixtures.js');
+
+type State = CockpitView['state'];
+
+function view(mutate: (state: State) => void = () => {}): CockpitView {
+  const state = withAsks(buildFixtureState());
+  mutate(state);
+  return buildViewModel({
+    state,
+    now: Date.now(),
+    connected: true,
+    setup: null,
+    selected: null,
+    lastPulseAt: Date.now(),
+    viewingPlan: null,
+    viewingRetro: null,
+    hatching: null,
+    viewingScratchpad: null,
+    selectedGoal: null,
+    consolePanel: null,
+    tab: 'needs',
+  });
+}
+
+test('every standing ask is on a train or among the asks not on the line, once', () => {
+  const v = view();
+  const line = goalLine(v);
+  const drawn = [
+    ...line.goals.flatMap((goal) => [...goal.asks, ...goal.parts.flatMap((part) => part.asks)]),
+    ...line.loose,
+  ].map((ask) => ask.id);
+  assert.ok(v.needsYou.length > 0);
+  assert.deepEqual([...drawn].sort(), v.needsYou.map((ask) => ask.id).sort());
+  assert.ok(line.loose.length > 0, 'the fixture world has asks about no goal');
+  assert.ok(line.loose.every((ask) => !line.goals.some((goal) => goal.ref === ask.goalRef)));
+});
+
+test('an ask that names a part’s pull request stops that part, and any other stops the goal', () => {
+  const plain = goalLine(view()).goals.find((goal) => goal.ref === 'issue:390');
+  assert.ok(plain !== undefined && plain.parts.length >= 2, 'the fixture goal has a plan of several parts');
+  assert.equal(plain.state, 'stopped', 'its merge ask names no pull request, so it is the goal’s own');
+
+  const onPart = goalLine(
+    view((state) => {
+      state.asks = state.asks.map((ask) => (ask.id === 'esc-7' ? { ...ask, prNumber: 413 } : ask));
+    }),
+  ).goals.find((goal) => goal.ref === 'issue:390');
+  const payment = onPart?.parts.find((part) => part.label === 'payment');
+  assert.equal(payment?.state, 'stopped');
+  assert.deepEqual(
+    payment?.asks.map((ask) => ask.id),
+    ['esc-7'],
+  );
+  assert.ok(!onPart?.asks.some((ask) => ask.id === 'esc-7'), 'and it is drawn once');
+  assert.equal(onPart?.parts.find((part) => part.label === 'client')?.state, 'done');
+});
+
+test('a goal’s parts are open where it is stopped, until the operator says otherwise', () => {
+  const goals = goalLine(
+    view((state) => {
+      state.asks = state.asks.filter((ask) => ask.goalRef !== 'issue:390');
+    }),
+  ).goals;
+  const stopped = goals.find((goal) => goal.parts.length > 0 && goal.stopped);
+  const clear = goals.find((goal) => goal.parts.length > 0 && !goal.stopped);
+  assert.ok(stopped !== undefined && clear !== undefined, 'the fixture world has both');
+  assert.equal(branchesOpen(stopped, new Map()), true);
+  assert.equal(branchesOpen(clear, new Map()), false);
+  assert.equal(branchesOpen(stopped, new Map([[stopped.ref, false]])), false);
+  assert.equal(branchesOpen(clear, new Map([[clear.ref, true]])), true);
+  const single = goals.find((goal) => goal.parts.length === 0);
+  assert.ok(single !== undefined);
+  assert.equal(branchesOpen(single, new Map([[single.ref, true]])), false, 'nothing to branch into');
+});
+
+test('an agent is on the train its work is: a part’s, through its origin or its pull request, else the goal’s', () => {
+  const goal = goalLine(
+    view((state) => {
+      const retarget = (agentId: string, originRef: string): void => {
+        state.tasks = state.tasks.map((t) => (t.agentId === agentId ? { ...t, originRef } : t));
+      };
+      retarget('agent-a4', 'issue:390:part:refunds');
+      retarget('agent-a1', 'pr:414');
+      retarget('agent-a2', 'issue:390');
+    }),
+  ).goals.find((g) => g.ref === 'issue:390');
+  assert.ok(goal !== undefined);
+  const refunds = goal.parts.find((part) => part.label === 'refunds');
+  assert.ok(refunds !== undefined && refunds.working.includes('agent-a4'), 'the part’s own origin');
+  const onPr = goal.parts.find((part) => part.working.includes('agent-a1'));
+  assert.ok(onPr !== undefined, 'the part whose pull request the agent is on');
+  assert.deepEqual(goal.working, ['agent-a2'], 'the goal’s own train carries only what no part does');
+  assert.deepEqual([...allWorking(goal)].sort(), ['agent-a1', 'agent-a2', 'agent-a4']);
+  assert.equal(goal.agents, 3);
+});
+
+test('a goal whose open pull requests a person wrote, with no agent out, is watched rather than moving', () => {
+  const onBranch = (branch: string) =>
+    goalLine(
+      view((state) => {
+        state.world.pullRequests = state.world.pullRequests.map((pr) => (pr.number === 426 ? { ...pr, branch } : pr));
+        state.asks = state.asks.filter((ask) => ask.goalRef !== 'issue:396');
+      }),
+    ).goals.find((g) => g.ref === 'issue:396');
+  assert.equal(onBranch('feature/admin-header-bar')?.state, 'watching', 'a person’s branch');
+  assert.equal(onBranch('issue/396')?.state, 'moving', 'the fleet’s own branch');
+});
+
+function prioritise(state: State): void {
+  state.asks = state.asks.map((ask) =>
+    ask.id === 'esc-1' || ask.id === 'esc-7' ? { ...ask, priority: { reason: 'customers hit' } } : ask,
+  );
+}
+
+test('goals holding an ask with a priority reason come first on the line, the rest keep their order', () => {
+  const plain = goalLine(view()).goals.map((goal) => goal.ref);
+  const goals = goalLine(view(prioritise)).goals;
+  const urgent = goals.filter((goal) => goal.urgent).map((goal) => goal.ref);
+  assert.deepEqual([...urgent].sort(), ['issue:376', 'issue:390']);
+  assert.deepEqual(
+    goals.map((goal) => goal.ref),
+    [...plain.filter((ref) => urgent.includes(ref)), ...plain.filter((ref) => !urgent.includes(ref))],
+  );
+});
+
+test('an urgent goal shows only its stopped parts until the operator opens it', () => {
+  const goal = goalLine(
+    view((state) => {
+      prioritise(state);
+      state.asks = state.asks.map((ask) => (ask.id === 'esc-7' ? { ...ask, prNumber: 413 } : ask));
+    }),
+  ).goals.find((g) => g.ref === 'issue:390');
+  assert.ok(goal !== undefined && goal.parts.length > 1);
+  assert.deepEqual(
+    shownParts(goal, new Map()).map((part) => part.label),
+    ['payment'],
+  );
+  assert.equal(shownParts(goal, new Map([[goal.ref, true]])).length, goal.parts.length);
+  assert.equal(shownParts({ ...goal, urgent: false }, new Map()).length, goal.parts.length);
+});
+
+test('the queue puts asks with a priority reason first, as answer-now, in both orders', () => {
+  const state = buildFixtureState();
+  const plain = buildAskQueue(state);
+  const asks = buildAskQueue(state, null, undefined, new Map([['esc-3', 'customers hit']]));
+  const urgent = asks.find((ask) => ask.id === 'esc-3');
+  assert.equal(asks[0]?.id, 'esc-3');
+  assert.equal(urgent?.focusRank, 0);
+  assert.equal(urgent?.urgency, 'now');
+  assert.deepEqual(urgent?.priority, { reason: 'customers hit' });
+  assert.deepEqual(
+    asks.slice(1).map((ask) => ask.id),
+    plain.filter((ask) => ask.id !== 'esc-3').map((ask) => ask.id),
+  );
+});

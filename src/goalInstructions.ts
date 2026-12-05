@@ -71,6 +71,15 @@ export function operatorInstructionsNote(instructions: IssueInstruction[], amend
   ].join('\n');
 }
 
+type InstructionListener = (instruction: IssueInstruction) => void;
+
+const instructionListeners = new WeakMap<object, InstructionListener[]>();
+
+/** Hears every instruction `writeGoalInstruction` writes on this store. → docs/spec/05-reaching-the-operator.md#the-answer */
+export function onGoalInstruction(store: GoalInstructionStore, listener: InstructionListener): void {
+  instructionListeners.set(store, [...(instructionListeners.get(store) ?? []), listener]);
+}
+
 export function writeGoalInstruction(
   store: GoalInstructionStore,
   originRef: string,
@@ -85,6 +94,7 @@ export function writeGoalInstruction(
   });
   const plan = store.plans.getPlanByOrigin(originRef);
   const replanned = plan?.status === 'complete' ? store.plans.setPlanStatus(plan.id, 'planning') : null;
+  for (const listener of instructionListeners.get(store) ?? []) listener(instruction);
   return { instruction, conclusion, replanned };
 }
 

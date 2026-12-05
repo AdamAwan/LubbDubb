@@ -15,19 +15,20 @@ import type { ActionSink } from '../sink/actionSink.js';
 import type { TicketFiler } from '../tickets/filing.js';
 import type { UpstreamIssues } from '../tickets/upstream.js';
 import type { CiEvidenceReader } from '../ci/ciEvidence.js';
-import { NodePtyBackend, type PtyBackend } from '../pty/backend.js';
 import { defaultPoolSize, WorktreeManager, type Worktrees } from '../worktree/worktreeManager.js';
 import { GitCliObserver, type GitObserver } from '../git/gitObserver.js';
 import { CloneUpkeepDesk, GitCloneKeeper, type CloneKeeper } from '../git/cloneUpkeep.js';
 import { HistoryRetentionDesk } from '../retention/historyRetention.js';
 import { RecordingRetentionDesk } from '../retention/recordingRetention.js';
+import { PulseLedger } from './pulseLedger.js';
 import { AreaPathDirectory } from '../intake/areaPaths.js';
 import { AgentManager } from '../agents/agentManager.js';
 import { buildClaudeStreamArgs, buildInitialMessage, buildResumeMessage } from '../agents/agentProtocol.js';
-import { PtySession } from '../pty/ptySession.js';
-import { StreamJsonSession, type Spawner } from '../agents/streamJsonSession.js';
+import { defaultSpawner, StreamJsonSession, type Spawner } from '../agents/streamJsonSession.js';
 import { FileEventsSpool } from '../agents/fileEvents.js';
 import { AttachmentFiles } from '../jobs/attachmentFiles.js';
+import { wirePostMerge, type PostMerge } from '../supervisor/postMerge.js';
+import type { SupervisorDeps } from '../supervisor/deps.js';
 import type { SessionFactory } from '../agents/session.js';
 import { killProcessTree, type ProcessReaper } from '../agents/processTree.js';
 import { EscalationInbox } from '../escalation/escalationInbox.js';
@@ -38,6 +39,8 @@ import { CommandAppErrorDetailRunner, type AppErrorDetailRunner } from '../appEr
 import type { ReviewProber } from '../review/reviewedElsewhere.js';
 import type { EnvironmentProber } from '../environments/prober.js';
 import type { EnvironmentObserver } from '../environments/observer.js';
+import type { ScriptRunner } from '../sources/scriptRunner.js';
+import type { QuestionBrain } from '../sources/questionBrain.js';
 import { WatchDryRun } from '../environments/watchDryRun.js';
 import type { WatchAsks } from '../environments/watchAsks.js';
 import type { StateReader } from '../validation/remote/stateReader.js';
@@ -52,6 +55,8 @@ import { checkTenantExtension } from '../validation/remote/extensionTenants.js';
 import { checkReadingExtensions } from '../environments/readingExtensions.js';
 import { ExtensionAppErrorDetailRunner, RoutedAppErrorDetail } from '../appErrors/extensionReader.js';
 import { buildReviewSeams, checkReviewExtension } from '../review/extensionReview.js';
+import { checkFeatureExtension } from '../supervisor/feature/featureOf.js';
+import { checkModuleExtension } from '../supervisor/module/moduleOf.js';
 import { ClaudePluginCli, PluginDesk, type PluginCli } from '../plugin/desk.js';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { PERMISSION_PROMPT_TOOL } from '../mcp/names.js';
@@ -69,17 +74,23 @@ import type { LocalValidationAutoPress } from '../validation/local/auto.js';
 import type { LocalValidationTicketDesk } from '../validation/local/ticket.js';
 import { LocalRunWatch } from '../localRun/watch.js';
 import type { PortLister } from '../localRun/ports.js';
-import { ErrorLog } from '../errorLog.js';
+import { ErrorLog, type ErrorRecorder } from '../errorLog.js';
 import type { ErrorLogEntry } from '../types.js';
 import type { Fleet } from './systemFleet.js';
 import type { BenchDesks, EnvironmentDesks, IntakeDesks, LessonDesks } from './systemDesks.js';
 import type { LocalRuns } from './systemLocalRuns.js';
 import type { ListenClock } from '../listen/listener.js';
+import type { PrioritiesBrain } from '../priorities/brain.js';
+import type { StandupBrain } from '../standup/brain.js';
+import type { SignalsBrain } from '../signals/brain.js';
+import type { InboxBrain } from '../inbox/runner.js';
+import type { TeamsScanner } from '../inbox/teams.js';
+import type { SupervisorTranscripts } from '../supervisor/transcript.js';
+import type { SupervisorBrain } from '../supervisor/brain.js';
 
 // → docs/spec/01-overview.md
 
 export interface BuildOptions {
-  backend?: PtyBackend;
   sink?: ActionSink;
   ciEvidence?: CiEvidenceReader;
   streamSpawner?: Spawner;
@@ -97,6 +108,9 @@ export interface BuildOptions {
   appErrorDetailRunner?: AppErrorDetailRunner;
   reviewProber?: ReviewProber;
   environmentObserver?: EnvironmentObserver;
+  /** Runs a supervisor's source script; the default runs it with `node`. → docs/spec/26-source-reads.md */
+  scriptRunner?: ScriptRunner;
+  questionBrain?: QuestionBrain;
   stateReader?: StateReader;
   tenants?: TenantKeeper;
   /** What `loadExtensions` read from `config.extensions`. */
@@ -116,6 +130,25 @@ export interface BuildOptions {
   listenClock?: ListenClock;
   /** Overrides the harness's stuck-cycle threshold. Injected by tests; nothing else sets it. */
   stuckCycleAfterMs?: number;
+  /** What runs a supervisor's turn; a headless `claude` unless a test injects a scripted one. */
+  supervisorBrain?: SupervisorBrain;
+  /**
+   * What launches the real brain's `claude`. Left out, it is the agent spawner only where nothing is
+   * faked and no test runner is present; anywhere else a launch is refused. → docs/spec/08-runtime.md#fakes
+   */
+  supervisorSpawner?: Spawner;
+  /** What runs the priorities turn; a headless `claude` where one may launch. → docs/spec/14-priorities.md#the-turn */
+  prioritiesBrain?: PrioritiesBrain;
+  /** What writes the standup update; a headless `claude` where one may launch. → docs/spec/17-standup.md#the-turn */
+  standupBrain?: StandupBrain;
+  /** What refreshes the project signals; a headless `claude` where one may launch. → docs/spec/20-signals.md#the-turn */
+  signalsBrain?: SignalsBrain;
+  /** What runs the inbox sorting turn; a headless `claude` where one may launch. → docs/spec/16-inbox.md#sorting-a-drop */
+  inboxBrain?: InboxBrain;
+  /** What reads Teams for the inbox; a headless `claude` with the Teams MCP server where one may launch. → docs/spec/16-inbox.md#teams */
+  teamsScanner?: TeamsScanner;
+  /** Where a supervisor's saved conversation is read; Claude Code's own session files unless a test injects one. */
+  supervisorTranscripts?: SupervisorTranscripts;
 }
 
 /** Components a later phase builds, reached only from closures that run after that phase. */
@@ -143,6 +176,7 @@ export interface Late {
   localValidationAuto: LocalValidationAutoPress;
   localValidationTickets: LocalValidationTicketDesk;
   prAssign: PrAssignDesk;
+  postMerge: PostMerge;
   askSnapshot(): AskSnapshot;
   prInputs(): PrReadInputs;
 }
@@ -165,8 +199,9 @@ export function lateBinding(): LateBinding {
   };
 }
 
-export function lateParts({ fleet, envs, lessons, bench, harness, local, intake, reads }: LatePhases): Late {
+export function lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads }: LatePhases): Late {
   return {
+    postMerge: wirePostMerge(system.supervisor.deps, system.errors),
     agents: fleet.agents,
     escalations: fleet.escalations,
     permissions: fleet.permissions,
@@ -202,6 +237,7 @@ interface LatePhases {
   harness: Harness;
   local: LocalRuns;
   intake: Pick<IntakeDesks, 'prAssign'>;
+  system: { supervisor: { deps: SupervisorDeps }; errors: ErrorRecorder };
   reads: Pick<Late, 'askSnapshot' | 'prInputs'>;
 }
 
@@ -218,13 +254,14 @@ export function buildPluginDesk(config: Config, opts: BuildOptions, errors: Erro
 
 export type Foundation = ReturnType<typeof buildFoundation>;
 
-export function foundationParts({ worktrees, cloneUpkeep, retention, discussions, discussionPulls }: Foundation) {
-  return { worktrees, cloneUpkeep, retention, discussions, discussionPulls };
+export function foundationParts(base: Foundation) {
+  const { worktrees, cloneUpkeep, retention, discussions, discussionPulls, pulseLedger } = base;
+  return { worktrees, cloneUpkeep, retention, discussions, discussionPulls, pulseLedger };
 }
 
 // A test faking any of git or the agent transport gets no housekeeping on the checkout it runs in.
 function realClone(opts: BuildOptions): boolean {
-  return [opts.worktrees, opts.gitObserver, opts.backend, opts.streamSpawner].every((o) => o === undefined);
+  return [opts.worktrees, opts.gitObserver, opts.streamSpawner].every((o) => o === undefined);
 }
 
 /** The detail query, routed per environment between `errors.detail` and the extension. */
@@ -241,13 +278,37 @@ function appErrorDetails(
   );
 }
 
-export function buildFoundation(config: Config, opts: BuildOptions) {
+function retentionDesks(config: Config, store: Store, errors: ErrorLog) {
+  return {
+    retention: new HistoryRetentionDesk({
+      store,
+      retentionDays: config.historyRetentionDays,
+      feedRetentionDays: config.supervisor.feedRetentionDays,
+      errors,
+    }),
+    recordingRetention: new RecordingRetentionDesk({
+      store,
+      validationRoot: config.validationRoot,
+      retentionDays: config.recordingRetentionDays,
+      errors,
+    }),
+  };
+}
+
+function checkExtensions(config: Config, opts: BuildOptions): void {
   checkLoadedExtensions(config, opts.extensions);
   checkTenantExtension(config.environments, opts.extensions);
   checkReadingExtensions(config.environments, opts.extensions);
   checkReviewExtension(config.review, opts.extensions);
+  checkFeatureExtension(config.supervisor.featureExtension, opts.extensions);
+  checkModuleExtension(config.supervisor.moduleExtension, opts.extensions);
+}
+
+export function buildFoundation(config: Config, opts: BuildOptions) {
+  checkExtensions(config, opts);
   const reads = new SlowReadTally(opts.timingClock);
   const store = new Store(config.dbPath, systemClock, reads);
+  for (const id of store.agentSpans.openAgentIds()) store.agentSpans.close(id, store.agents.lastSeenAt(id) ?? '');
   store.mcpCalls.compactMcpCallArgs(config.mcpArgsRetentionDays, true);
   store.surfaceReach.pruneSurfaceReach(true);
   const now = (): string => new Date().toISOString();
@@ -261,8 +322,6 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
     coldMaxAgeMs: config.coldReadMaxAgeMs,
   });
   const areaPaths = new AreaPathDirectory(connector, { now: () => Date.now(), errors });
-  const backend = opts.backend ?? new NodePtyBackend();
-
   const runtimeControl = new RuntimeControl(config.maxConcurrentAgents, config.startPaused);
 
   const worktrees =
@@ -272,12 +331,18 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
       config.worktreeRoot,
       {
         get size() {
-          // Grown by the ejections, not shared with them: a held slot the cap did not
+          // Grown by the ejections and shelves, not shared with them: a held slot the cap did not
           // account for is a dispatch refused for want of a directory, forever.
-          return defaultPoolSize(runtimeControl.cap) + store.ejections.liveEjections().length;
+          return (
+            defaultPoolSize(runtimeControl.cap) +
+            store.ejections.liveEjections().length +
+            store.shelves.countOpenWithBranch()
+          );
         },
         held: (branch) =>
-          store.tasks.findActiveTaskByBranch(branch) !== null || store.ejections.ejectionOnBranch(branch) !== null,
+          store.tasks.findActiveTaskByBranch(branch) !== null ||
+          store.ejections.ejectionOnBranch(branch) !== null ||
+          store.shelves.openOnBranch(branch) !== null,
       },
       config.localRunRoot,
       errors,
@@ -286,13 +351,7 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
   const gitObserver = opts.gitObserver ?? new GitCliObserver(config.repoRoot, errors);
   const keeper = opts.cloneKeeper ?? (realClone(opts) ? new GitCloneKeeper(config.repoRoot) : undefined);
   const cloneUpkeep = keeper === undefined ? undefined : new CloneUpkeepDesk({ keeper, errors });
-  const retention = new HistoryRetentionDesk({ store, retentionDays: config.historyRetentionDays, errors });
-  const recordingRetention = new RecordingRetentionDesk({
-    store,
-    validationRoot: config.validationRoot,
-    retentionDays: config.recordingRetentionDays,
-    errors,
-  });
+  const { retention, recordingRetention } = retentionDesks(config, store, errors);
   return {
     store,
     now,
@@ -301,12 +360,12 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
     ...buildReviewSeams(config, { host: extensions, store, errors, prober: opts.reviewProber }),
     runtimeHealth,
     timings,
+    pulseLedger: new PulseLedger(),
     connector,
     sink: recordIssueComments(opts.sink ?? connector, (issue, ref) =>
       store.issueComments.recordIssueCommentSent(issue, ref),
     ),
     areaPaths,
-    backend,
     runtimeControl,
     worktrees,
     gitObserver,
@@ -338,31 +397,14 @@ type ArgsBuilder = (opts: {
 
 export type AgentRuntime = ReturnType<typeof buildAgentRuntime>;
 
-const refuseSpawn: Spawner = (command) => {
-  throw new Error(`refused to launch ${command}: the PTY backend is faked and no streamSpawner was injected`);
-};
-
-export function buildAgentRuntime(config: Config, opts: BuildOptions, { backend, errors }: Foundation) {
-  const realTransport = opts.backend === undefined && opts.streamSpawner === undefined;
+export function buildAgentRuntime(config: Config, opts: BuildOptions, { errors }: Foundation) {
+  const realTransport = opts.streamSpawner === undefined;
   const reapTree: ProcessReaper =
     opts.reapProcessTree ??
     (realTransport
       ? (pid) => killProcessTree(pid, (message) => errors.record({ source: 'agent', message }))
       : () => {});
-  const ptyFactory = (): SessionFactory => {
-    return (spec) =>
-      new PtySession(backend, {
-        command: spec.command,
-        args: spec.args,
-        cwd: spec.cwd,
-        env: spec.env,
-        waitingPatterns: spec.waitingPatterns,
-        submitDelayMs: config.agentSubmitDelayMs,
-        onWarning: (message) => errors.record({ source: 'agent', message }),
-        reap: reapTree,
-      });
-  };
-  const spawner = opts.streamSpawner ?? (opts.backend === undefined ? undefined : refuseSpawn);
+  const spawner = opts.streamSpawner ?? defaultSpawner;
   const streamFactory: SessionFactory = (spec) =>
     new StreamJsonSession(spec, spawner, reapTree, config.agentSilenceParkMs);
 
@@ -375,38 +417,26 @@ export function buildAgentRuntime(config: Config, opts: BuildOptions, { backend,
   const permissionPromptTool = PERMISSION_PROMPT_TOOL;
 
   const agentSetup = {
-    stream: {
-      buildArgs: (({ sessionId, resume, mcpConfigPath, extraAllowedTools, model, effort, permissionMode }) =>
-        buildClaudeStreamArgs({
-          permissionMode: permissionMode ?? perm,
-          extraArgs,
-          allowedTools,
-          additionalDirectories,
-          sessionId,
-          resume,
-          fileEvents: true,
-          mcpConfigPath,
-          extraAllowedTools,
-          permissionPromptTool,
-          model: model ?? undefined,
-          effort: effort ?? undefined,
-        })) as ArgsBuilder,
-      factory: streamFactory,
-      initialInput: (task: Parameters<typeof buildInitialMessage>[0]) => buildInitialMessage(task),
-      resumeInput: buildResumeMessage,
-      promptDelayMs: 0,
-      resumable: true,
-    },
-    raw: {
-      buildArgs: (() => config.claudeArgs) as ArgsBuilder,
-      factory: ptyFactory(),
-      initialInput: undefined,
-      resumeInput: undefined,
-      promptDelayMs: config.agentPromptDelayMs,
-      resumable: false,
-    },
-  }[config.agentMode];
+    buildArgs: (({ sessionId, resume, mcpConfigPath, extraAllowedTools, model, effort, permissionMode }) =>
+      buildClaudeStreamArgs({
+        permissionMode: permissionMode ?? perm,
+        extraArgs,
+        allowedTools,
+        additionalDirectories,
+        sessionId,
+        resume,
+        fileEvents: true,
+        mcpConfigPath,
+        extraAllowedTools,
+        permissionPromptTool,
+        model: model ?? undefined,
+        effort: effort ?? undefined,
+      })) as ArgsBuilder,
+    factory: streamFactory,
+    initialInput: (task: Parameters<typeof buildInitialMessage>[0]) => buildInitialMessage(task),
+    resumeInput: buildResumeMessage,
+  };
 
   const fileEvents = new FileEventsSpool(join(tmpdir(), 'lubbdubb', 'events'));
-  return { realTransport, reapTree, attachments, agentSetup, fileEvents };
+  return { realTransport, reapTree, attachments, agentSetup, fileEvents, spawner };
 }

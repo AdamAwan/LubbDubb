@@ -50,8 +50,6 @@ export interface AgentManagerOptions {
   createSession: SessionFactory;
   initialInput?: (task: Task) => string | null;
   resumeInput?: () => string | null;
-  promptDelayMs?: number;
-  waitingPatterns?: string[];
   stallNudges?: number;
   stallParkMs?: number;
   stallExtendMs?: number;

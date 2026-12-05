@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import type { AppliedFix } from '../view/needsYou.js';
-import { goalMove, homeTab, POOL_VIEWS } from './place.js';
+import { goalMove, homeTab } from './place.js';
+import { overNeeds } from './needsPlace.js';
 import type { CockpitActions } from './actions.js';
 import type { useNavigation } from './useNavigation.js';
 
@@ -231,27 +232,34 @@ function placeActions(go: Go) {
     hatchEgg: (id) => go({ hatch: id }),
     viewScratchpad: (issueRef) => go({ scratchpad: issueRef }),
     openConfig: (where) => go({ tab: 'config', goal: null, ...where }),
-    openInsights: (where) =>
-      go((current) => {
-        const next = { tab: 'insights' as const, goal: null, ...where };
-        /* A tab only a fleet holds about itself cannot survive a move to the
-           pool, so the scope move carries the reading back to Economics rather
-           than drawing a refusal where a tab used to be. */
-        const view = next.insightsView ?? current.insightsView;
-        const scope = next.insightsScope ?? current.insightsScope;
-        return scope === 'pool' && !POOL_VIEWS.includes(view) ? { ...next, insightsView: 'economics' } : next;
-      }),
+    openInsights: () => go({ tab: 'insights', goal: null }),
     selectGoal: (ref) => go((current) => goalMove(current, ref)),
     openGoalPane: (ref, pane) => go((current) => ({ ...goalMove(current, ref), goalTab: pane })),
     selectPr: (prNumber) =>
-      go((current) => (prNumber === null ? { pr: null } : { pr: prNumber, tab: homeTab(current.tab) })),
+      go((current) =>
+        prNumber === null ? { pr: null } : { ...overNeeds(current.tab), pr: prNumber, tab: homeTab(current.tab) },
+      ),
     openPanel: (panel) => go({ panel }),
     openTab: (next) => go(next === 'features' ? { tab: next, featureCard: null } : { tab: next }),
     openFeature: (featureCard) => go({ tab: 'features', featureCard, panel: null }),
     setTicketQuery: (next) => go(next),
     setFeatureQuery: (next) => go(next),
     showBlendedPets: (petsBlended) => go({ petsBlended }),
+    filterFeed: (feedGoal) => go({ tab: 'feed', goal: null, pr: null, feedGoal, orchView: 'feed' }),
+    openOrchestrator: (orchView) => go({ tab: 'feed', goal: null, pr: null, orchView }),
+    openCycle: (orchCycle) => go({ tab: 'feed', orchView: 'cycles', orchCycle }),
+    openTrace: (orchTrace) => go({ tab: 'feed', goal: null, pr: null, agent: null, orchView: 'trace', orchTrace }),
+    openSupervisor: (goal, supervisorView) =>
+      go((current) => ({
+        ...goalMove(current, `issue:${goal}`),
+        goalTab: 'supervisor',
+        supervisorView,
+        supervisorSession: null,
+      })),
+    setSupervisorView: (supervisorView, supervisorSession = null) => go({ supervisorView, supervisorSession }),
     setWork: (next) => go(next),
+    setNeeds: (next) => go(next),
+    openAsk: (id) => go({ tab: 'needs', needsAsk: id, needsFolded: false }),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
     setOverviewShape: (overview) => go({ overview }),
     setFeatureMode: (featureMode) => go({ featureMode }),

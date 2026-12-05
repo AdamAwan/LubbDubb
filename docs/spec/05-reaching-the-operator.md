@@ -1,0 +1,129 @@
+# 05 — Reaching the operator
+
+When a goal needs a person, its supervisor chooses how to reach them: a card for something answered
+in one tap, a conversation for something that has to be talked through. When nothing needs a person
+it says nothing.
+
+## Invariants
+
+- **A conversation that no chat is listening for becomes a card**, so choosing a conversation can never lose the ask. → [§](#a-conversation) · `test/supervisorReach.test.ts`
+- **The operator's answer reaches the supervisor as an event**, never typed into a worker or left for a later dispatch to find. → [§](#the-answer) · `test/supervisorReach.test.ts`
+- **A goal holds at most three open supervisor cards**; a fourth is refused. → [§](#a-card) · `test/supervisorReach.test.ts`
+- **A goal held at intake with a supervisor card open shows that card alone**, carrying the override. → [§](#a-card) · `test/askQueue.test.ts`
+- **A conversation decides nothing by itself**: the session it opens acts only on the operator's word. → [§](#a-conversation) · `test/supervisorReach.test.ts`
+- **Only a supervisor sends a goal item**; the page's send route refuses one. → [§](#a-conversation) · `test/supervisorReach.test.ts`
+
+## Which one
+
+The choice is the supervisor's and is recorded with its reason, like any other
+([06](06-feed.md)). The prompt gives it this rule of thumb:
+
+| Situation                 | Reach the operator by | Example                                       |
+| ------------------------- | --------------------- | --------------------------------------------- |
+| Nothing needs a person    | Nothing               | A routine reading found nothing               |
+| A one-tap answer          | A card                | Should an empty account export an empty file? |
+| Something to talk through | A conversation        | A release test failed; the watch regressed    |
+
+A project's judgement skill can sharpen it ([07](07-project-knowledge.md#the-judgement-skill)).
+
+## A card
+
+`ask_operator { prompt, options?, recommend?, reason }` (`src/supervisor/tools/askOperator.ts`)
+raises one escalation of type `answer_question` on the goal, through the escalation inbox every other
+ask uses (`raiseCard`, `src/supervisor/cards.ts`). It appears on Needs you like any other ask, under
+the goal, since its context's `originRef` is the goal's root origin.
+
+- `options` are up to four short answers. `recommend` names the one the supervisor would choose, and
+  must be one of them when both are given.
+- The prompt is the supervisor's, followed by the options as a short list with the recommended one
+  marked `(recommended)`.
+- The context is `{ originRef, supervisor: { goal, kind: 'card' }, options, recommend }`. `supervisor`
+  is the mark that makes it the supervisor's (`supervisorMark`, `src/escalation/context.ts`).
+  `options` is the field the cockpit's escalation card already reads as one-tap answers, so each
+  option is a button.
+- A goal with three open supervisor cards — open escalations marked for the goal with kind `card` or
+  `conversation_fallback` — is refused a fourth, the refusal listing the three.
+- It writes an `asked` feed row: `card: <prompt, shortened> — <reason>`.
+- **A goal held at intake shows one card, not two.** While any supervisor card is open on a goal whose
+  appraisal is `unclear`, the queue raises no `intake` ask for it (`intakeRows`,
+  `src/asks/issueAsks.ts`); the supervisor's card draws the hold under its question with the same
+  _Override → workable_ button (`heldAtIntake`, `web/src/console/appraisalAsks.tsx`). Once the card
+  is settled the `intake` ask stands again if the hold does.
+- **A goal under a live feature supervisor raises no card**: the question goes to that supervisor
+  first, which answers it or passes it on — up to its module's supervisor where it has one
+  ([24](24-module-supervisor.md#questions)), else as this same card — and open questions count toward
+  the three ([22](22-feature-supervisor.md#questions)). A feature supervisor's own card goes to its
+  module's supervisor first the same way.
+
+## A conversation
+
+`open_conversation { why, skill?, reason }` (`src/supervisor/tools/openConversation.ts`) sends one
+item to the listen loop (`docs/v1/44-needs-you.md`), which opens a linked desktop session for it.
+
+The item is a new `ListenItem` kind:
+
+```
+{ kind: 'goal', goal, why, skill, title }
+```
+
+- `skill` is the line the session runs. It defaults to `supervisor.conversationSkill` followed by the
+  goal number, and to `/lubbdubb:ask <goal>` when that is empty (`conversationSkill`,
+  `src/supervisor/conversation.ts`). A supervisor passes its own to run a project skill, such as the
+  one that reads a failed release test.
+- `title` is `Talk through #<goal>`.
+- `why` is given to the session as its opening context.
+
+`ask_wait` (`src/mcp/desktopListen.ts`) returns a goal item with its own `skill`, `title` and `why`,
+and a `next` that tells the loop to give the session `why` and to have it end by leaving a note on the
+goal with `goal_instruct` saying what was decided. The listen skill
+(`plugin/skills/listen/SKILL.md`) says the same; the session it opens decides nothing and acts only on
+the operator's word, as every listen-loop thread does.
+
+**If no chat is listening** (the listener reads `off`), nothing is sent. A card is raised instead,
+exactly as `ask_operator` raises one but with kind `conversation_fallback`, with `why` as its prompt
+and a line saying the supervisor wanted to talk it through. It counts toward the three open cards.
+The tool's answer says which happened (`opened: 'card'` or `'conversation'`).
+
+A goal item stands, and stays in the page's sent list, for a day or until the goal's supervisor
+retires (`goalItemStands`, read by `askSections` in `src/server/stateAsks.ts`). The same goal is not
+sent twice while one is queued, on the chat or standing in the sent list: the call is refused as
+already open. Either way an `asked` feed row is written.
+
+Only the supervisor sends a goal item, straight to the listener. `POST /api/listen/send` accepts an
+ask or a pull request and refuses a goal. In the cockpit a goal item draws as a reference to the goal,
+in the sent strip and in **Claude is on …** (`web/src/console/listenControls.tsx`).
+
+This widens the listen loop beyond the page it was first wired to: the supervisor is a third sender,
+beside the page's button and sending by itself.
+
+## The answer
+
+`wireOperatorAnswers` (`src/supervisor/answers.ts`), wired once in `src/system/system.ts`, turns each
+of these into an `operator_answered` event for the goal. Like every source it only enqueues.
+
+- **A card** — any escalation whose context carries the `supervisor` mark: `card`,
+  `conversation_fallback`, a proof plan's `proof_plan`, the budget's `not_waking`, a shelf's `shelved` — answered or
+  dismissed. The summary is `<kind> answered: <response>` or `<kind> dismissed`; the payload carries
+  the kind, the response and the context; the dedupe key is `escalation:<id>:answered|dismissed`.
+  A card a feature supervisor passed on carries `feature` in its context, and that feature is
+  told too ([22](22-feature-supervisor.md#questions)); one a module supervisor passed on carries
+  `module`, its key, and that module is told too ([24](24-module-supervisor.md#questions)).
+  `EscalationInbox.answer` routes such an escalation `settled_by_event`: it is never typed into a
+  worker, even one that is live, and never left `queued_for_dispatch`.
+- **A conversation** ends by the operator's session leaving a note on the goal with `goal_instruct`.
+  Every goal instruction, from that tool or the cockpit, is written by `writeGoalInstruction`
+  (`src/goalInstructions.ts`), which tells the listeners `onGoalInstruction` registered: the event's
+  summary is `note: <text>` and its payload the full text. A conversation the operator closes without
+  a note tells the supervisor nothing, and it may ask again.
+- **An ask on the goal that is not the supervisor's own** — a plan's approval, a worker's question —
+  answered or dismissed, where its context's `originRef`, or its task's origin, is in the goal's
+  subtree. The summary is `ask answered: "<prompt, shortened>" — <response>` or `ask dismissed`; the
+  payload carries the escalation's type and the response. Without it a supervisor that picked a
+  plan's approval would not hear that the plan was approved until the menu changed.
+- **A verdict** — an operator task of kind `outcome` settled through `settleHumanTask`
+  (`src/humanTaskSettle.ts`, heard through `onHumanTaskSettled`) — is `verdict signed off: <note>` or
+  `verdict declined: <note>`, keyed `human_task:<id>`.
+- **A proof plan** decided by the operator is a card of kind `proof_plan`, above
+  ([04](04-post-merge.md)).
+- **A shelved worker's question** is the worker's own card, handed to the supervisor as kind `shelved`.
+  Its summary says the resume is queued, or that the work is released ([15](15-shelving.md#shelving)).

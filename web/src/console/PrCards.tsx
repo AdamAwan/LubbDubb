@@ -32,6 +32,8 @@ export interface PrCardModel {
   who?: ReactNode;
   action?: ReactNode;
   below?: ReactNode;
+  /** What pressing the title does, where it is not opening the pull request's page. */
+  open?: { go: () => void; title: string };
 }
 
 export function goalPrCards(prs: readonly OpenPullRequest[], view: CockpitView): PrCardModel[] {
@@ -321,10 +323,13 @@ function PrCard({
         </div>
         <div className="cn-prcard-head">
           <BareButton
-            usage={{ counted: 'pr.view' }}
+            usage={card.open === undefined ? { counted: 'pr.view' } : 'escalation.expand'}
             className="cn-prcard-title"
-            onClick={open}
-            title={`${pr.title} — open pull request #${pr.number}: its review threads, its checks and the work on its branch`}
+            onClick={card.open?.go ?? open}
+            title={
+              card.open?.title ??
+              `${pr.title} — open pull request #${pr.number}: its review threads, its checks and the work on its branch`
+            }
           >
             {prHeadline(pr.title)}
           </BareButton>

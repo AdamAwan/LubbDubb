@@ -19,12 +19,13 @@ import {
   goalLanding,
   goalPaneOf,
   checkTally,
-  goalTabCarrier,
   goalTabTitle,
   obligationChoices,
   pickedGoalTab,
 } from '../view/goalPage.js';
+import { goalTabCarrier } from '../view/goalPaneRules.js';
 import { DiscussionPane } from '../components/DiscussionPane.js';
+import { SupervisorPane } from '../components/SupervisorPane.js';
 import { PartDescriptionsProvider } from '../components/partDescriptions.js';
 import { Tag } from '../components/tag.js';
 import { localRunPrompt } from '../cockpit/desktopLink.js';
@@ -110,6 +111,7 @@ export function GoalPage({
         {tab === 'validate' && <ValidatePane page={page} view={view} actions={actions} folds={folds} />}
         {tab === 'close' && <ClosePane page={page} view={view} actions={actions} folds={folds} />}
         {tab === 'watch' && <WatchPane page={page} view={view} actions={actions} folds={folds} />}
+        {tab === 'supervisor' && <SupervisorPane goal={page.issue.number} view={view} actions={actions} />}
       </TabbedPanel>
     </div>
   );
