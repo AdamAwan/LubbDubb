@@ -10279,6 +10279,9 @@ span.cn-gl-dot {
    strip, the readings drop under them, and the goal line's ask opens as a sheet
    at the foot of the screen. The page scrolls as one, so the bar scrolls
    away rather than holding a third of a phone. → docs/spec/12-look.md#phone */
+.cn-bar > .cn-bar-more {
+  display: none;
+}
 @media (max-width: 720px) {
   .cn,
   .cn-body {
@@ -10482,5 +10485,17 @@ span.cn-gl-dot {
   }
   .cn-wk-line > .cn-wk-title {
     flex: 1 1 calc(100% - 32px);
+  }
+  .cn-bar > .cn-bar-more {
+    display: inline-flex;
+    position: relative;
+    margin-left: auto;
+  }
+  .cn-bar > .cn-sep {
+    display: none;
+  }
+  .cn-bar:not(.cn-bar-open) > .cn-read:not(.cn-bar-more),
+  .cn-bar:not(.cn-bar-open) > .cn-reads {
+    display: none;
   }
 }
