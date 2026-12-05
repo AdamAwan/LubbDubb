@@ -20,6 +20,15 @@ export function dropRetiredTables(db: Database.Database, tables: readonly string
   }
 }
 
+export type RetiredShape = { table: string; detect: (columns: readonly string[]) => boolean };
+
+export function dropRetiredShapes(db: Database.Database, shapes: readonly RetiredShape[]): void {
+  dropRetiredTables(
+    db,
+    shapes.filter((s) => s.detect(columnNames(db, s.table))).map((s) => s.table),
+  );
+}
+
 export function tableExists(db: Database.Database, table: string): boolean {
   return db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`).get(table) !== undefined;
 }
