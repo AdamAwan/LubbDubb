@@ -14,6 +14,7 @@ import type {
   PrThreadLabel,
   RecordTable,
   SendBack,
+  SupervisorLevel,
   TaskSummary,
   UsageEvent,
   WindowSpan,
@@ -30,13 +31,14 @@ import { applyFilings, type NamedFiling } from './findingFilings.js';
 import { countModule, moduleLook, type ModuleCounts, type ModuleCountsInput } from './moduleCounts.js';
 import type { AskRecord } from './askRecords.js';
 import { threadSubject } from './labels.js';
+import { buildSupervisorSpend, type WakeFact } from './supervisorSpend.js';
 
 // → docs/spec/25-insights.md
 
 export const WINDOW_MS = 7 * 24 * 3_600_000;
 
 export interface SupervisorTurn {
-  kind: 'goal' | 'ranking' | 'standup' | 'signals';
+  kind: SupervisorLevel | 'ranking' | 'standup' | 'signals';
   goal: number | null;
   startedAt: string;
   costUsd: number | null;
@@ -59,6 +61,8 @@ export interface InsightsPageInput {
   reviewAreas: readonly ReviewAreaRule[];
   botAuthors: readonly string[];
   turns: readonly SupervisorTurn[];
+  /** Every supervisor wake since the week before the window. */
+  wakes: readonly WakeFact[];
   mcpCalls: readonly McpCall[];
   recordsSince: number | null;
   acted: (subject: string) => FindingActed | null;
@@ -255,6 +259,12 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     findings,
     labels: input.labelsToDecide,
     effort: buildEffortSplit({ ...kinds, facts, byGoal, from: window.from, to: window.to }),
+    supervisors: buildSupervisorSpend(
+      input.wakes,
+      (level) => input.filings.filter((f) => f.filedBy === level).length,
+      window,
+      before,
+    ),
     trends,
     fine: counted.fine,
     beforeAfter: beforeAfterLines(input.checks, now, (c) => sinceOf(input, basis, c, now), input.ownerName),

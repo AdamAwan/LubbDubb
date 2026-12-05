@@ -9982,6 +9982,20 @@ span.cn-gl-dot {
 .cn-ins-n {
   text-align: right;
 }
+.cn-ins-split {
+  display: flex;
+  gap: 1px;
+}
+.cn-ins-sup .cn-ins-row {
+  grid-template-columns: 90px minmax(0, 1fr) 64px;
+}
+.cn-ins-sup-level + .cn-ins-sup-level {
+  margin-top: 10px;
+}
+.cn-ins-sup-detail {
+  font-size: 12px;
+  padding-left: 98px;
+}
 .cn-ins-n small {
   display: block;
   color: var(--cn-fg-dim);

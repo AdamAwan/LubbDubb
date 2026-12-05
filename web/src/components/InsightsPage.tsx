@@ -11,6 +11,7 @@ import { FineSection } from './insightsFine.js';
 import { TrendsSection } from './insightsTrends.js';
 import { LABELS_ID, LabelsSection, type LabelDecideHandler } from './insightsLabels.js';
 import { Ref } from './refs.js';
+import { SupervisorsSection } from './insightsSupervisors.js';
 import { relTime } from './util.js';
 
 // → docs/spec/25-insights.md#the-page
@@ -83,6 +84,7 @@ export function InsightsReading({
         onDecide={onDecide}
       />
       <EffortSection effort={page.effort} />
+      <SupervisorsSection levels={page.supervisors} />
       <TrendsSection trends={page.trends} />
       <FineSection fine={page.fine} beforeAfter={page.beforeAfter} />
       <RecordsSection records={page.records} />

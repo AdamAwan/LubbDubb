@@ -16,9 +16,11 @@ import {
   type InsightsPageInput,
   type SupervisorTurn,
 } from './insightsPage.js';
+import { supervisorWakes } from './supervisorWakes.js';
 import { TREND_WEEKS, WEEK_MS } from './insightsTrends.js';
 import type { Merge } from './insightsVitals.js';
 import { issueBehind } from './issueSpend.js';
+import { levelOf } from './supervisorWakes.js';
 import { labelsToDecide } from './labels.js';
 import type { ModuleCounts } from './moduleCounts.js';
 
@@ -101,6 +103,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     reviewAreas: config.reviewAreas,
     botAuthors: config.review.machineAuthors,
     turns: supervisorTurns(store, trendsFrom),
+    wakes: supervisorWakes(store, new Date(now - 2 * WINDOW_MS).toISOString()),
     mcpCalls: store.mcpCalls.listMcpCallsSince(new Date(now - 2 * CHECK_MS).toISOString()),
     recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
     acted: (subject) => {
@@ -188,9 +191,12 @@ function mergesOf(store: Store, issues: readonly Issue[], nodes: readonly WorkNo
 
 function supervisorTurns(store: Store, since: string): SupervisorTurn[] {
   return [
-    ...store.supervisor
-      .listWakesSince(since)
-      .map((w): SupervisorTurn => ({ kind: 'goal', goal: w.goal, startedAt: w.startedAt, costUsd: w.costUsd })),
+    ...store.supervisor.listWakesSince(since).map((w): SupervisorTurn => ({
+      kind: levelOf(store, w.goal),
+      goal: w.goal,
+      startedAt: w.startedAt,
+      costUsd: w.costUsd,
+    })),
     ...store.rankings
       .listRankings(TURN_ROWS)
       .map((r): SupervisorTurn => ({ kind: 'ranking', goal: null, startedAt: r.startedAt, costUsd: r.costUsd })),
