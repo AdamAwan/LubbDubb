@@ -4,8 +4,8 @@ How to test and watch a product belongs to that product. It lives in the project
 skills and scripts that plain Claude Code can run, so an engineer who does not use LubbDubb uses the
 same ones a supervisor does.
 
-> **Not yet built:** under [Without LubbDubb](#without-lubbdubb), the pane beside the chat, and
-> results being posted to one shared place.
+> **Not yet built:** under [Without LubbDubb](#without-lubbdubb), results saved in the project
+> repository, and the pane beside the chat.
 
 ## Invariants
 
@@ -70,8 +70,8 @@ edit that adds one the README does not yet list.
   `operation-health` (harm), `operation-effect` (effect: the failure rate since the release against
   the same span before it) and `operation-usage` (usage: runs and distinct users against an expected
   number).
-- Where a hands-on engineer writes a proof plan, and where results are posted, are left as marked
-  choices for the team.
+- Where a hands-on engineer writes a proof plan is left as a marked choice for the team. Where
+  results go is not: the project repository ([Without LubbDubb](#without-lubbdubb)).
 - LubbDubb itself reads none of this folder. It is documentation a team copies, not code the harness
   runs.
 
@@ -116,7 +116,13 @@ promoted into `lubbdubb-sources`.
 
 ## Without LubbDubb
 
-An engineer working hands-on in Claude Code runs the same skills:
+An engineer who does not want the automation still gets the project's tooling and standards, as
+skills in the project repository that plain Claude Code runs.
+
+A step gets a skill only when the project has something of its own for it: a script, an
+environment, a standard. A step plain Claude Code already does well (planning, building, reviewing,
+answering comments) gets none until it does, so the set stays small. Today that is testing a
+branch, testing a release and watching one:
 
 - `/test-local` on a branch before merge, `/test-release` after a deploy, and `/watch-release` for a
   reading. Each reports a table and
@@ -127,7 +133,8 @@ An engineer working hands-on in Claude Code runs the same skills:
   tells Claude to run the release watch skill and post the result; the starting set's `README.md`
   has one to paste. A cloud scheduled task does not suit, because it needs the repository on GitHub.
 - A pane beside the chat shows what is being watched and the last reading.
-- Results are posted where the supervisor's are, so the team has one record.
+- Results are saved in the project repository, the place the team and the harness share, so there
+  is one record. Where in it, and in what form, is decided with the change that builds it.
 
 What they do not get is what the harness adds: waking on the release itself, watching while the app
 is closed, and the guards enforced in code.
