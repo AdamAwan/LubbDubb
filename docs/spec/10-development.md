@@ -84,6 +84,9 @@ Adds to v1's [demo cockpit](../v1/19-development.md#the-demo-cockpit), whose rem
 does not bring back: there is no second data set and no fake backend beyond what `npm run demo`
 already answers.
 
+- `npm run demo` listens on `PORT` when it is set, and fails rather than move if that port is taken,
+  so `test-local` can start it on a free port ([07](07-project-knowledge.md#lubbdubbs-own)). Unset,
+  it keeps Vite's 5173.
 - `npm run demo:build` (`scripts/demoBuild.ts`) builds the cockpit to `dist-demo/` with relative
   asset paths, so it works under any Pages path. Its entry runs `scripts/demoBrowser.ts` before the
   cockpit loads: that replaces `fetch` for same-origin `/api/*` and `WebSocket` with a socket that opens

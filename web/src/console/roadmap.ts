@@ -109,7 +109,7 @@ export const ROADMAP: RoadmapStage[] = [
       {
         name: 'Project knowledge',
         status: 'started',
-        what: 'How to test, watch and prioritise a product lives in the product’s own skills, usable without LubbDubb.',
+        what: 'How to test, watch and prioritise a product lives in the product’s own skills, usable without LubbDubb. LubbDubb runs the starting set on itself.',
         why: 'LubbDubb holds no product knowledge, so it works for any product and for teammates who do not run it.',
         spec: '07',
       },

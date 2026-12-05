@@ -4,7 +4,7 @@
 // Needs Node 18+ and Playwright in the project (npm i -D playwright). Without it the verdict is unknown.
 
 import { spawn, execSync } from 'node:child_process';
-import { mkdirSync, renameSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import process from 'node:process';
@@ -131,9 +131,10 @@ try {
   const recorded = page.video();
   await context.close();
   await browser.close();
-  if (recorded) {
+  const saved = recorded ? await recorded.path().catch(() => null) : null;
+  if (saved && existsSync(saved)) {
     video = join(out, 'recording.webm');
-    renameSync(await recorded.path(), video);
+    renameSync(saved, video);
   }
 } catch (err) {
   stop(app);

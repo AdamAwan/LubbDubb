@@ -33,39 +33,35 @@ An item is ticked only when every box is true:
    under `--permission-mode dontAsk`, are tested only against a fake. Needs an environment with a
    logged-in `claude`. → [26](spec/26-source-reads.md)
 
-3. **LubbDubb uses its own project skills.** The starting set in `docs/project-skills/` becomes
-   LubbDubb's own `.claude/skills/`, run on LubbDubb, so every example is proven on a real project.
-   → [07](spec/07-project-knowledge.md#the-starting-set)
-
 ## 2 — Finish stage 2 (Decide how)
 
-4. **Prove urgent asks and the owner's case on a real `claude`.** The priorities turn marks urgent
+3. **Prove urgent asks and the owner's case on a real `claude`.** The priorities turn marks urgent
    asks and ranks from the cases feature and module supervisors write with `case_write`; both are
    tested only against fakes. → [14](spec/14-priorities.md#urgent-asks),
    [14](spec/14-priorities.md#the-owners-case)
 
 ## 3 — Finish stage 4 (Owners at every level)
 
-5. **Show waiting questions, and let the overseer answer early.** Decided: a question may wait up to
+4. **Show waiting questions, and let the overseer answer early.** Decided: a question may wait up to
    an hour (30 min at the feature, 30 at the module), as long as each waiting question shows in the
    cockpit — where it waits and for how long — and the overseer can answer it there. Today the cards
    show only a count. → [24](spec/24-module-supervisor.md#not-built-yet)
-6. **A goal's proof can be its feature's standing read**, instead of inventing a watch item.
+5. **A goal's proof can be its feature's standing read**, instead of inventing a watch item.
    → [26](spec/26-source-reads.md#proof-plans)
-7. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
+6. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
    acceptance criteria, not only its description. → [22](spec/22-feature-supervisor.md#not-built-yet)
-8. **A module supervisor tells a goal directly** where its work drifts from the module's
+7. **A module supervisor tells a goal directly** where its work drifts from the module's
    conventions. Decide whether an accepted document change stays the operator's commit.
    → [24](spec/24-module-supervisor.md#not-built-yet)
 
 ## 4 — Finish what is started in stages 3 and 5
 
-9. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
+8. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
    field. → [25](spec/25-insights.md)
-10. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
+9. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
     → [25](spec/25-insights.md#not-built-yet)
-11. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
-12. **Better matching** — a model-judged match in place of word overlap.
+10. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
+11. **Better matching** — a model-judged match in place of word overlap.
     → [16](spec/16-inbox.md#not-built-yet)
 
 ## After this list

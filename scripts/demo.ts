@@ -81,6 +81,7 @@ const vite = await createServer({
   configFile: resolve(import.meta.dirname, '../web/vite.config.ts'),
   mode: 'demo',
   plugins: [demoPlugin],
+  ...(process.env.PORT ? { server: { port: Number(process.env.PORT), strictPort: true } } : {}),
 });
 await vite.listen();
 vite.printUrls();
