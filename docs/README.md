@@ -51,6 +51,7 @@ Read in order; each builds on the ones before it.
 | [27 — Pull request descriptions](spec/27-pull-request-descriptions.md) | A description belongs to the pull request it describes, so a part's second one starts undescribed |
 | [28 — A fresh cockpit after an upgrade](spec/28-cockpit-freshness.md)  | Cache headers for the bundle and the open tab reloading onto a new build                          |
 | [29 — Reusing a retired table's name](spec/29-retired-table-names.md)  | A guarded drop before a retired table's name is reused; the old `findings` and `lessons` dropped  |
+| [30 — Setup's agent runtime check](spec/30-setup-health.md)            | Four outcomes for `claude --version` instead of one `null`, resolved the way the launcher does    |
 
 ## What v2 inherits: `v1/`
 

@@ -8,10 +8,11 @@ import type { CloneStanding } from '../git/cloneUpkeep.js';
 import { namesRetiredTool, RETIRED_TOOL_NAMES } from '../mcp/names.js';
 import type { Store } from '../store/store.js';
 import { isWatched, watchLabelFor } from '../watchLabels.js';
+import { agentCheck } from './agentCheck.js';
 import { credentialVar } from './remote.js';
 import type { SetupProbes } from './probes.js';
 
-// → docs/spec/26-setup.md
+// → docs/spec/30-setup-health.md
 
 export type SetupVerdict = 'ok' | 'warn' | 'bad' | 'unknown';
 
@@ -474,26 +475,6 @@ function describeNaming(named: readonly string[]): string {
   const shown = named.slice(0, 3);
   const rest = named.length - shown.length;
   return rest > 0 ? `${shown.join('; ')} and ${rest} more` : shown.join('; ');
-}
-
-async function agentCheck(config: Config, probes: SetupProbes): Promise<SetupCheck> {
-  const version = await probes.agentVersion(config.claudeCommand);
-  if (version === null) {
-    return {
-      id: 'agent',
-      label: 'Agent runtime',
-      verdict: 'bad',
-      detail: `${config.claudeCommand} is not on this harness's PATH, so every dispatch will fail to launch.`,
-      remedy: `Install it, or point claudeCommand at it.`,
-      fix: {
-        kind: 'shell',
-        label: 'Copy',
-        command: 'npm i -g @anthropic-ai/claude-code',
-        why: `Installed elsewhere already? Point claudeCommand at it in Config instead — nothing here can install onto this machine's PATH.`,
-      },
-    };
-  }
-  return { id: 'agent', label: 'Agent runtime', verdict: 'ok', detail: version };
 }
 
 function billingCheck(probes: SetupProbes): SetupCheck {
