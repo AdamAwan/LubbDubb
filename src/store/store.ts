@@ -3,7 +3,15 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { SCHEMA } from './schema.js';
 import { createPrepare, systemClock, type Clock, type ReadObserver, type StoreContext } from './context.js';
-import { dropRetiredTables, ensureColumns, rebuildTables, renameTables, tableExists } from './migrate.js';
+import {
+  dropRetiredShapes,
+  dropRetiredTables,
+  ensureColumns,
+  rebuildTables,
+  renameTables,
+  tableExists,
+  type RetiredShape,
+} from './migrate.js';
 import { POOL_RETIRED_TABLES, PoolStore } from './pool.js';
 import { backfillTaskDispatchKind, TaskStore, TASK_COLUMNS } from './tasks.js';
 import { JobStore, JOB_COLUMNS } from './jobs.js';
@@ -118,8 +126,26 @@ const OBSTACLE_RETIRED_TABLES: readonly string[] = [
   'obstacle_suggestions',
 ];
 
+const CLAIM_FOLD_RETIRED_TABLES: readonly string[] = ['lessons'];
+
+const UNDROPPED_RETIRED_TABLES: readonly string[] = [
+  'connector_events',
+  'pr_review_intake',
+  'knowledge_facts',
+  'knowledge_asks',
+  'knowledge_contradictions',
+  'knowledge_corroborations',
+  'knowledge_graduations',
+  'knowledge_similarities',
+];
+
+const CLAIM_FOLD_RETIRED_SHAPES: readonly RetiredShape[] = [
+  { table: 'findings', detect: (columns) => columns.includes('agent_id') && !columns.includes('subject') },
+];
+
 function migrate(db: Database.Database, clock: Clock): void {
   renameTables(db, ISSUE_VERDICT_RENAMES);
+  dropRetiredShapes(db, CLAIM_FOLD_RETIRED_SHAPES);
   dropRetiredTables(db, [
     ...POOL_RETIRED_TABLES,
     ...REMOTE_VALIDATION_RETIRED_TABLES,
@@ -127,6 +153,8 @@ function migrate(db: Database.Database, clock: Clock): void {
     ...PREDICTION_RETIRED_TABLES,
     ...GOAL_CRITERIA_RETIRED_TABLES,
     ...OBSTACLE_RETIRED_TABLES,
+    ...CLAIM_FOLD_RETIRED_TABLES,
+    ...UNDROPPED_RETIRED_TABLES,
   ]);
   const intentsAreNew = !tableExists(db, 'remote_run_intents');
   rebuildTables(db, [...VALIDATION_REBUILDS, ...GRAPH_REBUILDS], () => db.exec(SCHEMA));
