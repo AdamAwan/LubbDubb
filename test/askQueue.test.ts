@@ -421,6 +421,18 @@ test('a goal the appraisal refused is a row, and an unwatched or workable one is
     [],
     'the drop outranks a verdict cast before it',
   );
+
+  const asked = held({ verdict: 'unclear', watched: true });
+  const card = escalation({
+    id: 'sup',
+    agentId: null,
+    context: { originRef: `issue:${goal.number}`, supervisor: { goal: goal.number, kind: 'card' } },
+  });
+  assert.deepEqual(
+    askRows({ ...asked, escalations: [card] }).map((r) => r.kind),
+    ['escalation'],
+    "the supervisor's open card carries the hold, so intake raises no second ask",
+  );
 });
 
 test('each open placement question is its own row, and a settled one is gone', () => {

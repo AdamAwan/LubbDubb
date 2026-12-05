@@ -228,14 +228,16 @@ The guard is a pure function, `provenShortfalls` (`src/supervisor/verdict.ts`). 
 each item that falls short and why. `not_proven` and `regressed` are never refused.
 
 A proposed verdict writes a `decided` feed row and raises one operator task of kind `outcome`
-(`store.humanTasks.recordHumanTask`, on the goal's root origin), _Sign off the verdict on #N:
-<outcome>, <usage>_, whose detail carries the summary and one line per evidence row, grouped under
+(`store.humanTasks.recordHumanTask`, on the goal's root origin), _Sign off the verdict on #N
+“<title>”: <outcome>, <usage>_, whose detail carries the summary and one line per evidence row, grouped under
 _Effect_, _Usage_ and _Harm_ in that order. The feed row carries the same `<usage>`.
 
 `<usage>` is the goal's reception, `reception()` (`src/supervisor/verdict.ts`), read from the newest
 reading of each `usage` item: _usage below expectations_ when any is `fail`, _usage not yet known_
 when any has none or is `unknown`, _usage met expectations_ when all pass, and _usage not measured_
-when the plan has no `usage` item. It is reported on every outcome, so the operator learns whether a
+when the plan has no `usage` item. The title is the ticket's, read off the world or, once the ticket
+has closed and left it, the tracker mirror, so the card says what the goal was without a lookup; the
+detail's first line names it the same way. It is reported on every outcome, so the operator learns whether a
 change is used whatever its verdict. A goal holds one open
 verdict task: a newer proposal declines the older one, and re-proposing a settled outcome reopens
 its row. The store's boot pass that declines v1's retired `outcome` rows matches their title only,

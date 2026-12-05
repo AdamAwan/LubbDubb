@@ -414,7 +414,7 @@ test('one goal, walked from a new ticket to a proven verdict', async () => {
     const outcome = system.store.humanTasks.listHumanTasksOfKind('outcome').filter((t) => t.status === 'open');
     assert.deepEqual(
       outcome.map((t) => t.title),
-      ['Sign off the verdict on #12: proven, usage not measured'],
+      ['Sign off the verdict on #12 “Exports keep their columns”: proven, usage not measured'],
     );
     assert.ok(feed(w).some((r) => /^decided: verdict proven, usage not measured: The release test passed/.test(r)));
     assert.equal(system.store.supervisor.get(GOAL)!.status, 'idle', 'a verdict closes nothing');
@@ -464,7 +464,7 @@ test('the same walk, where no reading ever saw the changed path run: proven is r
         .listHumanTasksOfKind('outcome')
         .filter((t) => t.status === 'open')
         .map((t) => t.title),
-      ['Sign off the verdict on #12: not proven, usage not measured'],
+      ['Sign off the verdict on #12 “Exports keep their columns”: not proven, usage not measured'],
     );
   } finally {
     system.store.close();

@@ -509,3 +509,27 @@ test('not_proven is never refused, with no plan at all', async () => {
     b.close();
   }
 });
+
+test('the verdict card names the ticket, even once it has closed and left the world', async () => {
+  const b = bench();
+  try {
+    b.sys.store.tickets.recordSweep('2000-01-01T00:00:00.000Z', [
+      {
+        number: 12,
+        title: 'Export the account',
+        labels: [],
+        state: 'closed',
+        workItemState: null,
+        url: null,
+        createdAt: '2000-01-01T00:00:00.000Z',
+        changedAt: '2000-01-01T00:00:00.000Z',
+      },
+    ]);
+    await call(b.sys, 'verdict_propose', { outcome: 'not_proven', summary: 's', reason: 'r' });
+    const task = b.sys.store.humanTasks.listHumanTasksOfKind('outcome')[0];
+    assert.equal(task?.title, 'Sign off the verdict on #12 “Export the account”: not proven, usage not measured');
+    assert.match(task?.detail ?? '', /^The supervisor proposes that #12 “Export the account” is not proven/);
+  } finally {
+    b.close();
+  }
+});
