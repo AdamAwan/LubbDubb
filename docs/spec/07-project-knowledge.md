@@ -4,6 +4,9 @@ How to test and watch a product belongs to that product. It lives in the project
 skills and scripts that plain Claude Code can run, so an engineer who does not use LubbDubb uses the
 same ones a supervisor does.
 
+> **Not yet built:** the [starting set](#the-starting-set) as LubbDubb's own skills, used on
+> LubbDubb itself.
+
 ## Invariants
 
 - **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · `test/projectSkillsScripts.test.ts`
@@ -40,6 +43,9 @@ with an empty `cannotCheck` when the project has no `.claude/skills/proof-plan/S
 does with the prompt, not by code.
 
 ## The starting set
+
+LubbDubb uses its own: the starting set is the project skills of LubbDubb's own repository, run on
+LubbDubb by its own fleet and by hand, so every example a team copies has worked on a real project.
 
 A copyable starting set is kept in `docs/project-skills/`: the nine skills above, and four example
 scripts that keep [the contract](#the-script-contract), `test-local/scripts/record.mjs` (start the

@@ -51,6 +51,16 @@ branch that differs from `v2`:
 It blocks the stop once; the reply ends the turn. It reaches every Claude Code session in the
 repository, the fleet's workers included, and nothing else.
 
+## The mission
+
+[`docs/mission.md`](../mission.md) is what every change is checked against, so it changes only with
+the owner's consent. Two hooks hold that, in every Claude Code session in the repository:
+
+- `.claude/hooks/mission-start.sh`, at session start, puts the mission in front of the agent.
+- `.claude/hooks/mission-guard.sh`, before a tool runs, asks the person before an edit, write or
+  shell command changes `docs/mission.md`, and refuses to open a pull request whose body has no line
+  starting `Mission check:`, saying how the change serves the mission or where it strays and why.
+
 `docs/v1/` is outside those checks. Its paths go stale as v2 removes what they name, which is why it
 is a record and not a reference.
 
