@@ -60,8 +60,7 @@ moves into the product's repository.
 
 - Urgent asks and the owners' cases, proven on a real `claude`.
   → [14](spec/14-priorities.md#urgent-asks), [14](spec/14-priorities.md#the-owners-case)
-- For teams working without LubbDubb: results saved in the project repository, then the pane
-  beside the chat. → [07](spec/07-project-knowledge.md#without-lubbdubb)
+- For teams working without LubbDubb: results saved in the project repository. → [07](spec/07-project-knowledge.md#without-lubbdubb)
 
 ## 3 — Suggest what
 

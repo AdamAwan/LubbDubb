@@ -42,31 +42,29 @@ An item is ticked only when every box is true:
 4. **Without LubbDubb: results saved in the project repository.** `/test-local`, `/test-release`
    and `/watch-release` save their result where the harness reads it too. Decide where and in what
    form first. No new skills. → [07](spec/07-project-knowledge.md#without-lubbdubb)
-5. **Without LubbDubb: the pane beside the chat** showing what is watched and the last reading.
-   → [07](spec/07-project-knowledge.md#without-lubbdubb)
 
 ## 3 — Finish stage 4 (Owners at every level)
 
-6. **Show waiting questions, and let the overseer answer early.** Decided: a question may wait up to
+5. **Show waiting questions, and let the overseer answer early.** Decided: a question may wait up to
    an hour (30 min at the feature, 30 at the module), as long as each waiting question shows in the
    cockpit — where it waits and for how long — and the overseer can answer it there. Today the cards
    show only a count. → [24](spec/24-module-supervisor.md#not-built-yet)
-7. **A goal's proof can be its feature's standing read**, instead of inventing a watch item.
+6. **A goal's proof can be its feature's standing read**, instead of inventing a watch item.
    → [26](spec/26-source-reads.md#proof-plans)
-8. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
+7. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
    acceptance criteria, not only its description. → [22](spec/22-feature-supervisor.md#not-built-yet)
-9. **A module supervisor tells a goal directly** where its work drifts from the module's
+8. **A module supervisor tells a goal directly** where its work drifts from the module's
    conventions. Decide whether an accepted document change stays the operator's commit.
    → [24](spec/24-module-supervisor.md#not-built-yet)
 
 ## 4 — Finish what is started in stages 3 and 5
 
-10. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
-    field. → [25](spec/25-insights.md)
-11. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
+9. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
+   field. → [25](spec/25-insights.md)
+10. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
     → [25](spec/25-insights.md#not-built-yet)
-12. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
-13. **Better matching** — a model-judged match in place of word overlap.
+11. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
+12. **Better matching** — a model-judged match in place of word overlap.
     → [16](spec/16-inbox.md#not-built-yet)
 
 ## After this list

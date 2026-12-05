@@ -5,7 +5,7 @@ skills and scripts that plain Claude Code can run, so an engineer who does not u
 same ones a supervisor does.
 
 > **Not yet built:** under [Without LubbDubb](#without-lubbdubb), results saved in the project
-> repository, and the pane beside the chat.
+> repository.
 
 ## Invariants
 
@@ -132,9 +132,9 @@ branch, testing a release and watching one:
   the computer is awake, with one catch-up run for what it missed. Its prompt names the goal and
   tells Claude to run the release watch skill and post the result; the starting set's `README.md`
   has one to paste. A cloud scheduled task does not suit, because it needs the repository on GitHub.
-- A pane beside the chat shows what is being watched and the last reading.
 - Results are saved in the project repository, the place the team and the harness share, so there
   is one record. Where in it, and in what form, is decided with the change that builds it.
 
-What they do not get is what the harness adds: waking on the release itself, watching while the app
+Nothing beyond the repository and plain Claude Code is required of them: no pane, plugin or app of
+ours to install. What they do not get is what the harness adds: waking on the release itself, watching while the app
 is closed, and the guards enforced in code.
