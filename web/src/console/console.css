@@ -10362,7 +10362,7 @@ span.cn-gl-dot {
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .cn-ins-grid3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
   .orc-col,
   .orc-split > * {
@@ -10483,8 +10483,14 @@ span.cn-gl-dot {
     flex-wrap: wrap;
     row-gap: 4px;
   }
-  .cn-wk-line > .cn-wk-title {
+  .cn .cn-wk-line > .cn-wk-title {
     flex: 1 1 calc(100% - 32px);
+    white-space: normal;
+    text-align: left;
+  }
+  .cn-wk-segname {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .cn-bar > .cn-bar-more {
     display: inline-flex;
@@ -10497,5 +10503,13 @@ span.cn-gl-dot {
   .cn-bar:not(.cn-bar-open) > .cn-read:not(.cn-bar-more),
   .cn-bar:not(.cn-bar-open) > .cn-reads {
     display: none;
+  }
+  .cn-frow .cn-name,
+  .cn .cn-prcard-title,
+  .cn .cn-prstack-title,
+  .cn-ins-nm {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
   }
 }
