@@ -59,7 +59,10 @@ the owner's consent. Two hooks hold that, in every Claude Code session in the re
 - `.claude/hooks/mission-start.sh`, at session start, puts the mission in front of the agent.
 - `.claude/hooks/mission-guard.sh`, before a tool runs, asks the person before an edit, write or
   shell command changes `docs/mission.md`, and refuses to open a pull request whose body has no line
-  starting `Mission check:`, saying how the change serves the mission or where it strays and why.
+  starting `Mission check:`, saying how the change serves the mission or where it strays and why. A
+  shell command is judged one part at a time (split at `&&`, `||`, `;`, `|` and new lines), so
+  reading the mission and writing another file in one command does not ask. A body passed as a file
+  (`body=@file`, `--body-file`) is read from that file.
 
 `docs/v1/` is outside those checks. Its paths go stale as v2 removes what they name, which is why it
 is a record and not a reference.
