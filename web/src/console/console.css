@@ -10452,4 +10452,35 @@ span.cn-gl-dot {
     margin-left: 0;
     white-space: normal;
   }
+  .cn-frow.cn-frow:not(.cn-srow) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+  .cn-frow:not(.cn-srow) > .cn-grow {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .cn-frow:not(.cn-srow) > .cn-slot:first-child:not(:empty) + .cn-grow {
+    flex-basis: calc(100% - var(--cn-w-lamp, 8px) - 8px);
+  }
+  .cn-frow:not(.cn-srow) > .cn-slot {
+    flex: none;
+  }
+  .cn-frow:not(.cn-srow) .cn-why-chip {
+    width: auto;
+    padding: 0 6px;
+  }
+  .cn-frow:not(.cn-srow) > .cn-slot:empty {
+    display: none;
+  }
+  .cn-wk-line {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .cn-wk-line > .cn-wk-title {
+    flex: 1 1 calc(100% - 32px);
+  }
 }

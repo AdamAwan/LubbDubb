@@ -57,6 +57,11 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
   reference on top, the feature under it when the list is flat, then watch, state, cost and changed
   on one line. The plain `#id` is hidden, since the reference already names it. Only the sortable
   headings stay.
+- A card's one-line rows (Overview's fleet and goals, among others) wrap: the title takes the
+  line, and the state word, readings and references drop under it at their natural width. On Work,
+  a goal's line does the same, so the title is never cut to a word.
+- Wide tables (errors, the orchestrator's cycles, the pet catalogue) keep their columns and scroll
+  sideways inside their card.
 - The goal line's map scrolls sideways inside its card, and its ask callout opens as a sheet at
   the foot of the screen.
 
