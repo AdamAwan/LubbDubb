@@ -249,10 +249,10 @@ export const goalPlacement: DesktopToolFactory = (deps) => ({
 export const goalInstruct: DesktopToolFactory = (deps) => ({
   description:
     'Tell the fleet what you want on a goal, in your own words. The text stands in front of every agent ' +
-    'dispatched on it until one concludes the goal, and writing it restarts the goal: a delivery is retracted ' +
-    'and a finished plan goes back to a planner. Use it when the thing built is not the thing you wanted and ' +
-    'the ticket does not say why. `withdraw` takes one back by id — which stops the words standing, but does ' +
-    'not un-retract the delivery or re-finish the plan.',
+    'dispatched on it until one concludes the goal. If the goal was marked delivered, writing it retracts ' +
+    'that delivery so the goal is worked again; it does not touch a plan, finished or not. Use it when the ' +
+    'thing built is not the thing you wanted and the ticket does not say why. `withdraw` takes one back by ' +
+    'id — which stops the words standing, but does not un-retract the delivery.',
   inputSchema: toolSchema(
     z.object({
       issue: z.number().describe('The goal number, e.g. 284.'),
