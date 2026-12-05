@@ -1157,3 +1157,159 @@ test('the check cap counts attempts on this version, not on every version of the
     'and the operator is told',
   );
 });
+
+// → docs/spec/27-pull-request-descriptions.md#a-part-with-a-second-pull-request
+test('a part’s second pull request starts undescribed, and the first one’s text is never read as its', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-desc-'));
+  const sink = recordingSink();
+  const system = manualSystem(dir, sink);
+  const { app } = await buildApp(system);
+  try {
+    system.connector.inject({ kind: 'new_issue', number: 182, title: 'Ticket sync rewrite', body: '' });
+    await system.harness.runCycle('manual');
+    seedParts(system);
+
+    const first = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back' });
+    assert.equal(first.isError, false, first.text);
+    system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
+    system.store.prDescriptions.appendDescription({
+      originRef: 'issue:182:part:cursor',
+      text: 'A restart replays the whole feed, which is the bug people see.',
+      author: 'operator',
+    });
+    await system.harness.runCycle('manual');
+    assert.deepEqual(
+      sink.bodies.map((b) => b.prNumber),
+      [1],
+      'the first pull request carries what was written for it',
+    );
+
+    // The part is restarted, or its pull request was closed and the part went back to
+    // `ready`: it opens a second one, and everything the first carried belongs to the first.
+    const second = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back again' });
+    assert.equal(second.isError, false, second.text);
+    const tail = sink.opened[1]!.body;
+    system.connector.inject({
+      kind: 'new_pr',
+      number: 2,
+      title: 'read the cursor back again',
+      branch: 'issue/182/cursor',
+    });
+    await system.harness.runCycle('manual');
+
+    assert.deepEqual(
+      system.store.prDescriptions.undescribedOpenParts().map((p) => [p.originRef, p.prNumber]),
+      [['issue:182:part:cursor', 2]],
+      'the new pull request is asked about, under its own number',
+    );
+    assert.equal(
+      system.store.prDescriptions.currentDescription('issue:182:part:cursor'),
+      null,
+      'the first pull request’s text is not this one’s current description',
+    );
+    const page = await app.inject({ method: 'GET', url: '/api/prs/2/description' });
+    assert.deepEqual(page.json(), {
+      originRef: 'issue:182:part:cursor',
+      current: null,
+      versions: [],
+      draft: null,
+    });
+    assert.deepEqual(
+      sink.bodies.map((b) => b.prNumber),
+      [1],
+      'and nothing was written above the new pull request’s footer',
+    );
+
+    const handed = await app.inject({ method: 'POST', url: '/api/prs/2/description/handoff' });
+    assert.equal(handed.statusCode, 200, 'the draft is offered, not refused as already described');
+
+    const written = await app.inject({
+      method: 'POST',
+      url: '/api/prs/2/description',
+      payload: { text: 'The cursor is read back at startup, so a restart resumes where it stopped.' },
+    });
+    assert.equal(written.statusCode, 200, written.body);
+    await system.harness.runCycle('manual');
+
+    assert.deepEqual(
+      sink.bodies.map((b) => b.prNumber),
+      [1, 2],
+      'the new text reaches the new pull request, exactly once',
+    );
+    assert.match(sink.bodies[1]!.body, /^The cursor is read back at startup/);
+    assert.ok(sink.bodies[1]!.body.endsWith(tail), 'above the footer the second open wrote');
+    assert.deepEqual(
+      system.store.prDescriptions.uncheckedDescriptions().map((d) => d.prNumber),
+      [2],
+      'and it is picked up for checking against that pull request’s diff',
+    );
+
+    // Append-only still: what shipped on the first pull request is kept, pinned to it.
+    const kept = system.store.prDescriptions
+      .listCheckedDescriptions()
+      .concat(system.store.prDescriptions.listDescriptionVersions('issue:182:part:cursor'));
+    assert.ok(
+      kept.some((v) => v.text.startsWith('The cursor is read back at startup')),
+      'the new version is the part’s chain now',
+    );
+    assert.equal(
+      system.store.prDescriptions.listDescriptionVersions('issue:182:part:cursor').length,
+      1,
+      'and the first pull request’s version is no part of it',
+    );
+  } finally {
+    await app.close();
+    system.store.close();
+  }
+});
+
+test('a version written before any pull request opened still reaches the first one', () => {
+  const system = systemWith();
+  try {
+    const ref = 'issue:390:part:validate';
+    // No body row yet, so the version is stamped with no pull request. The scope has to
+    // read that as in-scope rather than out, or nothing written from the plan sheet ever ships.
+    const early = system.store.prDescriptions.appendDescription({
+      originRef: ref,
+      text: 'Enqueue becomes the one place a payload is checked.',
+      author: 'operator',
+    });
+    assert.equal(system.store.prDescriptions.currentDescription(ref)!.id, early.id);
+    assert.deepEqual(system.store.prDescriptions.unpushedDescriptions(), [], 'nothing to push it to yet');
+
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 413, tail: 'evidence' });
+
+    assert.deepEqual(
+      system.store.prDescriptions.unpushedDescriptions().map((d) => d.prNumber),
+      [413],
+      'the open is what makes it pushable, and it is the pull request it is pushed to',
+    );
+    assert.equal(system.store.prDescriptions.currentDescription(ref)!.id, early.id);
+    assert.deepEqual(system.store.prDescriptions.undescribedOpenParts(), [], 'written is written');
+
+    // A second open pins it to 413 and leaves the new pull request undescribed.
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 414, tail: 'evidence' });
+    assert.equal(system.store.prDescriptions.currentDescription(ref), null);
+    assert.deepEqual(
+      system.store.prDescriptions.undescribedOpenParts().map((p) => p.prNumber),
+      [414],
+    );
+
+    // A repeat open of the same pull request is a no-op, so a live chain is never stranded.
+    const written = system.store.prDescriptions.appendDescription({
+      originRef: ref,
+      text: 'Mine.',
+      author: 'operator',
+    });
+    assert.equal(written.version, 2, 'the version counts the part’s whole chain, so the unique index holds');
+    assert.equal(written.supersedes, null, 'and supersedes nothing, because this pull request had nothing');
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 414, tail: 'evidence' });
+    assert.equal(system.store.prDescriptions.currentDescription(ref)!.id, written.id);
+    assert.deepEqual(
+      system.store.prDescriptions.unpushedDescriptions().map((d) => d.prNumber),
+      [414],
+    );
+  } finally {
+    system.store.close();
+  }
+});
