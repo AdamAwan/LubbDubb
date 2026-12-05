@@ -13,12 +13,7 @@ import type { RemoteTarget } from './remote.js';
 
 const run = promisify(execFile);
 
-/**
- * The four ways asking an agent binary for its version can go, each carrying what
- * `agentCheck` (`src/setup/agentCheck.ts`) needs to word it — never a flattened `null`.
- * `bare` is whether `claudeCommand` was a name searched on `PATH` rather than a path, which
- * decides whether the fix offered is an npm install or a pointer at Config.
- */
+// → docs/spec/30-setup-health.md#the-four-outcomes
 export type AgentVersionProbe =
   | { kind: 'ok'; version: string }
   | { kind: 'not-found'; bare: boolean }
@@ -125,9 +120,16 @@ export class RealSetupProbes implements SetupProbes {
       const version = stdout.trim();
       return version ? { kind: 'ok', version } : { kind: 'failed', detail: 'printed no version' };
     } catch (err) {
-      const e = err as NodeJS.ErrnoException & { killed?: boolean; code?: number | string; stderr?: string };
-      if (e.killed) return { kind: 'timed-out', afterMs: timeout };
-      const line = e.stderr === undefined ? null : firstLine(e.stderr);
+      const e = err as NodeJS.ErrnoException & {
+        killed?: boolean;
+        signal?: NodeJS.Signals | null;
+        code?: number | string;
+        stderr?: string;
+      };
+      if (e.killed === true || (e.signal !== null && e.signal !== undefined)) {
+        return { kind: 'timed-out', afterMs: timeout };
+      }
+      const line = typeof e.stderr === 'string' ? firstLine(e.stderr) : null;
       return { kind: 'failed', detail: line ? `exit ${e.code} — ${line}` : e.message };
     }
   }

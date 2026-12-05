@@ -33,7 +33,8 @@ export async function agentCheck(config: Config, probes: SetupProbes): Promise<S
         fix: { kind: 'goto', label: 'Open Config', to: 'config', group: 'Integrations' },
       };
     case 'timed-out': {
-      const detail = `${config.claudeCommand} --version did not answer within ${Math.round(probe.afterMs / 1000)}s. It may be starting cold or updating; dispatches may still work.`;
+      const seconds = (probe.afterMs / 1000).toFixed(probe.afterMs % 1000 === 0 ? 0 : 1);
+      const detail = `${config.claudeCommand} --version did not answer within ${seconds}s. It may be starting cold or updating; dispatches may still work.`;
       return {
         ...base,
         verdict: 'warn',

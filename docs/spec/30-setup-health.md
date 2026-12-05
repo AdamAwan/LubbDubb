@@ -30,17 +30,20 @@ type AgentVersionProbe =
 ## Resolving the way the launcher does
 
 `RealSetupProbes.agentVersion` first calls `resolveExecutable(command)` — the same synchronous
-resolver `StreamJsonSession` uses to launch a real agent. If it throws, that is `not-found`, with
-`bare` read off `isBareCommandName` (`src/agents/resolveCommand.ts`) — the one predicate both the
-resolver and `agentCheck` use to tell a name searched on `PATH` from a path, so the two can never
-disagree about which it was.
+resolver `StreamJsonSession` uses to launch a real agent, against the process's own `process.env`
+rather than a launch's `spec.env` (today's launches only strip two credential keys from it, never
+touch `PATH`, so this agrees with a real dispatch in practice). If it throws, that is `not-found`,
+with `bare` read off `isBareCommandName` (`src/agents/resolveCommand.ts`) — the one predicate both
+the resolver and `agentCheck` use to tell a name searched on `PATH` from a path, so the two can
+never disagree about which it was.
 
 Only once a real, executable file has been found does the probe run `<resolved> --version`, with a
 timeout read from the constructor (`new RealSetupProbes({ agentVersionTimeoutMs })`), defaulting
 to 20 seconds — up from the 5 seconds the folded check used, since this reading runs off the
 cockpit's hot path and a genuinely cold binary deserves the extra wait before it is reported red.
-A killed run is `timed-out`; any other failure is `failed`, carrying the exit code and the first
-non-empty line of `stderr` where there is one.
+A run the timeout killed — `killed`, or a signal with no `killed` flag — is `timed-out`; a run that
+exits with nothing on `stdout` is `failed` with `'printed no version'`; any other failure is
+`failed`, carrying the exit code and the first non-empty line of `stderr` where there is one.
 
 ## Wording each outcome
 
