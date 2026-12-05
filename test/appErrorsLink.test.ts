@@ -139,7 +139,8 @@ function landing(goalRef: string, sha: string, recordedAgo: number): GoalLanding
 }
 
 function reach(sha: string, status: EnvironmentReading['status'], observedAgo: number): EnvironmentReading {
-  return { sha, environment: 'test', status, detail: null, observedAt: at(observedAgo) };
+  const observedAt = at(observedAgo);
+  return { sha, environment: 'test', status, detail: null, observedAt, statusSince: observedAt };
 }
 
 test('the arrival window: what reached the environment in the period, undecided while any landing is unknown', () => {

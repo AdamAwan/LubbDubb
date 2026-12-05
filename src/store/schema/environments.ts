@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS goal_landings (
 -- What an environment probe said about one landed commit (see EnvironmentStore).
 -- Stored so the cost of the feature is not a process spawn per landing per
 -- environment per pulse: a reached verdict is never re-asked, and the rest are.
+-- status_since (added later, see ENVIRONMENT_COLUMNS) is when the current status began, carried
+-- forward across a re-probe that repeats it and reset by any change -- what the stuck-goal check
+-- measures from; observed_at stays "last probed" for due() and the arrival guard.
 CREATE TABLE IF NOT EXISTS environment_reach (
   sha         TEXT NOT NULL,
   environment TEXT NOT NULL,

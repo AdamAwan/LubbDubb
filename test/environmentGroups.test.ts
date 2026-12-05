@@ -31,7 +31,8 @@ function landing(over: Partial<GoalLanding> & { prNumber: number; sha: string })
 }
 
 function reading(over: Partial<EnvironmentReading> & { sha: string; environment: string }): EnvironmentReading {
-  return { status: 'reached', detail: null, observedAt: '2026-01-02T00:00:00.000Z', ...over };
+  const observedAt = over.observedAt ?? '2026-01-02T00:00:00.000Z';
+  return { status: 'reached', detail: null, observedAt, statusSince: observedAt, ...over };
 }
 
 test('an ungrouped environment is a band of one, and a declared group is a band of its members', () => {
