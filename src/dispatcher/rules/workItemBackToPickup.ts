@@ -23,9 +23,9 @@ export function workItemBackToPickup(s: StageContext): void {
           `pick it up while it sits there. Move it back to "${returnState}" if the fleet should do the rest, or ` +
           `mark the issue done if no more work is expected.`
         : `Work item #${issue.number} ("${issue.title}") is in "${inReviewState}" with no open PR, and its ` +
-          `plan was sent back to a planner by a replan. The harness never moves a work item backwards, so ` +
-          `nothing will pick it up while it sits there. Move it back to "${returnState}" so the fleet can ` +
-          `pick up the amended plan.`;
+          `plan was sent back to a planner for a new decomposition. The harness never moves a work item ` +
+          `backwards, so nothing will pick it up while it sits there. Move it back to "${returnState}" so the ` +
+          `fleet can pick up the amended plan.`;
     const ref = issueOriginRef('reviewStranded', issue.number);
     if (askedAlready(ref, s.ctx.openEscalations, s.ctx.recentDecisions)) continue;
     s.raw.push({
@@ -36,7 +36,7 @@ export function workItemBackToPickup(s: StageContext): void {
       rule: 'work-item-back-to-pickup',
       reason:
         `Work item #${issue.number} is open in "${inReviewState}" with no open PR and ` +
-        `${verdict.kind === 'more_work' ? 'work reported outstanding' : 'its plan sent back for a replan'}; ` +
+        `${verdict.kind === 'more_work' ? 'work reported outstanding' : 'its plan sent back to a planner'}; ` +
         `ask a human whether to move it back rather than moving it.`,
     } satisfies RawAction);
   }

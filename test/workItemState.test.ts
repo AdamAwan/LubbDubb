@@ -525,7 +525,7 @@ test('a replan on a review-state item asks the operator once, and never moves it
   await system.harness.runCycle('manual');
   const asked = strandedAsks(system, 57);
   assert.equal(asked.length, 1, 'the operator is asked once');
-  assert.match(asked[0]!.prompt, /replan/);
+  assert.match(asked[0]!.prompt, /sent back to a planner/);
   assert.deepEqual(transitions(system), [], 'the harness never moves a work item backwards');
 
   await system.harness.runCycle('manual');

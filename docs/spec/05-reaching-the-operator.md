@@ -61,13 +61,14 @@ the goal, since its context's `originRef` is the goal's root origin.
 Dispatcher rule `work-item-back-to-pickup` (`docs/v1/05-dispatcher.md#issue-shortfall--routing-a-failed-assessment`)
 already asks the operator once when a work item parked in the review state has an unresolved
 `more_work` verdict and no open PR — the harness never moves a tracker item backwards, so only a
-person can send it back to pickup. `POST /api/plans/:id/replan` is the same shape of dead end from
-the other side: it sends a `complete` plan back to `planning`, which `planInFlight` reads as work
-already in hand, so the rule's existing check (`workItemRelease`) stays silent and nothing ever asks.
-`work-item-back-to-pickup` now also fires when the item's plan is `planning` with no open PR,
-regardless of verdict, asking the operator to move the item back so the fleet can pick up the amended
-plan. → `test/workItemState.test.ts` ("a replan on a review-state item asks the operator once, and
-never moves it")
+person can send it back to pickup. Sending a plan back to a planner is the same shape of dead end
+from the other side: both `POST /api/plans/:id/replan` and accepting a plan-cause shortfall
+(`actOnShortfall`, `src/plans/planApproval.ts`) set the plan's status to `planning`, which
+`planInFlight` reads as work already in hand, so the rule's existing check (`workItemRelease`) stays
+silent and nothing ever asks. `work-item-back-to-pickup` now also fires when the item's plan is
+`planning` with no open PR, regardless of verdict, asking the operator to move the item back so the
+fleet can pick up the new plan. → `test/workItemState.test.ts` ("a replan on a review-state item asks
+the operator once, and never moves it")
 
 ## A conversation
 
