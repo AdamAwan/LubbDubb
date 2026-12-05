@@ -116,7 +116,7 @@ placeholders.
   → [24](spec/24-module-supervisor.md)
 - **Source reads** — done: a supervisor reads a source through a query, a script or a question the
   harness runs and records, now or on a cadence, with no model turn per reading; a proof plan's watch
-  item that names a check script is read by the harness; a goal hands a read up to its feature once
+  item that names a check script, or its feature's standing read, is read by the harness; a goal hands a read up to its feature once
   signed off. The cockpit lists every read and script, stops any, and promotes a local script into
   the project. → [26](spec/26-source-reads.md)
 - **Signals as the watcher** — done: a signal splits into entries by feature or module, and a

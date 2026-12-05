@@ -74,7 +74,7 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
               <td>{item.looksFor ?? 'harm'}</td>
               <td>
                 {item.what}
-                <div className="sf-faint">{item.how}</div>
+                <div className="sf-faint">{howText(item.how)}</div>
               </td>
               <td>{item.passWhen}</td>
               <td>{item.seenWhen ?? '—'}</td>
@@ -84,6 +84,12 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
       </table>
     </>
   );
+}
+
+/** A watch item that stands on its feature's read names it as `read:#<id>`. → docs/spec/26-source-reads.md#proof-plans */
+function howText(how: string): string {
+  const read = /^read:#?(\d+)$/.exec(how.trim());
+  return read === null ? how : `its feature’s standing read #${read[1] ?? ''}`;
 }
 
 function Capture({ e }: { e: GoalEvidenceView & { captureUrl: string } }): JSX.Element {

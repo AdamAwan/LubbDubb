@@ -29,7 +29,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 | `kind`        | `local` (run once on the branch before merge), `test` (run once after release) or `watch` (read repeatedly). |
 | `looksFor`    | `harm`, `effect` or `usage` ([what an item looks for](#what-an-item-looks-for)).                             |
 | `what`        | What is being shown, in one sentence.                                                                        |
-| `how`         | The project skill or script that shows it ([07](07-project-knowledge.md)).                                   |
+| `how`         | The project skill or script that shows it ([07](07-project-knowledge.md)), or for a `watch`, `read:#<id>`.   |
 | `passWhen`    | What counts as a pass.                                                                                       |
 | `seenWhen`    | What counts as the changed path having run. Required for a `watch`.                                          |
 | `environment` | Where, when the project has more than one. Never on a `local` item.                                          |
@@ -165,7 +165,8 @@ Evidence is recorded by the worker tool `evidence_record`, available under `supe
 The harness records evidence too: a `watch` item whose `how` names a check script is read by the
 standing-read desk, each reading recorded with no worker (`by_agent` empty), and its `evidence` event
 held for the next wake unless its verdict differs from the item's last
-([26](26-source-reads.md#proof-plans)). A watch item a skill shows is still read by a worker.
+([26](26-source-reads.md#proof-plans)). So is a `watch` item whose `how` is `read:#<id>`, its feature's
+standing read of a check script. A watch item a skill shows is still read by a worker.
 
 The supervisor reads evidence with `goal_read`. It has no tool that writes it.
 

@@ -201,3 +201,61 @@ test('a goal hands a read up to its live feature only once its verdict is signed
     b.close();
   }
 });
+
+test('a watch item can stand on its feature’s standing read instead of inventing one', async () => {
+  const b = bench();
+  try {
+    const tools = buildSupervisorTools(b.sys.supervisor.deps, { goal: GOAL, wakeId: 'w' });
+    const item = { ...WATCH, id: 'exports-healthy', looksFor: 'effect', environment: undefined };
+    const write = (how: string, kind = 'watch') =>
+      call(tools, 'proof_plan_write', {
+        items: [{ ...item, how, kind }],
+        doneWhen: 'a week clean',
+        cannotCheck: 'nothing beyond exports',
+        reason: 'the feature already reads export errors',
+      });
+
+    assert.match(text(await write('read:#1')), /no live feature supervisor/);
+
+    b.sys.store.features.mark(FEATURE);
+    b.sys.store.supervisor.ensure(FEATURE);
+    b.sys.store.features.setFeatureOf(GOAL, FEATURE);
+    const standing = (owner: number) =>
+      b.sys.store.reads.addStanding({
+        owner,
+        spec: { kind: 'script', script: 'export-errors', args: { environment: 'prod' }, sinceMinutes: 1440 },
+        everyMinutes: 1440,
+        untilAt: null,
+        condition: { kind: 'verdict', is: 'fail' },
+        deliver: 'wake',
+        reason: 'export health',
+        nextDueAt: new Date(START + 86_400_000).toISOString(),
+        lastRunId: null,
+        lastAnswered: null,
+      });
+    const others = standing(99);
+    assert.match(text(await write(`read:#${String(others.id)}`)), /not a standing read of your feature #40/);
+    const ours = standing(FEATURE);
+    assert.match(text(await write(`read:#${String(ours.id)}`, 'test')), /only a watch item/);
+
+    const written = await write(`read:#${String(ours.id)}`);
+    assert.notEqual(written.isError, true, text(written));
+    const plan = b.sys.store.supervisor.newestProofPlan(GOAL)!;
+    b.sys.store.supervisor.setProofPlanStatus(GOAL, plan.version, 'accepted', null);
+    b.sys.store.supervisor.setWatch(GOAL, new Date(START).toISOString(), new Date(START + 3 * 3_600_000).toISOString());
+    await b.tick(1);
+
+    const read = b.sys.store.reads.proofReadOf(GOAL, 'exports-healthy');
+    assert.ok(read, 'the harness reads it for the goal');
+    assert.equal(read.owner, GOAL);
+    assert.deepEqual(read.spec, { ...ours.spec, sinceMinutes: 60 });
+    assert.equal(b.sys.store.reads.getStanding(ours.id)?.owner, FEATURE, 'the feature keeps its own read');
+    const evidence = b.sys.store.supervisor.listEvidence(GOAL);
+    assert.equal(evidence.length, 1);
+    assert.equal(evidence[0]!.item, 'exports-healthy');
+    assert.equal(evidence[0]!.verdict, 'pass');
+    assert.equal(evidence[0]!.environment, 'prod');
+  } finally {
+    b.close();
+  }
+});

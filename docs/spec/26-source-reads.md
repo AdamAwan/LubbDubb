@@ -13,8 +13,7 @@ standing cost and a model a per-call one ([v1 29](../v1/29-post-deploy-watch.md#
 It was proposed as _source scripts_. v1's post-deploy watch keeps running where configured
 ([04](04-post-merge.md#beside-the-v1-machinery)); this is built beside it and shares its sources.
 
-> **Not yet built:** a goal saying its proof is its feature's standing read
-> ([proof plans](#proof-plans)), and what is [left for later](#later).
+> **Not yet built:** what is [left for later](#later).
 
 ## Invariants
 
@@ -37,6 +36,7 @@ It was proposed as _source scripts_. v1's post-deploy watch keeps running where 
 - **A question quotes; it never judges a number**, and only a feature's or a module's supervisor asks one, never of a `personal` script. → [§](#questions) · `test/sourceQuestions.test.ts`
 - **A question answers later, by event, and the same question over the same items is answered from the record**, with no turn. → [§](#questions) · `test/sourceQuestions.test.ts`
 - **A proof plan's `watch` item that names a check script is read by the harness, and every reading is evidence** recorded with no worker; its event waits for the goal's next wake unless the verdict changed. → [§](#proof-plans) · `test/proofReads.test.ts`
+- **A goal's `watch` item may stand on its feature's standing read** of a check script, named `read:#<id>`, rather than inventing its own; the harness reads a copy for the goal and the feature keeps its read. → [§](#proof-plans) · `test/proofReads.test.ts`
 - **A read is handed up only once the goal's verdict is signed off, and only to its live feature**, which keeps it past the goal's maximum watch until it stops it or retires. → [§](#handing-a-read-up) · `test/proofReads.test.ts`
 - **The operator can stop any standing read, and only the operator promotes a script**; a stopped read's owner hears of it at its next wake. → [§](#in-the-cockpit) · `test/sourceReadsCockpit.test.ts`
 - **A question that cannot be answered is `unknown`**: the read could not tell, no reading turn can run, or the turn failed or gave no answer. An `unknown` answer neither opens nor clears an episode. → [§](#questions) · `test/sourceQuestions.test.ts`
@@ -336,9 +336,15 @@ by a worker on a timer, that was two wakes and a worker per reading.
   does_ — still never the supervisor.
 - A goal's wake lists its proof reads with their item ([in the wake message](#in-the-wake-message)).
 
-> **Not yet built:** a goal with nothing to watch saying its proof is its feature's standing read,
-> rather than inventing an item. The plan's rule that something looks for `effect` or `usage` still
-> holds.
+- **A `watch` item may stand on its feature's standing read** instead of inventing one: its `how` is
+  `read:#<id>`. `proof_plan_write` refuses it unless the item is a `watch`, the goal has a live
+  feature, and the read is that feature's, `active`, and a script read of a `check` script, so each
+  reading carries a verdict (`featureReadRefusal`). Once the plan is accepted and the watch started,
+  `setUpProofReads` sets up a proof read like any other, its spec a copy of the feature's read with
+  `{since}` the hour; the feature's own read is untouched. A copy, not a share: the goal's readings
+  keep its own cadence and end, and the feature stopping its read later does not stop the goal's.
+  The plan's rule that something looks for `effect` or `usage` still holds. The Supervisor pane
+  shows the item's `how` as _its feature's standing read #<id>_.
 
 ### Handing a read up
 
