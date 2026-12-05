@@ -11,6 +11,9 @@ handed to every feature supervisor in the module, and through them their goals' 
 it: a feature's question goes to it before the operator. It may suggest a new text for the document,
 as a card; nothing is written. It never dispatches work and never picks a goal's move.
 
+> **Not yet built:** waiting questions shown in the cockpit and answerable before they reach the
+> operator ([not built yet](#not-built-yet)).
+
 It was proposed as the _ModuleBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The name in
 code, config and the cockpit is _module supervisor_. One supervisor over every module and feature was
 weighed and rejected: it would hold far more than one turn can read, and ownership is what keeps each
@@ -175,7 +178,10 @@ the feature passed it up with, else `other`:
 - by `ModuleDesk` at once where the module has no live supervisor, or module supervisors are off.
 
 A goal's question can so wait up to 30 minutes at its feature and 30 more at its module before it
-reaches the operator.
+reaches the operator. That is decided, and the wait stays, on one condition: the operator sees every
+waiting question — the question, where it waits, and for how long — and can answer it there, before
+it reaches them. A question answered that way is closed at every level it passed through. Today a
+supervisor card shows only how many questions wait on it ([not built yet](#not-built-yet)).
 
 ## Suggesting a document change
 
@@ -253,6 +259,9 @@ shares. Turned off, a module supervisor already born keeps its row and history a
 
 ## Not built yet
 
+- **Waiting questions in the cockpit, answerable early.** Each question waiting on a feature or
+  module supervisor, with where it waits and how long it has waited, and the operator able to answer
+  it before it is passed on ([questions](#questions)). Today the cards show a count.
 - **Writing an accepted document change.** It would be a commit to the product's repository, which no
   supervisor makes; the operator commits it.
 - **Telling a goal's supervisor directly** where its work drifts from the module's conventions; today

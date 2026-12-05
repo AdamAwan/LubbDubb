@@ -127,8 +127,9 @@ Next, in order:
 
 1. **Prove sources on a real `claude`.** Two `--mcp-config` files and an unlisted tool refused under
    `--permission-mode dontAsk` are tested only against a fake spawner.
-2. **Tidy the ModuleBoss**: decide whether a question may wait up to an hour (30 minutes at the
-   feature, 30 at the module) before it reaches the overseer. Retiring a module's supervisor with no
+2. **Tidy the ModuleBoss**: show each question waiting on a feature or module supervisor in the
+   cockpit, with how long it has waited, and let the overseer answer it there. Decided: a question
+   may wait up to an hour (30 minutes at the feature, 30 at the module) on that condition. Retiring a module's supervisor with no
    live feature, including after a rename in the extension, is done
    ([24](spec/24-module-supervisor.md#one-more-supervisor)).
 
