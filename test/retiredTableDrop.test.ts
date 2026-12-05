@@ -139,3 +139,26 @@ test("the agents' old findings and lessons are dropped, and Insights findings ca
   assert.equal(reopened.findings.latestActs().size, 1, 'the new table survives the next boot');
   reopened.close();
 });
+
+test('every other table retired without a drop is dropped on the next boot', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'lubbdubb-retired-undropped-')), 'old.db');
+  const db = new Database(path);
+  const retired = [
+    'connector_events',
+    'pr_review_intake',
+    'knowledge_facts',
+    'knowledge_asks',
+    'knowledge_contradictions',
+    'knowledge_corroborations',
+    'knowledge_graduations',
+    'knowledge_similarities',
+  ];
+  for (const table of retired) db.exec(`CREATE TABLE ${table} (id TEXT)`);
+  db.prepare(`INSERT INTO knowledge_facts VALUES ('k1')`).run();
+  db.close();
+
+  new Store(path).close();
+
+  const names = tables(path);
+  for (const table of retired) assert.ok(!names.includes(table), table);
+});

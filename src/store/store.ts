@@ -128,6 +128,17 @@ const OBSTACLE_RETIRED_TABLES: readonly string[] = [
 
 const CLAIM_FOLD_RETIRED_TABLES: readonly string[] = ['lessons'];
 
+const UNDROPPED_RETIRED_TABLES: readonly string[] = [
+  'connector_events',
+  'pr_review_intake',
+  'knowledge_facts',
+  'knowledge_asks',
+  'knowledge_contradictions',
+  'knowledge_corroborations',
+  'knowledge_graduations',
+  'knowledge_similarities',
+];
+
 const CLAIM_FOLD_RETIRED_SHAPES: readonly RetiredShape[] = [
   { table: 'findings', detect: (columns) => columns.includes('agent_id') && !columns.includes('subject') },
 ];
@@ -143,6 +154,7 @@ function migrate(db: Database.Database, clock: Clock): void {
     ...GOAL_CRITERIA_RETIRED_TABLES,
     ...OBSTACLE_RETIRED_TABLES,
     ...CLAIM_FOLD_RETIRED_TABLES,
+    ...UNDROPPED_RETIRED_TABLES,
   ]);
   const intentsAreNew = !tableExists(db, 'remote_run_intents');
   rebuildTables(db, [...VALIDATION_REBUILDS, ...GRAPH_REBUILDS], () => db.exec(SCHEMA));
