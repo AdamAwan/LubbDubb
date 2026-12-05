@@ -19,6 +19,7 @@ import type { ColumnMigrations } from './migrate.js';
 export const ENVIRONMENT_COLUMNS: ColumnMigrations = {
   goal_arrivals: { watched_at: 'TEXT', sheeted_at: 'TEXT' },
   goal_landings: { on_integration: 'TEXT', merged_at: 'TEXT' },
+  environment_reach: { status_since: 'TEXT' },
 };
 
 export function repairPartRefGoals(db: Database.Database): void {
@@ -98,8 +99,13 @@ export class EnvironmentStore {
   }): void {
     this.ctx
       .prep(
-        `INSERT OR REPLACE INTO environment_reach (sha, environment, status, detail, observed_at)
-         VALUES (@sha, @environment, @status, @detail, @observedAt)`,
+        `INSERT INTO environment_reach (sha, environment, status, detail, observed_at, status_since)
+         VALUES (@sha, @environment, @status, @detail, @observedAt, @observedAt)
+         ON CONFLICT(sha, environment) DO UPDATE SET
+           status_since = CASE WHEN environment_reach.status = excluded.status
+                            THEN COALESCE(environment_reach.status_since, environment_reach.observed_at)
+                            ELSE excluded.observed_at END,
+           status = excluded.status, detail = excluded.detail, observed_at = excluded.observed_at`,
       )
       .run({ ...input, observedAt: this.ctx.now() });
   }
@@ -299,6 +305,7 @@ export class EnvironmentStore {
       status: r.status as EnvironmentReachStatus,
       detail: r.detail,
       observedAt: r.observed_at,
+      statusSince: r.status_since ?? r.observed_at,
     }));
   }
 }
@@ -353,6 +360,7 @@ interface ReachRow {
   status: string;
   detail: string | null;
   observed_at: string;
+  status_since: string | null;
 }
 
 interface HeadRow {

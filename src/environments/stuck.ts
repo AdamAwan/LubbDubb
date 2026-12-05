@@ -46,9 +46,9 @@ export function stuckGoals(input: {
       let since: string | null = null;
       for (const landing of mine) {
         const reading = verdicts.get(landing.sha);
-        if (reading?.status !== 'absent' || reading.observedAt > floor) continue;
+        if (reading?.status !== 'absent' || reading.statusSince > floor) continue;
         absent += 1;
-        if (since === null || reading.observedAt < since) since = reading.observedAt;
+        if (since === null || reading.statusSince < since) since = reading.statusSince;
       }
       if (absent > 0 && since !== null) out.push({ goalRef, environment: environment.name, hold, absent, since });
     }
