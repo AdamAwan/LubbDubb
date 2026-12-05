@@ -162,6 +162,27 @@ export interface Finding {
   acted: FindingActed | null;
 }
 
+export type SupervisorLevel = 'goal' | 'feature' | 'module' | 'fleet';
+
+/** What one level of supervisor cost over the window, and what it did for it. */
+export interface SupervisorSpend {
+  level: SupervisorLevel;
+  /** Supervisors of this level that woke in the window. */
+  supervisors: number;
+  wakes: number;
+  /** Wakes that chose, asked or decided something. */
+  acted: number;
+  failed: number;
+  costUsd: number;
+  costBeforeUsd: number;
+  /** Cost of the wakes that did nothing. */
+  idleCostUsd: number;
+  /** Cost over the wakes that acted; null where none did. */
+  costPerActUsd: number | null;
+  /** Findings filed in the window. */
+  filed: number;
+}
+
 export interface InsightsPage {
   window: WindowSpan;
   before: WindowSpan;
@@ -171,6 +192,7 @@ export interface InsightsPage {
   /** Labels to decide: provisional ones, and approved ones unused for thirty days. */
   labels: LabelToDecide[];
   effort: EffortSplit;
+  supervisors: SupervisorSpend[];
   trends: Trends;
   fine: FineCheck[];
   /** Before-and-after checks still open, and those that held, for a week after they closed. */

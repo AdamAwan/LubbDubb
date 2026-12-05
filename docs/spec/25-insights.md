@@ -23,6 +23,7 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · `test/cockpitPlace.test.ts`
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
 - **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
+- **Supervisor cost is split by level** — goal, feature, module, fleet — as each key stands now, and a level that woke in neither week is not drawn. → [§](#what-the-supervisors-cost) · `test/insightsSupervisorSpend.test.ts`
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
 - **A tripped count is told to its owner once per trip**: a goal's feature supervisor, else its module's; a module's own; else the fleet's. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
 - **A supervisor files only on a finding that holds now and is its own**, or a module on itself, with actions the finding offers; who it is comes from its wake, never an argument. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
@@ -51,10 +52,12 @@ to bottom:
 4. **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
    ([labels](#labels)); not drawn when there is none and no finding sends you there.
 5. **Where the effort went** — three bars ([§](#where-the-effort-went)).
-6. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
-7. **Checked and fine** — one line per check that ran and did not trip, then each open or held
+6. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
+   no supervisor woke in either week.
+7. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
+8. **Checked and fine** — one line per check that ran and did not trip, then each open or held
    [before and after](#after-you-act).
-8. **Records** — folded shut ([records](#records)).
+9. **Records** — folded shut ([records](#records)).
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
@@ -118,7 +121,8 @@ of: a slot held is a slot no other goal has.
 - A span is cut at the window's edges, so a run that crosses one counts only its part inside.
   Windows are `(from, to]`: what happened at the instant the page is counted is in the window.
 - Supervisor turns, the priorities, signals and standup turns are not agent time: they hold no slot
-  ([02](02-supervisor.md#the-turn)). Their cost is in the records.
+  ([02](02-supervisor.md#the-turn)). Their cost is in the records, and the supervisors' is split by
+  level in [what the supervisors cost](#what-the-supervisors-cost).
 - An agent with no span at all counts its `started_at` to `ended_at` (or now) from `agents`, and
   the page says how much of the window was counted that way (`effort.fallbackMs`).
 - An agent that carries on working while its row still says `waiting` (a park only _asks_ it to
@@ -195,6 +199,28 @@ Three bars of the window's agent time, each part with its cost beside it (`build
   goal's first send-back. Otherwise a goal is a bug fix where its tracker type is `issueBugType`
   (default `Bug`) or it carries a label in `insights.bugLabels` (default `["bug"]`), both compared
   without case, and a new feature otherwise. Work on no goal is in none of the three.
+
+## What the supervisors cost
+
+Supervisor turns hold no slot, so they are not agent time; they are money. This section answers
+whether each level of owner is worth what it costs (`buildSupervisorSpend`,
+`src/insights/supervisorSpend.ts`, fed by `supervisorWakes`, `src/insights/supervisorWakes.ts`).
+
+- **A wake's level** is read from its key as it stands now (`levelOf`): `0` the fleet, a negative
+  key a module, a key marked in `feature_supervisors` a feature, else a goal. The same level is the
+  `kind` column of the records' _Supervisor turns_ table.
+- **Per level, over the window:** how many supervisors woke, their wakes (and how many failed), the
+  cost of those wakes (`supervisor_wakes.cost_usd`) against the week before, and the share of wakes
+  that **acted**: wrote an `action`, `asked` or `decided` feed row ([06](06-feed.md)).
+- **Cost per wake that acted** is the level's cost over its acting wakes, or _none acted_. **Spent
+  idle** is the share of its cost on wakes that acted on nothing. **Findings filed** counts the
+  level's [filings](#who-counts-and-who-judges) in the window; a goal's supervisor files none, so its
+  cell is blank.
+- **Drawn** (`SupervisorsSection`, `web/src/components/insightsSupervisors.tsx`) as one bar per level,
+  its length the level's cost, split into the cost of wakes that acted and of wakes that did nothing,
+  with the cost and the idle share on the right and the rest of the counts in a line under it.
+- It draws numbers and no verdict: whether a level is worth it is the overseer's call. It raises no
+  finding.
 
 ## Trends
 
