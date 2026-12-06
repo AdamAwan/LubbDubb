@@ -2223,7 +2223,8 @@ Like the per-check routes, it runs no cycle. → [20](20-validation.md#marking-t
 
 ### `POST /api/issues/:number/validation/:checkId/handover`
 
-Body `{to: 'fleet' | 'human'}`, and **the only writer of a check's `actor`**. Handing a check to the
+Body `{to: 'fleet' | 'human'}`, and **the operator's writer of a check's `actor`** (the other is ingestion, where the planner nominated a
+check whose every step the configuration gives to the fleet — [20](20-validation.md#who-runs-a-check)). Handing a check to the
 fleet is an operator act by construction: no plan document, no amendment and no agent reaches this
 route, which is what keeps "an agent may run this" a statement about the deployment rather than a
 planner's guess about it. `fleetCandidate` is the planner's argument for pressing it; it is not this.

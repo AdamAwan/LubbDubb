@@ -200,7 +200,7 @@ export const ValidationCheckSchema = strictObject(
       .transform((list) => (list.length > MAX_STEPS ? list.slice(0, MAX_STEPS) : list))
       .optional(),
   },
-  'a check declares only id/title/do/expect/proof/uses/covers/rationale/steps/fleetCandidate/why — who runs it is not yours to say',
+  'a check declares only id/title/do/expect/proof/uses/covers/rationale/steps/fleetCandidate/why — who runs it follows from its steps, not from you',
 );
 
 export const ValidationSchema = strictObject(

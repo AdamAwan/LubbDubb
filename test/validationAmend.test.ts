@@ -301,7 +301,7 @@ test('an amendment is parsed by the plan document schema, so it refuses what tha
     checks: [check({ id: 'x', actor: 'fleet' })],
   });
   assert.equal(actor.isError, true);
-  assert.match(actor.text, /who runs it is not yours to say/);
+  assert.match(actor.text, /who runs it follows from its steps/);
 
   const path = await callTool(system, agent, 'validation_amend', {
     note: 'n',

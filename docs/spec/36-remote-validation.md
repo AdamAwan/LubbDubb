@@ -276,9 +276,9 @@ operator's reason, drawn distinctly on the goal page.
 | `passed`   | The run satisfied what was declared. A **retried pass is a pass**, and the row records that it was retried. | `passed`, `resultBy: 'spec'` — see [What a spec reading is worth](#what-a-spec-reading-is-worth)                                                                                |
 | `failed`   | The run did not satisfy what was declared.                                                                  | `failed`, `resultBy: 'spec'`                                                                                                                                                    |
 | `blocked`  | **No reading was taken.** Nothing was learned about the goal.                                               | Nothing at all                                                                                                                                                                  |
-| `captured` | A `screenshot` step handed a **screen** back. Nothing was asserted and nothing is green.                    | `captured` plus the image, `resultBy` the assertion's instrument or `agent` where nothing asserted — see [A screen from the sheet's own run](#a-screen-from-the-sheets-own-run) |
+| `captured` | A `screenshot` step handed a **screen** back on a check that asserts nothing else. Nothing is green.        | `captured` plus the image, `resultBy` the assertion's instrument or `agent` where nothing asserted — see [A screen from the sheet's own run](#a-screen-from-the-sheets-own-run) |
 
-Eleven things produce `blocked`, and the number of roads into it is the point:
+Twelve things produce `blocked`, and the number of roads into it is the point:
 
 - the row's query is **not approved for this environment**;
 - the selector **matched zero tests**, or **matched more than it ran**;
@@ -291,7 +291,9 @@ Eleven things produce `blocked`, and the number of roads into it is the point:
 - the environment **moved mid-run and the row failed**;
 - a check whose plan asks for a **screen** came back without one, or whose author demanded
   [`proof`](20-validation.md#proof) and whose pass named no capture;
-- the report named a screen that is **not a file name** — a path, or a URL.
+- the report named a screen that is **not a file name** — a path, or a URL;
+- the run reported an **assertion it could not take** — most often because the tenant holds none of
+  the data it measures — with a `note` naming what was missing.
 
 **`blocked` resolves per row, never per run**, and that is the sharpest edge in the document.
 Reachability differs by row kind inside one environment: browser rows reach the app over public
@@ -1191,15 +1193,19 @@ half an operator acts on. It is in the run's briefing for that reason.
 
 **Rows, never counts**, the state contract's own
 refusal: a report that declares totals defeats matched-versus-executed, which is the guard, because
-the declared count is the thing being checked. A status word the parse does not recognise folds to
+the declared count is the thing being checked. The words it reads are `passed`, `failed`, `blocked`
+and `skipped`. `blocked` is an assertion the run could not take — the data it needed is not in the
+tenant, most of all — and its `note` names what was missing; the row's reading carries that note,
+because it is what an operator seeds before the next run. A skip says nothing about why, which is why
+the two are different words. A status word the parse does not recognise folds to
 `skipped` rather than to `passed` — an unread word must never be the one that colours a row green.
 The shape is appended to the run's prompt in `briefing`, so the agent knows which file to point at.
 
 **The order the arms are tried in is load-bearing**, and it is `foldRowOutcome`'s own doc comment:
 a report nobody could read blocks every row through it; a selector the report names **no test**
 under is `blocked`; a test that genuinely **failed** is a failure whatever else the row did — a
-narrowed run is not a reason to withhold a red the deployed product actually earned; and only then
-the narrowing case, `blocked` and never `failed`. A row whose `matched` is zero or absent is
+narrowed run is not a reason to withhold a red the deployed product actually earned; a test the run
+reported `blocked` is `blocked`, carrying the run's notes; and only then the narrowing case, `blocked` and never `failed`. A row whose `matched` is zero or absent is
 `blocked` too, because a row whose selector matched nothing is never a pass — and **absent** now
 means _the listing has not been taken for this row yet_, which blocks through the same arm it always
 did. That the column's null changed meaning without changing what it does is why it needs no
@@ -1720,7 +1726,8 @@ What it removes is not the person; it is the **journey**. Today a visual check m
 in, arrange the data, navigate to the screen and only then use the one faculty a machine does not
 have. The capture moves everything before the looking onto the fleet.
 
-So the row does not go green on its own, and it does not sit `unrun` either. It reaches a state that
+So a row whose check asserts nothing else does not go green on its own, and it does not sit `unrun`
+either. It reaches a state that
 says **captured, waiting to be looked at**, carrying the image — and it becomes `passed` or `failed`
 only when a person records a reading, which is
 [a result is declared, never derived](20-validation.md#states) applied exactly as written. A capture
@@ -1789,11 +1796,20 @@ Three rules decide what such a row comes back as, and each is one this design al
   the screen rides it as evidence for the failure.
 - **A screen that never arrived is `blocked`, even where the assertion passed.** Handing the screen
   back is the whole of what the step is for, so a `passed` there would be green about something else.
-- **Otherwise the row is `captured`** — never `passed`. `RemoteRowOutcome` gains that value beside
-  `passed`, `failed` and `blocked`; it is a value on an existing column, written only by new code, so
-  no database from before it holds one and nothing is migrated. It is counted apart from both on the
-  Environments card's fold line: a captured row is neither a red somebody must act on nor a row
-  nothing was learned from.
+- **Where the check asserts, the assertion decides.** A pass stays `passed` and a `blocked` stays
+  `blocked`, and the screen rides beside either as evidence. The pass was earned by the assertion,
+  not by anybody reading the image, so the image claims nothing — the narrowing a check's `proof`
+  already makes, with the author's own `screenshot` step as the demand.
+- **Only a check that asserts nothing is `captured`** — never `passed`.
+
+**A check that measures and also wants a person's eye is two checks.** Letting the screen turn an
+asserting row `captured` put every measurable check in front of a person, which is the journey the
+run exists to remove. The measured half belongs to a check the run decides, and the judgement to a
+`screenshot`-only check a person settles; the planner's prompt says so. `RemoteRowOutcome` gains that value beside
+`passed`, `failed` and `blocked`; it is a value on an existing column, written only by new code, so
+no database from before it holds one and nothing is migrated. It is counted apart from both on the
+Environments card's fold line: a captured row is neither a red somebody must act on nor a row
+nothing was learned from.
 
 **The harness moves the file, and both properties of a capture survive it.** The agent writes the
 image into the run's **artefact** directory — which is what that directory is for — and names it in

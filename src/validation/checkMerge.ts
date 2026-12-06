@@ -1,4 +1,5 @@
 import type { ValidationCheck, ValidationCheckInput, ValidationRevision } from '../types.js';
+import { plannerAssignsFleet } from './steps.js';
 
 export function mergeCheck(args: {
   originRef: string;
@@ -10,7 +11,7 @@ export function mergeCheck(args: {
 }): ValidationCheck {
   const { originRef, prev, input, letter, ts, amendNote } = args;
   const reworded = prev !== undefined && isReworded(prev, input);
-  const reading = keptReading(prev !== undefined && !reworded ? prev : undefined);
+  const reading = keptReading(prev !== undefined && !reworded ? prev : undefined, freshActor(input));
   const changed = prev === undefined || reworded || prev.supersededReason !== null;
   const amended = amendNote !== null && changed ? band(prev, reworded, ts, amendNote) : carriedBand(prev);
   return {
@@ -69,10 +70,14 @@ type Reading = Pick<
   | 'capture'
 >;
 
-function keptReading(prev: ValidationCheck | undefined): Reading {
+function freshActor(input: ValidationCheckInput): ValidationCheck['actor'] {
+  return plannerAssignsFleet({ fleetCandidate: input.fleetCandidate, steps: input.steps ?? [] }) ? 'fleet' : 'human';
+}
+
+function keptReading(prev: ValidationCheck | undefined, actor: ValidationCheck['actor']): Reading {
   if (prev === undefined)
     return {
-      actor: 'human',
+      actor,
       handbackNote: null,
       claimedBy: null,
       claimedAt: null,

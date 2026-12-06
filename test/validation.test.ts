@@ -53,7 +53,7 @@ test('a check carrying an actor is refused rather than ignored', () => {
     validation: { checks: [check({ actor: 'fleet' })] },
   });
   assert.equal(refused.ok, false);
-  assert.match(refused.ok ? '' : refused.error, /who runs it is not yours to say/);
+  assert.match(refused.ok ? '' : refused.error, /who runs it follows from its steps/);
 });
 
 test('a check with no expectation is refused — that is what makes it a check', () => {

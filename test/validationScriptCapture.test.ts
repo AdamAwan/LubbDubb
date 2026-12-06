@@ -264,7 +264,7 @@ function suiteStep(area: string): ValidationStep {
   };
 }
 
-function scriptBench(over: { steps?: ValidationStep[]; area?: string | null } = {}): Bench {
+function scriptBench(over: { steps?: ValidationStep[]; area?: string | null; matched?: number | null } = {}): Bench {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-vrun-'));
   const store = new Store(join(dir, 'harness.sqlite'));
   const kept: [string, string][] = [];
@@ -293,7 +293,7 @@ function scriptBench(over: { steps?: ValidationStep[]; area?: string | null } = 
       selected: true,
       blockedReason: null,
       awaitingApproval: false,
-      matched: null,
+      matched: over.matched ?? null,
       idleReason: null,
     },
   ]);
@@ -611,8 +611,8 @@ test('a capture named as a path or a URL is refused, and the row says which', as
   }
 });
 
-test('a screen beside a suite assertion keeps the spec attribution, and a red is never withheld for it', async () => {
-  const passing = scriptBench({ steps: [SCREEN_STEP], area: 'Checkout' });
+test('a screen beside a passing suite assertion rides the pass, and a red is never withheld for it', async () => {
+  const passing = scriptBench({ steps: [SCREEN_STEP], area: 'Checkout', matched: 1 });
   await passing.reading.settle(passing.runId, {
     reportPath: report(passing.dir, [
       { selector: 'Checkout', status: 'passed' },
@@ -621,8 +621,9 @@ test('a screen beside a suite assertion keeps the spec attribution, and a red is
     artefacts: null,
   });
   const held = passing.store.validation.listValidationChecks(GOAL)[0];
-  assert.equal(held?.state, 'captured', 'the suite passed, but nobody has looked at the screen yet');
+  assert.equal(held?.state, 'passed', 'the suite asserted, so the suite decides — the screen is its evidence');
   assert.equal(held?.resultBy, 'spec', 'the reviewed instrument keeps its own word — the two are never folded');
+  assert.match(held?.capture ?? '', /^capture-/);
   passing.store.close();
 
   const failing = scriptBench({ steps: [SCREEN_STEP], area: 'Checkout' });

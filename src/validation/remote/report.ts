@@ -11,10 +11,13 @@ import type { RemoteRowOutcome } from '../../types.js';
 interface ReportTest {
   /** The area this test belongs to. It is compared against the area a check's `suite` step names and nothing else. */
   selector: string;
-  status: 'passed' | 'failed' | 'skipped';
+  status: 'passed' | 'failed' | 'blocked' | 'skipped';
   retries: number;
   durationMs: number | null;
-  /** What the runner said about a test that did not run — a failed dependency, most of all. */
+  /**
+   * What the runner said about a test that did not run — a failed dependency, most of all, or for a
+   * `blocked` assertion the data the tenant did not hold.
+   */
   note: string | null;
   /**
    * The screen this row handed back, by **file name**, written into the run's artefact directory.
@@ -49,15 +52,17 @@ export interface RowOutcome {
 }
 
 /**
- * A status vocabulary wide enough for the runners projects actually have, folded onto the three the
+ * A status vocabulary wide enough for the runners projects actually have, folded onto the four the
  * harness reasons about. **Anything it does not recognise is `skipped`** rather than `passed`: an
- * unread word must never be the one that colours a row green.
+ * unread word must never be the one that colours a row green. `blocked` is the word the run's own
+ * agent uses for an assertion it could not take, and it is read as itself so the reason survives.
  */
 function statusOf(raw: string): ReportTest['status'] {
   const word = raw.trim().toLowerCase();
   if (word === 'passed' || word === 'pass' || word === 'ok' || word === 'expected') return 'passed';
   if (word === 'failed' || word === 'fail' || word === 'unexpected' || word === 'timedout' || word === 'error')
     return 'failed';
+  if (word === 'blocked') return 'blocked';
   return 'skipped';
 }
 
@@ -146,12 +151,18 @@ interface FoldInput {
   report: RunReport;
 }
 
+function ranUnder(instrument: FoldInput['instrument'], area: string): string {
+  if (instrument === 'script') return `the one-off script for \`${area}\``;
+  if (instrument === 'agent') return `the browser steps of \`${area}\``;
+  return `\`${area}\``;
+}
+
 /**
  * One row's outcome, out of the report and out of nothing else. **The exit code is never read**: one
  * invocation carries many rows and one code, so anything inferred from it is guaranteed to be wrong
  * for some row.
  *
- * The order the four arms are tried in is load-bearing:
+ * The order the arms are tried in is load-bearing:
  *
  * - a report nobody could read learns nothing, so every row through it is `blocked`;
  * - a selector the report names **no test** under is `blocked` and never `passed` — with generated
@@ -163,18 +174,15 @@ interface FoldInput {
  * - a test that genuinely **failed** is a failure, and it is a failure whatever else the row did.
  *   A narrowed run is a run that verified less than it claimed; it is not a reason to withhold a
  *   red the deployed product actually earned;
+ * - an assertion the run reported **`blocked`** — the data it needed was not in the tenant, most of
+ *   all — is `blocked` with the run's own reason, because that reason is what an operator acts on;
  * - and only then the narrowing case: fewer tests ran than the pre-flight matched — a focus marker,
  *   a filter, or the tests a failed auth-setup project was holding up. That is `blocked`, **never
  *   `failed`**, and only the report distinguishes it.
  */
 export function foldRowOutcome(input: FoldInput): RowOutcome {
   const { environment, area, matched, report, instrument } = input;
-  const ran =
-    instrument === 'script'
-      ? `the one-off script for \`${area}\``
-      : instrument === 'agent'
-        ? `the browser steps of \`${area}\``
-        : `\`${area}\``;
+  const ran = ranUnder(instrument, area);
   if (report.tests === null)
     return {
       outcome: 'blocked',
@@ -187,7 +195,7 @@ export function foldRowOutcome(input: FoldInput): RowOutcome {
     };
 
   const mine = report.tests.filter((test) => test.selector === area);
-  const executed = mine.filter((test) => test.status !== 'skipped').length;
+  const executed = mine.filter((test) => test.status === 'passed' || test.status === 'failed').length;
   const retries = mine.reduce((sum, test) => sum + test.retries, 0);
   const durationMs = mine.some((test) => test.durationMs !== null)
     ? mine.reduce((sum, test) => sum + (test.durationMs ?? 0), 0)
@@ -208,6 +216,17 @@ export function foldRowOutcome(input: FoldInput): RowOutcome {
       detail:
         `${environment} ran ${count(executed, 'test')} under ${ran} and ${String(failed.length)} of them ` +
         `did not pass${retried(retries)}.`,
+      ...measured,
+    };
+
+  const blocked = mine.filter((test) => test.status === 'blocked');
+  if (blocked.length > 0)
+    return {
+      outcome: 'blocked',
+      detail:
+        `${ran} reported ${count(blocked.length, 'assertion')} it could not take${noted(blocked)}. ` +
+        'Nothing was learned about those, so the row is not a pass, and it is not a failure either: the ' +
+        'deployed product was never asked the question.',
       ...measured,
     };
 
@@ -238,7 +257,7 @@ export function foldRowOutcome(input: FoldInput): RowOutcome {
   if (executed === 0)
     return {
       outcome: 'blocked',
-      detail: `every assertion ${ran} reported was skipped, so nothing ran. A row nothing ran under is never a pass.`,
+      detail: `every assertion ${ran} reported was skipped${skips(mine)}, so nothing ran. A row nothing ran under is never a pass.`,
       ...measured,
     };
 
@@ -300,7 +319,11 @@ function retried(retries: number): string {
 }
 
 function skips(mine: readonly ReportTest[]): string {
-  const notes = [...new Set(mine.filter((t) => t.status === 'skipped' && t.note !== null).map((t) => t.note))];
+  return noted(mine.filter((t) => t.status === 'skipped'));
+}
+
+function noted(tests: readonly ReportTest[]): string {
+  const notes = [...new Set(tests.filter((t) => t.note !== null).map((t) => t.note))];
   return notes.length === 0 ? '' : ` — ${notes.join('; ')}`;
 }
 

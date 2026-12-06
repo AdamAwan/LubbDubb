@@ -588,7 +588,7 @@ one at boot, `id` and `letter` untouched
 | `proof`          | What a pass must hand **back**, markdown. Null is _none demanded_. A check that declares it is refused a pass that names no capture, on every channel that can record one. → [Proof](#proof)                                                                                                                                                                                                                                                                                                        |
 | `uses`           | Resource **names**, not paths.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `covers`         | Part slugs this check exercises. Optional, any number.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `fleetCandidate` | The planner's nomination that an agent could run this, with `candidateWhy`. **Dispatches nothing.**                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `fleetCandidate` | The planner's nomination that an agent could run this, with `candidateWhy`. Makes the check the fleet's where every step is.                                                                                                                                                                                                                                                                                                                                                                        |
 | `actor`          | `human` or `fleet` — who is expected to run it. **The operator's decision and only theirs.**                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `handbackNote`   | Why the fleet gave it back. Null until it does, and cleared by the next reading.                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `state`          | Below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -866,15 +866,17 @@ agent **volunteering** a picture it chose, beside a green row it awarded itself.
 
 `proof` runs the other way. The demand is written by the check's author, before anybody ran anything,
 and the effect of declaring it is that the pass is **refused** without the image. So the narrowing is
-exact: a capture rides a `passed` on a check that declares `proof`, and on nothing else. The cross-field
+exact: a capture rides a `passed` on a check that declares `proof` and, on the sheet's run, on a check
+whose author put a `screenshot` step beside an assertion — the demand written before anybody ran
+anything, in both cases — and on nothing else. The cross-field
 rule moved out of `ReportSchema`'s `superRefine` into `captureFault` to make that possible at all — a
 pure schema sees the report and never the check, so it could refuse `passed + capture` but could never
 refuse a `passed` **without** one, which is the half that has teeth.
 
 ### What it does not do
 
-**It does not put a person back in front of the goal.** A `screenshot` step asserts nothing and reaches
-`captured`, waiting for somebody's judgement; a `proof` rides a check that **did** assert, and the row
+**It does not put a person back in front of the goal.** A check whose only evidence is a `screenshot` step
+asserts nothing and reaches `captured`, waiting for somebody's judgement; a `proof` rides a check that **did** assert, and the row
 reaches whatever the instrument reached, with the image beside it. Folding the two would hand every
 driven check back to an operator, which is the thing a driven check exists to remove
 ([36](36-remote-validation.md#the-one-off-script)).
@@ -985,16 +987,28 @@ ask against it.
 [Who carries a step](#who-carries-a-step). What follows is the rule for a check that carries only
 prose, and the argument the step rule had to answer.
 
-**A person, unless a person says otherwise.** `actor` is `human` on every check that has ever been
-written, and exactly one thing sets it to `fleet`: an operator pressing a button. The planner cannot,
-an amendment cannot, and an agent cannot.
+**A person, unless the fleet can carry every step.** Two things set `actor` to `fleet`: an operator
+pressing a button, and a planner's `fleetCandidate` on a check whose **every** step the configuration
+gives to the fleet ([Who carries a step](#who-carries-a-step)). The second is read when the check is
+written or reworded (`plannerAssignsFleet`, from `mergeCheck`); an amendment that keeps the wording
+keeps whoever holds the check, and an agent never writes it.
 
 The reason is not caution about agents, it is what the planner can know. The fleet runs in `stream`
 mode: no terminal, no browser, no interactive login, and no account on whatever environment this
 deployment tests against. A planner reading the repository can know none of that, and a wrong guess
-is a check sitting dispatched against a login the fleet does not have. So `fleetCandidate` stays a
-**nomination** — it draws a chip, carries `candidateWhy` as its argument, and dispatches nothing —
-and the deciding stays with the person who has the information.
+is a check sitting dispatched against a login the fleet does not have. The steps are where that is answered:
+`resolveSteps` gives a step to the fleet only where the configuration declares what carries it, so a
+nomination over steps the fleet holds is the planner's argument _and_ the deployment's answer
+together. Leaving such a check `human` put every measurable check on the bench as something a person
+owed, when the sheet's run was already deciding it. On a check with **no** steps `fleetCandidate`
+stays a **nomination** — it draws a chip, carries `candidateWhy` as its argument, and dispatches
+nothing — and the deciding stays with the person who has the information.
+
+**A fleet check whose steps the sheet carries is never sent to `validate-check`.** `fleetWillRun`
+excludes it (`sheetCarries`): that agent has no browser, and the sheet's run reads the check against
+the environment. It is still not owed to a person while it is `unrun` (`fleetHolds`, which the bench
+reads), and the re-authoring guard does not read a planner-assigned `fleet` as an operator's
+hand-over.
 
 The hand-over is what that person does with the nomination, and it is offered on **every** unrun
 check rather than only on a nominated one: an operator who knows their own deployment does not need
@@ -1375,7 +1389,10 @@ Five conditions, and each is somebody's decision rather than the harness's:
   it reports a failure about something that does not exist yet — a finding about the calendar rather
   than about the code. A **retained run** counts, `issue-retro`'s reason exactly: this is a rule that
   runs after the work is over, which is when a delivering PR has already closed the ticket.
-- `actor` is `fleet`.
+- `actor` is `fleet` — handed over, or [assigned from the planner's nomination](#who-runs-a-check).
+- **The sheet does not carry it.** A check with a `suite` area, a one-off script, a screen to hand
+  back or a `browser` step the fleet carries is the sheet's run's (`sheetCarries`); this agent has no
+  browser to carry it with.
 - `state` is `unrun`. A settled check carries somebody's answer, and re-running one behind the person
   who settled it would overwrite their reading with an agent's.
 - **No live claim.** A desktop session takes a check before it runs it; dispatching underneath one
