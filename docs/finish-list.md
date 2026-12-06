@@ -45,19 +45,17 @@ An item is ticked only when every box is true:
 4. **Prove a suggested change to a feature's own ticket, title or acceptance criteria on a real
    `claude`.** Built: `suggest_change` takes the feature's own ticket and a title, description or
    acceptance criteria, tested against a fake. Left: one real feature supervisor suggesting one, and
-   the write on a real tracker. → [22](spec/22-feature-supervisor.md#suggesting-a-change)
-5. **A module supervisor tells a goal directly** where its work drifts from the module's
-   conventions. Decide whether an accepted document change stays the operator's commit.
-   → [24](spec/24-module-supervisor.md#not-built-yet)
+   the write on a real tracker. Also one real module supervisor telling a goal with `notify_goal`.
+   → [22](spec/22-feature-supervisor.md#suggesting-a-change), [24](spec/24-module-supervisor.md#telling-a-goal)
 
 ## 4 — Finish what is started in stages 3 and 5
 
-6. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
+5. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
    field. → [25](spec/25-insights.md)
-7. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
+6. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
    → [25](spec/25-insights.md#not-built-yet)
-8. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
-9. **Better matching** — a model-judged match in place of word overlap.
+7. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
+8. **Better matching** — a model-judged match in place of word overlap.
    → [16](spec/16-inbox.md#not-built-yet)
 
 ## After this list

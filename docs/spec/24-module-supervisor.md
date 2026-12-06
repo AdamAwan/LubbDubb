@@ -27,9 +27,10 @@ supervisor's context small enough to be good.
 - **Its document is read from the repository on every wake**, never copied; a missing file is said, and a long one is cut and said. → [§](#the-wake) · `test/moduleSupervisor.test.ts`
 - **A question a feature passes on reaches the operator unless the module supervisor answers it**: passed on by it, at the end of the turn it was woken for, after `QUESTION_WAIT_MS`, or at once where the module has no live supervisor. A feature with no live module passes it to the operator as before. → [§](#questions) · `test/moduleSupervisor.test.ts`
 - **Nothing is written to the repository**: a suggested document change is a card, and accepting it writes nothing. → [§](#suggesting-a-document-change) · `test/moduleSupervisor.test.ts`
+- **It may tell a goal directly, and the goal's feature hears it too**: `notify_goal` wakes the goal with a `module_note` and its feature with one naming the goal, so the feature is never bypassed. → [§](#telling-a-goal) · `test/moduleSupervisor.test.ts`
 - **The operator sees every question waiting on a feature or module supervisor, and can answer it there**: answered, it is closed where it waits, and the goal, the feature and the module it passed through each hear the answer; nothing answered is passed on again. → [§](#waiting-questions) · `test/moduleSupervisor.test.ts`
 - **A feature the extension placed in no module, and each goal under it, says so in the cockpit**; one never asked, or with modules off, says nothing. → [§](#in-no-module) · `test/moduleSupervisor.test.ts`
-- **Its tools act only inside its module**: a feature or question not in it is refused. → [§](#tools) · `test/moduleSupervisor.test.ts`
+- **Its tools act only inside its module**: a feature, goal or question not in it is refused. → [§](#tools) · `test/moduleSupervisor.test.ts`
 - **It reaches the project's sources as a feature supervisor does**, through `sources.tools` only; a goal's supervisor does not. → [§](#sources) · `test/moduleSupervisor.test.ts`
 
 ## Which module
@@ -143,7 +144,16 @@ returns the same. Through the feature's own notes, what matters reaches its goal
 
 When `notes_write` changes them, every live feature in the module is enqueued a `module_note`
 (`notifyFeatures`). A write that leaves them as they were wakes no one. `notify_feature` is a
-`module_note` for one feature. `module_note` and `module_answered` are in `FEATURE_EVENT_KINDS`.
+`module_note` for one feature.
+
+### Telling a goal
+
+Where a goal's work drifts from the module's conventions, `notify_goal` tells that goal's supervisor
+directly rather than through its feature. The goal must be live, under a live feature in this module.
+The goal is enqueued a `module_note` (summary `module <name>: …`, payload the module, the feature and
+the note), and its feature a `module_note` reading `module <name> told #<goal>: …`, so the feature's
+record stays the one the goal reads and it can follow up. The goal decides for itself, as with any
+note. `module_note` and `module_answered` are in `FEATURE_EVENT_KINDS`.
 
 ## Questions
 
@@ -210,7 +220,8 @@ operator as a card, marked `{ goal: <key>, kind: 'doc_change' }`, with the optio
 and counts toward the module's three open cards.
 
 A supervisor may not commit, so **accepting writes nothing**: the card says the operator commits the
-text themselves, and the module hears the answer. Since the document is read fresh on every wake, the
+text themselves, and the module hears the answer. This is decided, not a gap: the module document is
+the team's record, and a person keeps its writes ([mission](../mission.md#principles)). Since the document is read fresh on every wake, the
 module sees the change once it lands.
 
 ## Tools
@@ -224,6 +235,7 @@ module sees the change once it lands.
 | `answer_question`    | Answers a feature's question ([questions](#questions)).                                                                                                |
 | `forward_question`   | Passes it to the operator as a card, with its gap.                                                                                                     |
 | `notify_feature`     | A `module_note` for one live feature in the module; the feature decides.                                                                               |
+| `notify_goal`        | A `module_note` for one live goal in the module, and one to its feature ([§](#telling-a-goal)).                                                        |
 | `suggest_doc_change` | A card suggesting the document's new text ([§](#suggesting-a-document-change)).                                                                        |
 | `ask_operator`       | A card about the module itself: a conflict between features, or with a company goal.                                                                   |
 | `timer_set`          | Wake me later ([04](04-post-merge.md#timers)).                                                                                                         |
@@ -236,7 +248,7 @@ module sees the change once it lands.
 | `read_register`      | A standing read the harness runs; `read_change`, `read_stop` ([26](26-source-reads.md#standing-reads)).                                                |
 | `hold`               | Decides to do nothing now.                                                                                                                             |
 
-`notify_feature`, `answer_question` and `forward_question` name a feature or question without acting
+`notify_feature`, `notify_goal`, `answer_question` and `forward_question` name a feature, goal or question without acting
 on it, each refused for one not in its own module. The key a tool acts on is the wake's, never an
 argument ([02](02-supervisor.md#tools)).
 
@@ -284,10 +296,3 @@ leave features out of modules on purpose.
 Its wakes count toward `supervisor.fleetWakesPerHour` and `supervisor.maxWakes` with every other
 supervisor's. Its model, effort and session renewal are the `supervisor.*` keys every supervisor
 shares. Turned off, a module supervisor already born keeps its row and history and hears nothing new.
-
-## Not built yet
-
-- **Writing an accepted document change.** It would be a commit to the product's repository, which no
-  supervisor makes; the operator commits it.
-- **Telling a goal's supervisor directly** where its work drifts from the module's conventions; today
-  that goes through its feature (`notify_feature`, then `notify_goal`).

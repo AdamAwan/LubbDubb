@@ -112,8 +112,8 @@ placeholders.
   item and a weekly look wake it; with no live feature left it retires, passing its open questions
   to the overseer first; each question waiting on a feature or module shows on its card, with how
   long it has waited, and the overseer can answer it there; a feature or goal in no module says so on
-  its card. Not built: writing an accepted document
-  change.
+  its card; it may tell a goal directly where its work drifts, its feature hearing it too. An accepted
+  document change stays the overseer's commit, by decision.
   → [24](spec/24-module-supervisor.md)
 - **Source reads** — done: a supervisor reads a source through a query, a script or a question the
   harness runs and records, now or on a cadence, with no model turn per reading; a proof plan's watch
