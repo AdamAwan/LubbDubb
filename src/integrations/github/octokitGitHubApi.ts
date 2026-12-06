@@ -335,12 +335,13 @@ export class OctokitGitHubApi implements GitHubApi {
       issue_number: number,
       per_page: 100,
     });
+    const expectedRepoUrl = `/repos/${this.owner}/${this.repo}`.toLowerCase();
     return events.map((ev) => {
       const sourcePrNumber =
         ev.event === 'cross-referenced' &&
         'source' in ev &&
         ev.source.issue?.pull_request &&
-        ev.source.issue.repository_url.toLowerCase().endsWith(`/repos/${this.owner}/${this.repo}`.toLowerCase())
+        ev.source.issue.repository_url.toLowerCase().endsWith(expectedRepoUrl)
           ? ev.source.issue.number
           : null;
       // The "who tagged this" signal.
