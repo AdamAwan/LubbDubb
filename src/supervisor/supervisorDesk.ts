@@ -8,8 +8,9 @@ import { supervisorKind, toolsFor } from './tools.js';
 import { readsWakeLines } from '../sources/wake.js';
 import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
-import { labelsText } from '../insights/labels.js';
+import { gapLabelsText, labelsText } from '../insights/labels.js';
 import { labelDepsOf } from './labelling.js';
+import { declinesToLabel } from './declines.js';
 import { retireIfDone, retireModuleIfEmpty } from './retire.js';
 import { featureContextFor, isFeature, liveGoalsOf } from './feature/features.js';
 import { renderFeatureWakeMessage } from './feature/featureWake.js';
@@ -295,6 +296,10 @@ export class SupervisorDesk {
           .filter((s) => store.labels.useOf('send_back', `send_back:${s.id}`) === null)
           .slice(-UNLABELLED_SHOWN),
         labels: labelsText(labelDepsOf(this.d.deps), 'send_back'),
+      },
+      declines: {
+        declines: declinesToLabel(store, wake.goal, this.d.deps.now().getTime()),
+        labels: gapLabelsText(labelDepsOf(this.d.deps), true),
       },
     });
   }

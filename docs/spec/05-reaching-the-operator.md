@@ -91,7 +91,8 @@ The item is a new `ListenItem` kind:
 
 `ask_wait` (`src/mcp/desktopListen.ts`) returns a goal item with its own `skill`, `title` and `why`,
 and a `next` that tells the loop to give the session `why` and to have it end by leaving a note on the
-goal with `goal_instruct` saying what was decided. The listen skill
+goal with `goal_instruct` saying what was decided — with a `gap` when the operator corrected something
+the supervisor should have known ([25](25-insights.md#from-a-conversation)). The listen skill
 (`plugin/skills/listen/SKILL.md`) says the same; the session it opens decides nothing and acts only on
 the operator's word, as every listen-loop thread does.
 
@@ -147,6 +148,7 @@ of these into an `operator_answered` event for the goal. Like every source it on
   goal whose plan is already finished and that is not delivered is left exactly as the instruction
   found it; whatever happens to it next happens through the ordinary dispatch rules reading its words,
   not through this call forcing a route. → `test/goalInstructions.test.ts`
+
 - **An ask on the goal that is not the supervisor's own** — a plan's approval, a worker's question —
   answered or dismissed, where its context's `originRef`, or its task's origin, is in the goal's
   subtree. The summary is `ask answered: "<prompt, shortened>" — <response>` or `ask dismissed`; the

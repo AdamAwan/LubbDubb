@@ -19,7 +19,8 @@ const WAIT_NEXT = {
     'Start a session or fork for it running `skill`, titled `title`, and give it `why` as its opening context: ' +
     'the goal’s supervisor wants this talked through. The session decides nothing on its own and ends by ' +
     'leaving a note on the goal with goal_instruct saying what was decided — that note is how the supervisor ' +
-    'hears the outcome. Then call ask_wait again at once.',
+    'hears the outcome. When the operator corrected something the supervisor should have known, the note ' +
+    'passes `gap` saying what was missing. Then call ask_wait again at once.',
   none: 'Nothing was sent. Call ask_wait again, saying nothing.',
 };
 

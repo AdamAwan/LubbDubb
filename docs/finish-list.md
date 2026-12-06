@@ -50,13 +50,19 @@ An item is ticked only when every box is true:
 
 ## 4 — Finish what is started in stages 3 and 5
 
-5. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
-   field. → [25](spec/25-insights.md)
+5. **Prove gaps from conversations and declined plans on a real `claude`.** Built: `goal_instruct`
+   and `label_gap` record a gap with its source, and `forward_question` takes a source, tested
+   against fakes. Left: one real conversation and one real supervisor labelling a declined plan. → [25](spec/25-insights.md#from-a-conversation),
+   [25](spec/25-insights.md#from-a-declined-plan), [25](spec/25-insights.md#where-it-should-have-come-from)
 6. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
    → [25](spec/25-insights.md#not-built-yet)
 7. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
 8. **Better matching** — a model-judged match in place of word overlap.
    → [16](spec/16-inbox.md#not-built-yet)
+9. **A resource missing on a goal** as a reason the fleet cannot reach a tool; only refused calls
+   are counted now. → [25](spec/25-insights.md#not-built-yet)
+10. **Insights actions with no cockpit control**: _let small asks be handled_, _split a goal_ and
+    _add it to the module's document_. → [25](spec/25-insights.md#not-built-yet)
 
 ## After this list
 

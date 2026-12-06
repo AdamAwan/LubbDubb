@@ -74,6 +74,11 @@ export class LabelStore {
     return { ...input, label, at };
   }
 
+  /** Removes a subject's use for one question, where it has one. */
+  dropUse(question: LabelQuestion, subject: string): void {
+    this.ctx.prep(`DELETE FROM label_uses WHERE question = ? AND subject = ?`).run(question, subject);
+  }
+
   useOf(question: LabelQuestion, subject: string): LabelUse | null {
     const row = this.ctx.prep(`SELECT * FROM label_uses WHERE question = ? AND subject = ?`).get(question, subject) as
       UseRow | undefined;

@@ -1,5 +1,5 @@
-/** The three questions a label answers. → docs/spec/25-insights.md#labels */
-export type LabelQuestion = 'gap' | 'send_back' | 'review_comment';
+/** The questions a label answers. → docs/spec/25-insights.md#labels */
+export type LabelQuestion = 'gap' | 'send_back' | 'review_comment' | 'source';
 
 /** `core` and `project` are never stored; a proposal is `provisional` until the overseer decides. */
 export type LabelStatus = 'core' | 'project' | 'provisional' | 'approved' | 'rejected';
@@ -31,7 +31,7 @@ export interface LabelUse {
   label: string;
   line: string;
   goal: number | null;
-  /** What was labelled: `escalation:<id>`, `send_back:<id>`, `thread:<pr>:<thread>`. */
+  /** What was labelled: `escalation:<id>`, `send_back:<id>`, `thread:<pr>:<thread>`, `instruct:<id>`, `plan:<id>`, `proof_plan:<goal>:<version>`. */
   subject: string;
   at: string;
   by: string;

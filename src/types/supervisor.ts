@@ -298,5 +298,5 @@ export interface ModuleQuestion {
   createdAt: string;
   settledAt: string | null;
   /** The gap the feature labelled it with when it passed it up. → docs/spec/25-insights.md#labels */
-  gap: { label: string; line: string } | null;
+  gap: { label: string; line: string; source: string | null } | null;
 }

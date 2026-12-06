@@ -5,7 +5,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { McpTool, ToolCallResult } from '../../mcp/protocol.js';
 import { toolSchema } from '../../mcp/schema.js';
 import type { FeatureQuestion, Issue } from '../../types.js';
-import { checkChoice, labelsText, settleChoice } from '../../insights/labels.js';
+import { checkGap, gapLabelsText, settleChoice, type LabelDeps } from '../../insights/labels.js';
 import { cardLimitRefusal } from '../cards.js';
 import { gapSchema, labelDepsOf } from '../labelling.js';
 import type { SupervisorDeps } from '../deps.js';
@@ -159,23 +159,23 @@ const answerQuestion: SupervisorToolFactory = (ctx) => ({
   },
 });
 
-function forwardSchema(list: string) {
+function forwardSchema(labels: LabelDeps) {
   return z.object({
     question: z.number().int().describe('The id of the open question.'),
     note: z.string().trim().max(NOTE_MAX).optional().describe('What you know that may help the operator answer.'),
-    gap: gapSchema(list),
+    gap: gapSchema(labels),
     reason: reasonField,
   });
 }
 
 const forwardQuestionTool: SupervisorToolFactory = (ctx) => {
   const labels = labelDepsOf(ctx.deps);
-  const schema = forwardSchema(labelsText(labels, 'gap'));
+  const schema = forwardSchema(labels);
   return {
     description:
       'Pass a goal’s question on when you cannot answer it: to your module’s supervisor where the feature has one, ' +
       'else to the operator as a card on that goal. The answer reaches the goal, and you hear it. Say with `gap` ' +
-      `what was missing that the goal had to ask — one of: ${labelsText(labels, 'gap')} — with one line.`,
+      `what was missing that the goal had to ask — one of: ${gapLabelsText(labels, false)} — with one line, and \`source\` where it should have come from.`,
     inputSchema: toolSchema(schema),
     handler: (args) => {
       const parsed = parseArgs(ctx, 'forward_question', schema, args);
@@ -184,11 +184,12 @@ const forwardQuestionTool: SupervisorToolFactory = (ctx) => {
       const own = ownQuestion(ctx, 'forward_question', id);
       if (!own.ok) return own.result;
       const by = `feature #${ctx.caller.goal}`;
-      const checked = checkChoice(labels, 'gap', gap, by);
+      const checked = checkGap(labels, gap, by, false);
       if (!checked.ok) return refuse(ctx, 'forward_question', `gap: ${checked.error}`);
-      const label = settleChoice(labels, checked.value);
+      const { choice, source } = checked.value;
+      const label = settleChoice(labels, choice);
       const module = liveModuleOf(ctx.deps, ctx.caller.goal);
-      passOnQuestion(ctx.deps, own.question, reason, note, { label, line: checked.value.line, by });
+      passOnQuestion(ctx.deps, own.question, reason, note, { label, line: choice.line, by, source });
       feedRow(
         ctx,
         'asked',

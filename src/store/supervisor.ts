@@ -472,6 +472,16 @@ export class SupervisorStore {
     return row ? proofPlanFrom(row) : null;
   }
 
+  /** The goal's proof plans the operator sent back, written at or after `since`, newest first. */
+  sentBackProofPlans(goal: number, since: string): ProofPlan[] {
+    const rows = this.ctx
+      .prep(
+        `SELECT * FROM proof_plans WHERE goal = ? AND status = 'sent_back' AND created_at >= ? ORDER BY version DESC`,
+      )
+      .all(goal, since) as ProofPlanRow[];
+    return rows.map(proofPlanFrom);
+  }
+
   setProofPlanStatus(goal: number, version: number, status: ProofPlanStatus, note: string | null): void {
     this.ctx
       .prep(`UPDATE proof_plans SET status = ?, note = ? WHERE goal = ? AND version = ?`)

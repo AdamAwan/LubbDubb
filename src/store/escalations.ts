@@ -194,6 +194,17 @@ export class EscalationStore {
     return row ? rowToProposal(row) : null;
   }
 
+  /** Plan proposals the operator rejected, decided at or after `since`, newest first. → docs/spec/25-insights.md#from-a-declined-plan */
+  rejectedPlanProposals(since: string): Proposal[] {
+    const rows = this.ctx
+      .prep(
+        `SELECT * FROM proposals WHERE kind='plan' AND status='rejected' AND decided_at >= ?
+         ORDER BY decided_at DESC, rowid DESC`,
+      )
+      .all(since) as ProposalRow[];
+    return rows.map(rowToProposal);
+  }
+
   listProposals(): Proposal[] {
     const rows = this.ctx.prep(`SELECT * FROM proposals ORDER BY created_at DESC, rowid DESC`).all() as ProposalRow[];
     return rows.map(rowToProposal);

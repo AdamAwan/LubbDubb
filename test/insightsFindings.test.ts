@@ -365,6 +365,21 @@ test('three gaps with the same label trip, and the action files a goal to put it
   assert.equal(gapRepeats(input()).counted, false, 'no gap, nothing counted');
 });
 
+test('nothing-missing is never a gap, and the repeat names the source most of its gaps should have come from', () => {
+  const missing = [1, 2, 3].map((n) => use('gap', 'nothing-missing', n));
+  assert.deepEqual(gapRepeats(input({ labelUses: missing })).found, [], 'a declined plan with nothing missing');
+  const gaps = [4, 5, 6].map((n) => use('gap', 'customer', n));
+  const source = (n: number, label: string): LabelUse => ({ ...use('source', label, n), subject: `gap:${n}` });
+  const { found } = gapRepeats(
+    input({ labelUses: [...gaps, source(4, 'meeting'), source(5, 'meeting'), source(6, 'ticket')] }),
+  );
+  assert.equal(
+    found[0]!.lines[0]!.sentence,
+    '3 questions reached you this week for want of the same thing: customer. Most should have come from: meeting.',
+  );
+  assert.match(found[0]!.actions[0]!.ticket!.body, /connect the source it should come from: meeting\./);
+});
+
 test('`other` over a third of a question’s labels trips, and sends the overseer to the labels to decide', () => {
   const uses = [use('send_back', 'misread', 1), use('send_back', 'other', 2), use('send_back', 'broken', 3)];
   assert.deepEqual(otherOverused(input({ labelUses: uses })), { counted: true, found: [] }, 'a third is not over');
