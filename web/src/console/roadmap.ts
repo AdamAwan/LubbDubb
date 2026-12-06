@@ -129,7 +129,7 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         name: 'Reaching you',
-        status: 'started',
+        status: 'done',
         what: 'Needs you as the home page, the feed of every decision, shelving, a daily standup, releases and a fleet supervisor.',
         why: 'The overseer’s time is the constraint, so every ask has to be worth it and every decision explainable.',
         spec: '11',
@@ -155,7 +155,7 @@ export const ROADMAP: RoadmapStage[] = [
         status: 'started',
         what: 'Company goals and usage logs are standing sources already, through signals, whose entries wake the feature or module they concern when they change. Meeting transcripts come in by pasting them into the inbox. Email into the inbox is still to build.',
         why: 'Every source connected is information the overseer no longer has to carry in their head.',
-        spec: '20',
+        spec: '16',
       },
       {
         name: 'Suggested story changes',
@@ -199,14 +199,14 @@ export const ROADMAP: RoadmapStage[] = [
         status: 'done',
         what: 'The module supervisor: owns a module’s architecture and conventions, read fresh from the module’s document in the repository, hands its notes to its features, answers their questions first, and suggests changes to the document.',
         why: 'Architecture decided once per module keeps every feature in it consistent.',
-        spec: '23',
+        spec: '24',
       },
       {
         name: 'Context down, questions up',
         status: 'started',
         what: 'Each boss hands its notes to the ones below; a question goes up before it reaches a person. Built from module to feature to goal.',
         why: 'Only what nobody in the chain knows reaches the overseer.',
-        spec: '23',
+        spec: '24',
       },
       {
         name: 'Who owns what',
