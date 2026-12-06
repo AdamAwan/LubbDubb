@@ -227,7 +227,7 @@ export const ROADMAP: RoadmapStage[] = [
       {
         name: 'A correction is a gap',
         status: 'started',
-        what: 'A question a boss passes on to the overseer is recorded with what was missing, as a label and a line; a send-back with why it came back.',
+        what: 'A question a boss passes on, a correction in a conversation and a declined plan are recorded with what was missing and where it should have come from; a send-back with why it came back.',
         why: 'Turns a one-off fix into a lasting one.',
         spec: '25',
       },

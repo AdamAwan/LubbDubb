@@ -256,15 +256,28 @@ export function gapLabelsText(deps: LabelDeps, nothingMissing: boolean): string 
 
 /** A gap argument's fields: the labelling choice, and an optional source from its own list. */
 export function gapChoiceFields(deps: LabelDeps, nothingMissing: boolean) {
+  return gapFields(gapLabelsText(deps, nothingMissing), labelsText(deps, 'source'));
+}
+
+/** The same fields described with the core lists only, for a tool built before any store is read. */
+export function coreGapChoiceFields(nothingMissing: boolean) {
+  const gaps = CORE_LABELS.gap.filter((l) => nothingMissing || l !== NOTHING_MISSING);
+  return gapFields(
+    `${[...gaps, OTHER].join(', ')} (or another the refusal lists)`,
+    `${[...CORE_LABELS.source, OTHER].join(', ')} (or another the refusal lists)`,
+  );
+}
+
+function gapFields(gapList: string, sourceList: string) {
   return {
-    ...labelChoiceFields('gap', gapLabelsText(deps, nothingMissing)),
+    ...labelChoiceFields('gap', gapList),
     source: z
       .string()
       .trim()
       .min(1)
       .optional()
       .describe(
-        `Where the agent should have been able to read what was missing, one of: ${labelsText(deps, 'source')}. ` +
+        `Where the agent should have been able to read what was missing, one of: ${sourceList}. ` +
           'Leave it out when you cannot tell.',
       ),
   };

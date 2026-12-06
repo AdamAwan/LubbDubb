@@ -138,9 +138,9 @@ Next, in order:
   Built first: a question a feature or module supervisor passes on to the overseer carries a gap
   label from a short list, with one line (`other`, with the question's first line, where none judged
   it); a send-back carries its goal supervisor's reason, and a review thread the kind of comment.
-  Labels can be proposed and are approved or folded on the Insights page. Still to build: a
-  correction made in a conversation or a declined plan, and where the missing thing should have come
-  from as its own field.
+  Labels can be proposed and are approved or folded on the Insights page. A correction made in a
+  conversation, and a declined work or proof plan, are recorded as gaps too, each with where the
+  missing thing should have come from as its own label.
 - **Show the gaps**: which sources are missing most often, so the overseer knows what to connect
   next. Built first: gaps are recorded and shown — Insights finds three gaps with the same label in a
   week and offers a goal to put it on the ticket template.

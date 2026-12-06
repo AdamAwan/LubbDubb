@@ -238,6 +238,7 @@ refused. `main` starts it at boot.
 | `notes_write`       | Replaces the goal's notes ([notes](#notes)).                                                                      |
 | `shelve_worker`     | Stops a worker waiting on the operator to free its slot ([15](15-shelving.md#shelving)).                          |
 | `label_send_back`   | Says why a send-back on the goal happened, as a label ([25](25-insights.md#send-back-reasons)).                   |
+| `label_gap`         | Says what a declined plan on the goal missed, as a gap label ([25](25-insights.md#from-a-declined-plan)).         |
 | `read_register`     | A standing read the harness runs ([26](26-source-reads.md#standing-reads)).                                       |
 | `read_change`       | Changes one of its standing reads.                                                                                |
 | `read_stop`         | Stops one of its standing reads.                                                                                  |

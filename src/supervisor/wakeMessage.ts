@@ -7,6 +7,7 @@ import type {
   SupervisorTimer,
   SendBack,
 } from '../types.js';
+import type { Decline } from './declines.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
 
 // → docs/spec/02-supervisor.md#the-wake
@@ -36,6 +37,8 @@ interface WakeMessageInput {
   renewed: boolean;
   /** Its send-backs no label says the reason for yet, and the list to label them from. → docs/spec/25-insights.md#labels */
   unlabelled?: { sendBacks: readonly SendBack[]; labels: string };
+  /** Its declined plans no gap label says what was missing for yet. → docs/spec/25-insights.md#from-a-declined-plan */
+  declines?: { declines: readonly Decline[]; labels: string };
 }
 
 const HELD_MEANS: Record<string, string> = {
@@ -187,6 +190,22 @@ function sendBackSection(unlabelled: WakeMessageInput['unlabelled']): string[] {
   ];
 }
 
+function declineSection(declines: WakeMessageInput['declines']): string[] {
+  if (declines === undefined || declines.declines.length === 0) return [];
+  return [
+    `## Declines to label (${declines.declines.length})`,
+    '',
+    'The operator turned down a plan on your goal. Say what they knew that the plan missed with label_gap, ' +
+      `one call each: a gap label from ${declines.labels}, with one line; \`nothing-missing\` when it was a ` +
+      'judgement call rather than missing knowledge.',
+    '',
+    ...declines.declines.map(
+      (d) => `- \`${d.subject}\`: ${d.what} declined at ${d.at}${d.note === null ? '' : ` — ${oneLine(d.note)}`}`,
+    ),
+    '',
+  ];
+}
+
 const RENEWED = [
   '## You are resuming from notes',
   '',
@@ -229,6 +248,7 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     ...featureSection(input.feature ?? null),
     ...sendBackSection(input.unlabelled),
+    ...declineSection(input.declines),
     '## Your notes',
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),

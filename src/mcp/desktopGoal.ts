@@ -6,7 +6,7 @@ import { settlePlacement } from '../intake/placementSettle.js';
 import { MAX_INSTRUCTION, withdrawGoalInstruction, writeGoalInstruction } from '../goalInstructions.js';
 import { issueConclusionOrigin } from '../issueConclusion.js';
 import { desktopIssueRef } from '../validation/desktop.js';
-import { checkGap, gapChoiceFields, settleGap, type CheckedGap, type LabelDeps } from '../insights/labels.js';
+import { checkGap, coreGapChoiceFields, settleGap, type CheckedGap, type LabelDeps } from '../insights/labels.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
@@ -253,9 +253,9 @@ function gapDeps(deps: DesktopToolDeps): LabelDeps {
   return { store: deps.store, projectLabels: deps.briefConfig().insights.labels };
 }
 
-function gapSchema(labels: LabelDeps) {
+function gapSchema() {
   return z
-    .object(gapChoiceFields(labels, false))
+    .object(coreGapChoiceFields(false))
     .describe(
       'Only when the operator corrected something the supervisor should have known: what was missing, as ' +
         '`{label, line, source?}` or `{propose, source?}`. Leave it out for a note that only decides something.',
@@ -267,7 +267,7 @@ function checkInstructGap(
   raw: unknown,
 ): { ok: true; value: CheckedGap | null } | { ok: false; error: string } {
   if (raw === undefined) return { ok: true, value: null };
-  const parsed = gapSchema(labels).safeParse(raw);
+  const parsed = gapSchema().safeParse(raw);
   if (!parsed.success) return { ok: false, error: `gap: ${parsed.error.issues[0]?.message}` };
   return checkGap(labels, parsed.data, CONVERSATION, false);
 }
@@ -309,7 +309,7 @@ export const goalInstruct: DesktopToolFactory = (deps) => ({
         .describe(`What you want done, in your own words. At most ${MAX_INSTRUCTION} characters.`)
         .optional(),
       withdraw: z.string().describe('The id of a standing instruction to take back, from goal_read.').optional(),
-      gap: gapSchema(gapDeps(deps)).optional(),
+      gap: gapSchema().optional(),
     }),
   ),
   handler: async (args) => {

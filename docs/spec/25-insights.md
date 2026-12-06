@@ -33,8 +33,8 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · `test/insightsLabels.test.ts`
 - **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · `test/insightsLabels.test.ts`
 - **A question that reaches the operator from a supervisor records a gap**, the passer's or, with no judgement, `other`. → [§](#gaps) · `test/insightsLabels.test.ts`
-- **A source is only ever recorded beside a gap**, on the same subject; a gap with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · _no test_
-- **A declined plan is labelled once, by its goal's supervisor**: a gap, or `nothing-missing`; a decline already labelled is never listed again. → [§](#from-a-declined-plan) · _no test_
+- **A source is only ever recorded beside a gap**, on the same subject; a gap with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · `test/insightsLabels.test.ts`
+- **A declined plan is labelled once, by its goal's supervisor**: a gap, or `nothing-missing`; a decline already labelled is never listed again. → [§](#from-a-declined-plan) · `test/insightsGapDecline.test.ts`
 - **Acting on a finding opens one fourteen-day check**, owned by the supervisor that filed the finding, else LubbDubb, with the tripped count over the seven days before. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
 - **A check closes held only where its detector no longer trips over the fortnight**; otherwise it returns and the finding, where it holds, is drawn again saying so. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
 - **A check's filer is woken once when it ends, and only a live supervisor**; a check LubbDubb owns wakes nobody. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
@@ -491,9 +491,11 @@ A question reaches the operator from a supervisor when a feature or module super
 card (`forwardQuestion`, `forwardModuleQuestion`). Each records one gap use against the card
 (`recordGap`; subject `escalation:<id>`, goal the asking goal, or the feature for a feature's own):
 
-- **`forward_question`** — the feature's and the module's — takes a required `gap`. A feature whose
-  question goes up to its module keeps its gap on the module question (`module_questions.gap_label`,
-  `gap_line`); the module's own `gap` replaces it when the module passes it on.
+- **`forward_question`** — the feature's and the module's — takes a required `gap`, with an optional
+  [`source`](#where-it-should-have-come-from) inside it; `nothing-missing` is refused. A feature whose
+  question goes up to its module keeps its gap and source on the module question
+  (`module_questions.gap_label`, `gap_line`, `gap_source`); the module's own `gap` replaces both when
+  the module passes it on.
 - **A forward with no judgement** — the end of a turn that left the question open, the 30-minute
   wait, no live supervisor ([22](22-feature-supervisor.md#questions),
   [24](24-module-supervisor.md#questions)) — records the gap the feature passed it up with where
@@ -503,43 +505,56 @@ card (`forwardQuestion`, `forwardModuleQuestion`). Each records one gap use agai
 
 ### From a conversation
 
-_Not yet built._ A [conversation](05-reaching-the-operator.md#a-conversation) ends with the operator's
-session leaving a note on the goal with `goal_instruct`. When the note corrects something the
-supervisor did not know, that is a gap made in a conversation rather than on a card.
+A [conversation](05-reaching-the-operator.md#a-conversation) ends with the operator's session leaving
+a note on the goal with `goal_instruct`. When the note corrects something the supervisor did not know,
+that is a gap made in a conversation rather than on a card.
 
-- `goal_instruct` takes an optional **`gap`** (`{label, line, source?}` or a proposal, the shape of
-  every labelling argument). Given, it records one gap use: subject `instruct:<instruction id>`, goal
-  the note's goal, by `conversation`. Absent, nothing is recorded: a note that only decides something
-  is not a correction.
-- `ask_wait`'s `next` for a goal item says to pass `gap` when the operator corrected something the
-  supervisor should have known. The argument, not that sentence, is what records it, so an operator
-  whose listen skill is older still gets a note; it just has no gap.
-- A `goal_instruct` from the cockpit or the HTTP route takes no `gap`: the overseer typing a note is
-  not asked to label it.
+- `goal_instruct` (`goalInstruct`, `src/mcp/desktopGoal.ts`) takes an optional **`gap`**
+  (`{label, line, source?}` or `{propose, source?}`, the shape of every labelling argument;
+  `nothing-missing` is not on its list). Given, it records one gap use and its source beside it
+  (`settleGap`): subject `instruct:<instruction id>`, goal the note's goal, by `conversation`. Absent,
+  nothing is recorded: a note that only decides something is not a correction.
+- The gap is checked before the note is written: a refused gap (a label or source off the list, a
+  proposal past the caps) refuses the whole call and writes no note. A `gap` beside `withdraw` is
+  refused.
+- `ask_wait`'s `next` for a goal item (`src/mcp/desktopListen.ts`), and the listen skill, say to pass
+  `gap` when the operator corrected something the supervisor should have known. The argument, not
+  that sentence, is what records it, so an operator whose listen skill is older still gets a note; it
+  just has no gap.
+- A note from the cockpit or the HTTP route (`POST /api/issues/:number/instruction`) takes no `gap`:
+  the overseer typing a note is not asked to label it.
 
 ### From a declined plan
 
-_Not yet built._ A plan the operator turns down is a plan that missed something the operator knew.
-Two count: a work plan refused (`refusePlan`, [v1 08](../v1/08-planning.md#the-approval-gate)) and a
-proof plan sent back ([04](04-post-merge.md#the-proof-plan)). A dismissal by a newer version, or a
-plan withdrawn by its own goal, is not a decline.
+A plan the operator turns down is a plan that missed something the operator knew. Two count: a work
+plan refused — its `plan` proposal `rejected` by the operator, by `ProposalDesk.reject` (which
+settles it with `refusePlan`, [v1 08](../v1/08-planning.md#the-approval-gate)) or `backOut` — and a
+proof plan `sent_back` ([04](04-post-merge.md#the-proof-plan)), dated by when it was written. A dismissal by a newer version leaves the older
+proof plan `proposed`, and a plan proposal withdrawn by its own goal is `withdrawn`: neither is a
+decline.
 
-- The goal's wake message carries a **_Declines to label_** section: the goal's declined plans of the
-  last fourteen days with no gap use on their subject (up to ten, newest), each with the operator's
-  note. Appended to the message, never a template placeholder, as _Send-backs to label_ is. Derived
-  from the plan and proof-plan rows each wake; nothing new is stored until it is labelled.
-- The supervisor labels each with **`label_gap {subject, label, line, source? | propose}`**
-  ([02](02-supervisor.md#tools)). Subjects: `plan:<plan id>` and `proof_plan:<goal>:<version>`. A
-  subject not a decline on its own goal is refused. Labelling again replaces it.
+- The goal's wake message carries a **_Declines to label_** section (`declineSection`,
+  `src/supervisor/wakeMessage.ts`): the goal's declined plans of the last fourteen days with no gap
+  use on their subject since the decline (up to ten, newest), each with the operator's note.
+  Appended to the message, never a template placeholder, as _Send-backs to label_ is. Derived from
+  the plan proposal and proof-plan rows each wake (`declinesToLabel`, `src/supervisor/declines.ts`,
+  over `rejectedPlanProposals` and `sentBackProofPlans`); nothing new is stored until it is
+  labelled. A work plan's goal is the issue its `originRef` names; a plan refused again after it was
+  labelled is listed again, since its gap use predates the new decline.
+- The supervisor labels each with **`label_gap {subject, label, line, source? | propose, reason}`**
+  (`src/supervisor/tools/labelGap.ts`, [02](02-supervisor.md#tools)). Subjects: `plan:<plan id>` and
+  `proof_plan:<goal>:<version>`. A subject not a decline on its own goal, at any age, is refused
+  (`declineOn`). The use's goal is the wake's, by `supervisor of #<goal>`. Labelling again replaces
+  it.
 - **`nothing-missing`** says the decline was a judgement call, not missing knowledge. It is a gap
   use, so the decline leaves the list, but it is never counted as a gap: not by
-  [the same gap](#findings), not in the records' gap counts.
+  [the same gap](#findings), not in the records' gap counts. It takes no source.
 - A sent-back proof plan is also a [send-back](#send-backs) with its own reason. The two are separate
   questions on separate subjects: why it came back, and what was missing.
 
 ### Where it should have come from
 
-_Not yet built._ A gap says what was missing; its **source** says where the agent should have been
+A gap says what was missing; its **source** says where the agent should have been
 able to read it. It is the overseer's to-do list for [closing gaps](../mission.md#what-the-overseer-does):
 a gap repeated from `meeting` asks for meeting notes to be connected, one from `ticket` asks for a
 better ticket.
@@ -669,9 +684,6 @@ unchanged.
 
 ## Not built yet
 
-- **Gaps from a conversation and from a declined plan**, and **where it should have come from** as
-  its own field ([from a conversation](#from-a-conversation), [from a declined
-  plan](#from-a-declined-plan), [where it should have come from](#where-it-should-have-come-from)).
 - **The flaky-check finding** — a check that went red then green on two pull requests with no new
   commit, and its action, _hand a check to the fleet as a job_. Nothing stored can say it: a `pr_ci`
   world event holds the pull request's rolled-up status, not which check moved or the commit it ran
