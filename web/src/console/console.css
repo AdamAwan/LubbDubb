@@ -10512,4 +10512,12 @@ span.cn-gl-dot {
     overflow-wrap: anywhere;
     text-align: left;
   }
+  .cn-ctlrow {
+    flex-wrap: wrap;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .cn-card > h3 {
+    flex-wrap: wrap;
+  }
 }

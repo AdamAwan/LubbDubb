@@ -32,34 +32,31 @@ An item is ticked only when every box is true:
 2. **Prove sources on a real `claude`.** Two `--mcp-config` files, and an unlisted tool refused
    under `--permission-mode dontAsk`, are tested only against a fake. Needs an environment with a
    logged-in `claude`. → [26](spec/26-source-reads.md)
-3. **Test the two `_no test_` invariants** (2 left): `npm test` leaves nothing in the OS temp
-   directory ([10](spec/10-development.md#test-temp-files)), and no page is wider than a 720px
-   screen ([12](spec/12-look.md#phone)).
 
 ## 2 — Finish stage 2 (Decide how)
 
-4. **Prove urgent asks and the owner's case on a real `claude`.** The priorities turn marks urgent
+3. **Prove urgent asks and the owner's case on a real `claude`.** The priorities turn marks urgent
    asks and ranks from the cases feature and module supervisors write with `case_write`; both are
    tested only against fakes. → [14](spec/14-priorities.md#urgent-asks),
    [14](spec/14-priorities.md#the-owners-case)
 
 ## 3 — Finish stage 4 (Owners at every level)
 
-5. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
+4. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
    acceptance criteria, not only its description. → [22](spec/22-feature-supervisor.md#not-built-yet)
-6. **A module supervisor tells a goal directly** where its work drifts from the module's
+5. **A module supervisor tells a goal directly** where its work drifts from the module's
    conventions. Decide whether an accepted document change stays the operator's commit.
    → [24](spec/24-module-supervisor.md#not-built-yet)
-7. **Show on a goal or feature that it has no module.** → [24](spec/24-module-supervisor.md#not-built-yet)
+6. **Show on a goal or feature that it has no module.** → [24](spec/24-module-supervisor.md#not-built-yet)
 
 ## 4 — Finish what is started in stages 3 and 5
 
-8. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
+7. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
    field. → [25](spec/25-insights.md)
-9. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
+8. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
    → [25](spec/25-insights.md#not-built-yet)
-10. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
-11. **Better matching** — a model-judged match in place of word overlap.
+9. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
+10. **Better matching** — a model-judged match in place of word overlap.
     → [16](spec/16-inbox.md#not-built-yet)
 
 ## After this list

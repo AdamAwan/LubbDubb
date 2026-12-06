@@ -9,7 +9,7 @@ else there (tokens only, presets, the print sheet, links) still holds.
 - **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
 - **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
-- **On a phone (720px or less) no page is wider than the screen.** → [§](#phone) · _no test_
+- **On a phone (720px or less) no page is wider than the screen.** → [§](#phone) · `test/phoneWidth.test.ts`
 
 ## Shape
 
@@ -68,10 +68,17 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
   row names, pull request card and stack titles, and Insights' bar names.
 - Wide tables (errors, the orchestrator's cycles, the pet catalogue) keep their columns and scroll
   sideways inside their card.
+- A card's heading and the goal page's control rows wrap, so a link such as Open in Claude Code
+  drops to the next line rather than pushing the page wider.
 - The goal line's map scrolls sideways inside its card, and its ask callout opens as a sheet at
   the foot of the screen.
 
 All of it is one `@media (max-width: 720px)` block at the end of `web/src/console/console.css`.
+
+`test/phoneWidth.test.ts` holds it: it starts `npm run demo` on a free port and, in a 390px-wide
+Chromium, opens every tab and a goal page and checks none is wider than the screen. It skips with
+the install command when Playwright has no Chromium on the machine; CI installs one, so it always
+runs there.
 
 ## The ask in front
 
