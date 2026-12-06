@@ -57,6 +57,10 @@ An item is ticked only when every box is true:
 7. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
 8. **Better matching** — a model-judged match in place of word overlap.
    → [16](spec/16-inbox.md#not-built-yet)
+9. **A resource missing on a goal** as a reason the fleet cannot reach a tool; only refused calls
+   are counted now. → [25](spec/25-insights.md#not-built-yet)
+10. **Insights actions with no cockpit control**: _let small asks be handled_, _split a goal_ and
+    _add it to the module's document_. → [25](spec/25-insights.md#not-built-yet)
 
 ## After this list
 
