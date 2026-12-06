@@ -53,6 +53,7 @@ function input(over: Partial<FindingsInput> = {}): FindingsInput {
     mcpCalls: [],
     reviewStacks: [],
     labelUses: [],
+    checkVerdicts: [],
     acted: () => null,
     ...over,
   };

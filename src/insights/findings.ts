@@ -1,4 +1,5 @@
 import type {
+  CheckVerdict,
   FineCheck,
   Finding,
   FindingAction,
@@ -19,6 +20,7 @@ import type { Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
 import { action, line, type Detected, type Draft } from './findingParts.js';
 import { gapRepeats, otherOverused } from './labelFindings.js';
+import { flakyCheck } from './flakyChecks.js';
 
 // → docs/spec/25-insights.md#findings
 
@@ -63,6 +65,8 @@ export interface FindingsInput {
   reviewStacks: readonly StackPoint[];
   /** The window's label uses, every question. */
   labelUses: readonly LabelUse[];
+  /** Check verdicts from before the window too, so a red before it and a green in it count. */
+  checkVerdicts: readonly CheckVerdict[];
   acted: (subject: string) => FindingActed | null;
 }
 
@@ -93,6 +97,11 @@ const CHECKS: readonly Check[] = [
     detect: shippedNotHolding,
   },
   { key: 'gap_repeats', fine: 'Questions reaching you for want of the same thing.', detect: gapRepeats },
+  {
+    key: 'flaky_check',
+    fine: 'A check going red then green with no new commit on two pull requests.',
+    detect: flakyCheck,
+  },
   { key: 'other_overused', fine: 'The `other` label standing for a reason the lists lack.', detect: otherOverused },
 ];
 

@@ -2,6 +2,7 @@ import type { BeforeAfterCheck, BeforeAfterLine, FindingCheck, FindingLine } fro
 import { clippedMs, within } from './agentTime.js';
 import { bugTime, countFindings, duration, type FindingsInput } from './findings.js';
 import { line } from './findingParts.js';
+import { checkFlips } from './flakyChecks.js';
 
 // → docs/spec/25-insights.md#after-you-act
 
@@ -21,6 +22,7 @@ const UNITS: Record<FindingCheck, { ms: true } | { one: string; many: string }> 
   shipped_not_holding: { one: 'send-back', many: 'send-backs' },
   gap_repeats: { one: 'question', many: 'questions' },
   other_overused: { one: '`other` label', many: '`other` labels' },
+  flaky_check: { one: 'flip', many: 'flips' },
 };
 
 export interface CheckCount {
@@ -85,6 +87,7 @@ const MEASURES: Record<FindingCheck, (input: FindingsInput, name: string, w: Win
     input.labelUses.filter((u) => u.question === 'gap' && u.label === name && inWindow(u.at, w)).length,
   other_overused: (input, name, w) =>
     input.labelUses.filter((u) => u.question === name && u.label === 'other' && inWindow(u.at, w)).length,
+  flaky_check: (input, name, w) => checkFlips(input.checkVerdicts, w.from, w.to).filter((f) => f.check === name).length,
 };
 
 function measure(input: FindingsInput, check: FindingCheck, subject: string): number {

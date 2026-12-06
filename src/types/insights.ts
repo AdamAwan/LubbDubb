@@ -106,6 +106,7 @@ export type FindingCheck =
   | 'shipped_not_holding'
   | 'gap_repeats'
   | 'other_overused'
+  | 'flaky_check'
   | 'module_look';
 
 /** What a finding's cost counts: agent time spent, workers parked on a person, or slots at risk. */
