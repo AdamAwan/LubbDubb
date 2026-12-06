@@ -10,6 +10,7 @@ runtime and the sentinel scanning that served it are gone.
 - **A launch carries `--session-id` or `--resume`, never both**, for a supervisor's turn as for a worker. → [§](#sessions) · `test/supervisorRunner.test.ts`
 - **A worker never races its own tool channel at launch**: `--permission-prompt-tool` is left off under `bypassPermissions`, and a launch with the channel waits for it. → [§](#the-tool-channel-at-launch) · `test/mcpChannel.test.ts`
 - **A question answered while its worker was down is delivered when the worker is restored**, never asked again. → [§](#sessions) · `test/migrateFromV1.test.ts`
+- **The operator's plugin is installed with `--yes`, not `--json`**, which the current `claude plugin install` does not take. → [§](#installing-the-operators-plugin) · `test/plugin.test.ts`
 
 ## One runtime
 
@@ -81,3 +82,10 @@ seam, the same session-flag function (`appendSessionFlags`), the same reading of
 events, and the same reaping of the process subtree before the child is signalled. It differs in
 four ways: it is one turn, ended by its first `result`; it has no task or agent row; it holds no
 slot; and its tools come from its own channel.
+
+## Installing the operator's plugin
+
+[v1 11](../v1/11-mcp-tools.md#the-plugin) has `install()` run
+`plugin install lubbdubb@lubbdubb --scope user --json --config url=… --config tokenFile=…`. The
+current Claude Code CLI no longer takes `--json` there. `PluginDesk` (`src/plugin/desk.ts`) passes `--yes` in its
+place. Everything else v1 says of `install()` is unchanged.

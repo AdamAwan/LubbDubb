@@ -199,7 +199,7 @@ test('a feature placed in a module gives it one supervisor, under its own key, w
     turn.tools.map((t) => t.name),
     [...MODULE_TOOL_NAMES],
   );
-  for (const forbidden of ['menu_pick', 'run_agent', 'goal_read', 'feature_read', 'notify_goal'])
+  for (const forbidden of ['menu_pick', 'run_agent', 'goal_read', 'feature_read'])
     assert.ok(!turn.tools.some((t) => t.name === forbidden), `a module supervisor is never served ${forbidden}`);
 
   const section = supervisorSection(system.store, system.config);
@@ -444,6 +444,37 @@ test('the module’s tools refuse a feature or question outside its module, and 
   system.escalations.answer(card.id, 'Accept');
   assert.match(readFileSync(join(system.config.repoRoot, DOC), 'utf8'), /payment client/, 'nothing was written');
   assert.ok(system.store.supervisor.undeliveredEvents(MODULE).some((e) => e.kind === 'operator_answered'));
+});
+
+test('a module supervisor tells a goal in its module directly, and the goal’s feature hears it; one outside is refused', async () => {
+  const { system, brain } = await placed();
+  const results: Record<string, ToolCallResult> = {};
+  const told: Record<number, TurnInput> = {};
+  const listen: Script = async (input, call) => {
+    if (heard(input, 'module_note')) told[input.goal] = input;
+    await call('hold', { reason: 'nothing' });
+  };
+  scripted(brain, {
+    [MODULE]: async (input, call) => {
+      if (!heard(input, 'feature_joined')) return void (await call('hold', { reason: 'nothing' }));
+      results.lone = await call('notify_goal', { goal: LONE_GOAL, note: 'x', reason: 'r' });
+      results.own = await call('notify_goal', { goal: GOAL, note: 'Use the payment client', reason: 'drift' });
+    },
+    [GOAL]: listen,
+    [FEATURE]: listen,
+    [LONE_GOAL]: listen,
+  });
+  await wakeAll(system);
+
+  assert.match(results.lone!.content[0]!.text, /#14 is not a live goal under a feature in module billing/);
+  assert.deepEqual(json(results.own!), { told: GOAL, feature: FEATURE });
+  assert.match(told[GOAL]!.message, /module billing: Use the payment client/);
+  assert.match(
+    told[FEATURE]!.message,
+    /module billing told #12: Use the payment client/,
+    'the feature is not bypassed',
+  );
+  assert.equal(told[LONE_GOAL], undefined);
 });
 
 test('a module supervisor is budgeted by supervisor.moduleWakesPerHour, and woken at least weekly', async () => {
