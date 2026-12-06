@@ -27,8 +27,8 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 
 - A cockpit address that names no tab opens Needs you, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
-- The top bar offers Needs you, PRs, Work, Orchestrator, Tickets and Insights
-  ([06](06-feed.md#navigation)), and Inbox where discussions are on ([16](16-inbox.md)). The
+- The top bar offers Needs you, PRs, Work, Orchestrator, Tickets, Sources and Insights
+  ([06](06-feed.md#navigation), [16](16-inbox.md#the-sources-tab)). The
   overview is not among them. Its page still opens at
   `?tab=overview`.
 - The page's links that led to the overview lead to Work.
@@ -156,19 +156,26 @@ on the line has nothing beside it.
 Under the page's heading, one strip (`web/src/console/orchestratorStrip.tsx`) says what the
 orchestrator and the supervisors are doing, so the operator can dig in from home. It is the
 Orchestrator's name and when its last cycle decided, then five readings, each a button that opens the
-[Orchestrator tab](06-feed.md#the-orchestrator-tab) on the view behind it:
+[Orchestrator tab](06-feed.md#the-orchestrator-tab) on all its supervisors, on the view behind it:
 
 - **Last cycle** — what it ran, and how many moves are up next. Opens Cycles.
 - **Supervisors** — how many are waking, and how many are failing (else how many there are). Opens
-  Supervisors.
+  Cycles, beside the supervisor tree.
 - **Offered, not picked** — the moves no supervisor has picked, and the oldest one's age. Opens
   Cycles.
 - **Wake budget** — the fleet's supervisor wakes this hour against `supervisor.fleetWakesPerHour`.
-  Opens Supervisors.
-- **Next look** — the goal whose timer is due soonest, and when. Opens Supervisors.
+  Opens Cycles.
+- **Next look** — the goal whose timer is due soonest, and when. Opens Cycles.
 
 Beside the fleet's tiles, **Coming up** lists the six soonest supervisor timers — when, the goal and
-the timer's note — with a way to the Supervisors view.
+the timer's note — with a way to the Orchestrator tab.
+
+## The standup
+
+Under the orchestrator strip, a fold holds the daily update to share ([17](17-standup.md#in-the-cockpit)).
+It is closed until the operator opens it, so the asks stay the first thing on the page; it lives here
+because the update is how the day starts, not a piece of the orchestrator's work. A link to the
+Orchestrator's old Standup view (`?tab=feed&ov=standup`) lands here.
 
 ## Opening in place
 

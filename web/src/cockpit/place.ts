@@ -1,7 +1,7 @@
 import type { ConfigTab, ConsolePanel, ConsoleTab } from './actions.js';
 import { GOAL_SECTIONS, GOAL_TABS, type GoalTab } from '../view/goalPage.js';
 import { overNeeds, readNeeds, writeNeeds } from './needsPlace.js';
-import { ORCH_NOWHERE, readOrch, writeOrch, type OrchPlace } from './orchPlace.js';
+import { ORCH_NOWHERE, readOrch, retiredOrchView, writeOrch, type OrchPlace } from './orchPlace.js';
 import type {
   DiscussionEntryState,
   DiscussionKind,
@@ -396,6 +396,7 @@ export function readPlace(search: string): Place {
     ...readErrors(query),
     ...readOrch(query),
     ...readNeeds(query),
+    ...retiredOrchView(query),
   };
 }
 

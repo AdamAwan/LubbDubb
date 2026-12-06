@@ -328,6 +328,7 @@ function stateView(
     orchTrace: place.orchTrace,
     supervisorView: place.supervisorView,
     supervisorSession: place.supervisorSession,
+    sourceView: place.sourceView,
     needsAsk: place.needsAsk,
     needsFolded: place.needsFolded,
     needsOpen: place.needsOpen,

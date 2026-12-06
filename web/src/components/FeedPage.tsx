@@ -47,11 +47,14 @@ export function FeedPage({
   goal,
   now,
   onFilter,
+  embedded = false,
 }: {
   section: SupervisorSection;
   goal: number | null;
   now: number;
   onFilter: (goal: number | null) => void;
+  /** Drawn under one supervisor's card on the Orchestrator tab, which already names the supervisor. */
+  embedded?: boolean;
 }): JSX.Element {
   const rows = feedFor(useSupervisorFeed(), goal);
   const [exhausted, setExhausted] = useState<string | null>(null);
@@ -65,9 +68,9 @@ export function FeedPage({
   };
   return (
     <div className="bp sf">
-      <p className="bp-blurb">Every supervisor decision as it is written, newest first.</p>
-      <Strip section={section} now={now} onFilter={onFilter} />
-      {goal !== null && (
+      {!embedded && <p className="bp-blurb">Every supervisor decision as it is written, newest first.</p>}
+      {!embedded && <Strip section={section} now={now} onFilter={onFilter} />}
+      {!embedded && goal !== null && (
         <div className="bp-strip sf-filter">
           <span>
             Showing one goal:{' '}
@@ -81,7 +84,7 @@ export function FeedPage({
         </div>
       )}
       {rows.length === 0 ? <Empty goal={goal} /> : <FeedList rows={rows} now={now} hold />}
-      {rows.length > 0 && exhausted !== key && (
+      {rows.length > 0 && exhausted !== key && (goal === null || goal > 0) && (
         <AsyncButton usage="feed.expand" size="small" ghost className="sf-older" onClick={loadOlder}>
           Load older
         </AsyncButton>

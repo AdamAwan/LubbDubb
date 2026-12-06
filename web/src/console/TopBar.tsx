@@ -34,7 +34,7 @@ export const TAB_LABEL: Record<ConsoleTab, string> = {
   features: 'Features',
   bots: 'Bot PRs',
   handled: 'Handled for you',
-  inbox: 'Inbox',
+  inbox: 'Sources',
   reviewers: 'Reviewers',
   errors: 'Errors',
   insights: 'Insights',
@@ -52,7 +52,7 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
 
   return (
     <nav className="cn-nav">
-      {TABS.filter((tab) => tab !== 'inbox' || view.state.config.discussions).map((tab) => {
+      {TABS.map((tab) => {
         const badge = navBadge(tab, view);
         return (
           <BareButton

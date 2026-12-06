@@ -8,7 +8,6 @@ import {
   refusedSince,
   supervisorTally,
   waitingOffers,
-  WAKE_ORDER,
   wakeQueue,
   wakeState,
   type CycleSummary,
@@ -18,10 +17,8 @@ import { plural } from '../view/plural.js';
 import { BareButton } from './button.js';
 import { Segmented, SupervisorLinks } from './segmented.js';
 import { TraceView } from './TraceView.js';
+import { SupervisorTreeNav } from './supervisorTreeNav.js';
 import { FeedPage } from './FeedPage.js';
-import { StandupView } from './StandupView.js';
-import { SignalsView } from './SignalsView.js';
-import { ReadsView } from './ReadsView.js';
 import { HeadRow } from './panel.js';
 import { aheadOf, FeedKindMark } from './FeedRows.js';
 import { Ref } from './refs.js';
@@ -32,16 +29,11 @@ import { age, relTime } from './util.js';
 
 // → docs/spec/06-feed.md#the-orchestrator-tab
 
-const VIEW_LABEL: Record<OrchView, string> = {
+const VIEW_LABEL: Record<Exclude<OrchView, 'trace'>, string> = {
   cycles: 'Cycles',
-  supervisors: 'Supervisors',
-  trace: 'Trace',
   feed: 'Feed',
-  standup: 'Standup',
-  signals: 'Signals',
-  reads: 'Reads',
 };
-const ORCH_VIEWS = Object.keys(VIEW_LABEL) as OrchView[];
+const ORCH_VIEWS = Object.keys(VIEW_LABEL) as Exclude<OrchView, 'trace'>[];
 
 const HOUR_MS = 3_600_000;
 
@@ -453,65 +445,79 @@ function FleetCard({ line, view }: { line: SupervisorLine; view: CockpitView }):
   );
 }
 
-function SupervisorsView({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const { supervisors, budget, fleet, features, modules } = view.state.supervisor;
-  const order = (line: SupervisorLine) => WAKE_ORDER[wakeState(line, budget)];
-  const lines = [...supervisors].sort((a, b) => order(a) - order(b) || a.goal - b.goal);
-  const offered = new Map<number, number>();
-  for (const o of view.state.upcoming?.offered ?? []) offered.set(o.goal, (offered.get(o.goal) ?? 0) + 1);
-  if (lines.length === 0 && fleet === null && features.length === 0 && modules.length === 0)
-    return <p className="empty">No supervisor has been born yet. One is, with each watched goal’s first event.</p>;
+function SupervisorDetail({
+  goal,
+  view,
+  actions,
+}: {
+  goal: number;
+  view: CockpitView;
+  actions: CockpitActions;
+}): JSX.Element {
+  const { supervisors, fleet, features, modules } = view.state.supervisor;
+  const offered = (view.state.upcoming?.offered ?? []).filter((o) => o.goal === goal).length;
+  const card = (() => {
+    if (goal === 0 && fleet !== null) return <FleetCard line={fleet} view={view} />;
+    const module = modules.find((m) => m.goal === goal);
+    if (module !== undefined) return <ModuleSupervisorCard line={module} view={view} />;
+    const feature = features.find((f) => f.goal === goal);
+    if (feature !== undefined) return <FeatureSupervisorCard line={feature} view={view} />;
+    const line = supervisors.find((s) => s.goal === goal);
+    if (line !== undefined)
+      return <SupervisorCard line={line} offered={offered + line.pendingPicks} view={view} actions={actions} />;
+    return <p className="empty">This supervisor is not awake on this harness.</p>;
+  })();
   return (
-    <div className="orc-sups">
-      {fleet !== null && <FleetCard line={fleet} view={view} />}
-      {modules.map((line) => (
-        <ModuleSupervisorCard key={line.goal} line={line} view={view} />
-      ))}
-      {features.map((line) => (
-        <FeatureSupervisorCard key={line.goal} line={line} view={view} />
-      ))}
-      {lines.map((line) => (
-        <SupervisorCard
-          key={line.goal}
-          line={line}
-          offered={(offered.get(line.goal) ?? 0) + line.pendingPicks}
-          view={view}
-          actions={actions}
-        />
-      ))}
-    </div>
+    <>
+      {card}
+      <FeedPage section={view.state.supervisor} goal={goal} now={view.now} onFilter={actions.filterFeed} embedded />
+    </>
   );
+}
+
+function AllSupervisors({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+  const shown = view.orchView === 'feed' ? 'feed' : 'cycles';
+  return (
+    <>
+      <Segmented
+        label="View"
+        segments={ORCH_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }))}
+        value={shown}
+        onPick={actions.openOrchestrator}
+      />
+      {shown === 'cycles' ? (
+        <CyclesView view={view} actions={actions} />
+      ) : (
+        <FeedPage section={view.state.supervisor} goal={null} now={view.now} onFilter={actions.filterFeed} />
+      )}
+    </>
+  );
+}
+
+function Body({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+  if (view.orchView === 'trace') return <TraceView view={view} actions={actions} />;
+  if (view.feedGoal !== null) return <SupervisorDetail goal={view.feedGoal} view={view} actions={actions} />;
+  return <AllSupervisors view={view} actions={actions} />;
 }
 
 export function OrchestratorPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const tally = supervisorTally(view.state.supervisor);
   return (
     <div className="bp orc">
-      <div className="orc-top">
-        <div className="bp-head">
-          <h2>Orchestrator</h2>
-          <p className="bp-blurb">
-            What the harness did each cycle — what the rules offered, what the supervisors picked and what ran — and
-            what each goal’s supervisor is doing. {plural(tally.total, 'supervisor')} awake or asleep.
-          </p>
-        </div>
-        <Segmented
-          label="View"
-          segments={ORCH_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }))}
-          value={view.orchView}
-          onPick={actions.openOrchestrator}
-        />
+      <div className="bp-head">
+        <h2>Orchestrator</h2>
+        <p className="bp-blurb">
+          What the harness did each cycle — what the rules offered, what the supervisors picked and what ran — and what
+          each supervisor is doing. {plural(tally.total, 'goal supervisor')} awake or asleep.
+        </p>
       </div>
       <Readings view={view} />
-      {view.orchView === 'cycles' && <CyclesView view={view} actions={actions} />}
-      {view.orchView === 'supervisors' && <SupervisorsView view={view} actions={actions} />}
-      {view.orchView === 'trace' && <TraceView view={view} actions={actions} />}
-      {view.orchView === 'feed' && (
-        <FeedPage section={view.state.supervisor} goal={view.feedGoal} now={view.now} onFilter={actions.filterFeed} />
-      )}
-      {view.orchView === 'standup' && <StandupView now={view.now} />}
-      {view.orchView === 'signals' && <SignalsView now={view.now} />}
-      {view.orchView === 'reads' && <ReadsView now={view.now} />}
+      <div className="orc-body">
+        <SupervisorTreeNav view={view} actions={actions} />
+        <div className="orc-main">
+          <Body view={view} actions={actions} />
+        </div>
+      </div>
     </div>
   );
 }

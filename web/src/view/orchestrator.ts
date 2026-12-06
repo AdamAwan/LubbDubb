@@ -47,7 +47,7 @@ export type WakeState = 'waking' | 'failing' | 'over-budget' | 'queued' | 'idle'
 export type WakeQueueState = Exclude<WakeState, 'idle'>;
 
 /** Most in need of a look first. */
-export const WAKE_ORDER: Record<WakeState, number> = { waking: 0, failing: 1, 'over-budget': 2, queued: 3, idle: 4 };
+const WAKE_ORDER: Record<WakeState, number> = { waking: 0, failing: 1, 'over-budget': 2, queued: 3, idle: 4 };
 
 export interface WakeQueueRow {
   goal: number;
@@ -182,4 +182,74 @@ export function transcriptTurns(entries: readonly TranscriptEntry[]): Transcript
     }
   }
   return turns;
+}
+
+type SupervisorKind = 'fleet' | 'module' | 'feature' | 'goal';
+
+/** One supervisor in the owner tree, its state the most pressing of its own and every one below it. */
+export interface SupervisorNode {
+  kind: SupervisorKind;
+  line: SupervisorLine;
+  state: WakeState;
+  children: SupervisorNode[];
+}
+
+/** The supervisors as the team is: modules over their features over their goals, and those placed in none. */
+export interface SupervisorTree {
+  fleet: SupervisorNode | null;
+  modules: SupervisorNode[];
+  loose: SupervisorNode[];
+}
+
+function byState(nodes: SupervisorNode[]): SupervisorNode[] {
+  return [...nodes].sort((a, b) => WAKE_ORDER[a.state] - WAKE_ORDER[b.state] || a.line.goal - b.line.goal);
+}
+
+function node(
+  kind: SupervisorKind,
+  line: SupervisorLine,
+  budget: SupervisorSection['budget'],
+  children: SupervisorNode[],
+): SupervisorNode {
+  const state = children.reduce(
+    (worst, c) => (WAKE_ORDER[c.state] < WAKE_ORDER[worst] ? c.state : worst),
+    wakeState(line, budget),
+  );
+  return { kind, line, state, children: byState(children) };
+}
+
+export function supervisorTree(section: SupervisorSection): SupervisorTree {
+  const { budget } = section;
+  const goals = new Map(section.supervisors.map((g) => [g.goal, g]));
+  const placedGoals = new Set<number>();
+  const features = new Map(
+    section.features.map((f) => {
+      const children = f.goals.flatMap((g) => {
+        const line = goals.get(g);
+        if (line === undefined) return [];
+        placedGoals.add(g);
+        return [node('goal', line, budget, [])];
+      });
+      return [f.goal, node('feature', f, budget, children)] as const;
+    }),
+  );
+  const placedFeatures = new Set<number>();
+  const modules = section.modules.map((m) => {
+    const children = m.features.flatMap((f) => {
+      const feature = features.get(f);
+      if (feature === undefined) return [];
+      placedFeatures.add(f);
+      return [feature];
+    });
+    return node('module', m, budget, children);
+  });
+  const loose = [
+    ...[...features.entries()].filter(([key]) => !placedFeatures.has(key)).map(([, f]) => f),
+    ...section.supervisors.filter((g) => !placedGoals.has(g.goal)).map((g) => node('goal', g, budget, [])),
+  ];
+  return {
+    fleet: section.fleet === null ? null : node('fleet', section.fleet, budget, []),
+    modules: byState(modules),
+    loose: byState(loose),
+  };
 }

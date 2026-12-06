@@ -55,7 +55,7 @@ awaited by the cycle. An answer naming a module records it in `modules` by name,
 document's path where it changed.
 
 A feature placed in no module, or a goal whose feature is in none, works as today: a question skips
-the missing level. The Supervisors view says so on its card ([in no module](#in-no-module)). No card
+the missing level. Its card says so, and the supervisor tree lists it under _In no module_ ([in no module](#in-no-module)). No card
 is raised for it.
 
 ## One more supervisor
@@ -266,7 +266,8 @@ module hands down what matters for it in its notes ([20](20-signals.md#who-it-wa
 
 ## In the cockpit
 
-The Supervisors view draws a card per module supervisor after the fleet's and before the features'
+The Orchestrator tab's supervisor tree ([06](06-feed.md#the-orchestrator-tab)) puts each module
+first, its features under it and their goals under them; opening a module draws its card
 (`ModuleSupervisorCard`, `web/src/components/moduleSupervisorCard.tsx`): the module's name and
 document path, its notes in full, wakes this hour against `moduleWakesPerHour`, its live features as
 references, and the questions waiting on it ([waiting questions](#waiting-questions)).

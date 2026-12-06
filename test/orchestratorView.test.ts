@@ -8,10 +8,12 @@ import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
 import {
   cacheHitRate,
   cycleSummaries,
+  supervisorTree,
   transcriptTurns,
   waitingOffers,
   wakeGroups,
   wakeQueue,
+  type SupervisorNode,
 } from '../web/src/view/orchestrator.js';
 import type { CockpitDecision, SupervisorSection } from '../web/src/types.js';
 import { buildFixtureState } from './support/cockpitFixtures.js';
@@ -20,6 +22,7 @@ import { decode } from './support/html.js';
 
 const { OrchestratorPage } = await import('../web/src/components/OrchestratorPage.js');
 const { NeedsYouPage } = await import('../web/src/console/NeedsYouPage.js');
+const { SourcesPage } = await import('../web/src/components/SourcesPage.js');
 const { RefLinks } = await import('../web/src/components/refs.js');
 
 const NOW = Date.parse('2026-12-02T12:00:00.000Z');
@@ -67,8 +70,8 @@ const render = (element: ReturnType<typeof createElement>): string =>
   );
 
 test('the orchestrator’s and the supervisor’s views live in the address, and a default writes nothing', () => {
-  const place = readPlace('?tab=feed&ov=supervisors&oc=cycle-9&sv=transcript&ss=abc&fgoal=12');
-  assert.equal(place.orchView, 'supervisors');
+  const place = readPlace('?tab=feed&ov=feed&oc=cycle-9&sv=transcript&ss=abc&fgoal=12');
+  assert.equal(place.orchView, 'feed');
   assert.equal(place.orchCycle, 'cycle-9');
   assert.equal(place.supervisorView, 'transcript');
   assert.equal(place.supervisorSession, 'abc');
@@ -77,6 +80,58 @@ test('the orchestrator’s and the supervisor’s views live in the address, and
   assert.equal(readPlace('?ov=nonsense&sv=nonsense').orchView, 'cycles');
   assert.equal(readPlace('?ov=nonsense&sv=nonsense').supervisorView, 'wakes');
   assert.equal(placeQuery({ ...NOWHERE, tab: 'feed' }), '?tab=feed');
+  assert.equal(readPlace('?tab=feed&fgoal=0').feedGoal, 0, 'the fleet is a supervisor to open');
+  assert.equal(readPlace('?tab=feed&fgoal=-3').feedGoal, -3, 'and so is a module');
+  assert.equal(readPlace('?tab=feed').feedGoal, null);
+});
+
+test('a saved link to a view that left the Orchestrator tab lands where it went', () => {
+  assert.deepEqual(
+    [readPlace('?tab=feed&ov=signals').tab, readPlace('?tab=feed&ov=signals').sourceView],
+    ['inbox', 'signals'],
+  );
+  assert.equal(readPlace('?tab=feed&ov=reads').sourceView, 'reads');
+  assert.equal(readPlace('?tab=feed&ov=standup').tab, 'needs');
+  assert.equal(readPlace('?tab=feed&ov=supervisors').tab, 'feed');
+  assert.equal(readPlace('?tab=feed&ov=supervisors').orchView, 'cycles');
+  const sources = readPlace('?tab=inbox&src=reads');
+  assert.deepEqual(readPlace(placeQuery(sources).slice(1)), sources);
+});
+
+test('the supervisors read as the team: modules over features over goals, each showing the worst below it', () => {
+  const section = fixtureSupervisorSection(NOW);
+  const tree = supervisorTree(section);
+  const placed = new Set<number>();
+  const walk = (nodes: readonly SupervisorNode[]): void => {
+    for (const n of nodes) {
+      placed.add(n.line.goal);
+      walk(n.children);
+    }
+  };
+  walk(tree.modules);
+  walk(tree.loose);
+  for (const s of [...section.supervisors, ...section.features, ...section.modules])
+    assert.ok(placed.has(s.goal), `supervisor ${s.goal} is somewhere in the tree`);
+  for (const m of tree.modules)
+    for (const f of m.children) {
+      assert.equal(f.kind, 'feature');
+      for (const g of f.children) assert.equal(g.kind, 'goal');
+    }
+
+  const failing = {
+    ...section,
+    modules: section.modules.map((m) => ({ ...m, failedWakes: 0, status: 'idle' as const, queuedEvents: 0 })),
+    features: section.features.map((f) => ({ ...f, failedWakes: 0, status: 'idle' as const, queuedEvents: 0 })),
+    supervisors: section.supervisors.map((g) => ({ ...g, status: 'idle' as const, queuedEvents: 0, failedWakes: 0 })),
+  };
+  const goal = failing.features[0]?.goals.find((g) => failing.supervisors.some((s) => s.goal === g));
+  assert.ok(goal !== undefined, 'the fixture has a goal under a feature');
+  failing.supervisors = failing.supervisors.map((g) => (g.goal === goal ? { ...g, failedWakes: 1 } : g));
+  const again = supervisorTree(failing);
+  const feature = [...again.modules.flatMap((m) => m.children), ...again.loose].find((n) =>
+    n.children.some((c) => c.line.goal === goal),
+  );
+  assert.equal(feature?.state, 'failing', 'a failing goal shows on its feature');
 });
 
 const decision = (id: string, cycleId: string, at: string, outcome: CockpitDecision['outcome']): CockpitDecision => ({
@@ -168,14 +223,28 @@ test('the Orchestrator tab draws its readings and each view', () => {
     assert.ok(cycles.includes(words), `${words} is missing from Cycles`);
   assert.ok(cycles.includes('Reply to the reviewer on PR #426'));
 
-  const sups = render(createElement(OrchestratorPage, { view: view({ orchView: 'supervisors' }), actions }));
-  assert.ok(sups.includes('Transcript') && sups.includes('session turn'));
-  assert.ok(sups.indexOf('The fleet') < sups.indexOf('#395'), 'the fleet supervisor comes first');
-  const goals = sups.slice(sups.indexOf('</article>', sups.indexOf('The fleet')));
-  assert.ok(goals.indexOf('#395') < goals.indexOf('#364'), 'then a failing supervisor');
+  assert.ok(cycles.includes('aria-label="Supervisors"'), 'the owner tree stands beside every view');
+  assert.ok(cycles.includes('All supervisors') && cycles.includes('The fleet'));
+  const tree = cycles.slice(cycles.indexOf('aria-label="Supervisors"'));
+  assert.ok(tree.indexOf('#395') < tree.indexOf('#364'), 'a failing supervisor before an idle one');
+
+  const one = render(createElement(OrchestratorPage, { view: view({ feedGoal: 364 }), actions }));
+  assert.ok(one.includes('Transcript') && one.includes('session turn'), 'one supervisor opens its card');
+  assert.ok(!one.includes('Recent cycles'));
+
+  const fleet = render(createElement(OrchestratorPage, { view: view({ feedGoal: 0 }), actions }));
+  assert.ok(fleet.includes('<strong>The fleet</strong>'));
 
   const feed = render(createElement(OrchestratorPage, { view: view({ orchView: 'feed' }), actions }));
   assert.ok(feed.includes('Every supervisor decision as it is written'));
+  for (const gone of ['Standup', 'Signals', 'Reads'])
+    assert.ok(!feed.includes(`>${gone}<`), `${gone} is no longer a view of the tab`);
+});
+
+test('the Sources tab holds the inbox, the signals and the reads', () => {
+  const html = render(createElement(SourcesPage, { view: view({ tab: 'inbox', sourceView: 'signals' }), actions }));
+  assert.ok(html.includes('<h2>Sources</h2>'));
+  for (const label of ['Signals', 'Reads']) assert.ok(html.includes(`>${label}<`), `${label} is a view of Sources`);
 });
 
 test('Needs you leads with the orchestrator strip and lists what is coming up', () => {
@@ -184,4 +253,5 @@ test('Needs you leads with the orchestrator strip and lists what is coming up', 
   assert.ok(html.includes('Offered, not picked'));
   assert.ok(html.includes('Coming up'));
   assert.ok(html.includes('Check the payment client’s CI once the rerun lands'));
+  assert.ok(html.includes('cn-ny-standup'), 'the standup is folded on the home page');
 });

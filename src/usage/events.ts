@@ -100,7 +100,7 @@ export const VERBS_BY_SUBJECT = {
   code: ['copy'],
   menu: ['expand', 'close'],
   reason: ['expand'],
-  standup: ['create', 'copy'],
+  standup: ['create', 'copy', 'expand', 'close'],
   'project-signals': ['refresh'],
   'source-read': ['stop', 'send'],
 } as const satisfies Record<string, readonly UsageVerb[]>;
@@ -370,6 +370,8 @@ const EVENT_SOURCE = {
   'reason.expand': 'ui',
   'standup.create': 'ui',
   'standup.copy': 'ui',
+  'standup.expand': 'ui',
+  'standup.close': 'ui',
   'project-signals.refresh': 'ui',
   'source-read.stop': 'ui',
   'source-read.send': 'ui',

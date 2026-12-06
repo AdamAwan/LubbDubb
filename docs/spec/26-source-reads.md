@@ -360,7 +360,7 @@ as handed up from the goal.
 
 ## In the cockpit
 
-The Orchestrator tab's **Reads** view ([06](06-feed.md#the-orchestrator-tab)), from
+The Sources tab's **Reads** view ([16](16-inbox.md#the-sources-tab)), from
 `GET /api/source-reads` (`src/server/routes/sourceReads.ts`, wire `SourceReadsPage`):
 
 - **Standing reads**, active first: the id, the read, its owner (and the goal it was handed up

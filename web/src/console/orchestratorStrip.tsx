@@ -72,7 +72,7 @@ export function OrchestratorStrip({ view, actions }: { view: CockpitView; action
       </Cell>
       <Cell
         label="Supervisors"
-        to="supervisors"
+        to="cycles"
         actions={actions}
         title="Open the supervisors: what each goal’s is doing and its last decision"
       >
@@ -87,11 +87,11 @@ export function OrchestratorStrip({ view, actions }: { view: CockpitView; action
         {offers.length}
         <small>{since(offers[0]?.since ?? null, view.now)}</small>
       </Cell>
-      <Cell label="Wake budget" to="supervisors" actions={actions} title="Supervisor wakes this hour, across the fleet">
+      <Cell label="Wake budget" to="cycles" actions={actions} title="Supervisor wakes this hour, across the fleet">
         {`${budget.fleetWakesThisHour}/${budget.fleetWakesPerHour}`}
         <small> this hour</small>
       </Cell>
-      <Cell label="Next look" to="supervisors" actions={actions} title="The next supervisor timer due">
+      <Cell label="Next look" to="cycles" actions={actions} title="The next supervisor timer due">
         {next === null ? 'none set' : aheadOf(next.dueAt, view.now)}
         <small>{next === null ? '' : ' · a supervisor’s timer'}</small>
       </Cell>
@@ -109,7 +109,7 @@ export function ComingUp({ view, actions }: { view: CockpitView; actions: Cockpi
         <BareButton
           usage="orchestrator.open"
           className="cn-ny-fleet-open"
-          onClick={() => actions.openOrchestrator('supervisors')}
+          onClick={() => actions.openOrchestrator('cycles')}
         >
           Supervisors ›
         </BareButton>

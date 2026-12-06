@@ -16,7 +16,7 @@ import type {
   ListenItem,
 } from '../types.js';
 import type { FeatureMode, OverviewShape, Place } from './place.js';
-import type { OrchView, SupervisorView } from './orchPlace.js';
+import type { OrchView, SourceView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
 // → docs/spec/17-cockpit.md#the-address-bar
@@ -198,10 +198,12 @@ export interface CockpitActions {
   placePet(id: string, placed: boolean): Promise<void>;
   blendPet(id: string): Promise<void>;
   showBlendedPets(show: boolean): void;
-  /** The Feed tab, narrowed to one goal or none — a place, never a useState. */
+  /** The Orchestrator tab on one supervisor, by its key, or on all of them — a place, never a useState. */
   filterFeed(goal: number | null): void;
-  /** The Orchestrator tab on one of its views — a place, never a useState. */
+  /** The Orchestrator tab on all supervisors and one of its views — a place, never a useState. */
   openOrchestrator(view: OrchView): void;
+  /** The Sources tab on one of its views — a place, never a useState. */
+  openSources(view: SourceView): void;
   /** The Orchestrator tab with one cycle's decisions open. */
   openCycle(cycleId: string): void;
   /** The Orchestrator tab's Trace view, following `of` (`task:<id>`, `decision:<id>`, `pick:<id>`) back. */

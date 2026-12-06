@@ -336,7 +336,8 @@ retried by the harness.
 
 ## In the cockpit
 
-The Supervisors view draws a card per feature supervisor after the fleet's
+The Orchestrator tab's supervisor tree ([06](06-feed.md#the-orchestrator-tab)) puts each feature
+under its module with its goals under it; opening a feature draws its card
 (`FeatureSupervisorCard`, `web/src/components/featureSupervisorCard.tsx`): the feature, its notes
 in full, wakes this hour against `featureWakesPerHour`, its goals as references, and each question
 waiting on it, answerable there ([24](24-module-supervisor.md#waiting-questions)). `SupervisorSection.features` carries them; `SupervisorSection.supervisors`

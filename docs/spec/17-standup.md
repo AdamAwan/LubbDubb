@@ -103,8 +103,8 @@ whether a standup turn can be launched here at all.
 
 ## In the cockpit
 
-The Orchestrator tab's **Standup** view (`web/src/components/StandupView.tsx`,
-[06](06-feed.md#the-orchestrator-tab)) reads `GET /api/standups` every 30 seconds. It draws the
+The **Standup** fold on Needs you, under the orchestrator strip (`web/src/components/StandupView.tsx`,
+[11](11-needs-you.md#the-standup)), closed until the operator opens it, reads `GET /api/standups` every 30 seconds. It draws the
 newest good update as Markdown with a **Copy to share** button that copies its text exactly, and the
 four before it beneath. A **Write one now** button asks for one; it reads _Writing…_ while a turn
 runs. When the newest standup failed, the view says why above the last good one.
