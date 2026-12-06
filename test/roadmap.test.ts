@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { ROADMAP, STATUS_LABEL, currentStage } from '../web/src/console/roadmap.js';
 
 const doc = readFileSync('docs/roadmap.md', 'utf8');
@@ -55,4 +55,21 @@ test('the roadmap panel reads nothing from the server', () => {
     /<RoadmapPanel \/>/,
     'the panel is mounted with nothing passed in',
   );
+});
+
+test('every started feature has its open work on the finish list', () => {
+  const finishList = readFileSync('docs/finish-list.md', 'utf8');
+  const specs = readdirSync('docs/spec');
+  for (const stage of ROADMAP) {
+    for (const feature of stage.features) {
+      if (feature.spec === null || feature.spec.startsWith('v1/')) continue;
+      const file = specs.find((name) => name.startsWith(`${feature.spec}-`));
+      assert.ok(file, `${feature.name} names spec ${feature.spec}, which docs/spec/ does not have`);
+      if (feature.status !== 'started') continue;
+      assert.ok(
+        finishList.includes(`spec/${file}`),
+        `${feature.name} is started but docs/finish-list.md cites nothing in ${file}: mark it done, or put what is left on the list`,
+      );
+    }
+  }
 });

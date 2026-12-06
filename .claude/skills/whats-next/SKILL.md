@@ -53,7 +53,7 @@ the list with its spec first.
 ## 4. Audit (on request, and before every "what's next")
 
 ```sh
-grep -rn -i "not yet built\|not built yet" docs/spec
+grep -rlz -i "not\s*yet\s*built\|not\s*built\s*yet" docs/spec  # -z: a marker can wrap a line
 grep -c "_no test_" docs/spec/*.md | grep -v ":0"
 grep -n "Status\|Done\|Started\|Not started" docs/roadmap.md | head -12
 ```
@@ -62,7 +62,11 @@ Report only mismatches:
 
 - a marker or an untested invariant with no finish-list item;
 - a finish-list item whose marker is already gone (it may be done: check §3);
-- a roadmap status that disagrees with the finish list or with `web/src/console/roadmap.ts`.
+- a roadmap status that disagrees with the finish list or with `web/src/console/roadmap.ts`;
+- a **feature** in `web/src/console/roadmap.ts` marked `started` whose spec the finish list never
+  cites (`test/roadmap.test.ts` fails on it). Read its spec: if something is unbuilt, put it on the
+  list; if not, it is done. A feature marked `done` whose spec still has open work is the same
+  mismatch the other way.
 
 Fix what is plain bookkeeping. Ask before changing an order or a status.
 
