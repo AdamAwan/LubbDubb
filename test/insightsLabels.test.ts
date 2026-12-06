@@ -317,7 +317,7 @@ test('a worker’s reply to a review thread may say what kind of comment it was,
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
-      insights: { bugLabels: ['bug'], labels: { review_comment: ['i18n'] } },
+      insights: { bugLabels: ['bug'], techDebtLabels: ['tech-debt'], labels: { review_comment: ['i18n'] } },
     }),
     { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );

@@ -65,7 +65,7 @@ test('agent time after a goal’s first send-back is rework; a bug label makes t
       events: [],
       goalOfAgent: new Map(),
       firstSendBack: firstSendBacks([{ id: 1, goal: 1, at: at(3), kind: 'verdict', ref: 'x', detail: null }]),
-      isBug: (goal) => goal === 2,
+      kind: (goal) => (goal === 2 ? 'bug' : 'feature'),
     },
     T0,
     T0 + 24 * HOUR,
@@ -75,6 +75,7 @@ test('agent time after a goal’s first send-back is rework; a bug label makes t
     [
       ['feature', 3],
       ['bug', 2],
+      ['tech_debt', 0],
       ['rework', 1],
     ],
   );

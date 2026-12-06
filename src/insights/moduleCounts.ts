@@ -60,7 +60,7 @@ export function countModule(input: ModuleCountsInput, module: string): ModuleCou
   };
   for (const s of input.stretches) {
     if (!inModule(s.goal)) continue;
-    const plain: EffortKind = input.facts.isBug(s.goal) ? 'bug' : 'feature';
+    const plain: EffortKind = input.facts.kind(s.goal);
     const turned = input.firstSendBack.get(s.goal) ?? Infinity;
     for (const [side, span] of [
       ['now', input.window],

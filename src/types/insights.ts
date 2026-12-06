@@ -1,6 +1,7 @@
+import type { GoalKind } from './goals.js';
 import type { LabelToDecide } from './labels.js';
 
-export type EffortKind = 'feature' | 'bug' | 'rework';
+export type EffortKind = GoalKind | 'rework';
 
 export interface Effort {
   agentMs: number;

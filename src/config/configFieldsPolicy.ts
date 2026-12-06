@@ -103,7 +103,13 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     path: 'insights.bugLabels',
     type: 'stringList',
     access: 'plain',
-    why: 'Labels that make a goal a bug fix on the Insights page, where its tracker type is not already Bug. Everything else not rework is a new feature.',
+    why: 'Labels that make a goal a bug fix on the Insights page, where its appraiser gave it no kind and its tracker type is not already Bug.',
+  },
+  {
+    path: 'insights.techDebtLabels',
+    type: 'stringList',
+    access: 'plain',
+    why: 'Labels that make a goal tech debt on the Insights page, where its appraiser gave it no kind. Everything else not a bug fix is a new feature.',
   },
   {
     path: 'insights.labels',

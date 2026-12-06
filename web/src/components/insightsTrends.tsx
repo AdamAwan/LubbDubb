@@ -265,8 +265,13 @@ function ReviewTrend({ trend }: { trend: Trends['reviewComments'] }): JSX.Elemen
   );
 }
 
-const KINDS = ['feature', 'bug', 'rework'];
-const KIND_NAMES: Record<string, string> = { feature: 'new features', bug: 'bug fixes', rework: 'rework' };
+const KINDS = ['feature', 'bug', 'tech_debt', 'rework'];
+const KIND_NAMES: Record<string, string> = {
+  feature: 'new features',
+  bug: 'bug fixes',
+  tech_debt: 'tech debt',
+  rework: 'rework',
+};
 
 function KindTrend({ trend }: { trend: Trends['effortByKind'] }): JSX.Element {
   const keys = stackKeys(trend.stacks, KINDS);

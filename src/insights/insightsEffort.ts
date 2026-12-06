@@ -1,4 +1,13 @@
-import type { Effort, EffortKind, EffortSplit, GoalEffort, KindEffort, ModuleEffort, UsageEvent } from '../types.js';
+import type {
+  Effort,
+  EffortKind,
+  GoalKind,
+  EffortSplit,
+  GoalEffort,
+  KindEffort,
+  ModuleEffort,
+  UsageEvent,
+} from '../types.js';
 import { clippedMs, within, type Stretch } from './agentTime.js';
 import { roundUsd } from './issueSpend.js';
 
@@ -6,11 +15,11 @@ import { roundUsd } from './issueSpend.js';
 
 const TOP_GOALS = 10;
 
-const EFFORT_KINDS: readonly EffortKind[] = ['feature', 'bug', 'rework'];
+const EFFORT_KINDS: readonly EffortKind[] = ['feature', 'bug', 'tech_debt', 'rework'];
 
 export interface GoalFacts {
   title: (goal: number) => string | null;
-  isBug: (goal: number) => boolean;
+  kind: (goal: number) => GoalKind;
   rank: (goal: number) => number | null;
   flagged: (goal: number) => boolean;
   /** Null when there are no modules; else the module's name, or null for no module. */
@@ -22,22 +31,23 @@ export interface KindInput {
   events: readonly UsageEvent[];
   goalOfAgent: ReadonlyMap<string, number | null>;
   firstSendBack: ReadonlyMap<number, number>;
-  isBug: (goal: number) => boolean;
+  kind: (goal: number) => GoalKind;
 }
 
-/** Agent time and cost by kind of work in `[from, to)`. Work on no goal is in none of the three. */
+/** Agent time and cost by kind of work in `[from, to)`. Work on no goal is in none of them. */
 export function effortByKind(input: KindInput, from: number, to: number): KindEffort[] {
-  const ms: Record<EffortKind, number> = { feature: 0, bug: 0, rework: 0 };
-  const usd: Record<EffortKind, number> = { feature: 0, bug: 0, rework: 0 };
-  const plain = (goal: number): EffortKind => (input.isBug(goal) ? 'bug' : 'feature');
+  const zero = (): Record<EffortKind, number> =>
+    Object.fromEntries(EFFORT_KINDS.map((k) => [k, 0])) as Record<EffortKind, number>;
+  const ms = zero();
+  const usd = zero();
   for (const s of input.stretches) {
     if (s.goal === null) continue;
     const turned = input.firstSendBack.get(s.goal);
     if (turned === undefined) {
-      ms[plain(s.goal)] += clippedMs(s, from, to);
+      ms[input.kind(s.goal)] += clippedMs(s, from, to);
       continue;
     }
-    ms[plain(s.goal)] += clippedMs(s, from, Math.min(to, turned));
+    ms[input.kind(s.goal)] += clippedMs(s, from, Math.min(to, turned));
     ms.rework += clippedMs(s, Math.max(from, turned), to);
   }
   for (const e of input.events) {
@@ -45,7 +55,7 @@ export function effortByKind(input: KindInput, from: number, to: number): KindEf
     const goal = input.goalOfAgent.get(e.agentId) ?? null;
     if (goal === null || !within(at, from, to)) continue;
     const turned = input.firstSendBack.get(goal);
-    const kind = turned !== undefined && at >= turned ? 'rework' : plain(goal);
+    const kind = turned !== undefined && at >= turned ? 'rework' : input.kind(goal);
     usd[kind] = roundUsd(usd[kind] + e.costUsd);
   }
   return EFFORT_KINDS.map((kind) => ({ kind, agentMs: ms[kind], costUsd: usd[kind] }));

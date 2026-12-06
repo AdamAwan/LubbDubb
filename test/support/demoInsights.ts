@@ -216,6 +216,7 @@ export function demoInsightsPage(now: number): InsightsPage {
       byKind: [
         { kind: 'feature', agentMs: h(24), costUsd: 99 },
         { kind: 'bug', agentMs: h(11), costUsd: 46 },
+        { kind: 'tech_debt', agentMs: h(5), costUsd: 21 },
         { kind: 'rework', agentMs: h(10), costUsd: 42 },
       ],
       fallbackMs: h(2),

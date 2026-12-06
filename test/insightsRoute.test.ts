@@ -186,3 +186,64 @@ test('GET /api/insights counts agent time, a send-back and a merge on one goal',
   await app.close();
   store.close();
 });
+
+test('the kind of work is the appraiser’s reading first, and the labels only where there is none', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-insights-'));
+  const system = buildSystem(
+    loadConfig({
+      auth: { enabled: false } as never,
+      labelPrefix: '',
+      dbPath: ':memory:',
+      repoRoot: dir,
+      deskRoot: join(dir, 'desk'),
+      worktreeRoot: join(dir, 'wt'),
+      heartbeatIntervalMs: 999_999,
+    }),
+    { worktrees: new FakeWorktreeManager(), gitObserver: new FakeGitObserver(), errorMirror: () => {} },
+  );
+  const { store } = system;
+  store.world.setWorldBaseline({
+    takenAt: new Date().toISOString(),
+    pullRequests: [],
+    issues: [issue(20, ['bug']), issue(21, ['tech-debt']), issue(22, [])],
+  });
+  store.verdicts.recordAppraisal({
+    originRef: 'issue:20',
+    verdict: 'workable',
+    summary: 'tidy the poller',
+    goalRef: 'x',
+    by: 'appraiser',
+    kind: 'tech_debt',
+  });
+  const now = Date.now();
+  const iso = (hoursAgo: number): string => new Date(now - hoursAgo * HOUR).toISOString();
+  for (const [goal, hours] of [
+    [20, 1],
+    [21, 2],
+    [22, 4],
+  ] as const) {
+    const task = store.tasks.createTask({
+      kind: 'code',
+      title: 't',
+      prompt: 'p',
+      branch: 'b',
+      originRef: `issue:${goal}`,
+    });
+    const agent = store.agents.createAgent({ taskId: task.id, cwd: '/wt', pid: null });
+    store.agents.updateAgent(agent.id, { status: 'done', endedAt: agent.startedAt });
+    store.agentSpans.open(agent.id, iso(10));
+    store.agentSpans.close(agent.id, iso(10 - hours));
+  }
+  const { app } = await buildApp(system);
+  const res = await app.inject({ method: 'GET', url: '/api/insights' });
+  assert.equal(res.statusCode, 200, res.body);
+  const { page } = res.json() as InsightsPagePayload;
+  const kind = Object.fromEntries(page.effort.byKind.map((k) => [k.kind, k.agentMs]));
+  assert.equal(
+    kind['tech_debt'],
+    3 * HOUR,
+    'the appraised goal outranks its bug label, and the label counts unappraised',
+  );
+  assert.equal(kind['bug'], 0);
+  assert.equal(kind['feature'], 4 * HOUR);
+});
