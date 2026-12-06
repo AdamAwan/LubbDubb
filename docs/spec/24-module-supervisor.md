@@ -28,6 +28,7 @@ supervisor's context small enough to be good.
 - **A question a feature passes on reaches the operator unless the module supervisor answers it**: passed on by it, at the end of the turn it was woken for, after `QUESTION_WAIT_MS`, or at once where the module has no live supervisor. A feature with no live module passes it to the operator as before. → [§](#questions) · `test/moduleSupervisor.test.ts`
 - **Nothing is written to the repository**: a suggested document change is a card, and accepting it writes nothing. → [§](#suggesting-a-document-change) · `test/moduleSupervisor.test.ts`
 - **The operator sees every question waiting on a feature or module supervisor, and can answer it there**: answered, it is closed where it waits, and the goal, the feature and the module it passed through each hear the answer; nothing answered is passed on again. → [§](#waiting-questions) · `test/moduleSupervisor.test.ts`
+- **A feature the extension placed in no module, and each goal under it, says so in the cockpit**; one never asked, or with modules off, says nothing. → [§](#in-no-module) · `test/moduleSupervisor.test.ts`
 - **Its tools act only inside its module**: a feature or question not in it is refused. → [§](#tools) · `test/moduleSupervisor.test.ts`
 - **It reaches the project's sources as a feature supervisor does**, through `sources.tools` only; a goal's supervisor does not. → [§](#sources) · `test/moduleSupervisor.test.ts`
 
@@ -53,7 +54,8 @@ awaited by the cycle. An answer naming a module records it in `modules` by name,
 document's path where it changed.
 
 A feature placed in no module, or a goal whose feature is in none, works as today: a question skips
-the missing level, and the cockpit's feature card is unchanged. No card is raised for it.
+the missing level. The Supervisors view says so on its card ([in no module](#in-no-module)). No card
+is raised for it.
 
 ## One more supervisor
 
@@ -262,6 +264,15 @@ operator corrects the notes from the card as a feature's are, under the module's
 `module_note`, and the module supervisor a `notes_corrected`. The demo cockpit's fixture world has
 one.
 
+### In no module
+
+A feature supervisor's card reads _in no module_, and a goal supervisor's card _its feature is in no
+module_, where the extension's last answer for the feature was `{ module: null }`
+(`FeatureSupervisorLine.noModule`, `GoalSupervisorLine.noModule`). A feature not yet asked, or any
+feature while `supervisor.module` or `supervisor.moduleExtension` is off, reads as nothing: no
+answer is not the answer _none_. It is a fact on the card, not a card of its own; a project may
+leave features out of modules on purpose.
+
 ## Configuration
 
 | Key                             | Default | Meaning                                                                                                                         |
@@ -280,4 +291,3 @@ shares. Turned off, a module supervisor already born keeps its row and history a
   supervisor makes; the operator commits it.
 - **Telling a goal's supervisor directly** where its work drifts from the module's conventions; today
   that goes through its feature (`notify_feature`, then `notify_goal`).
-- **Showing on a goal or feature that it has no module.**

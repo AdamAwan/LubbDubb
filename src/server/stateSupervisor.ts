@@ -10,6 +10,7 @@ import { signed } from './stateEnvironmentViews.js';
 import type {
   FeatureSupervisorLine,
   GoalEvidenceView,
+  GoalSupervisorLine,
   ModuleSupervisorLine,
   SupervisorGoalPayload,
   SupervisorLine,
@@ -66,13 +67,26 @@ function waiting(question: FeatureQuestion | ModuleQuestion): WaitingQuestion {
   };
 }
 
+type ModuleConfig = Pick<Config, 'supervisor'>;
+
+/** The extension answered that this feature is in no module; false where modules are off or it was never asked. → docs/spec/24-module-supervisor.md#in-no-module */
+function inNoModule(store: Store, config: ModuleConfig, feature: number | null): boolean {
+  if (feature === null || !config.supervisor.module || !config.supervisor.moduleExtension) return false;
+  return store.modules.moduleOf(feature)?.module === null;
+}
+
+function goalLine(store: Store, config: ModuleConfig, supervisor: Supervisor): GoalSupervisorLine {
+  const feature = store.features.featureOf(supervisor.goal)?.feature ?? null;
+  return { ...supervisorLine(store, supervisor), noModule: inNoModule(store, config, feature) };
+}
+
 function fleetLine(store: Store): SupervisorLine | null {
   const fleet = store.supervisor.get(FLEET_GOAL);
   return fleet === null ? null : supervisorLine(store, fleet);
 }
 
 /** Every live feature supervisor, its notes and goals, read only. → docs/spec/22-feature-supervisor.md#in-the-cockpit */
-function featureLines(store: Store): FeatureSupervisorLine[] {
+function featureLines(store: Store, config: ModuleConfig): FeatureSupervisorLine[] {
   const issues = store.world.getWorldBaseline()?.issues ?? [];
   return store.supervisor
     .list()
@@ -80,6 +94,7 @@ function featureLines(store: Store): FeatureSupervisorLine[] {
     .map((s) => ({
       ...supervisorLine(store, s),
       title: issues.find((i) => i.number === s.goal)?.title ?? null,
+      noModule: inNoModule(store, config, s.goal),
       notes: s.notes,
       case: store.supervisor.getCase(s.goal),
       goals: store.features.goalsOf(s.goal).filter((g) => {
@@ -112,7 +127,7 @@ function moduleLines(store: Store): ModuleSupervisorLine[] {
   });
 }
 
-export function supervisorSection(store: Store, config: Pick<Config, 'supervisor'>): SupervisorSection {
+export function supervisorSection(store: Store, config: ModuleConfig): SupervisorSection {
   const { maxWakes, wakesPerHour, fleetWakesPerHour, featureWakesPerHour, moduleWakesPerHour, turnsPerSession } =
     config.supervisor;
   return {
@@ -120,9 +135,9 @@ export function supervisorSection(store: Store, config: Pick<Config, 'supervisor
     supervisors: store.supervisor
       .list()
       .filter((s) => isIssueKey(s.goal) && !store.features.isFeature(s.goal))
-      .map((s) => supervisorLine(store, s)),
+      .map((s) => goalLine(store, config, s)),
     fleet: fleetLine(store),
-    features: featureLines(store),
+    features: featureLines(store, config),
     modules: moduleLines(store),
     budget: {
       maxWakes,

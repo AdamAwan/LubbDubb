@@ -49,17 +49,16 @@ An item is ticked only when every box is true:
 5. **A module supervisor tells a goal directly** where its work drifts from the module's
    conventions. Decide whether an accepted document change stays the operator's commit.
    → [24](spec/24-module-supervisor.md#not-built-yet)
-6. **Show on a goal or feature that it has no module.** → [24](spec/24-module-supervisor.md#not-built-yet)
 
 ## 4 — Finish what is started in stages 3 and 5
 
-7. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
+6. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
    field. → [25](spec/25-insights.md)
-8. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
+7. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
    → [25](spec/25-insights.md#not-built-yet)
-9. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
-10. **Better matching** — a model-judged match in place of word overlap.
-    → [16](spec/16-inbox.md#not-built-yet)
+8. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
+9. **Better matching** — a model-judged match in place of word overlap.
+   → [16](spec/16-inbox.md#not-built-yet)
 
 ## After this list
 

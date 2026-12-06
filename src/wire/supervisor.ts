@@ -46,9 +46,17 @@ export interface SupervisorLine extends Pick<
   lastWord: FeedRow | null;
 }
 
+/** A goal's supervisor. */
+export interface GoalSupervisorLine extends SupervisorLine {
+  /** Its feature was placed in no module. → docs/spec/24-module-supervisor.md#in-no-module */
+  noModule: boolean;
+}
+
 /** A feature's supervisor: its line, the feature's title, its notes and the live goals under it. */
 export interface FeatureSupervisorLine extends SupervisorLine {
   title: string | null;
+  /** It was placed in no module. → docs/spec/24-module-supervisor.md#in-no-module */
+  noModule: boolean;
   notes: string;
   /** Its case for the ranking, where it wrote one. → docs/spec/14-priorities.md#the-owners-case */
   case: OwnerCase | null;
@@ -92,7 +100,7 @@ export interface SupervisorSection {
   /** The newest rows, newest first. */
   feed: SupervisorFeedRow[];
   /** Every goal's supervisor; the fleet supervisor is `fleet`. */
-  supervisors: SupervisorLine[];
+  supervisors: GoalSupervisorLine[];
   /** The fleet supervisor, once born. → docs/spec/19-fleet-supervisor.md */
   fleet: SupervisorLine | null;
   /** Each feature's supervisor. → docs/spec/22-feature-supervisor.md#in-the-cockpit */

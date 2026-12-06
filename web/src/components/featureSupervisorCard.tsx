@@ -34,6 +34,7 @@ export function FeatureSupervisorCard({ line, view }: { line: FeatureSupervisorL
           wakes {line.wakesThisHour}/{budget.featureWakesPerHour} this hour
         </span>
         <span>{plural(line.goals.length, 'goal')}</span>
+        {line.noModule && <span>in no module</span>}
         {line.questions.length > 0 && <span>{plural(line.questions.length, 'question')} waiting</span>}
         <span>{line.nextTimerAt === null ? 'no timer' : `next look ${aheadOf(line.nextTimerAt, view.now)}`}</span>
       </p>

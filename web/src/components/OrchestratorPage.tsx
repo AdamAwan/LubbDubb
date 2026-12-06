@@ -1,7 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { OrchView } from '../cockpit/orchPlace.js';
-import type { CockpitDecision, OfferedMove, SupervisorLine, SupervisorSection } from '../types.js';
+import type { CockpitDecision, GoalSupervisorLine, OfferedMove, SupervisorLine, SupervisorSection } from '../types.js';
 import type { CockpitView } from '../view/viewModel.js';
 import {
   cycleSummaries,
@@ -372,7 +372,7 @@ function SupervisorCard({
   view,
   actions,
 }: {
-  line: SupervisorLine;
+  line: GoalSupervisorLine;
   offered: number;
   view: CockpitView;
   actions: CockpitActions;
@@ -412,6 +412,7 @@ function SupervisorCard({
         </span>
         <span>{line.nextTimerAt === null ? 'no timer' : `next look ${aheadOf(line.nextTimerAt, view.now)}`}</span>
         {line.queuedEvents > 0 && <span>{plural(line.queuedEvents, 'event')} waiting</span>}
+        {line.noModule && <span>its feature is in no module</span>}
       </p>
       <HeadRow className="orc-sup-foot">
         <SupervisorLinks goal={line.goal} actions={actions} small />

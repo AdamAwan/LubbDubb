@@ -219,6 +219,7 @@ export type {
   SupervisorGoalPayload,
   SupervisorLine,
   FeatureSupervisorLine,
+  GoalSupervisorLine,
   ModuleSupervisorLine,
   WaitingQuestion,
   SupervisorPick,
