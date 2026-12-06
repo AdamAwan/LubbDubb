@@ -105,9 +105,7 @@ test('an ordinary instruction on a delivered goal retracts the delivery, where a
       'the words still reach the next agent',
     );
     assert.equal(system.store.verdicts.getDelivery('issue:1'), null, 'and the goal is no longer parked as delivered');
-    const conclusion = system.store.verdicts.getIssueConclusion('issue:1');
-    assert.equal(conclusion?.verdict, 'more_work');
-    assert.equal(conclusion?.by, 'operator');
+    assert.equal(system.store.verdicts.getIssueConclusion('issue:1'), null, 'no verdict is written on its account');
   } finally {
     await app.close();
     await system.harness.idle();

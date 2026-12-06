@@ -825,8 +825,8 @@ test('goal_instruct puts words in front of the next agent and restarts the goal'
     const wrote = await d.call('goal_instruct', { issue: 42, text: 'the button is the wrong colour' });
     assert.equal(wrote.isError, false);
     assert.equal(d.system.store.instructions.listStandingInstructions(origin).length, 1);
-    assert.equal(d.system.store.verdicts.getIssueConclusion(origin)?.verdict, 'more_work');
-    assert.equal(d.system.store.verdicts.getDelivery(origin), null);
+    assert.equal(d.system.store.verdicts.getIssueConclusion(origin), null, 'writing an instruction records no verdict');
+    assert.equal(d.system.store.verdicts.getDelivery(origin), null, 'the delivered goal is un-parked directly');
 
     const id = (wrote.json.instruction as { id: string }).id;
     const back = await d.call('goal_instruct', { issue: 42, withdraw: id });
