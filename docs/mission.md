@@ -93,28 +93,6 @@ it, unnoticed. → [07](v1/07-pull-requests.md#the-operator-writes-the-descripti
 **Fewer, better asks.** The person is the constraint. The answer is asks that are worth their time,
 not more of them. → [25 — Supply and the runway](v1/25-supply.md)
 
-## Not built yet
-
-Today the harness delivers agreed work, orders it using the sources a project's priorities skill
-can reach and the signals it keeps, captures conversations from the inbox onto stories, and gives
-each feature an owner that keeps its requirements and suggests changes to its stories
-([22](spec/22-feature-supervisor.md)), and each module a project names an owner of its conventions
-above them ([24](spec/24-module-supervisor.md)), each woken when a source it owns changes
-([20](spec/20-signals.md#who-it-wakes)). Insights tells the overseer what to change, ranked by the
-agent time it costs, and checks each change for a fortnight after ([25](spec/25-insights.md)). Still to build ([roadmap](roadmap.md)):
-
-- More sources: email and meeting transcripts.
-- Suggested changes to stories from sources beyond a feature's owner.
-- Concerns and conflicts between stories, goals and customer requests.
-- Ideas proposed from the sources.
-- The feature's ticket as the record a goal reads, and suggested changes to the feature's own ticket
-  ([22](spec/22-feature-supervisor.md#the-record-and-the-notes)).
-- Ranking from each owner's own case for its work, with the signals as a check
-  ([14](spec/14-priorities.md#the-owners-case)).
-- Recording every correction as a gap: a question passed on to the overseer is recorded with what was
-  missing ([25](spec/25-insights.md#gaps)); a correction in a conversation or a declined plan is not,
-  nor where the missing thing should have come from.
-
 ## The test of it
 
 The overseer's day is spent approving ideas, plans and results, and closing gaps. It is not spent
