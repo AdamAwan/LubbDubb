@@ -12,6 +12,7 @@ import type {
   ValidationCheckView,
   ValidationStep,
 } from '../../web/src/types.js';
+import { fixtureSupervisorSection } from './supervisorFixtures.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -220,6 +221,12 @@ function fixturePart(seed: PartSeed): PlanPartView {
 
 // → docs/spec/17-cockpit.md#the-fixture-world
 const FIXTURE_FEATURE_SUMMARIES = false;
+
+/** The demo's urgent asks and why, until something on the server judges them. */
+const DEMO_PRIORITIES = new Map([
+  ['esc-1', '~2,300 customers / hr seeing wrong prices'],
+  ['esc-7', 'flag to 25% Fri · 3 checks unverified'],
+]);
 
 export function buildFixtureState(): AppState {
   const now = Date.now();
@@ -3774,6 +3781,7 @@ export function buildFixtureState(): AppState {
     ],
     recovery: [],
     fleetStall: null,
+    pulse: { lastCycle: null, passes: [] },
     build: {
       state: 'behind',
       label: '14 behind',
@@ -4895,6 +4903,7 @@ export function buildFixtureState(): AppState {
     },
     asks: [],
     handledOpen: 3,
+    supervisor: fixtureSupervisorSection(now),
     listener: {
       state: 'busy',
       on: { kind: 'pr', number: 413 },
@@ -5063,6 +5072,6 @@ export function buildFixtureState(): AppState {
     };
   }
 
-  state.asks = buildAskQueue(state);
+  state.asks = buildAskQueue(state, null, undefined, DEMO_PRIORITIES);
   return state;
 }

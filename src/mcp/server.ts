@@ -22,7 +22,7 @@ import type { AreaPathTree } from '../intake/placement.js';
 
 // → docs/spec/11-mcp-tools.md
 
-const BRIDGE_PATH = fileURLToPath(new URL('./bridge.mjs', import.meta.url));
+export const BRIDGE_PATH = fileURLToPath(new URL('./bridge.mjs', import.meta.url));
 
 interface McpBridgeServerOptions {
   store: Store;
@@ -53,6 +53,8 @@ interface McpBridgeServerOptions {
   handleAppraisal?: McpToolDeps['handleAppraisal'];
   discussions?: McpToolDeps['discussions'];
   lessons?: McpToolDeps['lessons'];
+  postMerge?: () => McpToolDeps['postMerge'];
+  projectLabels?: McpToolDeps['projectLabels'];
   repoRoot?: string;
   argsRetentionDays?: number;
   errors?: ErrorRecorder;
@@ -231,6 +233,8 @@ export class McpBridgeServer {
         handleAppraisal: this.opts.handleAppraisal,
         discussions: this.opts.discussions,
         lessons: this.opts.lessons,
+        postMerge: this.opts.postMerge?.(),
+        projectLabels: this.opts.projectLabels,
         repoRoot: this.opts.repoRoot,
         errors: this.opts.errors,
       },

@@ -4,8 +4,9 @@ import { EventEmitter } from 'node:events';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { buildClaudeStreamArgs } from '../src/agents/agentProtocol.js';
 import { resolveAgentProfile, validateAgentModels } from '../src/agents/modelPolicy.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
@@ -179,7 +180,6 @@ function streamConfig(agentModels: Config['agentModels']) {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'stream',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,

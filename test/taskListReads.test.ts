@@ -5,9 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { Store } from '../src/store/store.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { goalRecord } from '../src/retro/record.js';
 import type { Task } from '../src/types.js';
@@ -21,7 +20,7 @@ function seed(store: Store, originRef: string | null, status: Task['status'], br
   return store.tasks.createTask({ kind: 'code', title: originRef ?? 't', prompt: 'p', branch, originRef, status });
 }
 
-const FULL_READ = /FROM tasks ORDER BY created_at DESC/;
+const FULL_READ = /^SELECT .*FROM tasks ORDER BY created_at DESC/s;
 
 function countFullReads(): { reads: () => number; restore: () => void } {
   const probe = new Database(':memory:');
@@ -115,12 +114,11 @@ test('a cycle that writes no task reads the table at most once, and the next rea
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
   const counter = countFullReads();
   try {

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { IdParams, IssueNumberParams, optionalText, readRequest, requiredBoolean } from '../src/server/validation.js';
 import { z } from 'zod';
@@ -19,7 +19,6 @@ function testConfig(overrides: Partial<Config> = {}): Config {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -31,7 +30,6 @@ function testConfig(overrides: Partial<Config> = {}): Config {
 function build(): System {
   return buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
@@ -114,7 +112,6 @@ test('a body that is not JSON is refused 400, and is nobody’s fault but the ca
   const recorded: string[] = [];
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: (entry) => recorded.push(entry.message),
   });
   const { app } = await buildApp(system);

@@ -98,6 +98,7 @@ export default tseslint.config(
       'dist/**',
       '.testbuild/**',
       'web/dist/**',
+      'dist-demo/**',
       'coverage/**',
       'node_modules/**',
       '.lubbdubb/**',

@@ -535,6 +535,13 @@ export class RemoteValidationStore {
     return row === undefined ? null : toRemoteRun(row);
   }
 
+  /** The run a cancel ends: this goal's own, never whichever run holds the tenant today. → docs/spec/32-remote-validation.md */
+  liveRemoteRunForGoal(goalRef: string, environment: string): RemoteRun | null {
+    const sql = `SELECT * FROM remote_runs WHERE goal_ref=? AND environment=? AND status IN ${LIVE_RUN_SQL} ORDER BY started_at DESC LIMIT 1`;
+    const row = this.ctx.prep(sql).get(goalRef, environment) as RunRow | undefined;
+    return row === undefined ? null : toRemoteRun(row);
+  }
+
   listRemoteRuns(): RemoteRun[] {
     const rows = this.ctx.prep(`SELECT * FROM remote_runs ORDER BY started_at ASC`).all() as RunRow[];
     return rows.map(toRemoteRun);

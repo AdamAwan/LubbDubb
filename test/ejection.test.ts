@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { gitRepo } from './support/gitRepo.js';
 import { workedAsOnePart } from './support/plans.js';
 import { pinnedPool } from './support/worktrees.js';
@@ -13,13 +13,12 @@ import type { TaskSummary } from '../src/types.js';
 
 // → docs/spec/35-ejection.md
 
-function build(overrides: Record<string, unknown> = {}): { system: System; backend: FakePtyBackend } {
+function build(overrides: Record<string, unknown> = {}): { system: System; spawner: FakeStreamSpawner } {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-eject-'));
   const config = loadConfig({
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
@@ -28,11 +27,15 @@ function build(overrides: Record<string, unknown> = {}): { system: System; backe
     auth: { enabled: false } as never,
     ...overrides,
   });
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const pool = pinnedPool(config, 2);
-  const system = buildSystem(config, { backend, worktrees: pool.worktrees, errorMirror: () => {} });
+  const system = buildSystem(config, {
+    streamSpawner: spawner.spawn,
+    worktrees: pool.worktrees,
+    errorMirror: () => {},
+  });
   pool.attach(system);
-  return { system, backend };
+  return { system, spawner };
 }
 
 async function codeAgent(system: System, issueNumber: number): Promise<TaskSummary> {

@@ -25,7 +25,7 @@ export function workItemInReview(s: StageContext): void {
     const pr = openPrForIssue(issue, s.openPrs);
     const decomposed = planUnderway(s, issue);
     if (!pr && !decomposed) continue;
-    if (workItemRelease(s, issue)) continue;
+    if (workItemRelease(s, issue)?.kind === 'more_work') continue;
     s.raw.push({
       type: 'set_work_item_state',
       number: issue.number,

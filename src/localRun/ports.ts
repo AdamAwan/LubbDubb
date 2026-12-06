@@ -103,7 +103,7 @@ export class CommandPortLister implements PortLister {
       this.lastFailure = null;
       return [...held].sort((a, b) => a - b);
     } catch (err) {
-      const message = (err as Error).message;
+      const message = failureOf(err);
       if (message !== this.lastFailure) {
         this.lastFailure = message;
         this.errors?.record({ source: 'agent', message: `Could not list the local run's listening ports: ${message}` });
@@ -122,17 +122,23 @@ async function run(command: string, args: string[]): Promise<string> {
   return stdout;
 }
 
-const WIN_SOCKETS = 'Get-NetTCPConnection -State Listen | Select-Object LocalPort,OwningProcess';
+function failureOf(err: unknown): string {
+  const failed = err as Error & { killed?: boolean; cmd?: string };
+  if (failed.killed === true)
+    return `${failed.cmd ?? 'the command'} timed out after ${String(COMMAND_TIMEOUT_MS / 1000)} s`;
+  return failed.message;
+}
+
 const WIN_PROCESSES = 'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine';
 
 async function windowsTables(): Promise<[ListeningRow[], ProcessRow[]]> {
-  const [sockets, processes] = await Promise.all([powershell(WIN_SOCKETS), powershell(WIN_PROCESSES)]);
+  const [v4, v6, processes] = await Promise.all([
+    run('netstat', ['-ano', '-p', 'TCP']),
+    run('netstat', ['-ano', '-p', 'TCPv6']),
+    powershell(WIN_PROCESSES),
+  ]);
   return [
-    asRows(sockets).flatMap((row) => {
-      const port = integerOf(row, 'LocalPort');
-      const pid = integerOf(row, 'OwningProcess');
-      return port === null || pid === null ? [] : [{ port, pid }];
-    }),
+    [...parseNetstat(v4), ...parseNetstat(v6)],
     asRows(processes).flatMap((row) => {
       const pid = integerOf(row, 'ProcessId');
       const ppid = integerOf(row, 'ParentProcessId');
@@ -149,6 +155,23 @@ async function powershell(select: string): Promise<unknown> {
   if (encoded === '') return [];
   const json = Buffer.from(encoded, 'base64').toString('utf8').trim();
   return json === '' || json === 'null' ? [] : (JSON.parse(json) as unknown);
+}
+
+/**
+ * The listening rows of `netstat -ano`. A listening socket is told by its remote end, `*:0`, rather
+ * than by its state column, which Windows translates.
+ */
+export function parseNetstat(out: string): ListeningRow[] {
+  const rows: ListeningRow[] = [];
+  for (const line of out.split('\n')) {
+    const cols = line.trim().split(/\s+/);
+    if (cols.length < 5 || !/^TCP/i.test(cols[0] ?? '')) continue;
+    if (!/:0$/.test(cols[2] ?? '')) continue;
+    const port = portOf(cols[1] ?? '');
+    const pid = Number(cols[cols.length - 1]);
+    if (port !== null && Number.isInteger(pid) && pid > 0) rows.push({ port, pid });
+  }
+  return rows;
 }
 
 function asRows(value: unknown): Record<string, unknown>[] {

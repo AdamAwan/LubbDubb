@@ -115,6 +115,12 @@ interface Reading {
   /** The part this pull request carries, or null for one that is not a part's. */
   originRef: string | null;
   current: PrDescriptionVersion | null;
+  /**
+   * How many versions this pull request has had. Counted here rather than read off
+   * `current.version`, which counts the part's whole chain across its pull requests.
+   * → docs/spec/27-pull-request-descriptions.md#the-chain
+   */
+  rewrites: number;
   /** The body the agent sent to `open_pr`, kept as a draft, or null where it sent none. */
   draft: PrDescriptionDraft | null;
 }
@@ -129,7 +135,12 @@ function usePrDescription(prNumber: number): { reading: Reading; reload: () => P
   const read = useCallback(async (): Promise<Reading | null> => {
     try {
       const answer = await api.getPrDescription(prNumber);
-      return { originRef: answer.originRef, current: answer.current, draft: answer.draft ?? null };
+      return {
+        originRef: answer.originRef,
+        current: answer.current,
+        rewrites: answer.versions.length,
+        draft: answer.draft ?? null,
+      };
     } catch {
       return null;
     }
@@ -405,7 +416,7 @@ export function PrDescription({
   const held = usePrDescription(prNumber);
 
   if (held === null || !open) return null;
-  const { current, originRef, draft } = held.reading;
+  const { current, originRef, draft, rewrites } = held.reading;
   if (originRef === null) return null;
 
   const part = /^issue:(\d+):part:(.+)$/.exec(originRef);
@@ -434,7 +445,7 @@ export function PrDescription({
     <section className="cn-card cn-desc">
       <h3>
         What this pull request says it does
-        {current !== null && current.version > 1 && <i className="cn-n">v{current.version}</i>}
+        {current !== null && rewrites > 1 && <i className="cn-n">v{rewrites}</i>}
       </h3>
 
       {text === null && (

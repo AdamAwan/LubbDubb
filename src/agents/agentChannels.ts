@@ -56,9 +56,9 @@ export class AgentChannels {
       env: {
         LUBBDUBB_PROMPT: task.prompt,
         LUBBDUBB_TASK_ID: task.id,
+        ...(mcp?.configPath ? { MCP_CONNECTION_NONBLOCKING: 'false' } : {}),
         ...this.eventsDirEnv(eventsKey),
       },
-      waitingPatterns: this.opts.waitingPatterns,
       sessionId,
       resume,
     });

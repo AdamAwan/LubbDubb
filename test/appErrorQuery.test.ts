@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { FakeAppErrorDetailRunner, FakeAppErrorReader } from '../src/appErrors/fakeReader.js';
@@ -180,7 +180,11 @@ const ENVIRONMENTS: EnvironmentConfig[] = [
   { name: 'live', at: 'unused', errors: { list: './errors.sh live {since}', detail: './detail.sh live {since}' } },
 ];
 
-function build(reader: FakeAppErrorReader, details: FakeAppErrorDetailRunner, backend = new FakePtyBackend()): System {
+function build(
+  reader: FakeAppErrorReader,
+  details: FakeAppErrorDetailRunner,
+  spawner = new FakeStreamSpawner(),
+): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-errq-'));
   return buildSystem(
     loadConfig({
@@ -188,7 +192,6 @@ function build(reader: FakeAppErrorReader, details: FakeAppErrorDetailRunner, ba
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -199,7 +202,7 @@ function build(reader: FakeAppErrorReader, details: FakeAppErrorDetailRunner, ba
       appErrorTriagePerDay: 0,
     }),
     {
-      backend,
+      streamSpawner: spawner.spawn,
       worktrees: new FakeWorktreeManager(),
       environmentProber: new FakeEnvironmentProber({ live: ['f'.repeat(40)] }),
       appErrorReader: reader,
@@ -257,8 +260,8 @@ test('app_error_detail runs the environment’s detail query through the seam, f
     live: JSON.stringify([{ ...ROW, count: 9, firstSeen: ago(3 * HOUR), lastSeen: ago(HOUR), message: 'stored' }]),
   });
   const details = new FakeAppErrorDetailRunner({ live: 'occurrence 1: timeout\noccurrence 2: timeout' });
-  const backend = new FakePtyBackend();
-  const system = build(reader, details, backend);
+  const spawner = new FakeStreamSpawner();
+  const system = build(reader, details, spawner);
   try {
     await system.harness.runCycle();
     const pressed = await system.appErrorTriage.request('live', 'Orders.Submit');

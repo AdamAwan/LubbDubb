@@ -1,0 +1,234 @@
+# 11 — Needs you
+
+The cockpit's home page: every goal in flight drawn as a train on a line, a signal wherever one is
+stopped on the operator, and the one ask in front opened in a callout under its train. It replaces the page
+`docs/v1/44-needs-you.md` describes, and the overview as the place the cockpit opens. The pull
+requests that page drew beside the asks have [a tab of their own](#pull-requests).
+
+## Invariants
+
+- **The cockpit opens on Needs you, and no navigation leads to the overview.** → [§](#home) · `test/needsYouPage.test.ts`
+- **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
+- **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
+- **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
+- **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
+- **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason is drawn above the rest, and that ask is in front before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
+- **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
+- **The line is never capped in height, and opening an ask never moves it**: the ask in front floats over the rows under its train rather than pushing them down. → [§](#the-callout) · `test/needsYouPage.test.ts`
+- **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
+- **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
+- **No key answers an ask**: keys only move between asks, fold the one in front and close its callout, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
+- **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
+- **A goal or pull request page opened from Needs you is drawn over it, never in its place.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
+- **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
+- **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
+
+## Home
+
+- A cockpit address that names no tab opens Needs you, and so does one naming a tab that does not
+  exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
+- The top bar offers Needs you, PRs, Work, Orchestrator, Tickets and Insights
+  ([06](06-feed.md#navigation)), and Inbox where discussions are on ([16](16-inbox.md)). The
+  overview is not among them. Its page still opens at
+  `?tab=overview`.
+- The page's links that led to the overview lead to Work.
+
+## The line
+
+`goalLine` (`web/src/view/goalLine.ts`) reads the same per-goal work the Work tab does and draws one
+row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
+
+- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch. They are the Work tab's
+  stages, with Build split in two: a goal whose build is not finished stands at Review once it has an
+  open pull request, and at Build before.
+- **A goal's train** stands at its first stage that is not finished. Its track is drawn to there.
+- **State**, said by the dot's colour and, for a part, in words beside its name: _stopped_ where an
+  ask is on it, _watching_ where its open pull requests were all written by a person and no agent is
+  out on it, _moving_ where an agent or an open pull request is on it, _waiting_ otherwise, and for a
+  part _merged_.
+- **Watching** is drawn apart from the fleet's work: a dashed blue run to an eye in place of the dot,
+  and the word beside the goal's name. A pull request is a person's when its branch is none of the
+  shapes only the fleet cuts (`issue/<n>`, `issue/<n>/<slug>`, `job/<id>`, `lesson/<tag>/<id>`,
+  [`docs/v1/07-pull-requests.md#whose-pull-request-is-it`](../v1/07-pull-requests.md#whose-pull-request-is-it)).
+  The harness reads its CI and reviews but is not building it; an agent sent out on it turns it
+  back to moving.
+- **A signal** is the dot of a stopped train with the kind of its ask beside it, and a count where
+  it holds more than one. It is a button: pressing it puts that ask in front, and pressing it again
+  steps through the train's other asks.
+- **A worker** is the LubbDubb logo in a ringed badge that takes the place of a train's dot, drawn
+  wherever an agent is out on that train, with a count where more than one is. The badge pings and
+  the train's run glows, with a light running along it toward the badge, so the fleet's live work is
+  the one thing on the line that moves. Motion stops where the operator's system asks for reduced
+  motion. An agent is on a part's train when its
+  origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull
+  request's (`pr:<n>`), and on the goal's own train otherwise. Pressing the logo opens the agent.
+- **Asks not on the line** — those with no goal, or whose goal the tracker no longer returns — are
+  listed as chips in a card below the line, in the queue's order, each putting its ask in front.
+- The strip is as tall as its rows. It once scrolled within itself at about half the window so the
+  ask drawn below it stayed on screen; [the callout](#the-callout) made that cap unnecessary.
+
+## Parts
+
+- A goal whose plan has at least two live parts can be drawn as a tree: its track forks after Plan
+  into one branch per part, in plan order, and the branches rejoin before Validate.
+- A part stands at Build, at Review once it has an open pull request, and at the end of its branch
+  once merged. Before the plan is approved every branch is drawn unstarted.
+- An ask belongs to a part when it names that part's pull request; every other ask of the goal is on
+  the goal's own train.
+- The tree is open where any train of the goal is stopped, and folded otherwise. The control beside
+  the goal's name folds or opens it, and the operator's choice then stands for that goal. Folded, the row says how many parts it has, and the goal's own train carries its
+  parts' asks and agents, so a stop on a branch still shows as a signal and a worker on one as the logo.
+
+## Urgent asks
+
+An ask can carry a **priority**: one line saying why it should be handled before the rest — customers
+hit now, or unverified work about to reach them behind a flag. Urgency is about exposure, never the
+calendar: a release date alone makes nothing urgent, because flagged work ships dark. The page adds
+no alert of its own; it reorders and marks what is already there.
+
+- **The queue.** `buildAskQueue` (`src/asks/queue.ts`) takes the reasons as a map from ask id and
+  sets `AskRow.priority`. An urgent ask is answer-now (`urgency: 'now'`) and stands first in the
+  one-at-a-time order, and in the rail's order after only the recovery asks, so the cockpit, Focus mode and Claude Code read the same
+  order. The reasons are the project's judgement: the [Priorities](14-priorities.md#urgent-asks) turn
+  reads the asks on goals and marks the urgent ones, and the current ranking's marks are what the
+  server passes in.
+- **The line.** `goalLine` puts every goal holding an urgent ask (`isUrgent`) first, the rest after,
+  each in its own order. An "Urgent · handle first" heading stands above them on a faint red ground,
+  and "Everything else" above the rest; with no urgent ask neither heading is drawn.
+- **The goal.** `LineGoal.urgent` is set once in `goalLine`. Its name, its run and the signal of the urgent ask are red, and the reason is written
+  beside the signal. Its tree opens on the stopped branches only (`shownParts`), or on all of them where none is stopped, with "+N more" to
+  open the rest; the operator's own fold still stands. An agent out on a hidden branch is drawn on the
+  goal's own train, as a folded goal draws it.
+- **The ask in front.** The queue already puts urgent asks first, so the page opens on one, and the
+  callout leads with "Why first:" and its reason.
+- **The tab.** Needs you carries a red "N urgent" badge in the top bar.
+
+## The ask in front
+
+- The first ask in the queue's order ([`docs/v1/44-needs-you.md`](../v1/44-needs-you.md); [urgent ones first](#urgent-asks)) is in front
+  until the operator picks another. Previous and Next step through the queue and wrap.
+- It is drawn as the ask card v1 describes, opened: its body, its answer controls and the control
+  that hands it to a Claude conversation ([05](05-reaching-the-operator.md)). Its fold control folds
+  it.
+- An ask that leaves the queue while in front gives way to the queue's first.
+- App errors that v1 listed under "Something's wrong" are listed under it.
+- An ask on the line opens in [the callout](#the-callout) under its train. An ask not on the line
+  opens in the card below the line instead, which takes the page's width with nothing beside it but
+  [its own panel](#beside-the-ask). The fleet's row of tiles stands below both.
+
+## The callout
+
+The ask in front, where a train holds it, floats just under that train with a pointer to its signal
+(`web/src/console/GoalLine.tsx`), so the operator reads it where they pressed it and the rows below
+stay where they were. It opens to the right of a train in the left half of the line and to the left
+of one in the right half, so it stays on the line. Stepping to an ask on another train moves it
+there and scrolls it into view.
+
+- Its header counts the asks, steps through them and carries two buttons: enlarge and close.
+- **Enlarge** centres the callout over a dimmed page, wider, for reading a long ask. Esc, the shrink
+  button or a press on the dimmed page puts it back on the line. Stepping keeps it enlarged.
+- **Close** hides it, and so does Esc or a press anywhere off it, except on a signal or a goal's name
+  (which pick an ask) or a menu the ask itself opened. Picking or stepping to an ask opens it again.
+- Whether it is closed or enlarged is the callout's own state, as a menu's open state is, and not on
+  [`Place`](#where-the-page-is): a reload opens the ask in front on the line.
+
+## Beside the ask
+
+`askContext` (`web/src/view/askContext.ts`) reads what the ask in front sits on. An ask with no goal
+on the line has nothing beside it.
+
+- **What the supervisor thinks.** Under the ask's headline, the newest `asked`, `decided` or
+  `action` row the goal's supervisor wrote to the feed ([06](06-feed.md#rows)), with its age, and
+  three ways into that supervisor on the goal page: its wakes, its transcript and its notes. Nothing
+  is drawn where no supervisor has written one.
+- **If you say yes.** A panel beside the card, for the kinds whose yes the line can follow: a merge
+  ("If you say merge") and a plan ("If you approve the plan"). A merge on a part says the part
+  merges and either how many other parts the goal waits on or that it moves to Validate; a merge on
+  the goal says the station it moves to. A plan says its parts are released and, from Plan, that the goal moves to
+  Build. A goal past
+  the line's last station says nothing.
+- **Waiting on this.** The agents out on the goal and its supervisor, where there are any.
+- The panel sits beside the card where there is room and drops under it where there is not. It is
+  drawn only while the ask is open.
+
+## The orchestrator strip
+
+Under the page's heading, one strip (`web/src/console/orchestratorStrip.tsx`) says what the
+orchestrator and the supervisors are doing, so the operator can dig in from home. It is the
+Orchestrator's name and when its last cycle decided, then five readings, each a button that opens the
+[Orchestrator tab](06-feed.md#the-orchestrator-tab) on the view behind it:
+
+- **Last cycle** — what it ran, and how many moves are up next. Opens Cycles.
+- **Supervisors** — how many are waking, and how many are failing (else how many there are). Opens
+  Supervisors.
+- **Offered, not picked** — the moves no supervisor has picked, and the oldest one's age. Opens
+  Cycles.
+- **Wake budget** — the fleet's supervisor wakes this hour against `supervisor.fleetWakesPerHour`.
+  Opens Supervisors.
+- **Next look** — the goal whose timer is due soonest, and when. Opens Supervisors.
+
+Beside the fleet's tiles, **Coming up** lists the six soonest supervisor timers — when, the goal and
+the timer's note — with a way to the Supervisors view.
+
+## Opening in place
+
+Opening something from Needs you keeps the operator on Needs you wherever there is an ask to open.
+
+- A goal's name on the line, where the goal holds an ask (its own or a part's), puts that ask in
+  front. A goal holding none is drawn as plain text.
+- A pull request card's title on [the PRs tab](#pull-requests), where an ask in the queue names that
+  pull request, opens Needs you with that ask in front. Otherwise it opens the pull request's page,
+  as before.
+- The goal's and the pull request's own pages stay on their references (`<Ref/>`), never on the
+  name.
+- A goal or pull request page opened while on Needs you is drawn as a side panel over the page
+  (`SidePage` in `web/src/console/ConsoleRoot.tsx`), not in its place, so closing it — its back
+  button, Escape or the scrim — leaves the operator on Needs you as they left it. The address still
+  names the goal or pull request (`?goal=` / `?pr=`), so reload and the back button keep the panel.
+  Opening one shuts the panel, drawer or modal it was opened from, so the page is never drawn
+  under the layer that opened it. While it, or any other panel, is open, Needs you's own
+  [keys](#keys) are off: Escape closes the panel, not the callout. A goal or pull request opened
+  from a tab that lists neither returns to Needs you ([Home](#home)), so it too opens as this panel.
+- Every ask already answers on the page: the one in front is opened with its body, and an ask
+  opened from elsewhere in the cockpit opens in the ask panel ([06](06-feed.md#navigation)).
+
+## Pull requests
+
+The pull requests waiting on the operator are the PRs tab (`?tab=prs`,
+`web/src/console/PullRequestsPage.tsx`), not columns beside the ask: drawn beside it they halved the
+card's width for a list that answers a different question. Which pull requests are on it, how a card
+reads and the listen loop's controls are as v1 says
+([`docs/v1/44-needs-you.md#pull-requests-waiting-on-you`](../v1/44-needs-you.md#pull-requests-waiting-on-you)).
+
+- The heading says how many are waiting, with the listen loop's state beside it as on Needs you.
+- Two boxes, side by side where there is room: Assigned to you, then Your pull requests, which links
+  to Work for every open one.
+- The tab carries the count on the bar. A pull request page opened from it returns to it.
+
+## Keys
+
+`useNeedsKeys` (`web/src/console/needsKeys.ts`) listens while the page is open.
+
+- ← or K steps to the previous ask, → or J to the next, wrapping as Previous and Next do; the two
+  buttons show their key.
+- O folds or opens the ask in front.
+- Esc puts an enlarged callout back on the line, and closes one on the line.
+- A key with Ctrl, Alt or Meta held, or pressed in a field, an editable region or a dialog, is left
+  alone. ↑ and ↓ still scroll.
+- No key answers an ask. Merging, approving and sending to Claude stay presses on the ask's own
+  controls, so a stray key can never act on the operator's behalf.
+
+## Where the page is
+
+The page's picks are on `Place` (`web/src/cockpit/place.ts`), never component state: the ask in
+front is `?nask=` (absent, the queue's first), its fold `?nfold=1` (which holds only while that ask
+is in front, so a fold never carries over to the next), and the goals the operator
+opened or folded on the line `?nopen=` and `?nshut=`, as comma-separated goal refs. Picking an ask
+opens it.
+
+## The demo
+
+`npm run demo` cuts the fixture world's queue down to nine asks and adds a reviewer ask for #411, puts its merge ask on the part
+whose pull request it names, sends one more agent out on another part and moves #396's pull request
+onto a person's branch (`scripts/demo.ts`), so the page opens on a tree with a signal and a worker on
+its branches, and a goal the harness only watches.

@@ -141,7 +141,7 @@ function extractResultText(content: unknown): string {
   return JSON.stringify(content);
 }
 
-export function stripAnsi(s: string): string {
+function stripAnsi(s: string): string {
   return (
     s
       // eslint-disable-next-line no-control-regex

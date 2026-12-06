@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS issue_appraisals (
   parent_settled_at   TEXT,       -- when the operator answered that question
   proposed_area_path    TEXT,       -- the classification node it should sit on
   area_path_settled_at TEXT,      -- when the operator answered that one
+  kind        TEXT,                 -- feature | bug | tech_debt, the appraiser's reading; null when none was given
   agent_id    TEXT,                 -- null for an operator verdict
   task_id     TEXT,
   comment_ref TEXT,                 -- the one living comment on the ticket, edited in place

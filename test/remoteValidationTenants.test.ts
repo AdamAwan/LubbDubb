@@ -12,10 +12,9 @@ import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { resolveTenant } from '../src/validation/remote/tenants.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { stateDeclareNote, testPartNote, watchPlanNote, watchNote } from '../src/plans/planning.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { queryDigest } from '../src/store/remoteValidation.js';
 import { mkdtempSync } from 'node:fs';
@@ -158,16 +157,16 @@ test('a literal tenant is the shape to prefer: it locks on the name the project 
   assert.equal(resolved.standing.blockedReason, null);
 });
 
-test('a tenantEnv resolves its value, and the lock and every surface carry the variable’s name instead', () => {
+test('a tenantEnv’s value is the tenant’s name: the lock and every surface carry it, trimmed', () => {
   const resolved = resolveTenant({
     environment: FROM_ENV,
     stamped: [],
     now: NOW,
-    env: { VALIDATION_TENANT: 'per-operator-tenant-77' },
+    env: { VALIDATION_TENANT: '  per-operator-tenant-77  ' },
   });
   assert.equal(resolved.value, 'per-operator-tenant-77', 'the value is what a command receives');
-  assert.equal(resolved.standing.tenant, '$VALIDATION_TENANT', 'and never what a surface draws');
-  assert.doesNotMatch(JSON.stringify(resolved.standing), /per-operator-tenant-77/);
+  assert.equal(resolved.standing.tenant, 'per-operator-tenant-77', 'and what a surface draws');
+  assert.doesNotMatch(JSON.stringify(resolved.standing), /\$VALIDATION_TENANT/, 'the variable’s name is drawn nowhere');
 });
 
 test('a tenantEnv nobody set blocks the press, naming the variable rather than inventing a name', async () => {
@@ -356,18 +355,18 @@ test('an environment declaring no tenant of any shape presses anyway, on no tena
 });
 
 /*
- * The negative that matters most: a `tenantEnv`'s value goes into the spawn env and nowhere else —
- * never into a prompt, never into the cockpit, never into a committed project layer.
+ * The cockpit draws a `tenantEnv`'s value, because a tenant's name is its name. The negative that
+ * survives is narrower and is the one that matters: it still reaches no prompt note built from the
+ * environment list, and no committed project layer. → docs/spec/30-remote-validation.md
  */
-test('a tenantEnv’s value reaches neither a prompt, the cockpit, nor a committed project layer', async () => {
-  const SECRET = 'per-operator-tenant-77';
+test('a tenantEnv’s value is drawn in the cockpit, and still reaches no prompt note or committed layer', async () => {
+  const TENANT = 'per-operator-tenant-77';
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-tenant-'));
   const config = loadConfig({
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     repoRoot: dir,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
@@ -376,7 +375,6 @@ test('a tenantEnv’s value reaches neither a prompt, the cockpit, nor a committ
   });
   const system: System = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     stateReader: new FakeStateReader(),
     tenants: new FakeTenantKeeper(),
     environmentProber: new FakeEnvironmentProber({ acceptance: [DEPLOYED] }),
@@ -385,12 +383,12 @@ test('a tenantEnv’s value reaches neither a prompt, the cockpit, nor a committ
     errorMirror: () => {},
   });
   try {
-    process.env['VALIDATION_TENANT'] = SECRET;
+    process.env['VALIDATION_TENANT'] = TENANT;
     seed(system.store);
 
     const snapshot = JSON.stringify(buildStateSnapshot(system));
-    assert.doesNotMatch(snapshot, new RegExp(SECRET), 'the cockpit never ships the value');
-    assert.match(snapshot, /\$VALIDATION_TENANT/, 'it ships the variable’s own name instead');
+    assert.match(snapshot, new RegExp(TENANT), 'the cockpit ships the tenant’s name');
+    assert.doesNotMatch(snapshot, /\$VALIDATION_TENANT/, 'and not the variable’s own name');
 
     // The notes are what this deployment's environments contribute to a rendered prompt, appended
     // rather than interpolated. None of them is a place a tenant's value may reach.
@@ -400,8 +398,8 @@ test('a tenantEnv’s value reaches neither a prompt, the cockpit, nor a committ
       stateDeclareNote(config.environments),
       testPartNote(config.environments),
     ].join('\n');
-    assert.doesNotMatch(notes, new RegExp(SECRET), 'and no prompt note carries it');
-    assert.doesNotMatch(JSON.stringify(config.environments), new RegExp(SECRET), 'and no config layer holds it');
+    assert.doesNotMatch(notes, new RegExp(TENANT), 'and no prompt note carries it');
+    assert.doesNotMatch(JSON.stringify(config.environments), new RegExp(TENANT), 'and no config layer holds it');
   } finally {
     delete process.env['VALIDATION_TENANT'];
     system.store.close();
@@ -424,7 +422,6 @@ test('a reseed is shipped as destructive, and an ensureTenant on its own is not'
         auth: { enabled: false } as never,
         labelPrefix: '',
         dbPath: ':memory:',
-        agentMode: 'raw',
         repoRoot: dir,
         deskRoot: join(dir, 'desk'),
         worktreeRoot: join(dir, 'wt'),
@@ -433,7 +430,6 @@ test('a reseed is shipped as destructive, and an ensureTenant on its own is not'
       }),
       {
         worktrees: new FakeWorktreeManager(),
-        backend: new FakePtyBackend(),
         stateReader: new FakeStateReader(),
         tenants: new FakeTenantKeeper(),
         environmentProber: new FakeEnvironmentProber({ acceptance: [DEPLOYED] }),

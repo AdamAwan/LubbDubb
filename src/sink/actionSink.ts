@@ -126,6 +126,18 @@ export interface IssueCloseInput {
   reason: 'completed' | 'not_planned';
 }
 
+/** The parts of a ticket a suggested change may replace. → docs/spec/22-feature-supervisor.md#suggesting-a-change */
+export type IssueField = 'title' | 'description' | 'acceptanceCriteria';
+
+/** One field of a ticket replaced whole, on the operator's accept. */
+export interface IssueFieldInput {
+  number: number;
+  /** The item's type, which on Azure DevOps decides the field the description lives in. */
+  type: string | null;
+  field: IssueField;
+  value: string;
+}
+
 export interface IssueCommentInput {
   number: number;
   body: string;

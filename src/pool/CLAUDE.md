@@ -7,4 +7,4 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 ## Persistence
 
 - **`PoolDesk` never lands its own fleet's document.** It folds this fleet's own numbers back into the aggregate as
-  another fleet's, and looks exactly like the pool working. → [28](../../docs/spec/28-cross-fleet-pool.md)
+  another fleet's, and looks exactly like the pool working. → [28](../../docs/v1/28-cross-fleet-pool.md)

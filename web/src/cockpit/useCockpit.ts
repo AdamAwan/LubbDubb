@@ -12,8 +12,10 @@ import type { CockpitActions } from './actions.js';
 import { useCockpitActions } from './useCockpitActions.js';
 import { fireNotifications, loadNotifyPrefs, notifiableChanges, notifySnapshot } from './notify.js';
 import { reconnectWatch } from './reconnect.js';
+import { reloadIfRebuilt } from './buildCheck.js';
 import { goalPrNumbers } from '../view/goalRefs.js';
 import { liveFeed } from './liveFeed.js';
+import { supervisorFeed } from './supervisorFeed.js';
 import { RefreshOrder } from './refreshOrder.js';
 
 // → docs/spec/17-cockpit.md#the-address-bar
@@ -70,6 +72,7 @@ function useStateFetch() {
         return;
       }
       if (verdict === 'drop') return;
+      if (patch.supervisor !== undefined) supervisorFeed.absorb(patch.supervisor.feed);
       setState((prev) => {
         if (prev === null || sections === null) return patch as AppState;
         return { ...prev, ...patch, refUrls: { ...prev.refUrls, ...patch.refUrls } };
@@ -160,11 +163,12 @@ function useLiveState() {
         else if (e.type === 'cycle:end') {
           setLastPulseAt(Date.now());
           void scheduleRefresh();
-        } else liveFeed.apply(e);
+        } else if (!supervisorFeed.apply(e)) liveFeed.apply(e);
       },
       (isConnected) => {
         setConnected(isConnected);
         if (!rejoined.current(isConnected)) return;
+        void reloadIfRebuilt();
         void scheduleRefresh();
         window.dispatchEvent(new Event('lubbdubb:config-changed'));
       },
@@ -281,11 +285,6 @@ function stateView(
     viewingRetro: place.retro,
     hatching: place.hatch,
     viewingScratchpad: place.scratchpad,
-    insightsView: place.insightsView,
-    insightsScope: place.insightsScope,
-    insightsWindow: place.insightsWindow,
-    poolProject: place.poolProject,
-    poolStep: place.poolStep,
     sheetEnvironment: place.sheetEnvironment,
     selectedGoal: place.goal,
     selectedPr: place.pr,
@@ -323,5 +322,15 @@ function stateView(
     overviewShape: place.overview,
     featureMode: place.featureMode,
     featurePrs: place.featurePrs,
+    feedGoal: place.feedGoal,
+    orchView: place.orchView,
+    orchCycle: place.orchCycle,
+    orchTrace: place.orchTrace,
+    supervisorView: place.supervisorView,
+    supervisorSession: place.supervisorSession,
+    needsAsk: place.needsAsk,
+    needsFolded: place.needsFolded,
+    needsOpen: place.needsOpen,
+    needsShut: place.needsShut,
   });
 }

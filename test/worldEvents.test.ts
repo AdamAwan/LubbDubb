@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import type { WorldEvent } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 
@@ -15,7 +15,6 @@ function testConfig() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -24,8 +23,8 @@ function testConfig() {
 }
 
 test('injected world changes are recorded as world events across cycles', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), streamSpawner: spawner.spawn });
   const emitted: WorldEvent[] = [];
   system.harness.on('world:events', ({ events }) => emitted.push(...events));
 
@@ -59,8 +58,8 @@ test('injected world changes are recorded as world events across cycles', async 
 });
 
 test('the first cycle over a fresh store only sets the baseline (no spurious events)', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), streamSpawner: spawner.spawn });
 
   system.connector.inject({ kind: 'new_pr', number: 1, title: 'Seed', branch: 'seed' });
   await system.harness.runCycle('manual');
@@ -78,18 +77,18 @@ test('the first cycle over a fresh store only sets the baseline (no spurious eve
 });
 
 test('the persisted baseline survives a restart, so no re-flood on the next boot', async () => {
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const config = testConfig();
   const dbPath = join(mkdtempSync(join(tmpdir(), 'lubbdubb-restart-')), 'db.sqlite');
   config.dbPath = dbPath;
 
-  const first = buildSystem(config, { worktrees: new FakeWorktreeManager(), backend });
+  const first = buildSystem(config, { worktrees: new FakeWorktreeManager(), streamSpawner: spawner.spawn });
   first.connector.inject({ kind: 'new_pr', number: 7, title: 'Persist', branch: 'p' });
   await first.harness.runCycle('manual');
   assert.deepEqual(first.store.world.listWorldEvents(), []);
   first.store.close();
 
-  const second = buildSystem(config, { worktrees: new FakeWorktreeManager(), backend });
+  const second = buildSystem(config, { worktrees: new FakeWorktreeManager(), streamSpawner: spawner.spawn });
   await second.harness.runCycle('manual');
   assert.deepEqual(second.store.world.listWorldEvents(), [], 'restart must not re-flood the feed');
   second.store.close();

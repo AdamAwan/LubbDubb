@@ -9,6 +9,7 @@ import type {
   FeatureSequence,
   GoalPause,
   GoalPriority,
+  RankingEntry,
   IssueConclusion,
   IssueAppraisal,
   IssueInvestigation,
@@ -41,13 +42,15 @@ import type {
   WatchPlanRecord,
   PlanCaveatAnswer,
   Ejection,
+  Shelf,
   WorldEvent,
   WorldSnapshot,
 } from '../types.js';
 import type { AgentModels, ProfileSource } from '../agents/modelPolicy.js';
 import type { ParseResult } from './actions.js';
 import type { QueueStatus } from './admission.js';
-import type { DispatchRuleId } from './rules.js';
+import type { DispatchRuleId, OwnStageRuleId } from './rules.js';
+import type { StageContext } from './rules/context.js';
 import type { DiscussionReader } from '../discussions/reader.js';
 
 // → docs/spec/05-dispatcher.md
@@ -73,6 +76,8 @@ export interface DispatchContext {
   queuedJobs: Job[];
   standingJobs?: Job[];
   ejections?: Ejection[];
+  /** Open shelves; a `shelved` one holds its origin. → docs/spec/15-shelving.md */
+  shelves?: Shelf[];
   plans?: Plan[];
   planParts?: PlanPart[];
   planAtoms?: PlanAtom[];
@@ -97,6 +102,8 @@ export interface DispatchContext {
   lessonDraft?: PendingLessonDraft | null;
   priorityOverrides?: PriorityOverride[];
   goalPriorities?: GoalPriority[];
+  /** The current priorities ranking's entries. → docs/spec/14-priorities.md#applying-the-order */
+  priorityRanking?: RankingEntry[];
   goalPauses?: GoalPause[];
   profileOverrides?: ProfileOverride[];
   conclusions?: IssueConclusion[];
@@ -129,11 +136,21 @@ export interface QueueItem {
   profile?: string | null;
   profileSource?: ProfileSource;
   override?: string;
+  ranked?: { rank: number; reason: string };
 }
 
 export interface DispatchResult extends ParseResult {
   rationale: string;
   upcoming?: QueueItem[];
+}
+
+/**
+ * What a supervised cycle does to the rule pipeline's output before ranking: adds its own candidates
+ * after a stage, then keeps in `s.raw` and `s.candidates` only what is admitted. → docs/spec/03-moves.md#the-arbiter
+ */
+export interface DispatchGate {
+  afterStage(rule: OwnStageRuleId, s: StageContext): void;
+  admit(s: StageContext): void;
 }
 
 export interface Dispatcher {

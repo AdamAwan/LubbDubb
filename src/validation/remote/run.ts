@@ -148,7 +148,7 @@ export class RemoteRunDesk extends EventEmitter {
     const checks = checkSetStanding(store.validation.getValidationPlanRecord(goalRef), () =>
       store.validation.listValidationChecks(goalRef),
     );
-    if (!checks.accepted && checks.authoredAt !== null)
+    if (!checks.accepted && checks.awaitingAccept)
       return {
         ok: false,
         code: 409,
@@ -170,11 +170,10 @@ export class RemoteRunDesk extends EventEmitter {
   }
 
   /** @public the seam the cancel route settles a run an operator abandoned by hand through */
-  cancel(environmentName: string, tenantKey: string | null): RemoteRun | null {
+  cancel(goalRef: string, environmentName: string): RemoteRun | null {
     const environment = this.deps.environments.find((e) => e.name === environmentName);
     if (environment === undefined) return null;
-    const key = tenantKey ?? this.resolve(environment).standing.tenant ?? '';
-    const live = this.deps.store.remoteValidation.liveRemoteRun(environmentName, key);
+    const live = this.deps.store.remoteValidation.liveRemoteRunForGoal(goalRef, environmentName);
     if (live === null) return null;
     return this.deps.store.remoteValidation.endRemoteRun(live.id, {
       status: 'abandoned',

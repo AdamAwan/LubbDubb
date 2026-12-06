@@ -4,6 +4,7 @@ import { TASKS_SCHEMA } from './schema/tasks.js';
 import { JOBS_SCHEMA } from './schema/jobs.js';
 import { SCHEDULES_SCHEMA } from './schema/schedules.js';
 import { PRIORITY_SCHEMA } from './schema/priority.js';
+import { RANKINGS_SCHEMA } from './schema/rankings.js';
 import { PROFILE_OVERRIDES_SCHEMA } from './schema/profileOverrides.js';
 import { PAUSES_SCHEMA } from './schema/pauses.js';
 import { AGENTS_SCHEMA } from './schema/agents.js';
@@ -61,12 +62,24 @@ import { APP_ERROR_TICKETS_SCHEMA } from './schema/appErrorTickets.js';
 import { APP_ERROR_TRIAGE_SCHEMA } from './schema/appErrorTriage.js';
 import { LESSONS_SCHEMA } from './schema/lessons.js';
 import { HANDLED_SCHEMA } from './schema/handled.js';
+import { SUPERVISOR_SCHEMA } from './schema/supervisor.js';
+import { SHELVES_SCHEMA } from './schema/shelves.js';
+import { STANDUPS_SCHEMA } from './schema/standups.js';
+import { SIGNALS_SCHEMA } from './schema/signals.js';
+import { FEATURE_SUPERVISORS_SCHEMA } from './schema/featureSupervisors.js';
+import { MODULE_SUPERVISORS_SCHEMA } from './schema/moduleSupervisors.js';
+import { SOURCE_READS_SCHEMA } from './schema/sourceReads.js';
+import { AGENT_SPANS_SCHEMA } from './schema/agentSpans.js';
+import { SEND_BACKS_SCHEMA } from './schema/sendBacks.js';
+import { FINDINGS_SCHEMA } from './schema/findings.js';
+import { LABELS_SCHEMA } from './schema/labels.js';
 
 export const SCHEMA =
   TASKS_SCHEMA +
   JOBS_SCHEMA +
   SCHEDULES_SCHEMA +
   PRIORITY_SCHEMA +
+  RANKINGS_SCHEMA +
   PROFILE_OVERRIDES_SCHEMA +
   PAUSES_SCHEMA +
   AGENTS_SCHEMA +
@@ -123,4 +136,15 @@ export const SCHEMA =
   APP_ERROR_TICKETS_SCHEMA +
   APP_ERROR_TRIAGE_SCHEMA +
   LESSONS_SCHEMA +
-  HANDLED_SCHEMA;
+  HANDLED_SCHEMA +
+  SUPERVISOR_SCHEMA +
+  FEATURE_SUPERVISORS_SCHEMA +
+  MODULE_SUPERVISORS_SCHEMA +
+  SHELVES_SCHEMA +
+  STANDUPS_SCHEMA +
+  SIGNALS_SCHEMA +
+  SOURCE_READS_SCHEMA +
+  AGENT_SPANS_SCHEMA +
+  SEND_BACKS_SCHEMA +
+  FINDINGS_SCHEMA +
+  LABELS_SCHEMA;

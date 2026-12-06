@@ -4,10 +4,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
@@ -745,11 +744,12 @@ test('the environment’s sign-in instruction is appended, and without one a sig
   }
 });
 
-test('a tenantEnv’s value never reaches the prompt — the variable’s own name does', () => {
+test('a tenantEnv’s value is the tenant the prompt names, not the variable', () => {
   const b = bench();
   try {
     seed(b, 'acceptance');
-    press(b.store);
+    // The resolver put the variable's value on the run when it was pressed; the brief draws that.
+    press(b.store, 'acceptance', 'per-operator-customer-77');
     const environments: EnvironmentConfig[] = [
       { ...ACCEPTANCE, validate: { ...ACCEPTANCE.validate!, tenant: undefined, tenantEnv: 'VALIDATION_TENANT' } },
     ];
@@ -757,14 +757,13 @@ test('a tenantEnv’s value never reaches the prompt — the variable’s own na
       store: b.store,
       environments,
       validationRoot: '/srv/validation',
-      env: { VALIDATION_TENANT: 'secret-customer-77' },
     })[0];
     assert.ok(brief);
-    assert.match(brief.briefing, /VALIDATION_TENANT/, 'the prompt carries the variable’s own name');
-    assert.equal(
-      brief.briefing.includes('secret-customer-77'),
-      false,
-      'and never its value, which goes into the spawn env and nowhere else',
+    assert.match(brief.briefing, /LUBBDUBB_TENANT=per-operator-customer-77/, 'the prompt names the tenant');
+    assert.doesNotMatch(
+      brief.briefing,
+      /\$VALIDATION_TENANT/,
+      'and never a $VARIABLE the agent’s own shell would expand',
     );
   } finally {
     b.close();
@@ -787,7 +786,6 @@ function system(dbPath = ':memory:'): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath,
-      agentMode: 'raw',
       repoRoot: dir,
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
@@ -796,7 +794,6 @@ function system(dbPath = ':memory:'): System {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       stateReader: new FakeStateReader({}),
       tenants: new FakeTenantKeeper(),
       environmentProber: new FakeEnvironmentProber({ acceptance: [DEPLOYED] }),

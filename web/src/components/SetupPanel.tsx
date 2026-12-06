@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import type { ConfigChange, SetupPayload, SetupResolvePayload } from '../types.js';
 import { Button } from './button.js';
+import { DesktopLink } from './DesktopLink.js';
 import { Tag } from './tag.js';
 
 // → docs/spec/17-cockpit.md
@@ -87,6 +88,7 @@ export function SetupPanel({ onClose }: { onClose: () => void }): React.JSX.Elem
       </p>
 
       <div className="cn-setup-body">
+        {reading.setupSkill !== null && <GuidedSetup skill={reading.setupSkill} />}
         <SetupFields email={email} onEmail={setEmail} repoRoot={repoRoot} onRepoRoot={setRepoRoot} />
         <SetupNote isSelf={resolved?.repoRootIsSelf === true} />
 
@@ -104,6 +106,22 @@ export function SetupPanel({ onClose }: { onClose: () => void }): React.JSX.Elem
       />
       {error !== null && <p className="cn-setup-err">{error}</p>}
     </div>
+  );
+}
+
+function GuidedSetup({ skill }: { skill: NonNullable<SetupPayload['setupSkill']> }): React.JSX.Element {
+  return (
+    <p className="cn-setup-note">
+      Rather be walked through it? Claude Code can find or create the repository, ask how your team works, and write
+      this file and your project’s skills with you.{' '}
+      <DesktopLink
+        folder={skill.folder}
+        prompt={skill.prompt}
+        explain="to set LubbDubb up with you"
+        label="Set it up with Claude Code"
+        usage="config.open"
+      />
+    </p>
   );
 }
 

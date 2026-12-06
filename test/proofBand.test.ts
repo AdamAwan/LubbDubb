@@ -6,10 +6,9 @@ import { join } from 'node:path';
 import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { GoalWatch, PlanPart, StateQuery, ValidationCheck, ValidationStep } from '../src/types.js';
 import type { PlanPartView } from '../src/wire.js';
@@ -97,12 +96,11 @@ test('a goal’s state queries reach the cockpit beside its watches', () => {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() },
+    { worktrees: new FakeWorktreeManager() },
   );
 
   system.store.remoteValidation.saveStateQueries(

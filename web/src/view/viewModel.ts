@@ -14,7 +14,6 @@ import type {
   TicketStateFilter,
   TicketTrackingFilter,
   TicketWatchFilter,
-  InsightsWindow,
   GoalAgentsPayload,
 } from '../types.js';
 import { needsYouOf } from './needsYou.js';
@@ -24,7 +23,7 @@ import { goalOfOrigin } from './goalRefs.js';
 import type { GoalPageView, GoalTab } from './goalPage.js';
 import { buildPrPage } from './prPage.js';
 import type { PrPageView } from './prPage.js';
-import type { ConfigTab, ConsolePanel, ConsoleTab, InsightsScope, InsightsView } from '../cockpit/actions.js';
+import type { ConfigTab, ConsolePanel, ConsoleTab } from '../cockpit/actions.js';
 import type {
   ErrorsShow,
   ErrorsSort,
@@ -35,6 +34,7 @@ import type {
   OverviewShape,
   Place,
 } from '../cockpit/place.js';
+import type { OrchView, SupervisorView } from '../cockpit/orchPlace.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -93,6 +93,16 @@ export interface CockpitView {
   overviewShape: OverviewShape;
   featureMode: FeatureMode;
   featurePrs: FeaturePrFilter;
+  feedGoal: number | null;
+  orchView: OrchView;
+  orchCycle: string | null;
+  orchTrace: string | null;
+  supervisorView: SupervisorView;
+  supervisorSession: string | null;
+  needsAsk: string | null;
+  needsFolded: boolean;
+  needsOpen: readonly string[];
+  needsShut: readonly string[];
   selectedAgent: Agent | null;
 
   lastPulseAt: number;
@@ -115,11 +125,6 @@ export interface CockpitView {
   viewingRetro: string | null;
   hatching: string | null;
   viewingScratchpad: string | null;
-  insightsView: InsightsView;
-  insightsScope: InsightsScope;
-  insightsWindow: InsightsWindow;
-  poolProject: string | null;
-  poolStep: string | null;
   sheetEnvironment: string | null;
 }
 
@@ -165,11 +170,6 @@ interface StateInputs {
   viewingRetro: string | null;
   hatching: string | null;
   viewingScratchpad: string | null;
-  insightsView: InsightsView;
-  insightsScope?: InsightsScope;
-  insightsWindow: InsightsWindow;
-  poolProject?: string | null;
-  poolStep?: string | null;
   sheetEnvironment?: string | null;
   selectedGoal: string | null;
   selectedPr?: number | null;
@@ -206,6 +206,16 @@ interface StateInputs {
   overviewShape?: OverviewShape;
   featureMode?: FeatureMode;
   featurePrs?: FeaturePrFilter;
+  feedGoal?: number | null;
+  orchView?: OrchView;
+  orchCycle?: string | null;
+  orchTrace?: string | null;
+  supervisorView?: SupervisorView;
+  supervisorSession?: string | null;
+  needsAsk?: string | null;
+  needsFolded?: boolean;
+  needsOpen?: readonly string[];
+  needsShut?: readonly string[];
 }
 
 interface Liveness {
@@ -320,11 +330,6 @@ function placeView(input: StateInputs) {
   return {
     consolePanel: input.consolePanel,
     tab: input.tab,
-    insightsView: input.insightsView,
-    insightsScope: input.insightsScope ?? 'mine',
-    insightsWindow: input.insightsWindow,
-    poolProject: input.poolProject ?? null,
-    poolStep: input.poolStep ?? null,
     sheetEnvironment: input.sheetEnvironment ?? null,
     collapsedFeatures: new Set(input.collapsed ?? []),
     goalTab: input.goalTab ?? null,
@@ -351,7 +356,20 @@ function ticketsView(input: StateInputs) {
 }
 
 function workView(input: StateInputs) {
-  return { workRow: input.workRow ?? null, workLater: input.workLater ?? false };
+  return {
+    workRow: input.workRow ?? null,
+    workLater: input.workLater ?? false,
+    feedGoal: input.feedGoal ?? null,
+    orchView: input.orchView ?? 'cycles',
+    orchCycle: input.orchCycle ?? null,
+    orchTrace: input.orchTrace ?? null,
+    supervisorView: input.supervisorView ?? 'wakes',
+    supervisorSession: input.supervisorSession ?? null,
+    needsAsk: input.needsAsk ?? null,
+    needsFolded: input.needsFolded ?? false,
+    needsOpen: input.needsOpen ?? [],
+    needsShut: input.needsShut ?? [],
+  };
 }
 
 function featuresView(input: StateInputs) {

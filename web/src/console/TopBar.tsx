@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import type { JSX } from 'react';
+import type { JSX, RefObject } from 'react';
 import { nextPulseIn, type CockpitView } from '../view/viewModel.js';
 import type { CockpitActions, ConsoleTab } from '../cockpit/actions.js';
 import { BareButton } from '../components/button.js';
 import { FleetControl } from '../components/FleetControl.js';
 import { Icon } from '../components/icons.js';
+import { Tip, useTip } from '../components/tip.js';
+import { PulseTipBody } from './PulseTip.js';
 import { Logo } from '../components/Logo.js';
 import { ExtLink } from '../components/util.js';
 import { ControlButton } from '../components/controls.js';
@@ -12,30 +14,33 @@ import { RaiseIssueModal } from '../components/RaiseIssueModal.js';
 import { DesktopLink } from '../components/DesktopLink.js';
 import { questionPrompt } from '../cockpit/desktopLink.js';
 import { untriagedCount } from '../worldBuckets.js';
+import { prsOnYou } from '../view/prsOnYou.js';
 import { tabUsage } from '../cockpit/usage.js';
 import { useNow, useThemeUnsaved } from '../hooks.js';
 import { environmentsReading, menuEntries, usageReading } from './topBarReadings.js';
 
 // → docs/spec/17-cockpit.md
 
-const TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'tickets', 'insights'];
-const FEATURE_TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'tickets', 'features', 'insights'];
+const TABS: readonly ConsoleTab[] = ['needs', 'prs', 'inflight', 'feed', 'tickets', 'inbox', 'insights'];
 
 const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
 export const TAB_LABEL: Record<ConsoleTab, string> = {
   overview: 'Overview',
   needs: 'Needs you',
+  prs: 'PRs',
   inflight: 'Work',
   tickets: 'Tickets',
   features: 'Features',
   bots: 'Bot PRs',
   handled: 'Handled for you',
+  inbox: 'Inbox',
   reviewers: 'Reviewers',
   errors: 'Errors',
   insights: 'Insights',
   pets: 'Pets',
   config: 'Config',
+  feed: 'Orchestrator',
 };
 
 function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
@@ -45,16 +50,9 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
     actions.openTab(tab);
   };
 
-  const { featureBoard, botPrs, appErrors } = view.state.config;
-  const tabs = (featureBoard ? FEATURE_TABS : TABS).flatMap((tab): ConsoleTab[] =>
-    tab === 'insights'
-      ? [...(appErrors ? (['errors'] as const) : []), ...(botPrs ? (['bots'] as const) : []), tab]
-      : [tab],
-  );
-
   return (
     <nav className="cn-nav">
-      {tabs.map((tab) => {
+      {TABS.filter((tab) => tab !== 'inbox' || view.state.config.discussions).map((tab) => {
         const badge = navBadge(tab, view);
         return (
           <BareButton
@@ -65,8 +63,11 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
             {...(badge === null ? {} : { title: badge.title })}
           >
             {TAB_LABEL[tab]}
-            {tab === 'needs' && <i className="cn-ny-new">new</i>}
-            {badge !== null && <i className="cn-badge">{badge.count}</i>}
+            {badge !== null && (
+              <i className={badge.urgent === true ? 'cn-badge cn-badge-urgent' : 'cn-badge'}>
+                {badge.urgent === true ? `${String(badge.count)} urgent` : badge.count}
+              </i>
+            )}
           </BareButton>
         );
       })}
@@ -74,10 +75,18 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
   );
 }
 
-function navBadge(tab: ConsoleTab, view: CockpitView): { count: number; title: string } | null {
+function navBadge(tab: ConsoleTab, view: CockpitView): { count: number; title: string; urgent?: boolean } | null {
   if (tab === 'tickets') {
     const count = untriagedCount(view.state.world.issues, view.state.config.watchLabel);
     return count === 0 ? null : { count, title: `${count} untriaged — nothing has said whether the fleet works these` };
+  }
+  if (tab === 'needs') {
+    const count = view.needsYou.filter((r) => r.priority !== undefined).length;
+    return count === 0 ? null : { count, title: `${count} urgent — handle these first`, urgent: true };
+  }
+  if (tab === 'prs') {
+    const count = prsOnYou(view.state.world.pullRequests).length;
+    return count === 0 ? null : { count, title: `${count} waiting on you` };
   }
   return null;
 }
@@ -178,6 +187,7 @@ function Environments({ view, actions }: { view: CockpitView; actions: CockpitAc
 
 function Scan({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const now = useNow(1000);
+  const tip = useTip();
   const next = nextPulseIn(view.state.config.heartbeatIntervalMs, view.lastPulseAt, now);
   const stopped = view.pulseHeld || view.state.control.paused;
   const reading = view.pulseHeld ? 'held' : view.state.control.paused ? 'paused' : `${next}s`;
@@ -191,10 +201,19 @@ function Scan({ view, actions }: { view: CockpitView; actions: CockpitActions })
       usage="scan.create"
       className={`cn-countdown ${stopped ? 'cn-quiet' : ''}`}
       onClick={() => void actions.pulse()}
-      title={title}
+      buttonRef={tip.anchor as RefObject<HTMLButtonElement | null>}
+      onMouseEnter={tip.open}
+      onFocus={tip.open}
+      onMouseLeave={tip.close}
+      onBlur={tip.close}
       aria-label={title}
     >
       {reading}
+      {tip.at !== null && (
+        <Tip at={tip.at}>
+          <PulseTipBody pulse={view.state.pulse} heading={title} now={now} />
+        </Tip>
+      )}
     </BareButton>
   );
 }
@@ -270,7 +289,7 @@ function Usage({ view, actions }: { view: CockpitView; actions: CockpitActions }
     <BareButton
       usage={{ counted: 'insights.view' }}
       className={`cn-sub cn-act ${tone} ${stale}`}
-      onClick={() => actions.openInsights({ insightsView: 'economics', insightsWindow: 'session' })}
+      onClick={() => actions.openInsights()}
       title={title}
       aria-label={title}
     >
@@ -369,6 +388,11 @@ function BarMenu({ view, actions }: { view: CockpitView; actions: CockpitActions
 
 export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const { state } = view;
+  const [more, setMore] = useState(false);
+  const health = state.environmentHealth ?? [];
+  const flagged =
+    menuEntries(view, actions, useThemeUnsaved()).some((entry) => entry.tone !== null || entry.pending === true) ||
+    (health.length > 0 && !environmentsReading(health, view.now).quiet);
 
   if (!view.connected) {
     return (
@@ -389,8 +413,19 @@ export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitA
   }
 
   return (
-    <div className="cn-bar">
+    <div className={`cn-bar ${more ? 'cn-bar-open' : ''}`}>
       <Ident view={view} />
+      <BareButton
+        usage={more ? 'menu.close' : 'menu.expand'}
+        className={`cn-read cn-act cn-bar-more ${more ? 'cn-on' : ''} ${flagged && !more ? 'cn-menu-flag' : ''}`}
+        aria-expanded={more}
+        onClick={() => setMore((was) => !was)}
+        title={more ? 'Hide the fleet controls and readings' : 'Show the fleet controls and readings'}
+      >
+        <span>Fleet</span>
+        <b>{state.control.paused ? 'paused' : `${view.live.length}/${state.control.cap}`}</b>
+        <i className="cn-chev">{more ? '⌃' : '⌄'}</i>
+      </BareButton>
       <div className="cn-sep" />
 
       <Nav view={view} actions={actions} />

@@ -3,13 +3,13 @@ import test from 'node:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { configField, envOverride } from '../src/config/configFields.js';
 import type { SetupProbes } from '../src/setup/probes.js';
 import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';
 import { buildSetupReading, type SetupCheck } from '../src/setup/reading.js';
 import { resolveFromRepo } from '../src/setup/resolve.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 
 function probes(over: Partial<SetupProbes> = {}): SetupProbes {
   return {
@@ -18,7 +18,7 @@ function probes(over: Partial<SetupProbes> = {}): SetupProbes {
     gitEmail: () => Promise.resolve('adam@acme.com'),
     commitFor: () => Promise.resolve('4f2a91c'),
     remoteHead: () => Promise.resolve('main'),
-    agentVersion: () => Promise.resolve('2.1.4'),
+    agentVersion: () => Promise.resolve({ kind: 'ok', version: '2.1.4' }),
     viewerLogin: () => Promise.resolve('adamawan'),
     installRoot: () => '/srv/lubbdubb',
     azSignedIn: () => Promise.resolve(false),
@@ -64,7 +64,7 @@ test('every config fix a check offers is a key the config route accepts', async 
       prompts: defaultPromptTemplates(),
     }),
     buildSetupReading({
-      config: config({ agentMode: 'raw', labelPrefix: '' }),
+      config: config({ labelPrefix: '' }),
       store: buildSystem(config()).store,
       probes: probes({ env: (name) => (name === 'ANTHROPIC_API_KEY' ? 'sk-ant-x' : undefined) }),
       configFile: '/nowhere/lubbdubb.config.json',
@@ -89,7 +89,10 @@ test('every outstanding check says what to do about it', async () => {
       github: { owner: 'a', repo: 'b' },
     }),
     store: buildSystem(config()).store,
-    probes: probes({ agentVersion: () => Promise.resolve(null), env: () => undefined }),
+    probes: probes({
+      agentVersion: () => Promise.resolve({ kind: 'not-found', bare: true }),
+      env: () => undefined,
+    }),
     configFile: '/nowhere/lubbdubb.config.json',
     pending: [],
     prompts: defaultPromptTemplates(),

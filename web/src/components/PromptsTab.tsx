@@ -60,10 +60,6 @@ function PromptList({
           <Button usage="config.expand" ghost className="prompt-row" onClick={() => onShow(t)}>
             <code className="prompt-id">{t.id}</code>
             {t.overridden && <Tag tone="amber">overridden</Tag>}
-            {/* A retired id is still loadable — removing it would stop a customised
-                deployment booting — but nothing renders it any more, and an override
-                left on one is doing nothing. Said here rather than left to look live. */}
-            {t.retired && <Tag>retired</Tag>}
             <span className="muted prompt-doc">{firstSentence(t.doc)}</span>
           </Button>
         </li>
@@ -86,18 +82,11 @@ function PromptModal({
       <header>
         <code className="prompt-id">{prompt.id}</code>
         {prompt.overridden && <Tag tone="amber">overridden</Tag>}
-        {prompt.retired && <Tag>retired</Tag>}
         <Button usage="config.close" ghost className="prompt-close" onClick={onClose} aria-label="Close">
           ✕
         </Button>
       </header>
       <p className="muted">{prompt.doc}</p>
-      {prompt.retired && (
-        <p className="muted prompts-note">
-          The harness no longer renders this prompt. It stays in the book so a deployment that overrode it still boots —
-          an override here is simply not sent.
-        </p>
-      )}
       <p className="muted prompts-note">
         {prompt.overridden ? 'Overridden by ' : 'Override it by creating '}
         <code>{overridePath(dir, prompt.id)}</code>

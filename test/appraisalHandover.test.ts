@@ -4,8 +4,9 @@ import { EventEmitter } from 'node:events';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { parseActions } from '../src/dispatcher/actions.js';
 import { goalFingerprint } from '../src/intake/appraisal.js';
 import { handoverResumeFor } from '../src/executor/handoverResume.js';
@@ -48,7 +49,6 @@ function testConfig(extra: Partial<Config> = {}): Config {
     ...extra,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'stream',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,

@@ -5,10 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { Store } from '../src/store/store.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildTicketPage, TICKET_PAGE } from '../src/tickets/ticketList.js';
 import { ticketOutcomes } from '../src/tickets/outcomes.js';
@@ -391,13 +390,11 @@ test('GET /api/tickets ships the mirror, filtered, ordered and paged', async () 
     auth: { enabled: false } as never,
     dbPath: ':memory:',
     labelPrefix: 'lubbdubb',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 
@@ -676,7 +673,6 @@ test('the pickup mark on a state facet is the dispatcher’s effective set, not 
     auth: { enabled: false } as never,
     dbPath: ':memory:',
     labelPrefix: 'lubbdubb',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
     issuePickupStates: ['Ready'],
@@ -684,7 +680,6 @@ test('the pickup mark on a state facet is the dispatcher’s effective set, not 
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 
@@ -709,14 +704,12 @@ test('the board column order is an operator policy, shipped to the cockpit as it
     auth: { enabled: false } as never,
     dbPath: ':memory:',
     labelPrefix: 'lubbdubb',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
     issueBoardStates: ['New', 'Ready', 'Doing', 'In Review', 'Closed'],
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   await system.harness.runCycle('manual');
@@ -737,13 +730,11 @@ test('a deployment that configures no board states ships an empty list, not a gu
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     dbPath: ':memory:',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   await system.harness.runCycle('manual');
@@ -757,7 +748,6 @@ test('the cockpit is told whether a state can be written, and which states the r
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     dbPath: ':memory:',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
     issuePickupStates: ['Ready', 'Queued'],
@@ -766,7 +756,6 @@ test('the cockpit is told whether a state can be written, and which states the r
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   await system.harness.runCycle('manual');
@@ -787,13 +776,11 @@ test('with no state gate configured there are no rules to report, and null says 
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     dbPath: ':memory:',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   await system.harness.runCycle('manual');

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  GOAL_KIND_LIST,
+  GOAL_KINDS,
   GOAL_APPRAISAL_VERDICT_HELP,
   GOAL_APPRAISAL_VERDICTS,
   type GoalAppraisalVerdictName,
@@ -100,6 +102,15 @@ function appraisalInput(profiles: Profiles, areas: Areas) {
             .optional(),
         }
       : {}),
+    kind: z
+      .enum(GOAL_KINDS)
+      .describe(
+        'What kind of work this ticket asks for, on either verdict — judged from what the ticket says, not from ' +
+          'its labels or type. ' +
+          GOAL_KIND_LIST +
+          ". It is how the operator sees where the agents' time went; it changes nothing about how the work is done.",
+      )
+      .optional(),
     investigate: z
       .boolean()
       .describe(
@@ -193,6 +204,7 @@ export const appraiseIssue: ToolFactory = ({ deps, agent, task, ok }) => {
         missing: parsed.missing,
         parent: parsed.parent,
         areaPath: parsed.areaPath,
+        kind: parsed.kind,
       });
       if (!result.ok) return toolError(result.error);
       if (parsed.verdict === 'workable')
@@ -205,6 +217,7 @@ export const appraiseIssue: ToolFactory = ({ deps, agent, task, ok }) => {
         profile: parsed.profile,
         parent: parsed.parent,
         areaPath: parsed.areaPath,
+        kind: parsed.kind,
         note: recordedNote(parsed, result),
       });
     },

@@ -184,7 +184,7 @@ export class PluginDesk {
             PLUGIN_ID,
             '--scope',
             'user',
-            '--json',
+            '--yes',
             '--config',
             `url=${config.url}`,
             '--config',

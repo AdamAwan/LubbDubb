@@ -1,0 +1,19 @@
+
+> lubbdubb@0.1.0 demo
+> node --import tsx scripts/demo.ts
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (web/vite.config.ts:34:17). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+/home/user/LubbDubb/node_modules/vite/dist/node/chunks/node.js:14865
+			throw new Error(`Port ${port} is already in use`);
+			      ^
+
+Error: Port 5799 is already in use
+    at httpServerStart (/home/user/LubbDubb/node_modules/vite/dist/node/chunks/node.js:14865:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async startServer (/home/user/LubbDubb/node_modules/vite/dist/node/chunks/node.js:26301:30)
+    at async Object.listen (/home/user/LubbDubb/node_modules/vite/dist/node/chunks/node.js:26076:4)
+    at async <anonymous> (/home/user/LubbDubb/scripts/demo.ts:86:1)
+
+Node.js v22.23.5

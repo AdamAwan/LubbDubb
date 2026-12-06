@@ -9,6 +9,9 @@ import { EXTENSION_SLOTS } from '../extensions/slots.js';
 import { browserPreflight } from '../validation/local/ffmpeg.js';
 import { buildApp } from './app.js';
 import { withDeadline } from '../primitives.js';
+import { existsSync } from 'node:fs';
+import { installRoot } from '../selfUpdate/buildStanding.js';
+import { setupBootLine, setupSkillIn } from '../setup/skill.js';
 
 // → docs/spec/21-self-update.md#where-the-shutdown-handlers-are-registered
 
@@ -109,6 +112,18 @@ function announceExtensions(system: System): void {
   for (const name of system.extensions.names()) console.log(`[lubbdubb] extension "${name}" loaded`);
 }
 
+function stopDesks(system: System): void {
+  system.harness.stop();
+  system.localCycles.stop();
+  system.supervisor.desk.stop();
+  system.priorities?.stop();
+  system.standup?.stop();
+  system.signals?.stop();
+  system.inboxSorter?.stop();
+  if (system.teams !== null && !('off' in system.teams)) system.teams.stop();
+  system.runtimeHealth.stop();
+}
+
 async function main(): Promise<void> {
   const config = loadDeploymentConfig();
   const extensions = await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS });
@@ -135,11 +150,15 @@ async function main(): Promise<void> {
 
   const desktopReady = await system.desktop.listen();
 
+  await system.supervisor.channel.listen();
+
   const crashed = system.recovery.detect();
 
   const { app, hub, cockpitUrl, tokenPath, apiUrl } = await buildApp(system);
   await app.listen({ port: config.port, host: config.host });
   announceCockpit(config, cockpitUrl, tokenPath, mcpReady);
+  const setupLine = setupBootLine(existsSync(system.configFile), setupSkillIn(installRoot()));
+  if (setupLine !== null) console.log(setupLine);
   announceDesktop(system, config, desktopReady);
   publishPlugin(system, config, apiUrl);
 
@@ -163,9 +182,7 @@ async function main(): Promise<void> {
     console.log(
       exitCode === UPGRADE_EXIT_CODE ? '\n[lubbdubb] going down for an upgrade...' : '\n[lubbdubb] shutting down...',
     );
-    system.harness.stop();
-    system.localCycles.stop();
-    system.runtimeHealth.stop();
+    stopDesks(system);
     stopConfigWatch();
     stopProjectConfigWatch();
     system.agents.interruptAll();
@@ -173,6 +190,7 @@ async function main(): Promise<void> {
     system.localRun.stopFast('the harness shut down');
     await system.mcp.close();
     await system.desktop.close();
+    await system.supervisor.channel.close();
     await app.close();
     await drainCycle(system);
     system.store.close();

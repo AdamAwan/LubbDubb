@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 import { DEFAULT_COOLDOWN } from '../src/dispatcher/dispatchCooldown.js';
 import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';
@@ -343,7 +342,6 @@ function systemWithPlanning(): System {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
@@ -351,7 +349,7 @@ function systemWithPlanning(): System {
     maxConcurrentAgents: 3,
   });
   assert.equal(config.planning.maxConcurrentPartsPerIssue, 2, 'planning deep-merges onto its defaults');
-  return buildSystem(config, { backend: new FakePtyBackend(), errorMirror: () => {} });
+  return buildSystem(config, { errorMirror: () => {} });
 }
 
 test('an injected issue routes through the planner, and its plan hands the issue to the part scheduler', async () => {

@@ -1,0 +1,620 @@
+# 25 — Insights
+
+**Built**, but for what [not built yet](#not-built-yet) lists.
+
+v1's Insights was eight tabs, six windows and two scopes. Each tab answered a question, but the
+overseer had to go and read it, judge whether a number was bad and work out what to do, and most of
+what it drew had nothing they could do about it. The overseer is the constraint
+([mission](../mission.md#what-the-overseer-does)); a page that adds reading without adding a decision
+works against that.
+
+**Insights** is one page headed **What should you change?** over a fixed seven days. It draws four
+vitals, where the fleet's effort went, the **findings** the overseer can act on ranked by what they
+cost, what was checked and is fine, and the raw records one click down. It replaces every tab, window
+and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
+
+## Invariants
+
+- **A finding is drawn only with at least one action**; anything with none is on the checked-and-fine list or in the records. → [§](#findings) · `test/insightsFindings.test.ts`
+- **Every number on the page is counted by LubbDubb from the store**; a supervisor never supplies one, and a finding whose numbers no longer hold when the page is read is not drawn. → [§](#who-counts-and-who-judges) · `test/insightsRoute.test.ts`
+- **Checked and fine lists only a check that was counted and did not trip**; a check nothing counts is not on it. → [§](#checked-and-fine) · `test/insightsFindings.test.ts`
+- **A send-back is recorded once**, however often the review, verdict or reading behind it is read again. → [§](#send-backs) · `test/sendBackSightings.test.ts`
+- **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
+- **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · `test/cockpitPlace.test.ts`
+- **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
+- **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
+- **Supervisor cost is split by level** — goal, feature, module, fleet — as each key stands now, and a level that woke in neither week is not drawn. → [§](#what-the-supervisors-cost) · `test/insightsSupervisorSpend.test.ts`
+- **A goal's kind of work is its appraiser's reading where it has one**; the tracker type and labels decide only for a goal with none, and a goal with neither is a new feature. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
+- **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
+- **A tripped count is told to its owner once per trip**: a goal's feature supervisor, else its module's; a module's own; else the fleet's. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
+- **A supervisor files only on a finding that holds now and is its own**, or a module on itself, with actions the finding offers; who it is comes from its wake, never an argument. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
+- **A finding raises no card on Needs you.** → [§](#findings) · `test/insightsFindingsRoute.test.ts`
+- **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
+- **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · `test/insightsLabels.test.ts`
+- **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · `test/insightsLabels.test.ts`
+- **A question that reaches the operator from a supervisor records a gap**, the passer's or, with no judgement, `other`. → [§](#gaps) · `test/insightsLabels.test.ts`
+- **Acting on a finding opens one fourteen-day check**, owned by the supervisor that filed the finding, else LubbDubb, with the tripped count over the seven days before. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
+- **A check closes held only where its detector no longer trips over the fortnight**; otherwise it returns and the finding, where it holds, is drawn again saying so. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
+- **A check's filer is woken once when it ends, and only a live supervisor**; a check LubbDubb owns wakes nobody. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
+
+## The page
+
+`?tab=insights`, the top bar's Insights tab: `web/src/components/InsightsPage.tsx`, its trend charts
+in `web/src/components/insightsTrends.tsx`. Its read is one route, `GET /api/insights` (`getInsights`
+in `web/src/api.ts`, polled every five minutes), built by `src/insights/insightsPage.ts` and shipped as
+`InsightsPagePayload { page: InsightsPage }` (`src/wire/insights.ts`, the page's shape in
+`src/types/insights.ts`). The cockpit draws what the payload counted and counts nothing itself. Top
+to bottom:
+
+1. **What should you change?** — the heading, with the window's dates and when it was counted.
+2. **Vitals** — four tiles ([vitals](#vitals)).
+3. **Findings** — ranked by cost ([findings](#findings)), or one line saying there is nothing to
+   change this week.
+4. **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
+   ([labels](#labels)); not drawn when there is none and no finding sends you there.
+5. **Where the effort went** — three bars ([§](#where-the-effort-went)).
+6. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
+   no supervisor woke in either week.
+7. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
+8. **Checked and fine** — one line per check that ran and did not trip, then each open or held
+   [before and after](#after-you-act).
+9. **Records** — folded shut ([records](#records)).
+
+The window is the seven days to now, compared with the seven before it. There is no window control:
+a finding needs a week to mean anything, and two people reading two windows are not reading one
+page. There is no pool scope; the pool's digest is still published ([v1 28](../v1/28-cross-fleet-pool.md))
+and drawn nowhere until every fleet is on v2.
+
+`Place` keeps `tab: 'insights'` and drops `insightsView`, `insightsScope`, `insightsWindow`,
+`poolProject` and `poolStep`. An old `?view=`, `?scope=`, `?win=`, `?step=` or `?project=` on an
+Insights address is ignored, so a saved link lands on the page. The top bar's usage chip opens it.
+The page logs one usage subject, `insights`: `view` on arrival, `expand` and `close` on the records'
+fold, `accept` on a finding's action, `send` on a CSV download; the per-tab `insights.filter` and the `pool` subject are gone
+(`src/usage/events.ts`).
+
+What the page draws, as built:
+
+- **The heading** carries the window's first and last day and how long ago it was counted.
+- **Each vital** is its number in large type, a line under it with the week before and the context
+  (how many it is the median of, the oldest open ask, the reset, the cost per goal), and the word
+  _worse_ beside its name, with the number in the attention tone, when the payload marks it worse. A
+  vital with nothing to count reads _nothing merged_, _none answered_ or _no reading_.
+- **Findings** are one card, a row each in ranked order (`FindingsSection`): each line's sentence in
+  bold with the finding's goal as a `<Ref>` before the first, its detail under it with any goals it
+  names as refs beside, the cost on the right (agent time with `agent time`, `parked` or `at risk`,
+  and the money, or the note where there is no money, in smaller type under it), then the actions as
+  buttons, the first the primary one, each with the goal it acts on as a ref beside it, and _filed by
+  LubbDubb_ at the end of the row, after _acted …_ where it was acted on. With no finding it reads
+  _Nothing to change this week._
+- **Labels to decide** is one card (`LabelsSection`, `web/src/components/insightsLabels.tsx`), a row each: the question, the label as a tag
+  (amber while provisional), _proposed, used N times. Would fold into …_ or _not used for N days;
+  proposed for removal_, and the proposer's line and name under it. A provisional label offers
+  **Approve** and **Reject, fold into** its suggestion; an unused one **Remove, fold into other**; both
+  a _Fold elsewhere…_ list of the question's other settled labels. Each posts to
+  `POST /api/insights/labels/decide` and reads the page again. With nothing to decide but an
+  [`other` finding](#findings) pointing here, it reads that no label is proposed yet.
+- **Where the effort went** is a card per bar, by goal (each goal drawn with `<Ref>`, its title, its
+  rank as an ordinal and ★ where the operator put it first, then _N more_ for the rest), by module
+  only when the payload carries one, and by kind. Each row is agent time with its cost under it in
+  smaller type. Time counted from start and end rather than from spans is said in the section's head.
+- **Each trend** is a small chart with its verdict as a pill: a line (with the middle half as a band
+  for agent time per goal) whose missing weeks break it, or stacked bars (review time by thread kind;
+  effort by kind as shares of each week). `too_early` reads _too early to say_; the per-goal pill adds
+  the spread verdict. The note under it gives the current week's figure and, where the trend has a
+  `since`, the date it is counted from.
+
+## Agent time
+
+**Agent time** is the time a worker agent was running on the work. It is what the fleet has least
+of: a slot held is a slot no other goal has.
+
+- It is counted from `agent_spans` (`src/store/agentSpans.ts`): one row per stretch an agent ran.
+  Every status write in `src/agents/` goes through `updateAgent` and `createAgent`
+  (`src/agents/agentStatus.ts`), which open a span when the status becomes `starting` or `running`
+  and close the open one on any other status: `waiting` (parked on a person, or on a usage limit),
+  `done`, `failed`, `killed`, `interrupted`, `crashed`. A span closes at the row's `ended_at` where
+  the write sets one, else at the moment of the write. A span still open is counted to now. Time
+  parked is not agent time; a park on a person is counted as an ask's wait ([vitals](#vitals)).
+- **Boot closes what a crash left open**, before anything can start an agent (`buildFoundation`,
+  `src/system/systemFoundation.ts`): each open span ends at the agent's last known time — the
+  latest of its `ended_at`, its last note and its last usage event, never before the span's own
+  start. A run the recovery desk restores opens a new span.
+- A span is cut at the window's edges, so a run that crosses one counts only its part inside.
+  Windows are `(from, to]`: what happened at the instant the page is counted is in the window.
+- Supervisor turns, the priorities, signals and standup turns are not agent time: they hold no slot
+  ([02](02-supervisor.md#the-turn)). Their cost is in the records, and the supervisors' is split by
+  level in [what the supervisors cost](#what-the-supervisors-cost).
+- An agent with no span at all counts its `started_at` to `ended_at` (or now) from `agents`, and
+  the page says how much of the window was counted that way (`effort.fallbackMs`).
+- An agent that carries on working while its row still says `waiting` (a park only _asks_ it to
+  wait) opens no span: that time is not counted.
+
+An agent's time belongs to the goal its task's origin roots in: `issue:<n>…` is goal `n`, and a
+`pr:<n>…` origin is the goal its work-graph node roots in, through `issueBehind`
+(`src/insights/issueSpend.ts`), the walk `rollUpIssueSpend` uses for cost (`attributeAgents`,
+`agentStretches`, `src/insights/agentTime.ts`). Work on no goal is counted as _no goal_.
+
+**Cost** is the money the same agents reported over the same window (`usage_events`), drawn in a
+smaller figure beside every agent time.
+
+## Vitals
+
+Each tile is one number, the same number for the seven days before, and `worse` when it moved the
+wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts`).
+
+- **Asks wait on you** — the median time from raised to settled of the asks settled in the window,
+  and how long the oldest still open has waited. An ask is an escalation (a plan approval, a
+  question passed up to the operator and a proof plan are all escalations), a human task of any
+  kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A
+  declined ask counts as settled.
+- **Allowance runs out** — when the weekly allowance is spent at its fitted pace, against its reset
+  (`allowanceRunway`, `src/insights/allowanceRunway.ts`); `beforeReset` says whether it runs out
+  first. The week before is the same fit on the readings up to then. Worse when it now runs out
+  before the reset and either did not a week ago or its runway is more than a quarter shorter.
+- **Merged without a send-back** — of the goals with a `pr_merged` in the window, the share with no
+  [send-back](#send-backs) up to the window's end. A merged pull request's goal is its work-graph
+  root, else the tracker issue linked to it.
+- **Agent time per shipped goal** — of the same goals, the median of all the agent time each holds
+  up to the window's end, with the median cost beside it.
+
+A vital with nothing to count is `null` — _nothing merged this week_ — never a zero.
+
+### Send-backs
+
+A **send-back** is delivered work returned for more. Each is a row in `send_backs`
+(`src/store/sendBacks.ts`) — goal, when, which kind, a `ref` naming what was returned and a line of
+detail; its reason is a [label](#labels) the goal's supervisor gives it. `ref` is unique per kind, so a re-read of
+the same review, verdict or reading records once. Before this table a send-back was only the latest
+state of several tables, so "merged without one" could not be counted. Written at:
+
+- `review_changes` — a world read finds a reviewer whose latest verdict on an open pull request is a
+  change request (`PullRequest.changesRequested`, read by the GitHub provider;
+  `recordWorldSendBacks`, `src/insights/sendBackSightings.ts`): one row per reviewer and review
+  time. Azure DevOps reports no change requests yet, so a rejecting vote there is not a send-back.
+- `verdict` — the operator declines a supervisor's verdict (a human task of kind `outcome` settled
+  through `settleHumanTask`; `src/supervisor/answers.ts`). A verdict declined because a newer one
+  replaced it is not a send-back.
+- `proof_plan` — a proof plan is sent back, by answer or dismissal (`src/supervisor/proofPlans.ts`).
+- `validation` — a check's reading is recorded `failed` by an agent, the desktop channel, a sheet
+  run or the operator (`noteFailedReading`, `src/validation/sendBack.ts`).
+- `reopened` — a world read sees the goal's issue go from closed to open (the `issue_reopened`
+  world event, `src/world/worldDiff.ts`) after a pull request of the goal merged.
+
+Agent time on a goal after its first send-back is **rework**.
+
+## Where the effort went
+
+Three bars of the window's agent time, each part with its cost beside it (`buildEffortSplit`,
+`src/insights/insightsEffort.ts`). Context only: anything in them to act on is also a finding.
+
+- **By goal** — each goal's agent time beside its priority: its place in the current ranking
+  ([14](14-priorities.md)), and a flag where the operator put it first. The ten largest, then the
+  rest as one. Work on no goal is a row with `goal: null`.
+- **By module** — goal → feature (`feature_goals`, [22](22-feature-supervisor.md#which-feature); a
+  goal that is itself a feature is its own) → module (`module_features`,
+  [24](24-module-supervisor.md#which-module)), as each stands now. A goal with no feature, or a
+  feature with no module, is _no module_. Without `supervisor.moduleExtension`, `byModule` is null
+  and the bar is not drawn. A module renamed in the extension is a new module; its features' time
+  follows them to the new name, since the roll-up reads where each feature is placed now.
+- **By kind of work** — **new features**, **bug fixes**, **tech debt** and **rework**. Rework is the
+  time after a goal's first send-back, whatever the goal's kind. Before that, a goal's time goes to
+  its kind (`kind` in `readInsights`, `src/insights/readInsights.ts`):
+  1. **The appraiser's reading.** `appraise_issue` takes an optional `kind` — `feature`, `bug` or
+     `tech_debt` — judged from what the ticket says, on either verdict, and stored on the appraisal
+     (`issue_appraisals.kind`). The rule `issue-appraisal` appends a line asking for it, so an
+     overridden template still gets it. A verdict that gives no kind, an operator's included, keeps the kind already stored; a cleared
+     appraisal loses it, and the goal falls to the next arm.
+  2. **The tracker.** A bug fix where its tracker type is `issueBugType` (default `Bug`) or it carries
+     a label in `insights.bugLabels` (default `["bug"]`); tech debt where it carries a label in
+     `insights.techDebtLabels` (default `["tech-debt"]`); all compared without case.
+  3. A new feature otherwise.
+
+  The appraiser comes first because the tracker is often silent: a GitHub repository owned by a user
+  has no issue types, and a filed bug sets the type, not a label, so without a reading every bug on
+  such a repository counts as a feature. Work on no goal is in none of them. The module bug-fix
+  finding counts a goal's time as a bug fix by the same kind.
+
+## What the supervisors cost
+
+Supervisor turns hold no slot, so they are not agent time; they are money. This section answers
+whether each level of owner is worth what it costs (`buildSupervisorSpend`,
+`src/insights/supervisorSpend.ts`, fed by `supervisorWakes`, `src/insights/supervisorWakes.ts`).
+
+- **A wake's level** is read from its key as it stands now (`levelOf`): `0` the fleet, a negative
+  key a module, a key marked in `feature_supervisors` a feature, else a goal. The same level is the
+  `kind` column of the records' _Supervisor turns_ table.
+- **Per level, over the window:** how many supervisors woke, their wakes (and how many failed), the
+  cost of those wakes (`supervisor_wakes.cost_usd`) against the week before, and the share of wakes
+  that **acted**: wrote an `action`, `asked` or `decided` feed row ([06](06-feed.md)).
+- **Cost per wake that acted** is the level's cost over its acting wakes, or _none acted_. **Spent
+  idle** is the share of its cost on wakes that acted on nothing. **Findings filed** counts the
+  level's [filings](#who-counts-and-who-judges) in the window; a goal's supervisor files none, so its
+  cell is blank.
+- **Drawn** (`SupervisorsSection`, `web/src/components/insightsSupervisors.tsx`) as one bar per level,
+  its length the level's cost, split into the cost of wakes that acted and of wakes that did nothing,
+  with the cost and the idle share on the right and the rest of the counts in a line under it.
+- It draws numbers and no verdict: whether a level is worth it is the overseer's call. It raises no
+  finding.
+
+## Trends
+
+Whether things are getting better or worse, over the twelve weeks to now, one point a week
+(`buildTrends`, `src/insights/insightsTrends.ts`). Each week is counted exactly as the vitals count
+the current one, so the last point of every trend is the number on its tile. Context, like the
+effort bars: a trend that has an action is also a finding.
+
+- **Agent time per shipped goal** — the median, with the middle half of goals (25th to 75th
+  percentile) as a band, and the median cost per goal beside it. A narrowing band is goals
+  converging; a wide one is goals all over the place.
+- **Merged without a send-back** — the share, with the number of goals merged that week.
+- **Asks wait on you** — the median wait, with the number of asks settled.
+- **Review comments** — agent time on tasks whose origin is `pr:<n>:comments`, stacked by the
+  threads' [kind](#labels), with threads answered per pull request merged that week. Lower is better.
+- **Effort by kind of work** — the week's agent time split new features, bug fixes, rework, as
+  shares. Its verdict reads the rework share; lower is better.
+
+**The verdict.** Beside each trend is one word, counted by LubbDubb: _better_, _worse_ or _steady_,
+comparing the median of the last four weeks with the four before, where a change under 15% is
+_steady_; for the per-goal trend, also _converging_ or _spreading_ where the band's width against
+its median moved by 15% or more. Fewer than four counted weeks on a side reads _too early to say_
+(`too_early`).
+
+**A week with too little to count** — fewer than three goals merged, or three asks settled — has
+value `null`, and the line breaks there. **Before a record existed** — `agent_spans` and
+`send_backs` arrived together, so the first span stands for both — `since` names when, and the
+send-back share draws no point for a week before it; agent time before `agent_spans` falls back to
+start and end as [above](#agent-time).
+
+**A review thread's kind** is its review-comment [label](#labels) where the worker gave one
+(`thread:<pr>:<thread>` in `label_uses`). A thread with none falls back to its first area from its
+path under `reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule
+matches) and whether a person or a bot left it, as `pr_thread_labels` holds it (`areasForPath`,
+`authorKind`): `area · person` or `area · bot`. A run's time is split evenly across the threads it
+answered; a run that recorded none is `unlabelled`.
+
+### Checked and fine
+
+`fine` lists each scripted [finding](#findings)'s check that was counted over the window and did not
+trip, with what it looks at (`countFindings`, `src/insights/findings.ts`). A check that trips is a
+finding instead; a check nothing counts is never on it, since a line reading fine for something
+nobody looked at is silence passed off as success ([mission](../mission.md)). A check is counted
+when there was something for it to look at:
+
+- **Asks** — asks were settled in both the window and the week before.
+- **A goal over its rank** — a current ranking places at least two goals with agent time in the window.
+- **Bug fixes in a module** — `supervisor.moduleExtension` is set.
+- **The allowance** — the allowance vital has a reading that says whether it runs out before the
+  reset.
+- **A tool being refused** — the fleet made at least one MCP call in the window.
+- **A kind of review comment** — the review-comments trend has review time in its last four weeks.
+- **Shipped work** — a goal merged in the last fortnight.
+- **The same gap** — a gap was recorded in the window.
+- **`other` used too much** — a label of any question was recorded in the window.
+
+Under them, each [before and after](#after-you-act) still open, and each that held, for a week after
+it closed (`FineSection`, `web/src/components/insightsFine.tsx`): its line, the one line its filer
+wrote, and _before and after · until <date>_ or _· held_ with its owner.
+
+## Findings
+
+A **finding** is one sentence with its number, what it costs, and one to three actions that do
+something. Each names who filed it: _LubbDubb_ for a scripted one, or a supervisor. Findings live on
+this page only: none raises a card on Needs you, since the asks there are the overseer's constraint
+and a finding is a suggestion, not an ask.
+
+| Finding                                        | Trips when                                                                                | Actions                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you)                           |
+| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it                |
+| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                 |
+| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template                     |
+| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | Hold the lowest rank; a cheaper model (setup)     |
+| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup                                      |
+| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Open a goal for a lint rule                       |
+| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan (the goal's Validate pane) |
+| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                            | Decide the labels                                 |
+
+The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As built, one detector each
+(`askWait`, `goalOverRank`, `moduleBugs`, `allowance`, `unreachableTool`, `reviewKind`,
+`shippedNotHolding`, `gapRepeats`, `otherOverused`), run by `countFindings` on every read of the page:
+
+- **Asks** compare the asks vital's median with the week before's. Its cost is the time workers sat
+  parked on the asks in the window — an escalation or human task raised by an agent, from raised to
+  settled (or now) — and its note the asks still open.
+- **A goal over its rank** reads the current ranking ([14](14-priorities.md)): a ranked goal with at
+  least an hour of agent time in the window, over twice that of a goal ranked above it that has some.
+  A goal the operator put first is never one; it holds what it holds. The goal above named is the
+  highest-ranked that trips it, and _put first_ is offered only when it is not first already. Its
+  cost is its agent time beyond that goal's.
+- **Bug fixes in a module** need `supervisor.moduleExtension`; a goal is placed as
+  [where the effort went](#where-the-effort-went) places it, and its bug-fix time is the time before
+  its first send-back (after it, the time is rework). A module from nothing the week before trips on
+  two hours alone.
+- **The allowance** puts at risk the gap from when it runs out to the reset, times the agents the
+  fleet ran on average over the window. _Hold the lowest rank_ pauses the lowest-ranked goal with
+  agent time in the window that the operator did not put first.
+- **A tool** is refused per channel and name, over the window's `mcp_calls`. Its cost is no agent
+  time, and its note the refused calls, so it ranks below anything that cost time.
+- **A kind of review comment** reads the review-comments trend's stacks: the last four weeks each
+  above the one before, the last over an hour. `unlabelled` is never a kind. A labelled kind reads
+  _comments asking for naming_; the fallback _comments on billing from people_.
+- **Shipped work** is a goal merged in the last fortnight with a send-back after its first merge; its
+  cost is the goal's agent time since that send-back, in the window.
+- **The same gap** is three or more gap uses of one label in the window, `other` never counted as
+  one thing; subject `gap:<label>`. It costs no agent time and notes the questions, so it ranks with
+  the tool finding. Its action opens a goal to put what was missing on the ticket template (or
+  connect its source), naming each question's goal and line. _Connect the source_ has no control of
+  its own, so it is said in that goal's body rather than offered.
+- **`other` used too much** is, per question, at least three uses in the window with `other` over a
+  third of them; subject `labels:<question>`. Its one action, _Decide the labels_, records and
+  scrolls the page to [labels to decide](#the-page).
+
+An **action** is a control the cockpit already has, never a free instruction: open Needs you; put a
+goal first ([14](14-priorities.md), the goal page's _Prioritise_) or pause it (the goal pause pickup
+honours, [06](../v1/06-issue-pickup.md)); open a goal, filed through `ticketFiler`
+(`src/tickets/filing.ts`) with the watch label so it is dispatched for; open setup — the Config
+page's MCP tab for a tool, its values for a model; open the goal's Validate pane, where its proof
+plan is; go to the labels to decide. Acting records which action and when on the finding, and opens its
+[before and after](#after-you-act).
+
+### Acting on a finding
+
+A finding's action is pressed on the page and goes to `POST /api/insights/findings/act` with the
+finding's subject and the action's id (`actOnFinding`, `src/insights/findingActs.ts`). The page is
+counted again first: a finding that no longer holds is refused (409), and an action the finding does
+not offer is refused (400), so nothing is filed or steered from a stale page.
+
+- _Put first_ sets the operator's priority flag on the goal, as `POST /api/issues/:number/priority` does.
+- _Pause_ sets the goal pause, as the feature board's pause does.
+- _Open a goal_ files the action's ticket — its title and body come from the finding — through
+  `ticketFiler` with the watch label (none where the deployment has no label prefix, so every item
+  is watched), and answers the tracker's ref. A tracker refusal is recorded and answers 502.
+- _Open Needs you_, _open setup_, _tighten the proof plan_ and _decide the labels_ only record; the
+  cockpit then opens the page, or scrolls to the section, itself.
+
+Every act is a row in `findings` (`src/store/findings.ts`): the subject, the checks and sentences the
+finding carried then, the action's id and when. A finding drawn again carries its latest act as
+`acted`, which the page shows. Every act also opens a [before and after](#after-you-act).
+
+### Ranking
+
+Findings are ranked by the agent time they cost in the window — held beyond what a goal's rank
+deserves, spent on rework, held by workers parked on the asks — then
+by money. A finding whose cost is a date (the allowance) or weaker proof is ranked by the agent time
+it puts at risk: the slots the fleet would lose until the reset. Findings about the same thing (one
+goal, one module, one check) are merged into one, keeping every filer's line (`mergeFindings`,
+`rankFindings`).
+
+A finding's **subject** says what it is about: `goal:<n>`, `module:<name>`, `asks`, `allowance`,
+`tool:<channel>:<tool>`, `review:<kind>`, `gap:<label>`, `labels:<question>`. Merged, the finding keeps every line, the larger of the
+costs, and the actions pooled in order to three. A finding left with no action is not drawn. Ties in
+agent time and money fall back to the subject, so a page reads the same twice.
+
+## Who counts and who judges
+
+LubbDubb counts. Every vital, every bar and every finding's number comes from the store, and a
+finding's numbers are counted again when the page is read; one that no longer holds is dropped.
+The page and everything that reads its findings count through one function, `readInsightsPage`
+(`src/insights/readInsights.ts`).
+
+A supervisor judges, and only when a count trips.
+
+- **Who owns a finding** (`findingOwner`, `src/supervisor/findings/owner.ts`): a `goal:<n>` finding is
+  its feature's supervisor's where that is live, else its feature's module's where that is live; a
+  `module:<name>` finding is that module's supervisor's; anything else — asks, the allowance, a
+  tool, a gap, a label, a goal with neither — is the fleet supervisor's ([19](19-fleet-supervisor.md)).
+  Each level counts only while its switch is on: `supervisor.feature`, `supervisor.module`,
+  `supervisor.fleet`. With none on, nobody owns it and nobody is told.
+- **When a count trips** (`CountTripDesk`, `src/supervisor/findings/tripDesk.ts`). At the end of a
+  cycle, after the feature and module desks and at most every thirty minutes, the findings are counted
+  without the filings. A subject and check that newly holds opens a row in `finding_trips` and
+  enqueues `count_tripped` to its owner, keyed `count_tripped:<trip id>`, so it is told once per
+  trip. Its payload carries the subject, the check that tripped, every check and sentence on the
+  finding, its cost and its actions (`id`, `kind`, `label`). A trip that no longer holds is cleared; if
+  it trips again later, that is a new trip and is told again. `count_tripped` is in
+  `FEATURE_EVENT_KINDS` and `MODULE_EVENT_KINDS`; the fleet hears every kind.
+- **`finding_write {subject, why, [actions]}`** is a tool of the fleet, feature and module
+  supervisors (`src/supervisor/findings/findingWrite.ts`). `why` is one paragraph of at most 600
+  characters; `actions` is up to three of the finding's action ids, best first. It is refused for a
+  subject on which nothing trips now, for a subject whose owner is not the caller — the caller is the
+  wake's key, never an argument — and for an action the finding does not offer. A row in
+  `finding_filings` keeps the filer's key, the subject, the why, the actions chosen and when. It
+  never changes a number.
+- **The weekly look** ([24](24-module-supervisor.md#what-wakes-it)) carries the module's counts:
+  agent time by goal and kind this week against last, send-backs and gaps by label. On its own
+  subject, `module:<its name>`, a module supervisor may file what no count tripped. It is drawn as a
+  finding with LubbDubb's line — the module's agent time this week and the week before, its
+  send-backs and gaps, check `module_look` — and the one action _open a goal_, whose ticket is the why
+  (`moduleLook`, `src/insights/moduleCounts.ts`); its cost is the module's agent time.
+
+**On the page** each filer's latest filing in the window on a subject is a line under LubbDubb's
+(`applyFilings`, `src/insights/findingFilings.ts`): `filedBy` is `fleet`, `feature` or `module`, and
+`filer` names it — _the fleet supervisor_, _feature #N title_ (with its reference), or _module name_
+— with the why as its sentence. LubbDubb's line stays, with the numbers. The actions it chose that
+the finding still offers become the finding's; where none does, LubbDubb's stand. A filing on a
+subject that no longer holds is not drawn, but for a module's own look.
+
+A module supervisor with no live feature is retired ([24](24-module-supervisor.md#one-more-supervisor)),
+so a renamed module's old supervisor files nothing.
+
+## Labels
+
+A **label** is a short reason recorded with a decision, from a list, so the reasons can be counted.
+It is recorded at the moment the decision is made, by whoever makes it, when it already knows why —
+always as a **tool argument**, never a sentence in a prompt, so an operator's override of a prompt
+cannot drop it ([CLAUDE.md](../../CLAUDE.md#prompts-and-templates)).
+
+| Question                               | Recorded when                                      | By                                                     |
+| -------------------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| **Gap** — what was missing             | A question reaches the operator from a supervisor. | The supervisor that passed it on.                      |
+| **Send-back** — why                    | The goal's supervisor next wakes after one.        | The supervisor of the goal.                            |
+| **Review comment** — what it asked for | A worker answers a review thread.                  | The worker, in the reply tool that records the thread. |
+
+A gap is the record [roadmap stage 5](../roadmap.md#5--close-the-gaps) starts with: a question that
+nobody above knew, kept with what was missing.
+
+- **The core list**, plus `other` (`CORE_LABELS`, `src/insights/labels.ts`). Gaps: `requirement`,
+  `decision`, `customer`, `constraint`, `access`, `test-data`, `design`. Send-backs: `misread`,
+  `incomplete`, `broken`, `convention`, `proof`, `quality`. Review comments: `bug`, `naming`,
+  `style`, `tests`, `design`, `docs`, `scope`. A project may add its own in `insights.labels`
+  (`{"gap": [...], ...}`; a name that is not lowercase words joined by hyphens is ignored); they
+  count toward the cap. A question's list (`labelList`) is the core list, the project's, the
+  approved, the provisional, then `other`; a rejected label is never on it, a core or project one
+  included.
+- **Every label comes with one line** saying what happened, so the detail is never lost. A label off
+  the list, a label with no line, or a line of more than one line is refused with the list.
+- **Every labelling argument has one shape**: `{label, line}`, or `{propose: {name, foldsInto, line}}`
+  (`labelChoiceFields`, checked by `checkChoice`). Each tool's description carries its question's list
+  as it stands.
+- **A repeated `other` becomes a proposal.** A caller that would pick `other` may propose a new
+  label with the settled label it would fold into (never another provisional one). A proposed label is
+  **provisional** and is used at once: counts and findings read it.
+- **The overseer approves or rejects it**, on this page. Approved, it joins the list (stored as
+  `approved`; the config file is never written). Rejected, the overseer picks where it folds — the
+  suggested label, another settled one, or `other` — and every row that used it is relabelled in one
+  transaction; a use recorded later under the rejected name lands on its fold. Unanswered, it stays
+  provisional.
+- **Bounded.** At most three provisional labels per question at once, and fifteen labels per question
+  in all, `other` counted; a proposal past either is refused with the reason. An approved label with
+  no use for thirty days (since its last use, else its approval) is listed for removal; removing it
+  folds it into `other` (or elsewhere) exactly as a rejection does. A core or project label is never
+  listed: the code or the config file holds it.
+
+### Gaps
+
+A question reaches the operator from a supervisor when a feature or module supervisor turns it into a
+card (`forwardQuestion`, `forwardModuleQuestion`). Each records one gap use against the card
+(`recordGap`; subject `escalation:<id>`, goal the asking goal, or the feature for a feature's own):
+
+- **`forward_question`** — the feature's and the module's — takes a required `gap`. A feature whose
+  question goes up to its module keeps its gap on the module question (`module_questions.gap_label`,
+  `gap_line`); the module's own `gap` replaces it when the module passes it on.
+- **A forward with no judgement** — the end of a turn that left the question open, the 30-minute
+  wait, no live supervisor ([22](22-feature-supervisor.md#questions),
+  [24](24-module-supervisor.md#questions)) — records the gap the feature passed it up with where
+  there is one, else `other` with the question's first line, by `lubbdubb`.
+- **A supervisor's own card is not a gap**: a goal's `ask_operator` with no feature above it, or a
+  feature's or module's own, was not passed on by anyone who could have known.
+
+### Send-back reasons
+
+The goal's wake message carries a _Send-backs to label_ section listing its send-backs with no label
+(up to ten, newest), with the send-back list — appended to the message, never a template placeholder.
+The goal's supervisor labels each with **`label_send_back {sendBack, label, line | propose, reason}`**
+([02](02-supervisor.md#tools)); one not on its own goal is refused. Labelling again replaces it. A
+send-back is not itself a wake: it is labelled on the goal's next wake.
+
+### Review-comment kind
+
+The worker's `reply_to_review` takes an optional **`kind`** (`{label, line}` or a proposal), stored as a
+use with subject `thread:<pr>:<thread>`, by `agent <id>`. It needs `thread`; it is checked before the
+reply is handed over, so a refused kind sends nothing.
+
+Labels are kept in `labels` (a proposal and the overseer's decision: question, name, status,
+`folds_into`, the proposer's line, who, when) and `label_uses` (question, label, line, goal, subject,
+when, by; one per question and subject) in `src/store/labels.ts`. A decision is
+`POST /api/insights/labels/decide {question, name, decision: 'approve' | 'reject', into}`
+(`decideLabel`): approve only a provisional label (409 otherwise); reject a provisional or approved
+one into a settled label of its question (400 otherwise).
+
+## After you act
+
+Acting on a finding turns it into a **before and after**: a check for fourteen days of whether the
+count that tripped moved. With [trends](#trends) it replaces v1's Trend tab: a trend says whether
+things are moving, and a before and after says whether what you changed moved them.
+
+- **Opened by the act** (`openCheck`, `src/insights/findingActs.ts`), one row in `finding_checks`
+  (`src/store/findings.ts`): the subject, the checks the finding carried, the action's id and label,
+  its owner, the count before, when it started and when it ends, fourteen days on. A later act on the
+  same subject opens a new check; the page reads only the latest per subject.
+- **Its owner** is the supervisor whose filing on the subject is the latest in the window — the one
+  that judged it ([§](#who-counts-and-who-judges)) — else LubbDubb (`owner` null).
+- **The count** is one number for the check whose line came first (`countCheck`,
+  `src/insights/beforeAfter.ts`), counted from the store like every other: a goal's agent time for a
+  goal over its rank, its send-backs for shipped work not holding, a module's bug-fix time, the
+  module's agent time for a look, the median ask wait, the gap from running out to the reset, a review
+  kind's agent time in its latest week, a tool's refused calls, a gap label's uses, a question's
+  `other` uses. **Before** is that count over the seven days before acting, kept on the row.
+- **While open** it is drawn under [checked and fine](#checked-and-fine), counted again on every read
+  over acting to now: _Since pause on 20 Nov: 2h vs 9h the week before, 5 goals counted since_ —
+  the goals with agent time since acting.
+- **When it ends** (`BeforeAfterDesk`, `src/supervisor/findings/checkDesk.ts`, at the end of every
+  cycle, after the trip desk), the detectors that found it are run over the fortnight from acting
+  to its end, against the fortnight before acting. If its subject no longer trips on any of its
+  checks it is **held**: drawn under checked and fine as _Held after … over the fortnight vs … the
+  week before_ for seven more days, then dropped. If it still trips it is **returned**: not fine, and
+  while the finding holds on the page it carries one more line, _Came back after … on …_, with the
+  fortnight's count and the week before's. A returned finding the page no longer counts is not
+  drawn: a finding's numbers must hold now.
+- **Its filer hears it once.** A check owned by a supervisor still live (the fleet's while
+  `supervisor.fleet` is on; a feature's or module's not retired) enqueues `check_ended` to it, keyed
+  `check_ended:<check id>`, with the subject, the action, the count before and over the fortnight,
+  the goals counted and the result (`held` or `returned`). `check_ended` is in `FEATURE_EVENT_KINDS`
+  and `MODULE_EVENT_KINDS`. A check LubbDubb owns wakes nobody.
+- **The filer may write one line** with `finding_write` on the subject: where nothing trips on it now
+  and its latest check is the caller's, ended and unnoted, the `why` (one line) is kept as the check's
+  note and drawn beside it. A subject that came back is judged as any trip is, with a filing.
+
+## Why count first
+
+Three kinds of question: those **countable now** from what is stored (agent time, ask waits, the
+allowance), those **countable once recorded** (why work was sent back, what a question lacked), and
+those that **need judgement** (_fixing these one at a time is not working_). The design moves
+questions down that list: a supervisor records why at the moment it decides, as a [label](#labels),
+when it already knows and it costs nothing, rather than a turn working it out from transcripts later.
+LubbDubb counts, a supervisor judges only when a count trips, and LubbDubb merges and ranks.
+
+Weighed and set aside: keeping the tabs and tidying them (the problem was that the page reported
+rather than advised, not its layout); fixed detectors only (cheap, but cannot say why); a supervisor
+sweep every week (catches most, but spends agent time on modules where nothing changed).
+
+## Records
+
+Folded shut. Each is a table over the window with a CSV download: agent runs (goal, kind, agent time,
+cost), asks (raised, answered, wait), send-backs (goal, kind, detail, label, line), labels (question,
+label, line, goal, what it labels, by, when), merges, and every supervisor turn's cost, and every
+trend's weekly points.
+
+The payload ships them as `records`, each a key, a title, its columns and its rows; the page draws
+whichever it is sent, in that order, so a new record needs no cockpit change. Unfolded, each draws
+its first fifty rows with how many there are, and its `.csv` button writes every row, headed by the
+columns, through `web/src/components/csv.ts`. The old tabs' `.json` and `.pdf` exports are gone.
+
+## What it replaces
+
+Removed: the Economics, Allowance, Reliability, Throughput, Causes, Trend, MCP and
+Usage tabs, the pool scope and the window bar; the routes `/api/spend`, `/api/spend/trend`,
+`/api/reliability`, `/api/throughput`, `/api/allowance`, `GET /api/usage`, `/api/mcp/usage`,
+`/api/api-errors` and `/api/pool/insights`; their payload types and the builders only they used,
+with the insights window those builders shared. In the cockpit that is the tab components, their
+charts and format helpers, the per-tab data hook, the pool's own status panel and the getters in
+`web/src/api.ts`; `Place` has no Insights fields. The hosted demo answers `/api/insights` alone
+(`test/support/demoInsights.ts`).
+
+What stays: `POST /api/usage/events` and the cockpit's usage logging; the Config page's MCP tab;
+the records the old routes read (`mcp_calls`, `api_errors`, `surface_reach`, `remedies`), which are
+still written; and the folds other readers use — the spend roll-up the features and tickets routes
+read (`buildSpendGoals`, `src/insights/spendInsights.ts`), the run tally in the state snapshot
+(`src/insights/runOutcomes.ts`), and what the pool digest publishes (phases, throughput measures in
+`src/insights/throughputMeasures.ts`, rule names, the lessons reading). The burn watch is
+unchanged.
+
+## Configuration
+
+| Key                       | Default         | Meaning                                                                                         |
+| ------------------------- | --------------- | ----------------------------------------------------------------------------------------------- |
+| `insights.bugLabels`      | `["bug"]`       | A goal with no appraised kind carrying one of these is a bug fix ([§](#where-the-effort-went)). |
+| `insights.techDebtLabels` | `["tech-debt"]` | A goal with no appraised kind carrying one of these is tech debt ([§](#where-the-effort-went)). |
+| `insights.labels`         | `{}`            | A project's labels per question, beyond the core list ([§](#labels)).                           |
+
+## Not built yet
+
+- **The flaky-check finding** — a check that went red then green on two pull requests with no new
+  commit, and its action, _hand a check to the fleet as a job_. Nothing stored can say it: a `pr_ci`
+  world event holds the pull request's rolled-up status, not which check moved or the commit it ran
+  on. It is counted once the world records each check's verdict with its head commit; until then it
+  is neither a finding nor on checked and fine.
+- **A resource missing on a goal** as a reason the fleet cannot reach a tool; only refused calls are
+  counted.
+- **Actions with no cockpit control**: _let small asks be handled_, _split a goal_ and _add it to the
+  module's document_. Nothing offers them until the cockpit has a control that does each.

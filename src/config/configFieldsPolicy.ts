@@ -100,6 +100,24 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'When one desk agent reads every bot pull request it has not yet read on its current head — up to 20, majors first — and gives each a low, medium or high risk and a line on why. A five-field cron expression in the harness’s local time, such as "0 8 * * 1-5". Empty, and it runs only when somebody presses Summarise on the Bot PRs tab. Advice only: nothing is approved or merged from it.',
   },
   {
+    path: 'insights.bugLabels',
+    type: 'stringList',
+    access: 'plain',
+    why: 'Labels that make a goal a bug fix on the Insights page, where its appraiser gave it no kind and its tracker type is not already Bug.',
+  },
+  {
+    path: 'insights.techDebtLabels',
+    type: 'stringList',
+    access: 'plain',
+    why: 'Labels that make a goal tech debt on the Insights page, where its appraiser gave it no kind. Everything else not a bug fix is a new feature.',
+  },
+  {
+    path: 'insights.labels',
+    type: 'json',
+    access: 'plain',
+    why: 'The project’s own labels per question, beyond the core list — {"gap": [...], "send_back": [...], "review_comment": [...]}, each a lowercase word or words joined by hyphens. A supervisor, or a worker answering a review thread, picks the reason from the list; they count toward the fifteen a question may hold. Belongs in lubbdubb.project.json: what a project keeps asking about is a fact about the project.',
+  },
+  {
     path: 'lessons.minGoals',
     type: 'number',
     access: 'plain',

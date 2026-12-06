@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../src/store/store.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { FakePoolTransport } from '../src/integrations/fake/fakePool.js';
 import { GitPoolTransport } from '../src/integrations/pool/gitPool.js';
 import { foldPoolDigest } from '../src/pool/aggregate.js';
@@ -20,7 +20,7 @@ import {
 } from '../src/pool/document.js';
 import { PoolDesk } from '../src/pool/poolDesk.js';
 import type { PoolDigestDocument } from '../src/types.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { gitRepo } from './support/gitRepo.js';
 

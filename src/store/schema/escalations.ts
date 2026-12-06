@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS escalations (
   answered_at TEXT
 );
 
+CREATE INDEX IF NOT EXISTS idx_escalations_status ON escalations(status);
+CREATE INDEX IF NOT EXISTS idx_escalations_agent ON escalations(agent_id);
+
 -- Acts a human was asked to authorize, and what they said (issue #109). A *fresh*
 -- table rather than columns on escalations, for two reasons that outlast the
 -- migration cost: an escalation is answered once with free text and is done,

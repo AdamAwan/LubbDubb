@@ -4,10 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { resolvePlanRoute } from '../src/plans/planning.js';
 import {
@@ -205,12 +204,11 @@ test('both transports honour the gate, so a verdict lands the same way whichever
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
-    { backend: new FakePtyBackend(), errorMirror: () => {} },
+    { errorMirror: () => {} },
   );
   const doc = {
     version: 1,
@@ -696,7 +694,6 @@ function plannedSystem(opts: { slugs?: string[]; labelPrefix?: string; unsure?: 
     auth: { enabled: false } as never,
     labelPrefix: opts.labelPrefix ?? '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot,
@@ -704,7 +701,6 @@ function plannedSystem(opts: { slugs?: string[]; labelPrefix?: string; unsure?: 
     maxConcurrentAgents: 3,
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     errorMirror: () => {},
   });

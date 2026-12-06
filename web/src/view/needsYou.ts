@@ -1,10 +1,9 @@
-import type { AskGroup, AskKind, AskRow, AskUrgency } from '../types.js';
+import type { AskGroup, AskKind, AskRow } from '../types.js';
 
 // → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
 
 export type NeedKind = AskKind;
 export type NeedGroup = AskGroup;
-export type NeedUrgency = AskUrgency;
 
 export interface AppliedFix {
   checkId: string;
@@ -30,3 +29,6 @@ export function needsYouOf(asks: readonly AskRow[], applied: readonly AppliedFix
   }
   return rows;
 }
+
+/** Whether an ask carries a reason to be handled before the rest. */
+export const isUrgent = (row: NeedRow): boolean => row.priority !== undefined;

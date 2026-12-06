@@ -1,19 +1,11 @@
 import { issueOriginRef } from '../issueOrigins.js';
 import { prState } from '../pr/prHealth.js';
-import type { CiStatus, Issue, PullRequest, WorldEvent, WorldEventInput, WorldSnapshot } from '../types.js';
+import type { CiStatus, Issue, PullRequest, WorldEventInput, WorldSnapshot } from '../types.js';
 
 // → docs/spec/03-world-model.md
 
-const CI_SUMMARY = /^PR #\d+ CI (passing|failing|pending|unknown)$/;
-
 function ciSummary(number: number, status: CiStatus): string {
   return `PR #${number} CI ${status}`;
-}
-
-export function ciStatusOf(event: Pick<WorldEvent, 'kind' | 'summary'>): CiStatus | null {
-  if (event.kind !== 'pr_ci') return null;
-  const status = CI_SUMMARY.exec(event.summary)?.[1];
-  return status === undefined ? null : (status as CiStatus);
 }
 
 export function diffWorlds(prev: WorldSnapshot, next: WorldSnapshot): WorldEventInput[] {
@@ -84,6 +76,16 @@ function issueEvents(prev: WorldSnapshot, next: WorldSnapshot): WorldEventInput[
     }
     if (before.state === 'open' && issue.state === 'closed') {
       events.push({ kind: 'issue_closed', ref: issueRef(issue), summary: `Issue #${issue.number} closed` });
+    }
+    if (before.state === 'closed' && issue.state === 'open') {
+      events.push({ kind: 'issue_reopened', ref: issueRef(issue), summary: `Issue #${issue.number} reopened` });
+    }
+    if (before.title !== issue.title || before.body !== issue.body) {
+      events.push({
+        kind: 'issue_edited',
+        ref: issueRef(issue),
+        summary: `Issue #${issue.number} edited: ${issue.title}`,
+      });
     }
     if (before.linkedPrNumber === null && issue.linkedPrNumber !== null) {
       events.push({

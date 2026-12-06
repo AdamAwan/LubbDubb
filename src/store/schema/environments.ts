@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS goal_landings (
 -- What an environment probe said about one landed commit (see EnvironmentStore).
 -- Stored so the cost of the feature is not a process spawn per landing per
 -- environment per pulse: a reached verdict is never re-asked, and the rest are.
+-- status_since (added later, see ENVIRONMENT_COLUMNS) is when the current status began, carried
+-- forward across a re-probe that repeats it and reset by any change -- what the stuck-goal check
+-- measures from; observed_at stays "last probed" for due() and the arrival guard.
 CREATE TABLE IF NOT EXISTS environment_reach (
   sha         TEXT NOT NULL,
   environment TEXT NOT NULL,
@@ -68,6 +71,20 @@ CREATE TABLE IF NOT EXISTS environment_heads (
   observed_at  TEXT NOT NULL,
   changed_at   TEXT
 );
+
+-- Every head an environment has moved to, and the release it went out as where the probe
+-- named one (see EnvironmentStore). environment_heads holds only the latest two, so this
+-- is the history: a hotfix is a second row under the same release name. deployed_at is
+-- NULL for the first head ever read, which is no deploy.
+CREATE TABLE IF NOT EXISTS environment_deploys (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  environment TEXT NOT NULL,
+  sha         TEXT NOT NULL,      -- the probe's commits, joined by a space
+  release     TEXT,               -- the probe's release name; NULL where it named none
+  observed_at TEXT NOT NULL,      -- when the harness first read this head
+  deployed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS environment_deploys_by_environment ON environment_deploys (environment, id);
 
 -- Goals the operator has said are not waiting on an environment: a docs change, a
 -- config change, work whose deployment nothing here can see. Lifts every gate on

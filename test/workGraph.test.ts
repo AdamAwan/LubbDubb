@@ -15,9 +15,8 @@ import type {
 } from '../src/types.js';
 import { foldWorkGraph, type WorkGraphInput } from '../src/graph/workGraph.js';
 import { partSettled } from '../src/plans/parts.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorldStore } from '../src/integrations/fake/fakeWorld.js';
 import { buildApp } from '../src/server/app.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -502,13 +501,11 @@ test('a merged PR stays merged in the graph long after the world forgets it', as
     auth: { enabled: false } as never,
     dbPath: ':memory:',
     labelPrefix: '',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 
@@ -547,13 +544,11 @@ test('the routes serve roots and one subtree, and refuse an unknown root', async
     auth: { enabled: false } as never,
     dbPath: ':memory:',
     labelPrefix: '',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   system.connector.inject({ kind: 'new_issue', number: 12, title: 'Widget' });

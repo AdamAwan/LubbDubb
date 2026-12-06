@@ -1,3 +1,5 @@
+import { capitalise } from './capitalise.js';
+
 // → docs/spec/17-cockpit.md#the-pull-request-card
 
 const GOAL_PREFIX = /^#\d+\s+/;
@@ -12,5 +14,5 @@ const COMMIT_TYPE = /^[a-z]+(?:\([^)]*\))?!?:\s+/i;
 export function prHeadline(title: string): string {
   const bare = title.replace(GOAL_PREFIX, '').replace(STACK_PREFIX, '').replace(COMMIT_TYPE, '').trim();
   if (bare === '') return title;
-  return bare.charAt(0).toUpperCase() + bare.slice(1);
+  return capitalise(bare);
 }

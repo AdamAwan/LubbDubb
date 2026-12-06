@@ -3,12 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildApp } from '../src/server/app.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import type { ReliabilityPayload } from '../src/wire.js';
+import { readLessonInsights } from '../src/lessons/lessonReading.js';
 import { buildLessonInsights, lessonInsightsSince } from '../src/insights/lessonInsights.js';
 import { LESSON_WINDOW_MS } from '../src/lessons/groups.js';
 import type { LessonDraft, Remedy } from '../src/types.js';
@@ -163,20 +161,19 @@ test('the reading needs remedies from 30 days before the earliest adopted merge,
   assert.equal(lessonInsightsSince([draft(), draft({ settledAt: at(10) })]), at(-30));
 });
 
-test('the lessons reading rides on the reliability payload, adopted lessons too early until 30 days pass', async () => {
+test('the lessons reading reads the store, adopted lessons too early until 30 days pass', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-lesson-insights-'));
   const system = buildSystem(
     loadConfig({
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       maxConcurrentAgents: 3,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
   const opened = system.store.lessons.openDraft({
     groupKey: 'ci/missed_gate/lint',
@@ -188,14 +185,10 @@ test('the lessons reading rides on the reliability payload, adopted lessons too 
     briefing: 'evidence',
   });
   system.store.lessons.settle(opened!.id, 'adopted', ['pending']);
-  const { app } = await buildApp(system);
-  const res = await app.inject({ method: 'GET', url: '/api/reliability?window=6h' });
-  assert.equal(res.statusCode, 200);
-  const { lessons } = res.json() as ReliabilityPayload;
+  const lessons = readLessonInsights(system.store, { ...system.lessonReading, now: Date.now() });
   assert.equal(lessons.drafts.length, 1);
   assert.equal(lessons.drafts[0]!.status, 'adopted');
   assert.equal(lessons.drafts[0]!.verdict, 'too-early');
   assert.equal(lessons.tooEarly, 1);
-  await app.close();
   system.store.close();
 });

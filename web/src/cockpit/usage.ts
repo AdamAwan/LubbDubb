@@ -98,7 +98,7 @@ export function placeReach(place: Place): { key: PlaceKey; view: UiUsageEvent | 
 type Panel = Exclude<ConsolePanel, null | { ask: string }>;
 
 type PanelSubject =
-  'fault' | 'job' | 'upgrade' | 'local-run' | 'config' | 'record' | 'queue' | 'signal' | 'environment';
+  'fault' | 'job' | 'upgrade' | 'local-run' | 'config' | 'record' | 'roadmap' | 'queue' | 'signal' | 'environment';
 
 type TabView = Extract<UiUsageEvent, `${string}.view`>;
 
@@ -109,6 +109,7 @@ const PANEL_REACH: Record<Panel, { key: PlaceKey; subject: PanelSubject }> = {
   localRun: { key: 'local-run', subject: 'local-run' },
   setup: { key: 'setup', subject: 'config' },
   record: { key: 'record', subject: 'record' },
+  roadmap: { key: 'roadmap', subject: 'roadmap' },
   upnext: { key: 'upnext', subject: 'queue' },
   signals: { key: 'signals', subject: 'signal' },
   environments: { key: 'environments', subject: 'environment' },
@@ -126,16 +127,19 @@ export function panelClose(panel: Panel): ControlUsage {
 const TAB_REACH: Record<ConsoleTab, { key: PlaceKey; view: TabView }> = {
   overview: { key: 'overview', view: 'fleet.view' },
   needs: { key: 'needs', view: 'listen.view' },
+  prs: { key: 'prs', view: 'listen.view' },
   inflight: { key: 'inflight', view: 'work.view' },
   tickets: { key: 'tickets', view: 'ticket.view' },
   features: { key: 'features', view: 'feature.view' },
   bots: { key: 'bots', view: 'bot-pr.view' },
   handled: { key: 'handled', view: 'handled.view' },
+  inbox: { key: 'inbox', view: 'inbox.view' },
   reviewers: { key: 'reviewers', view: 'pr-assignee.view' },
   errors: { key: 'errors', view: 'app-error.view' },
   insights: { key: 'insights', view: 'insights.view' },
   pets: { key: 'pets', view: 'pet.view' },
   config: { key: 'config', view: 'config.view' },
+  feed: { key: 'feed', view: 'feed.view' },
 };
 
 export function tabUsage(tab: ConsoleTab): ControlUsage {

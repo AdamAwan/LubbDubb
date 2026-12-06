@@ -4,10 +4,10 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { FakeAppErrorReader } from '../src/appErrors/fakeReader.js';
@@ -171,7 +171,7 @@ const ENVIRONMENTS: EnvironmentConfig[] = [
 const soon = (ms: number): string => new Date(Date.now() + ms).toISOString();
 const A = 'a'.repeat(40);
 
-function build(perDay = 20, backend = new FakePtyBackend()): System {
+function build(perDay = 20, spawner = new FakeStreamSpawner()): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-triage-'));
   return buildSystem(
     loadConfig({
@@ -179,7 +179,6 @@ function build(perDay = 20, backend = new FakePtyBackend()): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -188,7 +187,7 @@ function build(perDay = 20, backend = new FakePtyBackend()): System {
       appErrorTriagePerDay: perDay,
     }),
     {
-      backend,
+      streamSpawner: spawner.spawn,
       worktrees: new FakeWorktreeManager(),
       environmentProber: new FakeEnvironmentProber(),
       appErrorReader: new FakeAppErrorReader(),
@@ -304,8 +303,8 @@ test('appErrorTriagePerDay 0 leaves triage to the press', async () => {
 });
 
 test('one read-only agent triages the run: fenced verdicts, recorded detail reads, and the verdict on the wire', async () => {
-  const backend = new FakePtyBackend();
-  const system = build(20, backend);
+  const spawner = new FakeStreamSpawner();
+  const system = build(20, spawner);
   try {
     seed(system);
     system.appErrorTriage.run();
@@ -354,7 +353,7 @@ test('one read-only agent triages the run: fenced verdicts, recorded detail read
     assert.equal(groupOf(data, 'Orders.Submit').link?.goalRef, null, 'the deterministic link is untouched');
     assert.equal(groupOf(data, 'Cart.Load').triage?.queued, true);
 
-    backend.last().emitExit(0);
+    spawner.last().exit(0);
     await delay(5);
     await system.harness.runCycle('manual');
     await system.appErrorTriage.settled();

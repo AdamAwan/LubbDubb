@@ -3,16 +3,15 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type ReviewAreaRule } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { type ReviewAreaRule } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { areasForPath } from '../src/review/areas.js';
-import { buildReviewLabelInsights } from '../src/insights/reviewLabelInsights.js';
 import { authorKind } from '../src/review/authors.js';
 import { threadStamped } from '../src/review/prReviewState.js';
 import { DEFAULT_PR_REVIEW } from '../src/review/policy.js';
-import type { Agent, PrReviewThread, PrThreadLabel, WorldSnapshot } from '../src/types.js';
+import type { Agent, PrReviewThread, WorldSnapshot } from '../src/types.js';
 
 const BOT_AUTHORS = ['\\[bot\\]$'];
 
@@ -28,14 +27,12 @@ function build(overrides: Record<string, unknown> = {}): System {
   const config = loadConfig({
     ...overrides,
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
@@ -182,52 +179,6 @@ test('a rule that is not a regular expression is skipped rather than throwing', 
   );
 });
 
-function label(over: Partial<PrThreadLabel> = {}): PrThreadLabel {
-  return {
-    prNumber: 42,
-    threadId: 't',
-    aboutComment: false,
-    changedCode: true,
-    resolved: true,
-    path: 'src/system.ts',
-    author: 'a-reviewer',
-    authorIsBot: null,
-    agentId: 'a',
-    taskId: 't',
-    answeredAt: '2026-01-01T00:00:00.000Z',
-    ...over,
-  };
-}
-
-test('the reading counts a thread once per area it is in, and says what it could not place', () => {
-  const insights = buildReviewLabelInsights({
-    labels: [
-      label({ threadId: 't1', path: 'web/src/a.tsx', aboutComment: true }),
-      label({ threadId: 't2', path: 'web/src/a.test.tsx' }),
-      label({ threadId: 't3', path: 'README.md' }),
-      label({ threadId: 't4', path: null }),
-    ],
-    replies: [
-      { prNumber: 42, threadId: 't1', commentRef: 'r1', sentAt: '2026-01-01T00:00:00.000Z' },
-      { prNumber: 42, threadId: 't1', commentRef: 'r2', sentAt: '2026-01-01T00:01:00.000Z' },
-      { prNumber: 42, threadId: 't2', commentRef: 'r3', sentAt: '2026-01-01T00:02:00.000Z' },
-      { prNumber: 99, threadId: 'other', commentRef: 'r4', sentAt: '2026-01-01T00:03:00.000Z' },
-    ],
-    areas: AREAS,
-    botAuthors: BOT_AUTHORS,
-  });
-
-  assert.equal(insights.threads, 4);
-  assert.equal(insights.aboutComment, 1);
-  assert.equal(insights.unanchored, 1, 'the thread on no file');
-  assert.equal(insights.unplaced, 1, 'the thread on a file no rule claims');
-  assert.equal(insights.byArea.find((a) => a.area === 'ui')!.threads, 2);
-  assert.equal(insights.byArea.find((a) => a.area === 'test')!.threads, 1);
-  assert.equal(insights.byArea.find((a) => a.area === 'sql')!.threads, 0, 'a declared area with nothing in it stays');
-  assert.equal(insights.replies, 3, 'the reply on a thread this window never labelled is not counted');
-  assert.equal(insights.answeredOnce, 1, 't2 alone was answered once and left alone');
-});
-
 test('a machine is the provider’s word first, then the stamp this project declared, then its named list', () => {
   const policy = { ...DEFAULT_PR_REVIEW, publishedThreadProperty: 'ReviewTool', publishedThreadRole: 'finding' };
 
@@ -253,28 +204,6 @@ test('a machine is the provider’s word first, then the stamp this project decl
 test('an unlisted author reads as a person, and the pattern that will not compile is skipped', () => {
   assert.equal(authorKind('nobody-named-me', null, []), 'person');
   assert.equal(authorKind('x[bot]', null, ['([', '\\[bot\\]$']), 'bot');
-});
-
-test('the reading splits people from machines and tags each author with which it is', () => {
-  const insights = buildReviewLabelInsights({
-    labels: [
-      label({ threadId: 't1', author: 'review[bot]', aboutComment: true }),
-      label({ threadId: 't2', author: 'review[bot]' }),
-      label({ threadId: 't3', author: 'svc-account', authorIsBot: true }),
-      label({ threadId: 't4', author: 'a-person', aboutComment: true }),
-    ],
-    replies: [],
-    areas: AREAS,
-    botAuthors: BOT_AUTHORS,
-  });
-
-  assert.equal(insights.byBots.threads, 3, 'two by pattern, one the provider owned up to');
-  assert.equal(insights.byPeople.threads, 1);
-  assert.equal(insights.byBots.aboutComment, 1);
-  assert.equal(insights.byPeople.aboutComment, 1);
-  assert.equal(insights.byAuthor.find((a) => a.author === 'review[bot]')!.kind, 'bot');
-  assert.equal(insights.byAuthor.find((a) => a.author === 'svc-account')!.kind, 'bot');
-  assert.equal(insights.byAuthor.find((a) => a.author === 'a-person')!.kind, 'person');
 });
 
 test('the stamp the project declared is folded in at record time, not left for the reading to guess', async () => {

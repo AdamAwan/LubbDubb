@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
@@ -150,7 +149,6 @@ test('through the system: a question holds the planner until it is answered, the
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: dir,
@@ -158,7 +156,6 @@ test('through the system: a question holds the planner until it is answered, the
     heartbeatIntervalMs: 999_999,
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     worktrees: new FakeWorktreeManager(),
     errorMirror: () => {},
@@ -199,7 +196,6 @@ test('through the system: an unreadable folder fails open', async () => {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: dir,
@@ -207,7 +203,6 @@ test('through the system: an unreadable folder fails open', async () => {
     heartbeatIntervalMs: 999_999,
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     worktrees: new FakeWorktreeManager(),
     errorMirror: () => {},

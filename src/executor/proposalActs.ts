@@ -24,7 +24,7 @@ interface ProposalDeps {
   escalations: EscalationInbox;
 }
 
-export type RecordOutcome = (outcome: DecisionOutcome, detail: string) => void;
+export type RecordOutcome = (outcome: DecisionOutcome, detail: string, taskId?: string) => void;
 
 export function proposePlan(
   deps: ProposalDeps,

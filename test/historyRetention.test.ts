@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { Store } from '../src/store/store.js';
 import { HistoryRetentionDesk } from '../src/retention/historyRetention.js';
 import { ErrorLog } from '../src/errorLog.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { DAY_MS } from '../src/primitives.js';
 
 const START = Date.parse('2026-01-01T00:00:00.000Z');
@@ -235,13 +235,12 @@ test('buildSystem wires the sweep off historyRetentionDays, ninety days by defau
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw' as const,
     repoRoot: dir,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
   };
-  const opts = () => ({ worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const opts = () => ({ worktrees: new FakeWorktreeManager(), spawner: new FakeStreamSpawner() });
   const system = buildSystem(loadConfig(base), opts());
   assert.equal(system.config.historyRetentionDays, 90);
   assert.equal(system.retention.enabled, true);

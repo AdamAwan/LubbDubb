@@ -1,0 +1,134 @@
+# 10 — Development
+
+How a change to v2 is made and checked. The mechanics of `npm run check`, the guards and the test
+seam are unchanged from v1 and are described in `docs/v1/19-development.md`; this document holds what
+v2 changes.
+
+## Invariants
+
+- **A document in `docs/v1/` is never edited, added or removed.** A change to inherited behaviour is specified here instead. → [§](#where-a-change-is-specified) · `test/v1Frozen.test.ts`
+- **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
+- **A backticked repository path in a specification exists; a path not yet written is in italics, and an italic path does not exist.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
+- **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
+- **A test run leaves nothing in the OS temp directory: `npm test` runs under a temp root of its own, removed when the run ends.** → [§](#test-temp-files) · `test/runTests.test.ts`
+- **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · `test/demoWorld.test.ts`
+
+## Where a change is specified
+
+A change to behaviour updates the document in `docs/spec/` that owns it, in the same change. No
+test can decide whether a diff changed behaviour, so this is asked by the Stop hook
+([below](#what-holds-the-documentation-honest)) rather than held as an invariant.
+
+- Behaviour this specification describes: change the document that describes it.
+- Behaviour inherited from v1 that a change alters: add or extend a document here that states the new
+  behaviour, and say in it which v1 section it replaces. Do not edit `docs/v1/`:
+  `test/v1Frozen.test.ts` holds a digest of every file in it and fails on any change.
+- An invariant gains its test in the change that makes it testable. `_no test_` on a built behaviour
+  is a debt, and the "Not yet built" marker at a document's top is removed by the change that makes
+  it false.
+
+## What holds the documentation honest
+
+`test/docsReferences.test.ts` checks `docs/spec/` and the `CLAUDE.md` files:
+
+- every specification is listed in `docs/README.md`, and every listed one exists;
+- every specification opens with a well-formed `## Invariants` list;
+- every backticked repository path exists;
+- every relative link in a `CLAUDE.md` resolves;
+- every relative link in the Markdown directly under `docs/`, in `docs/spec/` and in
+  `docs/proposals/` resolves, and its `#anchor` names a heading in the target;
+- no italic `src/`, `web/`, `test/` or `scripts/` path exists — once one does, it is backticked and
+  the marker it stood under is reviewed.
+
+What a test cannot decide — whether prose describes code that exists — the Stop hook
+`.claude/hooks/spec-reminder.sh` asks about, once per diff, when a Claude Code session ends on a
+branch that differs from `v2`:
+
+- `src/` or `web/src/` changed and no document in `docs/spec/` did: update the owning spec, or say in
+  a line why nothing it states changed;
+- `docs/spec/` gained text with no code change and no "Not yet built" marker added: mark it, or say
+  it only corrects the spec to the code.
+
+It blocks the stop once; the reply ends the turn. It reaches every Claude Code session in the
+repository, the fleet's workers included, and nothing else.
+
+## The mission
+
+[`docs/mission.md`](../mission.md) is what every change is checked against, so it changes only with
+the owner's consent. Two hooks hold that, in every Claude Code session in the repository:
+
+- `.claude/hooks/mission-start.sh`, at session start, puts the mission in front of the agent.
+- `.claude/hooks/mission-guard.sh`, before a tool runs, asks the person before an edit, write or
+  shell command changes `docs/mission.md`, and refuses to open a pull request whose body has no line
+  starting `Mission check:`, saying how the change serves the mission or where it strays and why. A
+  shell command is judged one part at a time (split at `&&`, `||`, `;`, `|` and new lines), so
+  reading the mission and writing another file in one command does not ask. A body passed as a file
+  (`body=@file`, `--body-file`) is read from that file.
+
+`docs/v1/` is outside those checks. Its paths go stale as v2 removes what they name, which is why it
+is a record and not a reference.
+
+## Test temp files
+
+Tests make their temp directories, git repositories and sockets under `os.tmpdir()` and most do not
+remove them. The fleet runs `npm run check` on every change, so on a host that builds LubbDubb
+itself the leftovers fill a small `/tmp` within days, and every write there then fails — a
+supervisor wake among them.
+
+So `npm test` and `npm run test:coverage` run through `scripts/runTests.ts`. It makes one `ldt-`
+directory under the OS temp directory, points `TMPDIR`, `TMP` and `TEMP` at it for the test run, and
+removes it when the run ends, pass or fail. A run killed before it can clean up leaves its root; the
+next run removes any `ldt-` root older than twelve hours. A test therefore needs no clean-up of its
+own to keep the host's temp directory clear, and two concurrent runs do not share temp paths.
+
+## The supervisor walk and smoke
+
+- `test/supervisorWalk.test.ts` is the regression net for the whole design: one goal walked from a new
+  ticket to a verdict at the `buildSystem` seam, with the fake tracker, fake worker processes and a
+  scripted brain, asserting the feed, the events delivered and the store at each step. A change to
+  the wake, the menu, the tools or the post-merge path that breaks the walk breaks this test.
+- `scripts/supervisorSmoke.ts` (`npm run smoke:supervisor`, flags `--model`, `--effort`,
+  `--cycles`) runs the **real** brain — a headless `claude` per wake through the real channel — on a
+  fake world of one clear ticket and one vague one, with workers faked at the `streamSpawner` seam
+  and the operator's part (approving plans, accepting proof plans, merging) done promptly. It works
+  in a temp directory it removes, and touches no `.lubbdubb/` and no tracker. It spends real usage:
+  run it after a change to the prompt, the wake message or a tool's description, on a small model,
+  and read the feed it prints.
+
+## The hosted demo
+
+Adds to v1's [demo cockpit](../v1/19-development.md#the-demo-cockpit), whose removed Pages demo it
+does not bring back: there is no second data set and no fake backend beyond what `npm run demo`
+already answers.
+
+- `npm run demo` listens on `PORT` when it is set, and fails rather than move if that port is taken,
+  so `test-local` can start it on a free port ([07](07-project-knowledge.md#lubbdubbs-own)). Unset,
+  it keeps Vite's 5173.
+- `npm run demo:build` (`scripts/demoBuild.ts`) builds the cockpit to `dist-demo/` with relative
+  asset paths, so it works under any Pages path. Its entry runs `scripts/demoBrowser.ts` before the
+  cockpit loads: that replaces `fetch` for same-origin `/api/*` and `WebSocket` with a socket that opens
+  and stays silent.
+- Both the dev server and the page answer through `demoAnswer` in `scripts/demoWorld.ts`, so they
+  cannot disagree: the showcase cut of the fixture world, built per request so relative times stay
+  fresh, with a few more cycles' decisions and each goal's offered moves; supervisor goal pages,
+  their transcripts and traces; each page's own read from `demoRoutes` (below); 404 for any other
+  read; 409 for any write.
+- **Every tab has something to show.** `test/support/demoRoutes.ts` merges one module per area —
+  `demoInbox.ts`, `demoTickets.ts`, `demoDesks.ts` (bots, handled, app errors), `demoInsights.ts`,
+  `demoSettings.ts` (features, pets, config) — each a map from a read's path to its payload, typed
+  with the wire type the route ships. A path whose last segment is a number is also looked up with
+  that segment as `:n`. The reads no exact path names — signals, standups, the supervisor feed, the
+  filing target, and the per-agent and per-goal panels (transcripts, files, a goal's agents and work
+  subtree, pull-request descriptions, retrospectives, scratchpads, plan history) — are answered by
+  `demoReading` in the same module, from `test/support/demo/fleet.ts` and `work.ts`, before the
+  supervisor's empty feed. The showcase turns `discussions` on, so the Inbox tab and a goal's
+  Discussion tab are drawn, and offers #411 for a reviewer, so the Reviewers page has an ask.
+  `test/demoWorld.test.ts` asserts each page's read answers.
+- `.github/workflows/pages.yml` builds and deploys it on every push to `v2`, and by hand. The
+  repository's Pages source must be **GitHub Actions**, and the `github-pages` environment must
+  allow `v2` to deploy.
+
+## The branch
+
+v2 is built on the `v2` branch and merges into `main` once, when it replaces v1. Work for v2 branches
+from `v2` and merges back into it.

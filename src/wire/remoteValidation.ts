@@ -38,9 +38,9 @@ export interface RemoteRunView extends RemoteRun {
 }
 
 /**
- * What the gate draws about a tenant. It carries the name a surface may draw — a literal `tenant`,
- * or the *variable's* own name where the shape is `tenantEnv` — and never a `tenantEnv`'s value,
- * which goes into the spawn env and nowhere else.
+ * What the gate draws about a tenant. It carries the tenant's own name whichever shape named it — a
+ * literal `tenant`, a `tenantEnv`'s trimmed value, the operator's own config entry, or a provisioned
+ * one. → docs/spec/30-remote-validation.md
  */
 export interface RemoteTenantView extends TenantStanding {
   /** Whether the environment declares an `ensureTenant` or a `reseed` for the gate's own control. */

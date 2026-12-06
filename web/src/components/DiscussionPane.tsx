@@ -12,11 +12,13 @@ import type {
   DiscussionReading,
   WorldSnapshot,
 } from '../types.js';
+import { AsyncButton } from './AsyncButton.js';
 import { BareLink, Button } from './button.js';
 import { DesktopLink } from './DesktopLink.js';
 import { renderMarkdown } from './markdown.js';
 import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
+import { LaterMatches } from './LaterMatches.js';
 
 // → docs/spec/40-discussions.md#in-the-cockpit
 
@@ -35,9 +37,13 @@ const STATE_TONE: Record<DiscussionEntryState, TagTone> = {
   dropped: 'grey',
 };
 
-function useDiscussion(number: number, world: WorldSnapshot): { reading: DiscussionReading | null; failed: boolean } {
+function useDiscussion(
+  number: number,
+  world: WorldSnapshot,
+): { reading: DiscussionReading | null; failed: boolean; reload: () => void } {
   const [reading, setReading] = useState<DiscussionReading | null>(null);
   const [failed, setFailed] = useState(false);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
     void api
@@ -53,8 +59,8 @@ function useDiscussion(number: number, world: WorldSnapshot): { reading: Discuss
     return () => {
       live = false;
     };
-  }, [number, world]);
-  return { reading: reading?.number === number ? reading : null, failed };
+  }, [number, world, tick]);
+  return { reading: reading?.number === number ? reading : null, failed, reload: () => setTick((n) => n + 1) };
 }
 
 export function DiscussionPane({
@@ -66,7 +72,8 @@ export function DiscussionPane({
   view: CockpitView;
   actions: CockpitActions;
 }): JSX.Element {
-  const { reading, failed } = useDiscussion(number, view.state.world);
+  const { reading, failed, reload } = useDiscussion(number, view.state.world);
+  const share = (id: string): Promise<void> => api.shareDiscussionEntry(number, id).then(reload);
   if (reading === null) {
     return (
       <section className="cn-card cn-disc">
@@ -112,6 +119,7 @@ export function DiscussionPane({
           explain="which reads this discussion first, talks it through with you, and writes down only what you agree."
         />
       </h3>
+      <LaterMatches number={number} world={view.state.world} />
       {reading.related.length > 0 && <Related related={reading.related} refUrls={view.state.refUrls} />}
       {reading.entries.length > 0 && <Filters view={view} actions={actions} />}
       {reading.entries.length === 0 ? (
@@ -122,7 +130,7 @@ export function DiscussionPane({
       ) : shown.length === 0 ? (
         <p className="muted">Nothing here matches the filters.</p>
       ) : (
-        <EntryList entries={shown} refUrls={view.state.refUrls} />
+        <EntryList entries={shown} refUrls={view.state.refUrls} onShare={share} />
       )}
     </section>
   );
@@ -211,20 +219,30 @@ function FilterGroup<T extends string>({
 function EntryList({
   entries,
   refUrls,
+  onShare,
 }: {
   entries: readonly DiscussionEntry[];
   refUrls: Record<string, string>;
+  onShare?: (id: string) => Promise<void>;
 }): JSX.Element {
   return (
     <ol className="cn-disc-list">
       {entries.map((entry, i) => (
-        <Entry key={entry.id ?? `${i}:${entry.heading}`} entry={entry} refUrls={refUrls} />
+        <Entry key={entry.id ?? `${i}:${entry.heading}`} entry={entry} refUrls={refUrls} onShare={onShare} />
       ))}
     </ol>
   );
 }
 
-function Entry({ entry, refUrls }: { entry: DiscussionEntry; refUrls: Record<string, string> }): JSX.Element {
+function Entry({
+  entry,
+  refUrls,
+  onShare,
+}: {
+  entry: DiscussionEntry;
+  refUrls: Record<string, string>;
+  onShare?: (id: string) => Promise<void>;
+}): JSX.Element {
   const openQuestion = entry.kind === 'question' && entry.state === 'open';
   return (
     <li className={`cn-disc-entry${openQuestion ? ' cn-disc-open' : ''}`}>
@@ -244,6 +262,16 @@ function Entry({ entry, refUrls }: { entry: DiscussionEntry; refUrls: Record<str
         {entry.author !== null && <span>{entry.author}</span>}
         {entry.supersedes.length > 0 && <span>supersedes {entry.supersedes.map((id) => `^${id}`).join(', ')}</span>}
         {entry.id !== null && <code className="cn-disc-id">^{entry.id}</code>}
+        {entry.private && (
+          <Tag tone="grey" dashed title="Written by the inbox. No agent is handed it until you share it.">
+            private
+          </Tag>
+        )}
+        {entry.private && entry.id !== null && onShare !== undefined && (
+          <AsyncButton size="small" ghost usage="discussion.accept" onClick={() => onShare(entry.id!)}>
+            Share with agents
+          </AsyncButton>
+        )}
       </div>
       {entry.body.trim() !== '' && <div className="cn-disc-body">{renderMarkdown(entry.body, refUrls)}</div>}
       {entry.answer !== null && (

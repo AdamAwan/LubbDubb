@@ -1,12 +1,19 @@
 import { buildAskQueue, type AskInputs, type PrReadInputs } from '../asks/queue.js';
 import { openHandledCount } from '../handled/handled.js';
 import { prOnYouReasons } from '../listen/prsOnYou.js';
+import { goalItemStands } from '../supervisor/conversation.js';
 import type { SetupReading } from '../setup/reading.js';
 import type { System } from '../system/system.js';
 import type { Store } from '../store/store.js';
 import type { CockpitState, DescriptionFeedback, StateSection, UndescribedPart } from '../wire.js';
 import type { Reads } from './stateSnapshot.js';
 import { once } from './stateReads.js';
+import { withOffered } from '../supervisor/menus.js';
+
+/** The current ranking's urgent asks; none while priorities is off. → docs/spec/14-priorities.md#urgent-asks */
+export function urgentAskReasons(system: Pick<System, 'config' | 'store'>): Map<string, string> {
+  return system.config.priorities.enabled ? system.store.rankings.urgentAsks() : new Map();
+}
 
 // → docs/spec/16-http-api.md#sections
 
@@ -61,9 +68,10 @@ const ASK_READS: Record<Exclude<StateSection, 'control' | 'asks' | 'listener'>, 
     agents: r.history().agents,
     parkedOnLimit: r.system.agents.limitedAgentIds(),
   }),
-  queue: (r) => ({ jobs: r.jobs(), upcoming: r.system.harness.upcoming }),
+  queue: (r) => ({ jobs: r.jobs(), upcoming: withOffered(r.system.harness.upcoming, r.store) }),
   inbox: (r) => ({ humanTasks: r.humanTasks, ...inbox(r) }),
   activity: (r) => ({ decisions: r.shiftLog }),
+  supervisor: () => ({}),
 };
 
 /** The open pull requests and the plans and goals they deliver, which is all `pr_read` reads. */
@@ -92,7 +100,7 @@ export function askInputs(r: Reads, want: ReadonlySet<StateSection>, out: Partia
   return inputs as AskInputs;
 }
 
-/** The `asks` and `listener` sections, as `want` names them. → docs/spec/44-needs-you.md#the-wait */
+/** The `asks` and `listener` sections, as `want` names them. → docs/spec/44-needs-you.md#the-wait, docs/spec/05-reaching-the-operator.md#a-conversation */
 export function askSections(
   system: System,
   r: Reads,
@@ -100,13 +108,14 @@ export function askSections(
   out: Partial<CockpitState>,
   setup: SetupReading | null,
 ): Partial<Pick<CockpitState, 'asks' | 'handledOpen' | 'listener'>> {
-  const asks = once(() => buildAskQueue(askInputs(r, want, out), setup));
+  const asks = once(() => buildAskQueue(askInputs(r, want, out), setup, undefined, urgentAskReasons(system)));
   const section = want.has('asks') ? { asks: asks(), handledOpen: openHandledCount(system.store, Date.now()) } : {};
   if (!want.has('listener')) return section;
   const standingAsks = once(() => new Set(asks().flatMap((row) => (row.standing ? [row.id] : []))));
   const openPrs = once(() => new Map(r.openPullRequests().map((pr) => [pr.number, pr])));
   const listener = system.listener.view((item) => {
     if (item.kind === 'ask') return standingAsks().has(item.id);
+    if (item.kind === 'goal') return goalItemStands(system.store, item.goal);
     const pr = openPrs().get(item.number);
     return pr !== undefined && prOnYouReasons(pr).length > 0;
   });

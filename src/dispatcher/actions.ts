@@ -61,6 +61,14 @@ const extraTools = {
     .default(null),
 };
 
+/** The shelf this dispatch resumes. → docs/spec/15-shelving.md#resuming */
+const shelfClaim = {
+  shelf: z
+    .object({ id: z.string().min(1) })
+    .nullable()
+    .default(null),
+};
+
 const ActionSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('dispatch_code_agent'),
@@ -76,6 +84,7 @@ const ActionSchema = z.discriminatedUnion('type', [
     ...pin,
     ...checkout,
     ...extraTools,
+    ...shelfClaim,
     ...base,
   }),
   z.object({
@@ -91,6 +100,7 @@ const ActionSchema = z.discriminatedUnion('type', [
     ...origin,
     ...job,
     ...pin,
+    ...shelfClaim,
     ...base,
   }),
   z.object({
@@ -224,6 +234,8 @@ const ActionSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('no_op'), ...base }),
 ]);
+
+export const ACTION_TYPES: readonly string[] = ActionSchema.options.map((o) => o.shape.type.value);
 
 export type ValidatedAction = z.infer<typeof ActionSchema>;
 

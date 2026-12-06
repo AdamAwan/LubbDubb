@@ -1,7 +1,7 @@
 import type { Config } from './config/config.js';
 import { workItemBodyField } from './integrations/azure/workItemBody.js';
 import type { Store } from './store/store.js';
-import type { IssueConclusion, IssueInstruction, Plan } from './types.js';
+import type { IssueInstruction } from './types.js';
 
 // → docs/spec/06-issue-pickup.md
 
@@ -71,21 +71,24 @@ export function operatorInstructionsNote(instructions: IssueInstruction[], amend
   ].join('\n');
 }
 
+type InstructionListener = (instruction: IssueInstruction) => void;
+
+const instructionListeners = new WeakMap<object, InstructionListener[]>();
+
+/** Hears every instruction `writeGoalInstruction` writes on this store. → docs/spec/05-reaching-the-operator.md#the-answer */
+export function onGoalInstruction(store: GoalInstructionStore, listener: InstructionListener): void {
+  instructionListeners.set(store, [...(instructionListeners.get(store) ?? []), listener]);
+}
+
 export function writeGoalInstruction(
   store: GoalInstructionStore,
   originRef: string,
   text: string,
-): { instruction: IssueInstruction; conclusion: IssueConclusion; replanned: Plan | null } {
+): { instruction: IssueInstruction } {
   const instruction = store.instructions.addIssueInstruction({ originRef, text });
-  const conclusion = store.verdicts.recordIssueConclusion({
-    originRef,
-    verdict: 'more_work',
-    note: 'The operator wrote an instruction for this goal — it is in front of the next agent.',
-    by: 'operator',
-  });
-  const plan = store.plans.getPlanByOrigin(originRef);
-  const replanned = plan?.status === 'complete' ? store.plans.setPlanStatus(plan.id, 'planning') : null;
-  return { instruction, conclusion, replanned };
+  store.verdicts.clearDelivery(originRef);
+  for (const listener of instructionListeners.get(store) ?? []) listener(instruction);
+  return { instruction };
 }
 
 export function withdrawGoalInstruction(
@@ -101,4 +104,4 @@ export function withdrawGoalInstruction(
   return { ok: true, standing: standing.length };
 }
 
-type GoalInstructionStore = Pick<Store, 'instructions' | 'verdicts' | 'plans'>;
+type GoalInstructionStore = Pick<Store, 'instructions' | 'verdicts'>;

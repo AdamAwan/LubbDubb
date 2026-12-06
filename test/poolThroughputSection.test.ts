@@ -5,10 +5,16 @@ import { foldPoolDigest } from '../src/pool/aggregate.js';
 import { buildDigestDocument } from '../src/pool/digestArm.js';
 import { POOL_SCHEMA_VERSION, parsePoolDocument } from '../src/pool/document.js';
 import { renderPoolMarkdown } from '../src/pool/markdown.js';
-import { poolableThroughputMeasures, throughputMeasureLabel } from '../src/insights/throughputInsights.js';
+import {
+  poolableThroughputMeasures,
+  THROUGHPUT_EVENT_KINDS,
+  throughputMeasureLabel,
+  throughputMeasureOf,
+} from '../src/insights/throughputMeasures.js';
 import type { PoolDigestDocument } from '../src/types.js';
 import { INTEGRATION_PROVIDERS, VIEWER_SCOPED, worldScope } from '../src/integrations/registry.js';
-import { loadConfig, type Config } from '../src/config/config.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 
 const SCOPED = { pullRequests: true, issues: true };
 
@@ -231,5 +237,12 @@ test('the scope follows ownWorkOnly, and GitHub issues are never this fleet’s 
     worldScope({ sourceControl: 'github', issues: 'github', pool: 'fake' }, ctx({ userId: undefined })),
     { pullRequests: false, issues: false },
     'ownWorkOnly with nobody to filter to is not a filter',
+  );
+});
+
+test('every kind the digest reads has a measure, so none is fetched and dropped', () => {
+  assert.deepEqual(
+    THROUGHPUT_EVENT_KINDS.filter((kind) => throughputMeasureOf(kind) === null),
+    [],
   );
 });

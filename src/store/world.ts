@@ -27,11 +27,13 @@ export class WorldStore {
     return rows.map(rowToWorldEvent);
   }
 
+  /** The events that expire a hold on these refs: every kind but an edit to a ticket. → docs/spec/22-feature-supervisor.md#the-record-and-the-notes */
   listWorldEventsSince(since: string, refs: string[]): WorldEvent[] {
     if (refs.length === 0) return [];
     const rows = this.ctx.db
       .prepare(
-        `SELECT * FROM world_events WHERE created_at > ? AND ref IN (${refs.map(() => '?').join(',')})
+        `SELECT * FROM world_events WHERE created_at > ? AND kind <> 'issue_edited'
+           AND ref IN (${refs.map(() => '?').join(',')})
          ORDER BY created_at DESC, rowid DESC`,
       )
       .all(since, ...refs) as WorldEventRow[];

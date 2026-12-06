@@ -27,7 +27,7 @@ interface SetupIdentity {
   why: string;
 }
 
-const FIRST_RUN_AGENTS = { agentMode: 'stream', maxConcurrentAgents: 1 } as const;
+const FIRST_RUN_AGENTS = { maxConcurrentAgents: 1 } as const;
 
 export async function resolveFromRepo(
   input: { email: string; repoRoot: string },

@@ -35,6 +35,7 @@ export interface RunningConfigGroup {
 }
 
 const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
+  { title: 'Supervisor', keys: ['supervisor', 'priorities', 'standup', 'signals', 'sources'] },
   {
     title: 'Dispatch',
     keys: [
@@ -55,13 +56,9 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
   {
     title: 'Agents',
     keys: [
-      'agentMode',
       'agentPermissionMode',
       'agentModels',
       'agentAllowedTools',
-      'agentPromptDelayMs',
-      'agentSubmitDelayMs',
-      'agentWaitingPatterns',
       'agentStallNudges',
       'agentStallParkMs',
       'agentStallExtendMs',
@@ -107,12 +104,14 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
     title: 'Features',
     keys: [
       'featureBoard',
+      'inbox',
       'planning',
       'validation',
       'ejection',
       'review',
       'botPrs',
       'lessons',
+      'insights',
       'reviewAreas',
       'spendBurn',
       'runway',
@@ -143,8 +142,10 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
       'deskRoot',
       'attachmentRoot',
       'validationRoot',
+      'scriptsDir',
       'localRunRoot',
       'discussionsDir',
+      'inboxTeams',
       'promptTemplatesDir',
       'extensions',
       'docsFolderPrefix',

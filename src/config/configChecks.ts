@@ -1,4 +1,20 @@
 import type { Config } from './config.js';
+import { validateInboxPolicy } from '../inbox/policy.js';
+import { validatePrioritiesPolicy } from '../priorities/policy.js';
+import { validateSignalsPolicy } from '../signals/policy.js';
+import { validateSourcesPolicy } from '../sources/sources.js';
+import { validateStandupPolicy } from '../standup/policy.js';
+import { validateSupervisorPolicy } from '../supervisor/policy.js';
+
+/** The fleet-wide model turns' own blocks. */
+export function validateTurnPolicies(merged: Config): void {
+  validateSupervisorPolicy(merged.supervisor);
+  validatePrioritiesPolicy(merged.priorities);
+  validateStandupPolicy(merged.standup);
+  validateSignalsPolicy(merged.signals);
+  validateSourcesPolicy(merged.sources);
+  validateInboxPolicy(merged.inbox);
+}
 
 export function validatePool(merged: Config): void {
   const path = merged.pool?.path ?? '';
@@ -99,17 +115,6 @@ export function validateWorkItemStates(merged: Config): void {
         'pulse for as long as its pull request is open. Take it out of issuePickupStates.',
     );
   }
-}
-
-export function validateAgentMode(merged: Config): void {
-  const mode: string = merged.agentMode;
-  if (mode === 'stream' || mode === 'raw') return;
-  throw new Error(
-    `Refusing to start: agentMode is "${mode}", and the only modes are "stream" (real Claude Code over ` +
-      `headless stream-JSON, the only one that runs a model) and "raw" (the mock — your argv over a terminal). ` +
-      `"pty" is gone: everything it alone could do, the stream transport now carries in structure. Set ` +
-      `"agentMode": "stream".`,
-  );
 }
 
 export function validateAppErrors(merged: Config): void {

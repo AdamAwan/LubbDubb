@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import {
   isAgentlessCandidate,
   isRecoveryVerdict,
@@ -23,7 +24,6 @@ function testConfig(overrides: Partial<Config> = {}): Config {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -34,14 +34,14 @@ function testConfig(overrides: Partial<Config> = {}): Config {
 
 async function systemWithCrashedAgent(overrides: Partial<Config> = {}): Promise<{
   system: System;
-  backend: FakePtyBackend;
+  spawner: FakeStreamSpawner;
   agentId: string;
   taskId: string;
 }> {
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const system = buildSystem(testConfig(overrides), {
     worktrees: new FakeWorktreeManager(),
-    backend,
+    streamSpawner: spawner.spawn,
     errorMirror: () => {},
   });
   system.connector.inject({ kind: 'new_issue', number: 901, title: 'Add login' });
@@ -49,14 +49,14 @@ async function systemWithCrashedAgent(overrides: Partial<Config> = {}): Promise<
   const agentId = system.store.agents.listAgentsByStatus('starting', 'running')[0]!.id;
   const taskId = system.store.agents.getAgent(agentId)!.taskId;
   system.recovery.detect();
-  return { system, backend, agentId, taskId };
+  return { system, spawner, agentId, taskId };
 }
 
 function systemWithOrphanedTask(): { system: System; taskId: string; origin: string; branch: string } {
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend,
+    streamSpawner: spawner.spawn,
     errorMirror: () => {},
     bootedAt: '2999-01-01T00:00:00.000Z',
   });
@@ -110,15 +110,16 @@ test('the hold is asked before the world is fetched', async () => {
   system.store.close();
 });
 
-test('restore is refused (leaving the decision open) when the runtime cannot resume', async () => {
-  const { system, taskId, backend } = await systemWithCrashedAgent();
+test('restore is refused (leaving the decision open) when the session cannot be resumed', async () => {
+  const { system, agentId, taskId, spawner } = await systemWithCrashedAgent();
+  rmSync(system.store.agents.getAgent(agentId)!.cwd, { recursive: true, force: true });
   const pending = system.recovery.pending();
   assert.equal(pending[0]!.restorable, false);
 
   const result = system.recovery.decide(taskId, 'restore');
   assert.equal(result.ok, false);
   assert.equal(system.recovery.pendingCount(), 1, 'a refusal is not a decision — requeue and remove are still open');
-  assert.equal(backend.spawned.length, 1, 'nothing was relaunched');
+  assert.equal(spawner.spawned.length, 1, 'nothing was relaunched');
   system.store.close();
 });
 
@@ -312,8 +313,12 @@ test('a task that has already reached a terminal status is not a candidate', () 
 });
 
 test('a task dispatched by this run is not mistaken for an orphan of the last one', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), {
+    worktrees: new FakeWorktreeManager(),
+    streamSpawner: spawner.spawn,
+    errorMirror: () => {},
+  });
   system.connector.inject({ kind: 'new_issue', number: 903, title: 'Add login' });
   await system.harness.runCycle('manual');
 
@@ -364,13 +369,17 @@ test('POST /api/recovery/:id refuses an unknown verdict and a task it is not hol
 });
 
 test("answering a crashed agent's escalation is refused, pointing at the recovery route", async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), {
+    worktrees: new FakeWorktreeManager(),
+    streamSpawner: spawner.spawn,
+    errorMirror: () => {},
+  });
   system.connector.inject({ kind: 'new_issue', number: 904, title: 'Add login' });
   await system.harness.runCycle('manual');
   const agentId = system.store.agents.listAgentsByStatus('starting', 'running')[0]!.id;
   const taskId = system.store.agents.getAgent(agentId)!.taskId;
-  backend.last().emit('@@LUBBDUBB_WAITING:Which database?@@');
+  spawner.last().print('@@LUBBDUBB_WAITING:Which database?@@');
   const escalationId = system.store.escalations.listOpenEscalations()[0]!.id;
   system.recovery.detect();
 

@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { McpDesktopServer } from '../src/mcp/desktop.js';
@@ -45,7 +44,6 @@ async function deck(
       auth: { enabled: false } as never,
       labelPrefix: 'lubbdubb',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -54,7 +52,6 @@ async function deck(
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
     },
@@ -828,8 +825,8 @@ test('goal_instruct puts words in front of the next agent and restarts the goal'
     const wrote = await d.call('goal_instruct', { issue: 42, text: 'the button is the wrong colour' });
     assert.equal(wrote.isError, false);
     assert.equal(d.system.store.instructions.listStandingInstructions(origin).length, 1);
-    assert.equal(d.system.store.verdicts.getIssueConclusion(origin)?.verdict, 'more_work');
-    assert.equal(d.system.store.verdicts.getDelivery(origin), null);
+    assert.equal(d.system.store.verdicts.getIssueConclusion(origin), null, 'writing an instruction records no verdict');
+    assert.equal(d.system.store.verdicts.getDelivery(origin), null, 'the delivered goal is un-parked directly');
 
     const id = (wrote.json.instruction as { id: string }).id;
     const back = await d.call('goal_instruct', { issue: 42, withdraw: id });

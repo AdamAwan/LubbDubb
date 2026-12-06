@@ -8,14 +8,16 @@ import type { CloneStanding } from '../git/cloneUpkeep.js';
 import { namesRetiredTool, RETIRED_TOOL_NAMES } from '../mcp/names.js';
 import type { Store } from '../store/store.js';
 import { isWatched, watchLabelFor } from '../watchLabels.js';
+import { agentCheck } from './agentCheck.js';
 import { credentialVar } from './remote.js';
 import type { SetupProbes } from './probes.js';
+import { setupSkillIn, type SetupSkill } from './skill.js';
 
-// → docs/spec/26-setup.md
+// → docs/spec/31-setup-health.md
 
 export type SetupVerdict = 'ok' | 'warn' | 'bad' | 'unknown';
 
-export type SetupFix =
+type SetupFix =
   | {
       kind: 'config';
       label: string;
@@ -49,6 +51,7 @@ export interface SetupReading {
     repoRoot: string;
     repoRootIsSelf: boolean;
   };
+  setupSkill: SetupSkill | null;
   checks: readonly SetupCheck[];
 }
 
@@ -95,6 +98,7 @@ export async function buildSetupReading(deps: {
       repoRoot: config.repoRoot,
       repoRootIsSelf: install !== null && resolve(install) === resolve(config.repoRoot),
     },
+    setupSkill: setupSkillIn(install),
     checks,
   };
 }
@@ -105,7 +109,7 @@ const SETTLED_BY: Readonly<Record<string, readonly string[]>> = {
   fleet: ['fleetId'],
   eligibility: ['ownWorkOnly'],
   watch: ['labelPrefix'],
-  agent: ['agentMode', 'claudeCommand'],
+  agent: ['claudeCommand'],
 };
 
 function awaitingRestart(check: SetupCheck, pending: readonly ConfigChange[]): SetupCheck | null {
@@ -474,42 +478,6 @@ function describeNaming(named: readonly string[]): string {
   const shown = named.slice(0, 3);
   const rest = named.length - shown.length;
   return rest > 0 ? `${shown.join('; ')} and ${rest} more` : shown.join('; ');
-}
-
-async function agentCheck(config: Config, probes: SetupProbes): Promise<SetupCheck> {
-  if (config.agentMode === 'raw') {
-    return {
-      id: 'agent',
-      label: 'Agent runtime',
-      verdict: 'warn',
-      detail: 'agentMode is raw, the mock — a dispatch writes a transcript and never calls a model.',
-      remedy: 'Set agentMode to stream.',
-      fix: {
-        kind: 'config',
-        label: 'Set agentMode to stream',
-        set: { agentMode: 'stream' },
-        confidence: 'confirmed',
-        group: 'Agents',
-      },
-    };
-  }
-  const version = await probes.agentVersion(config.claudeCommand);
-  if (version === null) {
-    return {
-      id: 'agent',
-      label: 'Agent runtime',
-      verdict: 'bad',
-      detail: `${config.claudeCommand} is not on this harness's PATH, so every dispatch will fail to launch.`,
-      remedy: `Install it, or point claudeCommand at it.`,
-      fix: {
-        kind: 'shell',
-        label: 'Copy',
-        command: 'npm i -g @anthropic-ai/claude-code',
-        why: `Installed elsewhere already? Point claudeCommand at it in Config instead — nothing here can install onto this machine's PATH.`,
-      },
-    };
-  }
-  return { id: 'agent', label: 'Agent runtime', verdict: 'ok', detail: `${config.agentMode} · ${version}` };
 }
 
 function billingCheck(probes: SetupProbes): SetupCheck {

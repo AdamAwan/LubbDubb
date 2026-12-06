@@ -8,9 +8,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buildApp } from '../src/server/app.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentObserver } from '../src/environments/fakeObserver.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
@@ -399,7 +398,6 @@ function build(opts: { discussions: boolean; environments?: EnvironmentConfig[] 
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       repoRoot,
       deskRoot: join(root, 'desk'),
       worktreeRoot: join(root, 'wt'),
@@ -409,7 +407,6 @@ function build(opts: { discussions: boolean; environments?: EnvironmentConfig[] 
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       environmentObserver: new FakeEnvironmentObserver({}),
       environmentProber: new FakeEnvironmentProber(),
       gitObserver: new FakeGitObserver(),

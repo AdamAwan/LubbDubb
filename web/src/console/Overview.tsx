@@ -417,8 +417,11 @@ export function queueRow(item: QueueItem, view: CockpitView, actions: CockpitAct
     whyTone: item.status === 'unapproved' ? 'ask' : held ? 'hold' : 'quiet',
     why: item.reason,
     chips:
-      item.expedited === true ? (
-        <Tag title="Its goal is marked a priority, so everything under it is ranked first">priority</Tag>
+      item.ranked !== undefined || item.expedited === true ? (
+        <>
+          {item.ranked !== undefined ? <Tag title={item.ranked.reason}>{`ranked #${item.ranked.rank + 1}`}</Tag> : null}
+          {item.expedited === true ? <Tag title="Its goal is marked a priority">priority</Tag> : null}
+        </>
       ) : undefined,
     action: (
       <ProfilePicker

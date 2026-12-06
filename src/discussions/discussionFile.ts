@@ -23,6 +23,7 @@ import type {
   DiscussionKind,
   DiscussionSubjectKind,
 } from '../types.js';
+import { INBOX_PRIVATE_AUTHOR } from './entries.js';
 import {
   appendBlock,
   cleanAuthor,
@@ -30,6 +31,7 @@ import {
   formatEntry,
   ID_PREFIX,
   parseDiscussion,
+  reauthorEntry,
   restateEntry,
   setFrontMatterKeys,
   withMissingIds,
@@ -43,6 +45,8 @@ export const DISCUSSION_AUTHORS = {
   operatorViaClaude: 'operator (via Claude)',
   claudeSuggested: 'Claude (suggested)',
   watch: 'LubbDubb (watch)',
+  inbox: INBOX_PRIVATE_AUTHOR,
+  inboxShared: 'operator (via the inbox, shared)',
   agent: (rule: string, taskId: string): string => `agent ${rule}#${taskId}`,
   tracker: (login: string): string => `@${login} (tracker)`,
 } as const;
@@ -142,6 +146,7 @@ export class DiscussionFiles {
   private readonly folder: string | null;
   private readonly now: () => Date;
   private readonly reportedDuplicates = new Set<string>();
+  private readonly sharedListeners: ((number: number, entry: DiscussionEntry) => void)[] = [];
   private listed: Listing | null = null;
   private readonly parsed = new Map<string, Parsed>();
   private vault: string | null | undefined;
@@ -238,6 +243,42 @@ export class DiscussionFiles {
       if (next === null) return { ok: false, error: `^${id} could not be rewritten.` };
       return this.commit(path, next, id);
     });
+  }
+
+  /** Lets agents read a private inbox entry, by changing its author to the shared one. */
+  share(number: number, id: string): DiscussionWrite {
+    const shared = this.write(number, 'share an entry in', (): DiscussionWrite => {
+      const path = this.locate(number);
+      if (path === null) return { ok: false, error: `There is no discussion file for #${number}.` };
+      const text = this.withIds(readFileSync(path, 'utf8'));
+      const entry = parseDiscussion(text).entries.find((e) => e.id === id && !e.unreadable);
+      if (entry === undefined) return { ok: false, error: `#${number}'s discussion has no readable entry ^${id}.` };
+      if (!entry.private) return { ok: false, error: `^${id} is not a private inbox entry.` };
+      const next = reauthorEntry(text, id, DISCUSSION_AUTHORS.inboxShared);
+      if (next === null) return { ok: false, error: `^${id} could not be rewritten.` };
+      return this.commit(path, next, id);
+    });
+    if (shared.ok) this.tellShared(number, shared.entry);
+    return shared;
+  }
+
+  /** Called with each inbox entry the operator shares with agents. → docs/spec/22-feature-supervisor.md#inbox-entries */
+  onShared(listener: (number: number, entry: DiscussionEntry) => void): void {
+    this.sharedListeners.push(listener);
+  }
+
+  private tellShared(number: number, entry: DiscussionEntry): void {
+    for (const listener of this.sharedListeners) {
+      try {
+        listener(number, entry);
+      } catch (err) {
+        this.deps.errors.record({
+          source: 'runtime',
+          message: `A listener on the shared entry ^${entry.id ?? ''} of #${number} threw.`,
+          detail: err instanceof Error ? (err.stack ?? err.message) : String(err),
+        });
+      }
+    }
   }
 
   identify(number: number): { ok: true; path: string | null; changed: boolean } | Refusal {

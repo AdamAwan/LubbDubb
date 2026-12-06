@@ -5,14 +5,13 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseFlag, extractFlags, stripSentinels, stripFlags } from '../src/agents/sentinels.js';
-import { PtySession } from '../src/pty/ptySession.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { StreamJsonSession, type Spawner, type StreamChild } from '../src/agents/streamJsonSession.js';
 import { Store } from '../src/store/store.js';
 import { buildApp } from '../src/server/app.js';
 import { absolutePrefixes } from '../src/server/routes/artifacts.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 
 test('parseFlag accepts a bare ref and infers kind/label', () => {
@@ -59,53 +58,15 @@ test('stripSentinels removes a complete flag sentinel; stripFlags leaves a parti
   assert.equal(stripFlags('tail @@LUBBDUBB_FLAG:./a.h'), 'tail @@LUBBDUBB_FLAG:./a.h');
 });
 
-test('PtySession emits a flag and strips the sentinel from output', () => {
-  const backend = new FakePtyBackend();
-  const session = new PtySession(backend, { command: 'x', args: [], cwd: '/tmp' });
-  const out: string[] = [];
-  const flags: unknown[] = [];
-  session.on('output', (d: string) => out.push(d));
-  session.on('flag', (f: unknown) => flags.push(f));
-  session.start();
-  backend.last().emit('drafted the design @@LUBBDUBB_FLAG:./design.html@@\n');
-  assert.deepEqual(flags, [{ kind: 'artifact', label: 'design.html', ref: './design.html' }]);
-  const joined = out.join('');
-  assert.equal(joined.includes('@@LUBBDUBB_FLAG'), false);
-  assert.equal(joined.includes('design.html'), false);
-});
-
-test('PtySession detects a flag split across two data chunks and emits it once', () => {
-  const backend = new FakePtyBackend();
-  const session = new PtySession(backend, { command: 'x', args: [], cwd: '/tmp' });
-  const flags: unknown[] = [];
-  session.on('flag', (f: unknown) => flags.push(f));
-  session.start();
-  backend.last().emit('see @@LUBBDUBB_FLAG:./de');
-  backend.last().emit('sign.html@@\n');
-  assert.deepEqual(flags, [{ kind: 'artifact', label: 'design.html', ref: './design.html' }]);
-});
-
-test('PtySession does not re-emit a flag as the tail window slides', () => {
-  const backend = new FakePtyBackend();
-  const session = new PtySession(backend, { command: 'x', args: [], cwd: '/tmp' });
-  const flags: unknown[] = [];
-  session.on('flag', (f: unknown) => flags.push(f));
-  session.start();
-  backend.last().emit('@@LUBBDUBB_FLAG:./a.html@@\n');
-  backend.last().emit('more work happening here\n');
-  backend.last().emit('and still more\n');
-  assert.equal(flags.length, 1);
-});
-
-test('PtySession still finishes on a done sentinel arriving with a flag in the same chunk', () => {
-  const backend = new FakePtyBackend();
-  const session = new PtySession(backend, { command: 'x', args: [], cwd: '/tmp' });
+test('StreamJsonSession still finishes on a done marker arriving with a flag in the same message', () => {
+  const spawner = new FakeStreamSpawner();
+  const session = new StreamJsonSession({ command: 'claude', args: [], cwd: '/tmp' }, spawner.spawn);
   const flags: unknown[] = [];
   let done = false;
   session.on('flag', (f: unknown) => flags.push(f));
   session.on('done', () => (done = true));
   session.start();
-  backend.last().emit('@@LUBBDUBB_FLAG:./out.html@@ all set @@LUBBDUBB_DONE@@');
+  spawner.last().print('@@LUBBDUBB_FLAG:./out.html@@ all set @@LUBBDUBB_DONE@@');
   assert.equal(flags.length, 1);
   assert.equal(done, true);
 });
@@ -173,7 +134,6 @@ function testConfig() {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -182,7 +142,7 @@ function testConfig() {
 }
 
 test('GET /artifacts/:id serves a confined file by flag id and refuses traversal', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   const { app } = await buildApp(system);
   const wt = mkdtempSync(join(tmpdir(), 'lubbdubb-wt-'));
   writeFileSync(join(wt, 'design.html'), '<h1>Design</h1>');
@@ -222,7 +182,7 @@ test('GET /artifacts/:id serves an out-of-worktree file under a configured absol
   const shared = mkdtempSync(join(tmpdir(), 'lubbdubb-shared-'));
   writeFileSync(join(shared, 'plan.md'), '# Plan');
   const config = loadConfig({ ...testConfig(), docsFolderPrefix: shared });
-  const system = buildSystem(config, { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(config, { worktrees: new FakeWorktreeManager() });
   const { app } = await buildApp(system);
 
   const wt = mkdtempSync(join(tmpdir(), 'lubbdubb-wt-'));

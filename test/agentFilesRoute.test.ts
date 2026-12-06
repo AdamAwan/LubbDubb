@@ -3,12 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { OVERLAP_AGENT_WINDOW } from '../src/fileOverlap.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 
 function testConfig() {
@@ -18,7 +17,6 @@ function testConfig() {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -27,7 +25,7 @@ function testConfig() {
 }
 
 test('GET /api/agents/:id/files answers one agent, and 404s an agent that does not exist', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   const { app } = await buildApp(system);
 
   const taskA = system.store.tasks.createTask({
@@ -62,7 +60,7 @@ test('GET /api/agents/:id/files answers one agent, and 404s an agent that does n
 });
 
 test('the state snapshot no longer ships a fleet-wide files list', () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   const task = system.store.tasks.createTask({
     kind: 'code',
     title: 'a',
@@ -81,7 +79,7 @@ test('the state snapshot no longer ships a fleet-wide files list', () => {
 });
 
 test('scope drift still sees a part whose agent is older than the overlap window', () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   const store = system.store;
 
   const plan = store.plans.upsertPlan({

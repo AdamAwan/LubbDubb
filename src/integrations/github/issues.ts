@@ -2,6 +2,8 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { ErrorRecorder } from '../../errorLog.js';
 import type {
   IssueCloseInput,
+  IssueField,
+  IssueFieldInput,
   IssueCommentInput,
   IssueCreateInput,
   IssueKeyHit,
@@ -19,6 +21,7 @@ import type {
   IssueCreateCapable,
   IssueKeySearchCapable,
   IssueLabelCapable,
+  IssueFieldCapable,
   IssueReopenCapable,
   RefResolvable,
   TicketHistoryCapable,
@@ -57,6 +60,7 @@ export class GitHubIssuesIntegration
     IssueCommentReadable,
     IssueKeySearchCapable,
     IssueReopenCapable,
+    IssueFieldCapable,
     TicketHistoryCapable
 {
   readonly id = 'issues:github';
@@ -122,6 +126,20 @@ export class GitHubIssuesIntegration
   async reopenIssue(number: number): Promise<SendResult> {
     await this.opts.api.reopenIssue(number);
     return { ok: true, ref: issueOriginRef('root', number) };
+  }
+
+  canSetIssueField(field: IssueField): boolean {
+    return this.opts.api.updateIssue !== undefined && field !== 'acceptanceCriteria';
+  }
+
+  async setIssueField(input: IssueFieldInput): Promise<SendResult> {
+    if (this.opts.api.updateIssue === undefined || input.field === 'acceptanceCriteria')
+      throw new Error(`this GitHub client cannot write an issue's ${input.field}`);
+    await this.opts.api.updateIssue(
+      input.number,
+      input.field === 'title' ? { title: input.value } : { body: input.value },
+    );
+    return { ok: true, ref: issueOriginRef('root', input.number) };
   }
 
   async setIssueLabel(input: IssueLabelInput): Promise<SendResult> {
