@@ -33,8 +33,8 @@ export interface GitHubApi {
   setIssueLabel(number: number, label: string, present: boolean): Promise<void>;
   closeIssue(number: number, reason: 'completed' | 'not_planned'): Promise<void>;
   reopenIssue(number: number): Promise<void>;
-  /** Optional so the scripted clients that never write a description need not say so. */
-  setIssueBody?(number: number, body: string): Promise<void>;
+  /** Optional so the scripted clients that never write a ticket's fields need not say so. */
+  updateIssue?(number: number, fields: { title?: string; body?: string }): Promise<void>;
   /** The issues — never pull requests — a search query matches, the first hundred of them. */
   searchIssues(query: string): Promise<GhSearchIssue[]>;
   createIssue(input: { title: string; body: string; labels: string[]; assignee: string | null }): Promise<{

@@ -81,7 +81,7 @@ export function buildSupervisor(
     BuildOptions,
     'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts' | 'scriptRunner' | 'questionBrain'
   >,
-  base: Pick<Foundation, 'store' | 'errors' | 'extensions' | 'discussions'>,
+  base: Pick<Foundation, 'store' | 'errors' | 'extensions' | 'discussions' | 'connector'>,
   wiring: SupervisorWiring,
 ): SupervisorParts {
   const { store, errors } = base;
@@ -130,6 +130,8 @@ export function buildSupervisor(
       brain: opts.questionBrain ?? realQuestionBrain(config, wiring),
       errors,
     }),
+
+    canSetIssueField: (field) => base.connector.canSetIssueField(field),
   };
 
   const channel = new SupervisorChannel({
@@ -269,8 +271,8 @@ export function wireSupervisor(
     events: parts.events,
     errors: base.errors,
     writer: {
-      canSetIssueBody: () => base.connector.canSetIssueBody(),
-      setIssueBody: (input) => base.connector.setIssueBody(input),
+      canSetIssueField: (field) => base.connector.canSetIssueField(field),
+      setIssueField: (input) => base.connector.setIssueField(input),
       upsertIssueComment: (input) => base.sink.upsertIssueComment(input),
     },
   });

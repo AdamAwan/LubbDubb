@@ -1,3 +1,5 @@
+import type { IssueField } from '../../sink/actionSink.js';
+
 // → docs/spec/15-integrations.md#where-a-work-items-body-lives
 
 const DESCRIPTION_FIELD = 'System.Description';
@@ -5,14 +7,23 @@ const REPRO_STEPS_FIELD = 'Microsoft.VSTS.TCM.ReproSteps';
 
 const BODY_FIELD_BY_TYPE: ReadonlyMap<string, string> = new Map([['bug', REPRO_STEPS_FIELD]]);
 
+const ACCEPTANCE_CRITERIA_FIELD = 'Microsoft.VSTS.Common.AcceptanceCriteria';
+
 export function workItemBodyField(type: string): string {
   return BODY_FIELD_BY_TYPE.get(type.trim().toLowerCase()) ?? DESCRIPTION_FIELD;
+}
+
+/** The field a suggested change to one part of a work item writes. */
+export function workItemField(field: IssueField, type: string): string {
+  if (field === 'title') return 'System.Title';
+  if (field === 'acceptanceCriteria') return ACCEPTANCE_CRITERIA_FIELD;
+  return workItemBodyField(type);
 }
 
 const NAMED_BODY_FIELDS: ReadonlyArray<readonly [string, string]> = [
   [DESCRIPTION_FIELD, 'Description'],
   [REPRO_STEPS_FIELD, 'Repro steps'],
-  ['Microsoft.VSTS.Common.AcceptanceCriteria', 'Acceptance criteria'],
+  [ACCEPTANCE_CRITERIA_FIELD, 'Acceptance criteria'],
   ['Microsoft.VSTS.TCM.SystemInfo', 'System info'],
 ];
 

@@ -2,7 +2,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { ErrorRecorder } from '../../errorLog.js';
 import type {
   IssueCloseInput,
-  IssueBodyInput,
+  IssueFieldInput,
   IssueCommentInput,
   IssueCreateInput,
   IssueImageInput,
@@ -28,7 +28,7 @@ import type {
   IssueCreateCapable,
   IssueKeySearchCapable,
   IssueLabelCapable,
-  IssueBodyCapable,
+  IssueFieldCapable,
   IssueReopenCapable,
   RefResolvable,
   TicketHistoryCapable,
@@ -41,7 +41,7 @@ import type {
 } from '../integration.js';
 import type { AzureDevOpsApi, AzWorkItem, AzWorkItemUpdate } from './azureDevOpsApi.js';
 import { azureRefUrl } from './refUrl.js';
-import { workItemBodyField } from './workItemBody.js';
+import { workItemField } from './workItemBody.js';
 import { chunkIds, sameTag } from './restHelpers.js';
 import { sameIdentity } from '../../pr/prOwnership.js';
 import { HydrationCache } from '../hydrationCache.js';
@@ -82,7 +82,7 @@ export class AzureDevOpsWorkItemsIntegration
     IssueKeySearchCapable,
     WorkItemReadCapable,
     IssueReopenCapable,
-    IssueBodyCapable,
+    IssueFieldCapable,
     TicketHistoryCapable
 {
   readonly id = 'issues:azure';
@@ -354,14 +354,14 @@ export class AzureDevOpsWorkItemsIntegration
     return this.reopenState !== undefined;
   }
 
-  canSetIssueBody(): boolean {
+  canSetIssueField(): boolean {
     return this.opts.api.setWorkItemField !== undefined;
   }
 
-  async setIssueBody(input: IssueBodyInput): Promise<SendResult> {
+  async setIssueField(input: IssueFieldInput): Promise<SendResult> {
     if (this.opts.api.setWorkItemField === undefined)
       throw new Error('this Azure DevOps client cannot write a work item field');
-    await this.opts.api.setWorkItemField(input.number, workItemBodyField(input.type ?? ''), input.body);
+    await this.opts.api.setWorkItemField(input.number, workItemField(input.field, input.type ?? ''), input.value);
     return { ok: true };
   }
 

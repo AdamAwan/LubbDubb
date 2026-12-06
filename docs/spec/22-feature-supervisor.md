@@ -17,8 +17,6 @@ on one of its stories reaches it as news. It may suggest a change to the feature
 card; nothing changes in the tracker unless the operator accepts. It never dispatches work and never
 picks a goal's move.
 
-> **Not yet built:** a suggested change to the feature's own ticket ([not built yet](#not-built-yet)).
-
 It was proposed as the _FeatureBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The level
 above it, a module's, is the module supervisor ([24](24-module-supervisor.md)). The name in code, config and the cockpit is _feature
 supervisor_; personas for the levels are for later.
@@ -32,7 +30,8 @@ supervisor_; personas for the levels are for later.
 - **A goal holds at most three open cards and questions to its feature together.** → [§](#questions) · `test/featureSupervisor.test.ts`
 - **The feature's ticket is the record of what the feature is and why; the notes never copy it.** A goal's wake carries the ticket, read from the world, beside the notes. → [§](#the-record-and-the-notes) · `test/featureSupervisor.test.ts`
 - **A change to the feature's ticket wakes every live goal under it**, as a change to the notes does, and expires no hold. → [§](#the-record-and-the-notes) · `test/featureSupervisor.test.ts`
-- **Nothing changes in the tracker unless the operator accepts**, and an accepted change is not written over a description that changed since it was suggested. → [§](#suggesting-a-change) · `test/featureSupervisor.test.ts`
+- **Nothing changes in the tracker unless the operator accepts**, and an accepted change is not written over a description or title that changed since it was suggested. → [§](#suggesting-a-change) · `test/featureSupervisor.test.ts`
+- **A change may be to the feature's own ticket as well as a story, and to its title, description or acceptance criteria; a part the tracker cannot write is refused before it reaches the operator.** → [§](#suggesting-a-change) · `test/featureSupervisor.test.ts`
 - **An inbox entry reaches it only once the operator shares it**, so nothing private ([16](16-inbox.md#private-until-shared)) reaches its notes and from there a goal or a worker. → [§](#inbox-entries) · `test/featureSupervisor.test.ts`
 - **An operator's correction of a boss's notes is the supervisor's own write, and the supervisor hears it**: those below are told as for `notes_write`, and the boss is woken with `notes_corrected`. → [§](#correcting-the-notes) · `test/featureSupervisor.test.ts`
 - **Without `supervisor.featureExtension` the extension is not asked**: the feature is the item's parent Feature. → [§](#which-feature) · `test/featureSupervisor.test.ts`
@@ -221,26 +220,38 @@ agents**, tells no one.
 
 ## Suggesting a change
 
-`suggest_change { story, description, source, reason }` puts a story's, or the feature's own, whole
-new description to the operator as a card. It is how the feature supervisor keeps the record
-current: what it learns goes onto the ticket by a change a person accepts, never into its notes in
-the ticket's place. A change to the feature's own ticket is not yet built; today `story` must be one
-of its stories. The card is an `answer_question` escalation on the story (`originRef` its root), marked
-`{ goal: <feature>, kind: 'story_change' }`, with the options **Accept** and **Decline**, and the
-change — the story, its type, the description as it read when suggested, the new one, the source and
-the reason — in its context. It is refused for a story not open in the world, not placed under the
-feature and not its child, or one whose description already reads that way. It counts toward the
-feature's three open cards.
+`suggest_change { story, title?, description?, acceptanceCriteria?, source, reason }` puts a new
+title, description or acceptance criteria, each given whole, for one of the feature's stories or the
+feature's own ticket (`story` its own number) to the operator as one card. It is how the feature
+supervisor keeps the record current: what it learns goes onto the ticket by a change a person
+accepts, never into its notes in the ticket's place. The card is an `answer_question` escalation on
+the ticket (`originRef` its root), marked `{ goal: <feature>, kind: 'story_change' }`, with the
+options **Accept** and **Decline**, and the change — the ticket, its type, its description and title
+as they read when suggested, the new parts, the source and the reason — in its context. It is
+refused for a ticket that is neither the feature nor a story open in the world placed under it or
+its child; when it names no part; when a part it names is one the tracker cannot write
+(`canSetIssueField`), so a change that could never be made never costs the operator a tap; and when
+every part named already reads that way. It counts toward the feature's three open cards.
+
+Acceptance criteria are their own field only where the tracker keeps one: Azure DevOps
+(`Microsoft.VSTS.Common.AcceptanceCriteria`). GitHub keeps them in the description, so there a
+change to them is a change to the description, and `acceptanceCriteria` is refused saying so. The
+world reads an Azure work item's acceptance criteria into its body
+([15](../v1/15-integrations.md#where-a-work-items-body-lives)), so the body as suggested guards them
+as it guards the description.
 
 `wireStoryChanges` (`src/supervisor/feature/storyChanges.ts`) acts on an answer that starts with
-_accept_. It writes nothing when the story's description in the world is no longer the one the
-suggestion was made against, or when no tracker can write a description. Otherwise it replaces the
-description (`setIssueBody` — `PATCH` the issue's body on GitHub; on Azure DevOps the field the
-item's type keeps its body in, `workItemBodyField`) and posts a comment saying it was changed at the
-operator's word, why, and the source. The feature hears the outcome as `operator_answered`
-(`applied`, `not_applied` or `failed`), beside the card's own answer. A decline writes nothing. The
-write is not retried: a restart between the accept and the write loses it, and the feature can
-suggest it again.
+_accept_. It writes nothing when the ticket's description or title in the world is no longer the one
+the suggestion was made against, or when no tracker can write a part it names. Otherwise it writes
+each part in turn — title, description, acceptance criteria — through `setIssueField` (`PATCH` the
+issue's title or body on GitHub; on Azure DevOps `System.Title`, the field the item's type keeps its
+body in, `workItemBodyField`, or the acceptance criteria field, `workItemField`) and posts a comment
+saying which parts were changed at the operator's word, why, and the source. The feature hears the
+outcome as `operator_answered` (`applied`, `not_applied` or `failed`, a failure naming the parts
+already written), beside the card's own answer. A decline writes nothing. The write is not retried:
+a restart between the accept and the write loses it, and the feature can suggest it again. A card
+raised before titles could be changed carries no title as suggested and is checked on its
+description alone.
 
 The description is written in the tracker's own format; on Azure DevOps that is HTML, as the world
 reads it.
@@ -256,7 +267,7 @@ reads it.
 | `answer_question`  | Answers a goal's question ([questions](#questions)).                                                                                                                                         |
 | `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card, with its gap.                                                                                                 |
 | `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                                                                                                      |
-| `suggest_change`   | A card suggesting a story's new description ([§](#suggesting-a-change)).                                                                                                                     |
+| `suggest_change`   | A card suggesting a new title, description or acceptance criteria for a story or the feature's own ticket ([§](#suggesting-a-change)).                                                       |
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)).                                                                                       |
 | `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                                                                                                               |
 | `notes_write`      | Replaces its notes (never a copy of the ticket) and tells its goals ([context](#the-record-and-the-notes)).                                                                                  |
@@ -347,7 +358,7 @@ which carries the notes as they were, the new ones and the reason, so it works f
 and does not write back what was removed. The feed records `notes corrected by the operator` under
 the supervisor.
 
-A suggested change is a card on Needs you under its story, with **Accept** and **Decline** as its
+A suggested change is a card on Needs you under its ticket, naming the parts it changes, with **Accept** and **Decline** as its
 one-tap answers.
 
 ## Configuration
@@ -372,8 +383,3 @@ Its wakes count toward `supervisor.fleetWakesPerHour` and `supervisor.maxWakes` 
 supervisor's. Its model, effort and session renewal are the `supervisor.*` keys every supervisor
 shares. Turned off, a feature supervisor already born keeps its row and history and hears nothing
 more.
-
-## Not built yet
-
-- **A suggested change to the feature's own ticket.** Today `suggest_change` takes one of its stories only.
-- **Changes to a story other than its description** — title, acceptance criteria as its own field.
