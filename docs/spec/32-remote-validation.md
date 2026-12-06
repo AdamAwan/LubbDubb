@@ -1,4 +1,4 @@
-# 31 — Cancel is scoped by goal
+# 32 — Cancel is scoped by goal
 
 v1's cancel settled "an open run" by resolving `(environment, tenant)` and finding whatever run is
 live under that pair right now ([v1 36](../v1/36-remote-validation.md#the-desk)'s `liveRemoteRun`).

@@ -498,3 +498,39 @@ test('a row standing on a set that goes back to proposed is retracted, and retur
   desk.run({ issues: [issue(12)] });
   assert.equal(system.store.humanTasks.getHumanTask(filed[0]!.id)!.status, 'open');
 });
+
+test('a reject retracts the bench row the release filed, and leaves the rows for the next planner', () => {
+  const system = build();
+  const desk = new ValidationReadyDesk(system.store);
+  system.store.validation.ingestValidation('issue:12', {
+    checks: [
+      {
+        id: 'merged-branch-gone',
+        seq: 0,
+        title: 'A squash-merged part branch is gone on both sides',
+        do: 'Run the harness against the fixture repo…',
+        expect: 'No reap ref, locally or on the remote.',
+        proof: null,
+        uses: [],
+        covers: [],
+        fleetCandidate: false,
+        candidateWhy: null,
+      },
+    ],
+    resources: [],
+    supersededReason: 'the plan no longer declares it',
+    amendNote: 'the plan was re-read',
+  });
+  system.store.verdicts.recordDelivery({ originRef: 'issue:12', summary: 'PR #40 landed it', by: 'assessor' });
+  system.store.validation.recordValidationAuthoring('issue:12', { note: 'wrote one check', emptyReason: null });
+  system.store.validation.releaseValidationPlan('issue:12');
+  desk.run({ issues: [issue(12)] });
+  const filed = system.store.humanTasks.listHumanTasksOfKind('validate');
+  assert.equal(filed.length, 1);
+  assert.equal(filed[0]!.status, 'open');
+
+  system.store.validation.withdrawValidationAuthoring('issue:12');
+  desk.run({ issues: [issue(12)] });
+  const retracted = system.store.humanTasks.getHumanTask(filed[0]!.id)!;
+  assert.equal(retracted.status, 'declined', 'a sent-back set is no longer accepted, so the bench row goes too');
+});

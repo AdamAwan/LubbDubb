@@ -148,7 +148,7 @@ export class RemoteRunDesk extends EventEmitter {
     const checks = checkSetStanding(store.validation.getValidationPlanRecord(goalRef), () =>
       store.validation.listValidationChecks(goalRef),
     );
-    if (!checks.accepted && checks.authoredAt !== null)
+    if (!checks.accepted && checks.awaitingAccept)
       return {
         ok: false,
         code: 409,

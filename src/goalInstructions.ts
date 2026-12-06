@@ -1,7 +1,7 @@
 import type { Config } from './config/config.js';
 import { workItemBodyField } from './integrations/azure/workItemBody.js';
 import type { Store } from './store/store.js';
-import type { IssueConclusion, IssueInstruction, Plan } from './types.js';
+import type { IssueInstruction } from './types.js';
 
 // → docs/spec/06-issue-pickup.md
 
@@ -84,18 +84,11 @@ export function writeGoalInstruction(
   store: GoalInstructionStore,
   originRef: string,
   text: string,
-): { instruction: IssueInstruction; conclusion: IssueConclusion; replanned: Plan | null } {
+): { instruction: IssueInstruction } {
   const instruction = store.instructions.addIssueInstruction({ originRef, text });
-  const conclusion = store.verdicts.recordIssueConclusion({
-    originRef,
-    verdict: 'more_work',
-    note: 'The operator wrote an instruction for this goal — it is in front of the next agent.',
-    by: 'operator',
-  });
-  const plan = store.plans.getPlanByOrigin(originRef);
-  const replanned = plan?.status === 'complete' ? store.plans.setPlanStatus(plan.id, 'planning') : null;
+  store.verdicts.clearDelivery(originRef);
   for (const listener of instructionListeners.get(store) ?? []) listener(instruction);
-  return { instruction, conclusion, replanned };
+  return { instruction };
 }
 
 export function withdrawGoalInstruction(
@@ -111,4 +104,4 @@ export function withdrawGoalInstruction(
   return { ok: true, standing: standing.length };
 }
 
-type GoalInstructionStore = Pick<Store, 'instructions' | 'verdicts' | 'plans'>;
+type GoalInstructionStore = Pick<Store, 'instructions' | 'verdicts'>;

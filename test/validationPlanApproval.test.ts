@@ -341,6 +341,11 @@ test('accepting releases the set; rejecting takes the stamp off and leaves the r
     false,
     'and the validation planner is dispatchable again — a refused set nobody rewrites is the quiet failure',
   );
+  assert.equal(
+    checkSetReleased({ record: sentBack, checks: system.store.validation.listValidationChecks(GOAL) }),
+    false,
+    'a sent-back set still has rows and no stamp, but the note it kept means it is not accepted either',
+  );
   system.store.close();
 });
 
