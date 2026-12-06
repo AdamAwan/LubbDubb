@@ -111,7 +111,8 @@ placeholders.
   a new feature, a feature's question or notes, a merged pull request, an arrival, a shared inbox
   item and a weekly look wake it; with no live feature left it retires, passing its open questions
   to the overseer first; each question waiting on a feature or module shows on its card, with how
-  long it has waited, and the overseer can answer it there. Not built: writing an accepted document
+  long it has waited, and the overseer can answer it there; a feature or goal in no module says so on
+  its card. Not built: writing an accepted document
   change.
   → [24](spec/24-module-supervisor.md)
 - **Source reads** — done: a supervisor reads a source through a query, a script or a question the

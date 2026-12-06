@@ -210,6 +210,31 @@ test('a feature placed in a module gives it one supervisor, under its own key, w
   assert.ok(!section.supervisors.some((s) => s.goal < 0), 'a module is not listed as a goal');
 });
 
+test('a feature in no module, and a goal under it, say so; one in a module, or with modules off, does not', async () => {
+  const { system } = await placed();
+  const section = supervisorSection(system.store, system.config);
+  assert.deepEqual(
+    section.features.map((f) => [f.goal, f.noModule]),
+    [
+      [FEATURE, false],
+      [LONE, true],
+    ],
+  );
+  assert.deepEqual(
+    section.supervisors.map((s) => [s.goal, s.noModule]),
+    [
+      [GOAL, false],
+      [LONE_GOAL, true],
+    ],
+  );
+  const off = supervisorSection(system.store, { supervisor: { ...system.config.supervisor, module: false } });
+  assert.ok(![...off.features, ...off.supervisors].some((l) => l.noModule), 'modules off: no line says it');
+
+  const bare = await placed({ source: null, moduleExtension: false });
+  const none = supervisorSection(bare.system.store, bare.system.config);
+  assert.ok(![...none.features, ...none.supervisors].some((l) => l.noModule), 'never asked: no line says it');
+});
+
 test('a module supervisor hears only its own kinds of news', async () => {
   const { system } = await placed();
   const before = system.store.supervisor.undeliveredEvents(MODULE).length;

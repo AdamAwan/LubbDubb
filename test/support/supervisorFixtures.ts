@@ -5,6 +5,7 @@ import type {
   SupervisorFeedRow,
   SupervisorGoalPayload,
   SupervisorLine,
+  GoalSupervisorLine,
   FeatureSupervisorLine,
   ModuleSupervisorLine,
   SupervisorPick,
@@ -81,7 +82,7 @@ function lastWord(now: number, goal: number | null): SupervisorFeedRow | null {
   return rows(now).find((r) => r.goal === goal && LAST_WORD_KINDS.includes(r.kind)) ?? null;
 }
 
-function lines(now: number): SupervisorLine[] {
+function lines(now: number): GoalSupervisorLine[] {
   return [
     {
       goal: 364,
@@ -95,6 +96,7 @@ function lines(now: number): SupervisorLine[] {
       wakesThisHour: 1,
       queuedEvents: 0,
       lastWord: lastWord(now, 364),
+      noModule: true,
     },
     {
       goal: 390,
@@ -108,6 +110,7 @@ function lines(now: number): SupervisorLine[] {
       wakesThisHour: 2,
       queuedEvents: 1,
       lastWord: lastWord(now, 390),
+      noModule: false,
     },
     {
       goal: 395,
@@ -121,6 +124,7 @@ function lines(now: number): SupervisorLine[] {
       wakesThisHour: 6,
       queuedEvents: 2,
       lastWord: lastWord(now, 395),
+      noModule: false,
     },
   ];
 }
@@ -148,6 +152,7 @@ function featureLine(now: number): FeatureSupervisorLine {
     nextTimerAt: null,
     lastWord: null,
     title: 'Checkout and payments',
+    noModule: false,
     notes:
       'Refunds keep working on the old provider until every payment has moved (decided on the 2 Dec call).\n' +
       'A failed charge is retried once, never twice — finance asked, after the double-charge in October.',

@@ -57,6 +57,7 @@ test('the supervisor section holds the newest 200 rows and a line per live super
       wakesThisHour: 0,
       queuedEvents: 2,
       lastWord: null,
+      noModule: false,
     },
   ]);
   assert.deepEqual(
