@@ -27,7 +27,8 @@ import { readTry } from '../tools/readTry.js';
 import { questionAsk } from '../tools/questionAsk.js';
 import { scriptWrite } from '../tools/scriptWrite.js';
 import { readChange, readRegister, readStop } from '../tools/standingReadTools.js';
-import { liveFeaturesOf, moduleFor, readModuleDoc } from './modules.js';
+import { liveFeatureOf } from '../feature/features.js';
+import { liveFeaturesOf, liveModuleOf, moduleFor, readModuleDoc } from './modules.js';
 import { forwardModuleQuestion } from './questions.js';
 
 // → docs/spec/24-module-supervisor.md#tools
@@ -37,6 +38,7 @@ export const MODULE_TOOL_NAMES = [
   'answer_question',
   'forward_question',
   'notify_feature',
+  'notify_goal',
   'suggest_doc_change',
   'ask_operator',
   'timer_set',
@@ -218,6 +220,42 @@ const notifyFeature: SupervisorToolFactory = (ctx) => ({
   },
 });
 
+const notifyGoalSchema = z.object({
+  goal: z.number().int().min(1).describe('A live goal whose feature is in this module.'),
+  note: z.string().trim().min(1).max(NOTE_MAX).describe('What that goal’s supervisor should know. It decides.'),
+  reason: reasonField,
+});
+
+const notifyGoal: SupervisorToolFactory = (ctx) => ({
+  description:
+    'Tell one goal’s supervisor directly where its work drifts from the module’s conventions. It is woken with a ' +
+    'module_note and decides for itself; its feature’s supervisor is told too.',
+  inputSchema: toolSchema(notifyGoalSchema),
+  handler: (args) => {
+    const parsed = parseArgs(ctx, 'notify_goal', notifyGoalSchema, args);
+    if (!parsed.ok) return parsed.result;
+    const { goal, note, reason } = parsed.value;
+    const { deps, caller } = ctx;
+    const feature = liveFeatureOf(deps, goal);
+    if (feature === null || liveModuleOf(deps, feature) !== caller.goal)
+      return refuse(ctx, 'notify_goal', `#${goal} is not a live goal under a feature in module ${name(ctx)}`);
+    deps.events.enqueue({
+      goal,
+      kind: 'module_note',
+      summary: `module ${name(ctx)}: ${oneLine(note)}`,
+      payload: { module: caller.goal, feature, note },
+    });
+    deps.events.enqueue({
+      goal: feature,
+      kind: 'module_note',
+      summary: `module ${name(ctx)} told #${goal}: ${oneLine(note)}`,
+      payload: { module: caller.goal, goal, note },
+    });
+    feedRow(ctx, 'decided', `told #${goal} (feature #${feature}): ${oneLine(note)} — ${reason}`);
+    return done({ told: goal, feature });
+  },
+});
+
 const docSchema = z.object({
   text: z
     .string()
@@ -315,6 +353,7 @@ const MODULE_TOOLS: Record<ModuleToolName, SupervisorToolFactory> = {
   answer_question: answerQuestion,
   forward_question: forwardQuestionTool,
   notify_feature: notifyFeature,
+  notify_goal: notifyGoal,
   suggest_doc_change: suggestDocChange,
   ask_operator: moduleAskOperator,
   timer_set: timerSet,
