@@ -45,7 +45,7 @@ export interface DesktopRemoteValidation {
   sheets(goalRef: string): RemoteSheetView[];
   give: RemoteIntentDesk['give'];
   press: RemoteRunDesk['press'];
-  cancel(environment: string): RemoteRun | null;
+  cancel(goalRef: string, environment: string): RemoteRun | null;
   prepareTenant(environment: string): ReturnType<RemoteRunDesk['beginPrepareTenant']>;
   /** What answers each tenant step, as the press runs it. Null for an environment config does not name. */
   tenantSteps(environment: string): ReturnType<RemoteRunDesk['tenantSteps']> | null;

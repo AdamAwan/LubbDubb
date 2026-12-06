@@ -137,9 +137,9 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
   app.post(
     '/api/issues/:number/remote-validation/:environment/cancel',
     checked({ params: EnvironmentParams }, ({ params, reply }) => {
-      const cancelled = system.remoteRuns.cancel(params.environment, null);
+      const cancelled = system.remoteRuns.cancel(issueOrigin(params.number), params.environment);
       if (cancelled === null)
-        return reply.code(404).send({ error: `no run is live on "${params.environment}" for this goal's tenant.` });
+        return reply.code(404).send({ error: `no run is live on "${params.environment}" for #${params.number}.` });
       hub.broadcast({ type: 'dirty', sections: ['goals'] });
       return { ok: true, run: cancelled };
     }),

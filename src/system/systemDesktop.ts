@@ -83,7 +83,7 @@ export function desktopRemoteValidation(
       ),
     give: (goalRef, environment) => remoteIntents.give(goalRef, environment),
     press: (goalRef, environment) => remoteRuns.press(goalRef, environment),
-    cancel: (environment) => remoteRuns.cancel(environment, null),
+    cancel: (goalRef, environment) => remoteRuns.cancel(goalRef, environment),
     prepareTenant: (environment) => remoteRuns.beginPrepareTenant(environment),
     tenantSteps: (environment) => {
       const env = config.environments.find((e) => e.name === environment);
