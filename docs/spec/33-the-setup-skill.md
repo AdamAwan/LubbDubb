@@ -10,7 +10,7 @@ change nothing in its checks.
 
 - **The skill is offered only from an install that carries it.** `setupSkillIn` (`src/setup/skill.ts`) answers null unless `.claude/skills/setup-lubbdubb/SKILL.md` is under the install root, so no surface names a skill that is not there to run. → [§](#where-it-runs) · `test/setupSkill.test.ts`
 - **Boot names the skill only while there is no config file.** Once a file exists the line is gone; it is a first-run nudge, not a standing reminder. → [§](#at-boot) · `test/setupSkill.test.ts`
-- **The offer is a link, never a gate.** Neither surface blocks a start, a pulse or the two-question setup beside it. → [§](#in-the-cockpit) · _no test_
+- **The offer is a link, never a gate.** Neither surface blocks a start, a pulse or the two-question setup beside it. → [§](#in-the-cockpit) · `test/setupSkill.test.ts`
 
 ## Where it runs
 

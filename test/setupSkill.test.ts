@@ -4,6 +4,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setupBootLine, setupSkillIn } from '../src/setup/skill.js';
+import { buildSetupReading } from '../src/setup/reading.js';
+import type { SetupProbes } from '../src/setup/probes.js';
+import { defaultPromptTemplates } from '../src/dispatcher/promptTemplates.js';
+import { askQueue } from '../src/server/askReads.js';
+import { loadConfig } from './support/config.js';
+import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
+import { buildSystem } from './support/system.js';
 import { repoPath } from './support/paths.js';
 
 // → docs/spec/33-the-setup-skill.md
@@ -25,4 +32,40 @@ test('boot names the skill only while there is no config file', () => {
   assert.ok((setupBootLine(false, skill) ?? '').endsWith(`open Claude Code in ${root} and run /setup-lubbdubb`));
   assert.equal(setupBootLine(true, skill), null);
   assert.equal(setupBootLine(false, null), null);
+});
+
+test('the offer is a link, never a gate: it changes no check and no ask', async () => {
+  const config = loadConfig({ dbPath: ':memory:' });
+  const system = buildSystem(config, { worktrees: new FakeWorktreeManager() });
+  const configFile = join(mkdtempSync(join(tmpdir(), 'offer-')), 'lubbdubb.config.json');
+  const reading = (installRoot: string) => {
+    const probes: SetupProbes = {
+      originUrl: () => Promise.resolve('git@github.com:acme/app.git'),
+      isRepo: () => Promise.resolve(true),
+      gitEmail: () => Promise.resolve('adam@acme.com'),
+      commitFor: () => Promise.resolve('4f2a91c'),
+      remoteHead: () => Promise.resolve('main'),
+      agentVersion: () => Promise.resolve({ kind: 'ok', version: '2.1.4' }),
+      viewerLogin: () => Promise.resolve('adamawan'),
+      installRoot: () => installRoot,
+      azSignedIn: () => Promise.resolve(false),
+      env: () => undefined,
+    };
+    return buildSetupReading({
+      config,
+      store: system.store,
+      probes,
+      configFile,
+      pending: [],
+      prompts: defaultPromptTemplates(),
+    });
+  };
+  const offered = await reading(repoPath('.'));
+  const plain = await reading(mkdtempSync(join(tmpdir(), 'no-skill-')));
+  assert.notEqual(offered.setupSkill, null);
+  assert.equal(plain.setupSkill, null);
+  const strip = (checks: typeof offered.checks) => checks.map(({ id, verdict }) => ({ id, verdict }));
+  assert.deepEqual(strip(offered.checks), strip(plain.checks));
+  const asks = (r: typeof offered) => askQueue(system, r).map((row) => [row.kind, row.focusRank]);
+  assert.deepEqual(asks(offered), asks(plain));
 });
