@@ -32,6 +32,7 @@ import { parentFeature } from './featureOf.js';
 import { liveModuleOf, moduleContextFor } from '../module/modules.js';
 import { askModule, passOnQuestion } from '../module/questions.js';
 import { liveGoalsOf } from './features.js';
+import { changedFields, fieldList } from './storyChanges.js';
 
 // → docs/spec/22-feature-supervisor.md#tools
 
@@ -226,14 +227,15 @@ const notifyGoal: SupervisorToolFactory = (ctx) => ({
   },
 });
 
+const changeText = (what: string) => z.string().trim().min(1).max(CHANGE_MAX).optional().describe(what);
+
 const suggestSchema = z.object({
-  story: z.number().int().min(1).describe('A story of this feature.'),
-  description: z
-    .string()
-    .trim()
-    .min(1)
-    .max(CHANGE_MAX)
-    .describe('The story’s whole new description, in the tracker’s own format (HTML on Azure DevOps).'),
+  story: z.number().int().min(1).describe('A story of this feature, or the feature itself.'),
+  title: z.string().trim().min(1).max(NOTE_MAX).optional().describe('Its whole new title.'),
+  description: changeText('Its whole new description, in the tracker’s own format (HTML on Azure DevOps).'),
+  acceptanceCriteria: changeText(
+    'Its whole new acceptance criteria, where the tracker keeps them as their own field (Azure DevOps, in HTML).',
+  ),
   source: z
     .string()
     .trim()
@@ -243,43 +245,77 @@ const suggestSchema = z.object({
   reason: reasonField,
 });
 
+type AskedChange = Record<'title' | 'description' | 'acceptanceCriteria', string | null>;
+
+/** Why a suggested change is not put to the operator, or null. */
+function suggestRefusal(deps: SupervisorDeps, issue: Issue, asked: AskedChange): string | null {
+  const fields = changedFields(asked);
+  if (fields.length === 0) return 'name at least one of title, description and acceptanceCriteria';
+  const cannot = fields.find((f) => !deps.canSetIssueField(f.field));
+  if (cannot?.field === 'acceptanceCriteria')
+    return 'this tracker keeps no acceptance criteria field; suggest them as part of the description';
+  if (cannot !== undefined) return `this deployment cannot write a ticket's ${fieldList([cannot.field])}`;
+  const unchanged =
+    asked.acceptanceCriteria === null &&
+    (asked.title === null || asked.title === issue.title.trim()) &&
+    (asked.description === null || asked.description === issue.body.trim());
+  return unchanged ? `#${issue.number} already reads that way` : null;
+}
+
 const suggestChange: SupervisorToolFactory = (ctx) => ({
   description:
-    'Suggest a change to one of the feature’s stories, as a card for the operator. Nothing changes in the tracker ' +
-    'unless they accept; then the description is replaced and a comment says why. Name the source.',
+    'Suggest a change to the feature’s own ticket or one of its stories, as a card for the operator: a new title, ' +
+    'description or acceptance criteria. Nothing changes in the tracker unless they accept; then each part named ' +
+    'is replaced and a comment says why. Name the source.',
   inputSchema: toolSchema(suggestSchema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'suggest_change', suggestSchema, args);
     if (!parsed.ok) return parsed.result;
-    const { story, description, source, reason } = parsed.value;
+    const { story, source, reason } = parsed.value;
     const { deps, caller } = ctx;
     const issue = issues(deps).find((i) => i.number === story);
-    if (issue === undefined || issue.state !== 'open' || !inFeature(deps, caller.goal, issue))
-      return refuse(ctx, 'suggest_change', `#${story} is not an open story of feature #${caller.goal}`);
-    if (issue.body.trim() === description.trim())
-      return refuse(ctx, 'suggest_change', `#${story}'s description already reads that way`);
+    const own = story === caller.goal;
+    if (issue === undefined || issue.state !== 'open' || !(own || inFeature(deps, caller.goal, issue)))
+      return refuse(ctx, 'suggest_change', `#${story} is neither feature #${caller.goal} nor an open story of it`);
+    const asked: AskedChange = {
+      title: parsed.value.title ?? null,
+      description: parsed.value.description ?? null,
+      acceptanceCriteria: parsed.value.acceptanceCriteria ?? null,
+    };
+    const fields = changedFields(asked);
+    const why = suggestRefusal(deps, issue, asked);
+    if (why !== null) return refuse(ctx, 'suggest_change', why);
     const full = cardLimitRefusal(deps, caller.goal);
     if (full !== null) return refuse(ctx, 'suggest_change', full);
+    const what = fieldList(fields.map((f) => f.field));
+    const proposed = fields.flatMap(({ field, value }) => ['', `Proposed ${fieldList([field])}:`, '', value]);
     const escalation = deps.escalations.create({
       type: 'answer_question',
       prompt: [
-        `Change the description of #${story} (${issue.title})?`,
+        own
+          ? `Change the ${what} of feature #${story} (${issue.title}), the feature’s own ticket?`
+          : `Change the ${what} of #${story} (${issue.title})?`,
         '',
         `Why: ${reason}`,
         `Source: ${source}`,
-        '',
-        'Proposed description:',
-        '',
-        description,
+        ...proposed,
       ].join('\n'),
       context: {
         originRef: issueOriginRef('root', story),
         supervisor: { goal: caller.goal, kind: 'story_change' },
         options: ['Accept', 'Decline'],
-        change: { story, type: issue.issueType ?? null, before: issue.body, description, source, reason },
+        change: {
+          story,
+          type: issue.issueType ?? null,
+          before: issue.body,
+          beforeTitle: issue.title,
+          ...asked,
+          source,
+          reason,
+        },
       },
     });
-    feedRow(ctx, 'asked', `suggested a change to #${story}: ${oneLine(reason)} (source: ${oneLine(source)})`);
+    feedRow(ctx, 'asked', `suggested a change to #${story}'s ${what}: ${oneLine(reason)} (source: ${oneLine(source)})`);
     return done({ card: escalation.id, means: 'Nothing changes unless the operator accepts; you hear either way.' });
   },
 });

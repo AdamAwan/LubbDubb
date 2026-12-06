@@ -42,8 +42,10 @@ An item is ticked only when every box is true:
 
 ## 3 — Finish stage 4 (Owners at every level)
 
-4. **A feature supervisor suggests a change to its own ticket**, and to a story's title and
-   acceptance criteria, not only its description. → [22](spec/22-feature-supervisor.md#not-built-yet)
+4. **Prove a suggested change to a feature's own ticket, title or acceptance criteria on a real
+   `claude`.** Built: `suggest_change` takes the feature's own ticket and a title, description or
+   acceptance criteria, tested against a fake. Left: one real feature supervisor suggesting one, and
+   the write on a real tracker. → [22](spec/22-feature-supervisor.md#suggesting-a-change)
 5. **A module supervisor tells a goal directly** where its work drifts from the module's
    conventions. Decide whether an accepted document change stays the operator's commit.
    → [24](spec/24-module-supervisor.md#not-built-yet)

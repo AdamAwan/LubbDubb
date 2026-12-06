@@ -6,6 +6,7 @@ import type { SourceReads } from '../sources/reads.js';
 import type { Store } from '../store/store.js';
 import type { MenuItem } from '../types.js';
 import type { AppErrorsPayload } from '../wire.js';
+import type { IssueField } from '../sink/actionSink.js';
 import type { SupervisorEvents } from './events.js';
 import type { SupervisorFeed } from './feed.js';
 import type { ShelfAgents } from './shelves.js';
@@ -33,4 +34,6 @@ export interface SupervisorDeps {
   /** Reads the project's sources for a supervisor, guarded and recorded. → docs/spec/26-source-reads.md */
   reads: SourceReads;
   questions: ReadQuestions;
+  /** Whether the tracker can write this part of a ticket, so a change it cannot make is never put to the operator. */
+  canSetIssueField: (field: IssueField) => boolean;
 }

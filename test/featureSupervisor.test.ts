@@ -434,6 +434,90 @@ test('a declined change, or one whose story changed since, writes nothing', asyn
   assert.ok(system.store.supervisor.undeliveredEvents(FEATURE).some((e) => e.payload.outcome === 'not_applied'));
 });
 
+async function outcome(system: System): Promise<void> {
+  for (let i = 0; i < 20 && !system.store.supervisor.undeliveredEvents(FEATURE).some((e) => e.payload.outcome); i++)
+    await new Promise((r) => setTimeout(r, 5));
+}
+
+test('a change to the feature’s own ticket, or to a story’s title, is suggested and written the same way', async () => {
+  const { system, brain } = await placed();
+  const refused: string[] = [];
+  scripted(brain, {
+    [FEATURE]: async (input, call) => {
+      if (!heard(input, 'goal_opened')) return void (await call('hold', { reason: 'x' }));
+      json(
+        await call('suggest_change', {
+          story: FEATURE,
+          title: 'Account export, CSV and JSON',
+          description: 'Export what an account holds, as CSV or JSON.',
+          source: 'Priya call, 2 Dec',
+          reason: 'the customer asked for JSON',
+        }),
+      );
+      for (const args of [
+        { story: GOAL, source: 's', reason: 'r' },
+        { story: GOAL, acceptanceCriteria: 'done when', source: 's', reason: 'r' },
+        { story: GOAL, title: 'Story 12', source: 's', reason: 'r' },
+      ]) {
+        const result = await call('suggest_change', args);
+        assert.equal(result.isError, true);
+        refused.push(JSON.stringify(result.content));
+      }
+    },
+  });
+  await wake(system);
+  assert.match(refused[0]!, /at least one of title, description and acceptanceCriteria/);
+  assert.match(
+    refused[1]!,
+    /keeps no acceptance criteria field/,
+    'a field the tracker lacks is never put to the operator',
+  );
+  assert.match(refused[2]!, /already reads that way/);
+  const card = system.store.escalations
+    .listOpenEscalations()
+    .find((e) => (e.context.supervisor as { kind?: string }).kind === 'story_change')!;
+  assert.match(
+    card.prompt,
+    /^Change the title and description of feature #50 \(Account export\), the feature’s own ticket\?/,
+  );
+  assert.match(card.prompt, /Proposed title:\n\nAccount export, CSV and JSON/);
+
+  system.escalations.answer(card.id, 'Accept');
+  await outcome(system);
+  const feature = (await system.connector.getState()).issues.find((i) => i.number === FEATURE)!;
+  assert.equal(feature.title, 'Account export, CSV and JSON');
+  assert.equal(feature.body, 'Export what an account holds, as CSV or JSON.');
+  const comments = await system.connector.listIssueComments(FEATURE, null);
+  assert.match(comments.at(-1)?.body ?? '', /^The title and description were updated/);
+});
+
+test('an accepted change is not written over a title that changed since it was suggested', async () => {
+  const { system } = await placed();
+  const id = system.escalations.create({
+    type: 'answer_question',
+    prompt: 'Change?',
+    context: {
+      supervisor: { goal: FEATURE, kind: 'story_change' },
+      options: ['Accept', 'Decline'],
+      change: {
+        story: GOAL,
+        type: 'User Story',
+        before: 'story 12 as written',
+        beforeTitle: 'An older title',
+        title: 'A new title',
+        source: 's',
+        reason: 'r',
+      },
+    },
+  }).id;
+  system.escalations.answer(id, 'Accept');
+  await outcome(system);
+  const story = (await system.connector.getState()).issues.find((i) => i.number === GOAL)!;
+  assert.equal(story.title, 'Story 12');
+  const told = system.store.supervisor.undeliveredEvents(FEATURE).find((e) => e.payload.outcome === 'not_applied');
+  assert.match(told?.summary ?? '', /title changed since the suggestion/);
+});
+
 test('an inbox entry on a story reaches its feature supervisor only once it is shared', async () => {
   const root = mkdtempSync(join(tmpdir(), 'feature-inbox-'));
   const { system } = await placed({ discussionsDir: join(root, 'notes') });

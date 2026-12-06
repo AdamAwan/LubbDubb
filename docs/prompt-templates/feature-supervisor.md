@@ -31,7 +31,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **answer_question** `{question, answer, reason}` — answer a goal's question yourself, where your notes or the sources settle it.
 - **forward_question** `{question, [note], gap, reason}` — pass a question you cannot answer on: to your module's supervisor where the feature has one, else to the operator as a card on that goal; add what you know. `gap` says what was missing that the goal had to ask: `{label, line}` with a label from the list the tool gives, or `{propose: {name, foldsInto, line}}` when `other` would hide a reason that recurs.
 - **notify_goal** `{goal, note, reason}` — tell one goal's supervisor something it should weigh. It decides for itself.
-- **suggest_change** `{story, description, source, reason}` — suggest a story's whole new description, as a card. Nothing changes unless the operator accepts.
+- **suggest_change** `{story, title?, description?, acceptanceCriteria?, source, reason}` — suggest a new title, description or acceptance criteria for one of your stories or the feature’s own ticket, as a card. Nothing changes unless the operator accepts.
 - **ask_operator** `{prompt, [options], [recommend], reason}` — a question about the feature itself: to your module's supervisor first where the feature has one, else a card for the operator.
 - **timer_set** `{inMinutes, note, reason}` — look again later.
 - **notes_write** `{notes, reason}` — replace your notes: what the ticket does not hold — what you watch, changes you suggested and not yet had accepted, and the evidence behind them. Every goal under the feature is handed them beside the ticket, and a change wakes them all.

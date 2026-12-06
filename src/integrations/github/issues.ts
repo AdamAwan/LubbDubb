@@ -2,7 +2,8 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { ErrorRecorder } from '../../errorLog.js';
 import type {
   IssueCloseInput,
-  IssueBodyInput,
+  IssueField,
+  IssueFieldInput,
   IssueCommentInput,
   IssueCreateInput,
   IssueKeyHit,
@@ -20,7 +21,7 @@ import type {
   IssueCreateCapable,
   IssueKeySearchCapable,
   IssueLabelCapable,
-  IssueBodyCapable,
+  IssueFieldCapable,
   IssueReopenCapable,
   RefResolvable,
   TicketHistoryCapable,
@@ -59,7 +60,7 @@ export class GitHubIssuesIntegration
     IssueCommentReadable,
     IssueKeySearchCapable,
     IssueReopenCapable,
-    IssueBodyCapable,
+    IssueFieldCapable,
     TicketHistoryCapable
 {
   readonly id = 'issues:github';
@@ -127,13 +128,17 @@ export class GitHubIssuesIntegration
     return { ok: true, ref: issueOriginRef('root', number) };
   }
 
-  canSetIssueBody(): boolean {
-    return this.opts.api.setIssueBody !== undefined;
+  canSetIssueField(field: IssueField): boolean {
+    return this.opts.api.updateIssue !== undefined && field !== 'acceptanceCriteria';
   }
 
-  async setIssueBody(input: IssueBodyInput): Promise<SendResult> {
-    if (this.opts.api.setIssueBody === undefined) throw new Error('this GitHub client cannot write a description');
-    await this.opts.api.setIssueBody(input.number, input.body);
+  async setIssueField(input: IssueFieldInput): Promise<SendResult> {
+    if (this.opts.api.updateIssue === undefined || input.field === 'acceptanceCriteria')
+      throw new Error(`this GitHub client cannot write an issue's ${input.field}`);
+    await this.opts.api.updateIssue(
+      input.number,
+      input.field === 'title' ? { title: input.value } : { body: input.value },
+    );
     return { ok: true, ref: issueOriginRef('root', input.number) };
   }
 

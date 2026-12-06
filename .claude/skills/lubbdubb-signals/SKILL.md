@@ -16,12 +16,12 @@ refer to it: lowercase words joined by hyphens, and never renamed lightly — a 
 returns for `signals.dropAfterDays` days is removed. The tools come from the MCP config the
 operator named in `sources.mcpConfig`; nothing else is loaded.
 
-| Name            | Where                                            | Query                                         | Fresh for | What to keep                                                  |
-| --------------- | ------------------------------------------------ | --------------------------------------------- | --------- | ------------------------------------------------------------- |
-| `company-goals` | `docs/mission.md` and `docs/roadmap.md`          | The mission's "Still to build"; each stage's status | 7 days | Each unbuilt line in one sentence, and which stage is started |
-| `finish-list`   | `docs/finish-list.md`                            | The first unticked item, then the rest in order | 1 day   | The item in progress, and what its "Done means" still lacks   |
-| `tool-usage`    | The `tool-usage` script (`lubbdubb-sources`)     | `tool` empty, the last 7 days                 | 1 day     | The most-called tools, and any with more than 10% refused     |
-| `live-bugs`     | The `recent-errors` script (`lubbdubb-sources`)  | `match` empty, the last 7 days                | 1 hour    | Each kind of error with how many times it came                |
+| Name            | Where                                           | Query                                           | Fresh for | What to keep                                                   |
+| --------------- | ----------------------------------------------- | ----------------------------------------------- | --------- | -------------------------------------------------------------- |
+| `company-goals` | `docs/mission.md` and `docs/roadmap.md`         | The mission's aims; each roadmap stage's status | 7 days    | Each unbuilt stage in one sentence, and which stage is started |
+| `finish-list`   | `docs/finish-list.md`                           | The first unticked item, then the rest in order | 1 day     | The item in progress, and what its "Done means" still lacks    |
+| `tool-usage`    | The `tool-usage` script (`lubbdubb-sources`)    | `tool` empty, the last 7 days                   | 1 day     | The most-called tools, and any with more than 10% refused      |
+| `live-bugs`     | The `recent-errors` script (`lubbdubb-sources`) | `match` empty, the last 7 days                  | 1 hour    | Each kind of error with how many times it came                 |
 
 LubbDubb has no customers' accounts and no release calendar: it is merged to `v2` when ready, and
 its one user is its operator. So there is no `customer-value` or `release-dates` signal.
@@ -36,23 +36,23 @@ neither for what concerns everyone. The signal's `summary` is then a one-line he
 text changes wakes the supervisor that owns that feature or module, so keep an entry word for word
 while nothing in it has changed.
 
-| Signal          | Split by | How to tell which feature or module a record concerns                  |
-| --------------- | -------- | ---------------------------------------------------------------------- |
-| `live-bugs`     | module   | The error's `source`, which names the subsystem that recorded it       |
-| `tool-usage`    | —        | Unscoped: one entry for everyone                                       |
-| `company-goals` | —        | Unscoped: one entry for everyone                                       |
-| `finish-list`   | —        | Unscoped: one entry for everyone                                       |
+| Signal          | Split by | How to tell which feature or module a record concerns            |
+| --------------- | -------- | ---------------------------------------------------------------- |
+| `live-bugs`     | module   | The error's `source`, which names the subsystem that recorded it |
+| `tool-usage`    | —        | Unscoped: one entry for everyone                                 |
+| `company-goals` | —        | Unscoped: one entry for everyone                                 |
+| `finish-list`   | —        | Unscoped: one entry for everyone                                 |
 
 ## Narrowing to one feature
 
 A feature supervisor reads the same sources, in full, for the feature it owns, through the tools the
 operator listed in `sources.tools`. Say how to narrow each query to one feature:
 
-| Source           | How to narrow it to one feature                                   |
-| ---------------- | ----------------------------------------------------------------- |
-| `tool-usage`     | `tool`: text the feature's tool names share                       |
-| `recent-errors`  | `match`: text in the messages the feature's code records          |
-| The specs        | The spec that owns the feature, by `docs/README.md`               |
+| Source          | How to narrow it to one feature                          |
+| --------------- | -------------------------------------------------------- |
+| `tool-usage`    | `tool`: text the feature's tool names share              |
+| `recent-errors` | `match`: text in the messages the feature's code records |
+| The specs       | The spec that owns the feature, by `docs/README.md`      |
 
 A record a feature supervisor cites is named by the script, its arguments and its period, or by a
 spec's file and section, so the overseer can run or open it.
