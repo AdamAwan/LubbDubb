@@ -7306,21 +7306,39 @@ button.cn-grow {
   background: color-mix(in srgb, var(--cn-violet) 85%, var(--cn-fg));
   color: var(--cn-on-accent);
 }
-/* ---------- Pull requests: the two boxes side by side ----------
+/* ---------- Pull requests: one readable column, the short Assigned list on top ----------
    → docs/spec/11-needs-you.md#pull-requests */
-.cn-prs-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
+.cn-ny.cn-prs {
+  max-width: 980px;
 }
-@media (min-width: 1100px) {
-  .cn-prs-cols {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
+.cn-prs-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 .cn-ny-prbox {
   min-width: 0;
+  padding-bottom: 10px;
+}
+.cn-prs .cn-prcards {
+  gap: 8px;
+  padding: 0 14px;
+}
+.cn-prs .cn-prcards .cn-group,
+.cn-prs .cn-prcards .cn-group.cn-group-title {
+  margin-top: 14px;
+  padding: 6px 2px 0;
+  font-size: 13px;
+}
+.cn-prs .cn-prcards .cn-group-title .cn-group-t {
+  font-weight: 600;
+  color: var(--cn-fg);
+}
+.cn-prs .cn-prcard {
+  padding: 12px 14px;
+}
+.cn-prs .cn-prcard-said {
+  font-size: 13.5px;
 }
 .cn .cn-ny-all {
   margin-left: auto;
@@ -9461,6 +9479,7 @@ span.cn-gl-dot {
   flex-direction: column;
   gap: 14px;
   max-width: 980px;
+  margin-inline: auto;
 }
 .ib-head > h2 {
   margin: 0 0 4px;
@@ -9546,11 +9565,31 @@ span.cn-gl-dot {
 }
 .ib-drop-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 8px 14px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
   font-size: 12.5px;
+}
+.ib-drop-line,
+.ib-drop-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ib-drop-meta {
+  flex-wrap: wrap;
+  padding-left: 12px;
+}
+.cn .ib-drop-line > .btn {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 600;
 }
 .ib-drop-body {
   display: flex;
