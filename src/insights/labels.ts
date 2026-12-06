@@ -12,18 +12,28 @@ const UNUSED_MS = 30 * 24 * 3_600_000;
 const LINE_MAX = 300;
 const NAME = /^[a-z][a-z0-9-]{1,29}$/;
 
-export const LABEL_QUESTIONS = ['gap', 'send_back', 'review_comment'] as const satisfies readonly LabelQuestion[];
+export const LABEL_QUESTIONS = [
+  'gap',
+  'send_back',
+  'review_comment',
+  'source',
+] as const satisfies readonly LabelQuestion[];
+
+/** A declined plan's gap label when nothing was missing: it settles the decline and is never counted as a gap. */
+export const NOTHING_MISSING = 'nothing-missing';
 
 const CORE_LABELS: Record<LabelQuestion, readonly string[]> = {
-  gap: ['requirement', 'decision', 'customer', 'constraint', 'access', 'test-data', 'design'],
+  gap: ['requirement', 'decision', 'customer', 'constraint', 'access', 'test-data', 'design', NOTHING_MISSING],
   send_back: ['misread', 'incomplete', 'broken', 'convention', 'proof', 'quality'],
   review_comment: ['bug', 'naming', 'style', 'tests', 'design', 'docs', 'scope'],
+  source: ['ticket', 'module-doc', 'project-skill', 'meeting', 'customer-call', 'chat', 'code', 'nowhere'],
 };
 
 const QUESTION_NAME: Record<LabelQuestion, string> = {
   gap: 'gap',
   send_back: 'send-back',
   review_comment: 'review-comment',
+  source: 'source',
 };
 
 export type ProjectLabels = Partial<Record<LabelQuestion, readonly string[]>>;
@@ -205,6 +215,8 @@ export interface GapLabel {
   label: string;
   line: string;
   by: string;
+  /** Where it should have come from, a `source` label; null when nobody judged it. */
+  source?: string | null;
 }
 
 /** A question reaching the operator as a card records its gap; with no judgement given, `other` and its first line. */
@@ -213,14 +225,90 @@ export function recordGap(
   card: { escalationId: string; goal: number | null; prompt: string },
   gap: GapLabel | null,
 ): LabelUse {
-  return store.labels.use({
-    question: 'gap',
+  return recordGapUse(store, `escalation:${card.escalationId}`, card.goal, {
     label: gap?.label ?? OTHER,
     line: gap?.line ?? (oneLine(card.prompt) || '(no question text)'),
-    goal: card.goal,
-    subject: `escalation:${card.escalationId}`,
     by: gap?.by ?? 'lubbdubb',
+    source: gap?.source ?? null,
   });
+}
+
+/** Writes a gap use and its source beside it on the same subject; a gap with no source clears an earlier one. */
+export function recordGapUse(
+  store: Pick<Store, 'labels'>,
+  subject: string,
+  goal: number | null,
+  gap: GapLabel,
+): LabelUse {
+  const use = store.labels.use({ question: 'gap', label: gap.label, line: gap.line, goal, subject, by: gap.by });
+  if (gap.source === undefined || gap.source === null) store.labels.dropUse('source', subject);
+  else store.labels.use({ question: 'source', label: gap.source, line: gap.line, goal, subject, by: gap.by });
+  return use;
+}
+
+/** The gap labels a caller may give: `nothing-missing` only where a declined plan is labelled. */
+export function gapLabelsText(deps: LabelDeps, nothingMissing: boolean): string {
+  return labelList(deps, 'gap')
+    .filter((l) => nothingMissing || l.name !== NOTHING_MISSING)
+    .map((l) => (l.status === 'provisional' ? `${l.name} (provisional)` : l.name))
+    .join(', ');
+}
+
+/** A gap argument's fields: the labelling choice, and an optional source from its own list. */
+export function gapChoiceFields(deps: LabelDeps, nothingMissing: boolean) {
+  return {
+    ...labelChoiceFields('gap', gapLabelsText(deps, nothingMissing)),
+    source: z
+      .string()
+      .trim()
+      .min(1)
+      .optional()
+      .describe(
+        `Where the agent should have been able to read what was missing, one of: ${labelsText(deps, 'source')}. ` +
+          'Leave it out when you cannot tell.',
+      ),
+  };
+}
+
+export interface GapArgs extends ChoiceArgs {
+  source?: string | undefined;
+}
+
+export interface CheckedGap {
+  choice: CheckedChoice;
+  source: string | null;
+}
+
+/** Checks a gap argument and its source; `nothing-missing` is refused unless `nothingMissing`. */
+export function checkGap(
+  deps: LabelDeps,
+  args: GapArgs,
+  by: string,
+  nothingMissing: boolean,
+): { ok: true; value: CheckedGap } | { ok: false; error: string } {
+  const choice = checkChoice(deps, 'gap', args, by);
+  if (!choice.ok) return choice;
+  if (!nothingMissing && choice.value.label === NOTHING_MISSING)
+    return { ok: false, error: `"${NOTHING_MISSING}" is only for a declined plan` };
+  if (args.source === undefined) return { ok: true, value: { choice: choice.value, source: null } };
+  const source = args.source.toLowerCase();
+  const names = labelList(deps, 'source').map((l) => l.name);
+  if (!names.includes(source))
+    return { ok: false, error: `"${source}" is not a source; the list is: ${names.join(', ')}` };
+  if (choice.value.label === NOTHING_MISSING) return { ok: false, error: `"${NOTHING_MISSING}" takes no source` };
+  return { ok: true, value: { choice: choice.value, source } };
+}
+
+/** Settles a checked gap's proposal and records it with its source. */
+export function settleGap(
+  deps: Pick<LabelDeps, 'store'>,
+  subject: string,
+  goal: number | null,
+  gap: CheckedGap,
+  by: string,
+): LabelUse {
+  const label = settleChoice(deps, gap.choice);
+  return recordGapUse(deps.store, subject, goal, { label, line: gap.choice.line, by, source: gap.source });
 }
 
 /** The provisional labels to approve or fold, and the approved ones unused for thirty days. */

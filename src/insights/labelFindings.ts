@@ -1,4 +1,5 @@
 import type { LabelQuestion, LabelUse } from '../types.js';
+import { NOTHING_MISSING } from './labels.js';
 import { action, line, type Detected, type Draft } from './findingParts.js';
 import type { FindingsInput } from './findings.js';
 
@@ -13,6 +14,7 @@ const QUESTION_WORDS: Record<LabelQuestion, string> = {
   gap: 'gap',
   send_back: 'send-back',
   review_comment: 'review-comment',
+  source: 'source',
 };
 
 /** The same gap label on three questions that reached the operator in the window; `other` is never one thing. */
@@ -20,12 +22,16 @@ export function gapRepeats(input: FindingsInput): Detected {
   const gaps = input.labelUses.filter((u) => u.question === 'gap');
   if (gaps.length === 0) return { counted: false, found: [] };
   const byLabel = new Map<string, LabelUse[]>();
-  for (const g of gaps) if (g.label !== 'other') byLabel.set(g.label, [...(byLabel.get(g.label) ?? []), g]);
+  for (const g of gaps)
+    if (g.label !== 'other' && g.label !== NOTHING_MISSING) byLabel.set(g.label, [...(byLabel.get(g.label) ?? []), g]);
   const found: Draft[] = [];
   for (const [label, uses] of [...byLabel].sort(([a], [b]) => a.localeCompare(b))) {
     if (uses.length < GAP_REPEATS) continue;
     const goals = [...new Set(uses.flatMap((u) => (u.goal === null ? [] : [u.goal])))].sort((a, b) => a - b);
-    const sentence = `${uses.length} questions reached you this week for want of the same thing: ${label}.`;
+    const source = topSource(input.labelUses, uses);
+    const sentence =
+      `${uses.length} questions reached you this week for want of the same thing: ${label}.` +
+      (source === null ? '' : ` Most should have come from: ${source}.`);
     found.push({
       subject: `gap:${label}`,
       goal: null,
@@ -51,7 +57,9 @@ export function gapRepeats(input: FindingsInput): Detected {
               ...uses.map((u) => `- ${u.goal === null ? '' : `#${u.goal}: `}${u.line}`),
               '',
               `Add what these questions were missing (${label}) to the ticket template, so a ticket carries it before ` +
-                'the fleet starts, or connect the source it should come from.',
+                (source === null
+                  ? 'the fleet starts, or connect the source it should come from.'
+                  : `the fleet starts, or connect the source it should come from: ${source}.`),
               '',
               'Filed from Insights by LubbDubb.',
             ].join('\n'),
@@ -61,6 +69,16 @@ export function gapRepeats(input: FindingsInput): Detected {
     });
   }
   return { counted: true, found };
+}
+
+/** The source used most often beside these gaps, ties broken by name; null when none has one. */
+function topSource(all: readonly LabelUse[], gaps: readonly LabelUse[]): string | null {
+  const subjects = new Set(gaps.map((g) => g.subject));
+  const counts = new Map<string, number>();
+  for (const u of all)
+    if (u.question === 'source' && subjects.has(u.subject)) counts.set(u.label, (counts.get(u.label) ?? 0) + 1);
+  const ranked = [...counts].sort(([a, n], [b, m]) => m - n || a.localeCompare(b));
+  return ranked[0]?.[0] ?? null;
 }
 
 /** Over a third of a question's labels in the window are `other`: a reason the list lacks. */

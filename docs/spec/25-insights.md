@@ -546,12 +546,15 @@ better ticket.
 
 - A **`source`** is a label of its own question (`source`), from its own list, recorded as its own
   label use on the **same subject** as the gap, with the same goal and by. It shares the gap's line.
-  Proposals, caps and folding work as for any question.
+  It is given by name only, never proposed: a source off the list is refused with the list, and
+  `other` holds one the list lacks. An `other` used too much is a finding, and the overseer folds
+  and approves sources as for any question. Recording a gap again with no source drops the old one
+  (`recordGapUse`, `src/insights/labels.ts`). `nothing-missing` takes no source.
 - Every place that takes a gap takes an optional `source` inside it: `forward_question`,
   `goal_instruct`, `label_gap`. A forward with no judgement records no source.
 - [The same gap](#findings)'s line names the most used source among its gap uses, where any has
   one, and its goal's body says that source; _Connect the source_ still has no control.
-- The records show each gap with its source, or nothing.
+- The records' _Labels_ table shows the source as its own row, on the gap's subject.
 
 ### Send-back reasons
 

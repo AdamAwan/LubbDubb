@@ -1,3 +1,4 @@
+import { NOTHING_MISSING } from './labels.js';
 import type { EffortKind, LabelUse } from '../types.js';
 import { clippedMs, within, type Stretch } from './agentTime.js';
 import { duration } from './findings.js';
@@ -75,7 +76,7 @@ export function countModule(input: ModuleCountsInput, module: string): ModuleCou
   const labels = (question: LabelUse['question']): LabelCount[] => {
     const out = new Map<string, LabelCount>();
     for (const u of input.labelUses) {
-      if (u.question !== question || !inModule(u.goal)) continue;
+      if (u.question !== question || u.label === NOTHING_MISSING || !inModule(u.goal)) continue;
       const at = Date.parse(u.at);
       const side = within(at, input.window.from, input.window.to)
         ? 'now'

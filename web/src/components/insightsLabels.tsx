@@ -15,6 +15,7 @@ const QUESTION_WORDS: Record<LabelAsk['question'], string> = {
   gap: 'Gaps',
   send_back: 'Send-backs',
   review_comment: 'Review comments',
+  source: 'Sources',
 };
 
 function suggestedFold(label: LabelAsk): string {
