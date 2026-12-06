@@ -359,6 +359,7 @@ const SETUP: SetupReading = {
   configFile: '/x/lubbdubb.config.json',
   configFileExists: true,
   prefill: { email: null, repoRoot: '/x', repoRootIsSelf: false },
+  setupSkill: null,
   checks: [
     { id: 'gh', label: 'GitHub CLI', verdict: 'bad', detail: 'gh is not logged in' },
     { id: 'node', label: 'Node', verdict: 'ok', detail: 'Node is fine' },

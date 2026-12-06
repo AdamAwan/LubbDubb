@@ -9,6 +9,9 @@ import { EXTENSION_SLOTS } from '../extensions/slots.js';
 import { browserPreflight } from '../validation/local/ffmpeg.js';
 import { buildApp } from './app.js';
 import { withDeadline } from '../primitives.js';
+import { existsSync } from 'node:fs';
+import { installRoot } from '../selfUpdate/buildStanding.js';
+import { setupBootLine, setupSkillIn } from '../setup/skill.js';
 
 // → docs/spec/21-self-update.md#where-the-shutdown-handlers-are-registered
 
@@ -154,6 +157,8 @@ async function main(): Promise<void> {
   const { app, hub, cockpitUrl, tokenPath, apiUrl } = await buildApp(system);
   await app.listen({ port: config.port, host: config.host });
   announceCockpit(config, cockpitUrl, tokenPath, mcpReady);
+  const setupLine = setupBootLine(existsSync(system.configFile), setupSkillIn(installRoot()));
+  if (setupLine !== null) console.log(setupLine);
   announceDesktop(system, config, desktopReady);
   publishPlugin(system, config, apiUrl);
 

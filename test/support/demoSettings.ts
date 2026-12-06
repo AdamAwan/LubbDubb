@@ -761,6 +761,7 @@ function setup(): SetupPayload {
     configFile: CONFIG_FILE,
     configFileExists: true,
     prefill: { email: 'you@example.com', repoRoot: REPO, repoRootIsSelf: false },
+    setupSkill: null,
     checks: [
       {
         id: 'pointed',

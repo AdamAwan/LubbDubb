@@ -230,15 +230,19 @@ Two things are deliberately fixed: every act reaching the outside world is autho
 Node **>=22.12**, git, and Claude Code (`claude`) on the PATH, logged in. A fresh clone installs with
 `npm ci` — `better-sqlite3` is a native module, so it is not instant.
 
+**Start here: `/setup-lubbdubb`.** After `npm ci`, open Claude Code in this clone and run it. It
+finds or creates the repository the fleet works on, asks how your team works, writes your config, and
+scouts your repository to write the [project skills](docs/project-skills/README.md) and any extension
+it needs. Until a config exists, `npm start` reminds you of it, and so does the cockpit's
+**Point it at a project** panel.
+
+To set it up by hand instead:
+
 ```bash
 npm ci                                               # native dep: better-sqlite3
 cp lubbdubb.config.example.json lubbdubb.config.json # your local config (gitignored)
 npm start                                            # builds the cockpit, serves on 127.0.0.1:4300
 ```
-
-**The fastest start:** open Claude Code in this clone and run `/setup-lubbdubb`. It helps you pick or
-create the repository to work on, asks how your team works, writes a starting config, and scouts your
-repository to write the [project skills](docs/project-skills/README.md) and any extension it needs.
 
 Every key in the config is optional and the harness boots with no file at all — but the defaults
 run real Claude Code agents, and the shipped example points them at the built-in `fake` providers. So

@@ -11,6 +11,7 @@ import { isWatched, watchLabelFor } from '../watchLabels.js';
 import { agentCheck } from './agentCheck.js';
 import { credentialVar } from './remote.js';
 import type { SetupProbes } from './probes.js';
+import { setupSkillIn, type SetupSkill } from './skill.js';
 
 // → docs/spec/31-setup-health.md
 
@@ -50,6 +51,7 @@ export interface SetupReading {
     repoRoot: string;
     repoRootIsSelf: boolean;
   };
+  setupSkill: SetupSkill | null;
   checks: readonly SetupCheck[];
 }
 
@@ -96,6 +98,7 @@ export async function buildSetupReading(deps: {
       repoRoot: config.repoRoot,
       repoRootIsSelf: install !== null && resolve(install) === resolve(config.repoRoot),
     },
+    setupSkill: setupSkillIn(install),
     checks,
   };
 }
