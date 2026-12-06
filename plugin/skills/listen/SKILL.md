@@ -36,7 +36,9 @@ item is worked the way its `skill` line says, and the operator answers.
    **A goal item** carries `why`: what its supervisor wants talked through. Give
    it to the thread as its opening context, and tell the thread that it must end
    by leaving a note on the goal with `goal_instruct` saying what the operator
-   decided — that note is the only way the supervisor hears the outcome. If the
+   decided — that note is the only way the supervisor hears the outcome. When the
+   operator corrected something the supervisor should have known, the note passes
+   `gap` saying what was missing. If the
    operator decides nothing, the thread leaves no note and says "left open".
 
    Use the first of these you can:
