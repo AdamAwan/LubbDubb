@@ -1,7 +1,7 @@
 import type { Config } from '../config/config.js';
 import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
-import type { BeforeAfterCheck, FindingFiling, InsightsPage, Issue, WorkNode } from '../types.js';
+import type { BeforeAfterCheck, FindingFiling, GoalKind, InsightsPage, Issue, WorkNode } from '../types.js';
 import { allowanceRunway } from './allowanceRunway.js';
 import { askRecords } from './askRecords.js';
 import type { NamedFiling } from './findingFilings.js';
@@ -124,7 +124,16 @@ function goalFacts(store: Store, config: Config, issues: ReadonlyMap<number, Iss
   const bugType = (config.issueBugType?.trim() || 'Bug').toLowerCase();
   const bugLabels = new Set(config.insights.bugLabels.map((l) => l.toLowerCase()));
   const debtLabels = new Set(config.insights.techDebtLabels.map((l) => l.toLowerCase()));
-  const appraised = new Map(store.verdicts.listAppraisals().map((a) => [a.originRef, a.kind]));
+  const appraised = new Map(
+    store.verdicts.listAppraisals().flatMap((a) => (a.kind === null ? [] : [[a.originRef, a.kind] as const])),
+  );
+  const trackerKind = (issue: Issue | undefined): GoalKind => {
+    if (issue === undefined) return 'feature';
+    const labels = issue.labels.map((l) => l.toLowerCase());
+    if (issue.issueType?.toLowerCase() === bugType || labels.some((l) => bugLabels.has(l))) return 'bug';
+    return labels.some((l) => debtLabels.has(l)) ? 'tech_debt' : 'feature';
+  };
+  const kinds = new Map<number, GoalKind>();
   const ranks = new Map(
     (store.rankings.currentRanking()?.entries ?? []).flatMap((e) => {
       const goal = issueSubtreeNumber(e.origin);
@@ -147,13 +156,12 @@ function goalFacts(store: Store, config: Config, issues: ReadonlyMap<number, Iss
   return {
     title: (goal) => issues.get(goal)?.title ?? null,
     kind: (goal) => {
-      const read = appraised.get(issueOriginRef('root', goal));
-      if (read) return read;
-      const issue = issues.get(goal);
-      if (issue === undefined) return 'feature';
-      const labels = issue.labels.map((l) => l.toLowerCase());
-      if (issue.issueType?.toLowerCase() === bugType || labels.some((l) => bugLabels.has(l))) return 'bug';
-      return labels.some((l) => debtLabels.has(l)) ? 'tech_debt' : 'feature';
+      let kind = kinds.get(goal);
+      if (kind === undefined) {
+        kind = appraised.get(issueOriginRef('root', goal)) ?? trackerKind(issues.get(goal));
+        kinds.set(goal, kind);
+      }
+      return kind;
     },
     rank: (goal) => ranks.get(goal) ?? null,
     flagged: (goal) => flagged.has(goal),

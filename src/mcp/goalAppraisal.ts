@@ -35,12 +35,14 @@ export const STORY_RUBRIC = {
 
 export const GOAL_KINDS = ['feature', 'bug', 'tech_debt'] as const satisfies readonly GoalKind[];
 
-export const GOAL_KIND_HELP: Record<GoalKind, string> = {
+const GOAL_KIND_HELP: Record<GoalKind, string> = {
   feature: 'something the product does not do yet, or does differently from now, because someone wants it to',
   bug: 'the product does something wrong against what it is meant to do, or what it did before',
   tech_debt:
     'the product behaves as meant, and the change is to the code behind it: a clean-up, a refactor, an upgrade, a test or tooling gap',
 };
+
+export const GOAL_KIND_LIST = GOAL_KINDS.map((k) => `${k}: ${GOAL_KIND_HELP[k]}`).join('. ');
 
 const MAX_MISSING = 8;
 const MAX_MISSING_ITEM = 300;
@@ -125,8 +127,7 @@ function checkKind(value: unknown): { ok: true; kind: GoalKind | null } | { ok: 
   if (typeof value === 'string' && GOAL_KINDS.includes(value as GoalKind)) return { ok: true, kind: value as GoalKind };
   return {
     ok: false,
-    error:
-      `kind must be one of ${GOAL_KINDS.join(', ')}. ` + GOAL_KINDS.map((k) => `${k}: ${GOAL_KIND_HELP[k]}`).join('. '),
+    error: `kind must be one of ${GOAL_KINDS.join(', ')}. ` + GOAL_KIND_LIST,
   };
 }
 

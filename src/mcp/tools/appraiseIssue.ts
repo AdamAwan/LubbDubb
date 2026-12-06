@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  GOAL_KIND_HELP,
+  GOAL_KIND_LIST,
   GOAL_KINDS,
   GOAL_APPRAISAL_VERDICT_HELP,
   GOAL_APPRAISAL_VERDICTS,
@@ -107,7 +107,7 @@ function appraisalInput(profiles: Profiles, areas: Areas) {
       .describe(
         'What kind of work this ticket asks for, on either verdict — judged from what the ticket says, not from ' +
           'its labels or type. ' +
-          GOAL_KINDS.map((k) => `${k}: ${GOAL_KIND_HELP[k]}`).join('. ') +
+          GOAL_KIND_LIST +
           ". It is how the operator sees where the agents' time went; it changes nothing about how the work is done.",
       )
       .optional(),

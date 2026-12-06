@@ -36,17 +36,18 @@ export interface KindInput {
 
 /** Agent time and cost by kind of work in `[from, to)`. Work on no goal is in none of them. */
 export function effortByKind(input: KindInput, from: number, to: number): KindEffort[] {
-  const ms: Record<EffortKind, number> = { feature: 0, bug: 0, tech_debt: 0, rework: 0 };
-  const usd: Record<EffortKind, number> = { feature: 0, bug: 0, tech_debt: 0, rework: 0 };
-  const plain = input.kind;
+  const zero = (): Record<EffortKind, number> =>
+    Object.fromEntries(EFFORT_KINDS.map((k) => [k, 0])) as Record<EffortKind, number>;
+  const ms = zero();
+  const usd = zero();
   for (const s of input.stretches) {
     if (s.goal === null) continue;
     const turned = input.firstSendBack.get(s.goal);
     if (turned === undefined) {
-      ms[plain(s.goal)] += clippedMs(s, from, to);
+      ms[input.kind(s.goal)] += clippedMs(s, from, to);
       continue;
     }
-    ms[plain(s.goal)] += clippedMs(s, from, Math.min(to, turned));
+    ms[input.kind(s.goal)] += clippedMs(s, from, Math.min(to, turned));
     ms.rework += clippedMs(s, Math.max(from, turned), to);
   }
   for (const e of input.events) {
@@ -54,7 +55,7 @@ export function effortByKind(input: KindInput, from: number, to: number): KindEf
     const goal = input.goalOfAgent.get(e.agentId) ?? null;
     if (goal === null || !within(at, from, to)) continue;
     const turned = input.firstSendBack.get(goal);
-    const kind = turned !== undefined && at >= turned ? 'rework' : plain(goal);
+    const kind = turned !== undefined && at >= turned ? 'rework' : input.kind(goal);
     usd[kind] = roundUsd(usd[kind] + e.costUsd);
   }
   return EFFORT_KINDS.map((kind) => ({ kind, agentMs: ms[kind], costUsd: usd[kind] }));
