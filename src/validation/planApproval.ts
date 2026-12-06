@@ -26,9 +26,9 @@ export function validationPlanProposalHold(ref: string, proposals: readonly Prop
 /**
  * A goal whose check set anything may read as work. The stamp is the authority for a set the
  * validation planner authored; the second arm is a set a plan document ingested before authoring
- * moved, which an operator may be halfway through and which no press of theirs ever released.
- * Reading such a set as held would stop a sheet assembling and a dispatch firing on every goal
- * planned before the gate, with nothing red.
+ * moved — one with neither a stamp nor the planner's `note` — which an operator may be halfway
+ * through and which no press of theirs ever released. Reading such a set as held would stop a sheet
+ * assembling and a dispatch firing on every goal planned before the gate, with nothing red.
  */
 export function checkSetReleased(input: {
   record: ValidationPlanRecord | null;
@@ -39,13 +39,21 @@ export function checkSetReleased(input: {
 
 /**
  * Whether the set is released, and when, where a stamp says so. `acceptedAt` null on a released set is
- * one released before the stamp existed — the ingested set `checkSetReleased`'s second arm reads.
+ * one released before the stamp existed — the ingested set `checkSetReleased`'s second arm reads, where
+ * there is neither a stamp nor a `note`.
  */
 export interface CheckSetStanding {
   accepted: boolean;
   acceptedAt: string | null;
   /** When the validation planner wrote the set, released or not; null for an ingested set. */
   authoredAt: string | null;
+  /**
+   * Whether `accepted: false` means a live record — authored, or sent back and carrying the
+   * planner's `note` — rather than no check-set record ever existing for this goal. A caller
+   * refusing on "not accepted" reads this, not `authoredAt` alone: a reject clears the stamp but
+   * the operator still has not accepted the set. → docs/spec/04-post-merge.md#a-sent-back-check-set-is-not-accepted
+   */
+  awaitingAccept?: boolean;
 }
 
 export function checkSetStanding(
@@ -53,9 +61,13 @@ export function checkSetStanding(
   checks: () => readonly ValidationCheck[],
 ): CheckSetStanding {
   const authoredAt = record?.authoredAt ?? null;
-  if (record?.releasedAt != null) return { accepted: true, acceptedAt: record.releasedAt, authoredAt };
-  if (authoredAt !== null) return { accepted: false, acceptedAt: null, authoredAt };
-  return { accepted: checks().length > 0, acceptedAt: null, authoredAt: null };
+  if (record?.releasedAt != null)
+    return { accepted: true, acceptedAt: record.releasedAt, authoredAt, awaitingAccept: false };
+  // A record carrying the planner's own `note` with no stamp is a set an operator sent back — the same
+  // reading `checkSetAuthored` already gives it.
+  if (authoredAt !== null || record?.note != null)
+    return { accepted: false, acceptedAt: null, authoredAt, awaitingAccept: true };
+  return { accepted: checks().length > 0, acceptedAt: null, authoredAt: null, awaitingAccept: false };
 }
 
 /**
