@@ -67,6 +67,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.13.0",
     "knip": "6.39.0",
+    "playwright": "1.66.0-alpha-2026-11-09",
     "prettier": "3.9.9",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

@@ -10,7 +10,7 @@ v2 changes.
 - **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A backticked repository path in a specification exists; a path not yet written is in italics, and an italic path does not exist.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
-- **A test run leaves nothing in the OS temp directory: `npm test` runs under a temp root of its own, removed when the run ends.** → [§](#test-temp-files) · _no test_
+- **A test run leaves nothing in the OS temp directory: `npm test` runs under a temp root of its own, removed when the run ends.** → [§](#test-temp-files) · `test/runTests.test.ts`
 - **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · `test/demoWorld.test.ts`
 
 ## Where a change is specified
