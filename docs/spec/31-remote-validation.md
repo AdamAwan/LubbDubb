@@ -2,16 +2,17 @@
 
 v1's cancel settled "an open run" by resolving `(environment, tenant)` and finding whatever run is
 live under that pair right now ([v1 36](../v1/36-remote-validation.md#the-desk)'s `liveRemoteRun`).
-That is the right key for the press's own collision check and for the pin's sweep — both are asking
-"is anything running under this tenant", because they are about to become the thing running under it.
+That is the right key for the press's own collision check and for `waitReason`, which tells a queued
+OK why it is waiting — both are asking "is anything running under this tenant", the press because it
+is about to become the thing running under it, `waitReason` because it is reporting the same lock.
 An operator's cancel is asking a different question: "stop **my** goal's run." Reusing the
 tenant-keyed lookup for it means a goal whose run is `pending` can have its cancel silently abandon a
-*different* goal's run that has since taken the same environment's tenant — and, if the tenant
+_different_ goal's run that has since taken the same environment's tenant — and, if the tenant
 resolved for that environment has since changed, the goal's own run can no longer be found by this
 path at all, leaving it `pending` forever with cancel always 404ing.
 
 This reverses that, for cancel only. The rest of [v1 36](../v1/36-remote-validation.md) still holds,
-the `(environment, tenant)` lock included — nothing here changes what a press or the pin's sweep ask.
+the `(environment, tenant)` lock included — nothing here changes what a press or `waitReason` ask.
 
 ## Invariants
 
@@ -36,6 +37,7 @@ does), and the desktop tool's `remote_validation_run` computes `goalRef` once fo
 and uses it for `ok` and `press` already.
 
 `liveRemoteRun(environment, tenant)` itself is unchanged and keeps its two other callers: the press's
-own refusal when something is already running under the tenant it is about to use, and the pin's
-sweep that abandons a prior run squatting on the same tenant before a new one starts. Both are
-legitimately tenant-scoped, and this ticket does not touch them.
+own refusal when something is already running under the tenant it is about to use
+(`RemoteRunDesk.press`, `run.ts:97`), and `waitReason` reporting the same lock to a queued OK before
+it spawns a probe (`run.ts:262`). Both are legitimately tenant-scoped, and this ticket does not touch
+them.
