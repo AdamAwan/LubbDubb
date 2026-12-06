@@ -10,6 +10,7 @@ v2 changes.
 - **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A backticked repository path in a specification exists; a path not yet written is in italics, and an italic path does not exist.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
+- **A test run leaves nothing in the OS temp directory: `npm test` runs under a temp root of its own, removed when the run ends.** → [§](#test-temp-files) · _no test_
 - **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · `test/demoWorld.test.ts`
 
 ## Where a change is specified
@@ -66,6 +67,19 @@ the owner's consent. Two hooks hold that, in every Claude Code session in the re
 
 `docs/v1/` is outside those checks. Its paths go stale as v2 removes what they name, which is why it
 is a record and not a reference.
+
+## Test temp files
+
+Tests make their temp directories, git repositories and sockets under `os.tmpdir()` and most do not
+remove them. The fleet runs `npm run check` on every change, so on a host that builds LubbDubb
+itself the leftovers fill a small `/tmp` within days, and every write there then fails — a
+supervisor wake among them.
+
+So `npm test` and `npm run test:coverage` run through `scripts/runTests.ts`. It makes one `ldt-`
+directory under the OS temp directory, points `TMPDIR`, `TMP` and `TEMP` at it for the test run, and
+removes it when the run ends, pass or fail. A run killed before it can clean up leaves its root; the
+next run removes any `ldt-` root older than twelve hours. A test therefore needs no clean-up of its
+own to keep the host's temp directory clear, and two concurrent runs do not share temp paths.
 
 ## The supervisor walk and smoke
 

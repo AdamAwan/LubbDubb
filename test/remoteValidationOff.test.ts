@@ -185,7 +185,7 @@ test('a deployment that configured nothing takes the build inert', async () => {
     // refusal is a returned value rather than a throw.
     const pressed = await system.remoteRuns.press('issue:12', 'acceptance');
     assert.equal(pressed.ok, false, 'a press on an environment with no validate block is refused');
-    assert.equal(system.remoteRuns.cancel('acceptance', null), null);
+    assert.equal(system.remoteRuns.cancel('issue:12', 'acceptance'), null);
     assert.equal((await system.remoteRuns.prepareTenant('acceptance')).ok, false);
     assert.deepEqual(system.store.remoteValidation.listRemoteRuns(), [], 'and still no run row');
     assert.deepEqual(keeper.asked, [], 'and still no tenant command');
