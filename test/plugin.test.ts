@@ -191,7 +191,7 @@ test('install adds the marketplace, installs, and clears only the old skill and 
       PLUGIN_ID,
       '--scope',
       'user',
-      '--json',
+      '--yes',
       '--config',
       'url=http://127.0.0.1:4300',
       '--config',
