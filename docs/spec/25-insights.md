@@ -22,6 +22,7 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
 - **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · `test/cockpitPlace.test.ts`
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
+- **A check's verdict is recorded against the head commit it ran on, only when it changes**; a flip is red then green on one commit, never across a new one. → [§](#flaky-checks) · `test/insightsFlakyCheck.test.ts`
 - **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
 - **Supervisor cost is split by level** — goal, feature, module, fleet — as each key stands now, and a level that woke in neither week is not drawn. → [§](#what-the-supervisors-cost) · `test/insightsSupervisorSpend.test.ts`
 - **A goal's kind of work is its appraiser's reading where it has one**; the tracker type and labels decide only for a goal with none, and a goal with neither is a new feature. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
@@ -292,6 +293,7 @@ when there was something for it to look at:
 - **Shipped work** — a goal merged in the last fortnight.
 - **The same gap** — a gap was recorded in the window.
 - **`other` used too much** — a label of any question was recorded in the window.
+- **A flaky check** — a check's verdict was recorded in the window.
 
 Under them, each [before and after](#after-you-act) still open, and each that held, for a week after
 it closed (`FineSection`, `web/src/components/insightsFine.tsx`): its line, the one line its filer
@@ -315,10 +317,11 @@ and a finding is a suggestion, not an ask.
 | One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Open a goal for a lint rule                       |
 | Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan (the goal's Validate pane) |
 | The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                            | Decide the labels                                 |
+| A check is flaky                               | A check went red then green with no new commit on two pull requests in the window.        | Hand it to the fleet                              |
 
 The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As built, one detector each
 (`askWait`, `goalOverRank`, `moduleBugs`, `allowance`, `unreachableTool`, `reviewKind`,
-`shippedNotHolding`, `gapRepeats`, `otherOverused`), run by `countFindings` on every read of the page:
+`shippedNotHolding`, `gapRepeats`, `otherOverused`, `flakyCheck`), run by `countFindings` on every read of the page:
 
 - **Asks** compare the asks vital's median with the week before's. Its cost is the time workers sat
   parked on the asks in the window — an escalation or human task raised by an agent, from raised to
@@ -350,6 +353,12 @@ The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As bui
 - **`other` used too much** is, per question, at least three uses in the window with `other` over a
   third of them; subject `labels:<question>`. Its one action, _Decide the labels_, records and
   scrolls the page to [labels to decide](#the-page).
+- **A flaky check** is a check name with a [flip](#flaky-checks) on two or more pull requests in the
+  window; subject `check:<name>`. It costs no agent time and notes the flips, so it ranks with the
+  tool finding. Its action, _Hand it to the fleet_, opens a goal to make the check pass or fail for a
+  reason, naming each pull request and commit it flipped on. A code job from the cockpit is a brief
+  that becomes a ticket ([v1 13](../v1/13-jobs-and-tickets.md#briefs-become-tickets--post-apijobs-the-code-arm)),
+  so filing the goal is how a check is handed to the fleet as a job.
 
 An **action** is a control the cockpit already has, never a free instruction: open Needs you; put a
 goal first ([14](14-priorities.md), the goal page's _Prioritise_) or pause it (the goal pause pickup
@@ -358,6 +367,20 @@ honours, [06](../v1/06-issue-pickup.md)); open a goal, filed through `ticketFile
 page's MCP tab for a tool, its values for a model; open the goal's Validate pane, where its proof
 plan is; go to the labels to decide. Acting records which action and when on the finding, and opens its
 [before and after](#after-you-act).
+
+### Flaky checks
+
+Each world read records every open pull request's checks, red or green, against its head commit
+(`recordCheckVerdicts`, `src/insights/checkSightings.ts`, into `check_verdicts`,
+`src/store/world.ts`). A row is written only when a check's verdict on that commit differs
+from the last one recorded, so a re-read records nothing. Pending and expired checks are no verdict;
+a pull request with no head commit, or whose checks the provider withheld, records none. A `pr_ci`
+world event could not say this: it holds the pull request's rolled-up status, not which check moved
+or the commit it ran on.
+
+A **flip** is a `passing` verdict after a `failing` one on the same pull request, check and commit,
+timed when it went green (`checkFlips`, `src/insights/flakyChecks.ts`). Red on one commit and green
+on the next is a fix, not a flip. The check is counted when any verdict was recorded in the window.
 
 ### Acting on a finding
 
@@ -388,7 +411,7 @@ goal, one module, one check) are merged into one, keeping every filer's line (`m
 `rankFindings`).
 
 A finding's **subject** says what it is about: `goal:<n>`, `module:<name>`, `asks`, `allowance`,
-`tool:<channel>:<tool>`, `review:<kind>`, `gap:<label>`, `labels:<question>`. Merged, the finding keeps every line, the larger of the
+`tool:<channel>:<tool>`, `review:<kind>`, `gap:<label>`, `labels:<question>`, `check:<name>`. Merged, the finding keeps every line, the larger of the
 costs, and the actions pooled in order to three. A finding left with no action is not drawn. Ties in
 agent time and money fall back to the subject, so a page reads the same twice.
 
@@ -684,11 +707,6 @@ unchanged.
 
 ## Not built yet
 
-- **The flaky-check finding** — a check that went red then green on two pull requests with no new
-  commit, and its action, _hand a check to the fleet as a job_. Nothing stored can say it: a `pr_ci`
-  world event holds the pull request's rolled-up status, not which check moved or the commit it ran
-  on. It is counted once the world records each check's verdict with its head commit; until then it
-  is neither a finding nor on checked and fine.
 - **A resource missing on a goal** as a reason the fleet cannot reach a tool; only refused calls are
   counted.
 - **Actions with no cockpit control**: _let small asks be handled_, _split a goal_ and _add it to the

@@ -71,6 +71,7 @@ import { MODULE_SUPERVISORS_SCHEMA } from './schema/moduleSupervisors.js';
 import { SOURCE_READS_SCHEMA } from './schema/sourceReads.js';
 import { AGENT_SPANS_SCHEMA } from './schema/agentSpans.js';
 import { SEND_BACKS_SCHEMA } from './schema/sendBacks.js';
+import { CHECK_VERDICTS_SCHEMA } from './schema/checkVerdicts.js';
 import { FINDINGS_SCHEMA } from './schema/findings.js';
 import { LABELS_SCHEMA } from './schema/labels.js';
 
@@ -146,5 +147,6 @@ export const SCHEMA =
   SOURCE_READS_SCHEMA +
   AGENT_SPANS_SCHEMA +
   SEND_BACKS_SCHEMA +
+  CHECK_VERDICTS_SCHEMA +
   FINDINGS_SCHEMA +
   LABELS_SCHEMA;

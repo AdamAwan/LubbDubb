@@ -9,6 +9,7 @@ import type { ActionExecutor, ExecutionSummary } from './executor/actionExecutor
 import type { RuntimeControl } from './runtimeControl.js';
 import { diffWorlds } from './world/worldDiff.js';
 import { recordWorldSendBacks } from './insights/sendBackSightings.js';
+import { recordCheckVerdicts } from './insights/checkSightings.js';
 import { buildReadPlan, type ReadLanes } from './world/readPlan.js';
 
 import type { AgentModels } from './agents/modelPolicy.js';
@@ -554,6 +555,7 @@ export class Harness extends EventEmitter {
     const events = changes.length ? store.world.recordWorldEvents(changes) : [];
     if (events.length) this.emit('world:events', { events });
     recordWorldSendBacks(store, world, events, this.deps.errors);
+    recordCheckVerdicts(store, world, this.deps.errors);
     this.prevWorld = world;
     store.world.setWorldBaseline(world);
     store.prArchive.archiveClosedPrs(world.closedPullRequests ?? []);

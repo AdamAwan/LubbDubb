@@ -5,6 +5,7 @@ import type {
   Agent,
   AgentSpan,
   BeforeAfterCheck,
+  CheckVerdict,
   Finding,
   FindingActed,
   InsightsPage,
@@ -64,6 +65,7 @@ export interface InsightsPageInput {
   /** Every supervisor wake since the week before the window. */
   wakes: readonly WakeFact[];
   mcpCalls: readonly McpCall[];
+  checkVerdicts: readonly CheckVerdict[];
   recordsSince: number | null;
   acted: (subject: string) => FindingActed | null;
   /** Every label use since the trends' first week. */
@@ -158,6 +160,7 @@ function findingsInput(
     mcpCalls: input.mcpCalls.filter((c) => within(Date.parse(c.createdAt), window.from, window.to)),
     reviewStacks,
     labelUses: input.labelUses.filter((u) => within(Date.parse(u.at), window.from, window.to)),
+    checkVerdicts: input.checkVerdicts,
     acted: input.acted,
   };
 }

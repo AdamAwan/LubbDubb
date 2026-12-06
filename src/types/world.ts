@@ -13,6 +13,15 @@ export interface CiCheck {
   requeueRef?: string;
 }
 
+/** One check's verdict on one head commit of a pull request, recorded each time it changes. */
+export interface CheckVerdict {
+  pr: number;
+  check: string;
+  headSha: string;
+  status: 'passing' | 'failing';
+  at: string;
+}
+
 export type MergeableState = 'dirty' | 'behind' | 'blocked' | 'clean' | 'unknown';
 
 export type PrState = 'open' | 'merged' | 'closed';

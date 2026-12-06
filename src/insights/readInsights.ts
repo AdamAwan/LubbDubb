@@ -105,6 +105,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     turns: supervisorTurns(store, trendsFrom),
     wakes: supervisorWakes(store, new Date(now - 2 * WINDOW_MS).toISOString()),
     mcpCalls: store.mcpCalls.listMcpCallsSince(new Date(now - 2 * CHECK_MS).toISOString()),
+    checkVerdicts: store.world.checkVerdictsSince(new Date(now - 3 * CHECK_MS).toISOString()),
     recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
     acted: (subject) => {
       const act = acts.get(subject);
