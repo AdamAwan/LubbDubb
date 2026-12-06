@@ -212,7 +212,8 @@ safe direction — a missed match leaves the item in Later, and a false one cost
 
 - **Drop something in** — the text box, who it came from and what it is about. A screenshot pasted
   into the box, dropped on the card, is attached; each shows as a thumbnail that can be removed.
-- **Drops**, newest first, each with its status (waiting, sorting, could not sort, check _n_,
+- **Drops**, newest first. A drop's head is two lines: its headline (one line, cut short), status and
+  linked story on the first; where it came from, its Teams chat and when on the second. Each has its status (waiting, sorting, could not sort, check _n_,
   sorted), its text, its screenshots (read through `GET /api/inbox/:id/images/:file` with the
   operator's token), and its items with their presses.
 - **Later**, every parked item with Move, Make a ticket and Drop.

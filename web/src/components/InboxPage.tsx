@@ -291,31 +291,35 @@ function Drop({
   return (
     <li className="ib-drop">
       <div className="ib-drop-head">
-        <Button
-          ghost
-          usage={{ counted: 'inbox.view' }}
-          logs={false}
-          aria-expanded={open}
-          onClick={() => setToggled(!open)}
-        >
-          {open ? '▾' : '▸'} {headline(drop)}
-        </Button>
-        {statusTag(drop)}
-        {drop.images.length > 0 && (
+        <div className="ib-drop-line">
+          <Button
+            ghost
+            usage={{ counted: 'inbox.view' }}
+            logs={false}
+            aria-expanded={open}
+            onClick={() => setToggled(!open)}
+          >
+            {open ? '▾' : '▸'} {headline(drop)}
+          </Button>
+          {statusTag(drop)}
+          {drop.about !== null && (
+            <span className="cn-refs ib-refs">
+              <Ref to={`issue:${drop.about}`} />
+            </span>
+          )}
+        </div>
+        <div className="ib-drop-meta">
+          {drop.images.length > 0 && (
+            <span className="muted">
+              {drop.images.length} screenshot{drop.images.length === 1 ? '' : 's'}
+            </span>
+          )}
+          {drop.teams && <Tag tone="blue">Teams · {drop.teams.chat}</Tag>}
           <span className="muted">
-            {drop.images.length} screenshot{drop.images.length === 1 ? '' : 's'}
+            {drop.from ? `${drop.from} · ` : ''}
+            {relTime(drop.createdAt, now)}
           </span>
-        )}
-        {drop.teams && <Tag tone="blue">Teams · {drop.teams.chat}</Tag>}
-        <span className="muted">
-          {drop.from ? `${drop.from} · ` : ''}
-          {relTime(drop.createdAt, now)}
-        </span>
-        {drop.about !== null && (
-          <span className="cn-refs ib-refs">
-            <Ref to={`issue:${drop.about}`} />
-          </span>
-        )}
+        </div>
       </div>
       {open && (
         <div className="ib-drop-body">

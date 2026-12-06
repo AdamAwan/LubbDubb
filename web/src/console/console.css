@@ -9479,6 +9479,7 @@ span.cn-gl-dot {
   flex-direction: column;
   gap: 14px;
   max-width: 980px;
+  margin-inline: auto;
 }
 .ib-head > h2 {
   margin: 0 0 4px;
@@ -9564,11 +9565,31 @@ span.cn-gl-dot {
 }
 .ib-drop-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 8px 14px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
   font-size: 12.5px;
+}
+.ib-drop-line,
+.ib-drop-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ib-drop-meta {
+  flex-wrap: wrap;
+  padding-left: 12px;
+}
+.cn .ib-drop-line > .btn {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 600;
 }
 .ib-drop-body {
   display: flex;

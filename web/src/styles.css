@@ -4516,6 +4516,7 @@ select:disabled {
    board using the room rather than as an edge that failed to line up. */
 .tickets > * {
   max-width: 1400px;
+  margin-inline: auto;
 }
 .tickets > .tb {
   max-width: none;
@@ -4525,7 +4526,7 @@ select:disabled {
   align-items: baseline;
   gap: 10px;
   flex-wrap: wrap;
-  margin: 0 0 10px;
+  margin-bottom: 10px;
 }
 .tickets-head h1 {
   margin: 0;
@@ -4621,18 +4622,16 @@ select:disabled {
    column is what makes a history scannable; independently laid-out rows read as
    ragged.
 
-   The watch track is 146px because the three-segment control measures 134 and each
-   row re-applies the 10px gap inside its own subgrid: at 128 the switch outgrew its
-   cell and sat under the state chip, which reads as a gap too small rather than as
-   the overflow it was. Sized to its content, so it moves when the content does. */
+   The watch track is max-content: a fixed width drifted from the switch it holds,
+   which then outgrew its cell and sat under the state chip. */
 .tickets-rows {
   display: grid;
-  grid-template-columns: 66px minmax(0, 1fr) 146px 96px 82px 84px auto;
+  grid-template-columns: 66px minmax(0, 1fr) max-content 96px 82px 84px auto;
 }
 /* Grouped by feature, the heading says which feature a row is under, so the column
    would be a third copy of it. Flat, there is no heading, so it comes back. */
 .tickets-rows:not(.grouped) {
-  grid-template-columns: 66px minmax(0, 1fr) 150px 146px 96px 82px 84px auto;
+  grid-template-columns: 66px minmax(0, 1fr) 150px max-content 96px 82px 84px auto;
 }
 .tickets-thead,
 .tickets-row {

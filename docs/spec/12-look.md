@@ -37,6 +37,9 @@ Other presets keep their own colours and take the new shape.
 - A button is at least 36px tall (28px small). The primary button is filled with the accent.
 - A tag is a soft tinted box: its tone's fill under its tone's border.
 
+- A page capped at a reading width (Inbox at 980px, PRs at 980px, Tickets at 1400px) sits in the
+  middle of a wider window, not against its left edge.
+
 ## The top bar
 
 The bar is one line at 1440px wide. To fit, it is the one place controls stay compact: its
