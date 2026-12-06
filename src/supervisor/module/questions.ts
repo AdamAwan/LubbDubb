@@ -51,7 +51,7 @@ function passQuestionUp(
     recommend: question.recommend,
     reason: question.reason,
     note: note === undefined || note.trim() === '' ? null : note.trim(),
-    gap: gap === null ? null : { label: gap.label, line: gap.line },
+    gap: gap === null ? null : { label: gap.label, line: gap.line, source: gap.source ?? null },
   });
   enqueueQuestion(deps, asked, key);
   deps.feed.append({
