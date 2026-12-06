@@ -221,6 +221,44 @@ test('a reseed is refused until the tenant it destroys is typed back, then the h
   }
 });
 
+test('cancel from the desktop ends only the named goal’s own run, never whichever holds the tenant', async () => {
+  const b = bench();
+  try {
+    seed(b.system);
+    b.system.store.remoteValidation.beginRemoteRun({
+      goalRef: 'issue:12',
+      environment: 'acceptance',
+      tenant: 'validation-customer-1',
+      startedSha: DEPLOYED,
+    });
+    b.system.store.remoteValidation.beginRemoteRun({
+      goalRef: 'issue:13',
+      environment: 'acceptance',
+      tenant: 'validation-customer-2',
+      startedSha: DEPLOYED,
+    });
+
+    const cancelled = await b.call('remote_validation_run', { issue: 12, environment: 'acceptance', action: 'cancel' });
+    assert.equal(cancelled.isError, false, String(cancelled.json.error));
+    assert.equal(b.system.store.remoteValidation.liveRemoteRun('acceptance', 'validation-customer-1'), null);
+    assert.equal(
+      b.system.store.remoteValidation.liveRemoteRun('acceptance', 'validation-customer-2')?.goalRef,
+      'issue:13',
+      '#13’s run is untouched',
+    );
+
+    const nothingLeft = await b.call('remote_validation_run', {
+      issue: 12,
+      environment: 'acceptance',
+      action: 'cancel',
+    });
+    assert.equal(nothingLeft.isError, true);
+    assert.match(String(nothingLeft.json.error), /no run is live/);
+  } finally {
+    b.system.store.close();
+  }
+});
+
 test('an unknown environment is refused in words, not thrown', async () => {
   const b = bench();
   try {

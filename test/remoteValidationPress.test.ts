@@ -461,12 +461,69 @@ test('cancel settles an open run abandoned, so the press is never absent for goo
       tenant: 'validation-customer-1',
       startedSha: DEPLOYED,
     });
-    const cancelled = b.runs.cancel('acceptance', null);
+    const cancelled = b.runs.cancel('issue:12', 'acceptance');
 
     assert.equal(cancelled?.status, 'abandoned');
     assert.match(cancelled?.note ?? '', /called this run off/);
     assert.equal(b.store.remoteValidation.liveRemoteRun('acceptance', 'validation-customer-1'), null);
-    assert.equal(b.runs.cancel('acceptance', null), null, 'and there is nothing left to call off');
+    assert.equal(b.runs.cancel('issue:12', 'acceptance'), null, 'and there is nothing left to call off');
+  } finally {
+    b.close();
+  }
+});
+
+test('cancel abandons the named goal’s own run, never whichever run holds the tenant today', async () => {
+  const b = bench();
+  try {
+    seed(b);
+    b.store.remoteValidation.beginRemoteRun({
+      goalRef: 'issue:12',
+      environment: 'acceptance',
+      tenant: 'validation-customer-1',
+      startedSha: DEPLOYED,
+    });
+    b.store.remoteValidation.beginRemoteRun({
+      goalRef: 'issue:13',
+      environment: 'acceptance',
+      tenant: 'validation-customer-2',
+      startedSha: DEPLOYED,
+    });
+
+    const cancelled = b.runs.cancel('issue:12', 'acceptance');
+    assert.equal(cancelled?.status, 'abandoned');
+    assert.equal(b.store.remoteValidation.liveRemoteRun('acceptance', 'validation-customer-1'), null, '#12 is gone');
+    assert.equal(
+      b.store.remoteValidation.liveRemoteRun('acceptance', 'validation-customer-2')?.goalRef,
+      'issue:13',
+      '#13 is untouched, even though it holds the environment now',
+    );
+
+    assert.equal(
+      b.runs.cancel('issue:12', 'acceptance'),
+      null,
+      'a goal with no live run is told so, and nothing moves',
+    );
+  } finally {
+    b.close();
+  }
+});
+
+test('cancel still finds the goal’s own run even though it started under a tenant resolve no longer returns', async () => {
+  const b = bench();
+  try {
+    seed(b);
+    // The run started under a tenant that is not what the environment resolves to any more — the
+    // old `cancel` fell back to resolving the tenant fresh and would have missed this run entirely.
+    b.store.remoteValidation.beginRemoteRun({
+      goalRef: 'issue:12',
+      environment: 'acceptance',
+      tenant: 'validation-customer-stale',
+      startedSha: DEPLOYED,
+    });
+
+    const cancelled = b.runs.cancel('issue:12', 'acceptance');
+    assert.equal(cancelled?.status, 'abandoned');
+    assert.equal(cancelled?.tenant, 'validation-customer-stale', 'found by goal, not by today’s resolved tenant');
   } finally {
     b.close();
   }
@@ -594,6 +651,52 @@ test('the run route is the only one here that runs a cycle, and refuses 409 and 
     });
     assert.equal(nowhere.statusCode, 404);
     assert.equal(cycles, 1, 'and no other route here schedules anything');
+  } finally {
+    await app.close();
+    await system.harness.idle();
+    system.store.close();
+  }
+});
+
+test('the cancel route only ever ends the named goal’s own run, and 404s cleanly with none', async () => {
+  const system = server();
+  const { app } = await buildApp(system);
+  try {
+    seed({ store: system.store, desk: system.remoteValidation });
+
+    const untouched = await app.inject({
+      method: 'POST',
+      url: '/api/issues/12/remote-validation/acceptance/cancel',
+    });
+    assert.equal(untouched.statusCode, 404);
+    assert.match((untouched.json() as { error: string }).error, /#12/);
+
+    system.store.remoteValidation.beginRemoteRun({
+      goalRef: 'issue:13',
+      environment: 'acceptance',
+      tenant: 'validation-customer-2',
+      startedSha: DEPLOYED,
+    });
+
+    // #12 has no run; #13's is live on the same environment. Cancelling #12 must refuse 404 and
+    // leave #13's run exactly as it is — never abandon whichever run holds the environment.
+    const stillNothing = await app.inject({
+      method: 'POST',
+      url: '/api/issues/12/remote-validation/acceptance/cancel',
+    });
+    assert.equal(stillNothing.statusCode, 404);
+    assert.equal(
+      system.store.remoteValidation.liveRemoteRun('acceptance', 'validation-customer-2')?.goalRef,
+      'issue:13',
+      '#13’s run is untouched',
+    );
+
+    const cancelled = await app.inject({
+      method: 'POST',
+      url: '/api/issues/13/remote-validation/acceptance/cancel',
+    });
+    assert.equal(cancelled.statusCode, 200);
+    assert.equal(system.store.remoteValidation.liveRemoteRun('acceptance', 'validation-customer-2'), null);
   } finally {
     await app.close();
     await system.harness.idle();
