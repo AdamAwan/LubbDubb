@@ -51,7 +51,8 @@ An item is ticked only when every box is true:
 ## 4 — Finish what is started in stages 3 and 5
 
 5. **Gaps from conversations and declined plans**, and _where it should have come from_ as its own
-   field. → [25](spec/25-insights.md)
+   field. → [25](spec/25-insights.md#from-a-conversation),
+   [25](spec/25-insights.md#from-a-declined-plan), [25](spec/25-insights.md#where-it-should-have-come-from)
 6. **The flaky-check finding** — needs each check's verdict stored with its head commit first.
    → [25](spec/25-insights.md#not-built-yet)
 7. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
