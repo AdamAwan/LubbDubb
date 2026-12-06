@@ -233,7 +233,7 @@ export function recordAppraisal(
     profileDiverges: profileHeld,
     proposedParent: placement?.parent ?? null,
     proposedAreaPath: placement?.areaPath ?? null,
-    kind: placement?.kind ?? null,
+    ...(placement?.kind ? { kind: placement.kind } : {}),
     agentId,
     taskId: task.id,
   });

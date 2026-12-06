@@ -516,6 +516,8 @@ test('the appraiser names the kind of work, and an unknown kind writes nothing',
   assert.equal(system.store.verdicts.getAppraisal('issue:12'), null);
   assert.equal((await call({ status: 'workable', summary: 'make search faster', kind: 'tech_debt' })).isError, false);
   assert.equal(system.store.verdicts.getAppraisal('issue:12')?.kind, 'tech_debt');
+  assert.equal((await call({ status: 'workable', summary: 'make search faster' })).isError, false);
+  assert.equal(system.store.verdicts.getAppraisal('issue:12')?.kind, 'tech_debt', 'a verdict with no kind keeps it');
   system.store.close?.();
 });
 

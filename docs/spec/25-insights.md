@@ -202,7 +202,7 @@ Three bars of the window's agent time, each part with its cost beside it (`build
   1. **The appraiser's reading.** `appraise_issue` takes an optional `kind` — `feature`, `bug` or
      `tech_debt` — judged from what the ticket says, on either verdict, and stored on the appraisal
      (`issue_appraisals.kind`). The rule `issue-appraisal` appends a line asking for it, so an
-     overridden template still gets it. An operator verdict keeps the kind already stored; a cleared
+     overridden template still gets it. A verdict that gives no kind, an operator's included, keeps the kind already stored; a cleared
      appraisal loses it, and the goal falls to the next arm.
   2. **The tracker.** A bug fix where its tracker type is `issueBugType` (default `Bug`) or it carries
      a label in `insights.bugLabels` (default `["bug"]`); tech debt where it carries a label in
