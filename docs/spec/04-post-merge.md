@@ -19,6 +19,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **An arrival is a supervisor event and never a `WorldEvent`**, which would un-park the goal. → [§](#arrival) · `test/supervisorPostMerge.test.ts`
 - **An app error reaches a supervisor only when it is put on its goal by a link or by a guess of `medium` or above**, once per episode; a `low` guess, an unlinked error or a goal with no supervisor wakes nothing. → [§](#an-error-on-the-goal) · `test/supervisorAppErrors.test.ts`
 - **A check-set record with no pending `validation_plan` proposal never holds a delivered goal's close-out.** → [§](#the-close-waits-on-a-live-ask-not-an-unanswered-record) · `test/deliveryCloseOut.test.ts`
+- **A check-set record that kept the planner's `note` but lost its stamps — an operator's reject — reads as not accepted.** → [§](#a-sent-back-check-set-is-not-accepted) · `test/validationPlanApproval.test.ts`
 
 ## The proof plan
 
@@ -275,3 +276,31 @@ with no live proposal, no longer holds the close-out; a goal whose origin is not
 holds nothing from this arm. The trade-off this accepts: a sent-back set with nobody asking about it
 no longer strands the close, even though nobody has answered it either — `closeOutDetail` already
 carries the check set's state on the row, so this is not a silent loss of visibility.
+
+### A sent-back check set is not accepted
+
+`checkSetStanding` (`src/validation/planApproval.ts`) answers "is this set released" off two stamps,
+`authoredAt` and `releasedAt`, and falls back to "accepted iff it has rows" only when both are null —
+the reading a check set ingested from a plan document needs, since it never gets either stamp.
+
+An operator's reject (`withdrawValidationAuthoring`) clears both stamps but deliberately leaves the
+planner's `note` and the check rows in place, so the next planner amends rather than re-authors from
+scratch. That left a sent-back set with no stamp and real rows — the same shape as the plan-document
+case — so it fell into the rows-only fallback and read as accepted: the bench filed it as work
+(`ValidationReadyDesk`'s `releasedOf`), the `validate-check` dispatcher rule dispatched an agent onto
+it, and a sheet press against it went through instead of being refused.
+
+`checkSetStanding` now reads a `note` with no stamp as not accepted, before the rows-only fallback —
+the same distinction `checkSetAuthored` already draws for "is this set someone's work in progress."
+The rows-only arm now applies only where there is **neither** a stamp **nor** a `note`: a plan-document
+set, unchanged.
+
+`CheckSetStanding` carries that reading out as its own field, `awaitingAccept`, true whenever
+`accepted` is false *because* a live record — authored, or sent back and still carrying its `note` —
+stands against it, and false where `accepted` is false only because no check-set record exists for
+this goal at all. A caller refusing on "not accepted" reads `awaitingAccept`, never `authoredAt`
+alone and never the raw `ValidationPlanRecord` — `authoredAt` alone would miss a rejected set, and a
+goal that never authored a check set has `accepted` false too (no rows, no stamp, no note) but must
+keep pressing. The sheet-press refusal in `src/validation/remote/run.ts` reads
+`!checks.accepted && checks.awaitingAccept`, so a rejected set now gets the same 409 an
+authored-and-unreleased one does, and a goal that never used the check-set planner is untouched.
