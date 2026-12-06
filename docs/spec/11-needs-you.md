@@ -201,8 +201,12 @@ reads and the listen loop's controls are as v1 says
 ([`docs/v1/44-needs-you.md#pull-requests-waiting-on-you`](../v1/44-needs-you.md#pull-requests-waiting-on-you)).
 
 - The heading says how many are waiting, with the listen loop's state beside it as on Needs you.
-- Two boxes, side by side where there is room: Assigned to you, then Your pull requests, which links
-  to Work for every open one.
+- One column, no wider than a reading width, so a title and its sentence read in one line: Assigned
+  to you on top, then Your pull requests, which links to Work for every open one. Assigned to you
+  rarely holds more than two or three, so it never gets a column of its own: beside the other box
+  it stood mostly empty and squeezed every card to half the page.
+- Each goal heading in Your pull requests is the goal's title in full ink, with room above it, so
+  the groups read apart.
 - The tab carries the count on the bar. A pull request page opened from it returns to it.
 
 ## Keys
