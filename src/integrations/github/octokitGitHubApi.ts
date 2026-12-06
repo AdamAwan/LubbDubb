@@ -336,11 +336,13 @@ export class OctokitGitHubApi implements GitHubApi {
       per_page: 100,
     });
     return events.map((ev) => {
-      let sourcePrNumber: number | null = null;
-      if (ev.event === 'cross-referenced' && 'source' in ev) {
-        const issue = ev.source.issue;
-        if (issue && issue.pull_request) sourcePrNumber = issue.number;
-      }
+      const sourcePrNumber =
+        ev.event === 'cross-referenced' &&
+        'source' in ev &&
+        ev.source.issue?.pull_request &&
+        ev.source.issue.repository_url.toLowerCase().endsWith(`/repos/${this.owner}/${this.repo}`.toLowerCase())
+          ? ev.source.issue.number
+          : null;
       // The "who tagged this" signal.
       // TECHDEBT: cast past octokit's broad timeline union.
       let label: string | null = null;

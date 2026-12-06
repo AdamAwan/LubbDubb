@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Octokit } from '@octokit/rest';
 import { threadComments } from '../src/pr/prThreads.js';
 import type { PrComment } from '../src/types.js';
 import { Store } from '../src/store/store.js';
@@ -15,6 +16,7 @@ import {
   linkedPrFromTimeline,
   viewerAddedLabels,
 } from '../src/integrations/github/issues.js';
+import { OctokitGitHubApi } from '../src/integrations/github/octokitGitHubApi.js';
 import { diffWorlds } from '../src/world/worldDiff.js';
 import type { Issue, WorldSnapshot } from '../src/types.js';
 import { resolvePullDetail } from '../src/integrations/github/pullDetail.js';
@@ -1220,4 +1222,71 @@ test('postPrReply edits the earlier review comment in place when it carries edit
   assert.equal(res.commentRef, '140');
   assert.deepEqual(recorded.reviewCommentEdits, [{ commentId: 140, body: 'corrected' }]);
   assert.equal(recorded.reviewReplies.length, 0);
+});
+
+test('linkedPrFromTimeline returns last non-null sourcePrNumber', () => {
+  const timeline: GhTimelineEvent[] = [
+    {
+      event: 'cross-referenced',
+      sourcePrNumber: 40,
+      label: null,
+      actorLogin: null,
+    },
+    {
+      event: 'cross-referenced',
+      sourcePrNumber: null,
+      label: null,
+      actorLogin: null,
+    },
+    {
+      event: 'cross-referenced',
+      sourcePrNumber: 50,
+      label: null,
+      actorLogin: null,
+    },
+  ];
+  assert.equal(linkedPrFromTimeline(timeline), 50);
+});
+
+test('OctokitGitHubApi.listIssueTimeline filters cross-references to only count PRs from this repository', async () => {
+  const mockOctokit = {
+    paginate: async (_method: unknown, _params: unknown) => [
+      {
+        event: 'cross-referenced',
+        source: {
+          issue: {
+            number: 40,
+            pull_request: true,
+            repository_url: 'https://api.github.com/repos/adamawan/lubbdubb',
+          },
+        },
+      },
+      {
+        event: 'cross-referenced',
+        source: {
+          issue: {
+            number: 5,
+            pull_request: true,
+            repository_url: 'https://api.github.com/repos/someone/fork',
+          },
+        },
+      },
+      {
+        event: 'cross-referenced',
+        source: {
+          issue: {
+            number: 12,
+            pull_request: false,
+            repository_url: 'https://api.github.com/repos/adamawan/lubbdubb',
+          },
+        },
+      },
+    ],
+  } as unknown as Octokit;
+
+  const api = new OctokitGitHubApi(mockOctokit, 'AdamAwan', 'LubbDubb');
+  const timeline = await api.listIssueTimeline(42);
+  const sourcePrNumbers = timeline.map((ev) => ev.sourcePrNumber);
+  assert.deepEqual(sourcePrNumbers, [40, null, null]);
+  assert.equal(linkedPrFromTimeline(timeline), 40);
 });
