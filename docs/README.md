@@ -51,6 +51,7 @@ Read in order; each builds on the ones before it.
 | [27 — Pull request descriptions](spec/27-pull-request-descriptions.md) | A description belongs to the pull request it describes, so a part's second one starts undescribed |
 | [28 — A fresh cockpit after an upgrade](spec/28-cockpit-freshness.md)  | Cache headers for the bundle and the open tab reloading onto a new build                          |
 | [29 — Reusing a retired table's name](spec/29-retired-table-names.md)  | A guarded drop before a retired table's name is reused; the old `findings` and `lessons` dropped  |
+| [30 — A tenant's name is its name](spec/30-remote-validation.md)       | A `tenantEnv`'s value is the tenant's name: the lock, the cockpit and the brief all carry it      |
 
 ## What v2 inherits: `v1/`
 

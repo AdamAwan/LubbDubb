@@ -286,8 +286,8 @@ function buildRemoteSheets(
     const key = `${sheet.goalRef} ${sheet.environment}`;
     const environment = environments.find((e) => e.name === sheet.environment);
     const validate = environment?.validate;
-    // The `tenantEnv` value is never folded in: the standing carries the *variable's* name, and the
-    // value it holds reaches the spawn env and nowhere else. → 36-remote-validation.md#tenants
+    // The standing is passed straight through, the `tenantEnv` value included: a tenant's name is
+    // its name, and this is where an operator reads it. → 30-remote-validation.md
     const standing =
       environment === undefined
         ? noStanding()

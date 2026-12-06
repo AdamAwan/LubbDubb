@@ -16,11 +16,13 @@ import { buildSystem, type System } from './support/system.js';
 import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { validationVerdict } from '../src/validation/verdict.js';
+import { remoteRunBriefs } from '../src/validation/remote/briefing.js';
+import { NO_STEP_CAPABILITIES, resolveSteps } from '../src/validation/steps.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
-import type { RemoteRowOutcome, StateQueryInput, ValidationCheckInput } from '../src/types.js';
+import type { RemoteRowOutcome, StateQueryInput, ValidationCheckInput, ValidationStep } from '../src/types.js';
 
 /**
  * These benches post no capture, so nothing ever reads it — but the desk takes a root rather than
@@ -131,11 +133,11 @@ function bench(
 /** A goal delivered, landed, arrived and sheeted — the state a press is made from. */
 function seed(
   { store, desk }: { store: Store; desk: Pick<RemoteValidationDesk, 'fold'> },
-  opts: { approve?: boolean; environment?: EnvironmentConfig } = {},
+  opts: { approve?: boolean; environment?: EnvironmentConfig; steps?: ValidationStep[] } = {},
 ): void {
   const environment = opts.environment ?? ACCEPTANCE;
   store.validation.ingestValidation('issue:12', {
-    checks: [CHECK],
+    checks: [opts.steps === undefined ? CHECK : { ...CHECK, steps: opts.steps }],
     resources: [],
     supersededReason: '',
     amendNote: '',
@@ -418,8 +420,8 @@ test('a press refused for want of a tenant is not refused for ever once one is s
     assert.equal(pressed.ok && pressed.read, 1, 'the tenant’s absence was a cause, not a verdict on the row');
     assert.equal(
       b.store.remoteValidation.listRemoteRuns()[0]?.tenant,
-      '$VALIDATION_TENANT',
-      'the lock carries the variable’s name, never its value',
+      'validation-customer-1',
+      'the lock carries the tenant’s own name, which is what the variable holds',
     );
   } finally {
     b.close();
@@ -679,5 +681,91 @@ test('waiving is not a route here: the sheet’s retire path is validation’s o
     await app.close();
     await system.harness.idle();
     system.store.close();
+  }
+});
+
+/*
+ * End to end on the one field: a `tenantEnv`'s value is the tenant's name, so the press locks on it
+ * and the brief names it. The variable is set with surrounding whitespace, because two names for one
+ * tenant differing only by that is how a freshness stamp comes to match nothing.
+ * → docs/spec/30-remote-validation.md#one-string-not-two
+ */
+test('a tenantEnv’s trimmed value is the lock’s key and the tenant the brief names', async () => {
+  const FROM_ENV: EnvironmentConfig = {
+    ...ACCEPTANCE,
+    validate: {
+      permits: ['check'],
+      tenantEnv: 'VALIDATION_TENANT',
+      browser: { runner: 'npm run e2e -- --project=validation' },
+    },
+  };
+  const env = { VALIDATION_TENANT: '  tenant-9  ' };
+  const b = bench({ environments: [FROM_ENV], env });
+  try {
+    // An area makes the check a runner's row rather than a person's, so the press leaves the run live
+    // with a browser half for an agent — which is what has a brief. Resolved through the real
+    // resolver, so the actor and the `why` are the ones the ingest would have written.
+    seed(b, {
+      environment: FROM_ENV,
+      steps: resolveSteps([{ kind: 'suite', do: 'Run the checkout area', area: 'checkout' }], {
+        ...NO_STEP_CAPABILITIES,
+        browser: true,
+      }),
+    });
+
+    const pressed = await b.runs.press('issue:12', 'acceptance');
+    assert.equal(pressed.ok, true);
+    assert.equal(
+      b.store.remoteValidation.listRemoteRuns()[0]?.tenant,
+      'tenant-9',
+      'the run is locked on the tenant, trimmed — not on $VALIDATION_TENANT',
+    );
+
+    const brief = remoteRunBriefs({
+      store: b.store,
+      environments: [FROM_ENV],
+      validationRoot: NO_CAPTURES,
+    })[0];
+    assert.ok(brief, 'the run is live, with a browser half for an agent');
+    assert.equal(brief.briefing.includes('LUBBDUBB_TENANT=tenant-9'), true, 'and the brief names it too');
+    assert.doesNotMatch(brief.briefing, /\$VALIDATION_TENANT/, 'never a $VARIABLE the agent’s shell would expand');
+  } finally {
+    b.close();
+  }
+});
+
+/*
+ * The brief is built from the run's own key, not from a fresh resolve: a variable changed or unset
+ * while a run is still pending must not re-point the agent at another tenant, nor print a
+ * `$VARIABLE` its shell would expand. → docs/spec/30-remote-validation.md#the-brief-names-the-runs-own-tenant
+ */
+test('a variable changed after the press does not move the tenant the brief names', async () => {
+  const FROM_ENV: EnvironmentConfig = {
+    ...ACCEPTANCE,
+    validate: {
+      permits: ['check'],
+      tenantEnv: 'VALIDATION_TENANT',
+      browser: { runner: 'npm run e2e -- --project=validation' },
+    },
+  };
+  const env: Record<string, string | undefined> = { VALIDATION_TENANT: 'tenant-9' };
+  const b = bench({ environments: [FROM_ENV], env });
+  try {
+    seed(b, {
+      environment: FROM_ENV,
+      steps: resolveSteps([{ kind: 'suite', do: 'Run the checkout area', area: 'checkout' }], {
+        ...NO_STEP_CAPABILITIES,
+        browser: true,
+      }),
+    });
+    assert.equal((await b.runs.press('issue:12', 'acceptance')).ok, true);
+
+    delete env['VALIDATION_TENANT'];
+    const brief = remoteRunBriefs({ store: b.store, environments: [FROM_ENV], validationRoot: NO_CAPTURES })[0];
+    assert.ok(brief);
+    assert.equal(brief.briefing.includes('LUBBDUBB_TENANT=tenant-9'), true, 'still the tenant it locked on');
+    assert.doesNotMatch(brief.briefing, /\$VALIDATION_TENANT/, 'and never the blocked branch’s $VARIABLE');
+  } finally {
+    b.close();
   }
 });

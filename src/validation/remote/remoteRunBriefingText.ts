@@ -147,7 +147,7 @@ interface BriefingInput {
   /** `validate.browser.listSelectors` — the listing the run agent takes in its pinned checkout. */
   listSelectors: string | null;
   publish: string | null;
-  /** The tenant's **name** — for a `tenantEnv` shape, the variable's own name. Never its value. */
+  /** The tenant's **name** — for a `tenantEnv` shape, the variable's trimmed value. */
   tenant: string | null;
   /** `validate.instruction` — which account to sign in as, and how. Never a secret. */
   instruction: string | null;
@@ -169,8 +169,9 @@ interface BriefingInput {
  * *unknown* placeholders, so an override that never learned a new `{token}` drops it silently — on
  * exactly the deployments that customised most.
  *
- * A `tenantEnv`'s **value** never appears here. What a surface and a prompt carry is the variable's
- * own name; the value goes into the spawn env and nowhere else.
+ * The tenant is named here as itself, a `tenantEnv`'s trimmed value included, so `LUBBDUBB_TENANT`
+ * reads as the literal name rather than as a `$VARIABLE` the agent's shell would expand.
+ * → docs/spec/30-remote-validation.md
  */
 export function briefing(input: BriefingInput): string {
   return [
