@@ -5,7 +5,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Config } from '../src/config/config.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
-import { checkChoice, labelList, MAX_LABELS, settleChoice, type LabelDeps } from '../src/insights/labels.js';
+import {
+  checkChoice,
+  checkGap,
+  labelList,
+  MAX_LABELS,
+  recordGapUse,
+  settleChoice,
+  type LabelDeps,
+} from '../src/insights/labels.js';
 import type { ToolCallResult } from '../src/mcp/protocol.js';
 import { buildApp } from '../src/server/app.js';
 import type { TurnInput } from '../src/supervisor/brain.js';
@@ -404,4 +412,28 @@ test('the review-comments trend stacks a labelled thread by its label, and the r
   await system.harness.idle();
   await app.close();
   store.close();
+});
+
+test('a source is checked against its own list and recorded beside its gap, and a gap with none drops it', () => {
+  const { system } = build();
+  const deps: LabelDeps = { store: system.store, projectLabels: {} };
+  const ok = checkGap(deps, { label: 'decision', line: 'agreed on a call', source: 'Meeting' }, 'x', false);
+  assert.ok(ok.ok);
+  assert.equal(ok.value.source, 'meeting');
+  const bad = checkGap(deps, { label: 'decision', line: 'l', source: 'slack' }, 'x', false);
+  assert.ok(!bad.ok);
+  assert.match(bad.error, /not a source; the list is: ticket, module-doc/);
+  assert.ok(!checkGap(deps, { label: 'nothing-missing', line: 'l' }, 'x', false).ok, 'only for a declined plan');
+  assert.ok(checkGap(deps, { label: 'nothing-missing', line: 'l' }, 'x', true).ok);
+  assert.ok(
+    !checkGap(deps, { label: 'nothing-missing', line: 'l', source: 'ticket' }, 'x', true).ok,
+    'takes no source',
+  );
+
+  recordGapUse(system.store, 'plan:p1', GOAL, { label: 'decision', line: 'l', by: 'x', source: 'meeting' });
+  assert.equal(system.store.labels.useOf('source', 'plan:p1')?.label, 'meeting');
+  assert.equal(system.store.labels.useOf('source', 'plan:p1')?.goal, GOAL);
+  recordGapUse(system.store, 'plan:p1', GOAL, { label: 'design', line: 'l', by: 'x' });
+  assert.equal(system.store.labels.useOf('gap', 'plan:p1')?.label, 'design');
+  assert.equal(system.store.labels.useOf('source', 'plan:p1'), null, 'labelling again replaces, source included');
 });
