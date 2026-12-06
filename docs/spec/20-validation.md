@@ -1382,7 +1382,7 @@ both the name and the origin so two handed-over checks get two worktrees. Since 
 lease key and no ref is minted — the agent is told this is not a place to build on, and a branch cut
 for it would have outlived every check ever run.
 
-Five conditions, and each is somebody's decision rather than the harness's:
+Six conditions, and each is somebody's decision rather than the harness's:
 
 - The issue passes the watch gate.
 - **The goal is parked as delivered.** A check is executed against the delivered goal; run mid-flight

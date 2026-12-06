@@ -14,7 +14,8 @@ import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { FakeEnvironmentObserver } from '../src/environments/fakeObserver.js';
 import { remoteValidationRunDir } from '../src/validation/remote/origin.js';
 import { mergeCheck } from '../src/validation/checkMerge.js';
-import { fleetHolds, fleetWillRun } from '../src/validation/steps.js';
+import { fleetHolds, fleetWillRun, stepCapabilities } from '../src/validation/steps.js';
+import { validationCheckSetInputs } from '../src/validation/checkDocument.js';
 import { commentSink } from './support/commentSink.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { ValidationCheckInput, ValidationStep } from '../src/types.js';
@@ -249,4 +250,52 @@ test('a fleet check the sheet carries is owed to no person and sent to no browse
   const check = merged({});
   assert.equal(fleetHolds(check), true);
   assert.equal(fleetWillRun(check), false);
+});
+
+test('the planner’s own path lands a nominated browser-and-screenshot check on the fleet', () => {
+  const declared = {
+    id: 'label-contrast',
+    title: 'Risk labels clear 4.5:1',
+    do: 'Open the transactions page and read the label colours',
+    expect: 'Every label clears 4.5:1',
+    uses: [],
+    covers: [],
+    fleetCandidate: true,
+    why: 'Read from computed styles and compared against fixed numbers.',
+    steps: [
+      { kind: 'browser' as const, do: 'Read the contrast of each risk label' },
+      { kind: 'screenshot' as const, do: 'Capture the page' },
+    ],
+  };
+  const [resolved] = validationCheckSetInputs([declared], [], [], stepCapabilities([ACCEPTANCE]));
+  assert.ok(resolved !== undefined);
+  assert.deepEqual(
+    (resolved.steps ?? []).map((s) => s.actor),
+    ['fleet', 'fleet'],
+    'a screenshot is the fleet’s wherever a browser is declared',
+  );
+  const check = mergeCheck({
+    originRef: GOAL,
+    prev: undefined,
+    input: resolved,
+    letter: 'A',
+    ts: '2026-01-01T00:00:00.000Z',
+    amendNote: null,
+  });
+  assert.equal(check.actor, 'fleet');
+
+  const [bare] = validationCheckSetInputs([declared], [], [], stepCapabilities([{ ...ACCEPTANCE, validate: {} }]));
+  assert.ok(bare !== undefined);
+  assert.equal(
+    mergeCheck({
+      originRef: GOAL,
+      prev: undefined,
+      input: bare,
+      letter: 'A',
+      ts: '2026-01-01T00:00:00.000Z',
+      amendNote: null,
+    }).actor,
+    'human',
+    'with no browser declared the nomination alone assigns nobody',
+  );
 });
