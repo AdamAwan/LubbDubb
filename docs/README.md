@@ -54,6 +54,7 @@ Read in order; each builds on the ones before it.
 | [30 — A tenant's name is its name](spec/30-remote-validation.md)       | A `tenantEnv`'s value is the tenant's name: the lock, the cockpit and the brief all carry it      |
 | [31 — Setup's agent runtime check](spec/31-setup-health.md)            | Four outcomes for `claude --version` instead of one `null`, resolved the way the launcher does    |
 | [32 — Cancel is scoped by goal](spec/32-remote-validation.md)          | Cancelling a remote run ends the named goal's own live run, never whichever run holds the tenant  |
+| [33 — The setup skill](spec/33-the-setup-skill.md)                     | `/setup-lubbdubb`, and where the harness points a new operator at it                              |
 
 ## What v2 inherits: `v1/`
 

@@ -165,6 +165,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'config.copy': { label: 'Copied a command', blurb: 'A setup or fix command was copied' },
   'config.refresh': { label: 'Reloaded configuration', blurb: 'The config was re-read from disk' },
   'config.close': { label: 'Closed configuration', blurb: 'Setup, a prompt or the advanced keys were shut' },
+  'config.open': { label: 'Opened guided setup', blurb: 'Setup was handed to Claude Code' },
   'upgrade.defer': { label: 'Snoozed an update', blurb: 'An available build or project pull was put off' },
   'upgrade.refresh': { label: 'Checked for a build', blurb: 'A fresh reading of the build was asked for' },
   'upgrade.close': { label: 'Closed the build', blurb: 'The panel was shut' },

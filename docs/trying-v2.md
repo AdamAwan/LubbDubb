@@ -21,6 +21,8 @@ npm ci
 npm start
 ```
 
+No config yet? Open Claude Code in the clone and run `/setup-lubbdubb`: it writes one with you.
+
 Your existing `lubbdubb.config.json` is used as it is. One key matters on day one
 ([09](spec/09-configuration.md)):
 
