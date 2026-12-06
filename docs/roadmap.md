@@ -57,11 +57,6 @@ moves into the product's repository.
   [11](spec/11-needs-you.md), [15](spec/15-shelving.md), [17](spec/17-standup.md),
   [18](spec/18-releases.md), [19](spec/19-fleet-supervisor.md)
 
-**Left over from this stage:**
-
-- Urgent asks and the owners' cases, proven on a real `claude`.
-  → [14](spec/14-priorities.md#urgent-asks), [14](spec/14-priorities.md#the-owners-case)
-
 ## 3 — Suggest what
 
 **Started.** The harness reads the company, not only the tracker, and brings the overseer
