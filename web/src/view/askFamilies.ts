@@ -37,6 +37,7 @@ const KIND_FAMILY: Record<NeedKind, AskFamily> = {
   watch: 'wrong',
   watch_reading: 'work',
   unwatched: 'work',
+  unassessed: 'work',
   describe: 'descriptions',
   description_wrong: 'descriptions',
   description_note: 'descriptions',

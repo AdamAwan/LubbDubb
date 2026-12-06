@@ -56,6 +56,7 @@ export const KIND_VERB: Record<NeedKind, string> = {
   watch: 'Look',
   watch_reading: 'Run it',
   unwatched: 'Look',
+  unassessed: 'Look',
   burn: 'Look',
   limit: 'Look',
   supply: 'Top it up',

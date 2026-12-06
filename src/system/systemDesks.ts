@@ -16,6 +16,7 @@ import { PrBodyEditDesk } from '../pr/prBodyEditDesk.js';
 import { PrDescriptionDesk } from '../pr/prDescriptionDesk.js';
 import { DeliveryCloseOutDesk } from '../delivery/closeOutDesk.js';
 import { UnwatchedChildDesk } from '../features/unwatchedDesk.js';
+import { UnassessedGoalDesk } from '../delivery/unassessedDesk.js';
 import { ValidationAskDesk } from '../validation/askDesk.js';
 import { ValidationReadyDesk } from '../validation/readyDesk.js';
 import { SpendBurnDesk } from '../insights/spendBurnDesk.js';
@@ -368,6 +369,12 @@ export function buildBenchDesks(
     errors,
   });
 
+  const unassessedGoals = new UnassessedGoalDesk({
+    store,
+    watched: (issue) => issueWatchGateReason(issue, sequenceWatchPolicy) === null,
+    errors,
+  });
+
   const validationAsks = new ValidationAskDesk(store);
 
   const validationReady = new ValidationReadyDesk(store, config.environments);
@@ -402,6 +409,7 @@ export function buildBenchDesks(
   return {
     closeOuts,
     unwatchedChildren,
+    unassessedGoals,
     validationAsks,
     validationReady,
     burn,

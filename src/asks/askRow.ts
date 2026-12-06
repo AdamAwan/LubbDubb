@@ -27,6 +27,7 @@ export type AskKind =
   | 'watch'
   | 'watch_reading'
   | 'unwatched'
+  | 'unassessed'
   | 'burn'
   | 'limit'
   | 'supply'

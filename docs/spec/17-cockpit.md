@@ -1052,6 +1052,7 @@ within it.
 | `validate`          | Validate         | green | `✓`   | The other step after a delivery — run its checks.                    |
 | `watch`             | Watch            | amber | `◎`   | The running system is answering outside what a goal declared.        |
 | `unwatched`         | Unseen stories   | amber | `○`   | A watched Feature has stories no agent has ever read.                |
+| `unassessed`        | Not assessed     | amber | `◍`   | A finished goal lost its watch tag, so nothing wrote its checks.     |
 | `dispatch`          | Refused          | red   | `⊠`   | The harness keeps trying this and keeps being told no.               |
 | `bot_pr`            | Bot PR           | amber | `⇡`   | A bot's bump on you is failing; watch, close or step off it.         |
 | `upgrade`           | Upgrade          | amber | `↑`   | A newer build exists; nothing broke and nothing is parked.           |

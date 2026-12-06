@@ -135,6 +135,7 @@ const NEED_KIND_LABEL: Record<NeedKind, string> = {
   watch: 'A post-deploy watch is reporting a regression',
   watch_reading: 'A post-deploy watch needs a reading only you can take',
   unwatched: 'A watched feature has stories the fleet cannot see',
+  unassessed: 'A finished goal was never assessed, so nothing checks it',
   burn: 'A run is spending far more than usual',
   limit: 'An agent is out of account limit',
   supply: 'The fleet is running out of work',

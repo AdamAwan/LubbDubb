@@ -31,6 +31,7 @@ once the assessor says `delivered`. → [When the check set is written](#when-th
 - **A flagged goal blocks nothing** — no dispatch held, no merge gated, `conclude_work` untouched. → [§](#where-it-lands) · `test/validationFlag.test.ts`
 - **On a flagged goal, marking a close-out done, closing the ticket from it, and ending the run each refuse without a note** — there must be no way out that costs nothing to say. → [§](#where-it-lands) · `test/validationFlag.test.ts`
 - **Handing a settled check to the fleet is refused with a 400 pointing at `reset`** rather than accepted and never run, which would also let an agent overwrite a person's reading. → [§](#routes) · `test/validationFleet.test.ts`
+- **A finished goal on an open ticket the assessor cannot read is put to the operator, and an operator's answer to it stands** — otherwise the check set this section says arrives late never arrives, and nothing on the bench says so. → [§](#a-goal-nobody-assessed) · `test/unassessedGoals.test.ts`
 
 ## What it is not
 
@@ -479,6 +480,29 @@ set and nothing would say it was refused. The operator's words ride to the next 
 `rejectionGuidance`, which is why a rejected `validation_plan` is excluded from `rejectionSignalQuery`
 alongside a rejected `plan`: both are settled by the harness re-asking its own author, not by the world
 moving on the goal.
+
+### A goal nobody assessed
+
+The check set arriving with the assessor's `delivered` has a cost: a goal the assessor never reads
+never gets one. The assessor reads only tickets that carry the watch tag, so a goal whose plan
+finished and whose ticket then lost its tag — taken off by hand, or by a tool that rewrote the tags —
+has no verdict, no check set and nothing on the bench, and looks exactly like a goal that is waiting
+its turn.
+
+`UnassessedGoalDesk` (`src/delivery/unassessedDesk.ts`) reports it. On every pulse it reads every
+`complete` plan rooted on an issue with no delivery, shortfall or conclusion on that root, and files
+one **"Needs you"** row of kind `unassessed` per such goal whose ticket is open and fails the watch
+gate. Watching the ticket again is the answer: the assessor reads it on the next cycle and the row
+settles itself. Dismissing it says the operator has checked it, or that it needs no checking, and
+that answer stands. The row also settles when a verdict lands, or when the ticket closes, since
+closing it is the operator's own word that the goal is done.
+
+A pause is not the watch gate and does not file a row: a paused goal is one somebody chose to hold.
+An empty world settles nothing, for the reason `UnwatchedChildDesk` gives
+([06](06-issue-pickup.md#a-watched-feature-reports-the-children-nothing-can-see)).
+
+There is no separate backfill. The first pulse after this ships files a row for each goal already in
+this state, which is bounded by the open, unwatched tickets the world reads.
 
 ### A plan-time check set that nobody has run
 

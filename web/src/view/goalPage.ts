@@ -637,6 +637,7 @@ export const GOAL_ASK_TAB: Record<NeedKind, GoalTab | null> = {
   validate: 'validate',
   validation_plan: 'validate',
   unwatched: 'watch',
+  unassessed: 'validate',
   watch: 'watch',
   watch_reading: 'watch',
   close_out: 'close',

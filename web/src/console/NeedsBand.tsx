@@ -240,6 +240,7 @@ const BODY_OF: Partial<Record<NeedRow['kind'], BodyOf>> = {
   close_out: taskBody,
   supply: taskBody,
   unwatched: taskBody,
+  unassessed: taskBody,
   bench: taskBody,
   burn: taskBody,
   intake: intakeBody,

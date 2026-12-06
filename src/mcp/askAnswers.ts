@@ -370,6 +370,7 @@ const ANSWER_WITH: Record<AskKind, Answerer> = {
   watch: humanTask(),
   watch_reading: watchReading,
   unwatched: humanTask(watchInstead),
+  unassessed: humanTask(watchInstead),
   supply,
   burn,
   intake,

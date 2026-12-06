@@ -114,6 +114,7 @@ const TASK_KIND: Record<HumanTask['kind'], AskKind> = {
   watch: 'watch',
   watch_reading: 'watch_reading',
   unwatched: 'unwatched',
+  unassessed: 'unassessed',
   burn: 'burn',
   supply: 'supply',
 };
