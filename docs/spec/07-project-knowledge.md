@@ -102,6 +102,18 @@ what LubbDubb is:
 
 `record.mjs` and `smoke.mjs` are run unchanged, so a change to either is made in both copies.
 
+### Setting a project up
+
+`/setup-lubbdubb` (`.claude/skills/setup-lubbdubb/SKILL.md`) is the guided way in, run with Claude
+Code in a LubbDubb clone. It settles the target repository (an existing checkout, a clone, a new
+private repository, or the mock), reads the repository and asks how the team works, then writes the
+operator's `lubbdubb.config.json`, the team's `lubbdubb.project.json`, and the starting-set skills the
+project has something of its own to say in, filled from what it read and never left with a
+placeholder. It suggests an extension only where a shell command would not do. It is advice to an
+agent, like every skill: it adds no behaviour, and the configuration checks on **Needs you** stay the
+test of whether the result works ([v1 26](../v1/26-setup.md)). It lives outside `docs/project-skills/`
+because it is for setting LubbDubb up, not a skill a project keeps.
+
 ## The judgement skill
 
 `.claude/skills/lubbdubb-supervisor/SKILL.md` is the project's policy for its supervisors: what it

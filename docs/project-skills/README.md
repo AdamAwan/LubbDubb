@@ -9,6 +9,9 @@ LubbDubb ships none of these skills and installs nothing in your repository: it 
 each runs and what shape it must answer in; your project decides **how**. The folders here are
 starting points to copy and change, not code LubbDubb runs.
 
+To have an agent do this for you, run `/setup-lubbdubb` in a LubbDubb clone: it scouts your
+repository, asks what it cannot find, and fills these in.
+
 All of them are optional. A project with none still works: LubbDubb falls back to its built-in
 prompts and says in each proof plan what it could not check. Every skill you add makes the fleet
 know your product a little better. They live in your repository, not in LubbDubb, so a supervisor

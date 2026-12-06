@@ -236,6 +236,10 @@ cp lubbdubb.config.example.json lubbdubb.config.json # your local config (gitign
 npm start                                            # builds the cockpit, serves on 127.0.0.1:4300
 ```
 
+**The fastest start:** open Claude Code in this clone and run `/setup-lubbdubb`. It helps you pick or
+create the repository to work on, asks how your team works, writes a starting config, and scouts your
+repository to write the [project skills](docs/project-skills/README.md) and any extension it needs.
+
 Every key in the config is optional and the harness boots with no file at all — but the defaults
 run real Claude Code agents, and the shipped example points them at the built-in `fake` providers. So
 copy it for a first run and the whole loop turns with no provider credentials, on your Claude login. From then on the cockpit's **Config** page edits that same file
