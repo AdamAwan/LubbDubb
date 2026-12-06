@@ -1,5 +1,5 @@
 import type { Config } from '../config/config.js';
-import { issueSubtreeNumber } from '../issueOrigins.js';
+import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
 import type { BeforeAfterCheck, FindingFiling, InsightsPage, Issue, WorkNode } from '../types.js';
 import { allowanceRunway } from './allowanceRunway.js';
@@ -123,6 +123,8 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
 function goalFacts(store: Store, config: Config, issues: ReadonlyMap<number, Issue>): GoalFacts {
   const bugType = (config.issueBugType?.trim() || 'Bug').toLowerCase();
   const bugLabels = new Set(config.insights.bugLabels.map((l) => l.toLowerCase()));
+  const debtLabels = new Set(config.insights.techDebtLabels.map((l) => l.toLowerCase()));
+  const appraised = new Map(store.verdicts.listAppraisals().map((a) => [a.originRef, a.kind]));
   const ranks = new Map(
     (store.rankings.currentRanking()?.entries ?? []).flatMap((e) => {
       const goal = issueSubtreeNumber(e.origin);
@@ -144,10 +146,14 @@ function goalFacts(store: Store, config: Config, issues: ReadonlyMap<number, Iss
 
   return {
     title: (goal) => issues.get(goal)?.title ?? null,
-    isBug: (goal) => {
+    kind: (goal) => {
+      const read = appraised.get(issueOriginRef('root', goal));
+      if (read) return read;
       const issue = issues.get(goal);
-      if (issue === undefined) return false;
-      return issue.issueType?.toLowerCase() === bugType || issue.labels.some((l) => bugLabels.has(l.toLowerCase()));
+      if (issue === undefined) return 'feature';
+      const labels = issue.labels.map((l) => l.toLowerCase());
+      if (issue.issueType?.toLowerCase() === bugType || labels.some((l) => bugLabels.has(l))) return 'bug';
+      return labels.some((l) => debtLabels.has(l)) ? 'tech_debt' : 'feature';
     },
     rank: (goal) => ranks.get(goal) ?? null,
     flagged: (goal) => flagged.has(goal),

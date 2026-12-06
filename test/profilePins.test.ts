@@ -133,6 +133,7 @@ function appraisal(over: Partial<IssueAppraisal> = {}): IssueAppraisal {
     parentSettledAt: null,
     proposedAreaPath: null,
     areaPathSettledAt: null,
+    kind: null,
     agentId: 'a1',
     taskId: 't1',
     commentRef: null,

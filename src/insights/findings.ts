@@ -265,7 +265,7 @@ export function goalOverRank(input: FindingsInput): Detected {
 export function bugTime(input: FindingsInput, from: number, to: number): Map<number, number> {
   const out = new Map<number, number>();
   for (const s of input.stretches) {
-    if (s.goal === null || !input.facts.isBug(s.goal)) continue;
+    if (s.goal === null || input.facts.kind(s.goal) !== 'bug') continue;
     const ms = clippedMs(s, from, Math.min(to, input.firstSendBack.get(s.goal) ?? to));
     if (ms > 0) out.set(s.goal, (out.get(s.goal) ?? 0) + ms);
   }

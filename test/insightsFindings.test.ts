@@ -42,7 +42,7 @@ function input(over: Partial<FindingsInput> = {}): FindingsInput {
     allowance: null,
     facts: {
       title: () => null,
-      isBug: () => false,
+      kind: () => 'feature',
       rank: () => null,
       flagged: () => false,
       module: null,
@@ -129,7 +129,7 @@ test('a goal over twice the agent time of a goal ranked above it trips, with put
 test('bug fixes in a module trip when up by half and over two hours; rework is not a bug fix', () => {
   const facts = {
     ...input().facts,
-    isBug: (g: number) => g !== 9,
+    kind: (g: number) => (g !== 9 ? 'bug' : 'feature'),
     module: (g: number) => (g === 7 ? null : 'billing'),
   };
   const rising = input({

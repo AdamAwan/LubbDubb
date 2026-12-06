@@ -78,6 +78,7 @@ function workableAppraisal(): IssueAppraisal {
     parentSettledAt: null,
     proposedAreaPath: null,
     areaPathSettledAt: null,
+    kind: null,
     agentId: null,
     taskId: null,
     commentRef: null,

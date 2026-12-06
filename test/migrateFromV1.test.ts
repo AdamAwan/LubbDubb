@@ -81,7 +81,8 @@ function migrate(): Migrated {
   return { dir, v1, v2 };
 }
 
-function tableDigests(path: string): Record<string, string> {
+/** Each table's rows, over the columns it had in `shape` where given, so a column v2 adds is not a rewritten row. */
+function tableDigests(path: string, shape: Record<string, string[]> = {}): Record<string, string> {
   const db = new Database(path, { readonly: true });
   const names = (
     db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'`).all() as {
@@ -89,10 +90,30 @@ function tableDigests(path: string): Record<string, string> {
     }[]
   ).map((r) => r.name);
   const out: Record<string, string> = {};
-  for (const name of names)
+  for (const name of names) {
+    const had = shape[name] ?? [];
+    const columns = had.length > 0 ? had.map((c) => `"${c}"`).join(', ') : '*';
     out[name] = createHash('sha1')
-      .update(JSON.stringify(db.prepare(`SELECT * FROM "${name}" ORDER BY rowid`).all()))
+      .update(JSON.stringify(db.prepare(`SELECT ${columns} FROM "${name}" ORDER BY rowid`).all()))
       .digest('hex');
+  }
+  db.close();
+  return out;
+}
+
+function tableColumns(path: string): Record<string, string[]> {
+  const db = new Database(path, { readonly: true });
+  const names = (
+    db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'`).all() as {
+      name: string;
+    }[]
+  ).map((r) => r.name);
+  const out = Object.fromEntries(
+    names.map((name) => [
+      name,
+      (db.prepare(`PRAGMA table_info("${name}")`).all() as { name: string }[]).map((c) => c.name),
+    ]),
+  );
   db.close();
   return out;
 }
@@ -192,8 +213,9 @@ test('v2 opens a copy of a v1 database without rewriting a row, and never touche
   const m = migrate();
   const original = fileHash(m.v1);
   const before = tableDigests(m.v2);
+  const columns = tableColumns(m.v2);
   const { system } = boot(m);
-  const after = tableDigests(m.v2);
+  const after = tableDigests(m.v2, columns);
   for (const [table, digest] of Object.entries(before)) assert.equal(after[table], digest, `${table} is unchanged`);
   assert.deepEqual(
     Object.keys(after)

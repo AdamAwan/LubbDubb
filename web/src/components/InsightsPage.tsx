@@ -250,8 +250,8 @@ function goalBars(effort: Effort): Bar[] {
   return bars;
 }
 
-const KIND_NAMES = { feature: 'New features', bug: 'Bug fixes', rework: 'Rework' } as const;
-const KIND_TONES = { feature: 0, bug: 1, rework: 2 } as const;
+const KIND_NAMES = { feature: 'New features', bug: 'Bug fixes', tech_debt: 'Tech debt', rework: 'Rework' } as const;
+const KIND_TONES = { feature: 0, bug: 1, tech_debt: 2, rework: 3 } as const;
 
 function EffortSection({ effort }: { effort: Effort }): JSX.Element {
   return (

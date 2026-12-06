@@ -6,6 +6,7 @@ import type {
   PlanPart,
   ShortfallCause,
   Task,
+  GoalKind,
 } from '../types.js';
 import type { Store } from '../store/store.js';
 import { conclusionOrigin } from '../issueConclusion.js';
@@ -211,7 +212,7 @@ export function recordAppraisal(
   verdict: GoalAppraisalVerdictName,
   summary: string,
   profile: string | null,
-  placement?: { missing?: string[]; parent: number | null; areaPath: string | null },
+  placement?: { missing?: string[]; parent: number | null; areaPath: string | null; kind?: GoalKind | null },
 ):
   | { ok: true; issueOrigin: string; verdict: GoalAppraisalVerdictName; profileHeld: boolean }
   | { ok: false; error: string } {
@@ -232,6 +233,7 @@ export function recordAppraisal(
     profileDiverges: profileHeld,
     proposedParent: placement?.parent ?? null,
     proposedAreaPath: placement?.areaPath ?? null,
+    kind: placement?.kind ?? null,
     agentId,
     taskId: task.id,
   });

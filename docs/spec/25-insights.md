@@ -24,6 +24,7 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
 - **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
 - **Supervisor cost is split by level** — goal, feature, module, fleet — as each key stands now, and a level that woke in neither week is not drawn. → [§](#what-the-supervisors-cost) · `test/insightsSupervisorSpend.test.ts`
+- **A goal's kind of work is its appraiser's reading where it has one**; the tracker type and labels decide only for a goal with none, and a goal with neither is a new feature. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
 - **A tripped count is told to its owner once per trip**: a goal's feature supervisor, else its module's; a module's own; else the fleet's. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
 - **A supervisor files only on a finding that holds now and is its own**, or a module on itself, with actions the finding offers; who it is comes from its wake, never an argument. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
@@ -195,10 +196,23 @@ Three bars of the window's agent time, each part with its cost beside it (`build
   feature with no module, is _no module_. Without `supervisor.moduleExtension`, `byModule` is null
   and the bar is not drawn. A module renamed in the extension is a new module; its features' time
   follows them to the new name, since the roll-up reads where each feature is placed now.
-- **By kind of work** — **new features**, **bug fixes** and **rework**. Rework is the time after a
-  goal's first send-back. Otherwise a goal is a bug fix where its tracker type is `issueBugType`
-  (default `Bug`) or it carries a label in `insights.bugLabels` (default `["bug"]`), both compared
-  without case, and a new feature otherwise. Work on no goal is in none of the three.
+- **By kind of work** — **new features**, **bug fixes**, **tech debt** and **rework**. Rework is the
+  time after a goal's first send-back, whatever the goal's kind. Before that, a goal's time goes to
+  its kind (`kind` in `readInsights`, `src/insights/readInsights.ts`):
+  1. **The appraiser's reading.** `appraise_issue` takes an optional `kind` — `feature`, `bug` or
+     `tech_debt` — judged from what the ticket says, on either verdict, and stored on the appraisal
+     (`issue_appraisals.kind`). The rule `issue-appraisal` appends a line asking for it, so an
+     overridden template still gets it. An operator verdict keeps the kind already stored; a cleared
+     appraisal loses it, and the goal falls to the next arm.
+  2. **The tracker.** A bug fix where its tracker type is `issueBugType` (default `Bug`) or it carries
+     a label in `insights.bugLabels` (default `["bug"]`); tech debt where it carries a label in
+     `insights.techDebtLabels` (default `["tech-debt"]`); all compared without case.
+  3. A new feature otherwise.
+
+  The appraiser comes first because the tracker is often silent: a GitHub repository owned by a user
+  has no issue types, and a filed bug sets the type, not a label, so without a reading every bug on
+  such a repository counts as a feature. Work on no goal is in none of them. The module bug-fix
+  finding counts a goal's time as a bug fix by the same kind.
 
 ## What the supervisors cost
 
@@ -587,10 +601,11 @@ unchanged.
 
 ## Configuration
 
-| Key                  | Default   | Meaning                                                                  |
-| -------------------- | --------- | ------------------------------------------------------------------------ |
-| `insights.bugLabels` | `["bug"]` | A goal carrying one of these is a bug fix ([§](#where-the-effort-went)). |
-| `insights.labels`    | `{}`      | A project's labels per question, beyond the core list ([§](#labels)).    |
+| Key                       | Default         | Meaning                                                                                         |
+| ------------------------- | --------------- | ----------------------------------------------------------------------------------------------- |
+| `insights.bugLabels`      | `["bug"]`       | A goal with no appraised kind carrying one of these is a bug fix ([§](#where-the-effort-went)). |
+| `insights.techDebtLabels` | `["tech-debt"]` | A goal with no appraised kind carrying one of these is tech debt ([§](#where-the-effort-went)). |
+| `insights.labels`         | `{}`            | A project's labels per question, beyond the core list ([§](#labels)).                           |
 
 ## Not built yet
 

@@ -117,7 +117,7 @@ function basisOf(input: InsightsPageInput) {
     events: input.usageEvents,
     goalOfAgent: attribution.goalOfAgent,
     firstSendBack: firstSendBacks(input.sendBacks),
-    isBug: input.facts.isBug,
+    kind: input.facts.kind,
   };
   return { attribution, stretches, counting, kinds };
 }

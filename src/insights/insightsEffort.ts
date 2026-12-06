@@ -1,4 +1,13 @@
-import type { Effort, EffortKind, EffortSplit, GoalEffort, KindEffort, ModuleEffort, UsageEvent } from '../types.js';
+import type {
+  Effort,
+  EffortKind,
+  GoalKind,
+  EffortSplit,
+  GoalEffort,
+  KindEffort,
+  ModuleEffort,
+  UsageEvent,
+} from '../types.js';
 import { clippedMs, within, type Stretch } from './agentTime.js';
 import { roundUsd } from './issueSpend.js';
 
@@ -6,11 +15,11 @@ import { roundUsd } from './issueSpend.js';
 
 const TOP_GOALS = 10;
 
-const EFFORT_KINDS: readonly EffortKind[] = ['feature', 'bug', 'rework'];
+const EFFORT_KINDS: readonly EffortKind[] = ['feature', 'bug', 'tech_debt', 'rework'];
 
 export interface GoalFacts {
   title: (goal: number) => string | null;
-  isBug: (goal: number) => boolean;
+  kind: (goal: number) => GoalKind;
   rank: (goal: number) => number | null;
   flagged: (goal: number) => boolean;
   /** Null when there are no modules; else the module's name, or null for no module. */
@@ -22,14 +31,14 @@ export interface KindInput {
   events: readonly UsageEvent[];
   goalOfAgent: ReadonlyMap<string, number | null>;
   firstSendBack: ReadonlyMap<number, number>;
-  isBug: (goal: number) => boolean;
+  kind: (goal: number) => GoalKind;
 }
 
-/** Agent time and cost by kind of work in `[from, to)`. Work on no goal is in none of the three. */
+/** Agent time and cost by kind of work in `[from, to)`. Work on no goal is in none of them. */
 export function effortByKind(input: KindInput, from: number, to: number): KindEffort[] {
-  const ms: Record<EffortKind, number> = { feature: 0, bug: 0, rework: 0 };
-  const usd: Record<EffortKind, number> = { feature: 0, bug: 0, rework: 0 };
-  const plain = (goal: number): EffortKind => (input.isBug(goal) ? 'bug' : 'feature');
+  const ms: Record<EffortKind, number> = { feature: 0, bug: 0, tech_debt: 0, rework: 0 };
+  const usd: Record<EffortKind, number> = { feature: 0, bug: 0, tech_debt: 0, rework: 0 };
+  const plain = input.kind;
   for (const s of input.stretches) {
     if (s.goal === null) continue;
     const turned = input.firstSendBack.get(s.goal);

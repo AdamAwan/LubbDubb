@@ -91,6 +91,8 @@ export type GoalAppraisalVerdict = 'workable' | 'unclear';
 
 export type AppraisalAuthor = 'appraiser' | 'operator';
 
+export type GoalKind = 'feature' | 'bug' | 'tech_debt';
+
 export interface IssueAppraisal {
   originRef: string;
   verdict: GoalAppraisalVerdict;
@@ -104,6 +106,7 @@ export interface IssueAppraisal {
   parentSettledAt: string | null;
   proposedAreaPath: string | null;
   areaPathSettledAt: string | null;
+  kind: GoalKind | null;
   agentId: string | null;
   taskId: string | null;
   commentRef: string | null;

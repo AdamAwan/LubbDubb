@@ -22,6 +22,7 @@ import type {
   DecisionOutcome,
   Task,
   BugFiling,
+  GoalKind,
 } from '../../types.js';
 import type { ActionSink } from '../../sink/actionSink.js';
 import type { TicketFiler } from '../../tickets/filing.js';
@@ -92,7 +93,7 @@ export interface AgentToolTarget {
     verdict: GoalAppraisalVerdictName,
     summary: string,
     profile: string | null,
-    placement?: { missing?: string[]; parent: number | null; areaPath: string | null },
+    placement?: { missing?: string[]; parent: number | null; areaPath: string | null; kind?: GoalKind | null },
   ):
     | {
         ok: true;

@@ -69,6 +69,7 @@ function appraisal(over: Partial<IssueAppraisal> = {}): IssueAppraisal {
     parentSettledAt: null,
     proposedAreaPath: null,
     areaPathSettledAt: null,
+    kind: null,
     agentId: null,
     taskId: null,
     commentRef: null,
@@ -502,6 +503,28 @@ test('a rejected appraisal writes nothing', async () => {
   const ok = await call({ status: 'workable', summary: 'make search faster', missing: ['stray'] });
   assert.equal(ok.isError, false);
   assert.deepEqual(system.store.verdicts.getAppraisal('issue:12')?.missing, []);
+  system.store.close?.();
+});
+
+test('the appraiser names the kind of work, and an unknown kind writes nothing', async () => {
+  const system = build();
+  const agent = spawnAgent(system, 'issue:12:appraisal');
+  const call = (args: Record<string, unknown>) => callTool(system, agent, 'appraise_issue', args);
+  const wrong = await call({ status: 'workable', summary: 'make search faster', kind: 'chore' });
+  assert.equal(wrong.isError, true);
+  assert.match(wrong.text, /tech_debt/, 'the refusal lists the kinds');
+  assert.equal(system.store.verdicts.getAppraisal('issue:12'), null);
+  assert.equal((await call({ status: 'workable', summary: 'make search faster', kind: 'tech_debt' })).isError, false);
+  assert.equal(system.store.verdicts.getAppraisal('issue:12')?.kind, 'tech_debt');
+  system.store.close?.();
+});
+
+test('an operator verdict keeps the appraiser’s kind', () => {
+  const system = build();
+  const base = { originRef: 'issue:12', summary: 'a', goalRef: 'aaaa' };
+  system.store.verdicts.recordAppraisal({ ...base, verdict: 'unclear', by: 'appraiser', kind: 'bug' });
+  system.store.verdicts.recordAppraisal({ ...base, verdict: 'workable', by: 'operator' });
+  assert.equal(system.store.verdicts.getAppraisal('issue:12')?.kind, 'bug');
   system.store.close?.();
 });
 
