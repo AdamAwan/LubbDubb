@@ -9160,48 +9160,98 @@ span.cn-gl-dot {
   margin: 0;
   padding: 0;
 }
+.orc-tree-nested {
+  margin-left: 13px;
+  padding-left: 6px;
+  border-left: 1px solid var(--cn-line-soft);
+}
 .orc-tree-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'name state' 'refs refs';
-  align-items: center;
-  column-gap: 6px;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 8px;
   width: 100%;
+  padding: 0 6px;
   border-radius: var(--cn-r-sm);
-  font-size: 12.5px;
+}
+.orc-tree-row:hover {
+  background: var(--cn-hover);
 }
 .orc-tree-row.cn-on {
   background: var(--cn-panel-2);
 }
+.orc-tree-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cn-fg-faint);
+}
+.orc-tree-dot.orc-tree-waking {
+  border-color: var(--cn-accent);
+  background: var(--cn-accent);
+}
+.orc-tree-dot.orc-tree-failing {
+  border-color: var(--cn-red);
+  background: var(--cn-red);
+}
+.orc-tree-dot.orc-tree-over-budget,
+.orc-tree-dot.orc-tree-queued {
+  border-color: var(--cn-amber);
+  background: var(--cn-amber);
+}
 .orc-tree-name {
-  grid-area: name;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 6px 0;
   text-align: left;
   color: var(--cn-fg);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.orc-nav > .orc-tree-name {
+  padding: 6px 8px;
+  border-radius: var(--cn-r-sm);
+}
+.orc-nav > .orc-tree-name.cn-on {
+  background: var(--cn-panel-2);
+}
+.orc-tree-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   overflow-wrap: anywhere;
 }
-.orc-tree-row > .cn-refs {
-  grid-area: refs;
-  justify-self: start;
-  margin: -4px 0 4px 8px;
+.orc-tree-module > .orc-tree-row .orc-tree-label {
+  font-weight: 600;
+}
+.orc-tree-feature > .orc-tree-row .orc-tree-label {
+  font-weight: 500;
 }
 .orc-tree-state {
-  grid-area: state;
-  padding-right: 8px;
   font-size: 11.5px;
   color: var(--cn-fg-faint);
-  white-space: nowrap;
 }
-.orc-tree-waking {
+.orc-tree-state.orc-tree-idle {
+  display: none;
+}
+.orc-tree-state.orc-tree-waking {
   color: var(--cn-accent);
 }
-.orc-tree-failing {
+.orc-tree-state.orc-tree-failing {
   color: var(--cn-red-ink);
 }
-.orc-tree-over-budget,
-.orc-tree-queued {
+.orc-tree-state.orc-tree-over-budget,
+.orc-tree-state.orc-tree-queued {
   color: var(--cn-amber-ink);
+}
+.orc-tree-row > .cn-refs {
+  min-width: 0;
+  padding: 5px 0 0;
+  border-left: 0;
 }
 @media (max-width: 900px) {
   .orc-nav {
