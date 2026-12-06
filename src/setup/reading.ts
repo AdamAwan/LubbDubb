@@ -12,7 +12,7 @@ import { agentCheck } from './agentCheck.js';
 import { credentialVar } from './remote.js';
 import type { SetupProbes } from './probes.js';
 
-// → docs/spec/30-setup-health.md
+// → docs/spec/31-setup-health.md
 
 export type SetupVerdict = 'ok' | 'warn' | 'bad' | 'unknown';
 

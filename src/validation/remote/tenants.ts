@@ -189,9 +189,9 @@ export type OperatorTenants = NonNullable<Config['remoteValidation']['tenants']>
 interface ResolvedTenant {
   standing: TenantStanding;
   /**
-   * The identifier a project-supplied command receives as `LUBBDUBB_TENANT`. It goes into the spawn
-   * env and nowhere else — never into a prompt, never into the cockpit, never into a committed
-   * project layer.
+   * The identifier a project-supplied command receives as `LUBBDUBB_TENANT`. It is the same string as
+   * `standing.tenant` wherever a shape supplied one, and it never reaches a committed project layer.
+   * → docs/spec/30-remote-validation.md
    */
   value: string | null;
 }
@@ -199,10 +199,10 @@ interface ResolvedTenant {
 /**
  * Which tenant this environment has, in whichever of the three shapes it declared, and how old it is.
  *
- * The `key` a run is locked on is never a `tenantEnv`'s value: config names the variable, so the
- * variable's own name is what a surface draws and what the lock is enforced on, and the value it
- * carries never leaves the spawn env. An environment declaring no shape at all locks on the empty
- * string, which is the absence rather than a name the harness made up.
+ * Whichever shape answers, the `key` a run is locked on is the tenant's own name — a `tenantEnv`'s
+ * trimmed value included, because a tenant's name is its name. An environment declaring no shape at
+ * all locks on the empty string, which is the absence rather than a name the harness made up.
+ * → docs/spec/30-remote-validation.md
  */
 export function resolveTenant(input: {
   environment: EnvironmentConfig;
@@ -247,8 +247,10 @@ export function resolveTenant(input: {
 }
 
 /**
- * A per-operator tenant: the variable where it is set, else the operator's own config entry. Only the
- * variable's value is kept off every surface; a name the operator wrote in config is drawn as itself.
+ * A per-operator tenant: the variable where it is set, else the operator's own config entry. Either
+ * way the name is drawn as itself. A variable set to whitespace alone falls through to the config
+ * entry rather than resolving to a blank tenant.
+ * → docs/spec/30-remote-validation.md
  */
 function fromTenantEnv(input: {
   environment: EnvironmentConfig;
@@ -260,10 +262,10 @@ function fromTenantEnv(input: {
   operatorTenants?: OperatorTenants;
 }): ResolvedTenant {
   const { variable, stamps, freshnessMs, now } = input;
-  const value = (input.env ?? process.env)[variable] ?? null;
-  if (value !== null && value.trim() !== '') return dated({ tenant: `$${variable}`, value, stamps, freshnessMs, now });
-  const named = input.operatorTenants?.[input.environment.name];
-  if (named !== undefined) return dated({ tenant: named, value: named, stamps, freshnessMs, now });
+  const tenant = (input.env ?? process.env)[variable]?.trim() ?? '';
+  if (tenant !== '') return dated({ tenant, value: tenant, stamps, freshnessMs, now });
+  const named = input.operatorTenants?.[input.environment.name]?.trim();
+  if (named !== undefined && named !== '') return dated({ tenant: named, value: named, stamps, freshnessMs, now });
   return {
     value: null,
     standing: noStanding({

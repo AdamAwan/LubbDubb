@@ -9,11 +9,11 @@ import { installRoot } from '../selfUpdate/buildStanding.js';
 import { firstLine } from '../primitives.js';
 import type { RemoteTarget } from './remote.js';
 
-// → docs/spec/30-setup-health.md
+// → docs/spec/31-setup-health.md
 
 const run = promisify(execFile);
 
-// → docs/spec/30-setup-health.md#the-four-outcomes
+// → docs/spec/31-setup-health.md#the-four-outcomes
 export type AgentVersionProbe =
   | { kind: 'ok'; version: string }
   | { kind: 'not-found'; bare: boolean }

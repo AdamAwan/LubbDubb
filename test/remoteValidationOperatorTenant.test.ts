@@ -64,7 +64,7 @@ test('the variable, where set, still wins — env over the config file, as every
     operatorTenants: { hallway: 'adam' },
   });
   assert.equal(resolved.value, 'from-the-shell');
-  assert.equal(resolved.standing.tenant, '$LUBBDUBB_VALIDATION_TENANT');
+  assert.equal(resolved.standing.tenant, 'from-the-shell', 'and a variable’s value is a name too');
 });
 
 test('neither set blocks, naming the key and the variable, and inventing nothing', () => {

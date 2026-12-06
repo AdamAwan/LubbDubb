@@ -1,4 +1,4 @@
-# 30 — Setup's agent runtime check
+# 31 — Setup's agent runtime check
 
 v1's `agent` row ([26](../v1/26-setup.md#the-checks)) and its description of `SetupProbes` under
 _The probes_ ([26](../v1/26-setup.md#the-probes)) collapsed every way `claude --version` can fail —
