@@ -59,7 +59,7 @@ export function readOrch(query: URLSearchParams): OrchPlace {
 }
 
 const RETIRED_VIEWS = new Map<string, { tab: ConsoleTab; sourceView: SourceView | null }>([
-  ['standup', { tab: 'needs', sourceView: null }],
+  ['standup', { tab: 'home', sourceView: null }],
   ['signals', { tab: 'inbox', sourceView: 'signals' }],
   ['reads', { tab: 'inbox', sourceView: 'reads' }],
 ]);

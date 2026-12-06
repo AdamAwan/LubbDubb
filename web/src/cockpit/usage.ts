@@ -125,6 +125,7 @@ export function panelClose(panel: Panel): ControlUsage {
 }
 
 const TAB_REACH: Record<ConsoleTab, { key: PlaceKey; view: TabView }> = {
+  home: { key: 'home', view: 'home.view' },
   overview: { key: 'overview', view: 'fleet.view' },
   needs: { key: 'needs', view: 'listen.view' },
   prs: { key: 'prs', view: 'listen.view' },

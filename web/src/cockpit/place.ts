@@ -136,6 +136,7 @@ export type FeaturePrFilter = 'open' | 'done' | 'all';
 const FEATURE_PRS: readonly FeaturePrFilter[] = ['open', 'done', 'all'];
 
 const TABS: readonly ConsoleTab[] = [
+  'home',
   'overview',
   'needs',
   'prs',
@@ -153,7 +154,7 @@ const TABS: readonly ConsoleTab[] = [
   'feed',
 ];
 
-const HOME_TABS: readonly ConsoleTab[] = ['overview', 'needs', 'prs', 'inflight', 'tickets', 'features'];
+const HOME_TABS: readonly ConsoleTab[] = ['home', 'overview', 'needs', 'prs', 'inflight', 'tickets', 'features'];
 
 const DEFAULT_HOME: ConsoleTab = 'needs';
 
@@ -179,7 +180,7 @@ export function goalMove(current: Place, ref: string | null): Partial<Place> {
   return current.goal === ref ? move : { ...move, goalTab: null, goalOpen: [], goalShut: [], supervisorSession: null };
 }
 export const NOWHERE: Place = {
-  tab: 'needs',
+  tab: 'home',
   goal: null,
   pr: null,
   panel: null,
@@ -281,7 +282,7 @@ function readWhere(
     : (TABS.find((t) => t === tab) ??
       (tab !== null ? TAB_ALIASES[tab] : undefined) ??
       (panel !== null ? PANEL_ALIASES[panel] : undefined) ??
-      'needs');
+      'home');
   return {
     tab: goal !== null || pr !== null ? homeTab(named) : named,
     goal,
@@ -469,7 +470,7 @@ function readNumbers(value: string | null): number[] {
 }
 
 function writeWhere(query: URLSearchParams, place: Place): void {
-  if (place.tab !== 'needs') query.set('tab', place.tab);
+  if (place.tab !== 'home') query.set('tab', place.tab);
   if (place.goal !== null) query.set('goal', place.goal);
   if (place.pr !== null) query.set('pr', String(place.pr));
   if (place.panel !== null) {

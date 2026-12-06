@@ -1,13 +1,14 @@
 # 11 — Needs you
 
-The cockpit's home page: every goal in flight drawn as a train on a line, a signal wherever one is
+The cockpit's queue: every goal in flight drawn as a train on a line, a signal wherever one is
 stopped on the operator, and the one ask in front opened in a callout under its train. It replaces the page
-`docs/v1/44-needs-you.md` describes, and the overview as the place the cockpit opens. The pull
+`docs/v1/44-needs-you.md` describes. The cockpit opens on [Home](#home), which leads here. The pull
 requests that page drew beside the asks have [a tab of their own](#pull-requests).
 
 ## Invariants
 
-- **The cockpit opens on Needs you, and no navigation leads to the overview.** → [§](#home) · `test/needsYouPage.test.ts`
+- **The cockpit opens on Home, and no navigation leads to the overview.** → [§](#home) · `test/cockpitPlace.test.ts`
+- **Home's attention list is five lines at most, most pressing first**: urgent asks, supervisors whose wakes fail, owner questions by when they pass on, then one line for the rest of the queue. → [§](#home) · `test/orchestratorView.test.ts`
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
@@ -25,9 +26,24 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 
 ## Home
 
-- A cockpit address that names no tab opens Needs you, and so does one naming a tab that does not
+Home (`web/src/components/HomePage.tsx`) answers "what deserves my attention today?" across every
+tab, each line one press from where it is dealt with.
+
+- **Look at these first** (`homeAttention`, `web/src/view/home.ts`): urgent asks (each opens in
+  front on Needs you), supervisors whose wakes fail (each opens that supervisor on the Orchestrator
+  tab), feature and module questions still waiting on their owner, soonest to pass on first, then
+  one line for the rest of the queue, which opens Needs you. Five lines at most.
+- **Today's standup**: the newest update only ([17](17-standup.md#in-the-cockpit)). A link to the
+  Orchestrator's old Standup view (`?tab=feed&ov=standup`) lands on Home.
+- **At a glance**: one tile per tab — asks and how many are urgent, PRs waiting, agents out,
+  supervisors waking and failing, untriaged tickets, Sources — each opening its tab.
+- **What should you change?**: the Insights vitals, the top two findings with their actions, and the
+  newest before/after check ([25](25-insights.md#home)). A finding here is still a suggestion, not an
+  ask: it sits apart from the attention list.
+
+- A cockpit address that names no tab opens Home, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
-- The top bar offers Needs you, PRs, Work, Orchestrator, Tickets, Sources and Insights
+- The top bar offers Home, Needs you, PRs, Work, Orchestrator, Tickets, Sources and Insights
   ([06](06-feed.md#navigation), [16](16-inbox.md#the-sources-tab)). The
   overview is not among them. Its page still opens at
   `?tab=overview`.
@@ -169,13 +185,6 @@ Orchestrator's name and when its last cycle decided, then five readings, each a 
 
 Beside the fleet's tiles, **Coming up** lists the six soonest supervisor timers — when, the goal and
 the timer's note — with a way to the Orchestrator tab.
-
-## The standup
-
-Under the orchestrator strip, a fold holds the daily update to share ([17](17-standup.md#in-the-cockpit)).
-It is closed until the operator opens it, so the asks stay the first thing on the page; it lives here
-because the update is how the day starts, not a piece of the orchestrator's work. A link to the
-Orchestrator's old Standup view (`?tab=feed&ov=standup`) lands here.
 
 ## Opening in place
 

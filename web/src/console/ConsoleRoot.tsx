@@ -25,6 +25,7 @@ import { BotPrsPage } from '../components/BotPrsPage.js';
 import { ReviewersPage } from './ReviewersPage.js';
 import { HandledPage } from '../components/HandledPage.js';
 import { SourcesPage } from '../components/SourcesPage.js';
+import { HomePage } from '../components/HomePage.js';
 import { OrchestratorPage } from '../components/OrchestratorPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
 import { Ref } from '../components/refs.js';
@@ -130,6 +131,8 @@ function recoveryBand(view: CockpitView, actions: CockpitActions): JSX.Element |
 
 function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): JSX.Element {
   switch (tab) {
+    case 'home':
+      return <HomePage view={view} actions={actions} />;
     case 'overview':
       return <OverviewTab view={view} actions={actions} />;
     case 'needs':
@@ -146,7 +149,7 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
 }
 
 function quieterTab(
-  tab: Exclude<ConsoleTab, 'overview' | 'needs' | 'inflight' | 'insights' | 'tickets'>,
+  tab: Exclude<ConsoleTab, 'home' | 'overview' | 'needs' | 'inflight' | 'insights' | 'tickets'>,
   view: CockpitView,
   actions: CockpitActions,
 ): JSX.Element {

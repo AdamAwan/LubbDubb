@@ -24,8 +24,6 @@ import { ErrorProblemItem } from '../components/ErrorProblem.js';
 import { useAppErrors } from '../components/useAppErrors.js';
 import { needsYouProblems, type ErrorProblem } from '../view/appErrors.js';
 import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
-import { StandupView } from '../components/StandupView.js';
-import { Collapsible } from '../components/collapsible.js';
 import { SupervisorLinks } from '../components/segmented.js';
 
 // → docs/spec/11-needs-you.md
@@ -47,9 +45,6 @@ export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: Co
         <ListenerStatus asks={view.needsYou} listener={listener} folder={folder} />
       </header>
       <OrchestratorStrip view={view} actions={actions} />
-      <Collapsible subject="standup" look="panel" className="cn-ny-standup" title="Standup · the daily update to share">
-        <StandupView now={view.now} />
-      </Collapsible>
       {view.state.config.appErrors ? (
         <SignalsWithErrors view={view} actions={actions} />
       ) : (

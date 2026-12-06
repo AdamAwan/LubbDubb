@@ -106,6 +106,14 @@ What the page draws, as built:
   the spread verdict. The note under it gives the current week's figure and, where the trend has a
   `since`, the date it is counted from.
 
+## Home
+
+The cockpit's Home ([11](11-needs-you.md#home)) draws a short cut of this page from the same read,
+under **What should you change?**: the vitals, the top two findings with their actions (acting there
+is acting here: the same call, the same record), and the newest before/after check, as "Checking a
+change you made" or "A change you made held". **All insights** opens this page. The findings sit
+apart from Home's attention list, so a finding still raises no ask.
+
 ## Agent time
 
 **Agent time** is the time a worker agent was running on the work. It is what the fleet has least

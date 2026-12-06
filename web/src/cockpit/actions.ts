@@ -46,6 +46,7 @@ export type ConsolePanel =
   | null;
 
 export type ConsoleTab =
+  | 'home'
   | 'overview'
   | 'needs'
   | 'prs'

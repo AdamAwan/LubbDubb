@@ -77,7 +77,7 @@ test('the tab is reached at ?tab=needs and named on the bar', () => {
   assert.match(html, />Needs you</);
   assert.ok(!html.includes('cn-ny-new'), 'the home tab carries no new tag');
   assert.ok(!(html.split('</nav>')[0] ?? '').includes('>Overview<'), 'the overview is no longer on the bar');
-  assert.equal(readPlace('').tab, 'needs', 'and this tab is where the cockpit opens');
+  assert.equal(readPlace('').tab, 'home', 'the cockpit opens on Home, not here');
 });
 
 test('no page draws the queue rail; Needs you is the queue', () => {

@@ -35,7 +35,8 @@ function Update({ standup, now, newest }: { standup: Standup; now: number; newes
   );
 }
 
-export function StandupView({ now }: { now: number }): JSX.Element {
+/** The daily updates, newest first; `count` is how many are drawn. */
+export function StandupView({ now, count = EARLIER + 1 }: { now: number; count?: number }): JSX.Element {
   const { reading, failed, reload } = usePolled(api.getStandups, REFRESH_MS);
   if (failed && reading === null) return <p className="empty">The standup updates could not be read.</p>;
   if (reading === null) return <p className="empty">Reading standup updates…</p>;
@@ -71,7 +72,7 @@ export function StandupView({ now }: { now: number }): JSX.Element {
             : 'No standup turn can be launched here.'}
         </p>
       ) : (
-        written.slice(0, EARLIER + 1).map((s, i) => <Update key={s.id} standup={s} now={now} newest={i === 0} />)
+        written.slice(0, count).map((s, i) => <Update key={s.id} standup={s} now={now} newest={i === 0} />)
       )}
     </div>
   );
