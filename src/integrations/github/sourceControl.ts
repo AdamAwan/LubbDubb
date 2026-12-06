@@ -15,7 +15,7 @@ import type {
   SendResult,
 } from '../../sink/actionSink.js';
 import type { CiCheck, CiStatus, MergeableState, PrApproval, PrReviewThread, PullRequest } from '../../types.js';
-import { ourReplyRefs, replyKey, threadComments, threadState, type SentPrReplies } from '../../pr/prThreads.js';
+import { ourReplyRefs, threadComments, type SentPrReplies } from '../../pr/prThreads.js';
 import { EVIDENCE_LOG_TAIL_LINES, type CiEvidenceTarget, type CiFailureEvidence } from '../../ci/ciEvidence.js';
 import { claimGitHubBotPr, listGitHubBotPulls, readGitHubBotPrDetail, readGitHubReleaseNotes } from './botPulls.js';
 import { listGitHubLessonPulls } from './lessonPulls.js';
@@ -61,6 +61,7 @@ import { hydrationMaxAgeMs, prReadRef, type ReadPlan } from '../../world/readPla
 import { githubRefUrl } from './refUrl.js';
 import { reviewStanding, viewerApproved } from './reviews.js';
 import { mergeOrSettled } from '../mergeOrSettled.js';
+import { buildReviewThreads } from './reviewThreads.js';
 
 // → docs/spec/15-integrations.md
 
@@ -70,12 +71,15 @@ interface CachedPullDetail {
   approvals: PrApproval[];
   changesRequested: PrApproval[];
   viewerApproved: boolean;
-  reviewThreads: PrReviewThread[];
+  comments: GhReviewComment[];
+  threads: GhReviewThread[];
   mergeable: boolean | null;
   mergeableState: MergeableState;
   merged: boolean;
   changedFiles: number | null;
 }
+
+type PullDetail = CachedPullDetail & { reviewThreads: PrReviewThread[] };
 
 interface CachedPullCi {
   headSha: string;
@@ -206,29 +210,33 @@ export class GitHubSourceControlIntegration
     }
   }
 
-  private async pullDetail(p: GhPullSummary, viewer: string, maxAgeMs: number): Promise<CachedPullDetail> {
+  private async pullDetail(p: GhPullSummary, viewer: string, maxAgeMs: number): Promise<PullDetail> {
     const { api } = this.opts;
-    const cached = p.updatedAt === undefined ? undefined : this.detailCache.get(p.number, maxAgeMs);
-    if (cached !== undefined && cached.updatedAt === p.updatedAt) return cached;
-
-    const [detail, reviews, comments, threads] = await Promise.all([
-      api.getPull(p.number),
-      api.listPullReviews(p.number),
-      api.listPullReviewComments(p.number),
-      this.reviewThreads(p.number),
-    ]);
-    const fresh: CachedPullDetail = {
-      updatedAt: p.updatedAt ?? '',
-      ...reviewStanding(reviews),
-      viewerApproved: viewerApproved(reviews, viewer),
-      reviewThreads: buildReviewThreads(comments, threads ?? [], ourReplyRefs(this.opts.sentReplies, p.number)),
-      mergeable: detail.mergeable,
-      mergeableState: normalizeMergeState(detail.mergeableState),
-      merged: detail.merged,
-      changedFiles: detail.changedFiles ?? null,
+    let entry = p.updatedAt === undefined ? undefined : this.detailCache.get(p.number, maxAgeMs);
+    if (entry === undefined || entry.updatedAt !== p.updatedAt) {
+      const [detail, reviews, comments, threads] = await Promise.all([
+        api.getPull(p.number),
+        api.listPullReviews(p.number),
+        api.listPullReviewComments(p.number),
+        this.reviewThreads(p.number),
+      ]);
+      entry = {
+        updatedAt: p.updatedAt ?? '',
+        ...reviewStanding(reviews),
+        viewerApproved: viewerApproved(reviews, viewer),
+        comments,
+        threads: threads ?? [],
+        mergeable: detail.mergeable,
+        mergeableState: normalizeMergeState(detail.mergeableState),
+        merged: detail.merged,
+        changedFiles: detail.changedFiles ?? null,
+      };
+      if (p.updatedAt !== undefined && threads !== null) this.detailCache.set(p.number, entry);
+    }
+    return {
+      ...entry,
+      reviewThreads: buildReviewThreads(entry.comments, entry.threads, ourReplyRefs(this.opts.sentReplies, p.number)),
     };
-    if (p.updatedAt !== undefined && threads !== null) this.detailCache.set(p.number, fresh);
-    return fresh;
   }
 
   listBotPullRequests = (authors: readonly RegExp[]) =>
@@ -505,43 +513,4 @@ export function listCiChecks(checkRuns: GhCheckRun[], status: GhCombinedStatus):
   return checks;
 }
 
-export function buildReviewThreads(
-  comments: GhReviewComment[],
-  threads: GhReviewThread[] = [],
-  ourReplies: ReadonlySet<string> = new Set(),
-): PrReviewThread[] {
-  const resolved = new Set(threads.filter((t) => t.isResolved).map((t) => t.rootCommentId));
-  const roots: GhReviewComment[] = [];
-  const repliesByRoot = new Map<number, GhReviewComment[]>();
-  for (const c of comments) {
-    if (c.inReplyToId === null) {
-      roots.push(c);
-      continue;
-    }
-    repliesByRoot.set(c.inReplyToId, [...(repliesByRoot.get(c.inReplyToId) ?? []), c]);
-  }
-  return roots.map((root) => {
-    const replies = repliesByRoot.get(root.id) ?? [];
-    const newest = replies[replies.length - 1];
-    const threadId = String(root.id);
-    const thread: PrReviewThread = {
-      id: threadId,
-      author: root.authorLogin,
-      body: root.body,
-      state: threadState({
-        resolved: resolved.has(root.id),
-        answered: newest !== undefined && ourReplies.has(replyKey(threadId, String(newest.id))),
-      }),
-      replies: replies.map((r) => ({
-        id: String(r.id),
-        author: r.authorLogin,
-        body: r.body,
-        ours: ourReplies.has(replyKey(threadId, String(r.id))),
-      })),
-    };
-    if (root.authorIsBot !== undefined) thread.authorIsBot = root.authorIsBot;
-    if (root.path !== undefined) thread.path = root.path;
-    if (root.line !== undefined && root.line !== null) thread.line = root.line;
-    return thread;
-  });
-}
+export { buildReviewThreads };
