@@ -1566,8 +1566,10 @@ half is:
   that does not exist yet.
 - **The hand-over is the whole gate.** `fleetCandidate` is the planner's nomination and dispatches
   nothing: whether an agent _can_ run a check depends on what logins and browsers this deployment
-  has, which a planner reading the repository cannot know. `actor` is written by one route and one
-  operator.
+  has, which a planner reading the repository cannot know. `actor` is written by the operator's
+  hand-over, or at ingestion where the planner nominated a check and the configuration gives the fleet
+  every step. A check the remote sheet carries is never dispatched here
+  ([20](20-validation.md#who-runs-a-check)).
 - **And never under a live desktop claim.** A check the operator's own Claude Code has taken is one
   somebody is running right now; dispatching underneath it would put two things in the same
   environment against the same procedure, the second reading overwriting the first. Read through

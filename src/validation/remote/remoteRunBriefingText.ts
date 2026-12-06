@@ -134,6 +134,11 @@ function drivenSection(input: BriefingInput): string[] {
       'will not sign in — that row is `blocked` with your reason, and **not** `failed`. A failure means the ' +
       'deployed product did the wrong thing, which is a different sentence and dispatches a different agent.',
     '',
+    'An assertion whose data the tenant does not hold — the page has no row of the kind it measures, the ' +
+      'record it reads was never seeded — is `blocked` too, with a `note` naming the data that was missing: ' +
+      '`{ "selector": "<the check id above>", "status": "blocked", "note": "the tenant holds no Low risk" }`. ' +
+      'Never `skipped`: a skip says nothing about why, and the note is what an operator seeds before the next run.',
+    '',
     'A screen is worth taking beside anything you report: write it into the artefact directory below and name ' +
       'the file in the report, exactly as a screen row does. A finding with a picture is one nobody has to ' +
       'reproduce to believe.',
@@ -358,8 +363,10 @@ function screensSection(input: BriefingInput): string[] {
     '',
     '**Do not say whether it looks right.** Whether a column reads legibly, whether a truncation is ' +
       'acceptable, whether a number is believable beside the source it came from — these are judgements, and ' +
-      'a run that claimed them would be green about something else. The row reaches *captured, waiting to be ' +
-      'looked at*, and a person settles it.',
+      'a run that claimed them would be green about something else. Where the check asserts nothing else, the ' +
+      'row reaches *captured, waiting to be looked at*, and a person settles it. Where the check also ' +
+      'asserts, report the assertions as usual: they decide whether the row passed, failed or was blocked, and ' +
+      'the screen rides beside them as evidence.',
     '',
     'A check that asks for a screen and comes back without one is **blocked**, not passed: handing the screen ' +
       'back is the whole of what the step is for.',
@@ -408,6 +415,10 @@ function reportSection(): string[] {
     '',
     'A totals line is not a report: matched-versus-executed is the guard this design leans on, and a declared ' +
       'count is the thing being checked. If the runner emits several files, point at the machine-readable one.',
+    '',
+    'A row’s `status` is `passed`, `failed`, `blocked` or `skipped`. `blocked` is a test that could not take ' +
+      'its measurement — most often because the tenant holds none of the data it reads — and its `note` names ' +
+      'what was missing. Any other word is read as `skipped`.',
     '',
   ];
 }

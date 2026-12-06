@@ -6,6 +6,7 @@ import { ValidationCheckSchema, ValidationResourceSchema } from './checkDocument
 import type { ValidationCheck, ValidationPlanRecord } from '../types.js';
 import { harnessReadable } from '../environments/watchSource.js';
 import { declaresTenant } from '../environments/policy.js';
+import { plannerAssignsFleet } from './steps.js';
 
 // → docs/spec/20-validation.md#when-the-check-set-is-written
 
@@ -79,7 +80,9 @@ export function checkSetAuthored(input: {
  */
 function planTimeCheckIsUnderway(check: ValidationCheck): boolean {
   if (check.supersededReason !== null) return false;
-  return check.state !== 'unrun' || check.claimedBy !== null || check.actor !== 'human';
+  return (
+    check.state !== 'unrun' || check.claimedBy !== null || (check.actor !== 'human' && !plannerAssignsFleet(check))
+  );
 }
 
 /**
