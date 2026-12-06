@@ -15,3 +15,4 @@ lubbdubb.config.json
 # Isolated worktrees used by background agents (transient checkouts)
 .claude/worktrees/
 dist-demo/
+dist-video/

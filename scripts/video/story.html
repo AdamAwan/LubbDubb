@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--bg:#0e0f13;--panel:#16181d;--panel2:#1d2027;--border:#262a33;--text:#e9eaee;--muted:#a3a9b6;--accent:#ff7a59;--red:#E5484D;--green:#4cc38a;--blue:#8ab4ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,sans-serif}
+body{background:radial-gradient(1200px 700px at 50% 45%,#171a22 0%,var(--bg) 70%)}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+h1{font-size:96px;font-weight:700;letter-spacing:-2px}
+h2{font-size:68px;font-weight:700;letter-spacing:-1.5px;text-align:center;line-height:1.15}
+p.sub{font-size:36px;color:var(--muted);margin-top:28px;text-align:center}
+.acc{color:var(--accent)}
+.logo{width:260px;height:260px}
+.chip{position:absolute;padding:18px 30px;border-radius:16px;background:var(--panel);border:1px solid var(--border);font-size:30px;font-weight:600;white-space:nowrap;display:flex;gap:14px;align-items:center}
+.chip i{font-style:normal;font-size:32px}
+.cards{display:grid;grid-template-columns:repeat(2,700px);gap:32px;margin-top:56px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:34px 38px;opacity:0}
+.card b{display:block;font-size:36px;margin-bottom:14px}
+.card span{font-size:24px;color:var(--muted)}
+.card small{display:block;margin-top:18px;font-size:20px;color:var(--blue);font-family:'DejaVu Sans Mono',monospace}
+.checks{margin-top:60px;display:flex;flex-direction:column;gap:26px}
+.check{display:flex;align-items:center;gap:26px;font-size:40px;font-weight:600;opacity:0}
+.tick{width:58px;height:58px;border-radius:50%;background:#14331f;border:2px solid var(--green);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:34px}
+.beat{fill:none;stroke:var(--red);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<g id="bot">
+<rect x="12" y="56" width="10" height="20" rx="4" fill="#E5484D"/><rect x="98" y="56" width="10" height="20" rx="4" fill="#E5484D"/>
+<line x1="60" y1="34" x2="60" y2="22" stroke="#e9eaee" stroke-width="5" stroke-linecap="round"/>
+<circle class="ant" cx="60" cy="18" r="6" fill="#E5484D"/>
+<rect x="20" y="34" width="80" height="64" rx="18" fill="#2a2d36"/>
+<circle cx="44" cy="58" r="7" fill="#fff"/><circle cx="76" cy="58" r="7" fill="#fff"/>
+<polyline points="34,80 46,80 51,71 57,89 62,80 70,80 73,76 76,84 79,80 86,80" fill="none" stroke="#4a4d57" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline class="beat" points="34,80 46,80 51,71 57,89 62,80 70,80 73,76 76,84 79,80 86,80" stroke-dasharray="30 120"/>
+</g></defs></svg>
+
+<div class="s" id="s1"><svg class="logo" viewBox="0 0 120 120"><use href="#bot"/></svg><h1 style="margin-top:20px">Lubb<span class="acc">Dubb</span></h1><p class="sub">The right work. Done right.</p></div>
+
+<div class="s" id="s2"><h2 id="s2a">Agents can write the code.</h2><h2 id="s2b" style="margin-top:30px;color:var(--muted)">But <span class="acc">what</span> should they build?<br>And did it <span class="acc">actually work</span>?</h2></div>
+
+<div class="s" id="s3"><h2 id="s3t" style="position:absolute;top:120px">It reads everything you can reach.</h2>
+<svg id="s3logo" class="logo" viewBox="0 0 120 120" style="position:absolute;left:830px;top:410px"><use href="#bot"/></svg>
+<div class="chip" data-x="210" data-y="330"><i>📞</i>Customer calls</div>
+<div class="chip" data-x="1390" data-y="320"><i>🎯</i>Company goals</div>
+<div class="chip" data-x="160" data-y="620"><i>📈</i>Usage logs</div>
+<div class="chip" data-x="1450" data-y="640"><i>📥</i>Your inbox</div>
+<div class="chip" data-x="520" data-y="860"><i>🗂️</i>The tracker</div>
+<div class="chip" data-x="1080" data-y="870"><i>💬</i>Team discussions</div>
+</div>
+
+<div class="s" id="s4"><h2>Then it tells you what matters.</h2>
+<div class="cards">
+<div class="card"><b>Orders the agreed work</b><span>Ranked by what owners say matters now.</span><small>↳ Q4 goal: cut checkout drop-off</small></div>
+<div class="card"><b>Suggests changes to stories</b><span>A tweak a customer asked for, on the story it belongs to.</span><small>↳ call with Sam, 3 Dec</small></div>
+<div class="card"><b>Raises conflicts</b><span>Two stories pulling against each other — or against a goal.</span><small>↳ #388 vs #364</small></div>
+<div class="card"><b>Proposes ideas</b><span>Work the sources point to that nobody wrote down yet.</span><small>↳ 3 support chats this week</small></div>
+</div>
+<p class="sub" id="s4f" style="opacity:0">Every suggestion names its source.</p></div>
+
+<div class="s" id="s5"><h2>You approve. It builds —<br><span class="acc">and shows that it worked.</span></h2>
+<div class="checks">
+<div class="check"><div class="tick">✓</div>Tests green on the branch</div>
+<div class="check"><div class="tick">✓</div>Logs clean for 24 hours after release</div>
+<div class="check"><div class="tick">✓</div>A check somebody actually ran</div>
+</div>
+<p class="sub" id="s5f" style="opacity:0">Silence never reads as success.</p></div>
+
+<div class="s" id="s6"><h2>Here’s the cockpit.</h2></div>
+
+<div class="s" id="s7"><svg class="logo" viewBox="0 0 120 120"><use href="#bot"/></svg><h1 style="margin-top:20px">Lubb<span class="acc">Dubb</span></h1>
+<p class="sub">It suggests. You decide. It builds — and proves it.</p></div>
+
+<script>
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const out=x=>1-Math.pow(1-clamp(x),3);
+// fade window: in over 0.6s from a, out over 0.5s ending at b
+const win=(t,a,b,fi=.6,fo=.5)=>Math.min(out((t-a)/fi),1-ease((t-(b-fo))/fo));
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const rise=(el,v,d=30)=>{el.style.opacity=v;el.style.transform=`translateY(${(1-v)*d}px)`};
+const SCENES={s1:[0,4.2],s2:[4.2,9.6],s3:[9.6,16.4],s4:[16.4,25],s5:[25,31.5],s6:[31.5,34]};
+const OUTRO=[0,5];
+window.DUR=34; window.OUTRO_DUR=5;
+function beat(t){
+  $$('.beat').forEach(b=>b.style.strokeDashoffset=30-((t%1.2)/1.2)*140);
+  $$('.ant').forEach(a=>{const p=(t%1.2)/1.2;a.style.opacity=p<.35?1-p/.35*.75:Math.min(1,.25+(p-.35)/.35*.75)});
+}
+window.seek=function(t,outro){
+  beat(t);
+  $$('.s').forEach(s=>s.style.opacity=0);
+  if(outro){const s=$('#s7');s.style.opacity=win(t,0,5,.8,.8);rise(s.querySelector('h1'),out(t/1));rise(s.querySelector('.sub'),out((t-.8)/1));return}
+  for(const [id,[a,b]] of Object.entries(SCENES)){const s=$('#'+id);s.style.opacity=win(t,a,b);}
+  const l=t;
+  // s1
+  const s1=$('#s1 .logo');s1.style.transform=`scale(${.7+.3*out(l/1)})`;
+  rise($('#s1 h1'),out((l-.5)/.8));rise($('#s1 .sub'),out((l-1.3)/.8));
+  // s2
+  rise($('#s2a'),out((l-4.4)/.7));rise($('#s2b'),out((l-6)/.8));
+  // s3 chips fly in, then pull to centre
+  rise($('#s3t'),out((l-9.7)/.7));
+  $('#s3logo').style.transform=`scale(${.85+.15*Math.sin(clamp((l-14)/1.2)*Math.PI)})`;
+  $$('#s3 .chip').forEach((c,i)=>{
+    const x=+c.dataset.x,y=+c.dataset.y, inn=out((l-10.2-i*.35)/.6), pull=ease((l-13.4-i*.08)/1.1);
+    const cx=960-c.offsetWidth/2, cy=540-c.offsetHeight/2;
+    c.style.left=(x+(cx-x)*pull)+'px';c.style.top=(y+(cy-y)*pull+(1-inn)*40)+'px';
+    c.style.opacity=inn*(1-pull*pull);c.style.transform=`scale(${1-.6*pull})`;
+  });
+  // s4 cards
+  $$('#s4 .card').forEach((c,i)=>rise(c,out((l-17.2-i*.9)/.6)));
+  rise($('#s4f'),out((l-21.6)/.7));
+  // s5 checks
+  $$('#s5 .check').forEach((c,i)=>rise(c,out((l-26.4-i*.9)/.5),20));
+  rise($('#s5f'),out((l-29.3)/.7));
+  rise($('#s6 h2'),out((l-31.6)/.7));
+};
+seek(0);
+</script></body></html>

@@ -128,6 +128,27 @@ already answers.
   repository's Pages source must be **GitHub Actions**, and the `github-pages` environment must
   allow `v2` to deploy.
 
+## The demo video
+
+`npm run video` (`scripts/video.ts`) makes `dist-video/lubbdubb-demo.mp4`, a 1080p marketing video
+with no sound, from what is in the repository, so it is kept up to date by editing those files and
+running it again. The MP4 itself is not committed.
+
+- **The story** is `scripts/video/story.html`: one page holding every scene, drawn by `seek(t)` for
+  any time `t`, and the end card by `seek(t, true)`. The script screenshots it frame by frame at 30
+  fps, so the animation is smooth however slow the machine is. `DUR` and `OUTRO_DUR` set the lengths;
+  `SCENES` sets when each scene starts and ends.
+- **The tour** starts `npm run demo` on a free port and drives the cockpit through it, with a drawn
+  cursor and a caption bar laid over the page. It records through Chromium's screencast, keeping
+  each frame's time, and speeds the result up by `TOUR_SPEED`. A step finds its target by the text
+  on the page, so a change to the demo world or the cockpit's wording can break the tour, and the fix
+  is in `recordTour`.
+- The three parts are joined with fades. It needs `ffmpeg` with `libx264` and `ffprobe` on `PATH`;
+  Playwright's own ffmpeg cannot encode H.264. `VIDEO_CHROMIUM` names a Chromium to use when the
+  pinned Playwright's own browser is not installed.
+- The [`demo-video` skill](../../.claude/skills/demo-video/SKILL.md) says how to change and check
+  the video, and what was learned making it.
+
 ## The branch
 
 v2 is built on the `v2` branch and merges into `main` once, when it replaces v1. Work for v2 branches
