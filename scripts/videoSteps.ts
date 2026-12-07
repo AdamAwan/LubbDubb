@@ -1,7 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { chromium } from 'playwright';
-import { locate, openStep, startDemo, STORY } from './videoTour.js';
+import { launchBrowser, locate, openStep, startDemo, STORY } from './videoTour.js';
 
 // Checks the demo video's tour in seconds, without rendering it: each step's page as the tour
 // opens it, a screenshot with every beat's target outlined, and every target it cannot find.
@@ -11,7 +10,7 @@ const OUT = resolve(import.meta.dirname, '..', 'dist-video', 'steps');
 const only = process.argv.slice(2).map(Number);
 
 const demo = process.env.DEMO_URL ? { url: process.env.DEMO_URL, stop: () => {} } : await startDemo();
-const browser = await chromium.launch(process.env.VIDEO_CHROMIUM ? { executablePath: process.env.VIDEO_CHROMIUM } : {});
+const browser = await launchBrowser();
 const missing: string[] = [];
 mkdirSync(OUT, { recursive: true });
 try {

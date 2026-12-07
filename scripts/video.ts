@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium, type Page } from 'playwright';
-import { driver, OVERLAY, startDemo, STORY } from './videoTour.js';
+import type { Page } from 'playwright';
+import { driver, launchBrowser, OVERLAY, startDemo, STORY } from './videoTour.js';
 
 // → docs/spec/10-development.md#the-demo-video
 
@@ -111,7 +111,7 @@ async function recordTour(page: Page, url: string, dir: string): Promise<string>
 
 const work = mkdtempSync(join(tmpdir(), 'lubbdubb-video-'));
 const demo = await startDemo();
-const browser = await chromium.launch(process.env.VIDEO_CHROMIUM ? { executablePath: process.env.VIDEO_CHROMIUM } : {});
+const browser = await launchBrowser();
 try {
   const page = await browser.newPage({ viewport: VIEWPORT });
   console.log('[video] rendering the story');

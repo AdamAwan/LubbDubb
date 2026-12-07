@@ -5,10 +5,42 @@ description: Make, update or extend LubbDubb's marketing/demo video — an intro
 
 # The demo video
 
-`npm run video` builds `dist-video/lubbdubb-demo.mp4` (1080p, no sound, about 3:00). How it works is
-in [10 — The demo video](../../../docs/spec/10-development.md#the-demo-video) and
-[the story](../../../docs/spec/10-development.md#the-story). Read those first; this skill is what to
-do, and what was learned making it.
+## Quick start
+
+From the repository root, on `v2`:
+
+```bash
+npm ci
+```
+
+```bash
+npm run video:steps
+```
+
+```bash
+npm run video
+```
+
+- `npm ci` once per fresh clone (`better-sqlite3` is native).
+- `video:steps` takes about a minute: it screenshots all 11 steps to `dist-video/steps/` and fails
+  naming any target it can't find. Fix those first (see [Changing it](#changing-it)); a full render
+  with a missing target dies halfway.
+- `video` takes 4–5 minutes and writes `dist-video/lubbdubb-demo.mp4` (1080p, no sound, about 3:00).
+  It starts its own demo cockpit on a free port and stops it after.
+- Then check a frame sheet ([below](#checking-a-render)) and hand the MP4 over. In a Claude
+  session, send it with the file tool; it is not committed.
+
+Needs `ffmpeg` (with libx264) and `ffprobe` on `PATH` (`apt-get install -y ffmpeg` if missing). The
+scripts find Chromium themselves: `VIDEO_CHROMIUM` if set, else Playwright's own browser, else
+`/opt/pw-browsers/chromium` (a Claude cloud session's). Never run `playwright install`.
+
+When the user asks to "make", "redo" or "refresh" the video with no other change, the whole job is
+the three commands above, plus fixing whatever `video:steps` names.
+
+## How it is built
+
+How it works is in [10 — The demo video](../../../docs/spec/10-development.md#the-demo-video) and
+[the story](../../../docs/spec/10-development.md#the-story). Read those before changing it.
 
 | Part        | File                          | What it holds                                                        |
 | ----------- | ----------------------------- | -------------------------------------------------------------------- |
@@ -18,10 +50,6 @@ do, and what was learned making it.
 | Check tool  | `scripts/videoSteps.ts`       | `npm run video:steps`: every step screenshotted, targets outlined    |
 | Render      | `scripts/video.ts`            | renders the intro, records the tour, joins them with the end card    |
 | End card    | `seek(t, true)` in story.html | as the intro                                                         |
-
-Needs `ffmpeg` (with libx264) and `ffprobe` on `PATH`. A render takes about 4–5 minutes. If Playwright
-says its browser "doesn't exist", point it at the Chromium you have instead of installing one:
-`VIDEO_CHROMIUM=/path/to/chromium` (in a Claude cloud session: `/opt/pw-browsers/chromium`).
 
 ## The loop
 
