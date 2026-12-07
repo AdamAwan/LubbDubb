@@ -13,7 +13,8 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
-- **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason is drawn above the rest, and that ask is in front before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
+- **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Plan, and no module or feature is drawn in two places. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
+- **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is in front before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: the ask in front floats over the rows under its train rather than pushing them down. → [§](#the-callout) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -62,7 +63,8 @@ and its fold of goals not in flight went with it; its list of every open pull re
 [the PRs tab](#pull-requests). A goal's Feature is on its own page, and Tickets lists every goal. A
 saved `?tab=inflight` link opens Needs you.
 
-- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch. They are the goal's
+- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch, after the two owner
+  stations, Module and Feature ([owners on the line](#owners-on-the-line)). They are the goal's
   stages (Plan → Build → Validate → Close → Watch), with Build split in two: a goal whose build is not finished stands at Review once it has an
   open pull request, and at Build before.
 - **A goal's train** stands at its first stage that is not finished. Its track is drawn to there.
@@ -96,6 +98,28 @@ saved `?tab=inflight` link opens Needs you.
 - The strip is as tall as its rows. It once scrolled within itself at about half the window so the
   ask drawn below it stayed on screen; [the callout](#the-callout) made that cap unnecessary.
 
+## Owners on the line
+
+Every goal has owners above it: the feature its story sits under ([22](22-feature-supervisor.md)) and
+the module that feature is in ([24](24-module-supervisor.md)). The line draws them as two stations
+upstream of Plan, **Module** and **Feature**, so the operator sees whose work a stopped train is
+before reading the ask, and sees where an owner is waiting on them.
+
+- **Rows.** A module's row, then under it each of its features' rows, then under each feature its
+  goals. A goal's feature is its issue's parent; a feature's module is the module supervisor that
+  lists it (`ModuleSupervisorLine.features`). Goals whose feature is in no module, or with modules
+  off, are grouped under _In no module_; a goal with no feature under _No feature_.
+- **Order.** Modules, features and goals each keep the order the queue first reached them in, except
+  that one holding an urgent goal comes first at its level ([urgent asks](#urgent-asks)), and _In no
+  module_ comes after every module unless it holds an urgent goal and they do not.
+- **Stops.** A module or feature row is a square stop on its station; features hang from their
+  module's column and goals from their feature's, joined to Plan by a curve, so the map reads as a
+  metro line. A stop is violet, red where it holds an urgent goal, and filled amber with a "N
+  questions waiting" chip where questions are waiting on that owner before they pass on
+  ([24](24-module-supervisor.md#waiting-questions)).
+- **What it does not add.** An owner's stop answers nothing and opens nothing; an owner's cards are
+  asks like any other, on the goal they name or among the asks not on the line.
+
 ## Parts
 
 - A goal whose plan has at least two live parts can be drawn as a tree: its track forks after Plan
@@ -121,9 +145,10 @@ no alert of its own; it reorders and marks what is already there.
   order. The reasons are the project's judgement: the [Priorities](14-priorities.md#urgent-asks) turn
   reads the asks on goals and marks the urgent ones, and the current ranking's marks are what the
   server passes in.
-- **The line.** `goalLine` puts every goal holding an urgent ask (`isUrgent`) first, the rest after,
-  each in its own order. An "Urgent · handle first" heading stands above them on a faint red ground,
-  and "Everything else" above the rest; with no urgent ask neither heading is drawn.
+- **The line.** `goalLine` lifts every goal holding an urgent ask (`isUrgent`) to the front of its
+  feature, that feature to the front of its module, and that module to the front of the line, so the
+  urgent work comes first without leaving [its owners](#owners-on-the-line). Each owner above it is
+  marked _urgent_, its stop and its joins red. No separate heading is drawn.
 - **The goal.** `LineGoal.urgent` is set once in `goalLine`. Its name, its run and the signal of the urgent ask are red, and the reason is written
   beside the signal. Its tree opens on the stopped branches only (`shownParts`), or on all of them where none is stopped, with "+N more" to
   open the rest; the operator's own fold still stands. An agent out on a hidden branch is drawn on the
