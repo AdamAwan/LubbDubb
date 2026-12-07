@@ -134,6 +134,14 @@ export class ModuleSupervisorStore {
     return row === undefined ? undefined : { module: row.module, askedAt: row.asked_at };
   }
 
+  /** Every goal with no Feature placed in a module, by name. */
+  placedGoals(): { goal: number; module: string }[] {
+    return this.ctx.prep(`SELECT goal, module FROM module_goals WHERE module IS NOT NULL ORDER BY goal`).all() as {
+      goal: number;
+      module: string;
+    }[];
+  }
+
   setGoalModuleOf(goal: number, module: string | null): void {
     this.ctx
       .prep(

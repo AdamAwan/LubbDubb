@@ -12,6 +12,7 @@ import type {
   GoalEvidenceView,
   GoalSupervisorLine,
   ModuleSupervisorLine,
+  PlacedGoal,
   SupervisorGoalPayload,
   SupervisorLine,
   SupervisorSection,
@@ -75,20 +76,18 @@ function inNoModule(store: Store, config: ModuleConfig, feature: number | null):
   return store.modules.moduleOf(feature)?.module === null;
 }
 
-/** → docs/spec/24-module-supervisor.md#a-goal-with-no-feature */
-function placedModule(store: Store, config: ModuleConfig, goal: number): string | null {
-  if (!config.supervisor.module || !config.supervisor.moduleExtension) return null;
-  const parent = store.world.getWorldBaseline()?.issues.find((i) => i.number === goal)?.parent ?? null;
-  return parent === null ? (store.modules.goalModuleOf(goal)?.module ?? null) : null;
-}
-
 function goalLine(store: Store, config: ModuleConfig, supervisor: Supervisor): GoalSupervisorLine {
   const feature = store.features.featureOf(supervisor.goal)?.feature ?? null;
-  return {
-    ...supervisorLine(store, supervisor),
-    noModule: inNoModule(store, config, feature),
-    placedModule: placedModule(store, config, supervisor.goal),
-  };
+  return { ...supervisorLine(store, supervisor), noModule: inNoModule(store, config, feature) };
+}
+
+/** → docs/spec/24-module-supervisor.md#a-goal-with-no-feature */
+function placedGoals(store: Store, config: ModuleConfig): PlacedGoal[] {
+  if (!config.supervisor.module || !config.supervisor.moduleExtension) return [];
+  const parented = new Set(
+    (store.world.getWorldBaseline()?.issues ?? []).filter((i) => (i.parent ?? null) !== null).map((i) => i.number),
+  );
+  return store.modules.placedGoals().filter((p) => !parented.has(p.goal));
 }
 
 function fleetLine(store: Store): SupervisorLine | null {
@@ -150,6 +149,7 @@ export function supervisorSection(store: Store, config: ModuleConfig): Superviso
     fleet: fleetLine(store),
     features: featureLines(store, config),
     modules: moduleLines(store),
+    placedGoals: placedGoals(store, config),
     budget: {
       maxWakes,
       wakesPerHour,
