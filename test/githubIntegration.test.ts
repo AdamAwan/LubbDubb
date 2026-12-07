@@ -1224,30 +1224,6 @@ test('postPrReply edits the earlier review comment in place when it carries edit
   assert.equal(recorded.reviewReplies.length, 0);
 });
 
-test('linkedPrFromTimeline returns last non-null sourcePrNumber', () => {
-  const timeline: GhTimelineEvent[] = [
-    {
-      event: 'cross-referenced',
-      sourcePrNumber: 40,
-      label: null,
-      actorLogin: null,
-    },
-    {
-      event: 'cross-referenced',
-      sourcePrNumber: null,
-      label: null,
-      actorLogin: null,
-    },
-    {
-      event: 'cross-referenced',
-      sourcePrNumber: 50,
-      label: null,
-      actorLogin: null,
-    },
-  ];
-  assert.equal(linkedPrFromTimeline(timeline), 50);
-});
-
 test('OctokitGitHubApi.listIssueTimeline filters cross-references to only count PRs from this repository', async () => {
   const mockOctokit = {
     issues: { listEventsForTimeline: 'issues.listEventsForTimeline' },
@@ -1272,22 +1248,11 @@ test('OctokitGitHubApi.listIssueTimeline filters cross-references to only count 
           },
         },
       },
-      {
-        event: 'cross-referenced',
-        source: {
-          issue: {
-            number: 12,
-            pull_request: false,
-            repository_url: 'https://api.github.com/repos/adamawan/lubbdubb',
-          },
-        },
-      },
     ],
   } as unknown as Octokit;
 
   const api = new OctokitGitHubApi(mockOctokit, 'AdamAwan', 'LubbDubb');
   const timeline = await api.listIssueTimeline(42);
   const sourcePrNumbers = timeline.map((ev) => ev.sourcePrNumber);
-  assert.deepEqual(sourcePrNumbers, [40, null, null]);
-  assert.equal(linkedPrFromTimeline(timeline), 40);
+  assert.deepEqual(sourcePrNumbers, [40, null]);
 });

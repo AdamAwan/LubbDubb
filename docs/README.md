@@ -56,7 +56,7 @@ Read in order; each builds on the ones before it.
 | [32 — Cancel is scoped by goal](spec/32-remote-validation.md)          | Cancelling a remote run ends the named goal's own live run, never whichever run holds the tenant  |
 | [33 — The setup skill](spec/33-the-setup-skill.md)                     | `/setup-lubbdubb`, and where the harness points a new operator at it                              |
 | [34 — An author reads as a name](spec/34-author-names.md)              | Azure authors read as display names, never email addresses; identity still compares `uniqueName`  |
-| [35 — Linking a PR from a cross-reference](spec/35-github-provider.md) | A GitHub issue's linked PR only names PRs from this repository, matched case-insensitively        |
+| [35 — Linking a PR from a cross-reference](spec/35-linked-pull-request.md) | A GitHub issue's linked PR only names PRs from this repository, matched case-insensitively        |
 
 ## What v2 inherits: `v1/`
 
