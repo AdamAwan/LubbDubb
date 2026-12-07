@@ -157,8 +157,8 @@ running it again. The MP4 itself is not committed.
   `dist-video/steps/`, and fails naming any target it cannot find. Step numbers narrow it to those
   steps; `DEMO_URL` points it at a demo already running.
 - The three parts are joined with fades. It needs `ffmpeg` with `libx264` and `ffprobe` on `PATH`;
-  Playwright's own ffmpeg cannot encode H.264. `VIDEO_CHROMIUM` names a Chromium to use when the
-  pinned Playwright's own browser is not installed.
+  Playwright's own ffmpeg cannot encode H.264. The scripts launch `VIDEO_CHROMIUM` when it is set, else
+  Playwright's own browser, else `/opt/pw-browsers/chromium` when Playwright's is not installed.
 - The [`demo-video` skill](../../.claude/skills/demo-video/SKILL.md) says how to change and check
   the video, and what was learned making it.
 

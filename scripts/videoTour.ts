@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
-import type { Locator, Page } from 'playwright';
+import { chromium, type Browser, type Locator, type Page } from 'playwright';
 
 // The demo video's tour: one goal, #333, walked through its life on the demo cockpit.
 // → docs/spec/10-development.md#the-demo-video
@@ -365,4 +366,15 @@ export async function startDemo(): Promise<{ url: string; stop: () => void }> {
   }
   child.kill();
   throw new Error('the demo cockpit did not start');
+}
+
+const FALLBACK_CHROMIUM = '/opt/pw-browsers/chromium';
+
+/** Chromium: `VIDEO_CHROMIUM` if set, else Playwright's own, else the one a Claude cloud session has. */
+export function launchBrowser(): Promise<Browser> {
+  const named = process.env.VIDEO_CHROMIUM;
+  if (named) return chromium.launch({ executablePath: named });
+  if (!existsSync(chromium.executablePath()) && existsSync(FALLBACK_CHROMIUM))
+    return chromium.launch({ executablePath: FALLBACK_CHROMIUM });
+  return chromium.launch();
 }
