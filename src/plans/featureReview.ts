@@ -79,5 +79,9 @@ export function conflictsNote(): string {
       'operator sees the plan, and whoever builds it works to that ruling.',
     '',
     'Leaving `conflicts` out says you found none. That claim is checked against the feature and its module.',
+    '',
+    'What the plan depends on that nothing you read settles — a customer’s real need, a decision, a constraint ' +
+      'nobody wrote down — goes in `openQuestions`, as specifically as you can. The feature’s supervisor searches ' +
+      'the project’s sources for each one before the operator sees the plan.',
   ].join('\n');
 }

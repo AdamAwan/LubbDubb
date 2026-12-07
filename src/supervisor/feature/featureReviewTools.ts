@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { oneLine } from '../../asks/lines.js';
 import { checkGap, gapLabelsText, recordGap, settleChoice, type LabelDeps } from '../../insights/labels.js';
 import { toolSchema } from '../../mcp/schema.js';
+import { sourcesFor } from '../../sources/sources.js';
 import { raiseCard } from '../cards.js';
 import { gapSchema, labelDepsOf } from '../labelling.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from '../tools/context.js';
@@ -10,6 +11,19 @@ import { pendingPlan } from './featureReviews.js';
 // → docs/spec/22-feature-supervisor.md#the-plan, docs/spec/22-feature-supervisor.md#the-whole
 
 const NOTE_MAX = 1000;
+
+const SEARCHES_MAX = 10;
+
+const searchSchema = z.object({
+  source: z.string().trim().min(1).max(200).describe('The source you searched: a tool, a script, a spec.'),
+  query: z.string().trim().min(1).max(400).describe('What you asked it, so the search can be run again.'),
+  found: z
+    .string()
+    .trim()
+    .min(1)
+    .max(NOTE_MAX)
+    .describe('What it held that bears on the plan, with the record named, or "nothing" — never a person’s details.'),
+});
 
 const reviewSchema = z.object({
   goal: z.number().int().min(1).describe('The goal under this feature whose plan waits on your review.'),
@@ -34,6 +48,25 @@ const reviewSchema = z.object({
     })
     .optional()
     .describe('A conflict the plan should have declared and did not: a buried doubt. Recorded for Insights.'),
+  searched: z
+    .array(searchSchema)
+    .max(SEARCHES_MAX)
+    .default([])
+    .describe(
+      'Each search of the project’s sources you ran for this plan: for related signals — what customers asked ' +
+        'for, live bugs, usage, company goals — and for each open question the planner named. Required where ' +
+        'sources are shared; an empty search is still a search, so say "nothing".',
+    ),
+  unknowns: z
+    .string()
+    .trim()
+    .min(1)
+    .max(NOTE_MAX)
+    .optional()
+    .describe(
+      'What the plan depends on that neither it nor any source settles: only a person can answer it. Put on ' +
+        'the approval ask for the operator to tick, so it refuses endorse.',
+    ),
   reason: reasonField,
 });
 
@@ -46,15 +79,20 @@ export const reviewPlan: SupervisorToolFactory = (ctx) => ({
   handler: (args) => {
     const parsed = parseArgs(ctx, 'review_plan', reviewSchema, args);
     if (!parsed.ok) return parsed.result;
-    const { goal, verdict, note, undeclared, reason } = parsed.value;
+    const { goal, verdict, note, undeclared, searched, unknowns, reason } = parsed.value;
     const { deps, caller } = ctx;
+    const shared = sourcesFor('feature', deps.config.sources, deps.config.repoRoot) !== null;
+    if (shared && searched.length === 0)
+      return refuse(ctx, 'review_plan', 'sources are shared: search them for this plan and list it in `searched`');
     const found = pendingPlan(deps, caller.goal, goal, 'review');
     if (!found.ok) return refuse(ctx, 'review_plan', found.why);
     const { plan } = found;
     if (verdict === 'endorse' && undeclared !== undefined)
       return refuse(ctx, 'review_plan', 'a plan with an undeclared conflict is not endorsed; say concerns');
+    if (verdict === 'endorse' && unknowns !== undefined)
+      return refuse(ctx, 'review_plan', 'a plan with unknowns only a person can settle is not endorsed; say concerns');
     const status = verdict === 'endorse' ? 'endorsed' : 'concerns';
-    const ruling = undeclared === undefined ? note : `${note}\n\nNot declared by the planner: ${undeclared.line}`;
+    const ruling = rulingText(note, undeclared?.line, unknowns, searched);
     deps.store.plans.setFeatureReview(plan.id, 'review', { status, feature: caller.goal, note: ruling });
     if (undeclared !== undefined)
       deps.store.labels.use({
@@ -77,6 +115,22 @@ export const reviewPlan: SupervisorToolFactory = (ctx) => ({
     return done({ reviewed: goal, verdict, means: 'The approval ask goes to the operator with your note.' });
   },
 });
+
+function rulingText(
+  note: string,
+  undeclared: string | undefined,
+  unknowns: string | undefined,
+  searched: readonly z.infer<typeof searchSchema>[],
+): string {
+  const parts = [note];
+  if (undeclared !== undefined) parts.push(`Not declared by the planner: ${undeclared}`);
+  if (unknowns !== undefined) parts.push(`Unknown, for a person to settle: ${unknowns}`);
+  if (searched.length > 0)
+    parts.push(
+      ['Searched:', ...searched.map((s) => `- ${s.source}, "${oneLine(s.query)}": ${oneLine(s.found)}`)].join('\n'),
+    );
+  return parts.join('\n\n');
+}
 
 function judgeSchema(labels: LabelDeps) {
   return z.object({

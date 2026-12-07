@@ -151,6 +151,13 @@ export function reviewLines(deps: Pick<SupervisorDeps, 'store'>, feature: number
         'notes and suggest the ticket change it implies. A conflict the planner did not declare is a buried ' +
         'doubt: name it with `undeclared`. The approval ask waits on you.',
       '',
+      'Before you rule, search the project’s sources you may read — not only the signals’ headlines — for what ' +
+        'bears on this plan: what customers asked for, old requests included, live bugs, usage, company goals. ' +
+        'Search for each open question the planner named too. List every search in `searched`, with what it ' +
+        'found or "nothing". A request or need the ticket lacks is a suggest_change naming its record; an open ' +
+        'question a source could answer later is a question_ask; one only a person can settle goes in ' +
+        '`unknowns`, which the operator ticks before accepting.',
+      '',
     );
     for (const plan of reviews) {
       const parts = deps.store.plans.listPlanParts(plan.id).filter((p) => p.status !== 'retired');
@@ -159,6 +166,7 @@ export function reviewLines(deps: Pick<SupervisorDeps, 'store'>, feature: number
         `  Why this shape: ${oneLine(plan.reason ?? '(none given)')}`,
         ...(plan.approach ? [`  Approach: ${oneLine(plan.approach)}`] : []),
         `  Conflicts the planner declared: ${plan.conflicts ? oneLine(plan.conflicts) : 'none'}`,
+        `  Open questions the planner named: ${plan.openQuestions ? oneLine(plan.openQuestions) : 'none'}`,
         '  Parts:',
         ...parts.map((p) => partLine(p, false)),
         '',
