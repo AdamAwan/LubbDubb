@@ -397,12 +397,15 @@ type ArgsBuilder = (opts: {
 
 export type AgentRuntime = ReturnType<typeof buildAgentRuntime>;
 
-export function buildAgentRuntime(config: Config, opts: BuildOptions, { errors }: Foundation) {
+export function buildAgentRuntime(config: Config, opts: BuildOptions, { errors, runtimeHealth }: Foundation) {
   const realTransport = opts.streamSpawner === undefined;
   const reapTree: ProcessReaper =
     opts.reapProcessTree ??
     (realTransport
-      ? (pid) => killProcessTree(pid, (message) => errors.record({ source: 'agent', message }))
+      ? (pid) =>
+          runtimeHealth.timings.timeWork('process tree reap', () =>
+            killProcessTree(pid, (message) => errors.record({ source: 'agent', message })),
+          )
       : () => {});
   const spawner = opts.streamSpawner ?? defaultSpawner;
   const streamFactory: SessionFactory = (spec) =>

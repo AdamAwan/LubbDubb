@@ -99,6 +99,35 @@ test('one long stall is red even when the p99 is fine', () => {
   assert.equal(health.reading().eventLoop?.maxMs, 22_000);
 });
 
+test('a blocked window names the longest timed work that ran in it, or says none ran long', () => {
+  let t = 0;
+  const timings = new TimingLedger(() => t);
+  const sampler = new FakeSampler();
+  const errors = capture();
+  const clock = { at: Date.parse('2026-11-12T10:00:00Z') };
+  const health = new RuntimeHealthWatch({
+    errors,
+    reads: new SlowReadTally(() => 0),
+    timings,
+    sampler,
+    clock: () => clock.at,
+  });
+  timings.timeWork('process tree reap', () => (t += 6_000));
+  timings.timeStateBuild('whole', () => (t += 300));
+  sampler.delays(6_000);
+  health.tick();
+  assert.match(errors.entries[0]?.message ?? '', /; longest timed work process tree reap 6,000 ms$/);
+  clock.at += RUNTIME_THRESHOLDS.quietMs;
+  timings.timeStateBuild('sections', () => (t += 5));
+  sampler.delays(6_000);
+  health.tick();
+  assert.match(
+    errors.entries[1]?.message ?? '',
+    /; no timed work ran long$/,
+    'the last window’s work is not carried over',
+  );
+});
+
 test('a sustained high p99 is red without any single long stall', () => {
   const clock = { at: Date.parse('2026-11-12T10:00:00Z') };
   const { sampler, errors, health } = watch(clock);
