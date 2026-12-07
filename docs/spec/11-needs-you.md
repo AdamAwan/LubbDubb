@@ -261,6 +261,17 @@ is in front, so a fold never carries over to the next), and the goals the operat
 opened or folded on the line `?nopen=` and `?nshut=`, as comma-separated goal refs. Picking an ask
 opens it.
 
+## In chat
+
+`/lubbdubb:next` and `/lubbdubb:listen` put an ask to the operator as a **plain-markdown card, never a
+widget**. This replaces the widget half of [v1 11 — The card](../v1/11-mcp-tools.md#the-card): a
+rendered widget was slow to draw, held up the loop on every ask, and came out differently each time,
+so an operator clearing ten asks read ten layouts. The markdown card is fixed — kind and urgency,
+the title, one line of goal and links, the question and a few facts where they came back, then
+Claude's view as a quoted line of its own — and is spelt out in the `next` skill's step 4. `card` on
+`ask_next` is unchanged; only how it is drawn moved. The rest of v1's rules hold: no position, every
+ticket and pull request a link, Claude's view set apart and never the harness's.
+
 ## The demo
 
 `npm run demo` cuts the fixture world's queue down to nine asks and adds a reviewer ask for #411, puts its merge ask on the part
