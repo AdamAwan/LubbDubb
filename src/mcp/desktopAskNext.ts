@@ -56,8 +56,8 @@ const notStanding = (id: string) =>
   );
 
 const ASK_NEXT_NEXT =
-  'Put this to the operator as a short card — drawn from `card` as a widget where you can draw one, looking ' +
-  'like Focus mode but with no position in the queue: what is asked, who is waiting, what it holds up. ' +
+  'Put this to the operator as a short plain-markdown card drawn from `card` — never a widget — with no ' +
+  'position in the queue: what is asked, who is waiting, what it holds up. ' +
   'Every ticket and pull request on it is drawn as a link wherever `card` carries its url. ' +
   'Read more only where it helps them decide. Any view is yours, labelled as yours — the operator decides, ' +
   'and nothing is sent until they answer or explicitly pick an option. Then call `answerWith.tool` with ' +

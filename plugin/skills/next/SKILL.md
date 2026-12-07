@@ -43,61 +43,39 @@ than in the cockpit. You put each ask in front of them, help them decide, and se
    suggest an answer, and a sentence that makes it sound as though it did is the
    operator deciding on a false premise. If you have no real basis for a view, leave
    it out rather than invent one.
-4. **Put it to them as a card that looks like Focus mode's.** `card` carries what
-   it needs: the kind's `label`, `symbol` and `tone`, the `queue`, and the `goal`
-   with its plan. Take those words from `card` and `ask`; do not work out a kind's
-   word or a part's state yourself. The look is Focus mode's — the same tones, the
-   goal beside the ask — but it is a likeness, not a replica.
-
-   **Every ticket and pull request is a link** wherever `card` carries its url:
-   the goal (`card.goal.url`), the pull request the ask is about (`card.pr`), and
-   each plan part's pull request (`part.pr`). Draw the reference — "#412", "goal
-   88" — as the link, and add "Open in cockpit" (`card.cockpit`). A `url` that is
-   null is drawn as plain text: never build an address yourself. These links only
-   open a page; they send nothing.
-
-   **Where you can render a widget** (a `show_widget` tool, read its guide once per
-   session first), draw it as one:
-
-   - **The goal** beside the ask: `goal.title` and `ask.goalRef`, then its plan — "m of n
-     merged" and each part as a numbered row with its `state`, the `here` one marked
-     "this ask" in the kind's tone. `goal: null` → "The fleet itself, rather than any one goal."
-   - **The ask:** the `symbol` and the title; `label` · goal ref · when it was raised;
-     "fleet is stuck on this" where `ask.urgency` is `now`; "holding n parts" where
-     `holding` is above zero; the `note`; the `question` in full where one came back;
-     the facts that came out of step 2 which the decision turns on, briefly — a
-     plan's caveats in the planner's words, a merge's CI.
-   - **Your view, inside the card and set apart from the facts** — its own band at
-     the foot, headed **"Claude's view — not from LubbDubb"**, in a neutral colour
-     rather than the kind's tone. Left out where you have none.
-   - **No position.** No "1 of 4", no Prev/Next: the operator cannot move along
-     the queue from here, and a count that looks like a pager says they can. The
-     queue can be a row of pips in each ask's `tone`, read-only, with "n more after
-     this" (`total` less `position`) beneath the ask.
-   - **No buttons, no links that send anything** — links that open a ticket, a pull
-     request or the cockpit are wanted; the card is something to read,
-     and the answer is asked for in the chat (step 5), where a pick is unmistakably
-     the operator's. Do not repeat the card as text under it.
-
-   **Without a widget tool**, send it as markdown, one line each, not in a code block,
-   with your view as one quoted line after it:
+4. **Put it to them as a chat card — plain markdown, always.** Never draw a
+   widget or call `show_widget`, even where one is offered: it is slow and draws
+   differently every time. Every ask gets the same few lines, in this order, not
+   in a code block, and nothing else:
 
    ```
-   proposal · fleet is stuck on this
+   **◆ Bench** · fleet is stuck on this · 3 more after this
    **Merge [#412](https://github.com/o/r/pull/412)?**
-   [Goal 88](https://github.com/o/r/issues/88)'s fix, blocking 3 parts. [Open in cockpit](http://127.0.0.1:4300/?ask=…)
+   [Goal 88](https://github.com/o/r/issues/88) — Fix login · 2 of 5 merged · holding 3 parts · [Open in cockpit](http://127.0.0.1:4300/?ask=…)
    ```
 
    > **Claude's view (not LubbDubb's):** Accept the merge — CI is green and the
    > one review thread is answered. (high)
-   - **Header** — its kind (`card.kind.label`) and its urgency said plainly: `now`
-     is "fleet is stuck on this"; `next` needs nothing.
-   - **Title** in bold, then the `question` in full where one came back.
-   - **One line of facts** — who is waiting (the agent, goal or pull request) and
-     what it holds up ("blocking 3 parts"). Leave out what is empty, rather than
-     "nobody" and "nothing". The goal and pull request are markdown links where
-     `card` has their url, and the line ends with "Open in cockpit" where
-     `card.cockpit` is set.
+   - **Line 1** — `card.kind.symbol` and `card.kind.label` in bold; "fleet is
+     stuck on this" where `ask.urgency` is `now`; "n more after this" (`total`
+     less `position`) where above zero. Never "1 of 4": the operator cannot move
+     along the queue from here.
+   - **Line 2** — the title in bold.
+   - **Line 3** — the goal (`ask.goalRef` and `card.goal.title`, or "the fleet
+     itself" where `card.goal` is null), "m of n merged" off its plan, "holding n
+     parts" where `holding` is above zero, the `note`, and "Open in cockpit"
+     where `card.cockpit` is set. Leave out what is empty.
+   - **Then, only where they came back:** the `question` in full, and at most
+     three short bullets of the facts from step 2 the decision turns on — a
+     plan's caveats in the planner's words, a merge's CI.
+   - **Your view last**, as one quoted line headed as Claude's, never LubbDubb's.
+     Left out where you have none.
+
+   Take every word from `card` and `ask`; do not work out a kind's word or a
+   part's state yourself. **Every ticket and pull request is a link** where
+   `card` carries its url (`card.goal.url`, `card.pr`, `part.pr`); a null `url`
+   is plain text — never build an address. No buttons and no links that send
+   anything: the answer is asked for in step 5.
 
 5. **Ask for their answer — as choices where you can.** Where the
    `AskUserQuestion` tool is available, offer the answers `answerWith.choose`
@@ -196,7 +174,7 @@ terminal, and carry on.
 ### Kinds that need more care
 
 - **A plan is approved on what it says, never on its title.** Before asking,
-  show it from `plan_read`, in or under the card: the approach in a sentence or
+  show it from `plan_read`, under the card, as a short numbered list: the approach in a sentence or
   two; the parts, numbered, one line each with scope, size and what it waits on;
   out of scope and risks where not empty; how it will be checked; and the
   caveats in full from `proposal_read`, in the planner's words, before their ids
@@ -244,7 +222,8 @@ terminal, and carry on.
 - **Do not decide.** Not the easy ones, not the ones where your view is
   obviously right, not to save them a keystroke.
 - **Do not blur your view into the facts.** The card says what the harness
-  holds; your view says what you think. Two blocks, every time — in the widget, a
-  band of its own headed as Claude's, never a line among the facts.
+  holds; your view says what you think. Two blocks, every time — the view a
+  quoted line of its own headed as Claude's, never a line among the facts.
+- **Do not draw a widget.** The card is the markdown in step 4, every time.
 - **Do not work around a cockpit-only ask** with a tool that happens to take the
   call. Each one is cockpit-only for a stated reason.
