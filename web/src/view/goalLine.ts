@@ -193,9 +193,7 @@ export function goalLine(view: CockpitView): GoalLine {
     for (const f of m.features) moduleOf.set(f, m.name);
     if (m.questions.length > 0) waiting.set(`module:${m.name}`, m.questions.length);
   }
-  const placedIn = new Map(
-    section.supervisors.flatMap((s) => (s.placedModule === null ? [] : [[s.goal, s.placedModule] as const])),
-  );
+  const placedIn = new Map(section.placedGoals.map((p) => [p.goal, p.module] as const));
   const titleOf = new Map<number, string>();
   for (const f of section.features) if (f.title !== null) titleOf.set(f.goal, f.title);
   for (const f of section.features)

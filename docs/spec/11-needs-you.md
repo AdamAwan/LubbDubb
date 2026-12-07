@@ -109,9 +109,11 @@ upstream of Plan, **Module** and **Feature**, so the operator sees whose work a 
 before reading the ask, and sees where an owner is waiting on them.
 
 - **Rows.** A module's row, then under it each of its features' rows, then under each feature its
-  goals. A goal's feature is its issue's parent; a feature's module is the module supervisor that
+  goals. A goal's feature is its issue's parent; for a closed goal, gone from the world and drawn from its
+  retained run, that parent is read from the tracker mirror (`tracker_items.parent_number`), so
+  closing a story does not move it out of its feature. A feature's module is the module supervisor that
   lists it (`ModuleSupervisorLine.features`). A goal with no feature is drawn under _No feature_, in
-  the module the extension placed its own item in (`GoalSupervisorLine.placedModule`,
+  the module the extension placed its own item in (`SupervisorSection.placedGoals`, whether or not the goal has a supervisor,
   [24](24-module-supervisor.md#a-goal-with-no-feature)). Goals whose feature is in no module, a goal
   with no feature placed in none or not yet asked, and every goal with modules off, are grouped under
   _In no module_. Unknown never moves a goal. The placement is drawn here and acts nowhere else.

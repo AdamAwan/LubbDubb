@@ -97,7 +97,6 @@ function lines(now: number): GoalSupervisorLine[] {
       queuedEvents: 0,
       lastWord: lastWord(now, 364),
       noModule: true,
-      placedModule: null,
     },
     {
       goal: 390,
@@ -112,7 +111,6 @@ function lines(now: number): GoalSupervisorLine[] {
       queuedEvents: 1,
       lastWord: lastWord(now, 390),
       noModule: false,
-      placedModule: null,
     },
     {
       goal: 395,
@@ -127,7 +125,6 @@ function lines(now: number): GoalSupervisorLine[] {
       queuedEvents: 2,
       lastWord: lastWord(now, 395),
       noModule: false,
-      placedModule: null,
     },
   ];
 }
@@ -228,6 +225,7 @@ export function fixtureSupervisorSection(now: number): SupervisorSection {
     fleet: fleetLine(now),
     features: [featureLine(now)],
     modules: [moduleLine(now)],
+    placedGoals: [],
     budget: {
       maxWakes: 3,
       wakesPerHour: 6,

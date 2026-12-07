@@ -149,21 +149,14 @@ test('the line groups goals by module, then by feature, each drawn once', () => 
   assert.equal(line.waiting.get('feature:350'), 1, 'the question waiting on the feature’s owner');
 });
 
-test('a goal with no feature placed in a module is drawn under that module, with no feature; unplaced stays in no module', () => {
+test('a goal with no feature placed in a module is drawn under that module, with or without a supervisor; unplaced stays in no module', () => {
   const lone = goalLine(view()).goals.find((goal) => goal.feature === null);
   assert.ok(lone !== undefined, 'the fixture world has a goal with no feature');
   const number = Number(lone.ref.replace('issue:', ''));
   const placed = (module: string | null) =>
     goalLine(
       view((state) => {
-        const line = state.supervisor.supervisors.find((s) => s.goal === number);
-        if (line !== undefined) line.placedModule = module;
-        else
-          state.supervisor.supervisors.push({
-            ...state.supervisor.supervisors[0]!,
-            goal: number,
-            placedModule: module,
-          });
+        state.supervisor.placedGoals = module === null ? [] : [{ goal: number, module }];
       }),
     ).goals;
   const goals = placed('payments');

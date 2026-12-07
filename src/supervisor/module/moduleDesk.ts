@@ -67,12 +67,14 @@ export class ModuleDesk {
   }
 
   private placeGoals(moduleOf: ModuleOf, issues: ReadonlyMap<number, Issue>, due: number): void {
-    const { store } = this.d.deps;
-    for (const goal of store.supervisor.list()) {
-      const issue = issues.get(goal.goal);
-      if (!isIssueKey(goal.goal) || goal.status === 'retired' || store.features.isFeature(goal.goal)) continue;
-      if (issue === undefined || (issue.parent ?? null) !== null || this.askingGoals.has(goal.goal)) continue;
-      const held = store.modules.goalModuleOf(goal.goal);
+    const { store, config } = this.d.deps;
+    const containers = new Set(config.issueContainerTypes);
+    for (const issue of issues.values()) {
+      if (issue.state !== 'open' || (issue.parent ?? null) !== null || !isIssueKey(issue.number)) continue;
+      if (issue.issueType != null && containers.has(issue.issueType)) continue;
+      if (store.features.isFeature(issue.number) || this.askingGoals.has(issue.number)) continue;
+      if (store.supervisor.get(issue.number)?.status === 'retired') continue;
+      const held = store.modules.goalModuleOf(issue.number);
       if (held !== undefined && Date.parse(held.askedAt) > due) continue;
       this.askGoal(moduleOf, issue);
     }

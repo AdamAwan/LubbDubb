@@ -14,6 +14,8 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **Nothing read inside a transaction is held.** → [§](#what-forgets) · `test/readMemo.test.ts`
 - **A held answer is shared: its rows are frozen and each caller gets its own list.** → [§](#the-read-memo) · `test/readMemo.test.ts`
 - **A hot path reads the slice it needs, on an index.** → [§](#narrow-reads) · `test/escalationReads.test.ts`
+- **A goal's files are read through indexes, never a scan of every agent.** → [§](#narrow-reads) · `test/priorWorkBriefing.test.ts`
+- **On Windows the port lister reads the process table only when a listening pid is new to it, or it is stale.** → [§](#the-port-lister-on-windows) · `test/localRunWatch.test.ts`
 - **A held list reads what a fresh read of its table would, and a write re-reads only its own row.** → [§](#held-lists) · `test/heldLists.test.ts`
 - **A store method's write goes through `prep`.** → [§](#a-write-around-prep-forgets-everything) · `test/heldLists.test.ts`
 - **A blocked-loop fault names the longest timed work in its window, or says none ran long.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
@@ -78,6 +80,13 @@ still as slow as its query. So a hot path reads the slice it uses, on an index:
 - **A goal's decisions** (`listDecisionsForGoal`) are found on `idx_decisions_origin`, an index on
   `json_extract(action, '$.originRef')`. Its parts' decisions are the range strictly between `ref:`
   and `ref;`, the character after `:`, which an index can walk and `LIKE 'ref:%'` could not.
+- **A goal's files** (`listGoalFiles`, read on every dispatch's prior-work briefing, inside the
+  cycle's plan execution) find the goal's tasks on `idx_tasks_origin` with the same `ref:`–`ref;`
+  range, then each task's agents on `idx_agents_task` and their files on `idx_agent_files_agent`.
+  It was `LIKE 'ref:%'` with no index on `agents.task_id`, so every dispatch scanned the whole
+  `agents` table and probed `tasks` once per agent; on a long-lived database that was seconds of
+  blocked loop per dispatch, enough to hold a cycle at "executing the plan" past its watchdog. The
+  neighbour read beside it (`listGoalNeighbours`) finds its paths on `idx_agent_files_path`.
 
 ## Held lists
 
@@ -122,7 +131,15 @@ The local run's port lister ran two PowerShell processes on every ten-second tic
 now come from `netstat -ano -p TCP` and `-p TCPv6`, which are native and fast; PowerShell is left
 reading only the process table, which `owners` needs for command lines. A listening row is told by
 its remote end, `*:0`, not by its state column, which Windows translates. A command killed by the
-timeout is recorded as having timed out, rather than as the bare command line `execFile` reports.
+timeout is recorded as having timed out, with the timeout that killed it, rather than as the bare
+command line `execFile` reports.
+
+`Win32_Process` itself then outran the timeout instead: WMI is slow on a busy machine, and it ran on
+every tick. **The process table is now held** and read again only when `netstat` shows a listening
+pid the held table does not know (`tableCovers`), or when it is five minutes old. A new listener is a
+new pid, so it is never missed; a command line does not change while its process lives, so a held row
+cannot go wrong except through pid reuse, which the age bound limits. When PowerShell does run, it
+has thirty seconds; `netstat` keeps eight.
 
 ## What blocked the loop
 

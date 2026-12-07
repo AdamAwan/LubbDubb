@@ -658,20 +658,21 @@ test('the operator sees each question waiting on a feature or module, and answer
 
 const ORPHAN = 16;
 const NOWHERE = 18;
+const UNSUPERVISED = 20;
 
-/** #12 under feature #50 in billing; #16 and #18 with no parent Feature, the extension placing #16 in billing and #18 in none. */
+/** #12 under feature #50 in billing; #16, #18 and #20 with no parent Feature, the extension placing #16 and #20 in billing and #18 in none; #20 has no supervisor. */
 async function orphans(): Promise<Bench> {
   const bench = await build({
     source:
       "export default { apiVersion: 1, name: 'modules', slots: { moduleOf(input) { " +
-      `return [${FEATURE}, ${ORPHAN}].includes(input.item.number) ? { module: 'billing', doc: '${DOC}' } : { module: null }; } } };`,
+      `return [${FEATURE}, ${ORPHAN}, ${UNSUPERVISED}].includes(input.item.number) ? { module: 'billing', doc: '${DOC}' } : { module: null }; } } };`,
   });
   const { system } = bench;
-  for (const n of [ORPHAN, NOWHERE])
+  for (const n of [ORPHAN, NOWHERE, UNSUPERVISED])
     system.connector.inject({ kind: 'new_issue', number: n, title: `Story ${n}`, body: `story ${n}` });
   await world(system);
   const state = system.store.world.getWorldBaseline()!;
-  for (const issue of state.issues) if (issue.number === ORPHAN || issue.number === NOWHERE) issue.parent = null;
+  for (const issue of state.issues) if ([ORPHAN, NOWHERE, UNSUPERVISED].includes(issue.number)) issue.parent = null;
   system.store.world.setWorldBaseline(state);
   for (const goal of [GOAL, ORPHAN, NOWHERE])
     system.supervisor.events.enqueue({ goal, kind: 'world', summary: 'news', dedupeKey: `news:${goal}` });
@@ -689,14 +690,11 @@ test('a goal with no Feature is placed in its module for the line alone; none or
   assert.equal(system.store.modules.goalModuleOf(GOAL), undefined, 'a goal with a Feature is not asked');
 
   const section = supervisorSection(system.store, system.config);
-  assert.deepEqual(
-    section.supervisors.map((s) => [s.goal, s.placedModule]),
-    [
-      [GOAL, null],
-      [ORPHAN, 'billing'],
-      [NOWHERE, null],
-    ],
-  );
+  assert.equal(system.store.supervisor.get(UNSUPERVISED), null, 'no supervisor was born for #20');
+  assert.deepEqual(section.placedGoals, [
+    { goal: ORPHAN, module: 'billing' },
+    { goal: UNSUPERVISED, module: 'billing' },
+  ]);
   assert.deepEqual(
     section.modules.map((m) => [m.name, m.features]),
     [['billing', [FEATURE]]],
@@ -706,10 +704,7 @@ test('a goal with no Feature is placed in its module for the line alone; none or
     'its module supervisor is not told of it',
   );
   const off = supervisorSection(system.store, { supervisor: { ...system.config.supervisor, module: false } });
-  assert.ok(
-    off.supervisors.every((s) => s.placedModule === null),
-    'modules off: nothing is placed',
-  );
+  assert.deepEqual(off.placedGoals, [], 'modules off: nothing is placed');
 });
 
 test('a goal placed in a module with no Feature is not its module supervisor’s: no news, no question, no tool', async () => {

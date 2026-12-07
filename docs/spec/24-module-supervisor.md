@@ -65,11 +65,16 @@ is raised for it.
 A goal whose ticket has no parent Feature would otherwise always be drawn _In no module_, even where
 the item plainly belongs to one (a project's extension may place it by a field of its own, such as
 Azure DevOps' area path, which it reads by the item's number). So `ModuleDesk` also asks `ModuleOf`
-about each live goal supervisor's own item whose issue has no `parent`, on the same hourly re-ask,
-and records the answer **by name** in `module_goals`; unknown leaves the last answer standing.
+about each open item in the world whose issue has no `parent` (skipping features, container types and
+goals whose supervisor is retired), on the same hourly re-ask, and records the answer **by name** in
+`module_goals`; unknown leaves the last answer standing. It does **not** ask only goals with a
+supervisor row: the line draws goals the supervisor list does not hold (an unwatched goal with an
+ask, a watched goal never offered a menu since its supervisor would have been born), and placement
+must reach them too.
 
 The placement is **for the line only** ([11](11-needs-you.md#owners-on-the-line)). It is surfaced as
-`GoalSupervisorLine.placedModule` and read nowhere else: it creates no row in `modules`, no module
+`SupervisorSection.placedGoals` (dropped for a goal whose issue has since gained a parent, and empty
+with modules off), independent of any supervisor row, and read nowhere else: it creates no row in `modules`, no module
 supervisor is born or told of the goal, the goal's questions skip the module as before, a merge or
 arrival on it reaches no module, and the module tools refuse it as outside their module. Making the
 module the goal's owner was weighed and deferred: it would hand a module supervisor goals it never
@@ -301,8 +306,8 @@ A feature supervisor's card reads _in no module_, and a goal supervisor's card _
 module_, where the extension's last answer for the feature was `{ module: null }`
 (`FeatureSupervisorLine.noModule`, `GoalSupervisorLine.noModule`). A feature not yet asked, or any
 feature while `supervisor.module` or `supervisor.moduleExtension` is off, reads as nothing: no
-answer is not the answer _none_. A goal with no Feature carries `placedModule` instead
-([a goal with no feature](#a-goal-with-no-feature)); null, also with modules off, draws it _In no module_. It is a fact on the card, not a card of its own; a project may
+answer is not the answer _none_. A goal with no Feature is in `placedGoals` instead
+([a goal with no feature](#a-goal-with-no-feature)); absent, also with modules off, draws it _In no module_. It is a fact on the card, not a card of its own; a project may
 leave features out of modules on purpose.
 
 ## Configuration

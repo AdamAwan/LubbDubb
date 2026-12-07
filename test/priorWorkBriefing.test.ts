@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import { loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 import { neighbourSeedPaths, priorWorkBriefing, type PriorWorkInput } from '../src/briefing/priorWork.js';
@@ -366,6 +367,33 @@ test('the goal file join folds the whole subtree to one row per path, newest wri
     assert.equal(store.agents.listGoalFiles('issue:3').length, 0, 'a goal nobody has worked has nothing to say');
   } finally {
     store.close();
+  }
+});
+
+test('the goal file join reaches a goal’s tasks through indexes rather than scanning every agent', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'goal-files-'));
+  try {
+    const path = join(dir, 'db.sqlite');
+    new Store(path).close();
+    const db = new Database(path, { readonly: true });
+    const plan = (
+      db
+        .prepare(
+          `EXPLAIN QUERY PLAN SELECT f.path FROM agent_files f
+             JOIN agents a ON a.id = f.agent_id
+             JOIN tasks t ON t.id = a.task_id
+            WHERE t.kind = 'code' AND (t.origin_ref = ? OR (t.origin_ref >= ? AND t.origin_ref < ?))`,
+        )
+        .all('issue:7', 'issue:7:', 'issue:7;') as { detail: string }[]
+    )
+      .map((r) => r.detail)
+      .join(' | ');
+    db.close();
+    assert.match(plan, /USING INDEX idx_tasks_origin/);
+    assert.match(plan, /USING INDEX idx_agents_task/);
+    assert.doesNotMatch(plan, /SCAN a\b/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
