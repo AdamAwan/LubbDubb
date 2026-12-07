@@ -40,7 +40,7 @@ import { AppErrorTriageStore } from './appErrorTriage.js';
 import { LessonStore } from './lessons.js';
 import { SurfaceReachStore } from './surfaceReach.js';
 import { declineRetiredOutcomeRows, HumanTaskStore, HUMAN_TASK_COLUMNS, indexHumanTasksByKind } from './humanTasks.js';
-import { PlanStore, PLAN_COLUMNS } from './plans.js';
+import { PlanStore, PLAN_COLUMNS, settleChecksFromBeforeTheColumn } from './plans.js';
 import { absorbSinglePlanStatus, backfillWholePlanParts } from './rows/planBackfills.js';
 import {
   releaseValidationPlansFromBeforeTheGate,
@@ -196,6 +196,7 @@ function migrate(db: Database.Database, clock: Clock): void {
   }
   indexHumanTasksByKind(db);
   if (addedColumns.includes('pets.opened_at')) openPetsFromBeforeEggs(db);
+  if (addedColumns.includes('plans.feature_check')) settleChecksFromBeforeTheColumn(db, clock());
   if (addedColumns.includes('validation_plans.released_at')) releaseValidationPlansFromBeforeTheGate(db);
   if (addedColumns.includes('local_runs.interrupted_at')) dateInterruptionsFromBeforeTheStamp(db, clock());
   if (addedColumns.includes('local_validations.fix_ticket_ref')) settleTicketsFromBeforeTheColumn(db);

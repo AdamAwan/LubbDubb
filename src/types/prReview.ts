@@ -6,6 +6,8 @@ export interface PrReview {
   verdict: PrReviewVerdict;
   summary: string;
   findings: string[];
+  /** Where the diff departs from the approved plan, its feature's ruling or the module's conventions. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
+  departures?: string[];
   agentId: string | null;
   reviewedAt: string;
   publishedThread: string | null;

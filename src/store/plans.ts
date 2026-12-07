@@ -1,3 +1,4 @@
+import type Database from 'better-sqlite3';
 import { nanoid } from 'nanoid';
 import { liveParts, partSettled } from '../plans/parts.js';
 import type {
@@ -15,6 +16,7 @@ import type {
   PlanPartInput,
   PlanRevision,
   PlanStatus,
+  FeatureReviewStatus,
   WatchHint,
 } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
@@ -25,6 +27,7 @@ import {
   planPartList,
   rowToAmendment,
   rowToCaveatAnswer,
+  carriedOver,
   rowToPlan,
   rowToPlanAtom,
   rowToPlanPart,
@@ -53,6 +56,9 @@ export const PLAN_COLUMNS: ColumnMigrations = {
     document: 'TEXT',
     discussing: 'INTEGER NOT NULL DEFAULT 0',
     watch_hint: 'TEXT',
+    conflicts: 'TEXT',
+    feature_review: 'TEXT',
+    feature_check: 'TEXT',
   },
   plan_atoms: {
     touches: 'TEXT',
@@ -120,7 +126,7 @@ export class PlanStore {
       verification: kept.verification,
       evidence: input.evidence ?? existing?.evidence ?? [],
       document: kept.document,
-      watchHint: existing?.watchHint ?? null,
+      ...carriedOver(existing),
       statusCommentRef: kept.statusCommentRef,
       createdAt: existing?.createdAt ?? ts,
       updatedAt: ts,
@@ -489,6 +495,22 @@ export class PlanStore {
     this.plans.changed(id);
   }
 
+  setPlanConflicts(id: string, conflicts: string | null): void {
+    this.ctx.prep(`UPDATE plans SET conflicts=? WHERE id=?`).run(conflicts, id);
+    this.plans.changed(id);
+  }
+
+  /** Records a feature supervisor's review of the plan (`review`) or check of the whole (`check`). */
+  setFeatureReview(
+    id: string,
+    which: 'review' | 'check',
+    review: { status: FeatureReviewStatus; feature: number | null; note: string | null },
+  ): void {
+    const column = which === 'review' ? 'feature_review' : 'feature_check';
+    this.ctx.prep(`UPDATE plans SET ${column}=? WHERE id=?`).run(JSON.stringify({ ...review, at: this.ctx.now() }), id);
+    this.plans.changed(id);
+  }
+
   setPlanStatusComment(id: string, ref: string): Plan | null {
     const row = this.ctx.prep(`SELECT * FROM plans WHERE id=?`).get(id) as PlanRow | undefined;
     if (!row) return null;
@@ -509,4 +531,11 @@ export class PlanStore {
     if (next === plan.status) return null;
     return this.setPlanStatus(planId, next);
   }
+}
+
+/** On the boot `plans.feature_check` arrives, plans already finished are settled `none`, never checked late. */
+export function settleChecksFromBeforeTheColumn(db: Database.Database, now: string): void {
+  db.prepare(
+    `UPDATE plans SET feature_check = ? WHERE feature_check IS NULL AND status IN ('complete', 'abandoned')`,
+  ).run(JSON.stringify({ status: 'none', feature: null, note: null, at: now }));
 }

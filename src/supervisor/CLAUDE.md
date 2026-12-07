@@ -41,6 +41,10 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 - **A goal's question is never lost.** `ask_operator` under a feature stores a question and raises no
   card; every path that leaves one open must reach `passOnQuestion` or `forwardQuestion` — the end of a feature wake, the
   desk's wait, a feature with no live supervisor. → [22](../../docs/spec/22-feature-supervisor.md#questions)
+- **A plan review or whole check left `pending` is never lost either**: every path that leaves one open
+  must reach `passOnUnreviewed` or `passOnStaleReviews`. Rule `plan-approval` stops waiting after
+  `REVIEW_WAIT_MS` on its own, so a lost review delays a plan silently rather than holding it — which
+  is why the delay is the thing to watch. → [22](../../docs/spec/22-feature-supervisor.md#the-plan)
 
 ## Module supervisors
 

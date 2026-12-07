@@ -19,6 +19,8 @@ interface FeatureWakeInput {
   sources: { tools: readonly string[]; skill: string } | null;
   /** The module the feature belongs to, where it has a live supervisor. → docs/spec/24-module-supervisor.md#context-flows-down */
   module?: { name: string; doc: string; notes: string } | null;
+  /** The plans and built wholes waiting on its review. → docs/spec/22-feature-supervisor.md#the-plan */
+  reviews?: readonly string[];
 }
 
 const RENEWED = [
@@ -142,6 +144,7 @@ export function renderFeatureWakeMessage(input: FeatureWakeInput): string {
     '',
     ...questionLines(input.questions),
     '',
+    ...(input.reviews ?? []),
     '## Your cards',
     '',
     ...(cards.length > 0 ? cards : ['- None open.']),

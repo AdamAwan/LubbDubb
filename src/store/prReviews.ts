@@ -8,6 +8,7 @@ import { RowList, type HeldRow } from './rowList.js';
 export const PR_REVIEW_COLUMNS: ColumnMigrations = {
   pr_reviews: {
     published_thread: 'TEXT',
+    departures: 'TEXT',
   },
 };
 
@@ -31,13 +32,14 @@ export class PrReviewStore {
     const reviewedAt = this.ctx.now();
     this.ctx
       .prep(
-        `INSERT INTO pr_reviews (pr_number, head_sha, verdict, summary, findings, agent_id, reviewed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO pr_reviews (pr_number, head_sha, verdict, summary, findings, departures, agent_id, reviewed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(pr_number) DO UPDATE SET
            head_sha = excluded.head_sha,
            verdict = excluded.verdict,
            summary = excluded.summary,
            findings = excluded.findings,
+           departures = excluded.departures,
            agent_id = excluded.agent_id,
            reviewed_at = excluded.reviewed_at,
            -- Cleared, because this is a *new* reading: the thread the last one was
@@ -51,6 +53,7 @@ export class PrReviewStore {
         input.verdict,
         input.summary,
         JSON.stringify(input.findings),
+        JSON.stringify(input.departures ?? []),
         input.agentId,
         reviewedAt,
       );
@@ -80,6 +83,7 @@ interface Row {
   verdict: string;
   summary: string;
   findings: string;
+  departures: string | null | undefined;
   agent_id: string | null;
   reviewed_at: string;
   published_thread: string | null;
@@ -92,6 +96,7 @@ function hydrate(row: Row): PrReview {
     verdict: row.verdict === 'findings' ? 'findings' : 'clear',
     summary: row.summary,
     findings: parseFindings(row.findings),
+    departures: parseFindings(row.departures ?? '[]'),
     agentId: row.agent_id,
     reviewedAt: row.reviewed_at,
     publishedThread: row.published_thread ?? null,

@@ -49,6 +49,16 @@ export const PLAN_DOCUMENT_SHAPE = {
         'nothing is genuinely open — an invented question costs the operator a tick.',
     )
     .optional(),
+  conflicts: z
+    .string()
+    .describe(
+      'Where the ticket disagrees with what you found: the code, the module’s document, the feature’s notes or a ' +
+        'source. Each one with what the ticket says, what you found and where. Do not settle one yourself, either ' +
+        'way: following the ticket against what you found buries the doubt as surely as overriding it. The ' +
+        'feature’s supervisor rules on each before the operator sees the plan. Omitting this field says you found ' +
+        'none, and that is checked.',
+    )
+    .optional(),
   verification: z
     .string()
     .describe(
