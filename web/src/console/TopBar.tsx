@@ -21,7 +21,7 @@ import { environmentsReading, menuEntries, usageReading } from './topBarReadings
 
 // → docs/spec/17-cockpit.md
 
-const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'inbox', 'insights'];
+const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'watch', 'inbox', 'insights'];
 
 const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
@@ -38,6 +38,7 @@ export const TAB_LABEL: Record<ConsoleTab, string> = {
   reviewers: 'Reviewers',
   errors: 'Errors',
   insights: 'Insights',
+  watch: 'Watch',
   pets: 'Pets',
   config: 'Config',
   feed: 'Orchestrator',

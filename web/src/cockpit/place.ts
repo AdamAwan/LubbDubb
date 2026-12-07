@@ -73,6 +73,8 @@ export interface Place extends OrchPlace {
   errorsText: string | null;
   /** Whether the feature board is read as a board or worked one Feature at a time. */
   featureMode: FeatureMode;
+  /** Which goals the Watch tab draws. */
+  watchFilter: WatchFilter;
   /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/11-needs-you.md#the-ask-in-front */
   needsAsk: string | null;
   /** Whether the operator folded the ask in front. */
@@ -102,6 +104,9 @@ const OVERVIEW_WAS: Record<string, OverviewShape> = { next: 'focus' };
  */
 export type FeatureMode = 'board' | 'focus';
 export const FEATURE_MODES: readonly FeatureMode[] = ['board', 'focus'];
+
+export type WatchFilter = 'all' | 'wants' | 'watching' | 'waiting';
+const WATCH_FILTERS: readonly WatchFilter[] = ['all', 'wants', 'watching', 'waiting'];
 
 /**
  * How much of each Feature the board draws. `brief` is the full card — the headline,
@@ -144,6 +149,7 @@ const TABS: readonly ConsoleTab[] = [
   'reviewers',
   'errors',
   'insights',
+  'watch',
   'pets',
   'config',
   'feed',
@@ -210,6 +216,7 @@ export const NOWHERE: Place = {
   petsBlended: false,
   overview: 'cards',
   featureMode: 'board',
+  watchFilter: 'all',
   errorsBand: null,
   errorsSteady: false,
   errorsSort: 'state',
@@ -351,6 +358,7 @@ function readFeatureBoard(
   | 'petsBlended'
   | 'overview'
   | 'featureMode'
+  | 'watchFilter'
 > {
   return {
     featureCard: readPrNumber(param(query, 'card')),
@@ -361,6 +369,7 @@ function readFeatureBoard(
     petsBlended: query.has('blended'),
     overview: readOverview(param(query, 'overview')),
     featureMode: FEATURE_MODES.find((m) => m === param(query, 'fmode')) ?? 'board',
+    watchFilter: WATCH_FILTERS.find((w) => w === param(query, 'wfilter')) ?? 'all',
   };
 }
 
@@ -516,6 +525,7 @@ function writeFeatureBoard(query: URLSearchParams, place: Place): void {
   if (place.petsBlended) query.set('blended', '1');
   if (place.overview !== 'cards') query.set('overview', place.overview);
   if (place.featureMode !== 'board') query.set('fmode', place.featureMode);
+  if (place.watchFilter !== 'all') query.set('wfilter', place.watchFilter);
 }
 
 function writeErrors(query: URLSearchParams, place: Place): void {

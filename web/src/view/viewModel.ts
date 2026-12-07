@@ -29,6 +29,7 @@ import type {
   ErrorsSort,
   FeatureDensity,
   FeatureMode,
+  WatchFilter,
   FeaturePrFilter,
   FeatureSort,
   OverviewShape,
@@ -90,6 +91,7 @@ export interface CockpitView {
   errorsText: string | null;
   overviewShape: OverviewShape;
   featureMode: FeatureMode;
+  watchFilter: WatchFilter;
   featurePrs: FeaturePrFilter;
   feedGoal: number | null;
   orchView: OrchView;
@@ -202,6 +204,7 @@ interface StateInputs {
   errorsText?: string | null;
   overviewShape?: OverviewShape;
   featureMode?: FeatureMode;
+  watchFilter?: WatchFilter;
   featurePrs?: FeaturePrFilter;
   feedGoal?: number | null;
   orchView?: OrchView;
@@ -383,6 +386,7 @@ function featuresView(input: StateInputs) {
     errorsText: input.errorsText ?? null,
     overviewShape: input.overviewShape ?? 'cards',
     featureMode: input.featureMode ?? 'board',
+    watchFilter: input.watchFilter ?? 'all',
     featurePrs: input.featurePrs ?? 'open',
   } satisfies Partial<CockpitView>;
 }

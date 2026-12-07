@@ -20,6 +20,7 @@ import { isContainerType } from '../issueGroups.js';
 import { ConfigPage } from '../components/ConfigPage.js';
 import { PetsPage } from '../components/PetsPage.js';
 import { InsightsPage } from '../components/InsightsPage.js';
+import { WatchPage } from '../components/WatchPage.js';
 import { BotPrsPage } from '../components/BotPrsPage.js';
 import { ReviewersPage } from './ReviewersPage.js';
 import { HandledPage } from '../components/HandledPage.js';
@@ -167,6 +168,8 @@ function quieterTab(
       return <OrchestratorPage view={view} actions={actions} />;
     case 'errors':
       return <AppErrorsPage view={view} actions={actions} />;
+    case 'watch':
+      return <WatchPage view={view} actions={actions} />;
     case 'features':
       return view.state.config.featureBoard ? (
         <FeatureBoard view={view} actions={actions} />

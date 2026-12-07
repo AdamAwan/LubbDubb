@@ -271,6 +271,7 @@ function placeActions(go: Go) {
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
     setOverviewShape: (overview) => go({ overview }),
     setFeatureMode: (featureMode) => go({ featureMode }),
+    setWatchFilter: (watchFilter) => go({ watchFilter }),
     collapseFeature: (issueNumber, collapsed) =>
       go((current) => ({
         collapsed: collapsed ? [...current.collapsed, issueNumber] : current.collapsed.filter((n) => n !== issueNumber),

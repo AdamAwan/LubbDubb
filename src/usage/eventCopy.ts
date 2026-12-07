@@ -63,6 +63,8 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'scratchpad.view': { label: 'Opened the scratchpad', blurb: 'The shared notes were reached' },
   'scratchpad.edit': { label: 'Wrote in the scratchpad', blurb: 'The shared notes were changed' },
   'insights.view': { label: 'Opened Insights', blurb: 'The page was reached' },
+  'watch-tab.view': { label: 'Opened Watch', blurb: 'Released goals and their readings were reached' },
+  'watch-tab.filter': { label: 'Filtered Watch', blurb: 'The Watch tab was narrowed to one group of goals' },
   'insights.expand': { label: 'Opened the records', blurb: 'The raw tables were unfolded' },
   'insights.accept': { label: 'Acted on a finding', blurb: 'One of a finding’s actions was pressed' },
   'config.view': { label: 'Opened configuration', blurb: 'The settings were reached' },
