@@ -55,6 +55,7 @@ Read in order; each builds on the ones before it.
 | [31 — Setup's agent runtime check](spec/31-setup-health.md)            | Four outcomes for `claude --version` instead of one `null`, resolved the way the launcher does    |
 | [32 — Cancel is scoped by goal](spec/32-remote-validation.md)          | Cancelling a remote run ends the named goal's own live run, never whichever run holds the tenant  |
 | [33 — The setup skill](spec/33-the-setup-skill.md)                     | `/setup-lubbdubb`, and where the harness points a new operator at it                              |
+| [34 — An author reads as a name](spec/34-author-names.md)              | Azure authors read as display names, never email addresses; identity still compares `uniqueName`  |
 
 ## What v2 inherits: `v1/`
 

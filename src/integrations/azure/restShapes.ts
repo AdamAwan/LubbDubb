@@ -53,7 +53,7 @@ export interface RawThread {
   properties?: Record<string, { $value?: unknown }> | null;
   comments?: Array<{
     id: number;
-    author?: { uniqueName?: string };
+    author?: { uniqueName?: string; displayName?: string };
     content?: string;
     parentCommentId?: number | null;
     commentType?: string;
@@ -185,6 +185,7 @@ export function toThread(t: RawThread): AzThread {
     comments: (t.comments ?? []).map((c) => ({
       id: c.id,
       authorUniqueName: c.author?.uniqueName ?? '',
+      authorDisplayName: c.author?.displayName ?? '',
       content: c.content ?? '',
       parentCommentId: c.parentCommentId ?? null,
       commentType: c.commentType ?? 'text',

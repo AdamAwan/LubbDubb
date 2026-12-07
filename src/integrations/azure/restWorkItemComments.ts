@@ -41,7 +41,7 @@ export class RestWorkItemComments {
         if (c.isDeleted) continue;
         found.push({
           id: c.id,
-          author: c.createdBy?.uniqueName ?? c.createdBy?.displayName ?? 'unknown',
+          author: c.createdBy?.displayName || c.createdBy?.uniqueName || 'unknown',
           text: c.text ?? '',
           createdDate: c.createdDate ?? '',
         });
