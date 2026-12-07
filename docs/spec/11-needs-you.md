@@ -19,6 +19,8 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **The line is never capped in height, and opening an ask never moves it**: the ask in front floats over the rows under its train rather than pushing them down. → [§](#the-callout) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
 - **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
+- **Every card says why it is yours and what waits on it**, in the same two lines in the same place, whatever its kind; a kind cannot exist without saying how. → [§](#one-card) · `test/askCards.test.ts`
+- **An agent cannot raise a card without saying why a person is needed**: `escalate` and `request_human_task` refuse one with no `why_you`, and the author's words win over the kind's default. → [§](#what-an-author-must-say) · `test/mcpChannel.test.ts`
 - **No key answers an ask**: keys only move between asks, fold the one in front and close its callout, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
 - **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **A goal or pull request page opened from Needs you is drawn over it, never in its place.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
@@ -211,6 +213,54 @@ on the line has nothing beside it.
 - **Waiting on this.** The agents out on the goal and its supervisor, where there are any.
 - The panel sits beside the card where there is room and drops under it where there is not. It is
   drawn only while the ask is open.
+
+## One card
+
+Every ask is one **card kind**, declared once in `src/asks/cards/`: `card.ts` holds the shape and
+`FAMILY_KINDS`, the list of every kind by the family Needs you draws it in, and one file per family
+(`questions.ts`, `decisions.ts`, `work.ts`, `wrong.ts`, `descriptions.ts`, `fleet.ts`) holds that
+family's cards. A card kind says, in one place:
+
+- how it is named and drawn: `label`, `symbol`, `tone`, and `verb` (what its press does);
+- where it sorts: `urgency` (its tier before held parts promote it) and `stage` (Focus mode's
+  tie-break);
+- its **frame**, `frame(row, inputs) → { why, waiting }`, read off the row and the snapshot.
+
+`AskKind` is derived from `FAMILY_KINDS`, and `CARDS` (`src/asks/cards/index.ts`) is typed as total
+over it, so a kind declared and not defined fails the typecheck. The old per-property tables
+(`KIND_LABEL`, `KIND_TONE`, `KIND_SYMBOL`, `KIND_VERB`, the urgency and stage tables, the family map)
+are now read off the cards rather than kept beside them.
+
+**The frame** is the two lines every card carries under its headline, wherever the ask is drawn —
+the ask card on Needs you, the band on a goal page, and the row `ask_next` hands Claude Code:
+
+- **Why you**: why a person, not the fleet, has to handle it. One line, never empty, specific to
+  this ask (its names, numbers and pull requests), in plain words.
+- **Waiting**: what stands still until it is answered — a parked agent, a goal that cannot reach
+  its next station, a pull request that cannot merge — or nothing, drawn as _Nothing — answer when it
+  suits you_. Where parts of the plan are held behind the ask, the queue adds that itself
+  (`frameOf`, `src/asks/queue.ts`), so no card kind says it.
+
+`buildAskQueue` computes the frame once per row, so the cockpit and Claude Code read the same
+words, and drops a closing full stop from either line so every card reads alike.
+
+## What an author must say
+
+An ask an agent or supervisor writes carries its own frame, and **the author's words win** over
+the kind's default:
+
+- `escalate` takes `why_you` (required) and `blocking` (optional), kept on the escalation's context
+  as `whyYou` and `blocking`. Its `question` is the card headline, so it must be one line of at most
+  160 characters; the rest goes in `detail`.
+- `request_human_task` takes the same two, kept on the task as `why_you` and `blocking`
+  (additive columns on `human_tasks`). An operator filing a task through the routes is not asked
+  for them.
+- `ask_operator` already required a `reason`; it is now the card's **Why you** as well as the feed's
+  line, and it takes an optional `blocking`.
+
+Each line is one line of at most 200 characters (`frameLineError`, `src/mcp/humanTasks.ts`), which
+every tool refuses the same way. This changes v1's tools ([`docs/v1/11-mcp-tools.md`](../v1/11-mcp-tools.md)):
+a call without `why_you` that v1 accepted is now refused, with a refusal saying what to add.
 
 ## The orchestrator strip
 

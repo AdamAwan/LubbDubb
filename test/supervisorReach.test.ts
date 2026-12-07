@@ -79,8 +79,11 @@ test('ask_operator raises one card with the supervisor mark, one-tap options, an
     supervisor: { goal: GOAL, kind: 'card' },
     options: ['Empty file', 'No file'],
     recommend: 'Empty file',
+    whyYou: 'the ticket does not say',
   });
-  assert.ok(askQueue(system).some((row) => row.id === card.id && row.goalRef === 'issue:12'));
+  const row = askQueue(system).find((r) => r.id === card.id && r.goalRef === 'issue:12');
+  assert.ok(row);
+  assert.equal(row.frame.why, 'the ticket does not say', 'the reason is the card’s why, not only the feed’s');
   assert.deepEqual(feedTexts(system, 'asked'), [
     'card: Should an empty account export an empty file? — the ticket does not say',
   ]);

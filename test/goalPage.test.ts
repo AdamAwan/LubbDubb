@@ -830,6 +830,7 @@ function planAsk(over: Partial<NeedRow>): NeedRow {
   return {
     id: 'e:1',
     kind: 'plan',
+    frame: { why: 'A person has to decide it.', waiting: null },
     subject: { type: 'escalation', escalationId: 'e:1', proposalId: null },
     group: 'blocking',
     urgency: 'now',

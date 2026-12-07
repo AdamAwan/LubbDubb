@@ -10,6 +10,8 @@ function task(id: string, resolvedAt: string | null, status: HumanTask['status']
     id,
     title: id,
     detail: null,
+    whyYou: null,
+    blocking: null,
     originRef: null,
     partId: null,
     kind: 'ask',

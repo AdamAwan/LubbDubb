@@ -66,6 +66,8 @@ function task(over: Partial<HumanTask> = {}): HumanTask {
     id: 'hum_1',
     title: 'Close issue #12 in the tracker',
     detail: null,
+    whyYou: null,
+    blocking: null,
     originRef: 'issue:12',
     partId: null,
     kind: 'close_out',

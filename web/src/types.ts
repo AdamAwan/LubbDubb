@@ -1,5 +1,7 @@
 export type {
   Agent,
+  AskFamily,
+  AskFrame,
   AgentAskQuestion,
   AgentFile,
   AgentFlag,

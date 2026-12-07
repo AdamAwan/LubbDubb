@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validateHumanTask } from '../humanTasks.js';
+import { readFrameLines, validateHumanTask } from '../humanTasks.js';
 import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
@@ -32,11 +32,26 @@ export const requestHumanTask: ToolFactory = ({ deps, agent, ok }) => ({
             'only when the title genuinely says everything.',
         )
         .optional(),
+      why_you: z
+        .string()
+        .describe(
+          'Required. One line on why a PERSON has to do this rather than an agent: "needs a login to the ' +
+            'Stripe dashboard no agent has". Drawn on the card under the title.',
+        ),
+      blocking: z
+        .string()
+        .describe(
+          'One line on what waits until it is done: "the webhook part cannot be tested". Omit it when ' +
+            'nothing does.',
+        )
+        .optional(),
     }),
   ),
   handler: (args) => {
     const parsed = validateHumanTask(args);
     if (!parsed.ok) return toolError(`Human task rejected: ${parsed.error}`);
+    const unsaid = readFrameLines(args as Record<string, unknown>, true);
+    if (!unsaid.ok) return toolError(`Human task rejected: ${unsaid.error}`);
     const result = deps.agents.requestHumanTask(agent.id, parsed.input);
     if (!result.ok) return toolError(result.error);
     return ok({

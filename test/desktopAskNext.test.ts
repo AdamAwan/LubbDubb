@@ -253,6 +253,7 @@ function row(over: Partial<AskRow>): AskRow {
   return {
     id: 'r1',
     kind: 'escalation',
+    frame: { why: 'A person has to decide it.', waiting: null },
     subject: { type: 'issue', issueNumber: 284 },
     group: 'yours',
     urgency: 'next',

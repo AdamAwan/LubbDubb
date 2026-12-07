@@ -1,63 +1,14 @@
 import type { CockpitActions } from '../cockpit/actions.js';
-import type { NeedKind, NeedRow } from '../view/needsYou.js';
+import type { NeedRow } from '../view/needsYou.js';
 import type { Destination } from '../components/button.js';
 import type { SetupCheck } from '../types.js';
 import { refLabel } from '../components/refs.js';
-import { KIND_TONE } from '../view/askKinds.js';
+import { KIND_TONE, KIND_VERB } from '../view/askKinds.js';
 import { classes } from '../components/classes.js';
 
 // → docs/spec/17-cockpit.md
 
-/**
- * What the ask wants, as the verb of the press that answers it.
- *
- * The row's own word, never "Open": a page whose asks say *open* and whose panes
- * say *Write the criteria* is a page where the only thing wearing a verb is the
- * thing that is not waiting on anybody. Total over {@link NeedKind}, so a new
- * kind is given one deliberately rather than inheriting a door.
- *
- * It names what happens after the press honestly — the ask opens where it is
- * answered, and an ask that is answered by going somewhere and doing the work
- * says *that*: `validate` is "Run the checks", not "Answer".
- *
- * @public shared with the needs band, which draws the row this labels
- */
-export const KIND_VERB: Record<NeedKind, string> = {
-  config: 'Fix the config',
-  config_gap: 'Fill it in',
-  recovery: 'Look',
-  escalation: 'Answer',
-  permission: 'Allow or deny',
-  plan: 'Decide',
-  reply: 'Review the draft',
-  merge: 'Decide',
-  describe: 'Describe it',
-  description_wrong: 'Fix it',
-  description_note: 'Look',
-  shortfall: 'Decide',
-  intake: 'Let it in',
-  questions: 'Answer them',
-  findings: 'Decide',
-  profile: 'Answer',
-  placement: 'Pick a parent',
-  bench: 'Do it',
-  close_out: 'Close it out',
-  validate: 'Run the checks',
-  validation_plan: 'Decide',
-  watch: 'Look',
-  watch_reading: 'Run it',
-  unwatched: 'Look',
-  burn: 'Look',
-  limit: 'Look',
-  supply: 'Top it up',
-  dispatch: 'Look',
-  assigned: 'Look',
-  assign: 'Pick someone',
-  bot_pr: 'Decide',
-  upgrade: 'Upgrade',
-  project_pull: 'Turn it on',
-  fleet_stall: 'Look',
-};
+export { KIND_VERB };
 
 const PR_ORIGIN = /^pr:(\d+)(?::|$)/;
 

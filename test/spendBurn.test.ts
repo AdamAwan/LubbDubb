@@ -55,6 +55,8 @@ function humanTask(over: Partial<HumanTask> = {}): HumanTask {
     id: 'ht_1',
     title: 'a standing notice',
     detail: null,
+    whyYou: null,
+    blocking: null,
     originRef: null,
     partId: null,
     kind: 'burn',
