@@ -7,6 +7,7 @@ import type { TicketFiler } from '../tickets/filing.js';
 import type { UpstreamIssues } from '../tickets/upstream.js';
 import type { Worktrees } from '../worktree/worktreeManager.js';
 import { PrewarmDesk } from '../worktree/prewarmDesk.js';
+import { askContext } from '../escalation/context.js';
 import { discussionIntake, fleetDiscussions } from '../discussions/subject.js';
 import { AreaPathDirectory } from '../intake/areaPaths.js';
 import type { AreaPathTree } from '../intake/placement.js';
@@ -456,9 +457,7 @@ function wireAgentEvents({ store, errors, worktrees }: Foundation, { agents, esc
         taskTitle: task?.title,
         originRef: task?.originRef ?? null,
         recentOutput: recentOutputExcerpt(store.transcripts.getTranscript(agentId)),
-        ...(ask?.options ? { options: ask.options } : {}),
-        ...(ask?.detail ? { detail: ask.detail } : {}),
-        ...(ask?.questions ? { questions: ask.questions } : {}),
+        ...askContext(ask),
       },
       agentId,
       taskId,

@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { toolError } from '../protocol.js';
 import { toolSchema } from '../schema.js';
-import type { AgentAskQuestion } from '../../types.js';
+import type { AgentAsk, AgentAskQuestion } from '../../types.js';
 import type { ToolFactory } from './context.js';
+import { readFrameLines } from '../humanTasks.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/11-mcp-tools.md, docs/spec/11-needs-you.md#what-an-author-must-say
 
 const MAX_QUESTIONS = 10;
+const MAX_QUESTION_LENGTH = 160;
 
 function readOptions(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -28,6 +30,80 @@ function readQuestions(value: unknown): AgentAskQuestion[] {
   return out;
 }
 
+const SCHEMA = z.object({
+  question: z.string().describe('One line, at most 160 characters: what you need decided. It is the card headline.'),
+  why_you: z
+    .string()
+    .describe(
+      'Required. One line on why a person has to decide this rather than you: "the spec says nothing about ' +
+        'retries and both readings are defensible". Drawn on the card under the headline.',
+    ),
+  blocking: z
+    .string()
+    .describe(
+      'One line on what else waits on the answer, beyond you being parked: "parts B and C build on this ' +
+        'schema". Omit it when nothing else does.',
+    )
+    .optional(),
+  kind: z
+    .enum(['approve', 'choose', 'clarify', 'review'])
+    .describe('What sort of decision this is. Drives how the cockpit files it.')
+    .optional(),
+  options: z.array(z.string()).describe('Concrete answers the human can pick with one click.').optional(),
+  detail: z
+    .string()
+    .describe(
+      'Optional background the human needs to decide. Markdown — the cockpit renders it, so ' +
+        'use headings and lists for structure and a fenced code block for errors or output.',
+    )
+    .optional(),
+  questions: z
+    .array(
+      z.object({
+        question: z.string().describe('What this one asks.'),
+        detail: z.string().describe('Background for this question alone. Markdown.').optional(),
+        options: z
+          .array(z.string())
+          .describe('Concrete answers; picking one fills this question’s box, still editable.')
+          .optional(),
+      }),
+    )
+    .max(MAX_QUESTIONS)
+    .describe(
+      'Use this when you need several things settled at once, instead of writing them all ' +
+        'into `detail`. Each entry gets its own options and its own answer box, and the human ' +
+        'answers them together. Keep `question` as the headline that says what this is about.',
+    )
+    .optional(),
+});
+
+/** The question, the frame and the asks it carries, or what is wrong with them. */
+function readAsk(args: Record<string, unknown>): { ok: true; ask: AgentAsk } | { ok: false; error: string } {
+  const question = typeof args.question === 'string' ? args.question.trim() : '';
+  if (!question) return { ok: false, error: 'escalate requires a non-empty question.' };
+  if (question.includes('\n') || question.length > MAX_QUESTION_LENGTH)
+    return {
+      ok: false,
+      error: `question must be one line of at most ${MAX_QUESTION_LENGTH} characters — it is the card headline. Put the rest in detail.`,
+    };
+  const frame = readFrameLines(args, true);
+  if (!frame.ok) return frame;
+  const options = readOptions(args.options);
+  const questions = readQuestions(args.questions);
+  return {
+    ok: true,
+    ask: {
+      question,
+      kind: typeof args.kind === 'string' ? args.kind : undefined,
+      options: options.length > 0 ? options : undefined,
+      detail: typeof args.detail === 'string' && args.detail.trim() ? args.detail.trim() : undefined,
+      questions: questions.length > 0 ? questions : undefined,
+      ...(frame.whyYou === null ? {} : { whyYou: frame.whyYou }),
+      ...(frame.blocking === null ? {} : { blocking: frame.blocking }),
+    },
+  };
+}
+
 export const escalate: ToolFactory = ({ deps, agent, ok }) => ({
   description:
     'Ask the human a question and park until they answer. Prefer this over printing the ' +
@@ -35,58 +111,17 @@ export const escalate: ToolFactory = ({ deps, agent, ok }) => ({
     'options, which the cockpit renders as one-click answers. Several things to settle go in ' +
     '`questions` as one ask, answered together — do not park three times, and do not bury three ' +
     "questions in `detail`. Returns immediately — the human's reply arrives as your next message.",
-  inputSchema: toolSchema(
-    z.object({
-      question: z.string().describe('One line: what you need decided.'),
-      kind: z
-        .enum(['approve', 'choose', 'clarify', 'review'])
-        .describe('What sort of decision this is. Drives how the cockpit files it.')
-        .optional(),
-      options: z.array(z.string()).describe('Concrete answers the human can pick with one click.').optional(),
-      detail: z
-        .string()
-        .describe(
-          'Optional background the human needs to decide. Markdown — the cockpit renders it, so ' +
-            'use headings and lists for structure and a fenced code block for errors or output.',
-        )
-        .optional(),
-      questions: z
-        .array(
-          z.object({
-            question: z.string().describe('What this one asks.'),
-            detail: z.string().describe('Background for this question alone. Markdown.').optional(),
-            options: z
-              .array(z.string())
-              .describe('Concrete answers; picking one fills this question’s box, still editable.')
-              .optional(),
-          }),
-        )
-        .max(MAX_QUESTIONS)
-        .describe(
-          'Use this when you need several things settled at once, instead of writing them all ' +
-            'into `detail`. Each entry gets its own options and its own answer box, and the human ' +
-            'answers them together. Keep `question` as the headline that says what this is about.',
-        )
-        .optional(),
-    }),
-  ),
+  inputSchema: toolSchema(SCHEMA),
   handler: (args) => {
-    const question = typeof args.question === 'string' ? args.question.trim() : '';
-    if (!question) return toolError('escalate requires a non-empty question.');
-    const options = readOptions(args.options);
-    const questions = readQuestions(args.questions);
-    const result = deps.agents.ask(agent.id, {
-      question,
-      kind: typeof args.kind === 'string' ? args.kind : undefined,
-      options: options.length > 0 ? options : undefined,
-      detail: typeof args.detail === 'string' && args.detail.trim() ? args.detail.trim() : undefined,
-      questions: questions.length > 0 ? questions : undefined,
-    });
+    const read = readAsk(args);
+    if (!read.ok) return toolError(read.error);
+    const { ask } = read;
+    const result = deps.agents.ask(agent.id, ask);
     if (!result.ok) return toolError(result.error);
     return ok({
       parked: result.escalationId !== null,
       escalationId: result.escalationId,
-      ...(questions.length > 0 ? { questionsFiled: questions.length } : {}),
+      ...(ask.questions === undefined ? {} : { questionsFiled: ask.questions.length }),
       note:
         result.escalationId === null
           ? 'Auto-answered by an operator whitelist rule; continue without waiting.'

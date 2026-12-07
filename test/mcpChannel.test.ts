@@ -721,6 +721,8 @@ test('escalate parks the agent with structure the sentinel could never carry', a
     kind: 'choose',
     options: ['Auth0', 'Cognito', 'roll our own'],
     detail: 'The repo has stubs for two of these.',
+    why_you: 'The spec names no provider and both are wired',
+    blocking: 'Parts B and C build on the auth module',
   });
   assert.equal(res.isError, false);
   assert.equal((JSON.parse(res.text) as { parked: boolean }).parked, true);
@@ -732,6 +734,8 @@ test('escalate parks the agent with structure the sentinel could never carry', a
   assert.deepEqual(esc!.context.options, ['Auth0', 'Cognito', 'roll our own']);
   assert.equal(esc!.context.detail, 'The repo has stubs for two of these.');
   assert.equal(esc!.context.originRef, 'issue:12');
+  assert.equal(esc!.context.whyYou, 'The spec names no provider and both are wired');
+  assert.equal(esc!.context.blocking, 'Parts B and C build on the auth module');
   assert.equal(system.store.agents.getAgent(agent.id)?.status, 'waiting');
   system.store.close();
 });
@@ -748,7 +752,11 @@ test('escalate and the WAITING sentinel converge on one park, in either order', 
 
     const sentinel = (): void => backend.last().print('@@LUBBDUBB_WAITING:Which auth provider?@@');
     const tool = async (): Promise<unknown> =>
-      callTool(system, agent, 'escalate', { question: 'Which auth provider?', options: ['Auth0', 'Cognito'] });
+      callTool(system, agent, 'escalate', {
+        question: 'Which auth provider?',
+        options: ['Auth0', 'Cognito'],
+        why_you: 'The spec does not say',
+      });
 
     if (toolFirst) {
       await tool();
@@ -768,12 +776,12 @@ test('answering releases the park, so the next question is a fresh one', async (
   const system = build();
   const agent = spawnAgent(system, 'issue:12');
 
-  await callTool(system, agent, 'escalate', { question: 'First?' });
+  await callTool(system, agent, 'escalate', { question: 'First?', why_you: 'The spec does not say' });
   const first = system.store.escalations.listOpenEscalations()[0]!;
   system.escalations.answer(first.id, 'yes');
   assert.equal(system.store.agents.getAgent(agent.id)?.status, 'running');
 
-  await callTool(system, agent, 'escalate', { question: 'Second?' });
+  await callTool(system, agent, 'escalate', { question: 'Second?', why_you: 'The spec does not say' });
   const open = system.store.escalations.listOpenEscalations();
   assert.equal(open.length, 1);
   assert.equal(open[0]!.prompt, 'Second?', 'the latch does not swallow a later, genuinely new ask');
@@ -787,7 +795,10 @@ test('a whitelisted escalate is auto-answered and says so rather than implying a
   });
   const agent = spawnAgent(system, 'issue:12');
 
-  const res = await callTool(system, agent, 'escalate', { question: 'May I run the tests?' });
+  const res = await callTool(system, agent, 'escalate', {
+    question: 'May I run the tests?',
+    why_you: 'The spec does not say',
+  });
   const payload = JSON.parse(res.text) as { parked: boolean; escalationId: string | null };
   assert.equal(payload.parked, false);
   assert.equal(payload.escalationId, null);
@@ -803,6 +814,19 @@ test('escalate refuses an empty question instead of parking on nothing', async (
   assert.equal(res.isError, true);
   assert.deepEqual(system.store.escalations.listOpenEscalations(), []);
   assert.equal(system.store.agents.getAgent(agent.id)?.status, 'running');
+  system.store.close();
+});
+
+test('escalate refuses a question that does not say why a person is needed, or runs past one line', async () => {
+  const system = build();
+  const agent = spawnAgent(system, 'issue:12');
+  const bare = await callTool(system, agent, 'escalate', { question: 'Which provider?' });
+  assert.equal(bare.isError, true);
+  assert.match(bare.text, /why_you is required/);
+  const long = await callTool(system, agent, 'escalate', { question: 'Which?\nAnd why?', why_you: 'Spec is silent' });
+  assert.equal(long.isError, true);
+  assert.match(long.text, /one line/);
+  assert.deepEqual(system.store.escalations.listOpenEscalations(), []);
   system.store.close();
 });
 

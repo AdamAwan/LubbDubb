@@ -4062,6 +4062,8 @@ export function buildFixtureState(): AppState {
       {
         id: 'hum-1',
         title: 'Switch the staging shop’s payment provider keys over',
+        whyYou: null,
+        blocking: null,
         detail:
           'Payment provider dashboard → the `inkwell-staging` account → API keys.\n\n' +
           '- Put the test publishable and secret keys into the staging shop’s environment\n' +
@@ -4086,6 +4088,8 @@ export function buildFixtureState(): AppState {
       {
         id: 'hum-7',
         title: 'Create an API key for the new email provider',
+        whyYou: null,
+        blocking: null,
         detail:
           'Three attempts on this have each got as far as the send and stopped there: there is no ' +
           '`EMAIL_PROVIDER_KEY` in any environment, and signing up for one needs a card and a domain ' +
@@ -4109,6 +4113,8 @@ export function buildFixtureState(): AppState {
       {
         id: 'hum-2',
         title: 'Judge whether the “no exact match” line reads as an error on a real phone',
+        whyYou: null,
+        blocking: null,
         detail:
           'When an author search falls back to a fuzzy match I show "no exact match for Ali Smith — showing ' +
           'close names". I can render it and diff the DOM, but not judge whether that reads as a failure at ' +
@@ -4129,6 +4135,8 @@ export function buildFixtureState(): AppState {
         id: 'hum-3',
         title: 'Rotate the GitHub App private key',
         detail: null,
+        whyYou: null,
+        blocking: null,
         originRef: 'issue:364',
         partId: null,
         kind: 'ask',
@@ -4147,6 +4155,8 @@ export function buildFixtureState(): AppState {
       {
         id: 'hum-5',
         title: 'Run the validation checks for issue #395',
+        whyYou: null,
+        blocking: null,
         detail:
           'Its validation page on staging is waiting for your OK — nothing there runs until you give it.\n\n' +
           '**Every refund writes a ledger entry** is delivered, and its validation plan has checks for you to ' +
@@ -4171,6 +4181,8 @@ export function buildFixtureState(): AppState {
       {
         id: 'hum-4',
         title: 'Close issue #398 in the tracker',
+        whyYou: null,
+        blocking: null,
         detail:
           'The assessor marked **Halve the book page’s image weight** delivered — "a book page now ships ' +
           '380KB of cover art on a phone and 1.1MB on a desktop, down from 4.1MB." Both its checks passed and ' +

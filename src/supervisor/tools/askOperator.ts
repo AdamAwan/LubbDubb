@@ -20,7 +20,15 @@ const schema = z.object({
   prompt: z.string().trim().min(1).describe('The question, answerable in one tap.'),
   options: z.array(z.string().trim().min(1)).max(4).optional().describe('Up to four short answers.'),
   recommend: z.string().optional().describe('The option you would choose.'),
-  reason: reasonField,
+  reason: reasonField.describe(
+    'Required. One line, written for the operator, saying why a person has to decide this. The card shows it under the prompt, and the feed shows it for this call.',
+  ),
+  blocking: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('One line on what waits on the answer. The card shows it. Omit it when nothing does.'),
 });
 
 type Ask = z.output<typeof schema>;
@@ -71,7 +79,7 @@ export const askOperator: SupervisorToolFactory = (ctx) => ({
   handler: (args) => {
     const parsed = parseArgs(ctx, 'ask_operator', schema, args);
     if (!parsed.ok) return parsed.result;
-    const { prompt, options, recommend, reason } = parsed.value;
+    const { prompt, options, recommend, reason, blocking } = parsed.value;
     const feature = liveFeatureOf(ctx.deps, ctx.caller.goal);
     if (feature !== null && feature !== ctx.caller.goal) return askFeature(ctx, feature, parsed.value);
     const card = raiseCard(ctx, {
@@ -81,6 +89,7 @@ export const askOperator: SupervisorToolFactory = (ctx) => ({
       ...(options === undefined ? {} : { options }),
       ...(recommend === undefined ? {} : { recommend }),
       reason,
+      ...(blocking === undefined ? {} : { blocking }),
       feedText: `card: ${oneLine(prompt)}`,
     });
     if (!card.ok) return card.result;

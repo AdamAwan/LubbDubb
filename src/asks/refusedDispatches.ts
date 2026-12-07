@@ -69,7 +69,7 @@ export function refusedDispatchRows(state: AskInputs): AskDraft[] {
       kind: 'dispatch' as const,
       subject: { type: 'refused_dispatch' as const, key: r.key },
       group: 'yours' as const,
-      ...askTitle(`Refused on ${r.pulses} pulses running — ${refusalLine(r.detail)}`, goalRef, state),
+      ...askTitle(`Not starting — ${refusalLine(r.detail)}`, goalRef, state),
       goalRef,
       originRef: r.originRef ?? r.branch,
       opens: opensAt(goalRef, state),

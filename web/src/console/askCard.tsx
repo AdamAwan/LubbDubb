@@ -11,6 +11,7 @@ import { openRow } from './queueRailOpens.js';
 import { needBody } from './NeedsBand.js';
 import { classes } from '../components/classes.js';
 import { configDestination, KIND_VERB, rowClass, subjectRef } from './askRows.js';
+import { AskFrameLines } from './askFrame.js';
 
 function askOpen(row: NeedRow, actions: CockpitActions): Destination | null {
   if (row.check !== undefined) return configDestination(row.check, actions);
@@ -77,12 +78,11 @@ export function AskCard({
       <div className="cn-qin">
         <AskTop row={row} now={view.now} open={expanded} />
         <AskHeadline row={row} view={view} about={about} ask={ask} body={body} inGoal={inGoal} />
+        {about !== null && body === null && <p className="cn-ny-body">{ask}</p>}
+        <AskFrameLines frame={row.frame} />
         {expanded && lead}
         {body === null ? (
-          <>
-            {about !== null && <p className="cn-ny-body">{ask}</p>}
-            {why !== undefined && <p className="cn-ny-why">{why}</p>}
-          </>
+          why !== undefined && <p className="cn-ny-why">{why}</p>
         ) : (
           <div className="cn-ny-askmore">{body}</div>
         )}

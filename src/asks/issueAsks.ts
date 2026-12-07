@@ -1,5 +1,5 @@
 import type { AskDraft, AskInputs } from './queue.js';
-import { askTitle, opensAt } from './lines.js';
+import { askTitle, oneLine, opensAt } from './lines.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import { supervisorMark } from '../escalation/context.js';
 
@@ -45,7 +45,13 @@ export function intakeRows(state: AskInputs): AskDraft[] {
       id: `intake:${base.goalRef}`,
       kind: 'intake',
       group: 'yours',
-      ...askTitle('Held at intake', base.goalRef, state),
+      ...askTitle(
+        issue.appraisal.summary.trim() === ''
+          ? 'Held at intake'
+          : `Held at intake — ${oneLine(issue.appraisal.summary)}`,
+        base.goalRef,
+        state,
+      ),
       opens: opensAt(base.goalRef, state),
       raisedAt: issue.appraisal.decidedAt,
     });
@@ -90,7 +96,13 @@ export function findingsRows(state: AskInputs): AskDraft[] {
       id: `findings:${base.goalRef}`,
       kind: 'findings',
       group: 'blocking',
-      ...askTitle('Investigated — the findings wait on your call', base.goalRef, state),
+      ...askTitle(
+        investigation.rootCause.trim() === ''
+          ? 'Investigated — the findings wait on your call'
+          : `Investigated — ${oneLine(investigation.rootCause)}`,
+        base.goalRef,
+        state,
+      ),
       opens: opensAt(base.goalRef, state),
       raisedAt: investigation.decidedAt,
     });

@@ -1,7 +1,9 @@
 import type { CockpitState } from '../wire.js';
 import type { Issue as DomainIssue } from '../types.js';
 import type { SetupReading } from '../setup/reading.js';
-import type { AskGroup, AskKind, AskRow, AskUrgency } from './askRow.js';
+import type { AskGroup, AskRow, AskUrgency } from './askRow.js';
+import type { AskFrame } from './cards/card.js';
+import { CARDS } from './cards/index.js';
 import { updateAskRows } from './updateAsks.js';
 import { findingsRows, intakeRows, placementRows, profileRows, questionRows } from './issueAsks.js';
 import { refusedDispatchRows } from './refusedDispatches.js';
@@ -53,97 +55,23 @@ export interface AskSnapshot {
 }
 
 /** A row as its source writes it; the tier, the standing and the Focus rank are added in one pass. */
-export type AskDraft = Omit<AskRow, 'urgency' | 'focusRank' | 'standing'> & { standing?: boolean };
-
-/** Total over {@link AskKind}, so a new kind is placed deliberately. → docs/spec/17-cockpit.md#urgency-is-the-rails-first-cut */
-const KIND_URGENCY: Record<AskKind, AskUrgency> = {
-  recovery: 'now',
-  escalation: 'now',
-  permission: 'now',
-  dispatch: 'now',
-  config: 'now',
-  plan: 'now',
-  merge: 'now',
-  reply: 'next',
-  // → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
-  describe: 'next',
-  // → docs/spec/07-pull-requests.md#what-the-check-raises
-  description_wrong: 'next',
-  description_note: 'later',
-  shortfall: 'next',
-  intake: 'next',
-  // → docs/spec/40-discussions.md#where-else-it-is-reached-from
-  questions: 'next',
-  findings: 'now',
-  profile: 'next',
-  close_out: 'next',
-  validate: 'later',
-  validation_plan: 'next',
-  bench: 'next',
-  config_gap: 'next',
-  supply: 'next',
-  limit: 'later',
-  watch: 'later',
-  watch_reading: 'next',
-  unwatched: 'next',
-  burn: 'later',
-  placement: 'later',
-  assigned: 'later',
-  // → docs/spec/07-pull-requests.md#asking-who-should-look-at-it
-  assign: 'next',
-  // → docs/spec/37-bot-prs.md#one-put-on-you-that-is-in-trouble
-  bot_pr: 'next',
-  upgrade: 'later',
-  project_pull: 'later',
-  fleet_stall: 'now',
-};
+export type AskDraft = Omit<AskRow, 'urgency' | 'focusRank' | 'standing' | 'frame'> & { standing?: boolean };
 
 /** Parts held downstream promote any ask to `now`, whatever its kind. */
 function urgencyOf(row: AskDraft): AskUrgency {
-  return row.priority !== undefined || row.holding > 0 ? 'now' : KIND_URGENCY[row.kind];
+  return row.priority !== undefined || row.holding > 0 ? 'now' : CARDS[row.kind].urgency;
 }
 
-/**
- * How far along the work behind the ask is — a part's own life run backwards — which breaks a tie
- * between two asks holding the same number of parts in the one-at-a-time order.
- * → docs/spec/17-cockpit.md#one-ask-at-a-time
- */
-const STAGE_RANK: Record<AskKind, number> = {
-  merge: 0,
-  describe: 1,
-  description_wrong: 1,
-  description_note: 1,
-  reply: 1,
-  assigned: 1,
-  assign: 1,
-  bot_pr: 1,
-  validate: 2,
-  validation_plan: 2,
-  bench: 2,
-  close_out: 2,
-  shortfall: 2,
-  escalation: 3,
-  permission: 3,
-  recovery: 3,
-  plan: 3,
-  dispatch: 3,
-  limit: 3,
-  burn: 3,
-  intake: 4,
-  questions: 4,
-  findings: 3,
-  profile: 4,
-  placement: 4,
-  unwatched: 4,
-  watch: 4,
-  watch_reading: 4,
-  supply: 4,
-  config: 5,
-  config_gap: 5,
-  upgrade: 5,
-  project_pull: 5,
-  fleet_stall: 3,
-};
+const bare = (line: string): string => line.trim().replace(/\.$/, '');
+
+/** The kind's own frame, with the parts held behind the ask said after whatever else waits on it. */
+function frameOf(row: AskDraft, state: AskInputs): AskFrame {
+  const said = CARDS[row.kind].frame(row, state);
+  const own = { why: bare(said.why), waiting: said.waiting === null ? null : bare(said.waiting) };
+  if (row.holding === 0) return own;
+  const held = `${row.holding} later part${row.holding === 1 ? '' : 's'} of the plan can’t start until then`;
+  return { ...own, waiting: own.waiting === null ? held : `${own.waiting}; ${held}` };
+}
 
 const GROUP_RANK: Record<AskGroup, number> = { blocking: 0, yours: 1 };
 const URGENCY_RANK: Record<AskUrgency, number> = { now: 0, next: 1, later: 2 };
@@ -167,7 +95,7 @@ export function focusOrder(a: Ranked, b: Ranked): number {
   if (urgentFirst(a, b) !== 0) return urgentFirst(a, b);
   if (a.urgency !== b.urgency) return URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency];
   if (a.holding !== b.holding) return b.holding - a.holding;
-  const stage = STAGE_RANK[a.kind] - STAGE_RANK[b.kind];
+  const stage = CARDS[a.kind].stage - CARDS[b.kind].stage;
   if (stage !== 0) return stage;
   return a.raisedAt.localeCompare(b.raisedAt);
 }
@@ -207,7 +135,7 @@ export function buildAskQueue(
     .map((draft) => {
       const reason = priorities.get(draft.id);
       const row = reason === undefined ? draft : { ...draft, priority: { reason } };
-      return { ...row, standing: row.standing ?? true, urgency: urgencyOf(row) };
+      return { ...row, standing: row.standing ?? true, urgency: urgencyOf(row), frame: frameOf(row, state) };
     })
     .sort(railOrder);
   const focus = new Map([...rail].sort(focusOrder).map((row, i) => [row, i]));

@@ -14,6 +14,8 @@ import { KIND_VERB, holdingLabel } from './askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 import { BareButton, Button, ButtonRow } from '../components/button.js';
 import { taskBody } from './taskAsks.js';
+import { AskFrameLines } from './askFrame.js';
+import { fleetStallBody, recoveryBody } from './fleetAsks.js';
 import { placementBody } from './placementAsks.js';
 import { AssignButtons, assignBody } from './assignAsks.js';
 import { botPrBody } from './botPrAsks.js';
@@ -81,7 +83,10 @@ export function NeedsBand({
           Open
         </BareButton>
       </header>
-      <div className="cn-in">{body}</div>
+      <div className="cn-in">
+        <AskFrameLines frame={row.frame} />
+        {body}
+      </div>
     </div>
   );
 }
@@ -255,6 +260,8 @@ const BODY_OF: Partial<Record<NeedRow['kind'], BodyOf>> = {
   description_wrong: descriptionFeedbackBody,
   description_note: descriptionFeedbackBody,
   dispatch: dispatchBody,
+  recovery: recoveryBody,
+  fleet_stall: fleetStallBody,
 };
 
 /**
