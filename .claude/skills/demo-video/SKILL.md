@@ -27,15 +27,30 @@ npm run video
   with a missing target dies halfway.
 - `video` takes 4–5 minutes and writes `dist-video/lubbdubb-demo.mp4` (1080p, no sound, about 3:00).
   It starts its own demo cockpit on a free port and stops it after.
-- Then check a frame sheet ([below](#checking-a-render)) and hand the MP4 over. In a Claude
-  session, send it with the file tool; it is not committed.
+- It also writes `dist-video/share/` (`index.html` and the MP4): the page the video is shared on,
+  with each step's start time filled in from the recording.
+- Check a frame sheet ([below](#checking-a-render)), then update the shared page (next section). The
+  MP4 is not committed.
+
+## Sharing it
+
+The video lives on a public claude.ai artifact, **LubbDubb demo video**:
+https://claude.ai/artifact/Bm3dr3fmW9ZResCAZUqtXq (slug `5721bc8c-b9db-4858-8a36-7748dde44118`). Its
+page is `scripts/video/share.html`: the player, the eleven steps (each jumps the video to its start),
+and how to remake it. `npm run video` fills in the step times, the length and the date.
+
+After a render, republish it from `dist-video/share/` with the claude-artifacts `publish_files` tool:
+`index.html` and `lubbdubb-demo.mp4`, the slug above, `base_version` from `get_artifact`,
+`shared_live: "public"` and `artifact_title: "LubbDubb demo video"` (it is public, so both are
+required). Its link and who can see it stay the same. To change the page's look or wording, edit
+`scripts/video/share.html`, not the copy in `dist-video/`.
 
 Needs `ffmpeg` (with libx264) and `ffprobe` on `PATH` (`apt-get install -y ffmpeg` if missing). The
 scripts find Chromium themselves: `VIDEO_CHROMIUM` if set, else Playwright's own browser, else
 `/opt/pw-browsers/chromium` (a Claude cloud session's). Never run `playwright install`.
 
 When the user asks to "make", "redo" or "refresh" the video with no other change, the whole job is
-the three commands above, plus fixing whatever `video:steps` names.
+the three commands above, fixing whatever `video:steps` names, and republishing the shared page.
 
 ## How it is built
 
@@ -50,6 +65,7 @@ How it works is in [10 — The demo video](../../../docs/spec/10-development.md#
 | Check tool  | `scripts/videoSteps.ts`       | `npm run video:steps`: every step screenshotted, targets outlined    |
 | Render      | `scripts/video.ts`            | renders the intro, records the tour, joins them with the end card    |
 | End card    | `seek(t, true)` in story.html | as the intro                                                         |
+| Share page  | `scripts/video/share.html`    | the artifact page; `npm run video` fills in step times               |
 
 ## The loop
 

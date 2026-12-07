@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +12,8 @@ const ROOT = resolve(import.meta.dirname, '..');
 const STORY_PAGE = pathToFileURL(resolve(import.meta.dirname, 'video/story.html')).href;
 const OUT_DIR = resolve(ROOT, 'dist-video');
 const OUT = join(OUT_DIR, 'lubbdubb-demo.mp4');
+const SHARE_PAGE = resolve(import.meta.dirname, 'video/share.html');
+const SHARE_DIR = join(OUT_DIR, 'share');
 const FPS = 30;
 const TOUR_SPEED = 1.2;
 const FADE_IN = 0.6;
@@ -55,14 +57,20 @@ async function renderStory(page: Page, outro: boolean, dir: string): Promise<str
   return mp4;
 }
 
-async function tour(page: Page, url: string): Promise<void> {
+/** Plays every step; returns the wall-clock second each step's card went up. */
+async function tour(page: Page, url: string): Promise<number[]> {
   const { step, hush, wait } = driver(page, url);
-  for (let i = 0; i < STORY.length; i++) await step(i);
+  const marks: number[] = [];
+  for (let i = 0; i < STORY.length; i++) {
+    marks.push(Date.now() / 1000);
+    await step(i);
+  }
   await hush();
   await wait(800);
+  return marks;
 }
 
-async function recordTour(page: Page, url: string, dir: string): Promise<string> {
+async function recordTour(page: Page, url: string, dir: string): Promise<{ mp4: string; marks: number[] }> {
   await page.addInitScript(OVERLAY);
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.waitForTimeout(2000);
@@ -79,7 +87,7 @@ async function recordTour(page: Page, url: string, dir: string): Promise<string>
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 1080 });
   await page.waitForTimeout(300);
-  await tour(page, url);
+  const wall = await tour(page, url);
   await cdp.send('Page.stopScreencast');
   await page.waitForTimeout(300);
   const list = stamps.flatMap((s, i) => [
@@ -106,7 +114,26 @@ async function recordTour(page: Page, url: string, dir: string): Promise<string>
     '18',
     mp4,
   ]);
-  return mp4;
+  return { mp4, marks: wall.map((t) => Math.max(0, t - (stamps[0] ?? t)) / TOUR_SPEED) };
+}
+
+/** The page to share the video on: `scripts/video/share.html` with each step and where it starts. */
+function writeShare(marks: readonly number[], length: number): void {
+  const steps = STORY.map((s, i) => [
+    Math.floor((marks[i] ?? 0) * 2) / 2,
+    s.label,
+    s.title,
+    s.you?.replace(/^\W+/, '') ?? '',
+  ]);
+  const clock = `${Math.floor(length / 60)}:${String(Math.round(length % 60)).padStart(2, '0')}`;
+  const on = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const html = readFileSync(SHARE_PAGE, 'utf8')
+    .replace('/*STEPS*/[]', JSON.stringify(steps))
+    .replace('{{LENGTH}}', clock)
+    .replace('{{DATE}}', on);
+  mkdirSync(SHARE_DIR, { recursive: true });
+  writeFileSync(join(SHARE_DIR, 'index.html'), html);
+  copyFileSync(OUT, join(SHARE_DIR, 'lubbdubb-demo.mp4'));
 }
 
 const work = mkdtempSync(join(tmpdir(), 'lubbdubb-video-'));
@@ -118,7 +145,7 @@ try {
   const story = await renderStory(page, false, work);
   const outro = await renderStory(page, true, work);
   console.log('[video] recording the cockpit tour');
-  const tour = await recordTour(page, demo.url, work);
+  const { mp4: tour, marks } = await recordTour(page, demo.url, work);
   const a = duration(story) - FADE_IN;
   const b = a + duration(tour) - FADE_OUT;
   mkdirSync(OUT_DIR, { recursive: true });
@@ -142,7 +169,12 @@ try {
     '+faststart',
     OUT,
   ]);
+  writeShare(
+    marks.map((m) => a + m),
+    duration(OUT),
+  );
   console.log(`[video] ${OUT}`);
+  console.log(`[video] the page to share it on: ${SHARE_DIR}`);
 } finally {
   await browser.close();
   demo.stop();

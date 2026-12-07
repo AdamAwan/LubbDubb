@@ -156,6 +156,10 @@ running it again. The MP4 itself is not committed.
   opens each step as the tour does, outlines every beat's target, screenshots it to
   `dist-video/steps/`, and fails naming any target it cannot find. Step numbers narrow it to those
   steps; `DEMO_URL` points it at a demo already running.
+- It also writes `dist-video/share/`: `scripts/video/share.html` with each step's start in the
+  finished video (from the wall-clock time its card went up, against the screencast's first frame,
+  over `TOUR_SPEED`, after the intro), its length and the date, beside a copy of the MP4. That is the
+  page of the public artifact the video is shared on; the skill says how to republish it.
 - The three parts are joined with fades. It needs `ffmpeg` with `libx264` and `ffprobe` on `PATH`;
   Playwright's own ffmpeg cannot encode H.264. The scripts launch `VIDEO_CHROMIUM` when it is set, else
   Playwright's own browser, else `/opt/pw-browsers/chromium` when Playwright's is not installed.
