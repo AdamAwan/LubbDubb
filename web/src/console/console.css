@@ -10656,8 +10656,8 @@ span.cn-gl-dot {
   gap: 8px;
 }
 .wt-kind {
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  font-size: var(--label-size);
+  letter-spacing: var(--label-track);
   text-transform: uppercase;
   color: var(--cn-fg-dim);
 }

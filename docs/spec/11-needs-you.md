@@ -24,6 +24,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **A goal or pull request page opened from Needs you is drawn over it, never in its place.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 - **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
+- **Every Claude button talks it through the listen loop**: with no chat listening it sends the item and opens a new chat on `/lubbdubb:listen`, never a one-off chat on the item's own skill. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
 - **A restart loses nothing sent to the listen loop**: the queue, the sent list and which pull requests auto-send has sent all outlive it. → [§](#the-listen-loop-across-a-restart) · `test/listener.test.ts`
 
 ## Home
@@ -266,6 +267,15 @@ reads and the listen loop's controls are as v1 says
 - Each goal heading in Your pull requests is the goal's title in full ink, with room above it, so
   the groups read apart.
 - The tab carries the count on the bar. A pull request page opened from it returns to it.
+
+## The Claude button
+
+As v1 says ([`docs/v1/44-needs-you.md#the-claude-button`](../v1/44-needs-you.md#the-claude-button)),
+except with no chat listening: it no longer says `Open in Claude ↗` and opens a one-off chat on
+`/lubbdubb:next <id> only` or `/lubbdubb:pr <n>`. It says **`Talk it through ↗`**, sends the item
+(`POST /api/listen/send`, so it waits in the queue) and opens a new chat on `/lubbdubb:listen`, whose
+first wait takes it. One way to talk anything through, so what was sent shows its strip and the chat
+stays open for the next one. The same holds on the PRs tab and Work, which draw the same button.
 
 ## The listen loop across a restart
 

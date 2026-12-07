@@ -274,19 +274,19 @@ test('busy: the pill names what the chat is on and what is queued', () => {
   assert.ok(html.includes('Talk it through'));
 });
 
-test('off: a dashed pill, a deep link to start the loop, Copy, and deep links on every row', () => {
+test('off: a dashed pill, a deep link to start the loop, Copy, and a listen link on every row', () => {
   const v = view('needs', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] }));
   const html = page(render(v));
   assert.ok(html.includes('cn-ny-off">No Claude chat listening'));
   assert.ok(html.includes('Start listen loop ↗'));
   assert.ok(html.includes('>Copy<'));
   assert.ok(html.includes(`q=${encodeURIComponent('/lubbdubb:listen').replace(/%20/g, '+')}`));
-  assert.ok(html.includes('Open in Claude ↗'));
-  assert.ok(!html.includes('Talk it through'));
-  const ask = v.needsYou[0]!;
-  assert.ok(html.includes(new URLSearchParams({ q: `/lubbdubb:next ${ask.id} only` }).toString()));
+  assert.ok(html.includes('Talk it through ↗'));
+  assert.ok(!html.includes('Open in Claude'));
+  assert.ok(!html.includes('lubbdubb%3Anext'));
   const prs = prsPage(render(view('prs', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] }))));
-  assert.ok(prs.includes(new URLSearchParams({ q: '/lubbdubb:pr 412' }).toString()));
+  assert.ok(prs.includes('Talk it through ↗'));
+  assert.ok(!prs.includes('lubbdubb%3Apr'));
 });
 
 test('off with no desktop folder: no deep links drawn, Copy still offered', () => {
