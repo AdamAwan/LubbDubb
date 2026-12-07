@@ -1,11 +1,45 @@
 import { nanoid } from 'nanoid';
 import type { Escalation, EscalationContext, EscalationSpan, Proposal } from '../types.js';
 import { labelsById, type StoreContext } from './context.js';
+import { RowList, heldRow, type HeldRow, type WithRowid } from './rowList.js';
 
 // → docs/spec/14-persistence.md
 
 export class EscalationStore {
-  constructor(private readonly ctx: StoreContext) {}
+  private readonly escalations: RowList<Escalation>;
+  private readonly proposals: RowList<Proposal>;
+
+  constructor(private readonly ctx: StoreContext) {
+    const newestFirst = <T extends { createdAt: string }>(a: HeldRow<T>, b: HeldRow<T>): boolean =>
+      a.value.createdAt > b.value.createdAt || (a.value.createdAt === b.value.createdAt && a.rowid > b.rowid);
+    this.escalations = new RowList(ctx.db, {
+      all: () =>
+        (
+          ctx
+            .prep(`SELECT rowid, * FROM escalations ORDER BY created_at DESC, rowid DESC`)
+            .all() as WithRowid<EscalationRow>[]
+        ).map((r) => heldRow(r, rowToEscalation)),
+      one: (id) => {
+        const row = ctx.prep(`SELECT rowid, * FROM escalations WHERE id=?`).get(id) as
+          WithRowid<EscalationRow> | undefined;
+        return row === undefined ? undefined : heldRow(row, rowToEscalation);
+      },
+      before: newestFirst,
+    });
+    this.proposals = new RowList(ctx.db, {
+      all: () =>
+        (
+          ctx
+            .prep(`SELECT rowid, * FROM proposals ORDER BY created_at DESC, rowid DESC`)
+            .all() as WithRowid<ProposalRow>[]
+        ).map((r) => heldRow(r, rowToProposal)),
+      one: (id) => {
+        const row = ctx.prep(`SELECT rowid, * FROM proposals WHERE id=?`).get(id) as WithRowid<ProposalRow> | undefined;
+        return row === undefined ? undefined : heldRow(row, rowToProposal);
+      },
+      before: newestFirst,
+    });
+  }
 
   createEscalation(input: Omit<Escalation, 'id' | 'status' | 'response' | 'createdAt' | 'answeredAt'>): Escalation {
     const esc: Escalation = {
@@ -26,6 +60,7 @@ export class EscalationStore {
          VALUES (@id, @type, @status, @prompt, @context, @agentId, @taskId, @response, @createdAt, @answeredAt)`,
       )
       .run({ ...esc, context: JSON.stringify(esc.context) });
+    this.escalations.changed(esc.id);
     return esc;
   }
 
@@ -36,6 +71,7 @@ export class EscalationStore {
     this.ctx
       .prep(`UPDATE escalations SET status='answered', response=?, answered_at=? WHERE id=?`)
       .run(response, answeredAt, id);
+    this.escalations.changed(id);
     return { ...existing, status: 'answered', response, answeredAt };
   }
 
@@ -43,6 +79,7 @@ export class EscalationStore {
     const existing = this.getEscalation(id);
     if (!existing) throw new Error(`Escalation ${id} not found`);
     this.ctx.prep(`UPDATE escalations SET status='dismissed', context=? WHERE id=?`).run(JSON.stringify(context), id);
+    this.escalations.changed(id);
     return { ...existing, status: 'dismissed', context };
   }
 
@@ -50,6 +87,7 @@ export class EscalationStore {
     const existing = this.getEscalation(id);
     if (!existing) throw new Error(`Escalation ${id} not found`);
     this.ctx.prep(`UPDATE escalations SET prompt=?, context=? WHERE id=?`).run(prompt, JSON.stringify(context), id);
+    this.escalations.changed(id);
     return { ...existing, prompt, context };
   }
 
@@ -58,6 +96,7 @@ export class EscalationStore {
     const existing = this.getEscalation(id);
     if (!existing) throw new Error(`Escalation ${id} not found`);
     this.ctx.prep(`UPDATE escalations SET agent_id=?, context=? WHERE id=?`).run(agentId, JSON.stringify(context), id);
+    this.escalations.changed(id);
     return { ...existing, agentId, context };
   }
 
@@ -71,10 +110,7 @@ export class EscalationStore {
   }
 
   listEscalations(): Escalation[] {
-    const rows = this.ctx
-      .prep(`SELECT * FROM escalations ORDER BY created_at DESC, rowid DESC`)
-      .all() as EscalationRow[];
-    return rows.map(rowToEscalation);
+    return this.escalations.list();
   }
 
   listOpenEscalations(): Escalation[] {
@@ -138,6 +174,7 @@ export class EscalationStore {
          VALUES (@id, @kind, @ref, @status, @action, @note, @decidedBy, @decidedAt, @escalationId, @createdAt)`,
       )
       .run({ ...proposal, action: JSON.stringify(proposal.action) });
+    this.proposals.changed(proposal.id);
     return proposal;
   }
 
@@ -151,6 +188,7 @@ export class EscalationStore {
     const res = this.ctx
       .prep(`UPDATE proposals SET status=?, note=?, decided_by=?, decided_at=? WHERE id=? AND status='pending'`)
       .run(status, note, decidedBy, decidedAt, id);
+    this.proposals.changed(id);
     if (res.changes === 0) return null;
     const existing = this.getProposal(id);
     return existing;
@@ -160,6 +198,7 @@ export class EscalationStore {
     const res = this.ctx
       .prep(`UPDATE proposals SET status='withdrawn', note=?, decided_at=? WHERE id=? AND status='pending'`)
       .run(note, this.ctx.now(), id);
+    this.proposals.changed(id);
     if (res.changes === 0) return null;
     return this.getProposal(id);
   }
@@ -206,8 +245,7 @@ export class EscalationStore {
   }
 
   listProposals(): Proposal[] {
-    const rows = this.ctx.prep(`SELECT * FROM proposals ORDER BY created_at DESC, rowid DESC`).all() as ProposalRow[];
-    return rows.map(rowToProposal);
+    return this.proposals.list();
   }
 }
 

@@ -7,13 +7,14 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 
 ## Invariants
 
-- **The cockpit opens on Home, and no navigation leads to the overview.** → [§](#home) · `test/cockpitPlace.test.ts`
+- **The cockpit opens on Home; the overview is gone, and its address lands on Home.** → [§](#home) · `test/cockpitPlace.test.ts`
 - **Home's attention list is five lines at most, most pressing first**: urgent asks, supervisors whose wakes fail, owner questions by when they pass on, then one line for the rest of the queue. → [§](#home) · `test/orchestratorView.test.ts`
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
-- **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason is drawn above the rest, and that ask is in front before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
+- **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Plan, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
+- **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is in front before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: the ask in front floats over the rows under its train rather than pushing them down. → [§](#the-callout) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -23,6 +24,9 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **A goal or pull request page opened from Needs you is drawn over it, never in its place.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 - **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
+- **Every Claude button talks it through the listen loop**: with no chat listening it sends the item and opens a new chat on `/lubbdubb:listen`, never a one-off chat on the item's own skill. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
+- **Whether a chat is listening is on the top bar of every page**, and while none is and something waits, a band under the bar says so until it is snoozed for the day. → [§](#the-listen-pill) · `test/needsYouPage.test.ts`
+- **A restart loses nothing sent to the listen loop**: the queue, the sent list and which pull requests auto-send has sent all outlive it. → [§](#the-listen-loop-across-a-restart) · `test/listener.test.ts`
 
 ## Home
 
@@ -44,10 +48,8 @@ tab, each line one press from where it is dealt with.
 - A cockpit address that names no tab opens Home, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
 - The top bar offers Home, Needs you, PRs, Work, Orchestrator, Tickets, Sources and Insights
-  ([06](06-feed.md#navigation), [16](16-inbox.md#the-sources-tab)). The
-  overview is not among them. Its page still opens at
-  `?tab=overview`.
-- The page's links that led to the overview lead to Work.
+  ([06](06-feed.md#navigation), [16](16-inbox.md#the-sources-tab)). There is no overview page;
+  `?tab=overview` opens Home ([06](06-feed.md#navigation)).
 
 ## The line
 
@@ -62,7 +64,8 @@ and its fold of goals not in flight went with it; its list of every open pull re
 [the PRs tab](#pull-requests). A goal's Feature is on its own page, and Tickets lists every goal. A
 saved `?tab=inflight` link opens Needs you.
 
-- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch. They are the goal's
+- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch, after the two owner
+  stations, Module and Feature ([owners on the line](#owners-on-the-line)). They are the goal's
   stages (Plan → Build → Validate → Close → Watch), with Build split in two: a goal whose build is not finished stands at Review once it has an
   open pull request, and at Build before.
 - **A goal's train** stands at its first stage that is not finished. Its track is drawn to there.
@@ -96,6 +99,33 @@ saved `?tab=inflight` link opens Needs you.
 - The strip is as tall as its rows. It once scrolled within itself at about half the window so the
   ask drawn below it stayed on screen; [the callout](#the-callout) made that cap unnecessary.
 
+## Owners on the line
+
+Every goal has owners above it: the feature its story sits under ([22](22-feature-supervisor.md)) and
+the module that feature is in ([24](24-module-supervisor.md)). The line draws them as two stations
+upstream of Plan, **Module** and **Feature**, so the operator sees whose work a stopped train is
+before reading the ask, and sees where an owner is waiting on them.
+
+- **Rows.** A module's row, then under it each of its features' rows, then under each feature its
+  goals. A goal's feature is its issue's parent; for a closed goal, gone from the world and drawn from its
+  retained run, that parent is read from the tracker mirror (`tracker_items.parent_number`), so
+  closing a story does not move it out of its feature. A feature's module is the module supervisor that
+  lists it (`ModuleSupervisorLine.features`). A goal with no feature is drawn under _No feature_, in
+  the module the extension placed its own item in (`SupervisorSection.placedGoals`, whether or not the goal has a supervisor,
+  [24](24-module-supervisor.md#a-goal-with-no-feature)). Goals whose feature is in no module, a goal
+  with no feature placed in none or not yet asked, and every goal with modules off, are grouped under
+  _In no module_. Unknown never moves a goal. The placement is drawn here and acts nowhere else.
+- **Order.** Modules, features and goals each keep the order the queue first reached them in, except
+  that one holding an urgent goal comes first at its level ([urgent asks](#urgent-asks)), and _In no
+  module_ comes after every module unless it holds an urgent goal and they do not.
+- **Stops.** A module or feature row is a square stop on its station; features hang from their
+  module's column and goals from their feature's, joined to Plan by a curve, so the map reads as a
+  metro line. A stop is violet, red where it holds an urgent goal, and filled amber with a "N
+  questions waiting" chip where questions are waiting on that owner before they pass on
+  ([24](24-module-supervisor.md#waiting-questions)).
+- **What it does not add.** An owner's stop answers nothing and opens nothing; an owner's cards are
+  asks like any other, on the goal they name or among the asks not on the line.
+
 ## Parts
 
 - A goal whose plan has at least two live parts can be drawn as a tree: its track forks after Plan
@@ -117,15 +147,17 @@ no alert of its own; it reorders and marks what is already there.
 
 - **The queue.** `buildAskQueue` (`src/asks/queue.ts`) takes the reasons as a map from ask id and
   sets `AskRow.priority`. An urgent ask is answer-now (`urgency: 'now'`) and stands first in the
-  one-at-a-time order, and in the rail's order after only the recovery asks, so the cockpit, Focus mode and Claude Code read the same
+  one-at-a-time order, and in the rail's order after only the recovery asks, so the cockpit and Claude Code read the same
   order. The reasons are the project's judgement: the [Priorities](14-priorities.md#urgent-asks) turn
   reads the asks on goals and marks the urgent ones, and the current ranking's marks are what the
   server passes in.
-- **The line.** `goalLine` puts every goal holding an urgent ask (`isUrgent`) first, the rest after,
-  each in its own order. An "Urgent · handle first" heading stands above them on a faint red ground,
-  and "Everything else" above the rest; with no urgent ask neither heading is drawn.
+- **The line.** `goalLine` lifts every goal holding an urgent ask (`isUrgent`) to the front of its
+  feature, that feature to the front of its module, and that module to the front of the line, so the
+  urgent work comes first without leaving [its owners](#owners-on-the-line). Each owner above it is
+  marked _urgent_, its stop and its joins red. No separate heading is drawn.
 - **The goal.** `LineGoal.urgent` is set once in `goalLine`. Its name, its run and the signal of the urgent ask are red, and the reason is written
-  beside the signal. Its tree opens on the stopped branches only (`shownParts`), or on all of them where none is stopped, with "+N more" to
+  on its own line under the train's row, from Plan to the edge of the map, two lines at most with
+  the whole of it on hover — beside the signal it ran off the strip, as Watch is the last station. Its tree opens on the stopped branches only (`shownParts`), or on all of them where none is stopped, with "+N more" to
   open the rest; the operator's own fold still stands. An agent out on a hidden branch is drawn on the
   goal's own train, as a folded goal draws it.
 - **The ask in front.** The queue already puts urgent asks first, so the page opens on one, and the
@@ -240,6 +272,69 @@ reads and the listen loop's controls are as v1 says
   the groups read apart.
 - The tab carries the count on the bar. A pull request page opened from it returns to it.
 
+## The Claude button
+
+As v1 says ([`docs/v1/44-needs-you.md#the-claude-button`](../v1/44-needs-you.md#the-claude-button)),
+except with no chat listening: it no longer says `Open in Claude ↗` and opens a one-off chat on
+`/lubbdubb:next <id> only` or `/lubbdubb:pr <n>`. It says **`Talk it through ↗`**, sends the item
+(`POST /api/listen/send`, so it waits in the queue) and opens a new chat on `/lubbdubb:listen`, whose
+first wait takes it. One way to talk anything through, so what was sent shows its strip and the chat
+stays open for the next one. The same holds on the PRs tab and Work, which draw the same button.
+
+## The listen pill
+
+v1 drew the listener's status only on the Needs you heading
+([`docs/v1/44-needs-you.md#is-a-chat-listening`](../v1/44-needs-you.md#is-a-chat-listening)), so on
+any other page an operator could not tell that Talk it through and a supervisor's
+[conversation](05-reaching-the-operator.md#a-conversation) had nowhere to go. v2 also draws it on the
+top bar, beside Question? (`ListenPill`, `web/src/console/listenControls.tsx`), reading the same
+`listener.state`:
+
+- **`listening`**: a green **Listening**, its dot beating (steady under reduced motion).
+- **`busy`**: **Claude is on #212 · 1 queued**, as on the heading.
+- **`off`**: an amber **Listen off**. Pressing it opens a box saying what cannot reach the operator
+  and what is waiting, with **Start listen loop ↗** and **Copy**, the same two controls the heading
+  draws. Amber rather than grey, because off is something to fix.
+
+The heading's own status on Needs you and PRs stays as v1 says.
+
+## The listen band
+
+While the listener is `off` **and** something waits for a chat (an ask on Needs you, or a pull request
+on the operator), a band stands under the top bar on every page (`ListenBand`), beside the plugin's:
+**3 asks and 1 pull request waiting, and no Claude chat is listening.**, with **Start listen loop ↗**,
+**Copy** and **Snooze today**. Nothing waiting, or a chat listening or busy, and it is gone: it pushes
+only when a chat would take something. **Snooze today** keeps it hidden until the local date changes,
+in this browser only (`localStorage`); the pill stays.
+
+The pill's box counts as `listen.expand` and `listen.close`, and **Snooze today** as `listen.close`;
+the deep link and Copy are `listen.open` and `listen.copy` wherever they are drawn.
+
+## The listen loop across a restart
+
+v1 kept the listener in memory ([`docs/v1/44-needs-you.md#the-wait`](../v1/44-needs-you.md#the-wait)), so a
+restart dropped what the operator had sent and nobody had taken yet, emptied the sent strip, and made
+auto-send forget what it had sent, which is why v1 had it learn quietly on every boot and skip anything
+that became ready while the harness was down. v2 keeps all three in SQLite, in `listen_memory`
+(`src/store/listen.ts`): one JSON row per holder, `listener` and `autoSend`, written whole whenever
+it changes and read back once when the system is built.
+
+- **The queue and the sent list** are restored. An item sent before the restart and not yet taken is
+  handed to the next `ask_wait`, and the sent strip keeps its entries and their `sentAt`, still pruned on
+  read as v1 says.
+- **The open waiter and the item being worked are not.** A wait cannot outlive the process holding it;
+  the skill already answers the error by waiting again, and that wait clears the item being worked
+  anyway. So a restart still reads `off` until the chat calls again, and a chat closed while `busy` no
+  longer reads `busy` for ever. The worked item stays in `sent`, so sending it again after a restart is
+  not a duplicate — the same rule as when the chat has moved off it.
+- **Auto-send's memory** is restored with its `primed` flag. Once primed, a restart neither sends again
+  what it sent nor skips what became ready while the harness was down: the first pass after the restart
+  sends it. A boot with no memory yet, and switching the keys on, still only learn, as v1 says; switching
+  both keys off clears the memory.
+
+A stored row that does not parse is read as no memory, and each entry that does not parse is dropped,
+so a bad row costs what it held and never the boot.
+
 ## Keys
 
 `useNeedsKeys` (`web/src/console/needsKeys.ts`) listens while the page is open.
@@ -260,6 +355,17 @@ front is `?nask=` (absent, the queue's first), its fold `?nfold=1` (which holds 
 is in front, so a fold never carries over to the next), and the goals the operator
 opened or folded on the line `?nopen=` and `?nshut=`, as comma-separated goal refs. Picking an ask
 opens it.
+
+## In chat
+
+`/lubbdubb:next` and `/lubbdubb:listen` put an ask to the operator as a **plain-markdown card, never a
+widget**. This replaces the widget half of [v1 11 — The card](../v1/11-mcp-tools.md#the-card): a
+rendered widget was slow to draw, held up the loop on every ask, and came out differently each time,
+so an operator clearing ten asks read ten layouts. The markdown card is fixed — kind and urgency,
+the title, one line of goal and links, the question and a few facts where they came back, then
+Claude's view as a quoted line of its own — and is spelt out in the `next` skill's step 4. `card` on
+`ask_next` is unchanged; only how it is drawn moved. The rest of v1's rules hold: no position, every
+ticket and pull request a link, Claude's view set apart and never the harness's.
 
 ## The demo
 

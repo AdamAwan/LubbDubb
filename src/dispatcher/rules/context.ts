@@ -75,6 +75,8 @@ export interface StageContext {
   issueHold: (issueNumber: number, opts?: { sequence: boolean }) => IssueHold | null;
   /** The appended Discussion section, or ''. → docs/spec/40-discussions.md#what-agents-read */
   discussionNote: (issueNumber: number) => string;
+  /** What a part's builder or its reviewer must line the work up with, or ''. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
+  alignmentNote: (issueNumber: number, audience: 'build' | 'review') => string;
   pinFor: (originRef: string | null) => string | null;
   profileOverrides: ReadonlyMap<string, string>;
   eligibleIssues: { issue: Issue; weight: number }[];

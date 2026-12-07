@@ -110,6 +110,18 @@ test("the obstacle board's tables are dropped on the next boot, blocks and all",
   assert.ok(names.includes('escalations'), 'a block is an escalation now, and that table stays');
 });
 
+test('the ejections table is dropped on the next boot', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'lubbdubb-retired-ejections-')), 'old.db');
+  const db = new Database(path);
+  db.exec(`CREATE TABLE ejections (id TEXT PRIMARY KEY, origin_ref TEXT NOT NULL)`);
+  db.prepare(`INSERT INTO ejections VALUES ('ej-1', 'issue:12')`).run();
+  db.close();
+
+  new Store(path).close();
+
+  assert.ok(!tables(path).includes('ejections'));
+});
+
 const OLD_FINDINGS = `CREATE TABLE findings (
   id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, task_id TEXT, origin_ref TEXT, kind TEXT NOT NULL, ref TEXT,
   summary TEXT NOT NULL, status TEXT NOT NULL, job_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,

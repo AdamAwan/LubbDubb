@@ -123,7 +123,7 @@ already answers.
   subtree, pull-request descriptions, retrospectives, scratchpads, plan history) — are answered by
   `demoReading` in the same module, from `test/support/demo/fleet.ts` and `work.ts`, before the
   supervisor's empty feed. The showcase turns `discussions` on, so the Inbox tab and a goal's
-  Discussion tab are drawn, and offers #411 for a reviewer, so the Reviewers page has an ask.
+  Discussion tab are drawn, and offers #411 for a reviewer, so Needs you has an assign ask.
   `test/demoWorld.test.ts` asserts each page's read answers.
 - `.github/workflows/pages.yml` builds and deploys it on every push to `v2`, and by hand. The
   repository's Pages source must be **GitHub Actions**, and the `github-pages` environment must

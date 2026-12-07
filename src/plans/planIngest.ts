@@ -45,7 +45,7 @@ export function ingestPlanDocument(
   const upserted = store.plans.upsertPlan({ originRef, title, status, ...narrative });
   const hint = watchHintOf(doc.watchHint);
   if (hint) store.plans.setPlanWatchHint(upserted.id, hint);
-  const plan = hint ? { ...upserted, watchHint: hint } : upserted;
+  const plan = recordConflicts(store, upserted, doc, status);
   store.plans.recordPlanRevision(plan.id, { narrative, parts: declared });
   for (const part of retire) store.plans.updatePlanPart(part.id, { status: 'retired' });
   withdrawPartAsks(store, retire, AMENDED_PART_RESOLUTION);
@@ -102,4 +102,21 @@ function ingestPlanValidation(
       amendNote: AMENDED_CHECK_NOTE,
     });
   }
+}
+
+/** The conflicts the plan declared, and a review due where the plan awaits approval under a feature supervisor. */
+function recordConflicts(store: Store, plan: Plan, doc: PlanDocument, status: PlanStatus): Plan {
+  store.plans.setPlanConflicts(plan.id, doc.conflicts ?? null);
+  const goal = planIssueNumber(plan.originRef);
+  if (status === 'awaiting_approval' && goal !== null && underFeature(store, goal))
+    store.plans.setFeatureReview(plan.id, 'review', { status: 'due', feature: null, note: null });
+  return store.plans.getPlan(plan.id) ?? plan;
+}
+
+/** Whether the goal is placed under a feature whose supervisor has not retired; the desk checks the rest. */
+function underFeature(store: Store, goal: number): boolean {
+  const feature = store.features.featureOf(goal)?.feature ?? null;
+  if (feature === null) return false;
+  const row = store.supervisor.get(feature);
+  return row !== null && row.status !== 'retired';
 }

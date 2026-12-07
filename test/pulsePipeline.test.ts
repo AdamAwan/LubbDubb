@@ -147,7 +147,6 @@ function sweepDeps(): { deps: PulseDeps; calls: string[] } {
     review: { ...DEFAULT_PR_REVIEW, reviewedElsewhere: 'true' },
     reviewProber: { check: async () => ({ verdict: 'not-reviewed', detail: null }) },
     fleet: { resumeExpiredParks: note('parks'), completeExpiredStalls: note('stalls') },
-    ejections: { sweepExpiries: note('ejectionExpiries') },
     burn: { run: note('burn') } as unknown as PulseDeps['burn'],
     escalations: {
       tidyDeadAgents: note('deadAgents'),
@@ -211,7 +210,7 @@ test('a sweep needing a fresh world read is skipped on a local cycle, and no oth
     assert.ok(fresh.calls.includes(id), `${id} runs on a cycle that read the world`);
     assert.ok(!local.calls.includes(id), `${id} is skipped on a local cycle, and the flag is what skips it`);
   }
-  for (const id of ['parks', 'stalls', 'ejectionExpiries', 'reviewWaits', 'burn', 'deadAgents', 'settledMerges'])
+  for (const id of ['parks', 'stalls', 'reviewWaits', 'burn', 'deadAgents', 'settledMerges'])
     assert.ok(local.calls.includes(id), `${id} reads the store, so a local cycle runs it`);
 });
 

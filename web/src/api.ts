@@ -2,8 +2,6 @@ import type {
   AppState,
   PrPerson,
   BugFiling,
-  Ejection,
-  EjectionOutcome,
   GoalWatchDeclaration,
   BuildReading,
   InvestigationResolution,
@@ -26,6 +24,7 @@ import type {
   AgentFilesPayload,
   GoalAgentsPayload,
   InsightsPagePayload,
+  WatchPayload,
   FindingActedPayload,
   LabelDecidedPayload,
   AgentTranscript,
@@ -155,6 +154,7 @@ export const api = {
   getScratchpad: (ref: string) =>
     authFetch(`/api/scratchpads/${encodeURIComponent(ref)}`).then((r) => json<ScratchpadPayload>(r)),
   getInsights: () => authFetch('/api/insights').then((r) => json<InsightsPagePayload>(r)),
+  getWatch: () => authFetch('/api/watch').then((r) => json<WatchPayload>(r)),
   actOnFinding: (subject: string, action: string) =>
     post<FindingActedPayload>('/api/insights/findings/act', { subject, action }),
   decideLabel: (question: string, name: string, into: string | null) =>
@@ -492,8 +492,4 @@ export const api = {
   liftAgentProfile: (id: string, profile: string) => post(`/api/agents/${id}/profile`, { profile }),
   resumeAgent: (id: string) => post(`/api/agents/${id}/resume`),
   extendStall: (id: string) => post<{ ok: true; expiresAt: string }>(`/api/agents/${id}/extend-stall`),
-  ejectAgent: (id: string, reason: string) =>
-    post<{ ok: true; ejection: Ejection }>(`/api/agents/${id}/eject`, { reason }),
-  settleEjection: (id: string, outcome: EjectionOutcome, note?: string) =>
-    post<{ ok: true; ejection: Ejection; jobId: string | null }>(`/api/ejections/${id}/settle`, { outcome, note }),
 };

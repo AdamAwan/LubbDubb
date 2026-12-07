@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
-import { allWorking, branchesOpen, goalLine, shownParts } from '../web/src/view/goalLine.js';
+import { allWorking, branchesOpen, goalLine, shownParts, type LineGoal } from '../web/src/view/goalLine.js';
 import { buildAskQueue } from '../src/asks/queue.js';
 import { withAsks } from './support/asks.js';
 
@@ -120,14 +120,77 @@ function prioritise(state: State): void {
   );
 }
 
-test('goals holding an ask with a priority reason come first on the line, the rest keep their order', () => {
-  const plain = goalLine(view()).goals.map((goal) => goal.ref);
+/** Each run of equal keys appears once: the line never splits a module or a feature. */
+function contiguous(keys: readonly string[]): boolean {
+  const seen = new Set<string>();
+  return keys.every((key, i) => {
+    if (i > 0 && keys[i - 1] === key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+const moduleOf = (goal: LineGoal): string => goal.module ?? '';
+const featureOf = (goal: LineGoal): string => `${moduleOf(goal)}:${String(goal.feature?.number ?? 0)}`;
+
+test('the line groups goals by module, then by feature, each drawn once', () => {
+  const line = goalLine(view());
+  const checkout = line.goals.find((goal) => goal.ref === 'issue:390');
+  assert.deepEqual(checkout?.feature, { number: 350, title: 'Checkout and payments' });
+  assert.equal(checkout?.module, 'payments', 'its feature is in the payments module');
+  assert.ok(
+    line.goals.some((goal) => goal.module === null),
+    'the fixture world has goals in no module',
+  );
+  assert.ok(contiguous(line.goals.map(moduleOf)));
+  assert.ok(contiguous(line.goals.map(featureOf)));
+  assert.equal(line.goals.at(-1)?.module, null, 'goals in no module come after those in one');
+  assert.equal(line.waiting.get('feature:350'), 1, 'the question waiting on the feature’s owner');
+});
+
+test('a goal with no feature placed in a module is drawn under that module, with or without a supervisor; unplaced stays in no module', () => {
+  const lone = goalLine(view()).goals.find((goal) => goal.feature === null);
+  assert.ok(lone !== undefined, 'the fixture world has a goal with no feature');
+  const number = Number(lone.ref.replace('issue:', ''));
+  const placed = (module: string | null) =>
+    goalLine(
+      view((state) => {
+        state.supervisor.placedGoals = module === null ? [] : [{ goal: number, module }];
+      }),
+    ).goals;
+  const goals = placed('payments');
+  const goal = goals.find((g) => g.ref === lone.ref);
+  assert.equal(goal?.module, 'payments');
+  assert.equal(goal?.feature, null, 'drawn under No feature');
+  assert.ok(contiguous(goals.map(moduleOf)));
+  assert.ok(contiguous(goals.map(featureOf)));
+  assert.equal(placed(null).find((g) => g.ref === lone.ref)?.module, null);
+});
+
+test('an urgent goal lifts its feature and its module above the rest, even from no module', () => {
+  const plain = goalLine(view()).goals;
+  const target = [...plain].reverse().find((goal) => goal.module === null && goal.asks.length > 0);
+  assert.ok(target !== undefined, 'the fixture world has a stopped goal in no module');
+  const goals = goalLine(
+    view((state) => {
+      state.asks = state.asks.map((ask) =>
+        ask.goalRef === target.ref ? { ...ask, priority: { reason: 'customers hit' } } : ask,
+      );
+    }),
+  ).goals;
+  assert.equal(goals[0]?.ref, target.ref);
+  assert.ok(contiguous(goals.map(moduleOf)));
+  assert.ok(contiguous(goals.map(featureOf)));
+});
+
+test('goals holding an ask with a priority reason lead their feature and module', () => {
   const goals = goalLine(view(prioritise)).goals;
   const urgent = goals.filter((goal) => goal.urgent).map((goal) => goal.ref);
   assert.deepEqual([...urgent].sort(), ['issue:376', 'issue:390']);
   assert.deepEqual(
-    goals.map((goal) => goal.ref),
-    [...plain.filter((ref) => urgent.includes(ref)), ...plain.filter((ref) => !urgent.includes(ref))],
+    goals.slice(0, 2).map((goal) => goal.ref),
+    urgent,
   );
 });
 

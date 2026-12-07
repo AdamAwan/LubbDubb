@@ -1,9 +1,9 @@
-import type { LaterItem, LaterMatch } from '../types.js';
+import type { LaterItem, LaterJudgement, LaterMatch } from '../types.js';
+import { isFresh, MAX_MATCHES, namedFor, type RelatedGoal } from './matchJudge.js';
 
 // → docs/spec/16-inbox.md#coming-back
 
 const MIN_SHARED = 2;
-const MAX_MATCHES = 5;
 
 const STOP = new Set(
   (
@@ -23,26 +23,36 @@ function words(text: string): Set<string> {
   return found;
 }
 
-export interface RelatedGoal {
-  number: number;
-  title: string;
-  feature: { number: number; title: string } | null;
+/**
+ * The parked items that look related to a goal: named for it or its feature, then those a fresh match turn
+ * judged related, or, with no fresh verdict, those sharing words with the goal's and feature's titles.
+ */
+export function relatedLater(items: readonly LaterItem[], goal: RelatedGoal, judgement?: LaterJudgement): LaterMatch[] {
+  const offered = items.filter((item) => !item.notRelated.includes(goal.number));
+  const named: LaterMatch[] = offered
+    .filter((item) => namedFor(item, goal))
+    .map((item) => ({ item, shared: [], why: null }));
+  const rest = offered.filter((item) => !namedFor(item, goal));
+  const others =
+    judgement !== undefined && judgement.failure === null && isFresh(judgement, goal, items)
+      ? judged(rest, judgement)
+      : overlapping(rest, goal);
+  return [...named, ...others].slice(0, MAX_MATCHES);
 }
 
-/** The parked items that look related to a goal: named for it or its feature, or sharing words with their titles. */
-export function relatedLater(items: readonly LaterItem[], goal: RelatedGoal): LaterMatch[] {
+function judged(items: readonly LaterItem[], judgement: LaterJudgement): LaterMatch[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return judgement.related.flatMap(({ id, why }) => {
+    const item = byId.get(id);
+    return item === undefined ? [] : [{ item, shared: [], why }];
+  });
+}
+
+function overlapping(items: readonly LaterItem[], goal: RelatedGoal): LaterMatch[] {
   const goalWords = words(`${goal.title} ${goal.feature?.title ?? ''}`);
-  const homes = new Set([goal.number, ...(goal.feature ? [goal.feature.number] : [])]);
-  const scored: { match: LaterMatch; score: number }[] = [];
-  for (const item of items) {
-    if (item.notRelated.includes(goal.number)) continue;
-    const shared = [...words(`${item.title} ${item.body}`)].filter((w) => goalWords.has(w));
-    const named = item.about !== null && homes.has(item.about);
-    if (!named && shared.length < MIN_SHARED) continue;
-    scored.push({ match: { item, shared: named ? [] : shared }, score: (named ? 100 : 0) + shared.length });
-  }
-  return scored
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_MATCHES)
-    .map((s) => s.match);
+  return items
+    .map((item) => ({ item, shared: [...words(`${item.title} ${item.body}`)].filter((w) => goalWords.has(w)) }))
+    .filter((m) => m.shared.length >= MIN_SHARED)
+    .sort((a, b) => b.shared.length - a.shared.length)
+    .map((m) => ({ ...m, why: null }));
 }

@@ -35,7 +35,9 @@ const SUPERVISOR_TABLES = [
   'goal_evidence',
   'label_uses',
   'labels',
+  'listen_memory',
   'module_features',
+  'module_goals',
   'module_questions',
   'modules',
   'owner_cases',
@@ -210,6 +212,8 @@ function sessionFlag(args: readonly string[]): string {
   return `${args[at]} ${args[at + 1]}`;
 }
 
+const V2_RETIRED_TABLES: readonly string[] = ['ejections'];
+
 test('v2 opens a copy of a v1 database without rewriting a row, and never touches the original', async () => {
   const m = migrate();
   const original = fileHash(m.v1);
@@ -217,7 +221,10 @@ test('v2 opens a copy of a v1 database without rewriting a row, and never touche
   const columns = tableColumns(m.v2);
   const { system } = boot(m);
   const after = tableDigests(m.v2, columns);
-  for (const [table, digest] of Object.entries(before)) assert.equal(after[table], digest, `${table} is unchanged`);
+  for (const [table, digest] of Object.entries(before)) {
+    if (V2_RETIRED_TABLES.includes(table)) assert.equal(after[table], undefined, `${table} is retired and dropped`);
+    else assert.equal(after[table], digest, `${table} is unchanged`);
+  }
   assert.deepEqual(
     Object.keys(after)
       .filter((t) => !(t in before))

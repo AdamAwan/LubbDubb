@@ -3,7 +3,6 @@ import type { ControlUsage, EnvironmentHealthReading } from '../types.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import { age, fmtUsd, relTime } from '../components/util.js';
 import { panelUsage } from '../cockpit/usage.js';
-import { signalRows } from './WorldSignals.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -194,7 +193,6 @@ export function menuEntries(view: CockpitView, actions: CockpitActions, themeUns
   const faults = view.state.errors.length;
   const queued = view.state.jobs.filter((job) => job.status === 'queued').length;
   const build = buildReading(view);
-  const signals = signalRows(view).length;
   return [
     {
       key: 'faults',
@@ -230,17 +228,6 @@ export function menuEntries(view: CockpitView, actions: CockpitActions, themeUns
       onPick: () => actions.openPanel('build'),
     },
     ...envEntries(view, actions),
-    {
-      key: 'signals',
-      icon: 'bolt',
-      label: 'Signals',
-      value: `${signals}`,
-      tone: null,
-      quiet: signals === 0,
-      title: 'What the world did — the feed the queue is decided off',
-      usage: panelUsage('signals'),
-      onPick: () => actions.openPanel('signals'),
-    },
     {
       key: 'record',
       icon: 'book',

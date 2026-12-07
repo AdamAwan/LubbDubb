@@ -1,4 +1,11 @@
-import type { Issue, IssueAppraisal, IssueDelivery, Retrospective, ScratchPadSummary } from '../types.js';
+import type {
+  Issue,
+  IssueAppraisal,
+  IssueRelative,
+  IssueDelivery,
+  Retrospective,
+  ScratchPadSummary,
+} from '../types.js';
 import { issueCommentRef } from './refUrls.js';
 import { isAreaPathMissing, placementAsks, type AreaPathTree, type PlacementTypePolicy } from '../intake/placement.js';
 import { issuePickupStatus, type IssuePickupContext } from '../dispatcher/issuePickup.js';
@@ -36,13 +43,14 @@ export function issueReads(r: ContextReadsOn) {
   const retainedRuns = () => {
     const retained = retainedRunIssues(issueRuns, world.issues);
     const mirrored = new Map(store.tickets.readTrackerItems(retained.map((i) => i.number)).map((t) => [t.number, t]));
+    const parentOf = retainedParents(store, world.issues, [...mirrored.values()]);
     return retained.flatMap((issue) => {
       const run = runByOrigin.get(issueConclusionOrigin(issue.number));
       if (run === undefined) return [];
       const ticket = mirrored.get(issue.number);
       return [
         {
-          ...enrichIssue(issue),
+          ...enrichIssue(ticket?.parent === undefined ? issue : { ...issue, parent: parentOf(ticket.parent) }),
           stale: {
             lastSeenAt: run.updatedAt,
             tracker: ticket
@@ -54,6 +62,27 @@ export function issueReads(r: ContextReadsOn) {
     });
   };
   return { workNodes, spend, placementCtx, retainedRuns, enrichIssue };
+}
+
+/** A closed goal is gone from the world, so its parent is read from the tracker mirror. → docs/spec/11-needs-you.md#owners-on-the-line */
+function retainedParents(
+  store: ContextReadsOn['store'],
+  live: readonly Issue[],
+  tickets: readonly { parent?: { number: number } | null }[],
+) {
+  const wanted = tickets.flatMap((t) => (t.parent == null ? [] : [t.parent.number]));
+  const known = new Map(store.tickets.readTrackerItems(wanted).map((t) => [t.number, t]));
+  return (parent: { number: number; title: string } | null): IssueRelative | null => {
+    if (parent === null) return null;
+    const read = live.find((i) => i.number === parent.number) ?? known.get(parent.number);
+    return {
+      number: parent.number,
+      title: read?.title ?? parent.title,
+      issueType: read?.issueType ?? '',
+      workItemState: read?.workItemState ?? '',
+      state: read?.state ?? 'open',
+    };
+  };
 }
 
 function issueEnricher(

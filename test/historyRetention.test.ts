@@ -117,17 +117,6 @@ test('recent history, live work and anything a person may still open are kept', 
   store.transcripts.appendTranscript(dead.id, 'crashed output');
   store.transcripts.flushTranscript(dead.id);
 
-  const ejected = finished(store, 'done', 'ejected output');
-  store.ejections.recordEjection({
-    originRef: 'issue:7',
-    branch: null,
-    worktreePath: null,
-    agentId: ejected.agent.id,
-    taskId: ejected.task.id,
-    sessionId: null,
-    reason: 'taking it over',
-  });
-
   const asked = finished(store, 'failed', 'asked output');
   store.escalations.createEscalation({
     type: 'answer_question',
@@ -147,8 +136,6 @@ test('recent history, live work and anything a person may still open are kept', 
   assert.equal(store.tasks.getTask(active.id)?.prompt, 'live brief', 'an active task');
   assert.equal(store.transcripts.getTranscript(dead.id), 'crashed output', 'a crash still awaiting recovery');
   assert.equal(store.tasks.getTask(crashed.id)?.prompt, 'crashed brief', 'the brief a requeue would quote');
-  assert.equal(store.transcripts.getTranscript(ejected.agent.id), 'ejected output', 'an unsettled ejection');
-  assert.equal(store.tasks.getTask(ejected.task.id)?.prompt, 'a long brief', 'the brief an ejection hands over');
   assert.equal(store.transcripts.getTranscript(asked.agent.id), 'asked output', 'an agent with an open escalation');
   assert.equal(store.transcripts.getTranscript(recent.agent.id), 'recent output', 'inside the window');
   assert.equal(store.tasks.getTask(recent.task.id)?.prompt, 'a long brief', 'inside the window');

@@ -155,10 +155,9 @@ export function elapsed(fromIso: string, toIso: string | null, now: number = Dat
  * once it is up.
  *
  * `relTime` is for a stamp that has already happened, and clamps a future one to
- * `0s ago` — which is not a rounding error, it is the wrong sentence: an ejection
- * with seven hours left read as one the harness was about to take back, and a
- * stall park read as already spent. A deadline is a different question from an
- * age, so it gets its own reading. → `ejectedRow`, `agentState`
+ * `0s ago` — which is not a rounding error, it is the wrong sentence: a stall
+ * park read as already spent. A deadline is a different question from an age,
+ * so it gets its own reading.
  */
 export function timeLeft(iso: string, now: number = Date.now()): string {
   const secs = Math.round((new Date(iso).getTime() - now) / 1000);

@@ -120,6 +120,7 @@ function stopDesks(system: System): void {
   system.standup?.stop();
   system.signals?.stop();
   system.inboxSorter?.stop();
+  system.inboxMatcher?.stop();
   if (system.teams !== null && !('off' in system.teams)) system.teams.stop();
   system.runtimeHealth.stop();
 }

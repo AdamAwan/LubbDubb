@@ -58,7 +58,7 @@ nothing rewrites it. The one cost is self-resolving: a landing that was already 
 this ships reads as freshly-absent on upgrade, and needs another six probe intervals before it is
 reported again.
 
-What this does not cover: `stuckGoals` resets the clock on *any* change through `unknown`, on the
+What this does not cover: `stuckGoals` resets the clock on _any_ change through `unknown`, on the
 view that a reading nobody could get an answer for should not quietly keep counting as the same
 absence. The consequence is that a reading stuck except for one inconclusive probe never gets
 reported, because that one `unknown` resets it. If that turns out to matter, `unknown` should be

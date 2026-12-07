@@ -16,7 +16,6 @@ export type * from './types/plans.js';
 export type * from './types/validation.js';
 export type * from './types/usage.js';
 export type * from './types/decisions.js';
-export type * from './types/ejection.js';
 export type * from './types/selfUpdate.js';
 export type * from './types/pets.js';
 export type * from './types/environments.js';

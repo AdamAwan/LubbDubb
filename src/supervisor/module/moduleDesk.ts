@@ -2,6 +2,7 @@ import type { ErrorRecorder } from '../../errorLog.js';
 import type { Issue } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 import { featureLive, QUESTION_WAIT_MS } from '../feature/features.js';
+import { isIssueKey } from '../fleet.js';
 import { moduleKey } from './moduleKey.js';
 import type { ModuleOf } from './moduleOf.js';
 import { liveFeaturesOf, moduleLive } from './modules.js';
@@ -22,9 +23,10 @@ interface ModuleDeskDeps {
   errors: ErrorRecorder;
 }
 
-/** At the end of each cycle: places each feature supervisor's feature in its module, keeps the weekly look, and passes on questions left too long. */
+/** At the end of each cycle: places each feature supervisor's feature, and each goal with no Feature, in its module, keeps the weekly look, and passes on questions left too long. */
 export class ModuleDesk {
   private readonly asking = new Set<number>();
+  private readonly askingGoals = new Set<number>();
   private readonly inflight = new Set<Promise<void>>();
 
   constructor(private readonly d: ModuleDeskDeps) {}
@@ -61,6 +63,38 @@ export class ModuleDesk {
       if (held !== undefined && Date.parse(held.askedAt) > due) continue;
       this.ask(moduleOf, issue);
     }
+    this.placeGoals(moduleOf, issues, due);
+  }
+
+  private placeGoals(moduleOf: ModuleOf, issues: ReadonlyMap<number, Issue>, due: number): void {
+    const { store, config } = this.d.deps;
+    const containers = new Set(config.issueContainerTypes);
+    for (const issue of issues.values()) {
+      if (issue.state !== 'open' || (issue.parent ?? null) !== null || !isIssueKey(issue.number)) continue;
+      if (issue.issueType != null && containers.has(issue.issueType)) continue;
+      if (store.features.isFeature(issue.number) || this.askingGoals.has(issue.number)) continue;
+      if (store.supervisor.get(issue.number)?.status === 'retired') continue;
+      const held = store.modules.goalModuleOf(issue.number);
+      if (held !== undefined && Date.parse(held.askedAt) > due) continue;
+      this.askGoal(moduleOf, issue);
+    }
+  }
+
+  /** A goal with no Feature is placed for the line alone: no module supervisor is born, told or given it. */
+  private askGoal(moduleOf: ModuleOf, issue: Issue): void {
+    this.askingGoals.add(issue.number);
+    const running = moduleOf
+      .moduleOf(issue)
+      .then((answer) => {
+        if (answer === 'unknown' || !this.d.deps.store.open) return;
+        this.d.deps.store.modules.setGoalModuleOf(issue.number, answer.module);
+      })
+      .catch((err: unknown) => this.record(`Placing goal #${issue.number} in its module failed.`, err))
+      .finally(() => {
+        this.askingGoals.delete(issue.number);
+        this.inflight.delete(running);
+      });
+    this.inflight.add(running);
   }
 
   private ask(moduleOf: ModuleOf, issue: Issue): void {

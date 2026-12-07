@@ -7,7 +7,6 @@ import { DEFAULT_BURN, validateBurnPolicy, type BurnPolicy } from '../insights/s
 import { DEFAULT_RUNWAY, validateRunwayPolicy, type RunwayPolicy } from '../supply/runway.js';
 import type { SelfUpdatePolicy } from '../selfUpdate/upgradePlan.js';
 import { DEFAULT_VALIDATION, type ValidationPolicy } from '../validation/policy.js';
-import { DEFAULT_EJECTION, type EjectionPolicy } from '../ejection/policy.js';
 import { DEFAULT_PR_REVIEW, type PrReviewPolicy } from '../review/policy.js';
 import { DEFAULT_BOT_PRS, type BotPrPolicy } from '../botPrs/policy.js';
 import { DEFAULT_LOCAL_RUN, type LocalRunPolicy } from '../localRun/policy.js';
@@ -100,7 +99,6 @@ export interface Config {
   autoUseAgentDescriptions: boolean;
   selfUpdate: SelfUpdatePolicy;
   validation: ValidationPolicy;
-  ejection: EjectionPolicy;
   review: PrReviewPolicy;
   botPrs: BotPrPolicy;
   localRun: LocalRunPolicy;
@@ -285,7 +283,6 @@ const DEFAULTS: Config = {
     snoozeMs: 30 * 60 * 1000,
   },
   validation: DEFAULT_VALIDATION,
-  ejection: DEFAULT_EJECTION,
   review: DEFAULT_PR_REVIEW,
   botPrs: DEFAULT_BOT_PRS,
   localRun: DEFAULT_LOCAL_RUN,
@@ -424,7 +421,6 @@ export const DEEP_MERGED_BLOCKS = [
   'runway',
   'selfUpdate',
   'validation',
-  'ejection',
   'review',
   'botPrs',
   'localRun',

@@ -178,7 +178,7 @@ export function readGoalWatchRecords(store: System['store'], goalRef: string): G
   const windows = watchWindowReadings({
     windows: store.watches.listWatchWindows().filter((w) => w.goalRef === goalRef),
     checks,
-    readings: store.watches.listWatchReadings().filter((r) => r.goalRef === goalRef),
+    readings: store.watches.listLatestWatchReadings(goalRef),
     waiting: openWatchAsks(store, { goalRef }),
   });
   const standing = watchOutcomeStanding({

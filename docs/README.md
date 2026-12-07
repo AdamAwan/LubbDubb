@@ -56,7 +56,8 @@ Read in order; each builds on the ones before it.
 | [32 — Cancel is scoped by goal](spec/32-remote-validation.md)          | Cancelling a remote run ends the named goal's own live run, never whichever run holds the tenant  |
 | [33 — The setup skill](spec/33-the-setup-skill.md)                     | `/setup-lubbdubb`, and where the harness points a new operator at it                              |
 | [34 — An author reads as a name](spec/34-author-names.md)              | Azure authors read as display names, never email addresses; identity still compares `uniqueName`  |
-| [35 — Linking a PR from a cross-reference](spec/35-linked-pull-request.md) | A GitHub issue's linked PR only names PRs from this repository, matched case-insensitively        |
+| [35 — Ejection is removed](spec/35-ejection-removed.md)                | v1's ejection, its holds, routes, tools, table and config keys, gone                              |
+| [36 — Linking a PR from a cross-reference](spec/36-linked-pull-request.md) | A GitHub issue's linked PR only names PRs from this repository, matched case-insensitively      |
 
 ## What v2 inherits: `v1/`
 
@@ -172,7 +173,7 @@ deliberately left unchecked, and why, is in
 | [32](v1/32-local-validation.md)    | Local validation           | The fleet driving that environment: the plan, the browser, the reading, and the fix it schedules                                                                     |
 | [33](v1/33-story-sequencing.md)    | Story sequencing           | The order the stories under a Feature are worked in, where it comes from, and the hold it puts on a story                                                            |
 | [34](v1/34-usage-metrics.md)       | Usage metrics              | What the harness asks of a person and what they do about it: the ledger, surface reach, the digest section                                                           |
-| [35](v1/35-ejection.md)            | Ejection                   | Taking a running agent's work into your own Claude Code: the claim, the held slot, the handoff, the three ways back                                                  |
+| [35](v1/35-ejection.md)            | Ejection                   | Removed in v2 ([35](spec/35-ejection-removed.md))                                                                                                                    |
 | [36](v1/36-remote-validation.md)   | Remote validation          | The sheet a goal's arrival assembles: its three row kinds, the gate, the runner contract, and what a `spec` reading is                                               |
 | [37](v1/37-bot-prs.md)             | Bot pull requests          | The separate read of a dependency bot's pull requests, how an update's size is read, and the tab that draws them                                                     |
 | [38](v1/38-bug-investigation.md)   | Bug investigation          | The investigate label, the read-only investigator, the hold on the planner, and the three ways its findings are resolved                                             |

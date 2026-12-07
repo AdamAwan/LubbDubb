@@ -59,8 +59,6 @@ export interface Place extends OrchPlace {
   featurePrs: FeaturePrFilter;
   /** Whether the Pets page draws the pets that have been blended. */
   petsBlended: boolean;
-  /** Which shape the overview draws in. */
-  overview: OverviewShape;
   /** Which band the Errors tab draws, or null for the first. → 39-app-errors.md#in-the-cockpit */
   errorsBand: string | null;
   /** Whether the Errors tab draws the steady and gone groups it folds away by default. */
@@ -73,6 +71,8 @@ export interface Place extends OrchPlace {
   errorsText: string | null;
   /** Whether the feature board is read as a board or worked one Feature at a time. */
   featureMode: FeatureMode;
+  /** Which goals the Watch tab draws. */
+  watchFilter: WatchFilter;
   /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/11-needs-you.md#the-ask-in-front */
   needsAsk: string | null;
   /** Whether the operator folded the ask in front. */
@@ -83,25 +83,15 @@ export interface Place extends OrchPlace {
 }
 
 /**
- * The overview's shape. `cards` is what the deployment has always drawn — fleet,
- * goals, pull requests. `focus` leads with what the operator must answer rather
- * than what the harness is doing.
- */
-export type OverviewShape = 'cards' | 'focus';
-export const OVERVIEW_SHAPES: readonly OverviewShape[] = ['cards', 'focus'];
-
-/* `overview=next` is what this shape was called, and a link naming it is one an
-   operator saved or sent — so it lands on the shape rather than falling back to
-   Cards, which is the wrong surface and says nothing about why. */
-const OVERVIEW_WAS: Record<string, OverviewShape> = { next: 'focus' };
-
-/**
  * How the feature board is read. `board` is every Feature at once, which answers
  * "how is the work going". `focus` is one Feature with its asks in front, which
  * answers "what do I do about it".
  */
 export type FeatureMode = 'board' | 'focus';
 export const FEATURE_MODES: readonly FeatureMode[] = ['board', 'focus'];
+
+export type WatchFilter = 'all' | 'wants' | 'watching' | 'waiting';
+const WATCH_FILTERS: readonly WatchFilter[] = ['all', 'wants', 'watching', 'waiting'];
 
 /**
  * How much of each Feature the board draws. `brief` is the full card — the headline,
@@ -133,7 +123,6 @@ const FEATURE_PRS: readonly FeaturePrFilter[] = ['open', 'done', 'all'];
 
 const TABS: readonly ConsoleTab[] = [
   'home',
-  'overview',
   'needs',
   'prs',
   'tickets',
@@ -141,15 +130,15 @@ const TABS: readonly ConsoleTab[] = [
   'bots',
   'handled',
   'inbox',
-  'reviewers',
   'errors',
   'insights',
+  'watch',
   'pets',
   'config',
   'feed',
 ];
 
-const HOME_TABS: readonly ConsoleTab[] = ['home', 'overview', 'needs', 'prs', 'tickets', 'features'];
+const HOME_TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'tickets', 'features'];
 
 const DEFAULT_HOME: ConsoleTab = 'needs';
 
@@ -208,8 +197,8 @@ export const NOWHERE: Place = {
   featureClosed: false,
   featurePrs: 'open',
   petsBlended: false,
-  overview: 'cards',
   featureMode: 'board',
+  watchFilter: 'all',
   errorsBand: null,
   errorsSteady: false,
   errorsSort: 'state',
@@ -227,12 +216,16 @@ const TAB_ALIASES: Readonly<Record<string, ConsoleTab>> = {
   backlog: 'tickets',
   work: 'tickets',
   inflight: 'needs',
+  overview: 'home',
+  reviewers: 'needs',
 };
 
 const PANEL_ALIASES: Readonly<Record<string, ConsoleTab>> = {
   /* The vivarium panel is the Pets page now, so a saved `?panel=pets` link lands
      on the surface that absorbed it rather than on the overview. */
   pets: 'pets',
+  signals: 'feed',
+  upnext: 'feed',
 };
 const SECTIONS: readonly string[] = GOAL_SECTIONS;
 export const DISCUSSION_KINDS: readonly DiscussionKind[] = ['note', 'idea', 'question', 'decision'];
@@ -246,8 +239,6 @@ const PANEL_NAMES: Record<Exclude<ConsolePanel, null | { ask: string }>, true> =
   faults: true,
   launch: true,
   build: true,
-  upnext: true,
-  signals: true,
   environments: true,
   localRun: true,
   tenants: true,
@@ -349,8 +340,8 @@ function readFeatureBoard(
   | 'featureClosed'
   | 'featurePrs'
   | 'petsBlended'
-  | 'overview'
   | 'featureMode'
+  | 'watchFilter'
 > {
   return {
     featureCard: readPrNumber(param(query, 'card')),
@@ -359,8 +350,8 @@ function readFeatureBoard(
     featureClosed: query.has('closed'),
     featurePrs: FEATURE_PRS.find((f) => f === param(query, 'prs')) ?? 'open',
     petsBlended: query.has('blended'),
-    overview: readOverview(param(query, 'overview')),
     featureMode: FEATURE_MODES.find((m) => m === param(query, 'fmode')) ?? 'board',
+    watchFilter: WATCH_FILTERS.find((w) => w === param(query, 'wfilter')) ?? 'all',
   };
 }
 
@@ -514,8 +505,8 @@ function writeFeatureBoard(query: URLSearchParams, place: Place): void {
   if (place.featureClosed) query.set('closed', '1');
   if (place.featurePrs !== 'open') query.set('prs', place.featurePrs);
   if (place.petsBlended) query.set('blended', '1');
-  if (place.overview !== 'cards') query.set('overview', place.overview);
   if (place.featureMode !== 'board') query.set('fmode', place.featureMode);
+  if (place.watchFilter !== 'all') query.set('wfilter', place.watchFilter);
 }
 
 function writeErrors(query: URLSearchParams, place: Place): void {
@@ -538,9 +529,4 @@ export function placeQuery(place: Place): string {
   writeNeeds(query, place);
   const encoded = query.toString();
   return encoded === '' ? '' : `?${encoded}`;
-}
-
-function readOverview(value: string | null): OverviewShape {
-  if (value === null) return 'cards';
-  return OVERVIEW_SHAPES.find((o) => o === value) ?? OVERVIEW_WAS[value] ?? 'cards';
 }

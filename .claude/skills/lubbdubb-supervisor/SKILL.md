@@ -39,6 +39,19 @@ whatever this file says, and approvals, caps, budgets and the maximum watch appl
   failed; a watch reading regressed; the plan and the code disagree.
 - **Neither:** a routine reading found nothing. Say nothing; set the next timer.
 
+## Reviewing a plan
+
+As a feature supervisor, before `review_plan`, search for what bears on the plan and list each search
+in `searched`:
+
+- `docs/finish-list.md`, `docs/roadmap.md` and the spec that owns the feature, for what was asked for
+  or decided and the ticket does not say.
+- The `recent-errors` and `tool-usage` scripts (`lubbdubb-sources`), narrowed to the feature, for
+  live bugs and how much the feature is used.
+- Each open question the planner named.
+
+A request the ticket lacks is a `suggest_change`. What only the operator can settle goes in `unknowns`.
+
 ## After a release
 
 How soon to test: within 30 minutes of the operator's instance restarting onto the merge commit; run

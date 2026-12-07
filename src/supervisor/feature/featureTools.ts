@@ -33,6 +33,7 @@ import { liveModuleOf, moduleContextFor } from '../module/modules.js';
 import { askModule, passOnQuestion } from '../module/questions.js';
 import { liveGoalsOf } from './features.js';
 import { changedFields, fieldList } from './storyChanges.js';
+import { judgeGoal, reviewPlan } from './featureReviewTools.js';
 
 // → docs/spec/22-feature-supervisor.md#tools
 
@@ -42,6 +43,8 @@ export const FEATURE_TOOL_NAMES = [
   'forward_question',
   'notify_goal',
   'suggest_change',
+  'review_plan',
+  'judge_goal',
   'ask_operator',
   'timer_set',
   'read_try',
@@ -394,6 +397,8 @@ const FEATURE_TOOLS: Record<FeatureToolName, SupervisorToolFactory> = {
   forward_question: forwardQuestionTool,
   notify_goal: notifyGoal,
   suggest_change: suggestChange,
+  review_plan: reviewPlan,
+  judge_goal: judgeGoal,
   ask_operator: featureAskOperator,
   timer_set: timerSet,
   read_try: readTry,

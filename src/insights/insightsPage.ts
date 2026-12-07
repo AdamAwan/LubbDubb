@@ -26,7 +26,7 @@ import { buildEffortSplit, type GoalFacts } from './insightsEffort.js';
 import { buildTrends, type ReviewThread } from './insightsTrends.js';
 import { buildVitals, firstSendBacks, type Counting, type Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
-import { countFindings, type FindingsInput } from './findings.js';
+import { countFindings, type FindingsInput, type MissingResource } from './findings.js';
 import { beforeAfterLines, CHECK_MS, countCheck, returnedLine, type CheckCount } from './beforeAfter.js';
 import { applyFilings, type NamedFiling } from './findingFilings.js';
 import { countModule, moduleLook, type ModuleCounts, type ModuleCountsInput } from './moduleCounts.js';
@@ -65,6 +65,7 @@ export interface InsightsPageInput {
   /** Every supervisor wake since the week before the window. */
   wakes: readonly WakeFact[];
   mcpCalls: readonly McpCall[];
+  missingResources: readonly MissingResource[];
   checkVerdicts: readonly CheckVerdict[];
   recordsSince: number | null;
   acted: (subject: string) => FindingActed | null;
@@ -158,6 +159,7 @@ function findingsInput(
     merges: input.merges,
     sendBacks: input.sendBacks,
     mcpCalls: input.mcpCalls.filter((c) => within(Date.parse(c.createdAt), window.from, window.to)),
+    missingResources: input.missingResources,
     reviewStacks,
     labelUses: input.labelUses.filter((u) => within(Date.parse(u.at), window.from, window.to)),
     checkVerdicts: input.checkVerdicts,

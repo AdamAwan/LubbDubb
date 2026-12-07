@@ -189,7 +189,6 @@ function harnessSection(
       profiles: orderedProfiles(config.agentModels),
       defaultProfile: config.agentModels?.default ?? null,
       desktopFolder: config.repoRoot,
-      ejectionEnabled: config.ejection.enabled,
       localRunConfigured: localRunConfigured(config.localRun),
       localValidationBrowserConfigured: config.localValidation.browser !== null,
       localRunStopConfigured: config.localRun.stopInstruction.trim() !== '',
@@ -392,7 +391,6 @@ function fleetSection(
   | 'agents'
   | 'agentProgress'
   | 'endedAgents'
-  | 'ejections'
   | 'readying'
   | 'parkedOnLimit'
   | 'stallParks'
@@ -410,7 +408,6 @@ function fleetSection(
     agents: history().agents,
     agentProgress: liveAgentProgress(r),
     endedAgents: history().ended,
-    ejections: r.ejectionViews(),
     readying: system.readying.list(),
     parkedOnLimit: system.agents.limitedAgentIds(),
     stallParks: system.agents.stallDeadlines(),
@@ -465,10 +462,9 @@ function inboxSection(r: Reads): Pick<CockpitState, 'bugFilings' | 'humanTasks' 
   };
 }
 
-function activitySection(r: Reads): Pick<CockpitState, 'decisions' | 'worldEvents' | 'errors'> {
+function activitySection(r: Reads): Pick<CockpitState, 'decisions' | 'errors'> {
   return {
     decisions: r.shiftLog,
-    worldEvents: r.worldEvents,
     errors: r.store.errors.listErrors(100),
   };
 }

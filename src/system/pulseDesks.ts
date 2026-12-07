@@ -74,7 +74,6 @@ export interface PulseDeps {
   pool?: PoolDesk;
   discussionPulls?: DiscussionPullDesk;
   fleet?: { resumeExpiredParks(): LimitResumeFailure[]; completeExpiredStalls(): string[] };
-  ejections?: { sweepExpiries(): unknown[] };
   retention?: { run(): void };
   recordingRetention?: { run(): void };
   burn?: SpendBurnDesk;
@@ -176,7 +175,6 @@ const ENTRIES = [
   ...phase('open', [
     { id: 'parks', uses: 'fleet', readWorld: false, run: (d) => resumeExpiredParks(d) },
     { id: 'stalls', uses: 'fleet', readWorld: false, run: (d) => d.fleet?.completeExpiredStalls() },
-    { id: 'ejectionExpiries', uses: 'ejections', readWorld: false, run: (d) => d.ejections?.sweepExpiries() },
     { id: 'retention', pacesItself: true, readWorld: false, run: (d) => d.retention?.run() },
     { id: 'recordingRetention', pacesItself: true, readWorld: false, run: (d) => d.recordingRetention?.run() },
   ]),

@@ -3,11 +3,10 @@ import { issueOriginRef } from '../issueOrigins.js';
 import type { System } from '../system/system.js';
 import type { Decision, IssueInstruction, Plan, PlanPart, WorldSnapshot } from '../types.js';
 import type { Store } from '../store/store.js';
-import type { EjectionView, PlanPartView, PlanView, ValidationCheckView, ValidationResourceView } from '../wire.js';
+import type { PlanPartView, PlanView, ValidationCheckView, ValidationResourceView } from '../wire.js';
 import { buildRefUrls, decisionSubjectRef, issueCommentRef } from './refUrls.js';
 import { fleetHistory } from './fleetHistory.js';
 import { reopenedBaseline } from '../pr/prThreads.js';
-import { expiresAt } from '../ejection/policy.js';
 import type { IssuePickupContext } from '../dispatcher/issuePickup.js';
 import { investigationStandings } from '../intake/investigation.js';
 import { blockedGoals } from '../escalation/blocked.js';
@@ -45,8 +44,6 @@ export interface SnapshotOpts {
   setup?: SetupReading | null;
 }
 
-const EJECTION_ROWS = 40;
-
 type BaseReads = ReturnType<typeof baseReads>;
 type PlanReadsOn = BaseReads & ReturnType<typeof planReads>;
 type VerdictReadsOn = PlanReadsOn & ReturnType<typeof verdictReads>;
@@ -71,14 +68,6 @@ export function baseReads(system: System, opts: SnapshotOpts | undefined) {
   const attachments = once(() => store.jobs.listAllAttachments());
   const jobs = once(() => store.jobs.listJobs());
   const humanTasks = store.humanTasks.listHumanTasks();
-  const ejectionViews = (): EjectionView[] =>
-    store.ejections.listEjections(EJECTION_ROWS).map((row) => ({
-      ...row,
-      expiresAt: expiresAt(row.ejectedAt, config.ejection),
-      neverContacted:
-        row.lastSeenAt === null &&
-        Date.now() - Date.parse(row.ejectedAt) >= config.ejection.contactGraceMinutes * 60_000,
-    }));
   const allHumanTasks = once(() => store.humanTasks.listAllHumanTasks());
   const watchAsks = once(() => openWatchAsks(store, { tasks: allHumanTasks() }));
   const proposals = store.escalations.listProposals();
@@ -110,7 +99,6 @@ export function baseReads(system: System, opts: SnapshotOpts | undefined) {
     attachments,
     jobs,
     humanTasks,
-    ejectionViews,
     allHumanTasks,
     watchAsks,
     proposals,
@@ -238,7 +226,7 @@ export function verdictReads({ store, config, opts, watchAsks }: PlanReadsOn) {
     watchWindowReadings({
       windows: store.watches.listWatchWindows(),
       checks: goalWatches(),
-      readings: store.watches.listWatchReadings(),
+      readings: store.watches.listLatestWatchReadings(),
       waiting: watchAsks(),
     }),
   );
@@ -324,9 +312,8 @@ export function contextReads(r: VerdictReadsOn) {
 }
 
 function activityReads(r: VerdictReadsOn, recentDecisions: () => Decision[]) {
-  const { store, connector, world, tasks, proposals, appraisals, issueRuns, bugFilings, humanTasks } = r;
+  const { connector, world, tasks, proposals, appraisals, issueRuns, bugFilings, humanTasks } = r;
   const { wirePlans } = r;
-  const worldEvents = store.world.listWorldEvents(100);
   const shiftLog = recentDecisions()
     .slice(0, 100)
     .map((d) => ({ ...d, subjectRef: decisionSubjectRef(d.action) }));
@@ -341,7 +328,6 @@ function activityReads(r: VerdictReadsOn, recentDecisions: () => Decision[]) {
       ...proposals.map((p) => p.ref),
       ...wirePlans.map((p) => p.statusCommentRef),
       ...appraisals.map((a) => issueCommentRef(a.originRef, a.commentRef)),
-      ...worldEvents.map((e) => e.ref),
       ...tasks.map((t) => t.originRef),
       ...world.issues.map((i) => issueOriginRef('root', i.number)),
       ...issueRuns.map((r) => r.originRef),
@@ -349,7 +335,7 @@ function activityReads(r: VerdictReadsOn, recentDecisions: () => Decision[]) {
     ],
     resolve: (ref) => connector.resolveRefUrl(ref),
   });
-  return { worldEvents, shiftLog, refUrls };
+  return { shiftLog, refUrls };
 }
 
 /**

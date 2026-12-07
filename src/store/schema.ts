@@ -53,7 +53,6 @@ import { MCP_CALLS_SCHEMA } from './schema/mcpCalls.js';
 import { POOL_SCHEMA } from './schema/pool.js';
 import { LOCAL_VALIDATIONS_SCHEMA } from './schema/localValidations.js';
 import { RATE_LIMITS_SCHEMA } from './schema/rateLimits.js';
-import { EJECTIONS_SCHEMA } from './schema/ejections.js';
 import { PR_DESCRIPTIONS_SCHEMA } from './schema/prDescriptions.js';
 import { BOT_PR_RISKS_SCHEMA } from './schema/botPrRisks.js';
 import { INVESTIGATIONS_SCHEMA } from './schema/investigations.js';
@@ -74,6 +73,7 @@ import { SEND_BACKS_SCHEMA } from './schema/sendBacks.js';
 import { CHECK_VERDICTS_SCHEMA } from './schema/checkVerdicts.js';
 import { FINDINGS_SCHEMA } from './schema/findings.js';
 import { LABELS_SCHEMA } from './schema/labels.js';
+import { LISTEN_SCHEMA } from './schema/listen.js';
 
 export const SCHEMA =
   TASKS_SCHEMA +
@@ -129,7 +129,6 @@ export const SCHEMA =
   POOL_SCHEMA +
   LOCAL_VALIDATIONS_SCHEMA +
   RATE_LIMITS_SCHEMA +
-  EJECTIONS_SCHEMA +
   PR_DESCRIPTIONS_SCHEMA +
   BOT_PR_RISKS_SCHEMA +
   INVESTIGATIONS_SCHEMA +
@@ -149,4 +148,5 @@ export const SCHEMA =
   SEND_BACKS_SCHEMA +
   CHECK_VERDICTS_SCHEMA +
   FINDINGS_SCHEMA +
-  LABELS_SCHEMA;
+  LABELS_SCHEMA +
+  LISTEN_SCHEMA;

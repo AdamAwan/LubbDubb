@@ -205,7 +205,7 @@ function view(state: CockpitView['state']): CockpitView {
     viewingScratchpad: null,
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 }
 

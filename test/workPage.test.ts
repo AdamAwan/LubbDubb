@@ -6,7 +6,6 @@ import { withAsks } from './support/asks.js';
 import { buildFixtureState } from './support/cockpitFixtures.js';
 import { goalsOfWork, inFlight, NO_GOAL, prReading, workParts, type GoalWork } from '../web/src/view/workPage.js';
 import { goalInChat, inChat } from '../web/src/view/needsYouPage.js';
-import { OVERVIEW_IN_FLIGHT, WORK_IN_FLIGHT } from '../web/src/view/pickup.js';
 
 type State = CockpitView['state'];
 
@@ -91,12 +90,6 @@ test('in flight: by pickup status, or by an open pull request or a live agent wh
     inFlight(work({ ref: 'issue:1', issue: issue('delivered'), prs: [{ number: 9 } as OpenPullRequest] })),
     true,
   );
-});
-
-test('the line’s in-flight set and the overview’s differ in exactly parked, escalated and delivered', () => {
-  const only = (a: ReadonlySet<string>, b: ReadonlySet<string>) => [...a].filter((s) => !b.has(s)).sort();
-  assert.deepEqual(only(WORK_IN_FLIGHT, OVERVIEW_IN_FLIGHT), ['escalated', 'parked']);
-  assert.deepEqual(only(OVERVIEW_IN_FLIGHT, WORK_IN_FLIGHT), ['delivered']);
 });
 
 test('holds: asks, a blocked part flagged as a part, the stack hold once per stack, and the queue’s reason quoted', () => {

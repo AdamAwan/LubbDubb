@@ -63,6 +63,8 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'scratchpad.view': { label: 'Opened the scratchpad', blurb: 'The shared notes were reached' },
   'scratchpad.edit': { label: 'Wrote in the scratchpad', blurb: 'The shared notes were changed' },
   'insights.view': { label: 'Opened Insights', blurb: 'The page was reached' },
+  'watch-tab.view': { label: 'Opened Watch', blurb: 'Released goals and their readings were reached' },
+  'watch-tab.filter': { label: 'Filtered Watch', blurb: 'The Watch tab was narrowed to one group of goals' },
   'insights.expand': { label: 'Opened the records', blurb: 'The raw tables were unfolded' },
   'insights.accept': { label: 'Acted on a finding', blurb: 'One of a finding’s actions was pressed' },
   'config.view': { label: 'Opened configuration', blurb: 'The settings were reached' },
@@ -128,7 +130,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     blurb: 'Its conversation was dropped and the work queued again',
   },
   'agent.abandon': { label: 'Removed crashed work', blurb: 'A crashed agent’s work was abandoned' },
-  'agent.close': { label: 'Closed an agent', blurb: 'The drawer, the eject dialog or the ended shifts were shut' },
+  'agent.close': { label: 'Closed an agent', blurb: 'The drawer or the ended shifts were shut' },
   'local-run.expand': { label: 'Read into the local run', blurb: 'Earlier parts or its output were opened' },
   'local-run.filter': { label: 'Picked a local target', blurb: 'A goal or part was chosen in the picker' },
   'local-run.edit': { label: 'Refreshed the local run', blurb: 'The checkout was moved to its branch’s tip' },
@@ -323,11 +325,19 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   },
   'listen.open': {
     label: 'Opened a Claude chat',
-    blurb: 'A new chat was started from Needs you — the listen loop, or one ask or pull request',
+    blurb: 'A new chat was started on the listen loop — from Needs you, the top bar or its band',
   },
   'listen.copy': {
     label: 'Copied the listen command',
     blurb: 'The listen loop’s command was copied for a chat already open',
+  },
+  'listen.expand': {
+    label: 'Opened the listen pill',
+    blurb: 'The top bar’s listen pill was opened while no chat was listening',
+  },
+  'listen.close': {
+    label: 'Snoozed the listen band',
+    blurb: 'The band saying nobody is listening was hidden for the day, or the pill shut',
   },
   'bot-pr.view': { label: 'Opened bot pull requests', blurb: 'The dependency-bot pull request tab was reached' },
   'bot-pr.create': { label: 'Asked for a risk read', blurb: 'An agent was sent to classify the bot pull requests' },
@@ -348,9 +358,6 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'app-error.refresh': { label: 'Searched the tracker again', blurb: 'A failed search for an error key was retried' },
   'app-error.expand': { label: 'Read an app error', blurb: 'An error group’s message and stack were opened' },
   'app-error.close': { label: 'Folded an app error', blurb: 'An error group’s message and stack were folded away' },
-  'ejection.expand': { label: 'Opened a hand-back', blurb: 'The dialog for settling ejected work was opened' },
-  'ejection.accept': { label: 'Handed work back', blurb: 'Ejected work was settled' },
-  'ejection.close': { label: 'Closed a hand-back', blurb: 'The dialog was shut unsettled' },
   'theme.edit': { label: 'Picked a theme', blurb: 'A preset was chosen' },
   'theme.accept': { label: 'Saved a theme', blurb: 'The drafted theme was saved to this browser' },
   'theme.undo': { label: 'Reset the theme', blurb: 'A token, all tokens or unsaved changes were reverted' },
@@ -413,9 +420,5 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'discussion.open': {
     label: 'Opened a discussion',
     blurb: 'A story or feature’s discussion was opened in Claude Code, or its file in an editor',
-  },
-  'ejection.open': {
-    label: 'Opened ejected work',
-    blurb: 'The held worktree was opened in the operator’s own Claude Code',
   },
 };

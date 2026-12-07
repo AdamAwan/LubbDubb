@@ -40,6 +40,31 @@ interface Sent {
   sentAt: number;
 }
 
+/** What the listener keeps across a restart: the queue and the sent list. → docs/spec/11-needs-you.md#the-listen-loop-across-a-restart */
+export interface ListenerMemo {
+  queue: Sent[];
+  sent: Sent[];
+}
+
+export interface ListenMemory<T> {
+  load(): T | null;
+  save(memo: T): void;
+}
+
+function isSent(value: unknown): value is Sent {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as { item?: { kind?: unknown }; sentAt?: unknown };
+  return typeof v.sentAt === 'number' && ['ask', 'pr', 'goal'].includes(v.item?.kind as string);
+}
+
+/** A stored memo read back, keeping only the entries that still parse. */
+export function readListenerMemo(value: unknown): ListenerMemo | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as { queue?: unknown; sent?: unknown };
+  const list = (xs: unknown) => (Array.isArray(xs) ? xs.filter(isSent) : []);
+  return { queue: list(v.queue), sent: list(v.sent) };
+}
+
 export class Listener extends EventEmitter {
   private waiter: Waiter | null = null;
   private queue: Sent[] = [];
@@ -48,9 +73,19 @@ export class Listener extends EventEmitter {
   private lastEmptyReturn: number | null = null;
   private cancelGrace: (() => void) | null = null;
   private lastEmitted = '';
+  private lastSaved = '';
 
-  constructor(private readonly clock: ListenClock = realListenClock) {
+  constructor(
+    private readonly clock: ListenClock = realListenClock,
+    private readonly memory: ListenMemory<ListenerMemo> | null = null,
+  ) {
     super();
+    const memo = memory?.load() ?? null;
+    if (memo !== null) {
+      this.queue = memo.queue;
+      this.sent = memo.sent;
+      this.lastSaved = JSON.stringify(memo);
+    }
   }
 
   override on(event: 'changed', listener: () => void): this {
@@ -123,10 +158,20 @@ export class Listener extends EventEmitter {
   }
 
   private changed(): void {
+    this.remember();
     const seen = JSON.stringify(this.current());
     if (seen === this.lastEmitted) return;
     this.lastEmitted = seen;
     this.emit('changed');
+  }
+
+  private remember(): void {
+    if (this.memory === null) return;
+    const memo = { queue: this.queue, sent: this.sent };
+    const kept = JSON.stringify(memo);
+    if (kept === this.lastSaved) return;
+    this.lastSaved = kept;
+    this.memory.save(memo);
   }
 
   private state(): ListenerState {

@@ -17,17 +17,17 @@ import { untriagedCount } from '../worldBuckets.js';
 import { prsOnYou } from '../view/prsOnYou.js';
 import { tabUsage } from '../cockpit/usage.js';
 import { useNow, useThemeUnsaved } from '../hooks.js';
+import { ListenPill } from './listenControls.js';
 import { environmentsReading, menuEntries, usageReading } from './topBarReadings.js';
 
 // → docs/spec/17-cockpit.md
 
-const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'inbox', 'insights'];
+const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'watch', 'inbox', 'insights'];
 
 const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
 export const TAB_LABEL: Record<ConsoleTab, string> = {
   home: 'Home',
-  overview: 'Overview',
   needs: 'Needs you',
   prs: 'PRs',
   tickets: 'Tickets',
@@ -35,9 +35,9 @@ export const TAB_LABEL: Record<ConsoleTab, string> = {
   bots: 'Bot PRs',
   handled: 'Handled for you',
   inbox: 'Sources',
-  reviewers: 'Reviewers',
   errors: 'Errors',
   insights: 'Insights',
+  watch: 'Watch',
   pets: 'Pets',
   config: 'Config',
   feed: 'Orchestrator',
@@ -334,9 +334,7 @@ function BarMenu({ view, actions }: { view: CockpitView; actions: CockpitActions
   const [open, setOpen] = useState(false);
   const entries = menuEntries(view, actions, useThemeUnsaved());
   const flagged = entries.some((entry) => entry.tone !== null || entry.pending === true);
-  const title = flagged
-    ? 'More — something in here wants a look'
-    : 'More — faults, launch, build, signals, record and config';
+  const title = flagged ? 'More — something in here wants a look' : 'More — faults, launch, build, record and config';
   return (
     <div
       className="cn-menu-wrap"
@@ -446,6 +444,7 @@ export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitA
       <Environments view={view} actions={actions} />
 
       <div className="cn-reads">
+        <ListenPill view={view} />
         <Asks view={view} actions={actions} />
         {/* One pill, two readings — three where an environment declares a tenant
             command. Each is a gauge of *this machine and this account* rather than

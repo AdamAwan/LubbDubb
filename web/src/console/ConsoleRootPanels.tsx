@@ -7,11 +7,8 @@ import { holdingLabel, subjectLabel } from './askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 import { needBody } from './NeedsBand.js';
 import { openGoalForAsk } from './jump.js';
-import { queueRow } from './Overview.js';
 import { projectName } from '../view/updateAsks.js';
-import { WorldSignals } from './WorldSignals.js';
 import { EnvironmentsPanel } from './EnvironmentsPanel.js';
-import { PanelRows } from './PanelRow.js';
 import { RecordPanel } from '../components/RecordPanel.js';
 import { RoadmapPanel } from '../components/RoadmapPanel.js';
 import { LaunchPanel } from '../components/LaunchPanel.js';
@@ -40,8 +37,6 @@ const PANEL_TITLE: Record<Exclude<ConsolePanel, null | { ask: string }>, string>
   setup: 'Setup',
   record: 'The record',
   roadmap: 'Roadmap',
-  upnext: 'Up next',
-  signals: 'World signals',
   environments: 'Environments',
 };
 
@@ -193,13 +188,6 @@ function panelBody(
   switch (panel) {
     case 'faults':
       return <FaultLog view={view} actions={actions} />;
-    case 'upnext': {
-      const items = view.upNext;
-      if (items.length === 0) return <p className="cn-empty">Nothing is queued.</p>;
-      return <PanelRows rows={items.map((item) => queueRow(item, view, actions))} />;
-    }
-    case 'signals':
-      return <WorldSignals view={view} />;
     case 'environments':
       return <EnvironmentsPanel view={view} />;
     case 'localRun':

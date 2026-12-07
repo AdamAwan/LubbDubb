@@ -27,9 +27,29 @@ export interface Plan {
   evidence: PlanEvidence[];
   document: string | null;
   watchHint: WatchHint | null;
+  /** Where the planner found the ticket at odds with the code, the module's document, the notes or a source. */
+  conflicts: string | null;
+  /** The feature supervisor's review of the plan before its approval ask. → docs/spec/22-feature-supervisor.md#the-plan */
+  featureReview: FeatureReview | null;
+  /** The feature supervisor's check of the whole once the plan completes. → docs/spec/22-feature-supervisor.md#the-whole */
+  featureCheck: FeatureReview | null;
   statusCommentRef: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * `due`: the plan arrived and its feature has not been asked yet. `pending`: put to the feature supervisor.
+ * `none`: no live feature supervisor to ask. `passed`: not answered in time, or its supervisor went away.
+ */
+export type FeatureReviewStatus =
+  'due' | 'pending' | 'none' | 'passed' | 'endorsed' | 'concerns' | 'aligned' | 'misaligned';
+
+export interface FeatureReview {
+  status: FeatureReviewStatus;
+  feature: number | null;
+  note: string | null;
+  at: string;
 }
 
 export interface PlanCaveat {

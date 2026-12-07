@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS pr_reviews (
   verdict     TEXT NOT NULL,   -- 'clear' | 'findings'
   summary     TEXT NOT NULL,
   findings    TEXT NOT NULL,   -- JSON array of strings
+  departures  TEXT,            -- JSON array of strings: where the diff departs from the plan, ruling or module
   agent_id    TEXT,
   reviewed_at TEXT NOT NULL,
   -- The provider's id for the thread the findings were published into, where one
