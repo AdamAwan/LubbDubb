@@ -23,6 +23,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **A goal or pull request page opened from Needs you is drawn over it, never in its place.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 - **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
+- **A restart loses nothing sent to the listen loop**: the queue, the sent list and which pull requests auto-send has sent all outlive it. → [§](#the-listen-loop-across-a-restart) · `test/listener.test.ts`
 
 ## Home
 
@@ -239,6 +240,31 @@ reads and the listen loop's controls are as v1 says
 - Each goal heading in Your pull requests is the goal's title in full ink, with room above it, so
   the groups read apart.
 - The tab carries the count on the bar. A pull request page opened from it returns to it.
+
+## The listen loop across a restart
+
+v1 kept the listener in memory ([`docs/v1/44-needs-you.md#the-wait`](../v1/44-needs-you.md#the-wait)), so a
+restart dropped what the operator had sent and nobody had taken yet, emptied the sent strip, and made
+auto-send forget what it had sent, which is why v1 had it learn quietly on every boot and skip anything
+that became ready while the harness was down. v2 keeps all three in SQLite, in `listen_memory`
+(`src/store/listen.ts`): one JSON row per holder, `listener` and `autoSend`, written whole whenever
+it changes and read back once when the system is built.
+
+- **The queue and the sent list** are restored. An item sent before the restart and not yet taken is
+  handed to the next `ask_wait`, and the sent strip keeps its entries and their `sentAt`, still pruned on
+  read as v1 says.
+- **The open waiter and the item being worked are not.** A wait cannot outlive the process holding it;
+  the skill already answers the error by waiting again, and that wait clears the item being worked
+  anyway. So a restart still reads `off` until the chat calls again, and a chat closed while `busy` no
+  longer reads `busy` for ever. The worked item stays in `sent`, so sending it again after a restart is
+  not a duplicate — the same rule as when the chat has moved off it.
+- **Auto-send's memory** is restored with its `primed` flag. Once primed, a restart neither sends again
+  what it sent nor skips what became ready while the harness was down: the first pass after the restart
+  sends it. A boot with no memory yet, and switching the keys on, still only learn, as v1 says; switching
+  both keys off clears the memory.
+
+A stored row that does not parse is read as no memory, and each entry that does not parse is dropped,
+so a bad row costs what it held and never the boot.
 
 ## Keys
 

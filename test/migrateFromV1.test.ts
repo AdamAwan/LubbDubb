@@ -35,6 +35,7 @@ const SUPERVISOR_TABLES = [
   'goal_evidence',
   'label_uses',
   'labels',
+  'listen_memory',
   'module_features',
   'module_questions',
   'modules',

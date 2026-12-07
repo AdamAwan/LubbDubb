@@ -74,6 +74,7 @@ import { SEND_BACKS_SCHEMA } from './schema/sendBacks.js';
 import { CHECK_VERDICTS_SCHEMA } from './schema/checkVerdicts.js';
 import { FINDINGS_SCHEMA } from './schema/findings.js';
 import { LABELS_SCHEMA } from './schema/labels.js';
+import { LISTEN_SCHEMA } from './schema/listen.js';
 
 export const SCHEMA =
   TASKS_SCHEMA +
@@ -149,4 +150,5 @@ export const SCHEMA =
   SEND_BACKS_SCHEMA +
   CHECK_VERDICTS_SCHEMA +
   FINDINGS_SCHEMA +
-  LABELS_SCHEMA;
+  LABELS_SCHEMA +
+  LISTEN_SCHEMA;

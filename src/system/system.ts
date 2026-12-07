@@ -60,7 +60,7 @@ import { LocalRunWatch } from '../localRun/watch.js';
 import { LiveConfig } from '../config/configApply.js';
 import { ErrorLog } from '../errorLog.js';
 import { lateReads } from '../server/askReads.js';
-import { Listener, wireAutoSend } from './systemListen.js';
+import { buildListener, type Listener, wireAutoSend } from './systemListen.js';
 import type { SetupReading } from '../setup/reading.js';
 import {
   type BuildOptions,
@@ -210,7 +210,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const late = lateBinding();
   const base = buildFoundation(config, opts);
   const runtime = buildAgentRuntime(config, opts, base);
-  const listener = new Listener(opts.listenClock);
+  const listener = buildListener(base.store, opts.listenClock);
   const channels = buildChannels(config, base, late, listener);
   const crew = buildAgentManager(config, base, runtime, channels, late);
   const fleet = buildFleet(config, opts, base, channels, crew);

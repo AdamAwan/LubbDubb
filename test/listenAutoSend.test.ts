@@ -8,7 +8,7 @@ import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { McpDesktopServer } from '../src/mcp/desktop.js';
-import { AutoSend, autoSendWhy } from '../src/listen/autoSend.js';
+import { AutoSend, autoSendWhy, readAutoSendMemo, type AutoSendMemo } from '../src/listen/autoSend.js';
 import { DEFAULT_LISTEN, type ListenPolicy } from '../src/listen/policy.js';
 import { FakeListenClock } from '../src/listen/fakeListenClock.js';
 import type { ToolCallResult } from '../src/mcp/protocol.js';
@@ -232,4 +232,29 @@ test('a pull request pressed on the page keeps /lubbdubb:pr and a talk-through t
   } finally {
     sys.store.close();
   }
+});
+
+test('a restart keeps what was sent: none is sent again, and one that became ready while down is sent', () => {
+  const kept: { memo: AutoSendMemo | null } = { memo: null };
+  const memory = {
+    load: () => readAutoSendMemo(JSON.parse(JSON.stringify(kept.memo))),
+    save: (m: AutoSendMemo) => (kept.memo = m),
+  };
+  const policy = { ...DEFAULT_LISTEN, autoSendReviews: true, autoSendReady: true };
+  const sent: ListenItem[] = [];
+  const send = { send: (item: ListenItem) => (sent.push(item), { sent: true }) };
+
+  const before = new AutoSend(send, () => policy, memory);
+  before.observe(() => [openPr(1)]);
+  before.observe(() => [openPr(1), review(2)]);
+  assert.deepEqual(sent, [{ kind: 'pr', number: 2, why: 'review' }]);
+
+  const after = new AutoSend(send, () => policy, memory);
+  after.observe(() => [openPr(1), review(2), openPr(3)]);
+  assert.deepEqual(
+    sent.slice(1),
+    [{ kind: 'pr', number: 3, why: 'ready' }],
+    'primed already, so 3 is sent and 2 is not',
+  );
+  assert.equal(readAutoSendMemo({ primed: 'yes', seen: [] }), null, 'a memo that does not parse is no memo');
 });

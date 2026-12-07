@@ -17,6 +17,7 @@ import { backfillTaskDispatchKind, TaskStore, TASK_COLUMNS } from './tasks.js';
 import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
 import { PauseStore } from './pauses.js';
+import { ListenStore } from './listen.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
 import { FeatureSupervisorStore } from './featureSupervisors.js';
@@ -219,6 +220,12 @@ function migrate(db: Database.Database, clock: Clock): void {
   repairPartRefGoals(db);
 }
 
+function openContext(dbPath: string, clock: Clock, reads: ReadObserver | undefined): StoreContext {
+  const db = openDatabase(dbPath);
+  migrate(db, clock);
+  return { db, now: clock, prep: createPrepare(db, reads) };
+}
+
 export class Store {
   private readonly db: Database.Database;
   readonly tasks: TaskStore;
@@ -231,6 +238,7 @@ export class Store {
   readonly reads: SourceReadStore;
   readonly readQuestions: ReadQuestionStore;
   readonly pauses: PauseStore;
+  readonly listen: ListenStore;
   readonly handled: HandledStore;
   readonly supervisor: SupervisorStore;
   readonly features: FeatureSupervisorStore;
@@ -298,9 +306,8 @@ export class Store {
   readonly pool: PoolStore;
 
   constructor(dbPath: string, clock: Clock = systemClock, reads?: ReadObserver) {
-    this.db = openDatabase(dbPath);
-    migrate(this.db, clock);
-    const ctx: StoreContext = { db: this.db, now: clock, prep: createPrepare(this.db, reads) };
+    const ctx = openContext(dbPath, clock, reads);
+    this.db = ctx.db;
     this.tasks = new TaskStore(ctx);
     this.jobs = new JobStore(ctx);
     this.schedules = new JobScheduleStore(ctx);
@@ -311,6 +318,7 @@ export class Store {
     this.reads = new SourceReadStore(ctx);
     this.readQuestions = new ReadQuestionStore(ctx);
     this.pauses = new PauseStore(ctx);
+    this.listen = new ListenStore(ctx);
     this.handled = new HandledStore(ctx);
     this.supervisor = new SupervisorStore(ctx);
     this.features = new FeatureSupervisorStore(ctx);
