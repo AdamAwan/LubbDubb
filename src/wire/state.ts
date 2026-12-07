@@ -47,7 +47,6 @@ import type {
   WatchOutcome,
   WatchPlanRecord,
   WatchSourceDeclaration,
-  WorldEvent,
 } from '../types.js';
 import type { LocalRunTargetView, LocalRunView } from './localRuns.js';
 import type { PetState } from './pets.js';
@@ -249,7 +248,6 @@ export interface CockpitState {
   decisions: CockpitDecision[];
   upcoming: UpcomingPlan | null;
   runway: RunwayReading;
-  worldEvents: WorldEvent[];
   errors: ErrorLogEntry[];
   usage: CockpitUsage;
   runOutcomes: RunTally;

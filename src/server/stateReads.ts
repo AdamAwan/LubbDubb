@@ -324,9 +324,8 @@ export function contextReads(r: VerdictReadsOn) {
 }
 
 function activityReads(r: VerdictReadsOn, recentDecisions: () => Decision[]) {
-  const { store, connector, world, tasks, proposals, appraisals, issueRuns, bugFilings, humanTasks } = r;
+  const { connector, world, tasks, proposals, appraisals, issueRuns, bugFilings, humanTasks } = r;
   const { wirePlans } = r;
-  const worldEvents = store.world.listWorldEvents(100);
   const shiftLog = recentDecisions()
     .slice(0, 100)
     .map((d) => ({ ...d, subjectRef: decisionSubjectRef(d.action) }));
@@ -341,7 +340,6 @@ function activityReads(r: VerdictReadsOn, recentDecisions: () => Decision[]) {
       ...proposals.map((p) => p.ref),
       ...wirePlans.map((p) => p.statusCommentRef),
       ...appraisals.map((a) => issueCommentRef(a.originRef, a.commentRef)),
-      ...worldEvents.map((e) => e.ref),
       ...tasks.map((t) => t.originRef),
       ...world.issues.map((i) => issueOriginRef('root', i.number)),
       ...issueRuns.map((r) => r.originRef),
@@ -349,7 +347,7 @@ function activityReads(r: VerdictReadsOn, recentDecisions: () => Decision[]) {
     ],
     resolve: (ref) => connector.resolveRefUrl(ref),
   });
-  return { worldEvents, shiftLog, refUrls };
+  return { shiftLog, refUrls };
 }
 
 /**

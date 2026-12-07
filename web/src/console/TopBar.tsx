@@ -28,7 +28,6 @@ const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
 export const TAB_LABEL: Record<ConsoleTab, string> = {
   home: 'Home',
-  overview: 'Overview',
   needs: 'Needs you',
   prs: 'PRs',
   tickets: 'Tickets',
@@ -36,7 +35,6 @@ export const TAB_LABEL: Record<ConsoleTab, string> = {
   bots: 'Bot PRs',
   handled: 'Handled for you',
   inbox: 'Sources',
-  reviewers: 'Reviewers',
   errors: 'Errors',
   insights: 'Insights',
   watch: 'Watch',

@@ -7,7 +7,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 
 ## Invariants
 
-- **The cockpit opens on Home, and no navigation leads to the overview.** → [§](#home) · `test/cockpitPlace.test.ts`
+- **The cockpit opens on Home; the overview is gone, and its address lands on Home.** → [§](#home) · `test/cockpitPlace.test.ts`
 - **Home's attention list is five lines at most, most pressing first**: urgent asks, supervisors whose wakes fail, owner questions by when they pass on, then one line for the rest of the queue. → [§](#home) · `test/orchestratorView.test.ts`
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
@@ -48,10 +48,8 @@ tab, each line one press from where it is dealt with.
 - A cockpit address that names no tab opens Home, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
 - The top bar offers Home, Needs you, PRs, Work, Orchestrator, Tickets, Sources and Insights
-  ([06](06-feed.md#navigation), [16](16-inbox.md#the-sources-tab)). The
-  overview is not among them. Its page still opens at
-  `?tab=overview`.
-- The page's links that led to the overview lead to Work.
+  ([06](06-feed.md#navigation), [16](16-inbox.md#the-sources-tab)). There is no overview page;
+  `?tab=overview` opens Home ([06](06-feed.md#navigation)).
 
 ## The line
 
@@ -149,7 +147,7 @@ no alert of its own; it reorders and marks what is already there.
 
 - **The queue.** `buildAskQueue` (`src/asks/queue.ts`) takes the reasons as a map from ask id and
   sets `AskRow.priority`. An urgent ask is answer-now (`urgency: 'now'`) and stands first in the
-  one-at-a-time order, and in the rail's order after only the recovery asks, so the cockpit, Focus mode and Claude Code read the same
+  one-at-a-time order, and in the rail's order after only the recovery asks, so the cockpit and Claude Code read the same
   order. The reasons are the project's judgement: the [Priorities](14-priorities.md#urgent-asks) turn
   reads the asks on goals and marks the urgent ones, and the current ranking's marks are what the
   server passes in.

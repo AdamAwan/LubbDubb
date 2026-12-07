@@ -26,7 +26,6 @@ const RUNTIME_MODULES: string[] = [
   './asks/lines.js',
   './asks/updateAsks.js',
   './asks/kinds.js',
-  './asks/askGoal.js',
   './plans/partGroup.js',
   './intake/investigationResolutions.js',
   './validation/watchProposed.js',

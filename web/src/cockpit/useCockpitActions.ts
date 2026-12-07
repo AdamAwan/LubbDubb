@@ -269,7 +269,6 @@ function placeActions(go: Go) {
     setNeeds: (next) => go(next),
     openAsk: (id) => go({ tab: 'needs', needsAsk: id, needsFolded: false }),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
-    setOverviewShape: (overview) => go({ overview }),
     setFeatureMode: (featureMode) => go({ featureMode }),
     setWatchFilter: (watchFilter) => go({ watchFilter }),
     collapseFeature: (issueNumber, collapsed) =>

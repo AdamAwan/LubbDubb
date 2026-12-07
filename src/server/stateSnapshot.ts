@@ -465,10 +465,9 @@ function inboxSection(r: Reads): Pick<CockpitState, 'bugFilings' | 'humanTasks' 
   };
 }
 
-function activitySection(r: Reads): Pick<CockpitState, 'decisions' | 'worldEvents' | 'errors'> {
+function activitySection(r: Reads): Pick<CockpitState, 'decisions' | 'errors'> {
   return {
     decisions: r.shiftLog,
-    worldEvents: r.worldEvents,
     errors: r.store.errors.listErrors(100),
   };
 }

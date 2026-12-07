@@ -4832,13 +4832,6 @@ export function buildFixtureState(): AppState {
         createdAt: ago(25),
       },
     ],
-    worldEvents: [
-      { id: 'we-5', kind: 'pr_ci', ref: 'pr:412', summary: 'CI failing on PR #412', createdAt: ago(8) },
-      { id: 'we-4', kind: 'pr_comment', ref: 'pr:412', summary: 'reviewer commented on PR #412', createdAt: ago(7) },
-      { id: 'we-3', kind: 'pr_approved', ref: 'pr:411', summary: 'PR #411 approved', createdAt: ago(9) },
-      { id: 'we-2', kind: 'issue_opened', ref: 'issue:341', summary: 'Issue #341 opened', createdAt: ago(15) },
-      { id: 'we-1', kind: 'pr_merged', ref: 'pr:406', summary: 'PR #406 merged', createdAt: ago(30) },
-    ],
     refUrls: {
       '#405': 'https://github.com/example/inkwell-books/pull/405',
       '#406': 'https://github.com/example/inkwell-books/pull/406',

@@ -14,8 +14,7 @@ the bar's menu, read rather than worked on, like Record.
 
 The bar's menu ([v1 17](../v1/17-cockpit.md#the-bars-menu)) has up to seven rows, in reading order (Env only when environments are configured):
 Faults, Launch, Build, Env, Record, **Roadmap**, Config. v2 dropped v1's Signals row: nobody opened it, and
-the [feed](06-feed.md) covers what it showed. The `signals` panel stays, reached from Overview's
-"Up next is determined by world signals" link and `?panel=signals`. Roadmap has no value and never
+the [feed](06-feed.md) covers what it showed, and the panel went with it ([06](06-feed.md#navigation)). Roadmap has no value and never
 mutes. It opens the `roadmap` panel (`?panel=roadmap`).
 
 ## What it draws

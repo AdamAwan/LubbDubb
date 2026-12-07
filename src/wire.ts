@@ -102,8 +102,6 @@ export type {
   PrThreadMessage,
   PrThreadState,
   ReadyingAction,
-  ReadyingStep,
-  ReadyingStepTiming,
   RemoteRowOutcome,
   Retrospective,
   ScratchEntry,
@@ -129,7 +127,6 @@ export type {
   WatchReadingVerdict,
   WatchSourceDeclaration,
   WorkNode,
-  WorldEvent,
 } from './types.js';
 export type { ControlUsage, PlaceKey, UiUsageEvent, UsageArrival, UsageSubject } from './usage/events.js';
 export type { RecoveryVerdict, OrphanedWork } from './agents/crashRecovery.js';
@@ -139,8 +136,7 @@ export { buildAskQueue } from './asks/queue.js';
 export { oneLine } from './asks/lines.js';
 export { INVESTIGATION_RESOLUTIONS } from './intake/investigationResolutions.js';
 export { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from './asks/kinds.js';
-export { liveParts, PART_GROUP, PART_GROUP_WORD, type PartGroup } from './plans/partGroup.js';
-export { askGoal, type AskGoalPart } from './asks/askGoal.js';
+export { liveParts, PART_GROUP, type PartGroup } from './plans/partGroup.js';
 export { projectName, upgradeHeadline } from './asks/updateAsks.js';
 export { isProposed } from './validation/watchProposed.js';
 export { prOnYouReasons, type PrOnYouReason } from './listen/prsOnYou.js';
@@ -156,5 +152,4 @@ export type { RunClearOut } from './runs/endRun.js';
 export type { PlanDiff } from './plans/planDiff.js';
 export type { CaveatAnswerInput } from './plans/planCaveats.js';
 export type { AcceptanceCriterion } from './plans/parts.js';
-export type { SupplyState } from './supply/runway.js';
 export type { PlanningPolicy } from './plans/planning.js';

@@ -15,7 +15,7 @@ import type {
   InvestigationResolution,
   ListenItem,
 } from '../types.js';
-import type { FeatureMode, OverviewShape, Place, WatchFilter } from './place.js';
+import type { FeatureMode, Place, WatchFilter } from './place.js';
 import type { OrchView, SourceView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
@@ -39,15 +39,12 @@ export type ConsolePanel =
   | 'setup'
   | 'record'
   | 'roadmap'
-  | 'upnext'
-  | 'signals'
   | 'environments'
   | { ask: string }
   | null;
 
 export type ConsoleTab =
   | 'home'
-  | 'overview'
   | 'needs'
   | 'prs'
   | 'tickets'
@@ -55,7 +52,6 @@ export type ConsoleTab =
   | 'bots'
   | 'handled'
   | 'inbox'
-  | 'reviewers'
   | 'errors'
   | 'insights'
   | 'watch'
@@ -171,7 +167,6 @@ export interface CockpitActions {
     next: Partial<Pick<Place, 'featureCard' | 'featureSort' | 'featureDensity' | 'featureClosed' | 'featurePrs'>>,
   ): void;
   /** Which shape the overview draws in — a place, never a useState. */
-  setOverviewShape(shape: OverviewShape): void;
   /** Board or one Feature at a time — a place, never a useState. */
   setFeatureMode(mode: FeatureMode): void;
   setWatchFilter(filter: WatchFilter): void;

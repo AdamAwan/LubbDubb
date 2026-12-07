@@ -217,13 +217,18 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
 - The top bar offers Home ([11](11-needs-you.md#home)), Needs you, PRs ([11](11-needs-you.md#pull-requests)), Orchestrator, Tickets, Sources
-  and Insights ([16](16-inbox.md#the-sources-tab)). The overview, Work ([11](11-needs-you.md#the-line)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
+  and Insights ([16](16-inbox.md#the-sources-tab)). Work ([11](11-needs-you.md#the-line)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
 - **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
   other page uses the full width. An ask with no goal page still opens in the ask panel.
-- The Needs you page draws no "Handled for you" line. The focus overview still draws the pets on
-  its floor.
-- Only the ways in are removed. The pages (`?tab=features`, `errors`, `bots`, `handled`, `pets`,
-  `reviewers`) still open from a link, and cards that lead to one still do.
+- The Needs you page draws no "Handled for you" line.
+- Only the ways in are removed. The pages (`?tab=features`, `errors`, `bots`, `handled`, `pets`)
+  still open from a link, and cards that lead to one still do.
+- **Removed pages.** The overview (both shapes, and the pets drawn on Focus's floor), the Reviewers page,
+  and the `signals` and `upnext` panels are gone: Home and Needs you cover the overview, Needs you
+  lists the review asks, and this feed covers the world signals and the queue. `/api/state` no longer
+  ships `worldEvents`, which only the signals panel read. A saved `?tab=overview` lands on Home,
+  `?tab=reviewers` on Needs you, and `?panel=signals` or `?panel=upnext` on the Orchestrator tab.
+  → `test/cockpitPlace.test.ts`
 
 Rows are drawn through the cockpit's own tokens and its reference component, like every other
 surface (`web/CLAUDE.md`). The demo world (`npm run demo`) carries three supervisors, their rows,
