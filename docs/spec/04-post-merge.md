@@ -19,6 +19,8 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **An arrival is a supervisor event and never a `WorldEvent`**, which would un-park the goal. → [§](#arrival) · `test/supervisorPostMerge.test.ts`
 - **An app error reaches a supervisor only when it is put on its goal by a link or by a guess of `medium` or above**, once per episode; a `low` guess, an unlinked error or a goal with no supervisor wakes nothing. → [§](#an-error-on-the-goal) · `test/supervisorAppErrors.test.ts`
 - **A check-set record with no pending `validation_plan` proposal never holds a delivered goal's close-out.** → [§](#the-close-waits-on-a-live-ask-not-an-unanswered-record) · `test/deliveryCloseOut.test.ts`
+- **The Watch tab lists a goal once it has merged or its watch has started, and never one with neither**; a declined verdict is never read as the goal's. → [§](#the-watch-tab) · `test/watchTab.test.ts`
+- **The Watch tab's filter is a place**, kept in the address bar. → [§](#the-watch-tab) · `test/watchTab.test.ts`
 - **A check-set record that kept the planner's `note` but lost its stamps — an operator's reject — reads as not accepted.** → [§](#a-sent-back-check-set-is-not-accepted) · `test/validationPlanApproval.test.ts`
 
 ## The proof plan
@@ -246,6 +248,36 @@ its row. The store's boot pass that declines v1's retired `outcome` rows matches
 so it leaves these alone. The operator signs it off or sends it back. Nothing is closed by a verdict:
 the supervisor is not retired, and the close-out task and the ticket behave as in v1.
 
+## The Watch tab
+
+The cockpit's Watch tab shows every goal after its merge and whether it is shown to work, grouped
+under the feature it belongs to. It reads `GET /api/watch` (`watchBoard`, `src/server/watchBoard.ts`;
+the page is `web/src/components/WatchPage.tsx`).
+
+- **Which goals.** Every goal with a supervisor whose watch has started, or whose work has merged
+  (a landing on the integration branch) without arriving yet. Newest first, by watch start or else
+  merge. Each carries its feature (`features.featureOf`), arrivals, newest proof plan, evidence,
+  pending timers and verdict.
+- **The verdict** is the newest `outcome` task on the goal's root origin that was not declined. Its
+  outcome is read from the task's title, which [`verdict_propose`](#the-verdict) writes as
+  _…: <outcome>, <usage>_; nothing else stores it.
+- **The features.** Each feature a listed goal sits under, and each feature with an active standing
+  read of its own ([26](26-source-reads.md#standing-reads)), whether its own or one a goal
+  [handed up](26-source-reads.md#handing-a-read-up), with the readings of the last 14 days, oldest
+  first. A goal's watch ends; a feature's checks do not, so they are drawn over a sliding window
+  rather than a watch.
+- **A card per goal.** Its state (proven, regressed, not proven, failing a reading, watching or
+  waiting to arrive), where it arrived, a bar from the watch's start to its limit, and one cell per
+  item that is not `local`. Each cell draws its readings on that window: a pass, a fail, a reading
+  that ran without seeing the changed path ([the verdict's third rule](#the-verdict), so a
+  `watch` item with nothing `seen` reads _not seen_, never a pass), and each pending timer as a
+  next reading. An item standing on its feature's read (`read:#<id>`) says so.
+- **Wants you** is a goal with an open verdict or a failing newest reading; its button opens the
+  goal, where the verdict is signed off as before. The page signs off nothing itself.
+- **The filter** (all, wants you, watching, not arrived) is `Place.watchFilter`, `wfilter` in the
+  address bar. A feature is drawn when one of its goals passes the filter, or, under _all_, when it
+  has a check of its own. Goals in no feature come last.
+
 ## Beside the v1 machinery
 
 The v1 validation and watch machinery (`docs/v1/20-validation.md`, `docs/v1/29-post-deploy-watch.md`,
@@ -296,7 +328,7 @@ The rows-only arm now applies only where there is **neither** a stamp **nor** a 
 set, unchanged.
 
 `CheckSetStanding` carries that reading out as its own field, `awaitingAccept`, true whenever
-`accepted` is false *because* a live record — authored, or sent back and still carrying its `note` —
+`accepted` is false _because_ a live record — authored, or sent back and still carrying its `note` —
 stands against it, and false where `accepted` is false only because no check-set record exists for
 this goal at all. A caller refusing on "not accepted" reads `awaitingAccept`, never `authoredAt`
 alone and never the raw `ValidationPlanRecord` — `authoredAt` alone would miss a rejected set, and a
