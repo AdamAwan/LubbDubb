@@ -15,7 +15,7 @@ export interface PlanningPolicy {
 export const DEFAULT_PLANNING: PlanningPolicy = {
   maxConcurrentPartsPerIssue: 2,
   gitFetchIntervalMs: 60_000,
-  fileBudget: 20,
+  fileBudget: 8,
 };
 
 export function planOrigin(issueNumber: number): string {
