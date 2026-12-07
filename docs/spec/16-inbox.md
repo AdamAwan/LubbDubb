@@ -19,6 +19,8 @@ writes — until the operator shares it.
 - **Nothing captured is dispatched, filed or labelled by the harness.** A drop is stored; an item reaches a discussion file, Later, or a ticket only when the operator presses for it. → [§](#checking-what-it-found) · `test/inbox.test.ts`
 - **With `discussionsDir` unset the inbox is off**: no file is written, a drop is refused, no sorting turn runs and the Sources tab draws no Inbox view. → [§](#where-it-is-kept) · `test/inbox.test.ts`
 - **The sorting turn names only homes it was shown**; any other number becomes "park it". → [§](#the-answer) · `test/inbox.test.ts`
+- **The match turn names only items it was shown**; any other id is dropped, and at most five are kept. → [§](#coming-back) · `test/inbox.test.ts`
+- **A goal's match verdict is judged again only when its or its feature's title changes or an item it has not judged is in Later**; an item leaving does not, and a failed turn is not retried until one of those changes. → [§](#coming-back) · `test/inbox.test.ts`
 - **Every write to Later re-reads the file and replaces only its own section**, keeping every line the operator wrote. → [§](#later) · `test/inbox.test.ts`
 - **An item already written to a discussion file is not undone from the inbox**; it is changed in the file, which is the record ([40](../v1/40-discussions.md#what-it-is-not)). → [§](#checking-what-it-found) · `test/inbox.test.ts`
 - **A suggestion that a parked item is related never holds a goal.** It is a box on the Discussion tab, not an ask and not a hold. → [§](#coming-back) · `test/inboxAgents.test.ts`
@@ -37,6 +39,7 @@ same Obsidian vault. `InboxFiles` (`src/inbox/inboxFiles.ts`) owns both:
   is the local time it was saved plus four hex digits. A `drop.json` that cannot be parsed, or lacks
   its `createdAt`, `text`, `images` or `items`, is left out of the list and recorded through `errors.record`.
 - **Later is one Markdown file**, `later.md` ([below](#later)).
+- **The match verdicts** are `matches.json`, one per goal ([below](#the-match-turn)).
 - **The Teams scan's state** is `teams.json`: when the last answered scan started, when one was last
   tried, its failure, and the message ids already saved ([below](#teams)).
 - Neither is read as a discussion file: the discussion listing takes only `.md` files whose name leads
@@ -193,17 +196,38 @@ The goal page's Discussion tab asks `GET /api/inbox/related/:number` which parke
 to the goal (`relatedLater`, `src/inbox/related.ts`), and draws them in a "From Later" box above the
 entries with **Pull in** and **Not related**:
 
-- An item **matches** when its `About` is the goal or the goal's feature, or when its title and body
-  share **at least two words** with the goal's and its feature's titles — words of four letters or
-  more, common words left out, a trailing plural `s` dropped. Named items come first, then by words
-  shared; at most five.
+- An item **matches** when its `About` is the goal or the goal's feature, or when a **match turn**
+  judged it related. Named items come first, then the judged ones in the turn's order; at most five.
+  Each judged item shows the turn's one-line reason.
+- Until the goal has a fresh verdict, or where its turn failed or none may launch, an item matches
+  instead when its title and body share **at least two words** with the goal's and its feature's
+  titles — words of four letters or more, common words left out, a trailing plural `s` dropped —
+  ordered by words shared.
 - **Pull in** moves the item into the goal's discussion file, where the planner, coders and reviewer
   read it through the existing prompt section ([40](../v1/40-discussions.md#what-agents-read)).
   Nothing new is put into any prompt template.
 - **Not related** adds the goal to the item's `Not related:` line, so it is not offered there again.
 
-The match is a word overlap, not a model turn: cheap enough to run on every read, and wrong in the
-safe direction — a missed match leaves the item in Later, and a false one costs one press.
+### The match turn
+
+Reading a goal's matches asks `InboxMatchDesk` (`src/inbox/matchDesk.ts`) to judge that goal, and the
+read answers at once from what is already known. The desk runs one headless `claude` turn at a time on
+`inbox.model` at `inbox.effort`, with the `inbox-match` template (`src/inbox/prompt.ts`) as its system
+prompt and no tools. Its message (`renderMatchMessage`, `src/inbox/matchJudge.ts`) names the goal, its
+feature, and every Later item not named for either and not turned away from the goal, at most 100,
+each with its id. The answer is one JSON object, `{"related": [{"id", "why"}]}`; an id not shown is
+dropped and at most five are kept (`parseMatch`). With nothing to ask about, no turn runs.
+
+The verdict is kept per goal in `matches.json` beside `later.md`: the goal's and feature's titles, a
+fingerprint (id and a digest of title and body) of every item in Later when it was judged, the related
+ids with their reasons, and any failure. It holds while the titles are unchanged and every item now in
+Later is among those fingerprinted, so pulling an item in or dropping one costs no turn, while a new or
+edited item, or a renamed goal, is judged again on the next read. A failed turn is recorded through
+`errors.record` and kept as the verdict, so it is not retried until one of those changes; until then
+the word overlap stands in. A usage limit pauses the desk until it resets, and the goal waits.
+
+A judged match is wrong in the same safe direction the word overlap is: a missed match leaves the item
+in Later, and a false one costs one press.
 
 ## In the cockpit
 
@@ -258,5 +282,4 @@ A write with the inbox off answers 409; one that fails on the disk is recorded a
 - **Meeting transcripts are pasted, not scanned.** The official Teams MCP server reads chats and
   channels, not meeting transcripts, so a transcript is pasted in as a drop and sorted like any
   other. A server that reads transcripts could be added to `inboxTeams.mcpConfig` later.
-- **A model-judged match** in place of the word overlap, or the supervisor pulling in a strong match
-  itself when a goal is planned.
+- **The supervisor pulling in a strong match itself** when a goal is planned.

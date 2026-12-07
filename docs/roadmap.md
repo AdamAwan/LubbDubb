@@ -62,8 +62,9 @@ moves into the product's repository.
 **Started.** The harness reads the company, not only the tracker, and brings the overseer
 suggestions to validate. Agreed work still comes from the tracker; anything new is a suggestion.
 
-Built: priorities that read the project's sources, the inbox capturing conversations onto stories,
-and suggested changes to stories from a feature's supervisor.
+Built: priorities that read the project's sources, the inbox capturing conversations onto stories
+(a parked item comes back on the goal a model judges it belongs with,
+[16](spec/16-inbox.md#the-match-turn)), and suggested changes to stories from a feature's supervisor.
 
 - **More sources** — partly built. Company goals and usage logs are standing sources: the signals
   turn keeps a summary of each for the priorities and standup turns ([20](spec/20-signals.md)).
@@ -80,8 +81,6 @@ To build:
 - **Concerns and conflicts.** Stories that pull against each other, against a company goal, or
   against what a customer asked for, raised before the work starts.
 - **Ideas.** Work the sources point to that is not on the tracker yet, proposed with its reason.
-- **Better matching.** A model-judged match between what is captured and the story it belongs to,
-  in place of word overlap. → [16](spec/16-inbox.md#not-built-yet)
 
 ## 4 — Owners at every level
 

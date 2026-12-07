@@ -3,6 +3,7 @@ import type { PromptTemplates } from '../dispatcher/promptTemplates.js';
 import { discussionRepoFolder } from '../discussions/discussionFile.js';
 import type { Harness } from '../harness.js';
 import { InboxFiles } from '../inbox/inboxFiles.js';
+import { InboxMatchDesk } from '../inbox/matchDesk.js';
 import { ClaudeInboxBrain, type InboxBrain } from '../inbox/runner.js';
 import { InboxSortDesk } from '../inbox/sortDesk.js';
 import {
@@ -26,12 +27,19 @@ export function buildInbox(
     channels: { prompts: PromptTemplates };
     runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
   },
-): { inbox: InboxFiles; inboxSorter: InboxSortDesk | null; teams: TeamsScanDesk | { off: string } | null } {
+): {
+  inbox: InboxFiles;
+  inboxSorter: InboxSortDesk | null;
+  inboxMatcher: InboxMatchDesk | null;
+  teams: TeamsScanDesk | { off: string } | null;
+} {
   const inbox = new InboxFiles({ dir: config.discussionsDir, repo: discussionRepoFolder(config), errors: base.errors });
   const brain = opts.inboxBrain ?? realBrain(config, wiring.channels.prompts, wiring.runtime);
   const sorter = brain === null || !inbox.enabled ? null : buildSorter(config, base, wiring, inbox, brain);
+  const matcher =
+    brain === null || !inbox.enabled ? null : new InboxMatchDesk({ files: inbox, brain, errors: base.errors });
   const teams = inbox.enabled ? buildTeams(config, opts, base, wiring, inbox, sorter) : null;
-  return { inbox, inboxSorter: sorter, teams };
+  return { inbox, inboxSorter: sorter, inboxMatcher: matcher, teams };
 }
 
 function buildTeams(
@@ -109,6 +117,7 @@ function realBrain(
     command: config.claudeCommand,
     cwd: config.repoRoot,
     systemPrompt: () => prompts.render('inbox-sort', {}),
+    matchPrompt: () => prompts.render('inbox-match', {}),
     policy: config.inbox,
     spawn,
     reap: runtime.reapTree,
