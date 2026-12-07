@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { resolve } from 'node:path';
 import { createServer, type Plugin, type ViteDevServer } from 'vite';
-import { demoAnswer, type DemoFixtures } from './demoWorld.js';
+import { demoAnswer, storyStep, type DemoFixtures } from './demoWorld.js';
 
 // → docs/spec/19-development.md#the-demo-cockpit
 
@@ -20,16 +20,16 @@ function send(res: ServerResponse, status: number, body: unknown): void {
 }
 
 async function loadFixtures(vite: ViteDevServer): Promise<DemoFixtures> {
-  const [{ buildFixtureState }, supervisor, { demoRoutes, demoReading }] = (await Promise.all([
+  const [{ buildFixtureState }, supervisor, { demoRoutes, demoReading, demoStory }] = (await Promise.all([
     vite.ssrLoadModule(FIXTURES),
     vite.ssrLoadModule(SUPERVISOR_FIXTURES),
     vite.ssrLoadModule(ROUTES),
   ])) as [
     Pick<DemoFixtures, 'buildFixtureState'>,
-    Omit<DemoFixtures, 'buildFixtureState' | 'routes' | 'reading'>,
-    { demoRoutes: DemoFixtures['routes']; demoReading: DemoFixtures['reading'] },
+    Omit<DemoFixtures, 'buildFixtureState' | 'routes' | 'reading' | 'story'>,
+    { demoRoutes: DemoFixtures['routes']; demoReading: DemoFixtures['reading']; demoStory: DemoFixtures['story'] },
   ];
-  return { buildFixtureState, ...supervisor, routes: demoRoutes, reading: demoReading };
+  return { buildFixtureState, ...supervisor, routes: demoRoutes, reading: demoReading, story: demoStory };
 }
 
 function demoApi(vite: ViteDevServer) {
@@ -38,7 +38,7 @@ function demoApi(vite: ViteDevServer) {
     if (!url.pathname.startsWith('/api/')) return next();
     loadFixtures(vite).then(
       (fixtures) => {
-        const { status, body } = demoAnswer(fixtures, req.method ?? 'GET', url);
+        const { status, body } = demoAnswer(fixtures, req.method ?? 'GET', url, storyStep(req.headers.cookie));
         send(res, status, body);
       },
       (err: unknown) => {

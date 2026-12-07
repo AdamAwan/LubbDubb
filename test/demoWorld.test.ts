@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { demoAnswer } from '../scripts/demoWorld.js';
 import type { AppState } from '../web/src/types.js';
 import { buildFixtureState } from './support/cockpitFixtures.js';
-import { demoReading, demoRoutes } from './support/demoRoutes.js';
+import { demoReading, demoRoutes, demoStory } from './support/demoRoutes.js';
 import {
   fixtureOrchestration,
   fixtureSupervisorGoal,
@@ -21,6 +21,7 @@ const fixtures = {
   fixtureTrace,
   routes: demoRoutes,
   reading: demoReading,
+  story: demoStory,
 };
 
 const PAGE_READS = [

@@ -5,8 +5,8 @@ import {
   fixtureSupervisorTranscript,
   fixtureTrace,
 } from '../test/support/supervisorFixtures.js';
-import { demoReading, demoRoutes } from '../test/support/demoRoutes.js';
-import { demoAnswer } from './demoWorld.js';
+import { demoReading, demoRoutes, demoStory } from '../test/support/demoRoutes.js';
+import { demoAnswer, storyStep } from './demoWorld.js';
 
 // The static demo's backend, run in the page before the cockpit loads.
 // → docs/spec/10-development.md#the-hosted-demo
@@ -19,6 +19,7 @@ const fixtures = {
   fixtureTrace,
   routes: demoRoutes,
   reading: demoReading,
+  story: demoStory,
 };
 const realFetch = globalThis.fetch.bind(globalThis);
 
@@ -26,7 +27,7 @@ globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Respo
   const url = new URL(input instanceof Request ? input.url : String(input), location.href);
   if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return realFetch(input, init);
   const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
-  const { status, body } = demoAnswer(fixtures, method.toUpperCase(), url);
+  const { status, body } = demoAnswer(fixtures, method.toUpperCase(), url, storyStep(document.cookie));
   return Promise.resolve(
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }),
   );

@@ -19,6 +19,8 @@ const FADE_OUT = 0.8;
 const VIEWPORT = { width: 1920, height: 1080 };
 
 const OVERLAY = `(() => {
+  document.documentElement.style.background = '#0e0f13';
+  const mount = () => {
   const st = document.createElement('style');
   st.textContent = \`
   #vc{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:99999;pointer-events:none;
@@ -27,17 +29,41 @@ const OVERLAY = `(() => {
     transition:opacity .45s, transform .45s;white-space:nowrap}
   #vc b{color:#ff7a59;font-weight:700}
   #vc.h{opacity:0;transform:translateX(-50%) translateY(16px)}
-  #vk{position:fixed;z-index:100000;pointer-events:none;width:30px;height:30px;margin:-4px 0 0 -4px;
+  #vc i{font-style:normal;color:#a3a9b6;font-weight:600;margin-right:14px}
+  #vk{position:fixed;z-index:100002;pointer-events:none;width:30px;height:30px;margin:-4px 0 0 -4px;
     background:no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3 2l7 19 2.6-7.4L20 11z' fill='white' stroke='black' stroke-width='1.4' stroke-linejoin='round'/></svg>");
     background-size:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
   #vk.c::after{content:'';position:absolute;left:-14px;top:-14px;width:36px;height:36px;border-radius:50%;
     border:3px solid #ff7a59;animation:vr .5s ease-out forwards}
-  @keyframes vr{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.3)}}\`;
+  @keyframes vr{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.3)}}
+  #vs{position:fixed;inset:0;z-index:100001;pointer-events:none;background:radial-gradient(1200px 700px at 50% 45%,#171a22 0%,#0e0f13 70%);
+    font-family:Inter,sans-serif;color:#e9eaee;transition:opacity .5s;opacity:0}
+  #vs.on{opacity:1}
+  #vs .goal{position:absolute;top:150px;left:50%;transform:translateX(-50%);padding:12px 26px;border-radius:999px;background:#1d2027;border:1px solid #262a33;font-size:26px;font-weight:600;color:#a3a9b6;white-space:nowrap}
+  #vs .track{position:absolute;left:170px;top:290px;width:1580px;height:80px}
+  #vs .rail{position:absolute;left:0;top:18px;height:4px;border-radius:2px;background:#262a33;width:100%}
+  #vs .fill{position:absolute;left:0;top:18px;height:4px;border-radius:2px;background:#4cc38a}
+  #vs .dot{position:absolute;top:8px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#1d2027;border:3px solid #262a33}
+  #vs .dot.done{background:#14331f;border-color:#4cc38a}
+  #vs .dot.on{background:#ff7a59;border-color:#ff7a59}
+  #vs .lbl{position:absolute;top:44px;transform:translateX(-50%);font-size:21px;font-weight:600;color:#a3a9b6;white-space:nowrap}
+  #vs .lbl.on{color:#e9eaee}
+  #vs .card{position:absolute;left:50%;top:470px;width:1300px;margin-left:-650px;display:flex;gap:44px;align-items:flex-start;background:#16181d;border:1px solid #262a33;border-radius:28px;padding:52px 60px}
+  #vs .ic{font-size:96px;line-height:1}
+  #vs .n{font-size:22px;font-weight:700;color:#ff7a59;letter-spacing:2px}
+  #vs .card b{display:block;font-size:52px;margin:10px 0 18px;letter-spacing:-1px}
+  #vs .card span{display:block;font-size:31px;color:#a3a9b6;line-height:1.4}
+  #vs .you{position:absolute;right:-22px;top:-26px;padding:12px 24px;border-radius:14px;background:#14331f;border:2px solid #4cc38a;color:#4cc38a;font-size:28px;font-weight:700;white-space:nowrap}\`;
   document.head.appendChild(st);
   const c = document.createElement('div'); c.id = 'vc'; c.className = 'h'; document.body.appendChild(c);
   const k = document.createElement('div'); k.id = 'vk'; k.style.left = '960px'; k.style.top = '600px'; document.body.appendChild(k);
+  const v = document.createElement('div'); v.id = 'vs'; document.body.appendChild(v);
+  const held = sessionStorage.getItem('vs');
+  if (held) { v.innerHTML = held; v.style.transition = 'none'; v.classList.add('on'); void v.offsetWidth; v.style.transition = ''; }
   addEventListener('mousemove', (e) => { k.style.left = e.clientX + 'px'; k.style.top = e.clientY + 'px'; }, true);
   addEventListener('mousedown', () => { k.classList.remove('c'); void k.offsetWidth; k.classList.add('c'); }, true);
+  };
+  if (document.body) mount(); else addEventListener('DOMContentLoaded', mount);
 })()`;
 
 function ffmpeg(args: string[]): void {
@@ -153,7 +179,121 @@ function driver(page: Page) {
       .filter({ hasText: new RegExp('^' + name) })
       .first();
 
-  return { wait, glide, to, click, say, scroll, tab };
+  const hush = () => page.evaluate(`document.getElementById('vc').classList.add('h')`);
+  const chapter = async (i: number, url: string, open: () => Promise<unknown>) => {
+    const card = stepCard(i);
+    await hush();
+    await page.evaluate(
+      `(() => { sessionStorage.setItem('vs', ${JSON.stringify(card)}); const v = document.getElementById('vs'); v.innerHTML = ${JSON.stringify(card)}; v.classList.add('on'); })()`,
+    );
+    await wait(3200);
+    await page.context().addCookies([{ name: 'lubbdubb-story', value: String(i + 1), url }]);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.mouse.move(mx, my);
+    await wait(600);
+    await open();
+    await wait(900);
+    await page.evaluate(
+      `(() => { sessionStorage.removeItem('vs'); document.getElementById('vs').classList.remove('on'); })()`,
+    );
+    await wait(700);
+  };
+
+  return { wait, glide, to, click, say, scroll, tab, hush, chapter };
+}
+
+type Step = { label: string; icon: string; title: string; line: string; you?: string };
+
+const STEPS: readonly Step[] = [
+  {
+    label: 'Inbox',
+    icon: '📥',
+    title: 'It starts with a call.',
+    line: 'Priya in support drops in a note: three customers lost their saved books when they logged out.',
+  },
+  {
+    label: 'Ranked',
+    icon: '📊',
+    title: 'It’s weighed against everything else.',
+    line: 'Ranked with the case for it, from the goals and the usage the project reads.',
+  },
+  {
+    label: 'Owner',
+    icon: '🧭',
+    title: 'The feature’s owner suggests a change.',
+    line: '“Finding a book” proposes that #333 covers guests too.',
+    you: '✋ You approve',
+  },
+  {
+    label: 'Ready?',
+    icon: '❓',
+    title: 'Not enough to go on? It says so.',
+    line: 'It asks what it needs on the ticket, and waits.',
+    you: '✋ You answer',
+  },
+  {
+    label: 'Plan',
+    icon: '📝',
+    title: 'A plan, and how it will be proved.',
+    line: 'Parts, the order they land in, and the proof plan.',
+    you: '✋ You accept',
+  },
+  {
+    label: 'Build',
+    icon: '⚙️',
+    title: 'Agents build it. Every step in the feed.',
+    line: 'Each part on its own branch, every decision on the record.',
+  },
+  {
+    label: 'Review',
+    icon: '🔍',
+    title: 'Review tells you where to look.',
+    line: 'The few places the risk sits, and what a merge would do.',
+    you: '✋ You merge',
+  },
+  {
+    label: 'Release',
+    icon: '🚀',
+    title: 'Shipped, and named.',
+    line: '#333 is tagged with the release it went out in.',
+  },
+  {
+    label: 'Proof',
+    icon: '👀',
+    title: 'Then it shows that it worked.',
+    line: 'Tests, logs over a window, a check somebody ran. Silence never counts.',
+    you: '✋ You sign off',
+  },
+  {
+    label: 'Standup',
+    icon: '☕',
+    title: 'Tomorrow’s standup writes itself.',
+    line: 'What shipped, what’s in flight, what needs a person.',
+  },
+  {
+    label: 'Insights',
+    icon: '💡',
+    title: 'And next time, it already knows.',
+    line: 'A question asked twice is a missing source. Connect it once.',
+  },
+];
+
+const TRACK = 1580;
+
+function stepCard(i: number): string {
+  const x = (n: number) => (n / (STEPS.length - 1)) * TRACK;
+  const dots = STEPS.map(
+    (s, n) =>
+      `<div class="dot ${n < i ? 'done' : n === i ? 'on' : ''}" style="left:${x(n)}px"></div>` +
+      `<div class="lbl ${n === i ? 'on' : ''}" style="left:${x(n)}px">${s.label}</div>`,
+  ).join('');
+  const s = STEPS[i]!;
+  return (
+    `<div class="goal">#333 · Let customers save books for later</div>` +
+    `<div class="track"><div class="rail"></div><div class="fill" style="width:${x(i)}px"></div>${dots}</div>` +
+    `<div class="card"><div class="ic">${s.icon}</div><div><div class="n">${i + 1} / ${STEPS.length}</div>` +
+    `<b>${s.title}</b><span>${s.line}</span></div>${s.you ? `<div class="you">${s.you}</div>` : ''}</div>`
+  );
 }
 
 async function tour(page: Page): Promise<void> {
