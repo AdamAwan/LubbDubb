@@ -6,6 +6,7 @@ import { InboxPage } from './InboxPage.js';
 import { ReadsView } from './ReadsView.js';
 import { Segmented } from './segmented.js';
 import { SignalsView } from './SignalsView.js';
+import { Page } from '../components/Page.js';
 
 // → docs/spec/16-inbox.md#the-sources-tab
 
@@ -16,22 +17,23 @@ export function SourcesPage({ view, actions }: { view: CockpitView; actions: Coc
   const views: SourceView[] = view.state.config.discussions ? ['inbox', 'signals', 'reads'] : ['signals', 'reads'];
   const shown = views.find((v) => v === view.sourceView) ?? views[0]!;
   return (
-    <div className="bp src">
-      <div className="orc-top">
-        <div className="bp-head">
-          <h2>Sources</h2>
-          <p className="bp-blurb">Everything the harness reads to decide what the right work is.</p>
-        </div>
+    <Page
+      title="Sources"
+      width="reading"
+      className="src"
+      blurb="Everything the harness reads to decide what the right work is."
+      actions={
         <Segmented
           label="Source"
           segments={views.map((v) => ({ value: v, label: LABEL[v] }))}
           value={shown}
           onPick={actions.openSources}
         />
-      </div>
+      }
+    >
       {shown === 'inbox' && <InboxPage view={view} />}
       {shown === 'signals' && <SignalsView now={view.now} />}
       {shown === 'reads' && <ReadsView now={view.now} />}
-    </div>
+    </Page>
   );
 }

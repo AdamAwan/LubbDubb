@@ -7,7 +7,6 @@ import { buildGoalTrack } from '../view/goalStages.js';
 import { Ref } from '../components/refs.js';
 import { BareButton } from '../components/button.js';
 import { StaleChip } from './goalChips.js';
-import { OverviewSwitch } from './overviews/OverviewSwitch.js';
 import { ProfilePicker } from '../components/ProfilePicker.js';
 import { GroupHead, PanelRows, type PanelRowModel, type RowGroup } from './PanelRow.js';
 import { goalPrCards, PrCards, type PrCardModel } from './PrCards.js';
@@ -24,14 +23,11 @@ import { OVERVIEW_IN_FLIGHT, pickupWord } from '../view/pickup.js';
 
 export function Overview({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   return (
-    <>
-      <OverviewSwitch shape="cards" actions={actions} />
-      <div className="cn-grid">
-        <Fleet view={view} actions={actions} />
-        <GoalsInFlight view={view} actions={actions} />
-        <Rack view={view} actions={actions} />
-      </div>
-    </>
+    <div className="cn-grid">
+      <Fleet view={view} actions={actions} />
+      <GoalsInFlight view={view} actions={actions} />
+      <Rack view={view} actions={actions} />
+    </div>
   );
 }
 

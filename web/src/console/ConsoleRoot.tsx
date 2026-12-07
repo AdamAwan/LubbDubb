@@ -29,6 +29,8 @@ import { OrchestratorPage } from '../components/OrchestratorPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
 import { Ref } from '../components/refs.js';
 import { PluginBand } from './PluginBand.js';
+import { Page } from '../components/Page.js';
+import { OverviewSwitch } from './overviews/OverviewSwitch.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -169,11 +171,15 @@ function quieterTab(
       return view.state.config.featureBoard ? (
         <FeatureBoard view={view} actions={actions} />
       ) : (
-        <p className="muted">This deployment has no feature board.</p>
+        <Page title="Features">
+          <p className="muted">This deployment has no feature board.</p>
+        </Page>
       );
     case 'pets':
       return view.state.pets === null ? (
-        <p className="muted">Pets are hidden on this deployment.</p>
+        <Page title="Pets">
+          <p className="muted">Pets are hidden on this deployment.</p>
+        </Page>
       ) : (
         <PetsPage pets={view.state.pets} now={view.now} blended={view.petsBlended} actions={actions} />
       );
@@ -183,10 +189,14 @@ function quieterTab(
 }
 
 function OverviewTab({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  return view.overviewShape === 'focus' ? (
-    <FocusOverview view={view} actions={actions} />
-  ) : (
-    <Overview view={view} actions={actions} />
+  return (
+    <Page title="Overview" width="full" actions={<OverviewSwitch shape={view.overviewShape} actions={actions} />}>
+      {view.overviewShape === 'focus' ? (
+        <FocusOverview view={view} actions={actions} />
+      ) : (
+        <Overview view={view} actions={actions} />
+      )}
+    </Page>
   );
 }
 

@@ -13,6 +13,7 @@ import { RawConfigTab } from './RawConfigTab.js';
 import { ReviewWrite } from './ReviewWrite.js';
 import { ThemeSettings } from './ThemeSettings.js';
 import { BareButton, Button } from './button.js';
+import { Page } from './Page.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -57,14 +58,26 @@ export function ConfigPage({ view, actions }: { view: CockpitView; actions: Cock
   const tab = view.configTab;
   const go = (id: ConfigTab): void => actions.openConfig({ configTab: id });
 
-  if (!payload) return <div className="cfg muted">Loading…</div>;
+  if (!payload)
+    return (
+      <Page title="Config" className="cfg">
+        <p className="muted">Loading…</p>
+      </Page>
+    );
 
   const dirty = Object.keys(staged.set).length + staged.clear.length;
 
   return (
-    <div className="cfg">
-      <ConfigHead payload={payload} onReload={load} />
-
+    <Page
+      title="Config"
+      className="cfg"
+      count={<ConfigWhere payload={payload} />}
+      actions={
+        <Button ghost size="small" usage="config.refresh" onClick={load}>
+          Reload from disk
+        </Button>
+      }
+    >
       <ConfigTabs tab={tab} dirty={dirty} themeEdit={themeEdit} onGo={go} />
 
       {reviewing ? (
@@ -104,34 +117,24 @@ export function ConfigPage({ view, actions }: { view: CockpitView; actions: Cock
           {tab === 'theme' && <ThemeSettings />}
         </>
       )}
-    </div>
+    </Page>
   );
 }
 
-function ConfigHead({ payload, onReload }: { payload: RunningConfigPayload; onReload: () => void }): React.JSX.Element {
+function ConfigWhere({ payload }: { payload: RunningConfigPayload }): React.JSX.Element {
   return (
-    <div className="cfg-head">
-      <div>
-        <h1 className="cfg-title">Config</h1>
-        <span className="cfg-where">
-          <b>{payload.file}</b> · read at boot
-          {/* The team's file, named here rather than only on the rows it sets:
-            an operator whose harness is behaving unlike their config says has
-            to be able to see that a second file is in play at all. */}
-          {payload.projectFile !== null && (
-            <>
-              {' · under '}
-              <b>{payload.projectFile}</b>
-            </>
-          )}
-        </span>
-      </div>
-      <div className="cfg-headacts">
-        <Button ghost size="small" usage="config.refresh" onClick={onReload}>
-          Reload from disk
-        </Button>
-      </div>
-    </div>
+    <span className="cfg-where">
+      <b>{payload.file}</b> · read at boot
+      {/* The team's file, named here rather than only on the rows it sets:
+        an operator whose harness is behaving unlike their config says has
+        to be able to see that a second file is in play at all. */}
+      {payload.projectFile !== null && (
+        <>
+          {' · under '}
+          <b>{payload.projectFile}</b>
+        </>
+      )}
+    </span>
   );
 }
 

@@ -68,8 +68,8 @@ function render(v: CockpitView): string {
   );
 }
 
-const page = (html: string): string => html.slice(html.indexOf('class="cn-ny"'));
-const prsPage = (html: string): string => html.slice(html.indexOf('class="cn-ny cn-prs"'));
+const page = (html: string): string => html.slice(html.indexOf('class="pg pg-full cn-ny"'));
+const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-reading cn-prs"'));
 
 test('the tab is reached at ?tab=needs and named on the bar', () => {
   assert.equal(readPlace('?tab=needs').tab, 'needs');
@@ -83,7 +83,7 @@ test('the tab is reached at ?tab=needs and named on the bar', () => {
 test('no page draws the queue rail; Needs you is the queue', () => {
   const needs = render(view('needs'));
   assert.ok(!needs.includes('class="cn-rail"'), 'the page is the queue; the rail beside it would be the list twice');
-  assert.ok(needs.includes('class="cn-ny"'));
+  assert.ok(needs.includes('class="pg pg-full cn-ny"'));
   for (const tab of ['overview', 'feed', 'tickets', 'insights'] as const) {
     assert.ok(!render(view(tab)).includes('class="cn-rail"'), `no rail on ${tab}`);
   }
@@ -113,7 +113,7 @@ test('the heading counts the asks, and one ask is in front', () => {
   const v = view('needs');
   const html = page(render(v));
   assert.ok(v.needsYou.length > 1, 'the fixture world has asks');
-  assert.match(html, /<h2>Needs you<\/h2><span class="cn-ny-counts">\d+ asks?<\/span>/);
+  assert.match(html, /<h1 class="pg-title">Needs you<\/h1><span class="pg-count">\d+ asks?<\/span>/);
   assert.ok(html.includes(`Ask 1 of ${v.needsYou.length}`), 'the queue’s first ask is the one in front');
   assert.equal(html.split('class="cn-ny-item').length - 1, 1, 'and only that one is drawn as a card');
   assert.ok(html.includes('cn-ny-ask-open'), 'opened, with its controls');
@@ -176,7 +176,7 @@ test('a goal or pull request opened from Needs you is drawn over the page, not i
   assert.ok(goalRef !== null);
   const v = view('needs', undefined, { selectedGoal: goalRef });
   const html = render(v);
-  const at = html.indexOf('class="cn-ny"');
+  const at = html.indexOf('class="pg pg-full cn-ny"');
   assert.ok(at >= 0 && at < html.indexOf('class="cn-panel cn-side"'), 'Needs you stays drawn, the page over it');
   assert.ok(html.includes('Back to Needs you'));
   assert.ok(
@@ -208,7 +208,10 @@ test('the pull requests are their own tab, reached at ?tab=prs and counted on th
   assert.equal(readPlace('?tab=prs').tab, 'prs');
   const html = render(view('prs'));
   assert.match(html.split('</nav>')[0] ?? '', />PRs<i class="cn-badge">\d+<\/i>/);
-  assert.match(prsPage(html), /<h2>Pull requests<\/h2><span class="cn-ny-counts">\d+ waiting on you<\/span>/);
+  assert.match(
+    prsPage(html),
+    /<h1 class="pg-title">Pull requests<\/h1><span class="pg-count">\d+ waiting on you<\/span>/,
+  );
 });
 
 test('a pull request card leads with its first reason', () => {

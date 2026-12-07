@@ -26,6 +26,7 @@ import { FeatureSupervisorCard } from './featureSupervisorCard.js';
 import { ModuleSupervisorCard } from './moduleSupervisorCard.js';
 import { Tag, type TagTone } from './tag.js';
 import { age, relTime } from './util.js';
+import { Page } from '../components/Page.js';
 
 // → docs/spec/06-feed.md#the-orchestrator-tab
 
@@ -503,14 +504,12 @@ function Body({ view, actions }: { view: CockpitView; actions: CockpitActions })
 export function OrchestratorPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const tally = supervisorTally(view.state.supervisor);
   return (
-    <div className="bp orc">
-      <div className="bp-head">
-        <h2>Orchestrator</h2>
-        <p className="bp-blurb">
-          What the harness did each cycle — what the rules offered, what the supervisors picked and what ran — and what
-          each supervisor is doing. {plural(tally.total, 'goal supervisor')} awake or asleep.
-        </p>
-      </div>
+    <Page
+      title="Orchestrator"
+      className="orc"
+      count={`${plural(tally.total, 'goal supervisor')} awake or asleep`}
+      blurb="What the harness did each cycle — what the rules offered, what the supervisors picked and what ran — and what each supervisor is doing."
+    >
       <Readings view={view} />
       <div className="orc-body">
         <SupervisorTreeNav view={view} actions={actions} />
@@ -518,6 +517,6 @@ export function OrchestratorPage({ view, actions }: { view: CockpitView; actions
           <Body view={view} actions={actions} />
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

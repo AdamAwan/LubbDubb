@@ -9,6 +9,7 @@ else there (tokens only, presets, the print sheet, links) still holds.
 - **Every corner comes from a radius token**: `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-pill`, `--cn-r` or `--cn-r-sm`, or is `0` / `50%`. → [§](#shape) · `test/cockpitTheme.test.ts`
 - **The goal page's header is one row of main actions, with the rest behind More.** → [§](#the-goal-page) · `test/console.test.ts`
 - **Every colour is still a token** (unchanged from v1). → [§](#palette) · `test/cockpitTheme.test.ts`
+- **Every tab is drawn in `Page` (`web/src/components/Page.tsx`), centred, with one heading row.** → [§](#the-page) · `test/console.test.ts`
 - **On a phone (720px or less) no page is wider than the screen.** → [§](#phone) · `test/phoneWidth.test.ts`
 
 ## Shape
@@ -37,8 +38,22 @@ Other presets keep their own colours and take the new shape.
 - A button is at least 36px tall (28px small). The primary button is filled with the accent.
 - A tag is a soft tinted box: its tone's fill under its tone's border.
 
-- A page capped at a reading width (Inbox at 980px, PRs at 980px, Tickets at 1400px) sits in the
-  middle of a wider window, not against its left edge.
+## The page
+
+Every tab is framed by one component, `Page`, so the tabs read as one product rather than fifteen:
+
+- The column sits in the middle of the window, never against its left edge. It grows to one of
+  three widths: **reading** (1040px) for lists read top to bottom (PRs, Bot PRs, Handled, Sources,
+  Reviewers); **wide** (1400px) for the rest; **full** (1800px) for the surfaces that use the room
+  (Needs you, Overview, Tickets, whose table still caps itself at 1400px while its board columns
+  run out).
+- One heading row: the title (22px), a quiet count beside it, the page's own controls on the right
+  (Overview's shape switch, the feature board's modes, Config's reload, the listener), and an
+  optional one-line blurb under it.
+- A page that is loading, empty or failed keeps the same frame and title, so the heading does not
+  jump when the reading lands.
+
+A goal or pull request page is not a tab and keeps its own crumb and header.
 
 ## The top bar
 

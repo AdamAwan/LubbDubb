@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import type { AppErrorBandView, AppErrorEnvironmentView, AppErrorsPayload } from '../types.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { ErrorsShow, ErrorsSort } from '../cockpit/place.js';
@@ -31,6 +31,7 @@ import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 import { ExtLink, relTime } from './util.js';
 import { useAppErrors } from './useAppErrors.js';
+import { Page } from './Page.js';
 
 // → docs/spec/39-app-errors.md#in-the-cockpit
 
@@ -48,9 +49,18 @@ const RECENT_DAYS = 3;
 export function AppErrorsPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const { reading, failed, reload } = useAppErrors();
   if (failed && reading === null) {
-    return <p className="empty">The app errors could not be read. The rest of the cockpit is unaffected.</p>;
+    return (
+      <ErrorsPage>
+        <p className="empty">The app errors could not be read. The rest of the cockpit is unaffected.</p>
+      </ErrorsPage>
+    );
   }
-  if (reading === null) return <p className="empty">Reading app errors…</p>;
+  if (reading === null)
+    return (
+      <ErrorsPage>
+        <p className="empty">Reading app errors…</p>
+      </ErrorsPage>
+    );
   return (
     <AppErrorsView
       payload={reading}
@@ -92,20 +102,18 @@ export function AppErrorsView({
   const picked = pickBand(payload, band);
   if (picked === null) {
     return (
-      <div className="ae">
-        <Head />
+      <ErrorsPage>
         <p className="empty">
           No environment declares an <code>errors</code> block, so nothing is read. Add{' '}
           <code>{'"errors": { "list": "…{since}" }'}</code> to an environment and restart.
         </p>
-      </div>
+      </ErrorsPage>
     );
   }
   const rows = bandRows(payload, picked);
   const shown = shownRows(rows, steady);
   return (
-    <div className="ae">
-      <Head />
+    <ErrorsPage>
       <BandTabs payload={payload} picked={picked} actions={actions} />
       <Readings members={bandMembers(payload, picked)} project={payload.project} now={now} />
       <Counts counts={stateCounts(rows)} steady={steady} actions={actions} />
@@ -119,20 +127,19 @@ export function AppErrorsView({
         actions={actions}
         onPressed={onPressed}
       />
-    </div>
+    </ErrorsPage>
   );
 }
 
-function Head(): JSX.Element {
+function ErrorsPage({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <header className="ae-head">
-      <h2>Errors</h2>
-      <p className="ae-blurb">
-        What each environment’s own telemetry reports, grouped by fingerprint and drawn by what moved: new since the
-        deploy, back after a quiet spell, or running well above its baseline. Steady noise and errors that have stopped
-        are folded away.
-      </p>
-    </header>
+    <Page
+      title="Errors"
+      className="ae"
+      blurb="What each environment’s own telemetry reports, grouped by fingerprint and drawn by what moved: new since the deploy, back after a quiet spell, or running well above its baseline. Steady noise and errors that have stopped are folded away."
+    >
+      {children}
+    </Page>
   );
 }
 

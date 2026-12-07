@@ -23,7 +23,6 @@ const SHAPE_TITLE: Record<OverviewShape, string> = {
 export function OverviewSwitch({ shape, actions }: { shape: OverviewShape; actions: CockpitActions }): JSX.Element {
   return (
     <div className="cn-ov-switch" role="tablist" aria-label="Overview shape">
-      <span className="cn-ov-switch-label">Overview</span>
       {OVERVIEW_SHAPES.map((s) => (
         <BareButton
           usage="fleet.filter"

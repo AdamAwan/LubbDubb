@@ -15,17 +15,18 @@ import { SupervisorsSection } from './insightsSupervisors.js';
 import { relTime } from './util.js';
 import { parts, VitalTiles } from './insightsVitals.js';
 import { findingAct, FindingsSection, type FindingActHandler } from './insightsFindings.js';
+import { Page } from './Page.js';
 
 // → docs/spec/25-insights.md#the-page
 
-type Page = InsightsPagePayload['page'];
-type Effort = Page['effort'];
-type RecordTable = Page['records'][number];
+type Reading = InsightsPagePayload['page'];
+type Effort = Reading['effort'];
+type RecordTable = Reading['records'][number];
 
 const REFRESH_MS = 5 * 60_000;
 const RECORD_ROWS = 50;
 
-const loadInsights = (): Promise<Page> => api.getInsights().then((payload) => payload.page);
+const loadInsights = (): Promise<Reading> => api.getInsights().then((payload) => payload.page);
 
 export function InsightsPage({ actions }: { actions: CockpitActions }): JSX.Element {
   const { reading, failed, reload } = usePolled(loadInsights, REFRESH_MS);
@@ -39,9 +40,9 @@ export function InsightsPage({ actions }: { actions: CockpitActions }): JSX.Elem
   };
   if (reading !== null) return <InsightsReading page={reading} now={now} onAct={onAct} onDecide={onDecide} />;
   return (
-    <div className="cn-ins">
+    <Page title="What should you change?" className="cn-ins">
       <p className="empty">{failed ? 'Insights could not be read.' : 'Counting the week…'}</p>
-    </div>
+    </Page>
   );
 }
 
@@ -51,20 +52,17 @@ export function InsightsReading({
   onAct,
   onDecide,
 }: {
-  page: Page;
+  page: Reading;
   now: number;
   onAct: FindingActHandler;
   onDecide: LabelDecideHandler;
 }): JSX.Element {
   return (
-    <div className="cn-ins cn-plainrefs">
-      <header className="cn-ins-head">
-        <h2>What should you change?</h2>
-        <p>
-          {dayMonth(page.window.from)} – {dayMonth(page.window.to)} · against the week before · counted{' '}
-          {relTime(page.countedAt, now)}
-        </p>
-      </header>
+    <Page
+      title="What should you change?"
+      className="cn-ins cn-plainrefs"
+      blurb={`${dayMonth(page.window.from)} – ${dayMonth(page.window.to)} · against the week before · counted ${relTime(page.countedAt, now)}`}
+    >
       <VitalTiles vitals={page.vitals} />
       <FindingsSection findings={page.findings} now={now} onAct={onAct} />
       <LabelsSection
@@ -78,7 +76,7 @@ export function InsightsReading({
       <TrendsSection trends={page.trends} />
       <FineSection fine={page.fine} beforeAfter={page.beforeAfter} />
       <RecordsSection records={page.records} />
-    </div>
+    </Page>
   );
 }
 

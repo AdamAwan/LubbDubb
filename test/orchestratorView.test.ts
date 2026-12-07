@@ -245,7 +245,7 @@ test('the Orchestrator tab draws its readings and each view', () => {
 
 test('the Sources tab holds the inbox, the signals and the reads', () => {
   const html = render(createElement(SourcesPage, { view: view({ tab: 'inbox', sourceView: 'signals' }), actions }));
-  assert.ok(html.includes('<h2>Sources</h2>'));
+  assert.ok(html.includes('<h1 class="pg-title">Sources</h1>'));
   for (const label of ['Signals', 'Reads']) assert.ok(html.includes(`>${label}<`), `${label} is a view of Sources`);
 });
 
@@ -259,7 +259,7 @@ test('Needs you leads with the orchestrator strip and lists what is coming up', 
 
 test('Home leads with what to look at first, then the standup, the glance and the insights', () => {
   const html = render(createElement(HomePage, { view: view({ tab: 'home' }), actions }));
-  assert.ok(html.includes('<h2>Home</h2>'));
+  assert.ok(html.includes('<h1 class="pg-title">Home</h1>'));
   for (const head of ['Look at these first', 'Today’s standup', 'At a glance', 'What should you change?'])
     assert.ok(html.includes(head), `${head} is on Home`);
   assert.equal(readPlace('').tab, 'home', 'the cockpit opens on Home');

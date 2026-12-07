@@ -24,6 +24,7 @@ import { useAppErrors } from '../components/useAppErrors.js';
 import { needsYouProblems, type ErrorProblem } from '../view/appErrors.js';
 import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
 import { SupervisorLinks } from '../components/segmented.js';
+import { Page } from '../components/Page.js';
 
 // → docs/spec/11-needs-you.md
 
@@ -31,12 +32,13 @@ export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: Co
   const listener = view.state.listener;
   const folder = view.state.config.desktopFolder;
   return (
-    <div className="cn-ny">
-      <header className="cn-ny-head">
-        <h2>Needs you</h2>
-        <span className="cn-ny-counts">{plural(view.needsYou.length, 'ask')}</span>
-        <ListenerStatus asks={view.needsYou} listener={listener} folder={folder} />
-      </header>
+    <Page
+      title="Needs you"
+      width="full"
+      className="cn-ny"
+      count={plural(view.needsYou.length, 'ask')}
+      actions={<ListenerStatus asks={view.needsYou} listener={listener} folder={folder} />}
+    >
       <OrchestratorStrip view={view} actions={actions} />
       {view.state.config.appErrors ? (
         <SignalsWithErrors view={view} actions={actions} />
@@ -47,7 +49,7 @@ export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: Co
         <FleetPanel view={view} actions={actions} />
         <ComingUp view={view} actions={actions} />
       </div>
-    </div>
+    </Page>
   );
 }
 

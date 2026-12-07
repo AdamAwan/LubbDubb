@@ -16,6 +16,7 @@ import { VitalTiles } from './insightsVitals.js';
 import { Ref } from './refs.js';
 import { StandupView } from './StandupView.js';
 import { Tag } from './tag.js';
+import { Page } from '../components/Page.js';
 
 // → docs/spec/11-needs-you.md#home
 
@@ -164,13 +165,11 @@ function Insights({ view, actions }: { view: CockpitView; actions: CockpitAction
 /** Where the cockpit opens: what deserves the operator's attention today, across every tab. */
 export function HomePage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   return (
-    <div className="bp home">
-      <div className="bp-head">
-        <h2>Home</h2>
-        <p className="bp-blurb">
-          {plural(view.live.length, 'agent')} out · {plural(view.needsYou.length, 'ask')} waiting on you
-        </p>
-      </div>
+    <Page
+      title="Home"
+      className="home"
+      count={`${plural(view.live.length, 'agent')} out · ${plural(view.needsYou.length, 'ask')} waiting on you`}
+    >
       <Attention view={view} actions={actions} />
       <div className="home-split">
         <section className="cn-card home-card">
@@ -182,6 +181,6 @@ export function HomePage({ view, actions }: { view: CockpitView; actions: Cockpi
         <Glance view={view} actions={actions} />
       </div>
       <Insights view={view} actions={actions} />
-    </div>
+    </Page>
   );
 }
