@@ -238,7 +238,7 @@ export function verdictReads({ store, config, opts, watchAsks }: PlanReadsOn) {
     watchWindowReadings({
       windows: store.watches.listWatchWindows(),
       checks: goalWatches(),
-      readings: store.watches.listWatchReadings(),
+      readings: store.watches.listLatestWatchReadings(),
       waiting: watchAsks(),
     }),
   );

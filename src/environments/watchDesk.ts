@@ -62,7 +62,7 @@ export class WatchDesk {
         readings: watchWindowReadings({
           windows: store.watches.listWatchWindows(),
           checks,
-          readings: store.watches.listWatchReadings(),
+          readings: store.watches.listLatestWatchReadings(),
           environments: this.deps.environments,
           waiting: openWatchAsks(store),
         }),
@@ -142,7 +142,7 @@ export class WatchDesk {
     try {
       due = dueWindows({
         windows,
-        readings: store.watches.listWatchReadings(),
+        readings: store.watches.listLatestWatchReadings(),
         watchIntervalMs: this.deps.watchIntervalMs,
         now: this.now(),
       });

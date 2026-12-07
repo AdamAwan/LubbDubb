@@ -16,6 +16,42 @@ import type {
   PlanStatus,
 } from '../../types.js';
 import { storedWatchHint } from '../../plans/watchHint.js';
+import type { StoreContext } from '../context.js';
+import { RowList, heldRow, type WithRowid } from '../rowList.js';
+
+export function planList(ctx: StoreContext): RowList<Plan> {
+  return new RowList(ctx.db, {
+    all: () =>
+      (ctx.prep(`SELECT rowid, * FROM plans ORDER BY created_at ASC, rowid ASC`).all() as WithRowid<PlanRow>[]).map(
+        (r) => heldRow(r, rowToPlan),
+      ),
+    one: (id) => {
+      const row = ctx.prep(`SELECT rowid, * FROM plans WHERE id=?`).get(id) as WithRowid<PlanRow> | undefined;
+      return row === undefined ? undefined : heldRow(row, rowToPlan);
+    },
+    before: (a, b) =>
+      a.value.createdAt < b.value.createdAt || (a.value.createdAt === b.value.createdAt && a.rowid < b.rowid),
+  });
+}
+
+export function planPartList(ctx: StoreContext): RowList<PlanPart> {
+  return new RowList(ctx.db, {
+    all: () =>
+      (
+        ctx
+          .prep(`SELECT rowid, * FROM plan_parts ORDER BY plan_id ASC, seq ASC, rowid ASC`)
+          .all() as WithRowid<PlanPartRow>[]
+      ).map((r) => heldRow(r, rowToPlanPart)),
+    one: (id) => {
+      const row = ctx.prep(`SELECT rowid, * FROM plan_parts WHERE id=?`).get(id) as WithRowid<PlanPartRow> | undefined;
+      return row === undefined ? undefined : heldRow(row, rowToPlanPart);
+    },
+    before: (a, b) =>
+      a.value.planId < b.value.planId ||
+      (a.value.planId === b.value.planId &&
+        (a.value.seq < b.value.seq || (a.value.seq === b.value.seq && a.rowid < b.rowid))),
+  });
+}
 
 export interface PlanRow {
   id: string;

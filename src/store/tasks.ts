@@ -4,6 +4,7 @@ import { ACTIVE_TASK_STATUS_SQL } from '../tasks.js';
 import type { ExtraMcpServer, Task, TaskSummary } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
+import { RowList, type HeldRow } from './rowList.js';
 
 // → docs/spec/14-persistence.md
 
@@ -25,9 +26,25 @@ export const TASK_COLUMNS: ColumnMigrations = {
 };
 
 export class TaskStore {
-  private summaries: readonly TaskSummary[] | null = null;
+  private readonly summaries: RowList<TaskSummary>;
 
-  constructor(private readonly ctx: StoreContext) {}
+  constructor(private readonly ctx: StoreContext) {
+    this.summaries = new RowList(ctx.db, {
+      all: () =>
+        (
+          ctx
+            .prep(`SELECT rowid, ${SUMMARY_COLUMNS} FROM tasks ORDER BY created_at DESC, rowid ASC`)
+            .all() as HeldTaskRow[]
+        ).map(heldSummary),
+      one: (id) => {
+        const row = ctx.prep(`SELECT rowid, ${SUMMARY_COLUMNS} FROM tasks WHERE id=?`).get(id) as
+          HeldTaskRow | undefined;
+        return row === undefined ? undefined : heldSummary(row);
+      },
+      before: (a, b) =>
+        a.value.createdAt > b.value.createdAt || (a.value.createdAt === b.value.createdAt && a.rowid < b.rowid),
+    });
+  }
 
   createTask(
     input: Omit<
@@ -96,7 +113,7 @@ export class TaskStore {
          VALUES (@id, @kind, @title, @prompt, @branch, @originRef, @originTitle, @originSummary, @dispatchReason, @rule, @ciChecks, @mcpServers, @model, @effort, @permissionMode, @permissionAutoApprove, @profile, @profileSource, @status, @agentId, @createdAt, @updatedAt)`,
       )
       .run(taskToRow(task));
-    this.summaries = null;
+    this.summaries.changed(task.id);
     return task;
   }
 
@@ -107,7 +124,7 @@ export class TaskStore {
     this.ctx
       .prep(`UPDATE tasks SET status=@status, agent_id=@agentId, branch=@branch, updated_at=@updatedAt WHERE id=@id`)
       .run({ id, status: next.status, agentId: next.agentId, branch: next.branch, updatedAt: next.updatedAt });
-    this.summaries = null;
+    this.summaries.changed(id);
   }
 
   getTask(id: string): Task | null {
@@ -116,13 +133,7 @@ export class TaskStore {
   }
 
   listTasks(): readonly TaskSummary[] {
-    if (this.summaries === null) {
-      const rows = this.ctx
-        .prep(`SELECT ${SUMMARY_COLUMNS} FROM tasks ORDER BY created_at DESC`)
-        .all() as TaskSummaryRow[];
-      this.summaries = Object.freeze(rows.map((r) => Object.freeze(rowToSummary(r))));
-    }
-    return this.summaries;
+    return this.summaries.list();
   }
 
   listTasksTouchedSince(since: string): TaskSummary[] {
@@ -168,7 +179,6 @@ export class TaskStore {
            LIMIT ?)`,
       )
       .run(before, JSON.stringify(heldTaskIds), limit).changes;
-    if (changed > 0) this.summaries = null;
     return changed;
   }
 
@@ -240,6 +250,12 @@ interface TaskSummaryRow {
   agent_id: string | null;
   created_at: string;
   updated_at: string;
+}
+
+type HeldTaskRow = TaskSummaryRow & { rowid: number };
+
+function heldSummary(r: HeldTaskRow): HeldRow<TaskSummary> {
+  return { id: r.id, rowid: r.rowid, value: rowToSummary(r) };
 }
 
 interface TaskRow extends TaskSummaryRow {

@@ -295,9 +295,7 @@ export class ValidationStore {
     if (record === null || record.authoredAt === null) return null;
     if (record.releasedAt !== null) return record;
     const ts = this.ctx.now();
-    this.ctx.db
-      .prepare(`UPDATE validation_plans SET released_at=?, updated_at=? WHERE origin_ref=?`)
-      .run(ts, ts, originRef);
+    this.ctx.prep(`UPDATE validation_plans SET released_at=?, updated_at=? WHERE origin_ref=?`).run(ts, ts, originRef);
     return this.getValidationPlanRecord(originRef);
   }
 
@@ -312,8 +310,8 @@ export class ValidationStore {
     const record = this.getValidationPlanRecord(originRef);
     if (record === null || record.authoredAt === null) return null;
     const ts = this.ctx.now();
-    this.ctx.db
-      .prepare(`UPDATE validation_plans SET authored_at=NULL, released_at=NULL, updated_at=? WHERE origin_ref=?`)
+    this.ctx
+      .prep(`UPDATE validation_plans SET authored_at=NULL, released_at=NULL, updated_at=? WHERE origin_ref=?`)
       .run(ts, originRef);
     return this.getValidationPlanRecord(originRef);
   }

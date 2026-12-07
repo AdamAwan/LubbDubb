@@ -32,7 +32,7 @@ export class DeliveryCloseOutDesk {
     const readings = watchWindowReadings({
       windows,
       checks: this.store.watches.listGoalWatches(),
-      readings: this.store.watches.listWatchReadings(),
+      readings: this.store.watches.listLatestWatchReadings(),
       waiting,
     });
     const steps = closeOutPass({

@@ -4,6 +4,7 @@ import { DESK_SETTLED } from '../benchSettlement.js';
 import type { HumanTask, HumanTaskInput, HumanTaskKind, HumanTaskStatus } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
 import { labelsById, type StoreContext } from './context.js';
+import { RowList, type HeldRow } from './rowList.js';
 
 // → docs/spec/14-persistence.md
 
@@ -23,7 +24,22 @@ export function declineRetiredOutcomeRows(db: Database.Database, now: string): v
 }
 
 export class HumanTaskStore {
-  constructor(private readonly ctx: StoreContext) {}
+  private readonly all: RowList<HumanTask>;
+
+  constructor(private readonly ctx: StoreContext) {
+    this.all = new RowList(ctx.db, {
+      all: () =>
+        (
+          ctx.prep(`SELECT rowid, * FROM human_tasks ORDER BY created_at ASC, rowid ASC`).all() as HeldHumanTaskRow[]
+        ).map(heldHumanTask),
+      one: (id) => {
+        const row = ctx.prep(`SELECT rowid, * FROM human_tasks WHERE id=?`).get(id) as HeldHumanTaskRow | undefined;
+        return row === undefined ? undefined : heldHumanTask(row);
+      },
+      before: (a, b) =>
+        a.value.createdAt < b.value.createdAt || (a.value.createdAt === b.value.createdAt && a.rowid < b.rowid),
+    });
+  }
 
   recordHumanTask(
     input: HumanTaskInput & {
@@ -41,6 +57,7 @@ export class HumanTaskStore {
       .get(input.agentId, input.originRef, input.title, kind) as HumanTaskRow | undefined;
     if (existing) {
       this.ctx.prep(`UPDATE human_tasks SET detail=?, updated_at=? WHERE id=?`).run(input.detail, ts, existing.id);
+      this.all.changed(existing.id);
       return { task: { ...rowToHumanTask(existing), detail: input.detail, updatedAt: ts }, created: false };
     }
     const task: HumanTask = {
@@ -65,6 +82,7 @@ export class HumanTaskStore {
          VALUES (@id, @title, @detail, @originRef, @partId, @kind, @agentId, @taskId, @status, @resolution, @createdAt, @updatedAt, @resolvedAt, @dismissedAt)`,
       )
       .run(task);
+    this.all.changed(task.id);
     return { task, created: true };
   }
 
@@ -85,8 +103,7 @@ export class HumanTaskStore {
   }
 
   listAllHumanTasks(): HumanTask[] {
-    const rows = this.ctx.prep(`SELECT * FROM human_tasks ORDER BY created_at ASC, rowid ASC`).all() as HumanTaskRow[];
-    return rows.map(rowToHumanTask);
+    return this.all.list();
   }
 
   listHumanTasksForParts(partIds: string[]): HumanTask[] {
@@ -108,6 +125,7 @@ export class HumanTaskStore {
     const result = this.ctx
       .prep(`UPDATE human_tasks SET status=?, resolution=?, updated_at=?, resolved_at=? WHERE id=? AND status='open'`)
       .run(status, resolution, ts, ts, id);
+    this.all.changed(id);
     if (result.changes === 0) return null;
     return this.getHumanTask(id);
   }
@@ -120,6 +138,7 @@ export class HumanTaskStore {
            detail=?, created_at=?, updated_at=? WHERE id=? AND status<>'open'`,
       )
       .run(detail, ts, ts, id);
+    this.all.changed(id);
     if (result.changes === 0) return null;
     return this.getHumanTask(id);
   }
@@ -131,9 +150,16 @@ export class HumanTaskStore {
         `UPDATE human_tasks SET dismissed_at=?, updated_at=? WHERE id=? AND status<>'open' AND dismissed_at IS NULL`,
       )
       .run(ts, ts, id);
+    this.all.changed(id);
     if (result.changes === 0) return null;
     return this.getHumanTask(id);
   }
+}
+
+type HeldHumanTaskRow = HumanTaskRow & { rowid: number };
+
+function heldHumanTask(r: HeldHumanTaskRow): HeldRow<HumanTask> {
+  return { id: r.id, rowid: r.rowid, value: rowToHumanTask(r) };
 }
 
 interface HumanTaskRow {

@@ -1,4 +1,3 @@
-import type Database from 'better-sqlite3';
 import { nanoid } from 'nanoid';
 import { liveParts, partSettled } from '../plans/parts.js';
 import type {
@@ -20,7 +19,10 @@ import type {
 } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
 import { labelsById, type StoreContext } from './context.js';
+import type { RowList } from './rowList.js';
 import {
+  planList,
+  planPartList,
   rowToAmendment,
   rowToCaveatAnswer,
   rowToPlan,
@@ -76,7 +78,13 @@ export const PLAN_COLUMNS: ColumnMigrations = {
 };
 
 export class PlanStore {
-  constructor(private readonly ctx: StoreContext) {}
+  private readonly plans: RowList<Plan>;
+  private readonly parts: RowList<PlanPart>;
+
+  constructor(private readonly ctx: StoreContext) {
+    this.plans = planList(ctx);
+    this.parts = planPartList(ctx);
+  }
 
   upsertPlan(input: {
     originRef: string;
@@ -133,6 +141,7 @@ export class PlanStore {
            document=excluded.document, status_comment_ref=excluded.status_comment_ref, updated_at=excluded.updated_at`,
       )
       .run({ ...plan, evidence: JSON.stringify(plan.evidence) });
+    this.plans.changed(plan.id);
     return plan;
   }
 
@@ -286,8 +295,7 @@ export class PlanStore {
   }
 
   listPlans(): Plan[] {
-    const rows = this.ctx.prep(`SELECT * FROM plans ORDER BY created_at ASC`).all() as PlanRow[];
-    return rows.map(rowToPlan);
+    return this.plans.list();
   }
 
   upsertPlanParts(planId: string, parts: PlanPartInput[]): PlanPart[] {
@@ -322,6 +330,7 @@ export class PlanStore {
         });
     });
     insertAll(rows);
+    for (const p of rows) this.parts.changed(p.id);
     return rows;
   }
 
@@ -344,15 +353,9 @@ export class PlanStore {
          rejected=excluded.rejected, updated_at=excluded.updated_at`,
     );
     const write = this.ctx.db.transaction((all: PlanAtom[]) => {
-      const keep = all.map((a) => a.slug);
-      const holes = keep.map(() => '?').join(',');
-      this.ctx.db
-        .prepare(
-          keep.length === 0
-            ? `DELETE FROM plan_atoms WHERE plan_id=?`
-            : `DELETE FROM plan_atoms WHERE plan_id=? AND slug NOT IN (${holes})`,
-        )
-        .run(planId, ...keep);
+      this.ctx
+        .prep(`DELETE FROM plan_atoms WHERE plan_id=? AND slug NOT IN (SELECT value FROM json_each(?))`)
+        .run(planId, JSON.stringify(all.map((a) => a.slug)));
       for (const atom of all)
         stmt.run({
           ...atom,
@@ -379,8 +382,7 @@ export class PlanStore {
   }
 
   listAllPlanParts(): PlanPart[] {
-    const rows = this.ctx.prep(`SELECT * FROM plan_parts ORDER BY plan_id ASC, seq ASC`).all() as PlanPartRow[];
-    return rows.map(rowToPlanPart);
+    return this.parts.list();
   }
 
   updatePlanPart(
@@ -415,6 +417,7 @@ export class PlanStore {
         blockedBy: next.blockedBy,
         updatedAt: next.updatedAt,
       });
+    this.parts.changed(id);
     return next;
   }
 
@@ -425,6 +428,7 @@ export class PlanStore {
     this.ctx
       .prep(`UPDATE plan_parts SET acceptance_met=?, updated_at=? WHERE id=?`)
       .run(JSON.stringify(criteria), updatedAt, id);
+    this.parts.changed(id);
     return { ...rowToPlanPart(row), acceptanceMet: criteria, updatedAt };
   }
 
@@ -433,6 +437,7 @@ export class PlanStore {
     if (!row) return null;
     const updatedAt = this.ctx.now();
     this.ctx.prep(`UPDATE plan_parts SET profile=?, updated_at=? WHERE id=?`).run(profile, updatedAt, id);
+    this.parts.changed(id);
     return { ...rowToPlanPart(row), profile, updatedAt };
   }
 
@@ -450,6 +455,7 @@ export class PlanStore {
          WHERE id=? AND status IN ('dispatched','in_review')`,
       )
       .run(outcome.kind, outcome.ref, outcome.summary, this.ctx.now(), id);
+    this.parts.changed(id);
     if (result.changes === 0) return null;
     const row = this.ctx.prep(`SELECT * FROM plan_parts WHERE id=?`).get(id) as PlanPartRow | undefined;
     return row ? rowToPlanPart(row) : null;
@@ -462,6 +468,7 @@ export class PlanStore {
            blocked_by=NULL, updated_at=? WHERE id=? AND status IN ('pending','ready','blocked')`,
       )
       .run(summary, this.ctx.now(), id);
+    this.parts.changed(id);
     if (result.changes === 0) return null;
     const row = this.ctx.prep(`SELECT * FROM plan_parts WHERE id=?`).get(id) as PlanPartRow | undefined;
     return row ? rowToPlanPart(row) : null;
@@ -473,11 +480,13 @@ export class PlanStore {
     const updatedAt = this.ctx.now();
     const next = reason ?? row.reason;
     this.ctx.prep(`UPDATE plans SET status=?, reason=?, updated_at=? WHERE id=?`).run(status, next, updatedAt, id);
+    this.plans.changed(id);
     return { ...rowToPlan(row), status, reason: next, updatedAt };
   }
 
   setPlanWatchHint(id: string, hint: WatchHint): void {
     this.ctx.prep(`UPDATE plans SET watch_hint=? WHERE id=?`).run(JSON.stringify(hint), id);
+    this.plans.changed(id);
   }
 
   setPlanStatusComment(id: string, ref: string): Plan | null {
@@ -485,6 +494,7 @@ export class PlanStore {
     if (!row) return null;
     const updatedAt = this.ctx.now();
     this.ctx.prep(`UPDATE plans SET status_comment_ref=?, updated_at=? WHERE id=?`).run(ref, updatedAt, id);
+    this.plans.changed(id);
     return { ...rowToPlan(row), statusCommentRef: ref, updatedAt };
   }
 
@@ -500,42 +510,3 @@ export class PlanStore {
     return this.setPlanStatus(planId, next);
   }
 }
-
-export function absorbSinglePlanStatus(db: Database.Database): void {
-  db.prepare(`UPDATE plans SET status='active' WHERE status='single'`).run();
-}
-
-export function backfillWholePlanParts(db: Database.Database, now: string): void {
-  const orphans = db
-    .prepare(
-      `SELECT id, origin_ref, title, status FROM plans
-        WHERE status <> 'abandoned'
-          AND id NOT IN (SELECT DISTINCT plan_id FROM plan_parts)`,
-    )
-    .all() as { id: string; origin_ref: string; title: string; status: string }[];
-  const insert = db.prepare(
-    `INSERT INTO plan_parts (id, plan_id, slug, seq, title, scope, touches, rationale, acceptance,
-       acceptance_met, size, expected_kind, profile, outcome_kind, outcome_ref, outcome_summary,
-       depends_on, branch, pr_number, status, blocked_reason, blocked_by, task_id, created_at, updated_at)
-     VALUES (@id, @planId, @slug, 1, @title, @scope, '[]', NULL, NULL,
-       '[]', NULL, NULL, NULL, NULL, NULL, NULL,
-       '[]', @branch, NULL, @status, NULL, NULL, NULL, @at, @at)`,
-  );
-  for (const plan of orphans) {
-    const issueNumber = Number(/^issue:(\d+)$/.exec(plan.origin_ref)?.[1]);
-    if (!Number.isFinite(issueNumber)) continue;
-    const started = plan.status === 'active' || plan.status === 'complete';
-    insert.run({
-      id: `${plan.id}:${WHOLE_PART_SLUG}`,
-      planId: plan.id,
-      slug: WHOLE_PART_SLUG,
-      title: plan.title,
-      scope: 'The whole issue — this plan was written before a plan had parts.',
-      branch: started ? `issue/${issueNumber}` : null,
-      status: plan.status === 'complete' ? 'merged' : 'ready',
-      at: now,
-    });
-  }
-}
-
-const WHOLE_PART_SLUG = 'whole';

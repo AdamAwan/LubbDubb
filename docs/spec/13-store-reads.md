@@ -14,6 +14,8 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **Nothing read inside a transaction is held.** → [§](#what-forgets) · `test/readMemo.test.ts`
 - **A held answer is shared: its rows are frozen and each caller gets its own list.** → [§](#the-read-memo) · `test/readMemo.test.ts`
 - **A hot path reads the slice it needs, on an index.** → [§](#narrow-reads) · `test/escalationReads.test.ts`
+- **A held list reads what a fresh read of its table would, and a write re-reads only its own row.** → [§](#held-lists) · `test/heldLists.test.ts`
+- **A store method's write goes through `prep`.** → [§](#a-write-around-prep-forgets-everything) · `test/heldLists.test.ts`
 
 ## The read memo
 
@@ -68,9 +70,49 @@ still as slow as its query. So a hot path reads the slice it uses, on an index:
 - **A resumed agent** reads its own escalations (`escalationsOfAgent`, on `idx_escalations_agent`).
 - **The feature board and standings** read the open escalations (`listOpenEscalations`, on
   `idx_escalations_status`), the only ones they draw.
+- **The watch** reads each check's newest reading on each environment (`listLatestWatchReadings`),
+  not the whole append-only `watch_readings` history: the window verdicts, the due windows, close-out
+  and the cockpit use nothing older. The newest are found by a `GROUP BY` over the primary key's
+  index, which covers it, so an older reading's `detail` is never loaded.
 - **A goal's decisions** (`listDecisionsForGoal`) are found on `idx_decisions_origin`, an index on
   `json_extract(action, '$.originRef')`. Its parts' decisions are the range strictly between `ref:`
   and `ref;`, the character after `:`, which an index can walk and `LIKE 'ref:%'` could not.
+
+## Held lists
+
+The memo answers a repeat only until a write touches the table. Some tables are written every cycle
+and read whole by the cycle and by every `/api/state`: an agent's step counter moves with each tool
+call, `recordIssueRun` re-stamps every live issue each cycle, `recordWorkGraph` every node it sees.
+For those the memo never held, and every read hydrated the whole history again: `tasks`, `agents`,
+`proposals`, `escalations`, `human_tasks`, `issue_runs`, `pr_reviews`, `plans`, `plan_parts` and
+`work_nodes`. On a store a few months old, on Windows, that crossed the 250 ms slow-read line.
+
+So the module that owns each of those tables keeps a **held list** (`RowList`,
+`src/store/rowList.ts`): the table read once, hydrated, in the order its `ORDER BY` gives. Every
+statement the module runs that writes one row is followed by `changed(id)`, which re-reads that one
+row and moves it to where the order puts it, or takes it out if it is gone. Replaces
+[v1 14](../v1/14-persistence.md#tasks)'s `listTasks` memo, which was dropped on every write.
+
+- **The order is total.** Each `ORDER BY` ends on `rowid`, and `before` compares the same keys, so a
+  patched list and a fresh read agree even when a fake clock gives every row one instant.
+- **A held value is deep-frozen and each caller gets its own array**, as with the memo.
+- **Anything it cannot place reloads.** A write inside a transaction drops the list rather than patch
+  it, and nothing read inside one is held, so a rollback cannot leave a row behind; a bulk write wraps
+  its transaction and patches each row after it commits. Another connection's commit
+  (`PRAGMA data_version`) drops it too.
+- **Every write to the table is in its module.** A write from elsewhere leaves the list serving rows
+  as they were, with nothing red. `test/storeModules.test.ts` holds one owner per table, and
+  `test/taskListReads.test.ts` checks every `tasks` writer re-reads its row.
+
+## A write around `prep` forgets everything
+
+A write compiled with `db.prepare` cannot name its tables, so it clears the whole memo
+([what forgets](#what-forgets)). Three such writes ran on every cycle (the priority and profile
+override touches and the ticket sweep's freeze), each a variable-length `IN` list, so no read was
+ever held from one cycle to the next. Each now binds its list as one JSON array, `IN (SELECT value
+FROM json_each(?))`, which is constant SQL and goes through `prep`. `json_each` opens no table, so the
+memo forgets only the table the write names. The same holds for every store method, rare ones
+included; a `db.prepare` write is left only in the boot passes, which run before the memo exists.
 
 ## The port lister on Windows
 

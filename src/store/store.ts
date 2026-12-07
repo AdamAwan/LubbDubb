@@ -40,7 +40,8 @@ import { AppErrorTriageStore } from './appErrorTriage.js';
 import { LessonStore } from './lessons.js';
 import { SurfaceReachStore } from './surfaceReach.js';
 import { declineRetiredOutcomeRows, HumanTaskStore, HUMAN_TASK_COLUMNS, indexHumanTasksByKind } from './humanTasks.js';
-import { absorbSinglePlanStatus, backfillWholePlanParts, PlanStore, PLAN_COLUMNS } from './plans.js';
+import { PlanStore, PLAN_COLUMNS } from './plans.js';
+import { absorbSinglePlanStatus, backfillWholePlanParts } from './rows/planBackfills.js';
 import {
   releaseValidationPlansFromBeforeTheGate,
   ValidationStore,

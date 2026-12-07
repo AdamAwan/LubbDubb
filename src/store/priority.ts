@@ -28,12 +28,10 @@ export class PriorityStore {
   reconcilePriorityOverrides(trackedOrigins: readonly string[], ttlMs: number): void {
     const now = this.ctx.now();
     const tx = this.ctx.db.transaction(() => {
-      if (trackedOrigins.length > 0) {
-        const placeholders = trackedOrigins.map(() => '?').join(',');
-        this.ctx.db
-          .prepare(`UPDATE priority_overrides SET last_seen_at=? WHERE origin IN (${placeholders})`)
-          .run(now, ...trackedOrigins);
-      }
+      if (trackedOrigins.length > 0)
+        this.ctx
+          .prep(`UPDATE priority_overrides SET last_seen_at=? WHERE origin IN (SELECT value FROM json_each(?))`)
+          .run(now, JSON.stringify(trackedOrigins));
       if (ttlMs > 0) {
         const cutoff = new Date(Date.parse(now) - ttlMs).toISOString();
         this.ctx.prep(`DELETE FROM priority_overrides WHERE last_seen_at < ?`).run(cutoff);

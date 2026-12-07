@@ -125,11 +125,12 @@ export class TicketStore {
       }
 
       if (live.length > 0) {
-        const stmt = this.ctx.db.prepare(
-          `UPDATE tracker_items SET tracking='frozen', updated_at=?
-           WHERE tracking='live' AND number NOT IN (${live.map(() => '?').join(',')})`,
-        );
-        stmt.run(ts, ...live.map((f) => f.number));
+        this.ctx
+          .prep(
+            `UPDATE tracker_items SET tracking='frozen', updated_at=?
+             WHERE tracking='live' AND number NOT IN (SELECT value FROM json_each(?))`,
+          )
+          .run(ts, JSON.stringify(live.map((f) => f.number)));
       }
 
       mark.run(newest, ts, ts);
