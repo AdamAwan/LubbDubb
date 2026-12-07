@@ -77,10 +77,10 @@ the supervisor's rulings and the module's document. Its single pass checks the d
 mismatch is a doubt suppressed after approval: a `convention` finding that wakes the feature
 supervisor, not only a line for the operator. A clean pull request wakes no one.
 
-### 5. The feature supervisor checks the whole once all parts are done
+### 5. The feature supervisor checks the whole once all parts are merged
 
 Each part is reviewed alone, so the parts can each pass and together still miss the ticket. When the
-goal's last part settles, and before the goal closes, its feature supervisor is woken once with a
+goal's last part merges, its feature supervisor is woken once with a
 `goal_built` event: the ticket, its own rulings, the approved plan and what each part delivered. It
 says whether the result is what the feature needed:
 
@@ -88,6 +88,10 @@ says whether the result is what the feature needed:
 - **Not aligned** — it names what is missing or wrong. That is a card for the operator with a
   follow-up to file, and a gap recorded with what was missed. The goal does not close on its say-so
   alone, nor is it held open by it: the operator decides, as with every close.
+
+Nothing here holds a release: a merge releases, so by the time the whole can be seen it is already on
+its way out. The check therefore runs as soon as the last part merges, the earliest point the whole
+exists, and a miss is put right by a follow-up, never by holding back what shipped.
 
 This sits beside the proof plan ([04](../spec/04-post-merge.md)), not in place of it. The proof plan
 asks _does it work_; this asks _is it what we meant_.
@@ -106,8 +110,6 @@ Load: one wake per goal.
   it on unreviewed after `QUESTION_WAIT_MS`, saying so on the ask, as questions are.
 - **Goals with no feature.** No feature supervisor means no review; the conflicts still reach the
   operator as caveats. Whether a module supervisor should review instead.
-- **When "built" is.** All parts merged, or all parts merged and released? Checking before release
-  catches a miss before it ships; after release can also read the proof plan's results.
 - **Replans.** Whether a replan is reviewed again, or only its changed parts.
 - **Fleet review is off by default.** Part 4 only works where a project turns it on. Whether a cheaper
   plan-versus-diff check should run regardless.
