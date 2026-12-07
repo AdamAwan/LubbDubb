@@ -328,12 +328,12 @@ export class AgentStore {
            FROM agent_files f
            JOIN agents a ON a.id = f.agent_id
            JOIN tasks t ON t.id = a.task_id
-           WHERE t.kind = 'code' AND (t.origin_ref = ? OR t.origin_ref LIKE ?)
+           WHERE t.kind = 'code' AND (t.origin_ref = ? OR (t.origin_ref >= ? AND t.origin_ref < ?))
          )
          WHERE rn = 1
          ORDER BY created_at DESC, path ASC`,
       )
-      .all(goalRef, `${goalRef}:%`) as { path: string; origin_ref: string; created_at: string }[];
+      .all(goalRef, `${goalRef}:`, `${goalRef};`) as { path: string; origin_ref: string; created_at: string }[];
     return rows.map((r) => ({ path: r.path, originRef: r.origin_ref, createdAt: r.created_at }));
   }
 
