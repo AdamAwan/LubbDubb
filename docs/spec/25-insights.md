@@ -29,6 +29,7 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
 - **A tripped count is told to its owner once per trip**: a goal's feature supervisor, else its module's; a module's own; else the fleet's. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
 - **A supervisor files only on a finding that holds now and is its own**, or a module on itself, with actions the finding offers; who it is comes from its wake, never an argument. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
+- **A resource is missing only once its ask is open and its file is not there**: never before delivery, never an `access` resource, and no longer once the file is. → [§](#findings) · `test/insightsRoute.test.ts`
 - **A finding raises no card on Needs you.** → [§](#findings) · `test/insightsFindingsRoute.test.ts`
 - **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
 - **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · `test/insightsLabels.test.ts`
@@ -296,7 +297,7 @@ when there was something for it to look at:
 - **Bug fixes in a module** — `supervisor.moduleExtension` is set.
 - **The allowance** — the allowance vital has a reading that says whether it runs out before the
   reset.
-- **A tool being refused** — the fleet made at least one MCP call in the window.
+- **A tool being refused** — the fleet made at least one MCP call in the window, or a resource is missing.
 - **A kind of review comment** — the review-comments trend has review time in its last four weeks.
 - **Shipped work** — a goal merged in the last fortnight.
 - **The same gap** — a gap was recorded in the window.
@@ -314,18 +315,18 @@ something. Each names who filed it: _LubbDubb_ for a scripted one, or a supervis
 this page only: none raises a card on Needs you, since the asks there are the overseer's constraint
 and a finding is a suggestion, not an ask.
 
-| Finding                                        | Trips when                                                                                | Actions                                           |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you)                           |
-| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it                |
-| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                 |
-| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template                     |
-| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | Hold the lowest rank; a cheaper model (setup)     |
-| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup                                      |
-| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Open a goal for a lint rule                       |
-| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan (the goal's Validate pane) |
-| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                            | Decide the labels                                 |
-| A check is flaky                               | A check went red then green with no new commit on two pull requests in the window.        | Hand it to the fleet                              |
+| Finding                                        | Trips when                                                                                | Actions                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you)                                                               |
+| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it                                                    |
+| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                                                     |
+| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template                                                         |
+| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | Hold the lowest rank; a cheaper model (setup)                                         |
+| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup; for a resource, provide it (Needs you) or open the goal's Validate pane |
+| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Open a goal for a lint rule                                                           |
+| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan (the goal's Validate pane)                                     |
+| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                            | Decide the labels                                                                     |
+| A check is flaky                               | A check went red then green with no new commit on two pull requests in the window.        | Hand it to the fleet                                                                  |
 
 The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As built, one detector each
 (`askWait`, `goalOverRank`, `moduleBugs`, `allowance`, `unreachableTool`, `reviewKind`,
@@ -348,6 +349,14 @@ The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As bui
   agent time in the window that the operator did not put first.
 - **A tool** is refused per channel and name, over the window's `mcp_calls`. Its cost is no agent
   time, and its note the refused calls, so it ranks below anything that cost time.
+- **A resource is missing** on a goal when the validation plan declared it, its ask
+  ([v1 20](../v1/20-validation.md#resources)) is still open, and its file is not under the goal's
+  validation directory. The ask is filed only once the goal is delivered, so a plan still being
+  built is never one, and an `access` resource files no ask, so it never is either. Its state is
+  read as it is now, not over the window. One finding per goal, `resource:<origin ref>`, naming every
+  missing resource and how long since the first was asked for; its cost is no agent time and its note
+  the resources missing. Its actions: _Provide it_ opens Needs you, where the ask is, and _Open its
+  Validate pane_ the goal's. Its before and after counts the goal's missing resources.
 - **A kind of review comment** reads the review-comments trend's stacks: the last four weeks each
   above the one before, the last over an hour. `unlabelled` is never a kind. A labelled kind reads
   _comments asking for naming_; the fallback _comments on billing from people_.
@@ -419,7 +428,7 @@ goal, one module, one check) are merged into one, keeping every filer's line (`m
 `rankFindings`).
 
 A finding's **subject** says what it is about: `goal:<n>`, `module:<name>`, `asks`, `allowance`,
-`tool:<channel>:<tool>`, `review:<kind>`, `gap:<label>`, `labels:<question>`, `check:<name>`. Merged, the finding keeps every line, the larger of the
+`tool:<channel>:<tool>`, `resource:<origin ref>`, `review:<kind>`, `gap:<label>`, `labels:<question>`, `check:<name>`. Merged, the finding keeps every line, the larger of the
 costs, and the actions pooled in order to three. A finding left with no action is not drawn. Ties in
 agent time and money fall back to the subject, so a page reads the same twice.
 
@@ -639,7 +648,7 @@ things are moving, and a before and after says whether what you changed moved th
   `src/insights/beforeAfter.ts`), counted from the store like every other: a goal's agent time for a
   goal over its rank, its send-backs for shipped work not holding, a module's bug-fix time, the
   module's agent time for a look, the median ask wait, the gap from running out to the reset, a review
-  kind's agent time in its latest week, a tool's refused calls, a gap label's uses, a question's
+  kind's agent time in its latest week, a tool's refused calls, a goal's missing resources, a gap label's uses, a question's
   `other` uses. **Before** is that count over the seven days before acting, kept on the row.
 - **While open** it is drawn under [checked and fine](#checked-and-fine), counted again on every read
   over acting to now: _Since pause on 20 Nov: 2h vs 9h the week before, 5 goals counted since_ —
@@ -715,7 +724,5 @@ unchanged.
 
 ## Not built yet
 
-- **A resource missing on a goal** as a reason the fleet cannot reach a tool; only refused calls are
-  counted.
 - **Actions with no cockpit control**: _let small asks be handled_, _split a goal_ and _add it to the
   module's document_. Nothing offers them until the cockpit has a control that does each.

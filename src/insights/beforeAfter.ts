@@ -65,7 +65,7 @@ function allowanceGap(input: FindingsInput): number {
 }
 
 /** Each check's count over the window, for the part of the subject after its kind. */
-const MEASURES: Record<FindingCheck, (input: FindingsInput, name: string, w: Window) => number> = {
+const MEASURES: Record<FindingCheck, (input: FindingsInput, name: string, w: Window, kind: string) => number> = {
   ask_wait: (input) => input.askWait.now ?? 0,
   goal_over_rank: (input, name, w) => goalMs(input, w, (g) => g === Number(name)),
   shipped_not_holding: (input, name, w) =>
@@ -81,8 +81,10 @@ const MEASURES: Record<FindingCheck, (input: FindingsInput, name: string, w: Win
   },
   allowance: allowanceGap,
   review_kind: (input, name) => input.reviewStacks.at(-1)?.parts[name] ?? 0,
-  unreachable_tool: (input, name, w) =>
-    input.mcpCalls.filter((c) => !c.ok && `${c.channel}:${c.tool}` === name && inWindow(c.createdAt, w)).length,
+  unreachable_tool: (input, name, w, kind) =>
+    kind === 'resource'
+      ? input.missingResources.filter((r) => r.originRef === name).length
+      : input.mcpCalls.filter((c) => !c.ok && `${c.channel}:${c.tool}` === name && inWindow(c.createdAt, w)).length,
   gap_repeats: (input, name, w) =>
     input.labelUses.filter((u) => u.question === 'gap' && u.label === name && inWindow(u.at, w)).length,
   other_overused: (input, name, w) =>
@@ -91,11 +93,14 @@ const MEASURES: Record<FindingCheck, (input: FindingsInput, name: string, w: Win
 };
 
 function measure(input: FindingsInput, check: FindingCheck, subject: string): number {
-  return MEASURES[check](input, subject.slice(subject.indexOf(':') + 1), input.window);
+  const at = subject.indexOf(':');
+  return MEASURES[check](input, subject.slice(at + 1), input.window, subject.slice(0, at));
 }
 
-export function formatCount(check: FindingCheck, value: number): string {
-  const unit = UNITS[check];
+const RESOURCE_UNIT = { one: 'missing resource', many: 'missing resources' };
+
+export function formatCount(check: FindingCheck, value: number, subject = ''): string {
+  const unit = subject.startsWith('resource:') ? RESOURCE_UNIT : UNITS[check];
   if ('ms' in unit) return duration(value);
   const n = Math.round(value);
   return `${n} ${n === 1 ? unit.one : unit.many}`;
@@ -114,7 +119,7 @@ function openLine(check: BeforeAfterCheck, since: CheckCount): string {
   const goals = `${since.goals} ${since.goals === 1 ? 'goal' : 'goals'} counted since`;
   return (
     `Since ${lowerFirst(check.actionLabel)} on ${day(check.startedAt)}: ` +
-    `${formatCount(check.check, since.value)} vs ${formatCount(check.check, check.before)} the week before, ${goals}.`
+    `${formatCount(check.check, since.value, check.subject)} vs ${formatCount(check.check, check.before, check.subject)} the week before, ${goals}.`
   );
 }
 
@@ -122,7 +127,7 @@ function openLine(check: BeforeAfterCheck, since: CheckCount): string {
 function heldLine(check: BeforeAfterCheck): string {
   return (
     `Held after ${lowerFirst(check.actionLabel)} on ${day(check.startedAt)}: ` +
-    `${formatCount(check.check, check.after ?? 0)} over the fortnight vs ${formatCount(check.check, check.before)} the week before.`
+    `${formatCount(check.check, check.after ?? 0, check.subject)} over the fortnight vs ${formatCount(check.check, check.before, check.subject)} the week before.`
   );
 }
 
@@ -131,8 +136,8 @@ export function returnedLine(check: BeforeAfterCheck): FindingLine {
   return line(
     check.check,
     `Came back after ${lowerFirst(check.actionLabel)} on ${day(check.startedAt)}.`,
-    `${formatCount(check.check, check.after ?? 0)} over the fortnight since, ` +
-      `${formatCount(check.check, check.before)} the week before.` +
+    `${formatCount(check.check, check.after ?? 0, check.subject)} over the fortnight since, ` +
+      `${formatCount(check.check, check.before, check.subject)} the week before.` +
       (check.note === null ? '' : ` Its filer: ${check.note}`),
   );
 }
