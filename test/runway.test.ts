@@ -76,6 +76,8 @@ function task(over: Partial<HumanTask> = {}): HumanTask {
     id: 'ht_1',
     title: 'A thing only you can do',
     detail: null,
+    whyYou: null,
+    blocking: null,
     originRef: null,
     partId: null,
     kind: 'ask',

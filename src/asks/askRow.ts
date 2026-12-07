@@ -1,42 +1,9 @@
 import type { SetupCheck } from '../setup/reading.js';
+import type { AskFrame, AskKind } from './cards/card.js';
 
 // → docs/spec/17-cockpit.md#the-queue-rail--needs-you
 
-export type AskKind =
-  | 'config'
-  | 'config_gap'
-  | 'recovery'
-  | 'escalation'
-  | 'permission'
-  | 'plan'
-  | 'reply'
-  | 'merge'
-  | 'describe'
-  | 'description_wrong'
-  | 'description_note'
-  | 'shortfall'
-  | 'intake'
-  | 'questions'
-  | 'findings'
-  | 'profile'
-  | 'placement'
-  | 'bench'
-  | 'close_out'
-  | 'validate'
-  | 'validation_plan'
-  | 'watch'
-  | 'watch_reading'
-  | 'unwatched'
-  | 'burn'
-  | 'limit'
-  | 'supply'
-  | 'dispatch'
-  | 'assigned'
-  | 'assign'
-  | 'bot_pr'
-  | 'upgrade'
-  | 'project_pull'
-  | 'fleet_stall';
+export type { AskKind } from './cards/card.js';
 
 export type AskGroup = 'blocking' | 'yours';
 
@@ -93,6 +60,8 @@ export interface AskRow {
    */
   standing: boolean;
   title: string;
+  /** Why it is yours and what waits on it: every card carries both. → docs/spec/11-needs-you.md#one-card */
+  frame: AskFrame;
   /** The ask without the goal `title` appends, where the row was built by `askTitle`. */
   summary?: string;
   goalRef: string | null;

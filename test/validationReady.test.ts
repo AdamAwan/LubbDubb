@@ -80,6 +80,8 @@ function task(over: Partial<HumanTask> = {}): HumanTask {
     id: 'hum_1',
     title: 'Run the validation checks for issue #12',
     detail: null,
+    whyYou: null,
+    blocking: null,
     originRef: 'issue:12',
     partId: null,
     kind: 'validate',

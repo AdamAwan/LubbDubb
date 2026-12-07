@@ -495,7 +495,7 @@ test('a description written against the open pull request is put at the top of i
 
     const opened = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back' });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
 
     system.store.prDescriptions.appendDescription({
       originRef: 'issue:182:part:cursor',
@@ -756,7 +756,7 @@ test('where the agent sent no draft, handing it over dispatches one to write it'
     seedParts(system);
     const opened = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back' });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
     system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
     await system.harness.runCycle('manual');
     assert.equal(
@@ -838,7 +838,7 @@ test('the agent\u2019s draft is kept hidden, and using it puts it on the pull re
       body: '- A restart replays the whole feed.',
     });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
     system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
     await system.harness.runCycle('manual');
     assert.equal(sink.bodies.length, 0, 'a draft nobody chose stays off the pull request');
@@ -876,7 +876,7 @@ test('with auto-use on, the agent\u2019s draft goes on the pull request with no 
       body: '- A restart replays the whole feed.',
     });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
     system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
     await system.harness.runCycle('manual');
     assert.equal(buildStateSnapshot(system).undescribedParts.length, 0, 'the ask is answered');
@@ -1020,7 +1020,7 @@ test('a description written straight onto the pull request is adopted, checked, 
     seedParts(system);
     const opened = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back' });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
     system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
     system.connector.inject({ kind: 'pr_body_edited', prNumber: 1, body: tail });
     await system.harness.runCycle('manual');
@@ -1188,7 +1188,7 @@ test('a part’s second pull request starts undescribed, and the first one’s t
     // `ready`: it opens a second one, and everything the first carried belongs to the first.
     const second = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back again' });
     assert.equal(second.isError, false, second.text);
-    const tail = sink.opened[1]!.body;
+    const tail = footerOf(sink.opened[1]!.body);
     system.connector.inject({
       kind: 'new_pr',
       number: 2,
@@ -1336,3 +1336,9 @@ test('re-recording the same pull request leaves the ask’s age alone', () => {
     system.store.close();
   }
 });
+
+function footerOf(body: string): string {
+  const end = '<!-- /lubbdubb:plan -->';
+  const at = body.indexOf(end);
+  return at < 0 ? body : body.slice(at + end.length).trim();
+}

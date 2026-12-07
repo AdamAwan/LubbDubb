@@ -1,5 +1,6 @@
 import { issueOriginId } from '../issueOrigins.js';
 import { HUMAN_NOTE } from './prFooter.js';
+import { withoutPlanBlock } from './prPlanBlock.js';
 import { SIGNOFF_MARKER } from '../sink/signOff.js';
 import type { DescriptionQuestion, PrDescriptionVersion } from '../types.js';
 
@@ -107,7 +108,7 @@ export function composeDescribedBody(text: string, tail: string): string {
  */
 export function descriptionInBody(live: string, tail: string): string | null {
   const body = normaliseBody(live);
-  let head = body.slice(0, footerStart(body, normaliseBody(tail))).trim();
+  let head = withoutPlanBlock(body.slice(0, footerStart(body, normaliseBody(tail)))).trim();
   if (head.endsWith(HUMAN_NOTE)) head = head.slice(0, -HUMAN_NOTE.length).trim();
   return head === '' ? null : head;
 }

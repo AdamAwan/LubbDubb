@@ -273,6 +273,8 @@ const STEPS_STATE: Record<number, StateStep> = {
       state.humanTasks.push({
         id: 'hum-story',
         title: `Sign off the verdict on #333 “${GOAL.title}”: proven, used`,
+        whyYou: null,
+        blocking: null,
         detail:
           'The supervisor proposes that #333 is proven; it is being used.\n\n' +
           'Tests green on the branch. Logs clean for 24 hours after release. 212 books saved by guests.',

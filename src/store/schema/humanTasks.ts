@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS human_tasks (
   id          TEXT PRIMARY KEY,
   title       TEXT NOT NULL,        -- the ask, one line (validation refuses a newline)
   detail      TEXT,                 -- what to do and how to know it is done, markdown
+  why_you     TEXT,                 -- why only a person can do it, as its author said
+  blocking    TEXT,                 -- what waits on it, as its author said; null for nothing
   origin_ref  TEXT,                 -- the work it belongs to ("issue:12", "issue:12:part:schema")
   part_id     TEXT,                 -- the plan part this task *is*, when a planner declared one
   kind        TEXT NOT NULL DEFAULT 'ask', -- ask | close_out (the harness's own, which it also settles)

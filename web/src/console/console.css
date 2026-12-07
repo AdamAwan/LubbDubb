@@ -7477,6 +7477,35 @@ button.cn-grow {
   font-size: 12px;
   color: var(--cn-fg-faint);
 }
+/* → docs/spec/11-needs-you.md#one-card */
+.cn-ask-frame {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.cn-ask-frame > div {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.cn-ask-frame dt {
+  flex: none;
+  width: 56px;
+  color: var(--cn-fg-faint);
+}
+.cn-ask-frame dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-ask-open .cn-ask-frame dd,
+.cn-needs .cn-ask-frame dd {
+  white-space: normal;
+}
 .cn-ny-acts {
   position: absolute;
   top: 6px;

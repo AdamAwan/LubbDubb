@@ -61,6 +61,8 @@ function task(over: Partial<HumanTask>): HumanTask {
     id: 't1',
     title: 'Provision creds',
     detail: null,
+    whyYou: null,
+    blocking: null,
     originRef: 'issue:142',
     partId: null,
     kind: 'ask',

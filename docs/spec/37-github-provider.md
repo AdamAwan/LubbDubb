@@ -1,4 +1,4 @@
-# 36 — The GitHub provider's detail cache
+# 37 — The GitHub provider's detail cache
 
 `GitHubSourceControlIntegration`'s per-PR detail cache (`src/integrations/github/sourceControl.ts`)
 is keyed on a pull request's `updated_at`, which GitHub does not bump when the harness records its

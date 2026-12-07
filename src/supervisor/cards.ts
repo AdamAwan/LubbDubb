@@ -27,6 +27,8 @@ interface CardInput {
   options?: string[];
   recommend?: string;
   reason: string;
+  /** What else waits on the answer; drawn on the card. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  blocking?: string;
   feedText: string;
 }
 
@@ -81,6 +83,8 @@ export function raiseCard(
       supervisor: { goal, kind: input.kind },
       ...(input.options === undefined ? {} : { options: input.options }),
       ...(input.recommend === undefined ? {} : { recommend: input.recommend }),
+      whyYou: oneLine(input.reason),
+      ...(input.blocking === undefined ? {} : { blocking: oneLine(input.blocking) }),
     },
   });
   feedRow(ctx, 'asked', `${input.feedText} — ${input.reason}`);
