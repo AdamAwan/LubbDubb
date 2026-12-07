@@ -5,7 +5,7 @@ description: Make, update or extend LubbDubb's marketing/demo video — the anim
 
 # The demo video
 
-`npm run video` builds `dist-video/lubbdubb-demo.mp4` (1080p, no sound, about 1:45) from two files.
+`npm run video` builds `dist-video/lubbdubb-demo.mp4` (1080p, no sound, about 2:15) from two files.
 How it works is in [10 — The demo video](../../../docs/spec/10-development.md#the-demo-video). Read
 that first; this skill is what to do, and what was learned making it.
 
@@ -28,6 +28,8 @@ its browser "doesn't exist", point it at the Chromium you have instead of instal
   (`page.getByText`, `getByRole('button', { name })`), the way the existing steps do. Change the
   caption with `say(...)` **straight after** the tab `click`, not after a wait, or the old caption
   hangs over the new page.
+- **A step of the goal's life:** add or edit an entry in `STAGES`: label, emoji, title, one line,
+  its source, and an optional "You …" badge for a decision a person makes. `DUR` follows from it.
 - **Pace:** `TOUR_SPEED` speeds up the whole tour. Change it before you cut steps.
 
 ## Checking it
@@ -52,7 +54,8 @@ call `seek(t)` before each screenshot. Check the length with `ffprobe` too.
   ~80s. Plan for it, check with `ffprobe`, then set `TOUR_SPEED`.
 - **There's no real cursor in headless screenshots.** The `OVERLAY` draws one that follows
   `mousemove`, plus a click ripple, so every move must go through `page.mouse`, not `locator.click()`.
-- **`Escape` closes the Needs-you ask popover**, which is open when the page loads.
+- **The cockpit opens on Home.** The tour clicks Needs you first; the Inbox is a tab inside Sources.
+- **`Escape` closes the Needs-you ask popover**, which is open when that page opens.
 - **Don't save anything in the tour.** The demo answers 409 to every write; type into the Inbox,
   never press Save.
 - **The tour breaks when the demo world or cockpit wording changes** (`test/support/demo*`,

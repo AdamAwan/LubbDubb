@@ -138,6 +138,11 @@ running it again. The MP4 itself is not committed.
   any time `t`, and the end card by `seek(t, true)`. The script screenshots it frame by frame at 30
   fps, so the animation is smooth however slow the machine is. `DUR` and `OUTRO_DUR` set the lengths;
   `SCENES` sets when each scene starts and ends.
+  Its middle follows one goal from the demo world, #333, through its whole life: the inbox, the
+  ranking, the feature owner's suggestion, the enough-information check, the plan and proof plan,
+  the build, the review, the release, the proof, standup and insights. `STAGES` holds one entry per
+  step, and a step a person decides carries a "You …" badge, so the video shows where the harness
+  suggests and where the operator decides.
 - **The tour** starts `npm run demo` on a free port and drives the cockpit through it, with a drawn
   cursor and a caption bar laid over the page. It records through Chromium's screencast, keeping
   each frame's time, and speeds the result up by `TOUR_SPEED`. A step finds its target by the text

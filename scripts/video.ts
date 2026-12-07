@@ -158,6 +158,7 @@ function driver(page: Page) {
 
 async function tour(page: Page): Promise<void> {
   const { wait, glide, to, click, say, scroll, tab } = driver(page);
+  await click(tab('Needs you'), 900);
   await say('<b>Needs you</b> — every ask, ranked. And why it’s first.');
   await wait(1200);
   await to(page.getByText('Why first:').first(), 1000);
@@ -173,7 +174,7 @@ async function tour(page: Page): Promise<void> {
   await glide(1500, 560, 1800);
   await wait(1500);
 
-  await click(tab('Inbox'), 900);
+  await click(tab('Sources'), 900);
   await say('Drop in a call note. It’s <b>sorted into work</b> on the right story.');
   await click(page.locator('textarea').first(), 800);
   await page.keyboard.type('Call with Priya: customers want to save a book without logging in.', { delay: 24 });
