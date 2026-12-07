@@ -587,7 +587,7 @@ const GROUPS: readonly { title: string; seeds: readonly Seed[] }[] = [
       ['featureBoard', true, true],
       ['planning.maxConcurrentPartsPerIssue', 2, true],
       ['planning.gitFetchIntervalMs', 60_000, true],
-      ['planning.fileBudget', 20, true],
+      ['planning.fileBudget', 8, true],
       ['ejection.enabled', true, true],
       ['pets.enabled', true, true],
       ['pets.visible', true, true],

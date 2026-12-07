@@ -20,43 +20,44 @@ the two to differ.
 
 Read in order; each builds on the ones before it.
 
-| Document                                                               | What it specifies                                                                                 |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [01 — Overview](spec/01-overview.md)                                   | What v2 changes, the three parts, the fence, what is inherited                                    |
-| [02 — The supervisor](spec/02-supervisor.md)                           | One saved conversation per goal: its life, events, wakes and budget                               |
-| [03 — Moves](spec/03-moves.md)                                         | The menu the rules offer, free moves, picks, and the arbiter                                      |
-| [04 — After the merge](spec/04-post-merge.md)                          | The proof plan, evidence, timers, the maximum watch, the verdict                                  |
-| [05 — Reaching the operator](spec/05-reaching-the-operator.md)         | A card or a conversation, chosen by the supervisor                                                |
-| [06 — The feed](spec/06-feed.md)                                       | Every wake and decision streamed; the Orchestrator tab, transcripts                               |
-| [07 — Project knowledge](spec/07-project-knowledge.md)                 | The skills and scripts a project supplies, with or without LubbDubb                               |
-| [08 — The agent runtime](spec/08-runtime.md)                           | One stream-JSON runtime; the terminal runtime removed                                             |
-| [09 — Configuration](spec/09-configuration.md)                         | The `supervisor.*` keys, the v2 database                                                          |
-| [10 — Development](spec/10-development.md)                             | Where a change is specified, and what keeps the documents honest                                  |
-| [11 — Needs you](spec/11-needs-you.md)                                 | The home page: the line of goals, their signals, and the ask in front                             |
-| [12 — The look](spec/12-look.md)                                       | How the cockpit is drawn: rounded corners, the calm palette, spacing                              |
-| [13 — Store reads](spec/13-store-reads.md)                             | The read memo, narrow reads on indexes, and the Windows port lister                               |
-| [14 — Priorities](spec/14-priorities.md)                               | One fleet-wide turn that orders the work waiting for a slot, and why                              |
-| [15 — Shelving](spec/15-shelving.md)                                   | A supervisor frees a slot a worker holds waiting on an unanswered ask                             |
-| [16 — The inbox](spec/16-inbox.md)                                     | Capture now, work later: drops, sorting, Later, and coming back                                   |
-| [17 — Standup](spec/17-standup.md)                                     | The daily update the supervisors and orchestrator write for standup                               |
-| [18 — Releases](spec/18-releases.md)                                   | Every deploy kept, its release name, and work items tagged with it                                |
-| [19 — The fleet supervisor](spec/19-fleet-supervisor.md)               | One supervisor for news no goal owns: errors on no goal, stalls                                   |
-| [20 — Signals](spec/20-signals.md)                                     | One turn that keeps summaries of the project's slow-moving signals                                |
-| [21 — The roadmap panel](spec/21-roadmap.md)                           | The roadmap in the cockpit: stages, features, and why each exists                                 |
-| [22 — The feature supervisor](spec/22-feature-supervisor.md)           | One supervisor per feature: its requirements, questions, story changes                            |
-| [23 — The pulse](spec/23-pulse.md)                                     | Per-pass cadence, what each pass did, and the scan countdown's card                               |
-| [24 — The module supervisor](spec/24-module-supervisor.md)             | One supervisor per module: its conventions, its features' questions                               |
-| [25 — Insights](spec/25-insights.md)                                   | What should you change: vitals, findings, effort, trends, labels, who judges, before and after    |
-| [26 — Source reads](spec/26-source-reads.md)                           | Queries, scripts and questions the harness runs for supervisors                                   |
-| [27 — Pull request descriptions](spec/27-pull-request-descriptions.md) | A description belongs to the pull request it describes, so a part's second one starts undescribed |
-| [28 — A fresh cockpit after an upgrade](spec/28-cockpit-freshness.md)  | Cache headers for the bundle and the open tab reloading onto a new build                          |
-| [29 — Reusing a retired table's name](spec/29-retired-table-names.md)  | A guarded drop before a retired table's name is reused; the old `findings` and `lessons` dropped  |
-| [30 — A tenant's name is its name](spec/30-remote-validation.md)       | A `tenantEnv`'s value is the tenant's name: the lock, the cockpit and the brief all carry it      |
-| [31 — Setup's agent runtime check](spec/31-setup-health.md)            | Four outcomes for `claude --version` instead of one `null`, resolved the way the launcher does    |
-| [32 — Cancel is scoped by goal](spec/32-remote-validation.md)          | Cancelling a remote run ends the named goal's own live run, never whichever run holds the tenant  |
-| [33 — The setup skill](spec/33-the-setup-skill.md)                     | `/setup-lubbdubb`, and where the harness points a new operator at it                              |
-| [34 — An author reads as a name](spec/34-author-names.md)              | Azure authors read as display names, never email addresses; identity still compares `uniqueName`  |
-| [35 — Ejection is removed](spec/35-ejection-removed.md)                | v1's ejection, its holds, routes, tools, table and config keys, gone                              |
+| Document                                                                 | What it specifies                                                                                 |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| [01 — Overview](spec/01-overview.md)                                     | What v2 changes, the three parts, the fence, what is inherited                                    |
+| [02 — The supervisor](spec/02-supervisor.md)                             | One saved conversation per goal: its life, events, wakes and budget                               |
+| [03 — Moves](spec/03-moves.md)                                           | The menu the rules offer, free moves, picks, and the arbiter                                      |
+| [04 — After the merge](spec/04-post-merge.md)                            | The proof plan, evidence, timers, the maximum watch, the verdict                                  |
+| [05 — Reaching the operator](spec/05-reaching-the-operator.md)           | A card or a conversation, chosen by the supervisor                                                |
+| [06 — The feed](spec/06-feed.md)                                         | Every wake and decision streamed; the Orchestrator tab, transcripts                               |
+| [07 — Project knowledge](spec/07-project-knowledge.md)                   | The skills and scripts a project supplies, with or without LubbDubb                               |
+| [08 — The agent runtime](spec/08-runtime.md)                             | One stream-JSON runtime; the terminal runtime removed                                             |
+| [09 — Configuration](spec/09-configuration.md)                           | The `supervisor.*` keys, the v2 database                                                          |
+| [10 — Development](spec/10-development.md)                               | Where a change is specified, and what keeps the documents honest                                  |
+| [11 — Needs you](spec/11-needs-you.md)                                   | The home page: the line of goals, their signals, and the ask in front                             |
+| [12 — The look](spec/12-look.md)                                         | How the cockpit is drawn: rounded corners, the calm palette, spacing                              |
+| [13 — Store reads](spec/13-store-reads.md)                               | The read memo, narrow reads on indexes, and the Windows port lister                               |
+| [14 — Priorities](spec/14-priorities.md)                                 | One fleet-wide turn that orders the work waiting for a slot, and why                              |
+| [15 — Shelving](spec/15-shelving.md)                                     | A supervisor frees a slot a worker holds waiting on an unanswered ask                             |
+| [16 — The inbox](spec/16-inbox.md)                                       | Capture now, work later: drops, sorting, Later, and coming back                                   |
+| [17 — Standup](spec/17-standup.md)                                       | The daily update the supervisors and orchestrator write for standup                               |
+| [18 — Releases](spec/18-releases.md)                                     | Every deploy kept, its release name, and work items tagged with it                                |
+| [19 — The fleet supervisor](spec/19-fleet-supervisor.md)                 | One supervisor for news no goal owns: errors on no goal, stalls                                   |
+| [20 — Signals](spec/20-signals.md)                                       | One turn that keeps summaries of the project's slow-moving signals                                |
+| [21 — The roadmap panel](spec/21-roadmap.md)                             | The roadmap in the cockpit: stages, features, and why each exists                                 |
+| [22 — The feature supervisor](spec/22-feature-supervisor.md)             | One supervisor per feature: its requirements, questions, story changes                            |
+| [23 — The pulse](spec/23-pulse.md)                                       | Per-pass cadence, what each pass did, and the scan countdown's card                               |
+| [24 — The module supervisor](spec/24-module-supervisor.md)               | One supervisor per module: its conventions, its features' questions                               |
+| [25 — Insights](spec/25-insights.md)                                     | What should you change: vitals, findings, effort, trends, labels, who judges, before and after    |
+| [26 — Source reads](spec/26-source-reads.md)                             | Queries, scripts and questions the harness runs for supervisors                                   |
+| [27 — Pull request descriptions](spec/27-pull-request-descriptions.md)   | A description belongs to the pull request it describes, so a part's second one starts undescribed |
+| [28 — A fresh cockpit after an upgrade](spec/28-cockpit-freshness.md)    | Cache headers for the bundle and the open tab reloading onto a new build                          |
+| [29 — Reusing a retired table's name](spec/29-retired-table-names.md)    | A guarded drop before a retired table's name is reused; the old `findings` and `lessons` dropped  |
+| [30 — A tenant's name is its name](spec/30-remote-validation.md)         | A `tenantEnv`'s value is the tenant's name: the lock, the cockpit and the brief all carry it      |
+| [31 — Setup's agent runtime check](spec/31-setup-health.md)              | Four outcomes for `claude --version` instead of one `null`, resolved the way the launcher does    |
+| [32 — Cancel is scoped by goal](spec/32-remote-validation.md)            | Cancelling a remote run ends the named goal's own live run, never whichever run holds the tenant  |
+| [33 — The setup skill](spec/33-the-setup-skill.md)                       | `/setup-lubbdubb`, and where the harness points a new operator at it                              |
+| [34 — An author reads as a name](spec/34-author-names.md)                | Azure authors read as display names, never email addresses; identity still compares `uniqueName`  |
+| [35 — Ejection is removed](spec/35-ejection-removed.md)                  | v1's ejection, its holds, routes, tools, table and config keys, gone                              |
+| [36 — The plan on a pull request](spec/36-the-plan-on-a-pull-request.md) | A pull request shows the plan it was built from until somebody describes it                       |
 
 ## What v2 inherits: `v1/`
 
