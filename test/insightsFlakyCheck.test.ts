@@ -39,6 +39,7 @@ function input(checkVerdicts: CheckVerdict[]): FindingsInput {
     merges: [],
     sendBacks: [],
     mcpCalls: [],
+    missingResources: [],
     reviewStacks: [],
     labelUses: [],
     checkVerdicts,

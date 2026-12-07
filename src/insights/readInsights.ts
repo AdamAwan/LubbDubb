@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { Config } from '../config/config.js';
 import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
@@ -17,6 +18,8 @@ import {
   type SupervisorTurn,
 } from './insightsPage.js';
 import { supervisorWakes } from './supervisorWakes.js';
+import type { MissingResource } from './findings.js';
+import { validationResourcePath } from '../validation/resources.js';
 import { TREND_WEEKS, WEEK_MS } from './insightsTrends.js';
 import type { Merge } from './insightsVitals.js';
 import { issueBehind } from './issueSpend.js';
@@ -105,6 +108,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     turns: supervisorTurns(store, trendsFrom),
     wakes: supervisorWakes(store, new Date(now - 2 * WINDOW_MS).toISOString()),
     mcpCalls: store.mcpCalls.listMcpCallsSince(new Date(now - 2 * CHECK_MS).toISOString()),
+    missingResources: missingResources(store, config),
     checkVerdicts: store.world.checkVerdictsSince(new Date(now - 3 * CHECK_MS).toISOString()),
     recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
     acted: (subject) => {
@@ -119,6 +123,17 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     checks: store.findings.latestChecks(),
     ownerName: (owner) => (owner === null ? 'LubbDubb' : filerOf(store, owner, issues).named.name),
   };
+}
+
+/** A resource a delivered goal asked a person for, whose ask is still open and whose file is not there. */
+function missingResources(store: Store, config: Config): MissingResource[] {
+  return store.validation.listAllValidationResources().flatMap((r) => {
+    if (r.humanTaskId === null) return [];
+    const ask = store.humanTasks.getHumanTask(r.humanTaskId);
+    if (ask?.status !== 'open') return [];
+    if (existsSync(validationResourcePath(config.validationRoot, r.originRef, r.name))) return [];
+    return [{ originRef: r.originRef, goal: issueSubtreeNumber(r.originRef), name: r.name, askedAt: ask.createdAt }];
+  });
 }
 
 function goalFacts(store: Store, config: Config, issues: ReadonlyMap<number, Issue>): GoalFacts {

@@ -41,8 +41,8 @@ export class BeforeAfterDesk {
     const status = count.trips ? 'returned' : 'held';
     store.findings.closeCheck(check.id, status, count.value);
     if (check.owner === null || !this.live(check.owner)) return;
-    const after = formatCount(check.check, count.value);
-    const before = formatCount(check.check, check.before);
+    const after = formatCount(check.check, count.value, check.subject);
+    const before = formatCount(check.check, check.before, check.subject);
     this.d.deps.events.enqueue({
       goal: check.owner,
       kind: 'check_ended',
