@@ -15,7 +15,7 @@ import type {
   InvestigationResolution,
   ListenItem,
 } from '../types.js';
-import type { FeatureMode, OverviewShape, Place } from './place.js';
+import type { FeatureMode, OverviewShape, Place, WatchFilter } from './place.js';
 import type { OrchView, SourceView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
@@ -58,6 +58,7 @@ export type ConsoleTab =
   | 'reviewers'
   | 'errors'
   | 'insights'
+  | 'watch'
   | 'pets'
   | 'config'
   | 'feed';
@@ -173,6 +174,7 @@ export interface CockpitActions {
   setOverviewShape(shape: OverviewShape): void;
   /** Board or one Feature at a time — a place, never a useState. */
   setFeatureMode(mode: FeatureMode): void;
+  setWatchFilter(filter: WatchFilter): void;
   collapseFeature(issueNumber: number, collapsed: boolean): void;
   openGoalSection(section: string, open: boolean): void;
   /** Which pane of the goal page is open — a place, never a useState. Null hands it back to the lifecycle rule. */

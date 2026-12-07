@@ -12,6 +12,7 @@ import type {
   TracePayload,
 } from '../../wire.js';
 import { buildTrace } from '../trace.js';
+import { watchBoard } from '../watchBoard.js';
 import { evidenceCaptureSignerFor } from './artifacts.js';
 import { goalSessions, SECTION_FEED_ROWS, supervisorGoal } from '../stateSupervisor.js';
 
@@ -65,6 +66,8 @@ export function register(app: FastifyInstance, { system, artifactKey, hub }: Rou
       return { rows: rows.slice(0, limit), more: rows.length > limit };
     }),
   );
+
+  app.get('/api/watch', () => watchBoard(store));
 
   app.get(
     '/api/supervisor/goal/:goal',

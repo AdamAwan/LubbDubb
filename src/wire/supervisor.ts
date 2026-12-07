@@ -20,6 +20,7 @@ export type {
   FeedKind,
   GoalEvidence,
   OfferedMove,
+  ProofItem,
   ProofPlan,
   SupervisorPick,
   SupervisorSession,
@@ -153,4 +154,53 @@ export interface SupervisorTranscriptPayload {
   session: string | null;
   /** Null where no transcript is saved on this machine for the session. */
   entries: TranscriptEntry[] | null;
+}
+
+/** One goal on the Watch tab: its watch window, where it arrived, its plan, readings, timers and verdict. */
+export interface WatchGoal {
+  goal: number;
+  /** The feature it sits under, or null. */
+  feature: number | null;
+  status: Supervisor['status'];
+  watchStartedAt: string | null;
+  watchLimitAt: string | null;
+  mergedAt: string | null;
+  arrivals: { environment: string; arrivedAt: string }[];
+  proofPlan: ProofPlan | null;
+  evidence: GoalEvidence[];
+  timers: SupervisorTimer[];
+  verdict: { taskId: string; outcome: 'proven' | 'not_proven' | 'regressed'; title: string; open: boolean } | null;
+}
+
+/** One reading of a feature's standing read. */
+export interface WatchFeatureReading {
+  id: number;
+  at: string;
+  verdict: 'pass' | 'fail' | 'unknown' | null;
+  seen: number | null;
+  summary: string;
+}
+
+/** A feature's ongoing check: its own standing read, or one a goal handed up. */
+export interface WatchFeatureRead {
+  id: number;
+  label: string;
+  reason: string;
+  everyMinutes: number;
+  handedFrom: number | null;
+  readings: WatchFeatureReading[];
+}
+
+/** A feature with goals on the watch or checks of its own. */
+export interface WatchFeature {
+  feature: number;
+  reads: WatchFeatureRead[];
+}
+
+/** `GET /api/watch`: every goal merged with a supervisor, newest watch first, and their features. */
+export interface WatchPayload {
+  goals: WatchGoal[];
+  features: WatchFeature[];
+  /** How far back a feature's readings reach. */
+  featureWindowMs: number;
 }

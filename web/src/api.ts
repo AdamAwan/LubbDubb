@@ -26,6 +26,7 @@ import type {
   AgentFilesPayload,
   GoalAgentsPayload,
   InsightsPagePayload,
+  WatchPayload,
   FindingActedPayload,
   LabelDecidedPayload,
   AgentTranscript,
@@ -155,6 +156,7 @@ export const api = {
   getScratchpad: (ref: string) =>
     authFetch(`/api/scratchpads/${encodeURIComponent(ref)}`).then((r) => json<ScratchpadPayload>(r)),
   getInsights: () => authFetch('/api/insights').then((r) => json<InsightsPagePayload>(r)),
+  getWatch: () => authFetch('/api/watch').then((r) => json<WatchPayload>(r)),
   actOnFinding: (subject: string, action: string) =>
     post<FindingActedPayload>('/api/insights/findings/act', { subject, action }),
   decideLabel: (question: string, name: string, into: string | null) =>
