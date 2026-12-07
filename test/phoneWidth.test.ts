@@ -11,7 +11,6 @@ const PAGES = [
   'overview',
   'needs',
   'prs',
-  'inflight',
   'tickets',
   'features',
   'bots',

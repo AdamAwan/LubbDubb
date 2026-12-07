@@ -1,4 +1,4 @@
-# 30 — GitHub provider: linking PRs from cross-references
+# 35 — GitHub provider: linking PRs from cross-references
 
 The GitHub provider reads issue timelines to find the last PR that cross-referenced each issue. This is
 used to link an issue with its PR (the linked work item), and several readers rely on that link: issue

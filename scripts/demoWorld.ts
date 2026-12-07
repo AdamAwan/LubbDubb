@@ -19,6 +19,7 @@ export type DemoFixtures = {
   fixtureTrace: (now: number, of: string, decisions: readonly CockpitDecision[]) => TracePayload | null;
   routes: DemoRoutes;
   reading: (url: URL, now: number) => unknown;
+  story: (step: number, url: URL, body: unknown, now: number) => unknown;
 };
 
 const EMPTY_FEED: SupervisorFeedPage = { rows: [], more: false };
@@ -114,8 +115,22 @@ function showcase(state: AppState, fixtures: DemoFixtures): AppState {
   };
 }
 
+const STORY_COOKIE = /(?:^|;\s*)lubbdubb-story=(\d+)/;
+
+/** The story step a cookie names, or null for the plain demo world. */
+export function storyStep(cookie: string | undefined): number | null {
+  const step = STORY_COOKIE.exec(cookie ?? '')?.[1];
+  return step === undefined ? null : Number(step);
+}
+
 /** What the demo answers a cockpit request with — the dev server and the static build share it. */
-export function demoAnswer(fixtures: DemoFixtures, method: string, url: URL): DemoAnswer {
+export function demoAnswer(fixtures: DemoFixtures, method: string, url: URL, step: number | null = null): DemoAnswer {
+  const answer = worldAnswer(fixtures, method, url);
+  if (step === null || answer.status !== 200) return answer;
+  return { status: 200, body: fixtures.story(step, url, answer.body, Date.now()) };
+}
+
+function worldAnswer(fixtures: DemoFixtures, method: string, url: URL): DemoAnswer {
   if (method !== 'GET') {
     return {
       status: 409,

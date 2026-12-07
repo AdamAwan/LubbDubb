@@ -221,13 +221,13 @@ test('the two ways out ride the readings, together, online and off', () => {
   }
 });
 
-test('the bar offers the six v2 tabs and the shell draws no pets strip', () => {
+test('the bar offers the v2 tabs and the shell draws no pets strip', () => {
   const html = render(view());
   const nav = html.split('</nav>')[0] ?? '';
-  for (const label of ['Needs you', 'PRs', 'Work', 'Orchestrator', 'Tickets', 'Insights']) {
+  for (const label of ['Needs you', 'PRs', 'Orchestrator', 'Tickets', 'Insights']) {
     assert.ok(nav.includes(`>${label}`), `${label} is missing from the bar`);
   }
-  for (const label of ['Overview', 'Pets', 'Features', 'Errors', 'Bot PRs']) {
+  for (const label of ['Overview', 'Work', 'Pets', 'Features', 'Errors', 'Bot PRs']) {
     assert.ok(!nav.includes(`>${label}`), `${label} is a nav destination again`);
   }
   assert.ok(!html.includes('cn-viv-bar'), 'the pets strip is drawn again');
@@ -1344,7 +1344,7 @@ test('each tab replaces the last, and a selected goal outranks every one of them
 
 test('the work graph is a panel reached from the bar, not a nav destination', () => {
   const nav = render(view()).split('</nav>')[0] ?? '';
-  for (const label of ['Work', 'Tickets', 'Insights']) {
+  for (const label of ['Tickets', 'Insights']) {
     assert.ok(nav.includes(`>${label}`), `the nav is missing ${label}`);
   }
   assert.ok(!nav.includes('>Obstacles'), 'the obstacle board was removed, and its tab with it');
@@ -1371,9 +1371,9 @@ test('Insights is where the three cost readings went, and they did not stay behi
   assert.ok(!bar.includes('Yield'), 'the bar states a subject once');
 
   const page = render(view({ tab: 'insights' }));
-  assert.match(page, /class="cn-ins"/, 'the Insights tab draws its one page');
+  assert.match(page, /class="pg pg-wide cn-ins[ "]/, 'the Insights tab draws its one page');
   assert.ok(!page.includes('read-backdrop'), 'Insights is a destination, not a modal over the console');
-  assert.doesNotMatch(render(view()), /class="cn-ins"/, 'and no other tab draws it');
+  assert.doesNotMatch(render(view()), /class="pg pg-wide cn-ins[ "]/, 'and no other tab draws it');
 });
 
 test('the shell renders the console, and the drawer that the console only asks for', () => {
@@ -1730,4 +1730,29 @@ test('a pull request no part carries is drawn as a part with nothing known about
   assert.ok(html.includes('Not in the plan'), 'the board carries a column for what the plan does not account for');
   assert.ok(html.includes('class="cn-part cn-loose"'), 'and each is a card on the board rather than a list below it');
   assert.ok(html.includes('no part of the plan names this'), 'which says why it is standing on its own');
+});
+
+test('every tab is drawn in the one centred page, under one heading', () => {
+  const tabs = [
+    'home',
+    'overview',
+    'needs',
+    'prs',
+    'tickets',
+    'features',
+    'bots',
+    'handled',
+    'inbox',
+    'reviewers',
+    'errors',
+    'insights',
+    'pets',
+    'config',
+    'feed',
+  ] as const;
+  for (const tab of tabs) {
+    const html = render(view({ tab }));
+    assert.match(html, /<div class="pg pg-(reading|wide|full)[ "]/, `${tab} is framed by Page`);
+    assert.equal(html.match(/<h1 class="pg-title">/g)?.length, 1, `${tab} has one page title`);
+  }
 });

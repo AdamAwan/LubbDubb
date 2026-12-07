@@ -60,7 +60,6 @@ export function InboxPage({ view }: { view: CockpitView }): JSX.Element {
   return (
     <div className="ib">
       <header className="ib-head">
-        <h2>Inbox</h2>
         <p className="muted">
           Drop in anything that needs to be known or done later — notes, a chat, a transcript, screenshots. It is stored
           and sorted. Nothing starts until you say so.

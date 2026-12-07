@@ -8,6 +8,7 @@ import { SpeciesSprite } from './SpeciesSprite.js';
 import { absDate } from './util.js';
 import { Panel } from './panel.js';
 import { KIND_LABEL, KIND_NOTE, SourceTable } from './PetsPageSources.js';
+import { Page } from './Page.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -32,7 +33,7 @@ export function PetsPage({
   actions: CockpitActions;
 }): JSX.Element {
   return (
-    <div className="pets-page">
+    <Page title="Pets" className="pets-page">
       <h3 className="species-h">Your pets</h3>
       <PetsCollection
         pets={pets}
@@ -46,7 +47,7 @@ export function PetsPage({
         onHatch={(id) => actions.hatchEgg(id)}
       />
       <Catalogue pets={pets} />
-    </div>
+    </Page>
   );
 }
 

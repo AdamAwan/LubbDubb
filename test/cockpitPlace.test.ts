@@ -56,10 +56,6 @@ test('every place round-trips through the query string', () => {
     at({ tab: 'features', featurePrs: 'done' }),
     at({ tab: 'features', featureDensity: 'rows' }),
     at({ tab: 'features', featureDensity: 'brief', featureCard: 900 }),
-    at({ tab: 'inflight' }),
-    at({ tab: 'inflight', workRow: 'issue:390' }),
-    at({ tab: 'inflight', workRow: 'none', workLater: true }),
-    at({ tab: 'inflight', workLater: true }),
   ];
   for (const place of places) assert.deepEqual(readPlace(placeQuery(place)), place, placeQuery(place));
 });
@@ -98,10 +94,11 @@ test('a saved link to the old overview name lands on Focus mode', () => {
   assert.equal(readPlace('').overview, 'cards');
 });
 
-test('a value that names no destination reads as Needs you', () => {
-  assert.equal(readPlace('?tab=nowhere').tab, 'needs');
+test('a value that names no destination reads as Home', () => {
+  assert.equal(readPlace('?tab=nowhere').tab, 'home');
   assert.equal(readPlace('?panel=nowhere').panel, null);
-  assert.equal(readPlace('?tab=').tab, 'needs');
+  assert.equal(readPlace('?tab=').tab, 'home');
+  assert.equal(readPlace('?tab=needs').tab, 'needs', 'Needs you is a tab like any other');
 });
 
 test('an empty parameter is an absent one', () => {
@@ -141,7 +138,7 @@ test('a pull request page is a positive integer, or it is nowhere', () => {
 test('a link to the deleted backlog tab lands on the tickets tab', () => {
   assert.equal(readPlace('?tab=backlog').tab, 'tickets');
   assert.equal(readPlace('?tab=backlog&collapsed=3').collapsed[0], 3, 'and keeps the rest of the place');
-  assert.equal(readPlace('?tab=nonsense').tab, 'needs', 'a tab that never existed is still the home tab');
+  assert.equal(readPlace('?tab=nonsense').tab, 'home', 'a tab that never existed is still the home tab');
 });
 
 test('a link to the retired work tab lands where its triage went', () => {
@@ -158,7 +155,7 @@ test('a link to the retired vivarium panel lands on the Pets page', () => {
 
 test('links to the retired obstacle, knowledge, findings and lessons surfaces land on the home tab', () => {
   for (const query of ['?tab=obstacles', '?tab=knowledge', '?panel=knowledge', '?panel=findings', '?panel=lessons']) {
-    assert.equal(readPlace(query).tab, 'needs', query);
+    assert.equal(readPlace(query).tab, 'home', query);
     assert.equal(readPlace(query).panel, null, `${query} opens no panel`);
   }
   assert.equal(
@@ -201,8 +198,8 @@ test('a goal opened onto Needs you shuts the layer it was opened from; elsewhere
     [null, null, null, null],
     'the page is drawn over Needs you, so nothing is left on top of it',
   );
-  const onWork = goalMove(at({ tab: 'inflight', ...layered }), 'issue:988');
-  assert.equal(onWork.panel, undefined, 'on Work the goal page replaces the tab and the panel stays');
+  const onTickets = goalMove(at({ tab: 'tickets', ...layered }), 'issue:988');
+  assert.equal(onTickets.panel, undefined, 'on Tickets the goal page replaces the tab and the panel stays');
 });
 
 test('a hand-edited fold list drops what is not an issue number', () => {
@@ -371,13 +368,6 @@ test('the Tickets layout survives a move to Insights', () => {
   assert.equal(back.ticketView, 'card');
 });
 
-test('the Work tab keeps its open row and the not-in-flight fold on the address bar', () => {
-  assert.equal(
-    placeQuery(at({ tab: 'inflight', workRow: 'issue:390', workLater: true })),
-    '?tab=inflight&row=issue%3A390&later=1',
-  );
-  assert.deepEqual(
-    readPlace('?tab=inflight&row=issue:390&later=1'),
-    at({ tab: 'inflight', workRow: 'issue:390', workLater: true }),
-  );
+test('a saved link to the retired Work tab lands on Needs you, whose line took its place', () => {
+  assert.equal(readPlace('?tab=inflight&row=issue:390&later=1').tab, 'needs');
 });

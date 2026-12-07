@@ -174,6 +174,7 @@ export interface AzThread {
 interface AzComment {
   id: number;
   authorUniqueName: string;
+  authorDisplayName?: string;
   content: string;
   parentCommentId: number | null;
   commentType: string;

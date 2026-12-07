@@ -16,7 +16,7 @@ import type {
   ListenItem,
 } from '../types.js';
 import type { FeatureMode, OverviewShape, Place } from './place.js';
-import type { OrchView, SupervisorView } from './orchPlace.js';
+import type { OrchView, SourceView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
 // → docs/spec/17-cockpit.md#the-address-bar
@@ -46,10 +46,10 @@ export type ConsolePanel =
   | null;
 
 export type ConsoleTab =
+  | 'home'
   | 'overview'
   | 'needs'
   | 'prs'
-  | 'inflight'
   | 'tickets'
   | 'features'
   | 'bots'
@@ -198,10 +198,12 @@ export interface CockpitActions {
   placePet(id: string, placed: boolean): Promise<void>;
   blendPet(id: string): Promise<void>;
   showBlendedPets(show: boolean): void;
-  /** The Feed tab, narrowed to one goal or none — a place, never a useState. */
+  /** The Orchestrator tab on one supervisor, by its key, or on all of them — a place, never a useState. */
   filterFeed(goal: number | null): void;
-  /** The Orchestrator tab on one of its views — a place, never a useState. */
+  /** The Orchestrator tab on all supervisors and one of its views — a place, never a useState. */
   openOrchestrator(view: OrchView): void;
+  /** The Sources tab on one of its views — a place, never a useState. */
+  openSources(view: SourceView): void;
   /** The Orchestrator tab with one cycle's decisions open. */
   openCycle(cycleId: string): void;
   /** The Orchestrator tab's Trace view, following `of` (`task:<id>`, `decision:<id>`, `pick:<id>`) back. */
@@ -210,8 +212,6 @@ export interface CockpitActions {
   openSupervisor(goal: number, view: SupervisorView): void;
   /** The goal page's Supervisor tab, switched to another of its views, and to a saved session's transcript. */
   setSupervisorView(view: SupervisorView, session?: string | null): void;
-  /** The Work tab's open row and whether it draws the goals not in flight — a place, never a useState. */
-  setWork(next: Partial<Pick<Place, 'workRow' | 'workLater'>>): void;
   /** Needs you's ask in front, its fold and the line's opened and folded goals — a place, never a useState. */
   setNeeds(next: Partial<Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>>): void;
   /** Needs you, with this ask in front and open. */

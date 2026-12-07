@@ -21,20 +21,20 @@ import { environmentsReading, menuEntries, usageReading } from './topBarReadings
 
 // → docs/spec/17-cockpit.md
 
-const TABS: readonly ConsoleTab[] = ['needs', 'prs', 'inflight', 'feed', 'tickets', 'inbox', 'insights'];
+const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'inbox', 'insights'];
 
 const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
 export const TAB_LABEL: Record<ConsoleTab, string> = {
+  home: 'Home',
   overview: 'Overview',
   needs: 'Needs you',
   prs: 'PRs',
-  inflight: 'Work',
   tickets: 'Tickets',
   features: 'Features',
   bots: 'Bot PRs',
   handled: 'Handled for you',
-  inbox: 'Inbox',
+  inbox: 'Sources',
   reviewers: 'Reviewers',
   errors: 'Errors',
   insights: 'Insights',
@@ -52,7 +52,7 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
 
   return (
     <nav className="cn-nav">
-      {TABS.filter((tab) => tab !== 'inbox' || view.state.config.discussions).map((tab) => {
+      {TABS.map((tab) => {
         const badge = navBadge(tab, view);
         return (
           <BareButton

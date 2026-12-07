@@ -17,7 +17,7 @@ writes — until the operator shares it.
 ## Invariants
 
 - **Nothing captured is dispatched, filed or labelled by the harness.** A drop is stored; an item reaches a discussion file, Later, or a ticket only when the operator presses for it. → [§](#checking-what-it-found) · `test/inbox.test.ts`
-- **With `discussionsDir` unset the inbox is off**: no file is written, a drop is refused, no sorting turn runs and the tab is not drawn. → [§](#where-it-is-kept) · `test/inbox.test.ts`
+- **With `discussionsDir` unset the inbox is off**: no file is written, a drop is refused, no sorting turn runs and the Sources tab draws no Inbox view. → [§](#where-it-is-kept) · `test/inbox.test.ts`
 - **The sorting turn names only homes it was shown**; any other number becomes "park it". → [§](#the-answer) · `test/inbox.test.ts`
 - **Every write to Later re-reads the file and replaces only its own section**, keeping every line the operator wrote. → [§](#later) · `test/inbox.test.ts`
 - **An item already written to a discussion file is not undone from the inbox**; it is changed in the file, which is the record ([40](../v1/40-discussions.md#what-it-is-not)). → [§](#checking-what-it-found) · `test/inbox.test.ts`
@@ -207,8 +207,20 @@ safe direction — a missed match leaves the item in Later, and a false one cost
 
 ## In the cockpit
 
-**Inbox** is a tab in the top bar, drawn only where `discussionsDir` is set (`InboxPage`,
-`web/src/components/InboxPage.tsx`). It has:
+### The Sources tab
+
+**Sources** is a tab in the top bar, always drawn (`SourcesPage`, `web/src/components/SourcesPage.tsx`,
+`?tab=inbox`, so links saved to the Inbox still land). It holds what the harness reads, so the
+Orchestrator tab is left with what it does. Its view is `Place.sourceView` (`?src=`): **Inbox**,
+drawn only where `discussionsDir` is set, **Signals** ([20](20-signals.md#in-the-cockpit)) and
+**Reads** ([26](26-source-reads.md#in-the-cockpit)). With no view named it opens on the first one
+drawn. A link to the Orchestrator's old Signals or Reads view (`?tab=feed&ov=signals`, `ov=reads`)
+lands on that view here. A source the mission names next — email, meeting transcripts — is another
+view of this tab.
+
+### The Inbox view
+
+The Inbox view (`InboxPage`, `web/src/components/InboxPage.tsx`) has:
 
 - **Drop something in** — the text box, who it came from and what it is about. A screenshot pasted
   into the box, dropped on the card, is attached; each shows as a thumbnail that can be removed.

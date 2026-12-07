@@ -20,7 +20,7 @@ It never waits for a refresh: stale beats none. The standup turn is handed the s
 end of its record ([17](17-standup.md#what-it-is-shown)), as context for why a goal matters, and
 never waits for a refresh either.
 
-The operator sees the summaries on the Orchestrator tab's **Signals** view and can ask for every
+The operator sees the summaries on the Sources tab's **Signals** view and can ask for every
 signal to be refreshed at once ([in the cockpit](#in-the-cockpit)).
 
 Signals are a headline per source, for turns that need one fast and cheap. They are not how an owner
@@ -222,8 +222,8 @@ it to query the source for the rest ([22](22-feature-supervisor.md#sources)). `s
 fresh-until times and `stale`, worked out by the server when it answers; the newest refreshes, newest first (ten by
 default); and whether a signals turn can launch here at all.
 
-The Orchestrator tab's **Signals** view (`web/src/components/SignalsView.tsx`,
-[06](06-feed.md#the-orchestrator-tab)) reads it every 30 seconds. It draws each signal's name, its
+The Sources tab's **Signals** view (`web/src/components/SignalsView.tsx`,
+[16](16-inbox.md#the-sources-tab)) reads it every 30 seconds. It draws each signal's name, its
 summary, its entries each under its scope (the feature as a reference, the module by name, or
 _Everyone_), how long ago it was fetched, and a **stale** badge or when it goes stale; above them, the
 newest refresh — running, or when it ran, its cost and its summary, or why it failed or was limited.

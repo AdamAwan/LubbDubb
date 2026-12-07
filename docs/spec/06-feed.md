@@ -12,7 +12,7 @@ supervisor, and how a bad decision is traced.
 - **Rows older than `supervisor.feedRetentionDays` are removed by the retention desk**, at most once a day. → [§](#retention) · `test/supervisorFeed.test.ts`
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
-- **The cockpit's navigation offers six tabs** — Needs you, PRs, Work, Orchestrator, Tickets, Insights — whatever the deployment has switched on, and Inbox where discussions are on ([16](16-inbox.md)). → [§](#navigation) · `test/console.test.ts`
+- **The cockpit's navigation offers seven tabs** — Home, Needs you, PRs, Orchestrator, Tickets, Sources, Insights — whatever the deployment has switched on ([16](16-inbox.md#the-sources-tab)). → [§](#navigation) · `test/console.test.ts`
 - **A transcript is read from Claude Code's own saved session, never stored or shipped by the harness on its own**; only a request for one goal's session reads it, and a session that is not the goal's is refused. → [§](#the-transcript) · `test/supervisorTranscript.test.ts`
 - **A trace is built from links written when each step happened** — the task on its executed decision, the wake and the settling decision on a pick — never guessed from times or text afterwards. → [§](#the-trace) · `test/supervisorMoves.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
@@ -76,12 +76,14 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 
 ## In the cockpit
 
-- **Feed**, a view of [the Orchestrator tab](#the-orchestrator-tab) (`web/src/components/FeedPage.tsx`): every goal's rows, newest first,
+- **Feed**, a view of [the Orchestrator tab](#the-orchestrator-tab) (`web/src/components/FeedPage.tsx`) with all supervisors open: every goal's rows, newest first,
   each a time, a goal reference, a kind mark and the text. A kind mark is a tag whose label names
   the kind and whose tone, fill and dash differ, so it reads without colour. A strip above the rows
   holds one line per supervisor — the goal, idle or waking, the next look, the picks waiting, and a
-  red mark when its wakes are failing — each with a control that narrows the tab to that goal. The
-  filter is `Place.feedGoal` (`?fgoal=`). "Load older" pages with the feed route.
+  red mark when its wakes are failing — each with a control that opens that goal's supervisor on the
+  tab. With one supervisor open, its rows stand under its card without the strip. "Load older" pages
+  with the feed route, for a goal's or a feature's rows and for every goal's; the fleet's and a
+  module's rows are the ones the snapshot carries.
 - New rows arrive at the top. Once the operator has scrolled into the list, rows newer than the
   newest one then in view are held back and a "N new" control shows how many; pressing it draws
   them and returns to the top, so the page never jumps under a reader.
@@ -103,14 +105,31 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 ## The Orchestrator tab
 
 The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`, so links saved to
-the Feed still land) shows what the harness decided and what each supervisor is doing. Its view is
-`Place.orchView` (`?ov=`): **Cycles**, the default, **Supervisors**, **Trace**, **Feed**, **Standup**, **Signals** and **Reads**. Over every view
-stand five readings: worker slots busy, supervisor turns running against `supervisor.maxWakes`, the
-fleet's wakes this hour against `supervisor.fleetWakesPerHour`, the picks waiting to run, and the
-moves offered and not picked with the oldest one's age.
+the Feed still land) shows what the harness decided and what each supervisor is doing. It holds only
+what the harness _does_: what it reads is on [Sources](16-inbox.md#the-sources-tab), and the daily
+update on [Home](11-needs-you.md#home). Over everything stand five readings: worker slots
+busy, supervisor turns running against `supervisor.maxWakes`, the fleet's wakes this hour against
+`supervisor.fleetWakesPerHour`, the picks waiting to run, and the moves offered and not picked with
+the oldest one's age.
 
+Beside the page stands **the supervisor tree** (`supervisorTree`, `web/src/view/orchestrator.ts`),
+the supervisors as the team is: _All supervisors_, then _The fleet_, then each module with its
+features under it and their goals under them, then the features and goals placed in no module. Each
+row is the supervisor's name — a goal's issue title — with its reference beside it and a word for its
+state; a parent's word is the most pressing state of it and everything under it (`WAKE_ORDER`), so
+a failing goal shows on its feature and its module. Siblings stand most pressing first. Which row is
+open is `Place.feedGoal` (`?fgoal=`): a supervisor's key — an issue's number, `0` for the fleet, a
+module's negative key ([24](24-module-supervisor.md#one-more-supervisor)) — or nothing for all.
+
+- **One supervisor open** draws its card — the fleet's, a module's, a feature's or a goal's — and its
+  feed rows under it ([above](#in-the-cockpit)). A goal's card is its status, its last word with its
+  age, its menu and picks, its wakes this hour against its budget, its session's turn against
+  `supervisor.turnsPerSession`, its next look, and buttons to its wakes, transcript and notes on the
+  goal page.
+- **All supervisors** draws one of two views, `Place.orchView` (`?ov=`): **Cycles**, the default, and
+  **Feed**, every goal's rows.
 - **Cycles** reads the decision log already in the snapshot (`decisions`), grouped by cycle
-  (`cycleSummaries`, `web/src/view/orchestrator.ts`). A row of bars, one per recent cycle, is as
+  (`cycleSummaries`). A row of bars, one per recent cycle, is as
   tall as the cycle's decisions, outlined where one waited; pressing one opens that cycle
   (`Place.orchCycle`, `?oc=`), the newest otherwise. The open cycle is a table of what the executor
   did with each action — ran, waited, refused or skipped — its subject as a reference, its rule and
@@ -118,20 +137,12 @@ moves offered and not picked with the oldest one's age.
   its reason, [14](14-priorities.md#applying-the-order)), the moves offered and
   not picked, longest waiting first, the wake queue (supervisors waking, failing, over their hourly
   budget or with events waiting) and the supervisors' refused rows of the last hour.
-- **Supervisors** is one card per supervisor, in the wake queue's order (`wakeState`) and then the
-  idle ones: its
-  status, its last word with its age, its menu and picks, its wakes this hour against its budget, its
-  session's turn against `supervisor.turnsPerSession`, its next look, and buttons to its wakes,
-  transcript and notes on the goal page.
-- **Trace** follows one thing back ([the trace](#the-trace)); with nothing chosen it says how to
+- **Trace** (`?ov=trace`) follows one thing back ([the trace](#the-trace)) in place of whatever was
+  open; it is reached from a Trace control, not a view of its own. With nothing chosen it says how to
   start one, beside the newest decisions that ran, each a way in.
-- **Feed** is the feed, as [above](#in-the-cockpit).
-- **Standup** is the daily update to share, with a copy button and a way to ask for one now
-  ([17](17-standup.md#in-the-cockpit)).
-- **Signals** is the stored project signals, each stale one marked, with a way to refresh every one
-  now ([20](20-signals.md#in-the-cockpit)).
-- **Reads** is every standing read and every source script, with a way to stop a read and to
-  promote a local script ([26](26-source-reads.md#in-the-cockpit)).
+- A link to a view the tab no longer has lands where it went: `ov=signals` and `ov=reads` on Sources,
+  `ov=standup` on Home, and `ov=supervisors` on Cycles (`retiredOrchView`,
+  `web/src/cockpit/orchPlace.ts`).
 
 An offered move carries `since` (`OfferedMove`), the time the menu board first offered it in this run
 of the harness ([03](03-moves.md#the-menu)); it is null where it is not known, and the board forgets
@@ -205,9 +216,8 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 
 This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
-- The top bar offers Needs you, PRs ([11](11-needs-you.md#pull-requests)), Work, Orchestrator, Tickets and Insights, and Inbox between the last two where discussions are on
-  ([16](16-inbox.md)). The overview
-  ([11](11-needs-you.md#home)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
+- The top bar offers Home ([11](11-needs-you.md#home)), Needs you, PRs ([11](11-needs-you.md#pull-requests)), Orchestrator, Tickets, Sources
+  and Insights ([16](16-inbox.md#the-sources-tab)). The overview, Work ([11](11-needs-you.md#the-line)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
 - **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
   other page uses the full width. An ask with no goal page still opens in the ask panel.
 - The Needs you page draws no "Handled for you" line. The focus overview still draws the pets on

@@ -161,3 +161,23 @@ test('the queue puts asks with a priority reason first, as answer-now, in both o
     plain.filter((ask) => ask.id !== 'esc-3').map((ask) => ask.id),
   );
 });
+
+test('a goal carries what holds it besides its asks, and its spend', () => {
+  const v = view((s) => {
+    const issue = s.world.issues.find((i) => i.number === 390);
+    assert.ok(issue);
+    issue.spend = { ...issue.spend, costUsd: 12.5 } as NonNullable<typeof issue.spend>;
+  });
+  const goals = goalLine(v).goals;
+  const g390 = goals.find((g) => g.ref === 'issue:390');
+  assert.ok(g390);
+  assert.ok(g390.held.some((h) => h.startsWith('part “cutover”: ')));
+  const asks = new Set(v.needsYou.map((a) => a.summary ?? a.title));
+  assert.ok(
+    g390.held.every((h) => !asks.has(h)),
+    'an ask is a signal on the line, never said again as held',
+  );
+  assert.equal(g390.spend, 12.5);
+  const g368 = goals.find((g) => g.ref === 'issue:368');
+  assert.equal(g368?.held.filter((h) => h.startsWith('stack can’t land')).length, 1);
+});

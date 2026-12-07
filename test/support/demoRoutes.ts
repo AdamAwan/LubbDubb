@@ -6,6 +6,8 @@ import { demoTicketsRoutes } from './demoTickets.js';
 import { fleetReading } from './demo/fleet.js';
 import { workReading } from './demo/work.js';
 
+export { demoStory } from './demoStory.js';
+
 // → docs/spec/10-development.md#the-hosted-demo
 
 /** The demo's answer to one page's read, keyed by exact pathname; built per request so relative times stay fresh. */

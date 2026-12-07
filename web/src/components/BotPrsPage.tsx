@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import type {
   AssessedBotPr,
   BotPrOutcome,
@@ -14,6 +14,7 @@ import { AsyncButton } from './AsyncButton.js';
 import { ExtLink, relTime } from './util.js';
 import { TimeLeft } from './Elapsed.js';
 import { Tag, type TagTone } from './tag.js';
+import { Page } from './Page.js';
 
 // → docs/spec/37-bot-prs.md#the-tab
 
@@ -48,26 +49,33 @@ export function BotPrsPage({ now }: { now: number }): JSX.Element {
   const { reading, failed, reload } = useBotPrs();
 
   if (failed && reading === null) {
-    return <p className="empty">The bot pull requests could not be read. The rest of the cockpit is unaffected.</p>;
+    return (
+      <BotPage>
+        <p className="empty">The bot pull requests could not be read. The rest of the cockpit is unaffected.</p>
+      </BotPage>
+    );
   }
-  if (reading === null) return <p className="empty">Reading bot pull requests…</p>;
+  if (reading === null)
+    return (
+      <BotPage>
+        <p className="empty">Reading bot pull requests…</p>
+      </BotPage>
+    );
 
   if (!reading.configured) {
     return (
-      <div className="bp">
-        <Head />
+      <BotPage>
         <p className="empty">
           No bot is named. Set <code>botPrs.authors</code> — regular expressions over the author, such as{' '}
           <code>^Renovate Bot$</code> — in <code>lubbdubb.project.json</code> and restart.
         </p>
-      </div>
+      </BotPage>
     );
   }
 
   const prs = reading.pullRequests;
   return (
-    <div className="bp">
-      <Head />
+    <BotPage>
       <Summarise standing={reading.risk} now={now} reload={reload} />
       {reading.error !== null && (
         <p className="bp-error">
@@ -100,20 +108,26 @@ export function BotPrsPage({ now }: { now: number }): JSX.Element {
           );
         })
       )}
-    </div>
+    </BotPage>
   );
 }
 
-function Head(): JSX.Element {
+function BotPage({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <header className="bp-head">
-      <h2>Bot PRs</h2>
-      <p className="bp-blurb">
-        Open pull requests raised by the bots <code>botPrs.authors</code> names, grouped by how big a jump each one is.
-        Add yourself as an optional reviewer to take one on, so nobody else picks it up. An agent can read them for risk
-        — advice only: the harness never approves or merges one.
-      </p>
-    </header>
+    <Page
+      title="Bot PRs"
+      width="reading"
+      className="bp"
+      blurb={
+        <>
+          Open pull requests raised by the bots <code>botPrs.authors</code> names, grouped by how big a jump each one
+          is. Add yourself as an optional reviewer to take one on, so nobody else picks it up. An agent can read them
+          for risk — advice only: the harness never approves or merges one.
+        </>
+      }
+    >
+      {children}
+    </Page>
   );
 }
 

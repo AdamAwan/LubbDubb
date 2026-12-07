@@ -245,8 +245,17 @@ function placeActions(go: Go) {
     setTicketQuery: (next) => go(next),
     setFeatureQuery: (next) => go(next),
     showBlendedPets: (petsBlended) => go({ petsBlended }),
-    filterFeed: (feedGoal) => go({ tab: 'feed', goal: null, pr: null, feedGoal, orchView: 'feed' }),
-    openOrchestrator: (orchView) => go({ tab: 'feed', goal: null, pr: null, orchView }),
+    filterFeed: (feedGoal) =>
+      go({
+        tab: 'feed',
+        goal: null,
+        pr: null,
+        feedGoal,
+        orchView: feedGoal === null ? 'cycles' : 'feed',
+        orchTrace: null,
+      }),
+    openOrchestrator: (orchView) => go({ tab: 'feed', goal: null, pr: null, feedGoal: null, orchView }),
+    openSources: (sourceView) => go({ tab: 'inbox', goal: null, pr: null, sourceView }),
     openCycle: (orchCycle) => go({ tab: 'feed', orchView: 'cycles', orchCycle }),
     openTrace: (orchTrace) => go({ tab: 'feed', goal: null, pr: null, agent: null, orchView: 'trace', orchTrace }),
     openSupervisor: (goal, supervisorView) =>
@@ -257,7 +266,6 @@ function placeActions(go: Go) {
         supervisorSession: null,
       })),
     setSupervisorView: (supervisorView, supervisorSession = null) => go({ supervisorView, supervisorSession }),
-    setWork: (next) => go(next),
     setNeeds: (next) => go(next),
     openAsk: (id) => go({ tab: 'needs', needsAsk: id, needsFolded: false }),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),

@@ -101,6 +101,7 @@ export const VERBS_BY_SUBJECT = {
   menu: ['expand', 'close'],
   reason: ['expand'],
   standup: ['create', 'copy'],
+  home: ['view', 'open'],
   'project-signals': ['refresh'],
   'source-read': ['stop', 'send'],
 } as const satisfies Record<string, readonly UsageVerb[]>;
@@ -370,6 +371,8 @@ const EVENT_SOURCE = {
   'reason.expand': 'ui',
   'standup.create': 'ui',
   'standup.copy': 'ui',
+  'home.view': 'ui',
+  'home.open': 'ui',
   'project-signals.refresh': 'ui',
   'source-read.stop': 'ui',
   'source-read.send': 'ui',
@@ -390,6 +393,7 @@ export function usageEventSource(event: UsageEvent): UsageEventSource {
 }
 
 export const PLACE_KEYS = [
+  'home',
   'overview',
   'needs',
   'prs',

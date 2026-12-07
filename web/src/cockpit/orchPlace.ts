@@ -1,7 +1,11 @@
+import type { ConsoleTab } from './actions.js';
+
 // → docs/spec/06-feed.md#the-orchestrator-tab
 
-export type OrchView = 'cycles' | 'supervisors' | 'trace' | 'feed' | 'standup' | 'signals' | 'reads';
-const ORCH_VIEWS: readonly OrchView[] = ['cycles', 'supervisors', 'trace', 'feed', 'standup', 'signals', 'reads'];
+export type OrchView = 'cycles' | 'feed' | 'trace';
+const ORCH_VIEWS: readonly OrchView[] = ['cycles', 'feed', 'trace'];
+export type SourceView = 'inbox' | 'signals' | 'reads';
+const SOURCE_VIEWS: readonly SourceView[] = ['inbox', 'signals', 'reads'];
 export type SupervisorView = 'wakes' | 'transcript' | 'notes';
 export const SUPERVISOR_VIEWS: readonly SupervisorView[] = ['wakes', 'transcript', 'notes'];
 export const SUPERVISOR_VIEW_LABEL: Record<SupervisorView, string> = {
@@ -10,9 +14,9 @@ export const SUPERVISOR_VIEW_LABEL: Record<SupervisorView, string> = {
   notes: 'Notes',
 };
 
-/** Where the Orchestrator tab and the goal page's Supervisor tab are: their views, the open cycle and the session read. */
+/** Where the Orchestrator, Sources and the goal page's Supervisor tabs are: their views, the open cycle and the session read. */
 export interface OrchPlace {
-  /** The goal the feed is narrowed to, as its issue number, or null for every goal. → docs/spec/06-feed.md#in-the-cockpit */
+  /** The supervisor the Orchestrator tab has open, by its key (an issue's number, `0` the fleet, a module's negative), or null for all. → docs/spec/06-feed.md#the-orchestrator-tab */
   feedGoal: number | null;
   orchView: OrchView;
   /** The cycle the Orchestrator tab has open, by id, or null for the newest. */
@@ -22,6 +26,8 @@ export interface OrchPlace {
   supervisorView: SupervisorView;
   /** The saved session the transcript draws, or null for the one in use. */
   supervisorSession: string | null;
+  /** The Sources tab's view, or null for its first. → docs/spec/16-inbox.md#the-sources-tab */
+  sourceView: SourceView | null;
 }
 
 export const ORCH_NOWHERE: OrchPlace = {
@@ -31,6 +37,7 @@ export const ORCH_NOWHERE: OrchPlace = {
   orchTrace: null,
   supervisorView: 'wakes',
   supervisorSession: null,
+  sourceView: null,
 };
 
 function choice<T extends string>(value: string | null, choices: readonly T[], fallback: T): T {
@@ -38,15 +45,29 @@ function choice<T extends string>(value: string | null, choices: readonly T[], f
 }
 
 export function readOrch(query: URLSearchParams): OrchPlace {
-  const goal = Number(query.get('fgoal'));
+  const fgoal = query.get('fgoal');
+  const goal = Number(fgoal);
   return {
-    feedGoal: Number.isInteger(goal) && goal > 0 ? goal : null,
+    feedGoal: fgoal !== null && fgoal !== '' && Number.isInteger(goal) ? goal : null,
     orchView: choice(query.get('ov'), ORCH_VIEWS, 'cycles'),
     orchCycle: query.get('oc') || null,
     orchTrace: query.get('ot') || null,
     supervisorView: choice(query.get('sv'), SUPERVISOR_VIEWS, 'wakes'),
     supervisorSession: query.get('ss') || null,
+    sourceView: SOURCE_VIEWS.find((v) => v === query.get('src')) ?? null,
   };
+}
+
+const RETIRED_VIEWS = new Map<string, { tab: ConsoleTab; sourceView: SourceView | null }>([
+  ['standup', { tab: 'home', sourceView: null }],
+  ['signals', { tab: 'inbox', sourceView: 'signals' }],
+  ['reads', { tab: 'inbox', sourceView: 'reads' }],
+]);
+
+/** Where a saved link to an Orchestrator view that moved now lands. → docs/spec/06-feed.md#the-orchestrator-tab */
+export function retiredOrchView(query: URLSearchParams): { tab: ConsoleTab; sourceView: SourceView | null } | null {
+  if (query.get('tab') !== 'feed') return null;
+  return RETIRED_VIEWS.get(query.get('ov') ?? '') ?? null;
 }
 
 export function writeOrch(query: URLSearchParams, place: OrchPlace): void {
@@ -56,4 +77,5 @@ export function writeOrch(query: URLSearchParams, place: OrchPlace): void {
   if (place.orchTrace !== null) query.set('ot', place.orchTrace);
   if (place.supervisorView !== 'wakes') query.set('sv', place.supervisorView);
   if (place.supervisorSession !== null) query.set('ss', place.supervisorSession);
+  if (place.sourceView !== null) query.set('src', place.sourceView);
 }

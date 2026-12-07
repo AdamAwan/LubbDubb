@@ -1,13 +1,14 @@
 # 11 — Needs you
 
-The cockpit's home page: every goal in flight drawn as a train on a line, a signal wherever one is
+The cockpit's queue: every goal in flight drawn as a train on a line, a signal wherever one is
 stopped on the operator, and the one ask in front opened in a callout under its train. It replaces the page
-`docs/v1/44-needs-you.md` describes, and the overview as the place the cockpit opens. The pull
+`docs/v1/44-needs-you.md` describes. The cockpit opens on [Home](#home), which leads here. The pull
 requests that page drew beside the asks have [a tab of their own](#pull-requests).
 
 ## Invariants
 
-- **The cockpit opens on Needs you, and no navigation leads to the overview.** → [§](#home) · `test/needsYouPage.test.ts`
+- **The cockpit opens on Home, and no navigation leads to the overview.** → [§](#home) · `test/cockpitPlace.test.ts`
+- **Home's attention list is five lines at most, most pressing first**: urgent asks, supervisors whose wakes fail, owner questions by when they pass on, then one line for the rest of the queue. → [§](#home) · `test/orchestratorView.test.ts`
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
@@ -25,21 +26,44 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 
 ## Home
 
-- A cockpit address that names no tab opens Needs you, and so does one naming a tab that does not
+Home (`web/src/components/HomePage.tsx`) answers "what deserves my attention today?" across every
+tab, each line one press from where it is dealt with.
+
+- **Look at these first** (`homeAttention`, `web/src/view/home.ts`): urgent asks (each opens in
+  front on Needs you), supervisors whose wakes fail (each opens that supervisor on the Orchestrator
+  tab), feature and module questions still waiting on their owner, soonest to pass on first, then
+  one line for the rest of the queue, which opens Needs you. Five lines at most.
+- **Today's standup**: the newest update only ([17](17-standup.md#in-the-cockpit)). A link to the
+  Orchestrator's old Standup view (`?tab=feed&ov=standup`) lands on Home.
+- **At a glance**: one tile per tab — asks and how many are urgent, PRs waiting, agents out,
+  supervisors waking and failing, untriaged tickets, Sources — each opening its tab.
+- **What should you change?**: the Insights vitals, the top two findings with their actions, and the
+  newest before/after check ([25](25-insights.md#home)). A finding here is still a suggestion, not an
+  ask: it sits apart from the attention list.
+
+- A cockpit address that names no tab opens Home, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
-- The top bar offers Needs you, PRs, Work, Orchestrator, Tickets and Insights
-  ([06](06-feed.md#navigation)), and Inbox where discussions are on ([16](16-inbox.md)). The
+- The top bar offers Home, Needs you, PRs, Work, Orchestrator, Tickets, Sources and Insights
+  ([06](06-feed.md#navigation), [16](16-inbox.md#the-sources-tab)). The
   overview is not among them. Its page still opens at
   `?tab=overview`.
 - The page's links that led to the overview lead to Work.
 
 ## The line
 
-`goalLine` (`web/src/view/goalLine.ts`) reads the same per-goal work the Work tab does and draws one
-row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
+`goalLine` (`web/src/view/goalLine.ts`) reads each goal's work (`goalsOfWork`,
+`web/src/view/workPage.ts`) and draws one row per goal that is in flight or holds an ask
+(`web/src/console/GoalLine.tsx`).
 
-- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch. They are the Work tab's
-  stages, with Build split in two: a goal whose build is not finished stands at Review once it has an
+The line replaced v1's **Work tab** (`?tab=inflight`, [`docs/v1/17-cockpit.md#the-work-tab`](../v1/17-cockpit.md#the-work-tab)):
+it drew the same goals at the same stages, so the cockpit said one thing twice. What the line did not
+already say, the Held reasons and the spend, moved onto the line's rows. The tab's Feature headings,
+and its fold of goals not in flight went with it; its list of every open pull request is on
+[the PRs tab](#pull-requests). A goal's Feature is on its own page, and Tickets lists every goal. A
+saved `?tab=inflight` link opens Needs you.
+
+- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch. They are the goal's
+  stages (Plan → Build → Validate → Close → Watch), with Build split in two: a goal whose build is not finished stands at Review once it has an
   open pull request, and at Build before.
 - **A goal's train** stands at its first stage that is not finished. Its track is drawn to there.
 - **State**, said by the dot's colour and, for a part, in words beside its name: _stopped_ where an
@@ -62,6 +86,11 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
   motion. An agent is on a part's train when its
   origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull
   request's (`pr:<n>`), and on the goal's own train otherwise. Pressing the logo opens the agent.
+- **Beside the goal's name**: its spend so far, where any is recorded, and **held:** with the first
+  thing holding it that is not an ask, and a count of the rest, all of them on hover. Those are a
+  stack that cannot land, a blocked part, and the queue's own reason for holding the goal's work,
+  each quoted as the place that knows it says it and said once. An ask is never said here: it is
+  the train's signal.
 - **Asks not on the line** — those with no goal, or whose goal the tracker no longer returns — are
   listed as chips in a card below the line, in the queue's order, each putting its ask in front.
 - The strip is as tall as its rows. It once scrolled within itself at about half the window so the
@@ -156,19 +185,19 @@ on the line has nothing beside it.
 Under the page's heading, one strip (`web/src/console/orchestratorStrip.tsx`) says what the
 orchestrator and the supervisors are doing, so the operator can dig in from home. It is the
 Orchestrator's name and when its last cycle decided, then five readings, each a button that opens the
-[Orchestrator tab](06-feed.md#the-orchestrator-tab) on the view behind it:
+[Orchestrator tab](06-feed.md#the-orchestrator-tab) on all its supervisors, on the view behind it:
 
 - **Last cycle** — what it ran, and how many moves are up next. Opens Cycles.
 - **Supervisors** — how many are waking, and how many are failing (else how many there are). Opens
-  Supervisors.
+  Cycles, beside the supervisor tree.
 - **Offered, not picked** — the moves no supervisor has picked, and the oldest one's age. Opens
   Cycles.
 - **Wake budget** — the fleet's supervisor wakes this hour against `supervisor.fleetWakesPerHour`.
-  Opens Supervisors.
-- **Next look** — the goal whose timer is due soonest, and when. Opens Supervisors.
+  Opens Cycles.
+- **Next look** — the goal whose timer is due soonest, and when. Opens Cycles.
 
 Beside the fleet's tiles, **Coming up** lists the six soonest supervisor timers — when, the goal and
-the timer's note — with a way to the Supervisors view.
+the timer's note — with a way to the Orchestrator tab.
 
 ## Opening in place
 
@@ -202,7 +231,9 @@ reads and the listen loop's controls are as v1 says
 
 - The heading says how many are waiting, with the listen loop's state beside it as on Needs you.
 - One column, no wider than a reading width, so a title and its sentence read in one line: Assigned
-  to you on top, then Your pull requests, which links to Work for every open one. Assigned to you
+  to you on top, then Your pull requests, then **Every other open pull request**: the open ones
+  not waiting on the operator, grouped by goal the same way, so every open pull request is on the
+  tab. It took over from the Work tab's list ([the line](#the-line)). Assigned to you
   rarely holds more than two or three, so it never gets a column of its own: beside the other box
   it stood mostly empty and squeezed every card to half the page.
 - Each goal heading in Your pull requests is the goal's title in full ink, with room above it, so

@@ -34,7 +34,7 @@ import type {
   OverviewShape,
   Place,
 } from '../cockpit/place.js';
-import type { OrchView, SupervisorView } from '../cockpit/orchPlace.js';
+import type { OrchView, SourceView, SupervisorView } from '../cockpit/orchPlace.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -83,8 +83,6 @@ export interface CockpitView {
   featureDensity: FeatureDensity;
   featureClosed: boolean;
   petsBlended: boolean;
-  workRow: string | null;
-  workLater: boolean;
   errorsBand: string | null;
   errorsSteady: boolean;
   errorsSort: ErrorsSort;
@@ -99,6 +97,7 @@ export interface CockpitView {
   orchTrace: string | null;
   supervisorView: SupervisorView;
   supervisorSession: string | null;
+  sourceView: SourceView | null;
   needsAsk: string | null;
   needsFolded: boolean;
   needsOpen: readonly string[];
@@ -196,8 +195,6 @@ interface StateInputs {
   featureDensity?: FeatureDensity;
   featureClosed?: boolean;
   petsBlended?: boolean;
-  workRow?: string | null;
-  workLater?: boolean;
   errorsBand?: string | null;
   errorsSteady?: boolean;
   errorsSort?: ErrorsSort;
@@ -212,6 +209,7 @@ interface StateInputs {
   orchTrace?: string | null;
   supervisorView?: SupervisorView;
   supervisorSession?: string | null;
+  sourceView?: SourceView | null;
   needsAsk?: string | null;
   needsFolded?: boolean;
   needsOpen?: readonly string[];
@@ -357,14 +355,13 @@ function ticketsView(input: StateInputs) {
 
 function workView(input: StateInputs) {
   return {
-    workRow: input.workRow ?? null,
-    workLater: input.workLater ?? false,
     feedGoal: input.feedGoal ?? null,
     orchView: input.orchView ?? 'cycles',
     orchCycle: input.orchCycle ?? null,
     orchTrace: input.orchTrace ?? null,
     supervisorView: input.supervisorView ?? 'wakes',
     supervisorSession: input.supervisorSession ?? null,
+    sourceView: input.sourceView ?? null,
     needsAsk: input.needsAsk ?? null,
     needsFolded: input.needsFolded ?? false,
     needsOpen: input.needsOpen ?? [],

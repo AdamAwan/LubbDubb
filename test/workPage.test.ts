@@ -4,16 +4,7 @@ import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
 import type { OpenPullRequest, PlanPart } from '../web/src/types.js';
 import { withAsks } from './support/asks.js';
 import { buildFixtureState } from './support/cockpitFixtures.js';
-import {
-  byFeature,
-  goalsOfWork,
-  inFlight,
-  laterStages,
-  NO_GOAL,
-  prReading,
-  workParts,
-  type GoalWork,
-} from '../web/src/view/workPage.js';
+import { goalsOfWork, inFlight, NO_GOAL, prReading, workParts, type GoalWork } from '../web/src/view/workPage.js';
 import { goalInChat, inChat } from '../web/src/view/needsYouPage.js';
 import { OVERVIEW_IN_FLIGHT, WORK_IN_FLIGHT } from '../web/src/view/pickup.js';
 
@@ -35,7 +26,7 @@ function view(mutate: (state: State) => void = () => {}): CockpitView {
     viewingScratchpad: null,
     selectedGoal: null,
     consolePanel: null,
-    tab: 'inflight',
+    tab: 'needs',
   });
 }
 
@@ -102,36 +93,10 @@ test('in flight: by pickup status, or by an open pull request or a live agent wh
   );
 });
 
-test('the Work tab’s in-flight set and the overview’s differ in exactly parked, escalated and delivered', () => {
+test('the line’s in-flight set and the overview’s differ in exactly parked, escalated and delivered', () => {
   const only = (a: ReadonlySet<string>, b: ReadonlySet<string>) => [...a].filter((s) => !b.has(s)).sort();
   assert.deepEqual(only(WORK_IN_FLIGHT, OVERVIEW_IN_FLIGHT), ['escalated', 'parked']);
   assert.deepEqual(only(OVERVIEW_IN_FLIGHT, WORK_IN_FLIGHT), ['delivered']);
-});
-
-test('by feature: goals grouped under their parent in first-seen order, each one under none on its own', () => {
-  const under = (n: number | null, ref: string): GoalWork =>
-    work({
-      ref,
-      issue: { parent: n === null ? null : { number: n, title: `F${n}` } } as unknown as GoalWork['issue'],
-    });
-  const { features, loose } = byFeature([
-    under(null, 'a'),
-    under(7, 'b'),
-    under(3, 'c'),
-    under(7, 'd'),
-    under(null, 'e'),
-  ]);
-  assert.deepEqual(
-    features.map((g) => [g.number, g.title, g.goals.map((w) => w.ref)]),
-    [
-      [7, 'F7', ['b', 'd']],
-      [3, 'F3', ['c']],
-    ],
-  );
-  assert.deepEqual(
-    loose.map((w) => w.ref),
-    ['a', 'e'],
-  );
 });
 
 test('holds: asks, a blocked part flagged as a part, the stack hold once per stack, and the queue’s reason quoted', () => {
@@ -185,16 +150,6 @@ test('work parts: each part with its pull request, a mark and a tone', () => {
       ['c', '▶', 'hold', 5],
       ['d', '', 'quiet', null],
     ],
-  );
-});
-
-test('later stages: only the stages past Build with something to say, in order', () => {
-  const stages = laterStages(goal(goalsOfWork(view()), 'issue:395').stages);
-  assert.ok(stages.length > 0);
-  assert.ok(stages.every((s) => s.stage.tone !== 'grey'));
-  assert.deepEqual(
-    stages.map((s) => s.name),
-    ['Validate', 'Close', 'Watch'].filter((n) => stages.some((s) => s.name === n)),
   );
 });
 
