@@ -24,10 +24,18 @@ const LONE = 30;
 
 type Script = (input: TurnInput, call: ToolCaller) => Promise<void>;
 
-function build(supervisor: Partial<Config['supervisor']> = {}): { system: System; brain: ScriptedBrain } {
+function build(
+  supervisor: Partial<Config['supervisor']> = {},
+  sources: Partial<Config['sources']> = {},
+): { system: System; brain: ScriptedBrain } {
   const brain = new ScriptedBrain();
   const base = loadConfig({ dbPath: ':memory:' });
-  const system = buildSystem(loadConfig({ dbPath: ':memory:', supervisor: { ...base.supervisor, ...supervisor } }), {
+  const config = loadConfig({
+    dbPath: ':memory:',
+    supervisor: { ...base.supervisor, ...supervisor },
+    sources: { ...base.sources, ...sources },
+  });
+  const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
     gitObserver: new FakeGitObserver(),
     supervisorBrain: brain,
@@ -38,8 +46,9 @@ function build(supervisor: Partial<Config['supervisor']> = {}): { system: System
 
 async function placed(
   supervisor: Partial<Config['supervisor']> = {},
+  sources: Partial<Config['sources']> = {},
 ): Promise<{ system: System; brain: ScriptedBrain }> {
-  const bench = build(supervisor);
+  const bench = build(supervisor, sources);
   const { system } = bench;
   system.connector.inject({ kind: 'new_issue', number: FEATURE, title: 'Account export', body: 'Export it all.' });
   system.connector.inject({ kind: 'new_issue', number: GOAL, title: 'Export as CSV', body: 'CSV, comma separated' });
@@ -183,6 +192,65 @@ test('an endorsement is a line on the ask; a plan with an undeclared conflict ca
   assert.match(featureReviewNote(reviewed), /feature #50 reviewed this plan[\s\S]*endorses it: Fits the feature/);
 });
 
+test('where sources are shared a review must say what it searched, and an unknown is a tick, never an endorsement', async () => {
+  const { system, brain } = await placed({}, { mcpConfig: 'sources.mcp.json', tools: ['mcp__desk__search'] });
+  propose(system, GOAL, { openQuestions: 'Do customers need to share an export with a colleague?' });
+  await desk(system);
+  const refused: string[] = [];
+  let message = '';
+  const search = {
+    source: 'mcp__desk__search',
+    query: 'export share',
+    found: 'Support ticket 812, a month old, asks to share exports.',
+  };
+  scripted(brain, {
+    [FEATURE]: async (input, call) => {
+      message = input.message;
+      for (const bad of [
+        { goal: GOAL, verdict: 'endorse', note: 'Fine.', reason: 'r' },
+        { goal: GOAL, verdict: 'endorse', note: 'Fine.', searched: [search], unknowns: 'Who may see it?', reason: 'r' },
+      ]) {
+        const answer = await call('review_plan', bad);
+        if (answer.isError === true) refused.push(answer.content[0]?.text ?? '');
+      }
+      json(
+        await call('review_plan', {
+          goal: GOAL,
+          verdict: 'concerns',
+          note: 'Sharing is asked for; I have suggested it for the ticket.',
+          searched: [search],
+          unknowns: 'Whether a shared export may include another team’s rows.',
+          reason: 'a customer asked for sharing',
+        }),
+      );
+    },
+  });
+  await wakeAll(system);
+  assert.match(message, /Open questions the planner named: Do customers need to share/);
+  assert.match(message, /search the project’s sources/);
+  assert.equal(refused.length, 2);
+  assert.match(refused[0] ?? '', /searched/);
+  assert.match(refused[1] ?? '', /unknowns only a person can settle/);
+  const caveat = planCaveats(plan(system, GOAL), { number: GOAL } as unknown as Issue, [], []).find(
+    (c) => c.id === 'feature-review',
+  );
+  assert.match(caveat?.detail ?? '', /Unknown, for a person to settle: Whether a shared export/);
+  assert.match(caveat?.detail ?? '', /Searched:\n- mcp__desk__search, "export share": Support ticket 812/);
+});
+
+test('with no sources shared a review needs no search', async () => {
+  const { system, brain } = await placed();
+  propose(system, GOAL);
+  await desk(system);
+  scripted(brain, {
+    [FEATURE]: async (_input, call) => {
+      json(await call('review_plan', { goal: GOAL, verdict: 'endorse', note: 'Fits.', reason: 'r' }));
+    },
+  });
+  await wakeAll(system);
+  assert.equal(plan(system, GOAL).featureReview?.status, 'endorsed');
+});
+
 test('a plan with no feature supervisor is not held; one left unreviewed is passed on, at the end of the turn or the wait', async () => {
   const { system, brain } = await placed();
   propose(system, LONE);
@@ -324,6 +392,7 @@ test('a review that finds the diff departing from the plan tells the goal’s fe
 test('the planner is told to declare conflicts, and a declared one is a caveat ticked before approval', () => {
   assert.match(conflictsNote(), /`conflicts`/);
   assert.match(conflictsNote(), /Do not settle it yourself/);
+  assert.match(conflictsNote(), /`openQuestions`/);
   const caveats = planCaveats(
     { risks: null, openQuestions: null, watchHint: null, conflicts: CONFLICT, featureReview: null },
     { number: GOAL, linkedPrNumber: null } as unknown as Issue,
