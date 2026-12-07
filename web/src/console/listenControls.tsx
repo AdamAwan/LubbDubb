@@ -4,7 +4,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { ListenItem, ListenerView } from '../types.js';
 import type { NeedRow } from '../view/needsYou.js';
 import { sameItem } from '../view/needsYouPage.js';
-import { askOnlyPrompt, listenPrompt, prPrompt } from '../cockpit/desktopLink.js';
+import { listenPrompt } from '../cockpit/desktopLink.js';
 import { AsyncButton } from '../components/AsyncButton.js';
 import { Button } from '../components/button.js';
 import { DesktopLink } from '../components/DesktopLink.js';
@@ -14,11 +14,6 @@ import { relTime } from '../components/util.js';
 import { askRef } from './askCard.js';
 
 // → docs/spec/44-needs-you.md#the-claude-button
-
-function claudePrompt(item: ListenItem): string {
-  if (item.kind === 'ask') return askOnlyPrompt(item.id);
-  return item.kind === 'goal' ? item.skill : prPrompt(item.number);
-}
 
 export function SentLine({ item, view }: { item: ListenItem; view: CockpitView }): JSX.Element | null {
   const at = view.state.listener.sent.find((entry) => sameItem(entry.item, item))?.sentAt;
@@ -46,10 +41,11 @@ export function ClaudeButton({
         control={false}
         className="cn-ny-claude"
         folder={folder}
-        prompt={claudePrompt(item)}
-        label="Open in Claude"
+        prompt={listenPrompt()}
+        label="Talk it through"
         ready="in a new chat"
-        explain="to talk this one through."
+        explain="which picks this one up first."
+        onOpen={() => actions.listenSend(item)}
       />
     );
   }
