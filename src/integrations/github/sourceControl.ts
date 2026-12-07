@@ -79,7 +79,7 @@ interface CachedPullDetail {
   changedFiles: number | null;
 }
 
-type PullDetail = CachedPullDetail & { reviewThreads: PrReviewThread[] };
+type PullDetail = Omit<CachedPullDetail, 'comments' | 'threads'> & { reviewThreads: PrReviewThread[] };
 
 interface CachedPullCi {
   headSha: string;
@@ -211,32 +211,36 @@ export class GitHubSourceControlIntegration
   }
 
   private async pullDetail(p: GhPullSummary, viewer: string, maxAgeMs: number): Promise<PullDetail> {
-    const { api } = this.opts;
-    let entry = p.updatedAt === undefined ? undefined : this.detailCache.get(p.number, maxAgeMs);
-    if (entry === undefined || entry.updatedAt !== p.updatedAt) {
-      const [detail, reviews, comments, threads] = await Promise.all([
-        api.getPull(p.number),
-        api.listPullReviews(p.number),
-        api.listPullReviewComments(p.number),
-        this.reviewThreads(p.number),
-      ]);
-      entry = {
-        updatedAt: p.updatedAt ?? '',
-        ...reviewStanding(reviews),
-        viewerApproved: viewerApproved(reviews, viewer),
-        comments,
-        threads: threads ?? [],
-        mergeable: detail.mergeable,
-        mergeableState: normalizeMergeState(detail.mergeableState),
-        merged: detail.merged,
-        changedFiles: detail.changedFiles ?? null,
-      };
-      if (p.updatedAt !== undefined && threads !== null) this.detailCache.set(p.number, entry);
-    }
+    const cached = p.updatedAt === undefined ? undefined : this.detailCache.get(p.number, maxAgeMs);
+    const { comments, threads, ...rest } =
+      cached !== undefined && cached.updatedAt === p.updatedAt ? cached : await this.fetchPullDetail(p, viewer);
     return {
-      ...entry,
-      reviewThreads: buildReviewThreads(entry.comments, entry.threads, ourReplyRefs(this.opts.sentReplies, p.number)),
+      ...rest,
+      reviewThreads: buildReviewThreads(comments, threads, ourReplyRefs(this.opts.sentReplies, p.number)),
     };
+  }
+
+  private async fetchPullDetail(p: GhPullSummary, viewer: string): Promise<CachedPullDetail> {
+    const { api } = this.opts;
+    const [detail, reviews, comments, threads] = await Promise.all([
+      api.getPull(p.number),
+      api.listPullReviews(p.number),
+      api.listPullReviewComments(p.number),
+      this.reviewThreads(p.number),
+    ]);
+    const fresh: CachedPullDetail = {
+      updatedAt: p.updatedAt ?? '',
+      ...reviewStanding(reviews),
+      viewerApproved: viewerApproved(reviews, viewer),
+      comments,
+      threads: threads ?? [],
+      mergeable: detail.mergeable,
+      mergeableState: normalizeMergeState(detail.mergeableState),
+      merged: detail.merged,
+      changedFiles: detail.changedFiles ?? null,
+    };
+    if (p.updatedAt !== undefined && threads !== null) this.detailCache.set(p.number, fresh);
+    return fresh;
   }
 
   listBotPullRequests = (authors: readonly RegExp[]) =>
@@ -512,5 +516,3 @@ export function listCiChecks(checkRuns: GhCheckRun[], status: GhCombinedStatus):
   }
   return checks;
 }
-
-export { buildReviewThreads };

@@ -11,7 +11,7 @@ import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { DEFAULT_PLANNING } from '../src/plans/planning.js';
 import { applyThreadReopens, threadComments } from '../src/pr/prThreads.js';
-import { buildReviewThreads } from '../src/integrations/github/sourceControl.js';
+import { buildReviewThreads } from '../src/integrations/github/reviewThreads.js';
 import type { GhReviewComment, GhReviewThread } from '../src/integrations/github/githubApi.js';
 import type { PrReviewThread, PullRequest, WorldSnapshot } from '../src/types.js';
 

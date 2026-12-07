@@ -4,11 +4,8 @@ import { threadComments } from '../src/pr/prThreads.js';
 import type { PrComment } from '../src/types.js';
 import { Store } from '../src/store/store.js';
 import { computeApproved, standingApprovals } from '../src/integrations/github/reviews.js';
-import {
-  GitHubSourceControlIntegration,
-  aggregateCiStatus,
-  buildReviewThreads,
-} from '../src/integrations/github/sourceControl.js';
+import { GitHubSourceControlIntegration, aggregateCiStatus } from '../src/integrations/github/sourceControl.js';
+import { buildReviewThreads } from '../src/integrations/github/reviewThreads.js';
 import {
   GitHubIssuesIntegration,
   keySearchBatches,

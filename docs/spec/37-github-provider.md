@@ -19,8 +19,15 @@ that assumed a fresh derivation on every read; both documents' surrounding rules
 
 `CachedPullDetail` stores `comments: GhReviewComment[]` and `threads: GhReviewThread[]` — the raw
 API responses — instead of a built `reviewThreads: PrReviewThread[]`. Everything else about the
-entry (approvals, mergeable state, merged, changed files) is still the built value, because none of
-those depend on anything the harness itself writes after the fetch.
+entry (approvals, mergeable state, merged, changed files) is still the built value: GitHub bumps
+`updated_at` for the writes that change those, so the equality gate already evicts them.
+
+Caching raw only fixes the staleness whose answer is in LubbDubb's own tables. A thread the harness
+resolves itself (`resolvePrThread`, which writes `isResolved` on GitHub without bumping the pull
+request's `updated_at`) is **not** fixed by this: that bit lives in the cached raw `threads`, and
+nothing re-reads it before the lane expires. Closing it needs the entry invalidated when the harness
+writes to that pull request, the way the Azure provider drops its cached body after `setPullBody`
+(`src/integrations/azure/sourceControl.ts`). Not built.
 
 ## Deriving on every read
 

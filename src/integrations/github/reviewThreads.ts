@@ -17,7 +17,9 @@ export function buildReviewThreads(
       roots.push(c);
       continue;
     }
-    repliesByRoot.set(c.inReplyToId, [...(repliesByRoot.get(c.inReplyToId) ?? []), c]);
+    const siblings = repliesByRoot.get(c.inReplyToId);
+    if (siblings === undefined) repliesByRoot.set(c.inReplyToId, [c]);
+    else siblings.push(c);
   }
   return roots.map((root) => {
     const replies = repliesByRoot.get(root.id) ?? [];
