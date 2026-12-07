@@ -266,7 +266,6 @@ function placeActions(go: Go) {
         supervisorSession: null,
       })),
     setSupervisorView: (supervisorView, supervisorSession = null) => go({ supervisorView, supervisorSession }),
-    setWork: (next) => go(next),
     setNeeds: (next) => go(next),
     openAsk: (id) => go({ tab: 'needs', needsAsk: id, needsFolded: false }),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),

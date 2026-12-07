@@ -83,8 +83,6 @@ export interface CockpitView {
   featureDensity: FeatureDensity;
   featureClosed: boolean;
   petsBlended: boolean;
-  workRow: string | null;
-  workLater: boolean;
   errorsBand: string | null;
   errorsSteady: boolean;
   errorsSort: ErrorsSort;
@@ -197,8 +195,6 @@ interface StateInputs {
   featureDensity?: FeatureDensity;
   featureClosed?: boolean;
   petsBlended?: boolean;
-  workRow?: string | null;
-  workLater?: boolean;
   errorsBand?: string | null;
   errorsSteady?: boolean;
   errorsSort?: ErrorsSort;
@@ -359,8 +355,6 @@ function ticketsView(input: StateInputs) {
 
 function workView(input: StateInputs) {
   return {
-    workRow: input.workRow ?? null,
-    workLater: input.workLater ?? false,
     feedGoal: input.feedGoal ?? null,
     orchView: input.orchView ?? 'cycles',
     orchCycle: input.orchCycle ?? null,

@@ -22,7 +22,7 @@ const { goalIssue } = await import('../web/src/view/goalRefs.js');
 const { hasPrPage } = await import('../web/src/view/prPage.js');
 const { askFamilies } = await import('../web/src/view/askFamilies.js');
 const { prHeadline } = await import('../web/src/view/prHeadline.js');
-const { assignedToYou } = await import('../web/src/view/prsOnYou.js');
+const { assignedToYou, prsOnYou } = await import('../web/src/view/prsOnYou.js');
 
 type State = CockpitView['state'];
 
@@ -68,8 +68,8 @@ function render(v: CockpitView): string {
   );
 }
 
-const page = (html: string): string => html.slice(html.indexOf('class="cn-ny"'));
-const prsPage = (html: string): string => html.slice(html.indexOf('class="cn-ny cn-prs"'));
+const page = (html: string): string => html.slice(html.indexOf('class="pg pg-full cn-ny"'));
+const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-reading cn-prs"'));
 
 test('the tab is reached at ?tab=needs and named on the bar', () => {
   assert.equal(readPlace('?tab=needs').tab, 'needs');
@@ -77,14 +77,14 @@ test('the tab is reached at ?tab=needs and named on the bar', () => {
   assert.match(html, />Needs you</);
   assert.ok(!html.includes('cn-ny-new'), 'the home tab carries no new tag');
   assert.ok(!(html.split('</nav>')[0] ?? '').includes('>Overview<'), 'the overview is no longer on the bar');
-  assert.equal(readPlace('').tab, 'needs', 'and this tab is where the cockpit opens');
+  assert.equal(readPlace('').tab, 'home', 'the cockpit opens on Home, not here');
 });
 
 test('no page draws the queue rail; Needs you is the queue', () => {
   const needs = render(view('needs'));
   assert.ok(!needs.includes('class="cn-rail"'), 'the page is the queue; the rail beside it would be the list twice');
-  assert.ok(needs.includes('class="cn-ny"'));
-  for (const tab of ['overview', 'feed', 'inflight', 'tickets', 'insights'] as const) {
+  assert.ok(needs.includes('class="pg pg-full cn-ny"'));
+  for (const tab of ['overview', 'feed', 'tickets', 'insights'] as const) {
     assert.ok(!render(view(tab)).includes('class="cn-rail"'), `no rail on ${tab}`);
   }
 });
@@ -113,7 +113,7 @@ test('the heading counts the asks, and one ask is in front', () => {
   const v = view('needs');
   const html = page(render(v));
   assert.ok(v.needsYou.length > 1, 'the fixture world has asks');
-  assert.match(html, /<h2>Needs you<\/h2><span class="cn-ny-counts">\d+ asks?<\/span>/);
+  assert.match(html, /<h1 class="pg-title">Needs you<\/h1><span class="pg-count">\d+ asks?<\/span>/);
   assert.ok(html.includes(`Ask 1 of ${v.needsYou.length}`), 'the queue’s first ask is the one in front');
   assert.equal(html.split('class="cn-ny-item').length - 1, 1, 'and only that one is drawn as a card');
   assert.ok(html.includes('cn-ny-ask-open'), 'opened, with its controls');
@@ -176,11 +176,11 @@ test('a goal or pull request opened from Needs you is drawn over the page, not i
   assert.ok(goalRef !== null);
   const v = view('needs', undefined, { selectedGoal: goalRef });
   const html = render(v);
-  const at = html.indexOf('class="cn-ny"');
+  const at = html.indexOf('class="pg pg-full cn-ny"');
   assert.ok(at >= 0 && at < html.indexOf('class="cn-panel cn-side"'), 'Needs you stays drawn, the page over it');
   assert.ok(html.includes('Back to Needs you'));
   assert.ok(
-    !render(view('inflight', undefined, { selectedGoal: goalRef })).includes('cn-side'),
+    !render(view('tickets', undefined, { selectedGoal: goalRef })).includes('cn-side'),
     'other tabs open it in place',
   );
 });
@@ -208,15 +208,17 @@ test('the pull requests are their own tab, reached at ?tab=prs and counted on th
   assert.equal(readPlace('?tab=prs').tab, 'prs');
   const html = render(view('prs'));
   assert.match(html.split('</nav>')[0] ?? '', />PRs<i class="cn-badge">\d+<\/i>/);
-  assert.match(prsPage(html), /<h2>Pull requests<\/h2><span class="cn-ny-counts">\d+ waiting on you<\/span>/);
+  assert.match(
+    prsPage(html),
+    /<h1 class="pg-title">Pull requests<\/h1><span class="pg-count">\d+ waiting on you<\/span>/,
+  );
 });
 
-test('a pull request card leads with its first reason, and the tab links every open one', () => {
+test('a pull request card leads with its first reason', () => {
   const v = view('prs');
   const html = prsPage(render(v));
   assert.ok(html.includes('cn-prcard-lead cn-ink-red">Your review<'), 'the fixture PR assigned to the operator');
   assert.ok(html.includes('cn-prcard-lead cn-ink-blue">Comments<'));
-  assert.ok(html.includes(`All ${v.state.world.pullRequests.length} open →`));
 });
 
 test('the pull requests assigned to you and your own are two boxes', () => {
@@ -225,7 +227,7 @@ test('the pull requests assigned to you and your own are two boxes', () => {
   const assigned = html.indexOf('Assigned to you');
   const own = html.indexOf('Your pull requests');
   assert.ok(assigned > 0 && own > assigned, 'the two boxes are not drawn, assigned first');
-  for (const pr of v.state.world.pullRequests) {
+  for (const { pr } of prsOnYou(v.state.world.pullRequests)) {
     const at = html.indexOf(`>${prHeadline(pr.title)}</button>`);
     if (at < 0) continue;
     assert.equal(at < own, assignedToYou(pr), `#${pr.number} is in the wrong box`);
@@ -365,4 +367,15 @@ test('an opened ask draws the ask panel’s own body in place of its summary and
   assert.ok(opened.includes(draw(needBody(row, v, actions))), 'the body is the panel’s, verbatim');
   assert.doesNotMatch(opened, /class="cn-ny-body"/);
   assert.doesNotMatch(opened, />Pick a parent</);
+});
+
+test('the PRs tab ends with every open pull request not waiting on the operator', () => {
+  const v = view('prs');
+  const html = prsPage(render(v));
+  const rest = html.indexOf('Every other open pull request');
+  assert.ok(rest > html.indexOf('Your pull requests'), 'the box comes last');
+  const waiting = new Set(prsOnYou(v.state.world.pullRequests).map((row) => row.pr.number));
+  const others = v.state.world.pullRequests.filter((pr) => !waiting.has(pr.number));
+  assert.ok(others.length > 0, 'the fixtures carry an open pull request not on the operator');
+  for (const pr of others) assert.ok(html.indexOf(`>${prHeadline(pr.title)}</button>`, rest) > rest, `#${pr.number}`);
 });

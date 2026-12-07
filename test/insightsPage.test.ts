@@ -54,7 +54,7 @@ test('a field is quoted when it must be, and left alone when it need not be', ()
 
 test('the page asks its question over the window, and draws the four vitals', () => {
   const html = draw();
-  assert.match(html, /<h2>What should you change\?<\/h2>/);
+  assert.match(html, /<h1 class="pg-title">What should you change\?<\/h1>/);
   assert.match(html, /counted 2m ago/);
   for (const label of [
     'Asks wait on you',

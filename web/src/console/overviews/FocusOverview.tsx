@@ -15,7 +15,6 @@ import { openGoalForAsk } from '../jump.js';
 import { pickupWord } from '../../view/pickup.js';
 import { waitedFor } from '../../components/util.js';
 import { PetFloor, openPets } from '../Vivarium.js';
-import { OverviewSwitch } from './OverviewSwitch.js';
 import { FleetSlots } from './FleetSlots.js';
 import {
   LOOK_TITLE,
@@ -95,8 +94,6 @@ export function FocusOverview({ view, actions }: { view: CockpitView; actions: C
 
   return (
     <div className="cn-ov-focus">
-      <OverviewSwitch shape="focus" actions={actions} />
-
       <FleetSlots view={view} actions={actions} />
 
       <div className={`cn-ov-focus-card ${row === null ? '' : `cn-t-${KIND_TONE[row.kind]}`}`}>
@@ -392,7 +389,6 @@ function Clear({ view, actions }: { view: CockpitView; actions: CockpitActions }
 
   return (
     <div className="cn-ov-focus">
-      <OverviewSwitch shape="focus" actions={actions} />
       <FleetSlots view={view} actions={actions} />
       <div className="cn-ov-focus-clear">
         <h2>Nothing needs you.</h2>

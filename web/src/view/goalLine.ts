@@ -37,6 +37,10 @@ export interface LineGoal extends LineTrain {
   agents: number;
   /** Whether any of its asks, its own or a part's, is urgent. */
   urgent: boolean;
+  /** What holds the goal besides its asks, quoted as the place that knows it says it. */
+  held: string[];
+  /** What the goal has cost so far, in US dollars, or null where nothing is recorded. */
+  spend: number | null;
 }
 
 export interface GoalLine {
@@ -115,6 +119,8 @@ function lineGoal(work: GoalWork, originOf: OriginOf): LineGoal {
     stopped: work.asks.length > 0,
     agents: work.agents.length,
     urgent: work.asks.some(isUrgent),
+    held: work.holds.filter((h) => h.tone === 'hold').map((h) => h.text),
+    spend: work.issue?.spend?.costUsd ?? null,
   };
 }
 

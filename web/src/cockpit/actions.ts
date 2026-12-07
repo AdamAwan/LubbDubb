@@ -46,10 +46,10 @@ export type ConsolePanel =
   | null;
 
 export type ConsoleTab =
+  | 'home'
   | 'overview'
   | 'needs'
   | 'prs'
-  | 'inflight'
   | 'tickets'
   | 'features'
   | 'bots'
@@ -212,8 +212,6 @@ export interface CockpitActions {
   openSupervisor(goal: number, view: SupervisorView): void;
   /** The goal page's Supervisor tab, switched to another of its views, and to a saved session's transcript. */
   setSupervisorView(view: SupervisorView, session?: string | null): void;
-  /** The Work tab's open row and whether it draws the goals not in flight — a place, never a useState. */
-  setWork(next: Partial<Pick<Place, 'workRow' | 'workLater'>>): void;
   /** Needs you's ask in front, its fold and the line's opened and folded goals — a place, never a useState. */
   setNeeds(next: Partial<Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>>): void;
   /** Needs you, with this ask in front and open. */

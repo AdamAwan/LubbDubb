@@ -11,7 +11,6 @@ import { PanelShell, renderPanel } from './ConsoleRootPanels.js';
 import { Overview } from './Overview.js';
 import { NeedsYouPage } from './NeedsYouPage.js';
 import { PullRequestsPage } from './PullRequestsPage.js';
-import { WorkPage } from './WorkPage.js';
 import { FocusOverview } from './overviews/FocusOverview.js';
 import { RecoveryPanel } from '../components/RecoveryPanel.js';
 import { TicketsPanel } from '../components/TicketsPanel.js';
@@ -25,10 +24,13 @@ import { BotPrsPage } from '../components/BotPrsPage.js';
 import { ReviewersPage } from './ReviewersPage.js';
 import { HandledPage } from '../components/HandledPage.js';
 import { SourcesPage } from '../components/SourcesPage.js';
+import { HomePage } from '../components/HomePage.js';
 import { OrchestratorPage } from '../components/OrchestratorPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
 import { Ref } from '../components/refs.js';
 import { PluginBand } from './PluginBand.js';
+import { Page } from '../components/Page.js';
+import { OverviewSwitch } from './overviews/OverviewSwitch.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -130,12 +132,12 @@ function recoveryBand(view: CockpitView, actions: CockpitActions): JSX.Element |
 
 function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): JSX.Element {
   switch (tab) {
+    case 'home':
+      return <HomePage view={view} actions={actions} />;
     case 'overview':
       return <OverviewTab view={view} actions={actions} />;
     case 'needs':
       return <NeedsYouPage view={view} actions={actions} />;
-    case 'inflight':
-      return <WorkPage view={view} actions={actions} />;
     case 'insights':
       return <InsightsPage actions={actions} />;
     case 'tickets':
@@ -146,7 +148,7 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
 }
 
 function quieterTab(
-  tab: Exclude<ConsoleTab, 'overview' | 'needs' | 'inflight' | 'insights' | 'tickets'>,
+  tab: Exclude<ConsoleTab, 'home' | 'overview' | 'needs' | 'insights' | 'tickets'>,
   view: CockpitView,
   actions: CockpitActions,
 ): JSX.Element {
@@ -169,11 +171,15 @@ function quieterTab(
       return view.state.config.featureBoard ? (
         <FeatureBoard view={view} actions={actions} />
       ) : (
-        <p className="muted">This deployment has no feature board.</p>
+        <Page title="Features">
+          <p className="muted">This deployment has no feature board.</p>
+        </Page>
       );
     case 'pets':
       return view.state.pets === null ? (
-        <p className="muted">Pets are hidden on this deployment.</p>
+        <Page title="Pets">
+          <p className="muted">Pets are hidden on this deployment.</p>
+        </Page>
       ) : (
         <PetsPage pets={view.state.pets} now={view.now} blended={view.petsBlended} actions={actions} />
       );
@@ -183,10 +189,14 @@ function quieterTab(
 }
 
 function OverviewTab({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  return view.overviewShape === 'focus' ? (
-    <FocusOverview view={view} actions={actions} />
-  ) : (
-    <Overview view={view} actions={actions} />
+  return (
+    <Page title="Overview" width="full" actions={<OverviewSwitch shape={view.overviewShape} actions={actions} />}>
+      {view.overviewShape === 'focus' ? (
+        <FocusOverview view={view} actions={actions} />
+      ) : (
+        <Overview view={view} actions={actions} />
+      )}
+    </Page>
   );
 }
 

@@ -7,26 +7,31 @@ import { notesOf, reviewerAsks, reviewerGroups, type ReviewerGroup } from '../vi
 import { assignGroupLine } from '../view/askGroups.js';
 import { ShortlistButtons, useTicks } from './assignAsks.js';
 import { KIND_TONE } from '../view/askKinds.js';
+import { Page } from '../components/Page.js';
 
 // → docs/spec/17-cockpit.md#every-reviewer-ask-is-one-page
 
 export function ReviewersPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const asks = reviewerAsks(view.needsYou, view.state);
-  if (asks.length === 0) return <p className="muted">No pull request is waiting on a reviewer.</p>;
+  if (asks.length === 0)
+    return (
+      <Page title="Reviewers" width="reading" className="cn-rv">
+        <p className="muted">No pull request is waiting on a reviewer.</p>
+      </Page>
+    );
   const groups = reviewerGroups(asks, view.state);
   return (
-    <section className="cn-rv">
-      <header>
-        <h2>{assignGroupLine(asks.length)}</h2>
-        <p className="muted">
-          The fleet is done with these and nobody is on them. A stack is usually best read by one person, so each stack
-          can be answered once.
-        </p>
-      </header>
+    <Page
+      title="Reviewers"
+      width="reading"
+      className="cn-rv"
+      count={assignGroupLine(asks.length)}
+      blurb="The fleet is done with these and nobody is on them. A stack is usually best read by one person, so each stack can be answered once."
+    >
       {groups.map((group) => (
         <GroupCard key={group.stack ?? 'unstacked'} group={group} actions={actions} />
       ))}
-    </section>
+    </Page>
   );
 }
 

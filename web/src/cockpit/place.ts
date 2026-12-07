@@ -59,10 +59,6 @@ export interface Place extends OrchPlace {
   featurePrs: FeaturePrFilter;
   /** Whether the Pets page draws the pets that have been blended. */
   petsBlended: boolean;
-  /** The goal row the Work tab has open, as its goal ref (`none` for the ticketless row), or null. → 17-cockpit.md#the-work-tab */
-  workRow: string | null;
-  /** Whether the Work tab draws the goals not in flight, which it folds by default. */
-  workLater: boolean;
   /** Which shape the overview draws in. */
   overview: OverviewShape;
   /** Which band the Errors tab draws, or null for the first. → 39-app-errors.md#in-the-cockpit */
@@ -136,10 +132,10 @@ export type FeaturePrFilter = 'open' | 'done' | 'all';
 const FEATURE_PRS: readonly FeaturePrFilter[] = ['open', 'done', 'all'];
 
 const TABS: readonly ConsoleTab[] = [
+  'home',
   'overview',
   'needs',
   'prs',
-  'inflight',
   'tickets',
   'features',
   'bots',
@@ -153,7 +149,7 @@ const TABS: readonly ConsoleTab[] = [
   'feed',
 ];
 
-const HOME_TABS: readonly ConsoleTab[] = ['overview', 'needs', 'prs', 'inflight', 'tickets', 'features'];
+const HOME_TABS: readonly ConsoleTab[] = ['home', 'overview', 'needs', 'prs', 'tickets', 'features'];
 
 const DEFAULT_HOME: ConsoleTab = 'needs';
 
@@ -179,7 +175,7 @@ export function goalMove(current: Place, ref: string | null): Partial<Place> {
   return current.goal === ref ? move : { ...move, goalTab: null, goalOpen: [], goalShut: [], supervisorSession: null };
 }
 export const NOWHERE: Place = {
-  tab: 'needs',
+  tab: 'home',
   goal: null,
   pr: null,
   panel: null,
@@ -212,8 +208,6 @@ export const NOWHERE: Place = {
   featureClosed: false,
   featurePrs: 'open',
   petsBlended: false,
-  workRow: null,
-  workLater: false,
   overview: 'cards',
   featureMode: 'board',
   errorsBand: null,
@@ -232,6 +226,7 @@ const CONFIG_TABS: readonly ConfigTab[] = ['values', 'raw', 'ci', 'prompts', 'mc
 const TAB_ALIASES: Readonly<Record<string, ConsoleTab>> = {
   backlog: 'tickets',
   work: 'tickets',
+  inflight: 'needs',
 };
 
 const PANEL_ALIASES: Readonly<Record<string, ConsoleTab>> = {
@@ -281,7 +276,7 @@ function readWhere(
     : (TABS.find((t) => t === tab) ??
       (tab !== null ? TAB_ALIASES[tab] : undefined) ??
       (panel !== null ? PANEL_ALIASES[panel] : undefined) ??
-      'needs');
+      'home');
   return {
     tab: goal !== null || pr !== null ? homeTab(named) : named,
     goal,
@@ -354,8 +349,6 @@ function readFeatureBoard(
   | 'featureClosed'
   | 'featurePrs'
   | 'petsBlended'
-  | 'workRow'
-  | 'workLater'
   | 'overview'
   | 'featureMode'
 > {
@@ -366,8 +359,6 @@ function readFeatureBoard(
     featureClosed: query.has('closed'),
     featurePrs: FEATURE_PRS.find((f) => f === param(query, 'prs')) ?? 'open',
     petsBlended: query.has('blended'),
-    workRow: param(query, 'row'),
-    workLater: query.has('later'),
     overview: readOverview(param(query, 'overview')),
     featureMode: FEATURE_MODES.find((m) => m === param(query, 'fmode')) ?? 'board',
   };
@@ -469,7 +460,7 @@ function readNumbers(value: string | null): number[] {
 }
 
 function writeWhere(query: URLSearchParams, place: Place): void {
-  if (place.tab !== 'needs') query.set('tab', place.tab);
+  if (place.tab !== 'home') query.set('tab', place.tab);
   if (place.goal !== null) query.set('goal', place.goal);
   if (place.pr !== null) query.set('pr', String(place.pr));
   if (place.panel !== null) {
@@ -523,8 +514,6 @@ function writeFeatureBoard(query: URLSearchParams, place: Place): void {
   if (place.featureClosed) query.set('closed', '1');
   if (place.featurePrs !== 'open') query.set('prs', place.featurePrs);
   if (place.petsBlended) query.set('blended', '1');
-  if (place.workRow !== null) query.set('row', place.workRow);
-  if (place.workLater) query.set('later', '1');
   if (place.overview !== 'cards') query.set('overview', place.overview);
   if (place.featureMode !== 'board') query.set('fmode', place.featureMode);
 }

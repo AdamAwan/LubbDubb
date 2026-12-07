@@ -1157,6 +1157,61 @@ select:disabled {
   padding: 8px 0;
 }
 
+/* ---------- the page: every tab's frame → docs/spec/12-look.md#the-page ---------- */
+.pg {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 10px 4px 48px;
+}
+.pg-reading {
+  max-width: 1040px;
+}
+.pg-wide {
+  max-width: 1400px;
+}
+.pg-full {
+  max-width: 1800px;
+}
+.pg-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pg-titles {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 36px;
+}
+.pg-title {
+  margin: 0;
+  font: 600 22px/1.25 var(--cn-ui);
+  letter-spacing: -0.3px;
+  color: var(--cn-fg);
+}
+.pg-count {
+  font: 12px var(--cn-mono);
+  color: var(--cn-fg-faint);
+}
+.pg-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.pg-blurb {
+  margin: 0;
+  font-size: 13px;
+  color: var(--cn-fg-dim);
+  max-width: 80ch;
+}
+
 /* ---------- the frame, and the head row ----------
    One definition each, drawn by `Panel` and `HeadRow` (`components/panel.tsx`), so
    a call site names who owns the inset and never a ground, an edge or a corner.
@@ -4515,24 +4570,12 @@ select:disabled {
    reported. It alone is let out, past the rail that filters it, which reads as the
    board using the room rather than as an edge that failed to line up. */
 .tickets > * {
+  width: 100%;
   max-width: 1400px;
   margin-inline: auto;
 }
 .tickets > .tb {
   max-width: none;
-}
-.tickets-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-.tickets-head h1 {
-  margin: 0;
-  font-size: 19px;
-  line-height: 1.3;
-  font-weight: 600;
 }
 .tickets-n {
   font: 600 11px var(--cn-mono);
@@ -6826,11 +6869,6 @@ select:disabled {
 
 /* The collection and the catalogue are sections of one page now, stacked rather
    than one drawn over the other. → docs/spec/22-pets.md#the-pets-page */
-.pets-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 .pets {
   display: flex;
   flex-direction: column;
@@ -7421,22 +7459,6 @@ select:disabled {
    who clears it counted beside the name. One card is open at a time, on `Place`.
    Nothing here asserts that a Feature is late, at risk or slipping. */
 
-.cn-fb {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.cn-fb-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.cn-fb-head h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-}
 .cn-fb-ad {
   display: flex;
   align-items: flex-start;

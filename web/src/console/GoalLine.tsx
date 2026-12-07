@@ -18,6 +18,7 @@ import { classes } from '../components/classes.js';
 import { Logo } from '../components/Logo.js';
 import { Icon } from '../components/icons.js';
 import { plural } from '../view/plural.js';
+import { fmtUsd } from '../components/util.js';
 
 // → docs/spec/11-needs-you.md#the-line
 
@@ -332,6 +333,8 @@ function Labels({
             {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
             {open && <MoreParts hidden={goal.parts.length - parts.length} onOpen={() => onToggle(goal, true)} />}
             {goal.state === 'watching' && <em className="cn-gl-watching">watching</em>}
+            {goal.spend !== null && <em className="cn-gl-spend">{fmtUsd(goal.spend)}</em>}
+            <Held held={goal.held} />
           </div>
           {parts.map(({ part }) => (
             <div
@@ -346,6 +349,18 @@ function Labels({
         </div>
       ))}
     </div>
+  );
+}
+
+/** What holds the goal besides its asks: the first reason, the rest on hover. */
+function Held({ held }: { held: readonly string[] }): JSX.Element | null {
+  const [first] = held;
+  if (first === undefined) return null;
+  return (
+    <em className="cn-gl-held" title={held.join('\n')}>
+      held: {first}
+      {held.length > 1 && ` (+${String(held.length - 1)})`}
+    </em>
   );
 }
 

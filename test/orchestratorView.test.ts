@@ -23,6 +23,8 @@ import { decode } from './support/html.js';
 const { OrchestratorPage } = await import('../web/src/components/OrchestratorPage.js');
 const { NeedsYouPage } = await import('../web/src/console/NeedsYouPage.js');
 const { SourcesPage } = await import('../web/src/components/SourcesPage.js');
+const { HomePage } = await import('../web/src/components/HomePage.js');
+const { homeAttention } = await import('../web/src/view/home.js');
 const { RefLinks } = await import('../web/src/components/refs.js');
 
 const NOW = Date.parse('2026-12-02T12:00:00.000Z');
@@ -91,7 +93,7 @@ test('a saved link to a view that left the Orchestrator tab lands where it went'
     ['inbox', 'signals'],
   );
   assert.equal(readPlace('?tab=feed&ov=reads').sourceView, 'reads');
-  assert.equal(readPlace('?tab=feed&ov=standup').tab, 'needs');
+  assert.equal(readPlace('?tab=feed&ov=standup').tab, 'home');
   assert.equal(readPlace('?tab=feed&ov=supervisors').tab, 'feed');
   assert.equal(readPlace('?tab=feed&ov=supervisors').orchView, 'cycles');
   const sources = readPlace('?tab=inbox&src=reads');
@@ -243,7 +245,7 @@ test('the Orchestrator tab draws its readings and each view', () => {
 
 test('the Sources tab holds the inbox, the signals and the reads', () => {
   const html = render(createElement(SourcesPage, { view: view({ tab: 'inbox', sourceView: 'signals' }), actions }));
-  assert.ok(html.includes('<h2>Sources</h2>'));
+  assert.ok(html.includes('<h1 class="pg-title">Sources</h1>'));
   for (const label of ['Signals', 'Reads']) assert.ok(html.includes(`>${label}<`), `${label} is a view of Sources`);
 });
 
@@ -253,5 +255,27 @@ test('Needs you leads with the orchestrator strip and lists what is coming up', 
   assert.ok(html.includes('Offered, not picked'));
   assert.ok(html.includes('Coming up'));
   assert.ok(html.includes('Check the payment client’s CI once the rerun lands'));
-  assert.ok(html.includes('cn-ny-standup'), 'the standup is folded on the home page');
+});
+
+test('Home leads with what to look at first, then the standup, the glance and the insights', () => {
+  const html = render(createElement(HomePage, { view: view({ tab: 'home' }), actions }));
+  assert.ok(html.includes('<h1 class="pg-title">Home</h1>'));
+  for (const head of ['Look at these first', 'Today’s standup', 'At a glance', 'What should you change?'])
+    assert.ok(html.includes(head), `${head} is on Home`);
+  assert.equal(readPlace('').tab, 'home', 'the cockpit opens on Home');
+});
+
+test('Home’s attention list puts a failing supervisor first and never runs past five', () => {
+  const v = view({ tab: 'home' });
+  const section = fixtureSupervisorSection(NOW);
+  const failing = {
+    ...section,
+    supervisors: section.supervisors.map((l, i) => (i === 0 ? { ...l, failedWakes: 2 } : l)),
+  };
+  const items = homeAttention(v.needsYou, failing);
+  assert.ok(items.length <= 5);
+  const urgent = v.needsYou.filter((r) => items.some((i) => i.key === `ask:${r.id}`)).length;
+  assert.equal(items[urgent]?.label, 'wakes failing');
+  if (items.some((i) => i.open.kind === 'needs'))
+    assert.equal(items.at(-1)?.open.kind, 'needs', 'the rest of the queue is one line, last');
 });

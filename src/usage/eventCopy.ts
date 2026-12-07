@@ -364,8 +364,8 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'reason.expand': { label: 'Read why a row is there', blurb: 'A row’s why-mark was pressed' },
   'standup.create': { label: 'Asked for a standup update', blurb: 'A standup update was asked for now' },
   'standup.copy': { label: 'Copied a standup update', blurb: 'A standup update’s text was copied to share' },
-  'standup.expand': { label: 'Opened the standup', blurb: 'The standup fold on Needs you was opened' },
-  'standup.close': { label: 'Folded the standup', blurb: 'The standup fold on Needs you was shut' },
+  'home.view': { label: 'Opened Home', blurb: 'The cockpit’s home page was drawn' },
+  'home.open': { label: 'Went from Home', blurb: 'Something on Home was pressed to open where it is dealt with' },
   'project-signals.refresh': {
     label: 'Refreshed the project signals',
     blurb: 'Every project signal was asked to be refreshed now',

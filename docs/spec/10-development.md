@@ -12,6 +12,7 @@ v2 changes.
 - **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A test run leaves nothing in the OS temp directory: `npm test` runs under a temp root of its own, removed when the run ends.** → [§](#test-temp-files) · `test/runTests.test.ts`
 - **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · `test/demoWorld.test.ts`
+- **Without the `lubbdubb-story` cookie the demo answers exactly as it did; with it, #333 stands at that step of its life.** → [§](#the-story) · `test/demoWorld.test.ts`
 
 ## Where a change is specified
 
@@ -134,20 +135,54 @@ already answers.
 with no sound, from what is in the repository, so it is kept up to date by editing those files and
 running it again. The MP4 itself is not committed.
 
-- **The story** is `scripts/video/story.html`: one page holding every scene, drawn by `seek(t)` for
+- **The intro** is `scripts/video/story.html`: one page holding every scene, drawn by `seek(t)` for
   any time `t`, and the end card by `seek(t, true)`. The script screenshots it frame by frame at 30
   fps, so the animation is smooth however slow the machine is. `DUR` and `OUTRO_DUR` set the lengths;
-  `SCENES` sets when each scene starts and ends.
-- **The tour** starts `npm run demo` on a free port and drives the cockpit through it, with a drawn
-  cursor and a caption bar laid over the page. It records through Chromium's screencast, keeping
-  each frame's time, and speeds the result up by `TOUR_SPEED`. A step finds its target by the text
-  on the page, so a change to the demo world or the cockpit's wording can break the tour, and the fix
-  is in `recordTour`.
+  `SCENES` sets when each scene starts and ends. It ends on the goal and its eleven steps, and the
+  tour picks up from there.
+- **The tour** (`scripts/videoTour.ts`) follows one goal from the demo world, #333 "Let customers
+  save books for later", through its whole life on the real cockpit: the inbox, the ranking, the
+  feature owner's suggestion, the enough-information check, the plan, the build, the review, the
+  release, the proof, standup and insights. `STORY` holds one entry per step: the card that names it,
+  the page it opens, and its beats — a caption, the cursor to a target, a scroll, a key. A step a
+  person decides carries a "You …" badge, so the video shows where the harness suggests and where the
+  operator decides. Between steps a full-screen card covers the page while the demo world moves on
+  ([the story](#the-story)) and the page reloads.
+- The tour starts `npm run demo` on a free port and drives it with a drawn cursor and a caption bar
+  laid over the page. It records through Chromium's screencast, keeping each frame's time, and speeds
+  the result up by `TOUR_SPEED`. A beat finds its target by the text on the page, so a change to the
+  demo world or the cockpit's wording can break the tour; the fix is in `STORY`.
+- `npm run video:steps` (`scripts/videoSteps.ts`) checks the tour in seconds without rendering it: it
+  opens each step as the tour does, outlines every beat's target, screenshots it to
+  `dist-video/steps/`, and fails naming any target it cannot find. Step numbers narrow it to those
+  steps; `DEMO_URL` points it at a demo already running.
+- It also writes `dist-video/share/`: `scripts/video/share.html` with each step's start in the
+  finished video (from the wall-clock time its card went up, against the screencast's first frame,
+  over `TOUR_SPEED`, after the intro), its length and the date, beside a copy of the MP4. That is the
+  page of the public artifact the video is shared on; the skill says how to republish it.
 - The three parts are joined with fades. It needs `ffmpeg` with `libx264` and `ffprobe` on `PATH`;
-  Playwright's own ffmpeg cannot encode H.264. `VIDEO_CHROMIUM` names a Chromium to use when the
-  pinned Playwright's own browser is not installed.
+  Playwright's own ffmpeg cannot encode H.264. The scripts launch `VIDEO_CHROMIUM` when it is set, else
+  Playwright's own browser, else `/opt/pw-browsers/chromium` when Playwright's is not installed.
 - The [`demo-video` skill](../../.claude/skills/demo-video/SKILL.md) says how to change and check
   the video, and what was learned making it.
+
+### The story
+
+The demo world is one fixed moment, in which every goal stands at a different step. The video needs
+one goal at every step, so the demo has a story layer: a `lubbdubb-story=<n>` cookie, read by the dev
+server from the request and by the static page from `document.cookie`, makes `demoAnswer` pass each
+answer through `demoStory` (`test/support/demoStory.ts`), which puts #333 at step `n`. Without the
+cookie nothing changes.
+
+- Each step is a change to one read: the inbox drop sorted onto #333; #333 ranked first in Up next;
+  a story-change escalation from Finding a book's supervisor; an appraisal held at intake; the plan
+  ask (already in the world); the plan accepted with a part out with an agent; the first part's pull
+  request with a fleet review; all three parts merged; a proof plan, evidence and a verdict to sign
+  off; today's standup; a missing-source finding in Insights.
+- A step that changes `/api/state` rebuilds the asks with `buildAskQueue` over the changed state,
+  keeps the showcase's cut and puts the step's ask first, with its reason, so Needs you opens on it.
+- The layer is where the video's data lives: to change what a step shows, change `demoStory`, and
+  check it with `npm run video:steps`.
 
 ## The branch
 

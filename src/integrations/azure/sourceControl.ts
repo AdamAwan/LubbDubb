@@ -506,7 +506,7 @@ export function buildReviewThreads(threads: AzThread[], ourReplies: ReadonlySet<
     const threadId = String(thread.id);
     const built: PrReviewThread = {
       id: threadId,
-      author: root.authorUniqueName,
+      author: azAuthorName(root),
       body: root.content,
       state: threadState({
         resolved: thread.status !== null && RESOLVED.has(thread.status),
@@ -514,7 +514,7 @@ export function buildReviewThreads(threads: AzThread[], ourReplies: ReadonlySet<
       }),
       replies: replies.map((c) => ({
         id: String(c.id),
-        author: c.authorUniqueName,
+        author: azAuthorName(c),
         body: c.content,
         ours: ourReplies.has(replyKey(threadId, String(c.id))),
       })),

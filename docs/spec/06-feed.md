@@ -12,7 +12,7 @@ supervisor, and how a bad decision is traced.
 - **Rows older than `supervisor.feedRetentionDays` are removed by the retention desk**, at most once a day. → [§](#retention) · `test/supervisorFeed.test.ts`
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
-- **The cockpit's navigation offers seven tabs** — Needs you, PRs, Work, Orchestrator, Tickets, Sources, Insights — whatever the deployment has switched on ([16](16-inbox.md#the-sources-tab)). → [§](#navigation) · `test/console.test.ts`
+- **The cockpit's navigation offers seven tabs** — Home, Needs you, PRs, Orchestrator, Tickets, Sources, Insights — whatever the deployment has switched on ([16](16-inbox.md#the-sources-tab)). → [§](#navigation) · `test/console.test.ts`
 - **A transcript is read from Claude Code's own saved session, never stored or shipped by the harness on its own**; only a request for one goal's session reads it, and a session that is not the goal's is refused. → [§](#the-transcript) · `test/supervisorTranscript.test.ts`
 - **A trace is built from links written when each step happened** — the task on its executed decision, the wake and the settling decision on a pick — never guessed from times or text afterwards. → [§](#the-trace) · `test/supervisorMoves.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
@@ -107,7 +107,7 @@ day, whatever `historyRetentionDays` says. A value of 0 or less keeps every row.
 The top bar's fourth tab (`web/src/components/OrchestratorPage.tsx`, `?tab=feed`, so links saved to
 the Feed still land) shows what the harness decided and what each supervisor is doing. It holds only
 what the harness _does_: what it reads is on [Sources](16-inbox.md#the-sources-tab), and the daily
-update on [Needs you](11-needs-you.md#the-standup). Over everything stand five readings: worker slots
+update on [Home](11-needs-you.md#home). Over everything stand five readings: worker slots
 busy, supervisor turns running against `supervisor.maxWakes`, the fleet's wakes this hour against
 `supervisor.fleetWakesPerHour`, the picks waiting to run, and the moves offered and not picked with
 the oldest one's age.
@@ -141,7 +141,7 @@ module's negative key ([24](24-module-supervisor.md#one-more-supervisor)) — or
   open; it is reached from a Trace control, not a view of its own. With nothing chosen it says how to
   start one, beside the newest decisions that ran, each a way in.
 - A link to a view the tab no longer has lands where it went: `ov=signals` and `ov=reads` on Sources,
-  `ov=standup` on Needs you, and `ov=supervisors` on Cycles (`retiredOrchView`,
+  `ov=standup` on Home, and `ov=supervisors` on Cycles (`retiredOrchView`,
   `web/src/cockpit/orchPlace.ts`).
 
 An offered move carries `since` (`OfferedMove`), the time the menu board first offered it in this run
@@ -216,9 +216,8 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 
 This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
-- The top bar offers Needs you, PRs ([11](11-needs-you.md#pull-requests)), Work, Orchestrator, Tickets, Sources
-  and Insights ([16](16-inbox.md#the-sources-tab)). The overview
-  ([11](11-needs-you.md#home)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
+- The top bar offers Home ([11](11-needs-you.md#home)), Needs you, PRs ([11](11-needs-you.md#pull-requests)), Orchestrator, Tickets, Sources
+  and Insights ([16](16-inbox.md#the-sources-tab)). The overview, Work ([11](11-needs-you.md#the-line)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
 - **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
   other page uses the full width. An ask with no goal page still opens in the ask panel.
 - The Needs you page draws no "Handled for you" line. The focus overview still draws the pets on
