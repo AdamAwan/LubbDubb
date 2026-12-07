@@ -58,8 +58,8 @@ tab, each line one press from where it is dealt with.
 The line replaced v1's **Work tab** (`?tab=inflight`, [`docs/v1/17-cockpit.md#the-work-tab`](../v1/17-cockpit.md#the-work-tab)):
 it drew the same goals at the same stages, so the cockpit said one thing twice. What the line did not
 already say, the Held reasons and the spend, moved onto the line's rows. The tab's Feature headings,
-its fold of goals not in flight and its list of every open pull request went with it: a goal's
-Feature and its pull requests are on its own page, and Tickets lists every goal. A
+and its fold of goals not in flight went with it; its list of every open pull request is on
+[the PRs tab](#pull-requests). A goal's Feature is on its own page, and Tickets lists every goal. A
 saved `?tab=inflight` link opens Needs you.
 
 - **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch. They are the goal's
@@ -231,7 +231,9 @@ reads and the listen loop's controls are as v1 says
 
 - The heading says how many are waiting, with the listen loop's state beside it as on Needs you.
 - One column, no wider than a reading width, so a title and its sentence read in one line: Assigned
-  to you on top, then Your pull requests. Assigned to you
+  to you on top, then Your pull requests, then **Every other open pull request**: the open ones
+  not waiting on the operator, grouped by goal the same way, so every open pull request is on the
+  tab. It took over from the Work tab's list ([the line](#the-line)). Assigned to you
   rarely holds more than two or three, so it never gets a column of its own: beside the other box
   it stood mostly empty and squeezed every card to half the page.
 - Each goal heading in Your pull requests is the goal's title in full ink, with room above it, so

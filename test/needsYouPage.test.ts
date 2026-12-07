@@ -22,7 +22,7 @@ const { goalIssue } = await import('../web/src/view/goalRefs.js');
 const { hasPrPage } = await import('../web/src/view/prPage.js');
 const { askFamilies } = await import('../web/src/view/askFamilies.js');
 const { prHeadline } = await import('../web/src/view/prHeadline.js');
-const { assignedToYou } = await import('../web/src/view/prsOnYou.js');
+const { assignedToYou, prsOnYou } = await import('../web/src/view/prsOnYou.js');
 
 type State = CockpitView['state'];
 
@@ -224,7 +224,7 @@ test('the pull requests assigned to you and your own are two boxes', () => {
   const assigned = html.indexOf('Assigned to you');
   const own = html.indexOf('Your pull requests');
   assert.ok(assigned > 0 && own > assigned, 'the two boxes are not drawn, assigned first');
-  for (const pr of v.state.world.pullRequests) {
+  for (const { pr } of prsOnYou(v.state.world.pullRequests)) {
     const at = html.indexOf(`>${prHeadline(pr.title)}</button>`);
     if (at < 0) continue;
     assert.equal(at < own, assignedToYou(pr), `#${pr.number} is in the wrong box`);
@@ -364,4 +364,15 @@ test('an opened ask draws the ask panel’s own body in place of its summary and
   assert.ok(opened.includes(draw(needBody(row, v, actions))), 'the body is the panel’s, verbatim');
   assert.doesNotMatch(opened, /class="cn-ny-body"/);
   assert.doesNotMatch(opened, />Pick a parent</);
+});
+
+test('the PRs tab ends with every open pull request not waiting on the operator', () => {
+  const v = view('prs');
+  const html = prsPage(render(v));
+  const rest = html.indexOf('Every other open pull request');
+  assert.ok(rest > html.indexOf('Your pull requests'), 'the box comes last');
+  const waiting = new Set(prsOnYou(v.state.world.pullRequests).map((row) => row.pr.number));
+  const others = v.state.world.pullRequests.filter((pr) => !waiting.has(pr.number));
+  assert.ok(others.length > 0, 'the fixtures carry an open pull request not on the operator');
+  for (const pr of others) assert.ok(html.indexOf(`>${prHeadline(pr.title)}</button>`, rest) > rest, `#${pr.number}`);
 });

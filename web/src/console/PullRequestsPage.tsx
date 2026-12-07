@@ -17,6 +17,8 @@ export function PullRequestsPage({ view, actions }: { view: CockpitView; actions
   const assigned: PrOnYou[] = [];
   const own: PrOnYou[] = [];
   for (const row of prs) (assignedToYou(row.pr) ? assigned : own).push(row);
+  const onYou = new Set(prs.map((row) => row.pr.number));
+  const rest: PrOnYou[] = pullRequests.filter((pr) => !onYou.has(pr.number)).map((pr) => ({ pr, reasons: [] }));
   const box = { view, actions, byPr };
   return (
     <div className="cn-ny cn-prs">
@@ -28,6 +30,7 @@ export function PullRequestsPage({ view, actions }: { view: CockpitView; actions
       <div className="cn-prs-cols">
         <PrBox title="Assigned to you" empty="Nobody has asked you to review anything." prs={assigned} {...box} />
         <PrBox title="Your pull requests" empty="None of yours or the fleet’s is waiting on you." prs={own} {...box} />
+        <PrBox title="Every other open pull request" empty="Nothing else is open." prs={rest} {...box} />
       </div>
     </div>
   );
