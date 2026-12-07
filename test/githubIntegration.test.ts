@@ -1250,6 +1250,7 @@ test('linkedPrFromTimeline returns last non-null sourcePrNumber', () => {
 
 test('OctokitGitHubApi.listIssueTimeline filters cross-references to only count PRs from this repository', async () => {
   const mockOctokit = {
+    issues: { listEventsForTimeline: 'issues.listEventsForTimeline' },
     paginate: async (_method: unknown, _params: unknown) => [
       {
         event: 'cross-referenced',
