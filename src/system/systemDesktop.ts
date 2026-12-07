@@ -37,7 +37,6 @@ export function buildDesktop(
     escalations: () => late.get().escalations,
     permissions: () => late.get().permissions,
     recovery: () => late.get().recovery,
-    ejections: () => late.get().ejections,
     agents: () => late.get().agents,
     filing: () => late.get().filing,
     briefConfig: () => config,

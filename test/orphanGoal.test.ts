@@ -53,7 +53,7 @@ function view(state: AppState, selectedGoal: string | null = null, goalTab: Goal
     viewingScratchpad: null,
     selectedGoal,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
     goalTab,
   });
 }
@@ -192,32 +192,4 @@ test('an answered orphan keeps a quiet note and a way back', () => {
   assert.ok(html.includes('you said this goal wants none'), 'the page must say the decision was made');
   assert.ok(html.includes('cn-orphan-quiet'), 'and draw it in the answered weight');
   assert.ok(html.includes('It still rolls up to nothing'), 'while still stating what is true of the item');
-});
-
-test('goals in flight name the ones missing a Feature', () => {
-  const state = stateWith((s, goal) => {
-    goal.pickup = { ...goal.pickup, status: 'active' };
-    const other = s.world.issues.find((i) => i !== goal && !isContainerType(i, s.config.containerTypes));
-    assert.ok(other, 'the fixtures must carry a second issue');
-    other.pickup = { ...other.pickup, status: 'active' };
-    other.parent = {
-      number: 1204,
-      title: 'Mirror resilience',
-      issueType: 'Feature',
-      workItemState: 'Active',
-      state: 'open',
-    };
-  });
-  const html = decode(render(view(state)));
-
-  assert.ok(html.includes('1 with no Feature'), 'the card header must count them');
-  assert.ok(html.includes('no Feature'), 'and the row must wear the word');
-  assert.ok(html.includes('cn-row-orphan'), 'and the tint that makes it stop the eye');
-});
-
-test('off the Ask pane the band is not drawn', () => {
-  const state = stateWith();
-  const goal = firstGoal(state);
-  const onPlan = decode(render(view(state, `issue:${goal.number}`, 'plan')));
-  assert.ok(!onPlan.includes('No parent Feature'), 'the band belongs to the Ask pane alone');
 });

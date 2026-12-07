@@ -73,7 +73,7 @@ const prsPage = (html: string): string => html.slice(html.indexOf('class="pg pg-
 
 test('the tab is reached at ?tab=needs and named on the bar', () => {
   assert.equal(readPlace('?tab=needs').tab, 'needs');
-  const html = render(view('overview'));
+  const html = render(view('home'));
   assert.match(html, />Needs you</);
   assert.ok(!html.includes('cn-ny-new'), 'the home tab carries no new tag');
   assert.ok(!(html.split('</nav>')[0] ?? '').includes('>Overview<'), 'the overview is no longer on the bar');
@@ -84,7 +84,7 @@ test('no page draws the queue rail; Needs you is the queue', () => {
   const needs = render(view('needs'));
   assert.ok(!needs.includes('class="cn-rail"'), 'the page is the queue; the rail beside it would be the list twice');
   assert.ok(needs.includes('class="pg pg-full cn-ny"'));
-  for (const tab of ['overview', 'feed', 'tickets', 'insights'] as const) {
+  for (const tab of ['home', 'feed', 'tickets', 'insights'] as const) {
     assert.ok(!render(view(tab)).includes('class="cn-rail"'), `no rail on ${tab}`);
   }
 });
@@ -106,7 +106,7 @@ test('the bar keeps the fleet controls on this tab, and the fleet is a row of ti
     state.agents = [];
   });
   assert.ok(page(render(idle)).includes('No agents out.'));
-  assert.ok(!render(view('overview')).includes('cn-ny-fleet"'));
+  assert.ok(!render(view('home')).includes('cn-ny-fleet"'));
 });
 
 test('the heading counts the asks, and one ask is in front', () => {

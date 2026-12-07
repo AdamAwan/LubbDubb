@@ -9,7 +9,7 @@ import { sentence } from '../primitives.js';
 
 // → docs/spec/25-supply.md
 
-export type SupplyState = 'healthy' | 'thin' | 'dry' | 'starved' | 'unknown';
+type SupplyState = 'healthy' | 'thin' | 'dry' | 'starved' | 'unknown';
 
 export interface RunwayPolicy {
   enabled: boolean;

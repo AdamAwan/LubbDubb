@@ -2,8 +2,6 @@ import type {
   AppState,
   PrPerson,
   BugFiling,
-  Ejection,
-  EjectionOutcome,
   GoalWatchDeclaration,
   BuildReading,
   InvestigationResolution,
@@ -494,8 +492,4 @@ export const api = {
   liftAgentProfile: (id: string, profile: string) => post(`/api/agents/${id}/profile`, { profile }),
   resumeAgent: (id: string) => post(`/api/agents/${id}/resume`),
   extendStall: (id: string) => post<{ ok: true; expiresAt: string }>(`/api/agents/${id}/extend-stall`),
-  ejectAgent: (id: string, reason: string) =>
-    post<{ ok: true; ejection: Ejection }>(`/api/agents/${id}/eject`, { reason }),
-  settleEjection: (id: string, outcome: EjectionOutcome, note?: string) =>
-    post<{ ok: true; ejection: Ejection; jobId: string | null }>(`/api/ejections/${id}/settle`, { outcome, note }),
 };

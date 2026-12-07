@@ -273,12 +273,6 @@ function goalSequence(state: AppState, issue: Issue): FeatureSequence | null {
   return row?.status === 'accepted' ? row : null;
 }
 
-export function furthestEnvironment(state: AppState, goalRef: string): string | null {
-  const reach = (state.environmentReach ?? []).find((e) => e.goalRef === goalRef);
-  const reached = (reach?.environments ?? []).filter((e) => e.status === 'reached');
-  return reached.length === 0 ? null : (reached[reached.length - 1]?.environment ?? null);
-}
-
 /**
  * Every part of this goal has reached an environment. The only state in which a sheet,
  * a watch or a gate exists: `rollUpReach` answers `reached` only when every landing the

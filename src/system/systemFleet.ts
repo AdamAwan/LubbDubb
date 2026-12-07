@@ -19,7 +19,6 @@ import {
 import { validationPlanNote } from '../validation/authoring.js';
 import { PermissionDesk } from '../agents/permissionDesk.js';
 import { RecoveryDesk } from '../agents/recoveryDesk.js';
-import { EjectionDesk } from '../ejection/desk.js';
 import { ActionExecutor } from '../executor/actionExecutor.js';
 import { readOnlyFetch } from '../executor/readOnlyFetch.js';
 import { fetchRemote } from '../git/gitCli.js';
@@ -130,7 +129,7 @@ export function buildFleet(
   { prompts, reviewCharters }: Channels,
   crew: Crew,
 ) {
-  const { store, connector, sink, now, errors, worktrees, runtimeControl } = base;
+  const { store, connector, sink, errors, worktrees, runtimeControl } = base;
   const { sequenceWatchPolicy, featureBoard, agents } = crew;
   const escalations = new EscalationInbox(store, agents);
   const permissions = new PermissionDesk(escalations);
@@ -141,13 +140,6 @@ export function buildFleet(
     resumable: true,
     bootedAt: opts.bootedAt,
     errors,
-  });
-
-  const ejections = new EjectionDesk({
-    store,
-    agents: () => agents,
-    policy: () => config.ejection,
-    now,
   });
 
   const landings = new StackLandingDesk(store, escalations, errors);
@@ -195,7 +187,6 @@ export function buildFleet(
     escalations,
     permissions,
     recovery,
-    ejections,
     landings,
     readying,
     executor,

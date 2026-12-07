@@ -172,10 +172,6 @@ export class HistoryRetentionDesk {
       tasks.add(task.id);
       if (task.agentId !== null) agents.add(task.agentId);
     }
-    for (const ejection of store.ejections.liveEjections()) {
-      tasks.add(ejection.taskId);
-      agents.add(ejection.agentId);
-    }
     for (const escalation of store.escalations.listOpenEscalations())
       if (escalation.agentId !== null) agents.add(escalation.agentId);
     return { heldTaskIds: [...tasks], heldAgentIds: [...agents] };

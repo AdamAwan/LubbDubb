@@ -30,7 +30,7 @@ function view(state: CockpitView['state'] = buildFixtureState()): CockpitView {
     viewingScratchpad: null,
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 }
 

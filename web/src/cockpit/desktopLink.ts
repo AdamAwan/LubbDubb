@@ -7,7 +7,6 @@ export const SKILL_NAMES = [
   'clarify',
   'describe',
   'discuss',
-  'eject',
   'extension',
   'feature',
   'file',
@@ -38,10 +37,6 @@ export function discussPrompt(issueNumber: number): string {
 /** → docs/spec/40-discussions.md#talking-it-through-in-claude */
 export function discussionPrompt(issueNumber: number): string {
   return skillPrompt('discuss', `${issueNumber} `);
-}
-
-export function ejectPrompt(issueNumber: number): string {
-  return skillPrompt('eject', String(issueNumber));
 }
 
 export function localRunPrompt(issueNumber: number): string {

@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type JSX, type ReactNode } from 'react';
-import { ExtLink, linkify, refLink } from './util.js';
+import { ExtLink, refLink } from './util.js';
 import { BareButton } from './button.js';
 import type { ControlUsage } from '../types.js';
 
@@ -169,10 +169,6 @@ function ExtLinkFor({
       {label}
     </ExtLink>
   );
-}
-
-export function RefText({ text }: { text: string }): ReactNode {
-  return linkify(text, useRefWorld().refUrls);
 }
 
 export function PrLink({

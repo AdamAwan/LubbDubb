@@ -317,7 +317,6 @@ function stateView(
     errorsSort: place.errorsSort,
     errorsShow: place.errorsShow,
     errorsText: place.errorsText,
-    overviewShape: place.overview,
     featureMode: place.featureMode,
     watchFilter: place.watchFilter,
     featurePrs: place.featurePrs,

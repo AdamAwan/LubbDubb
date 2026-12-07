@@ -48,7 +48,6 @@ export function buildDispatchInputs(store: Store, pulse: PulseReadings, watched 
     ...pulse,
     openEscalations: store.escalations.listOpenEscalations(),
     standingJobs: store.jobs.listStandingJobs(),
-    ejections: store.ejections.liveEjections(),
     shelves: store.shelves.open(),
     planAtoms: store.plans.listAllPlanAtoms(),
     planAmendments: store.plans.listPendingPlanAmendments(),

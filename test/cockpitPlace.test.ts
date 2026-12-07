@@ -84,14 +84,14 @@ test('every config section the type admits round-trips through the URL', () => {
   }
 });
 
-/* The shape was `next` before it was Focus mode, and a link naming it is one
-   somebody saved or sent — so it lands on the shape, not back on Cards. */
-test('a saved link to the old overview name lands on Focus mode', () => {
-  assert.equal(readPlace('?overview=focus').overview, 'focus');
-  assert.equal(readPlace('?overview=next').overview, 'focus');
-  assert.equal(readPlace('?overview=cards').overview, 'cards');
-  assert.equal(readPlace('?overview=nonsense').overview, 'cards');
-  assert.equal(readPlace('').overview, 'cards');
+test('a saved link to a removed page lands on the surface that replaced it', () => {
+  assert.equal(readPlace('?tab=overview').tab, 'home');
+  assert.equal(readPlace('?tab=reviewers').tab, 'needs');
+  for (const panel of ['signals', 'upnext']) {
+    const place = readPlace(`?panel=${panel}`);
+    assert.equal(place.tab, 'feed', `${panel} lands on the feed`);
+    assert.equal(place.panel, null);
+  }
 });
 
 test('a value that names no destination reads as Home', () => {
@@ -115,7 +115,7 @@ test('a goal or a pull request is read under a tab that could have led to it', (
     assert.equal(readPlace(`?tab=${tab}&goal=issue:142`).tab, 'needs', `${tab} does not list goals`);
     assert.equal(readPlace(`?tab=${tab}&pr=706`).tab, 'needs', `${tab} does not list pull requests`);
   }
-  for (const tab of ['overview', 'tickets', 'features']) {
+  for (const tab of ['home', 'tickets', 'features']) {
     assert.equal(readPlace(`?tab=${tab}&goal=issue:142`).tab, tab, `${tab} lists goals`);
   }
   assert.equal(readPlace('?tab=insights').tab, 'insights');
@@ -191,7 +191,7 @@ test('no folded feature writes no parameter', () => {
 });
 
 test('a goal opened onto Needs you shuts the layer it was opened from; elsewhere it leaves it', () => {
-  const layered = { panel: 'upnext' as const, agent: 'a1', retro: 'issue:1', scratchpad: 'issue:2' };
+  const layered = { panel: 'faults' as const, agent: 'a1', retro: 'issue:1', scratchpad: 'issue:2' };
   const onNeeds = goalMove(at({ tab: 'needs', ...layered }), 'issue:988');
   assert.deepEqual(
     [onNeeds.panel, onNeeds.agent, onNeeds.retro, onNeeds.scratchpad],

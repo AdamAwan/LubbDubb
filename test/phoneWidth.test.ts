@@ -8,7 +8,7 @@ import { repoPath } from './support/paths.js';
 // → docs/spec/12-look.md#phone
 
 const PAGES = [
-  'overview',
+  'home',
   'needs',
   'prs',
   'tickets',
@@ -16,14 +16,13 @@ const PAGES = [
   'bots',
   'handled',
   'inbox',
-  'reviewers',
   'errors',
   'insights',
   'pets',
   'config',
   'feed',
 ].map((tab) => `?tab=${tab}`);
-const GOAL_PAGE = '?tab=overview&goal=issue:364';
+const GOAL_PAGE = '?tab=home&goal=issue:364';
 
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {

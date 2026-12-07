@@ -43,12 +43,11 @@ Other presets keep their own colours and take the new shape.
 Every tab is framed by one component, `Page`, so the tabs read as one product rather than fifteen:
 
 - The column sits in the middle of the window, never against its left edge. It grows to one of
-  three widths: **reading** (1040px) for lists read top to bottom (PRs, Bot PRs, Handled, Sources,
-  Reviewers); **wide** (1400px) for the rest; **full** (1800px) for the surfaces that use the room
-  (Needs you, Overview, Tickets, whose table still caps itself at 1400px while its board columns
+  three widths: **reading** (1040px) for lists read top to bottom (PRs, Bot PRs, Handled, Sources); **wide** (1400px) for the rest; **full** (1800px) for the surfaces that use the room
+  (Needs you, Tickets, whose table still caps itself at 1400px while its board columns
   run out).
 - One heading row: the title (22px), a quiet count beside it, the page's own controls on the right
-  (Overview's shape switch, the feature board's modes, Config's reload, the listener), and an
+  (the feature board's modes, Config's reload, the listener), and an
   optional one-line blurb under it.
 - A page that is loading, empty or failed keeps the same frame and title, so the heading does not
   jump when the reading lands.
@@ -79,7 +78,7 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
   reference on top, the feature under it when the list is flat, then watch, state, cost and changed
   on one line. The plain `#id` is hidden, since the reference already names it. Only the sortable
   headings stay.
-- A card's one-line rows (Overview's fleet and goals, among others) wrap: the title takes the
+- A card's one-line rows wrap: the title takes the
   line, and the state word, readings and references drop under it at their natural width. On Work,
   a goal's line does the same.
 - Titles wrap instead of being cut off with an ellipsis: Work's goal titles and stage names, card

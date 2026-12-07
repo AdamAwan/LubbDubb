@@ -50,22 +50,6 @@ test('buildStateSnapshot ships a refUrls map covering world items and task branc
   system.store.close();
 });
 
-test('buildStateSnapshot keys world-event refs so the activity feed can link them', async () => {
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
-  system.connector.resolveRefUrl = (ref: string) => `https://example.test/${ref}`;
-  system.store.world.recordWorldEvents([
-    { kind: 'pr_merged', ref: 'pr:91', summary: 'PR #91 merged' },
-    { kind: 'issue_linked', ref: 'issue:88', summary: 'Issue #88 linked to PR #91' },
-  ]);
-  system.store.world.setWorldBaseline(await system.connector.getState());
-
-  const snap = await buildStateSnapshot(system);
-
-  assert.equal(snap.refUrls['pr:91'], 'https://example.test/pr:91');
-  assert.equal(snap.refUrls['issue:88'], 'https://example.test/issue:88');
-  system.store.close();
-});
-
 test('buildStateSnapshot keys each task origin ref so agent/overlap/recovery cards can link it', async () => {
   const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
   system.connector.resolveRefUrl = (ref: string) => `https://example.test/${ref}`;

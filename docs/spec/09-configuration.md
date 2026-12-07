@@ -12,7 +12,7 @@ form in `src/config/configFieldsSupervisor.ts`).
 - **A goal's supervisor always decides; there is no rules mode.** → [§](#decider) · `test/config.test.ts`
 - **An empty `effort` on a fleet-wide turn launches with no `--effort` flag**, and a set one must be a known level; `model` and `skill` may not be empty. → [§](#effort) · `test/turnEffort.test.ts`
 - **No secret is a configuration key**, as in v1. → [§](#supervisor) · `test/configFields.test.ts`
-- **A v1 database migrates by copy, and v2 rewrites none of its rows on boot**; the original file is only read, so v1 can go back to it. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
+- **A v1 database migrates by copy, and v2 rewrites none of its rows on boot**, dropping only the tables it retired; the original file is only read, so v1 can go back to it. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 - **Work v1 left in flight holds the pulse until the operator settles each orphaned run**, so a migrated goal moves only after that. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 
 ## decider
@@ -143,8 +143,9 @@ newest writes; when the target or its sidecars exist, since that is a v2 databas
 its own; and when the two paths are one file.
 
 v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities, shelving, standup, signals, feature-supervisor, deploy-history and Insights (`agent_spans`, `send_backs`) and source-read tables, and no
-boot pass rewrites a v1 row. The original is never opened, so checking out main and starting v1 goes
-back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know),
+boot pass rewrites a v1 row. The one exception is a table v2 retired, such as `ejections`
+([35](35-ejection-removed.md)), which is dropped as on any database ([29](29-retired-table-names.md)). The original is never opened, so checking out main and starting v1 goes
+back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know, and creates a retired one again, empty),
 and sees the runs v2 started as orphans.
 
 What happens to the work, in the order an operator meets it:

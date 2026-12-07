@@ -62,7 +62,7 @@ test('a sectioned build answers those sections and nothing else, plus refUrls', 
 
   assert.deepEqual(
     Object.keys(patch).sort(),
-    ['control', 'decisions', 'errors', 'refUrls', 'worldEvents'].sort(),
+    ['control', 'decisions', 'errors', 'refUrls'].sort(),
     'the goal enrichment, the fleet and the plan graph are not built at all',
   );
 

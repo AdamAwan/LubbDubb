@@ -6,7 +6,7 @@ import { PART_GROUP, askedPart, type PartGroup } from '../plans/partGroup.js';
 
 // → docs/spec/17-cockpit.md#the-setting-beside-the-act
 
-export interface AskGoalPart {
+interface AskGoalPart {
   id: string;
   seq: number;
   title: string;
