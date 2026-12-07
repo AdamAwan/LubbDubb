@@ -303,20 +303,20 @@ function span(w: { from: number; to: number }): WindowSpan {
   return { from: new Date(w.from).toISOString(), to: new Date(w.to).toISOString() };
 }
 
+const AREA_PART = 'area: ';
+
 function reviewThreads(input: InsightsPageInput): ReviewThread[] {
   const kinds = new Map(
     input.labelUses.filter((u) => u.question === 'review_comment').map((u) => [u.subject, u.label] as const),
   );
   return input.threadLabels.map((label) => {
+    const who = authorKind(label.author, label.authorIsBot, input.botAuthors);
     const kind = kinds.get(threadSubject(label.prNumber, label.threadId));
-    if (kind !== undefined) return { agentId: label.agentId, answeredAt: Date.parse(label.answeredAt), part: kind };
+    const at = { agentId: label.agentId, answeredAt: Date.parse(label.answeredAt) };
+    if (kind !== undefined) return { ...at, part: `${kind} · ${who}` };
     const areas = areasForPath(label.path, input.reviewAreas);
     const area = areas === null ? 'no file' : (areas[0] ?? 'other');
-    return {
-      agentId: label.agentId,
-      answeredAt: Date.parse(label.answeredAt),
-      part: `${area} · ${authorKind(label.author, label.authorIsBot, input.botAuthors)}`,
-    };
+    return { ...at, part: `${AREA_PART}${area} · ${who}` };
   });
 }
 

@@ -213,7 +213,7 @@ test('a proposal is used at once; past three provisional or fifteen labels it is
   assert.ok(!fourth.ok);
   assert.match(fourth.error, /already hold 3 provisional labels/);
 
-  const crowded = deps(system, { review_comment: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'] });
+  const crowded = deps(system, { review_comment: ['a1', 'a2', 'a3', 'a4', 'a5'] });
   assert.equal(labelList(crowded, 'review_comment').length, MAX_LABELS);
   const over = checkChoice(
     crowded,
@@ -353,7 +353,7 @@ test('a worker’s reply to a review thread must say what kind of comment it was
   assert.equal(plain.isError, true, 'a reply to a thread must say its kind');
   assert.match(
     plain.content[0]!.text,
-    /kind is required on a reply to thread c-2 — .*one of: bug, naming, style, tests/,
+    /kind is required on a reply to thread c-2 — .*one of: bug, security, performance, naming, style, tests/,
   );
   assert.equal(system.store.labels.useOf('review_comment', 'thread:42:c-2'), null);
   const onPr = await call({ ...base });
@@ -407,11 +407,11 @@ test('the review-comments trend stacks a labelled thread by its label, and the r
   });
   const { app } = await buildApp(system);
   const { page } = (await app.inject({ method: 'GET', url: '/api/insights' })).json() as InsightsPagePayload;
-  assert.ok(page.trends.reviewComments.stacks.some((p) => (p.parts.naming ?? 0) > 0));
-  assert.ok(!page.trends.reviewComments.stacks.some((p) => 'no file · person' in p.parts));
+  assert.ok(page.trends.reviewComments.stacks.some((p) => (p.parts['naming · person'] ?? 0) > 0));
+  assert.ok(!page.trends.reviewComments.stacks.some((p) => 'area: no file · person' in p.parts));
   assert.deepEqual(
     page.findings.map((f) => f.subject),
-    ['review:naming'],
+    ['review:naming · person'],
   );
   const labels = page.records.find((r) => r.key === 'labels');
   assert.deepEqual(labels?.rows[0]?.slice(0, 3), ['review_comment', 'naming', 'a vague name']);

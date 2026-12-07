@@ -15,7 +15,7 @@ import type { IssueCreateInput, SendResult } from '../src/sink/actionSink.js';
 
 const HOUR = 3_600_000;
 const WEEK = 7 * 24 * HOUR;
-const SUBJECT = 'review:no file · person';
+const SUBJECT = 'review:area: no file · person';
 
 test('a tripped count is a finding on /api/insights, raises no Needs-you card, and opening a goal files it watched', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-findings-'));

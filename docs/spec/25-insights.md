@@ -34,7 +34,7 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
 - **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · `test/insightsLabels.test.ts`
 - **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · `test/insightsLabels.test.ts`
-- **Every reply to a review thread says its kind** (`bug`, `naming`, `style`, `tests`, …); `reply_to_review` refuses one without it and sends nothing. → [§](#review-comment-kind) · `test/insightsLabels.test.ts`
+- **Every reply to a review thread says its kind** (`bug`, `security`, `naming`, `tests`, …), counted apart for a person and a bot; `reply_to_review` refuses one without it and sends nothing. → [§](#review-comment-kind) · `test/insightsLabels.test.ts`
 - **A question that reaches the operator from a supervisor records a gap**, the passer's or, with no judgement, `other`. → [§](#gaps) · `test/insightsLabels.test.ts`
 - **A source is only ever recorded beside a gap**, on the same subject; a gap with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · `test/insightsLabels.test.ts`
 - **A declined plan is labelled once, by its goal's supervisor**: a gap, or `nothing-missing`; a decline already labelled is never listed again. → [§](#from-a-declined-plan) · `test/insightsGapDecline.test.ts`
@@ -279,12 +279,16 @@ send-back share draws no point for a week before it; agent time before `agent_sp
 start and end as [above](#agent-time).
 
 **A review thread's kind** is its review-comment [label](#labels) (`thread:<pr>:<thread>` in
-`label_uses`), which every reply to a thread [must give](#review-comment-kind). A thread with none —
-answered before the kind was required — falls back to its first area from its
-path under `reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule
-matches) and whether a person or a bot left it, as `pr_thread_labels` holds it (`areasForPath`,
-`authorKind`): `area · person` or `area · bot`. A run's time is split evenly across the threads it
-answered; a run that recorded none is `unlabelled`.
+`label_uses`), which every reply to a thread [must give](#review-comment-kind), and whether a person
+or a bot left it, as `pr_thread_labels` holds it (`authorKind`): `naming · person`, `bug · bot`. The
+author is kept on a labelled kind too: a review bot's naming nits and a person's are different
+problems with different fixes, and one count that merges them answers a question nobody asked
+([v1 18](../v1/18-observability.md#telling-a-person-from-a-machine)). A thread with no label —
+answered before the kind was required — falls back to its first area from its path under
+`reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule matches)
+(`areasForPath`): `area: web · person`. The `area: ` prefix is what tells the two apart, since an area
+and a label may share a name; a label never holds a colon. A run's time is split evenly across the
+threads it answered; a run that recorded none is `unlabelled`.
 
 ### Checked and fine
 
@@ -361,7 +365,7 @@ The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As bui
   Validate pane_ the goal's. Its before and after counts the goal's missing resources.
 - **A kind of review comment** reads the review-comments trend's stacks: the last four weeks each
   above the one before, the last over an hour. `unlabelled` is never a kind. A labelled kind reads
-  _comments asking for naming_; the fallback _comments on billing from people_.
+  _comments asking for naming from a bot_; the fallback _comments on billing from people_.
 - **Shipped work** is a goal merged in the last fortnight with a send-back after its first merge; its
   cost is the goal's agent time since that send-back, in the window.
 - **The same gap** is three or more gap uses of one label in the window, `other` never counted as
@@ -624,8 +628,8 @@ send-back is not itself a wake: it is labelled on the goal's next wake.
 ### Review-comment kind
 
 The worker's `reply_to_review` takes a **`kind`** (`{label, line}` or a proposal), stored as a use with
-subject `thread:<pr>:<thread>`, by `agent <id>`. The core list is `bug`, `naming`, `style`, `tests`,
-`design`, `docs` and `scope`, then the project's own (`labels.review_comment`,
+subject `thread:<pr>:<thread>`, by `agent <id>`. The core list is `bug`, `security`, `performance`,
+`naming`, `style`, `tests`, `design`, `docs` and `scope`, then the project's own (`labels.review_comment`,
 [09](09-configuration.md)), approved and provisional ones, and `other`.
 
 - **Required on every reply to a thread.** A reply with `thread` and no `kind` is refused, naming the
