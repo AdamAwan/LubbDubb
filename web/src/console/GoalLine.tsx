@@ -20,6 +20,7 @@ import { Logo } from '../components/Logo.js';
 import { Icon } from '../components/icons.js';
 import { plural } from '../view/plural.js';
 import { fmtUsd } from '../components/util.js';
+import { Held, MoreParts } from './goalLineBits.js';
 import { OwnerLabel, OwnerStop, featureKey, moduleKey, type Head } from './goalLineOwners.js';
 
 // → docs/spec/11-needs-you.md#the-line
@@ -36,6 +37,10 @@ const CURVE = 10;
 const FORK = x(0) + 30;
 const JOIN = x(LINE_JOIN) - 30;
 const BEND = 20;
+/** The room under a train for its urgent ask's reason, two lines at most. */
+const REASON = 34;
+
+const reasonOf = (train: LineTrain): string | null => train.asks.find(isUrgent)?.priority?.reason ?? null;
 
 const STATE_WORD: Record<LineTrain['state'], string> = {
   stopped: 'stopped on you',
@@ -49,7 +54,9 @@ interface Placed {
   goal: LineGoal;
   y: number;
   open: boolean;
-  parts: { part: LineTrain; y: number }[];
+  parts: { part: LineTrain; y: number; why: string | null }[];
+  /** The urgent ask's reason, written on its own line under the goal's row. */
+  why: string | null;
   /** The module and feature rows drawn above this goal, each with the row it hangs from. */
   heads: Head[];
   /** Where the goal's feature row stands, which its track runs from. */
@@ -98,13 +105,14 @@ function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>
       lastFeature = featureKey(whole);
     }
     const at = y;
-    y += ROW;
+    const why = reasonOf(goal);
+    y += ROW + (why === null ? 0 : REASON);
     const parts = shown.map((part) => {
-      const row = { part, y };
-      y += ROW;
+      const row = { part, y, why: reasonOf(part) };
+      y += ROW + (row.why === null ? 0 : REASON);
       return row;
     });
-    return { goal, y: at, open, parts, heads, from: featureY };
+    return { goal, y: at, open, parts, heads, from: featureY, why };
   });
   return { rows, height: y - ROW / 2 + 6 };
 }
@@ -246,7 +254,6 @@ function Train({
       <i className="cn-gl-dot cn-gl-stopped" />
       <span className="cn-gl-kind">{KIND_LABEL[(on ?? first).kind]}</span>
       {train.asks.length > 1 && <b>{train.asks.length}</b>}
-      {priority !== undefined && <span className="cn-gl-why">{priority.reason}</span>}
     </BareButton>
   );
 }
@@ -295,15 +302,6 @@ function GoalTitle({ goal, onPick }: { goal: LineGoal; onPick: (row: NeedRow) =>
   );
 }
 
-function MoreParts({ hidden, onOpen }: { hidden: number; onOpen: () => void }): JSX.Element | null {
-  if (hidden === 0) return null;
-  return (
-    <BareButton usage="escalation.expand" className="cn-gl-more" onClick={onOpen}>
-      +{hidden} more
-    </BareButton>
-  );
-}
-
 function Labels({
   rows,
   selected,
@@ -318,7 +316,7 @@ function Labels({
   const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
   return (
     <div className="cn-gl-labels cn-plainrefs" style={{ paddingTop: HEAD }}>
-      {rows.map(({ goal, open, parts, heads }) => (
+      {rows.map(({ goal, open, parts, heads, why }) => (
         <div key={goal.ref}>
           {heads.map((head) => (
             <OwnerLabel key={head.key} head={head} height={ROW} />
@@ -352,14 +350,14 @@ function Labels({
             {goal.spend !== null && <em className="cn-gl-spend">{fmtUsd(goal.spend)}</em>}
             <Held held={goal.held} />
           </div>
-          {parts.map(({ part }) => (
-            <div
-              key={part.key}
-              className={classes('cn-gl-label cn-gl-part', has(part) && 'cn-on')}
-              style={{ height: ROW }}
-            >
-              <code>{part.label}</code>
-              <em>{STATE_WORD[part.state]}</em>
+          {why !== null && <div style={{ height: REASON }} />}
+          {parts.map(({ part, why: partWhy }) => (
+            <div key={part.key}>
+              <div className={classes('cn-gl-label cn-gl-part', has(part) && 'cn-on')} style={{ height: ROW }}>
+                <code>{part.label}</code>
+                <em>{STATE_WORD[part.state]}</em>
+              </div>
+              {partWhy !== null && <div style={{ height: REASON }} />}
             </div>
           ))}
         </div>
@@ -368,15 +366,13 @@ function Labels({
   );
 }
 
-/** What holds the goal besides its asks: the first reason, the rest on hover. */
-function Held({ held }: { held: readonly string[] }): JSX.Element | null {
-  const [first] = held;
-  if (first === undefined) return null;
+/** An urgent ask's reason, on its own line under its train's row, from Plan to the map's edge. */
+function Reason({ text, y }: { text: string | null; y: number }): JSX.Element | null {
+  if (text === null) return null;
   return (
-    <em className="cn-gl-held" title={held.join('\n')}>
-      held: {first}
-      {held.length > 1 && ` (+${String(held.length - 1)})`}
-    </em>
+    <p className="cn-gl-reason" style={{ left: `${String(x(0) / 10)}%`, top: y + ROW / 2 }} title={text}>
+      {text}
+    </p>
   );
 }
 
@@ -506,12 +502,14 @@ export function GoalLineStrip({
                 ))}
                 {drawGoal(row) && <Train train={row.goal} y={row.y} selected={selected} onPick={onPick} />}
                 <Worker train={row.goal} y={row.y} onAgent={onAgent} />
-                {row.parts.map(({ part, y }) => {
+                {drawGoal(row) && <Reason text={row.why} y={row.y} />}
+                {row.parts.map(({ part, y, why }) => {
                   const at = part.state === 'done' ? { at: JOIN - 2 * BEND } : {};
                   return (
                     <span key={part.key}>
                       <Train train={part} y={y} selected={selected} onPick={onPick} {...at} />
                       <Worker train={part} y={y} onAgent={onAgent} {...at} />
+                      <Reason text={why} y={y} />
                     </span>
                   );
                 })}

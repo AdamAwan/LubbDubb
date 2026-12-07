@@ -9443,12 +9443,19 @@ span.cn-gl-dot {
   border-color: var(--cn-red-line);
   background: var(--cn-red-fill);
 }
-.cn-gl-why {
-  margin-left: 4px;
+.cn-gl-reason {
+  position: absolute;
+  right: 12px;
+  margin: 0;
+  padding-top: 2px;
   font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
   color: var(--cn-red);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .cn-gl-callout-why {
   margin: 0 0 8px;

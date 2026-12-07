@@ -151,7 +151,8 @@ no alert of its own; it reorders and marks what is already there.
   urgent work comes first without leaving [its owners](#owners-on-the-line). Each owner above it is
   marked _urgent_, its stop and its joins red. No separate heading is drawn.
 - **The goal.** `LineGoal.urgent` is set once in `goalLine`. Its name, its run and the signal of the urgent ask are red, and the reason is written
-  beside the signal. Its tree opens on the stopped branches only (`shownParts`), or on all of them where none is stopped, with "+N more" to
+  on its own line under the train's row, from Plan to the edge of the map, two lines at most with
+  the whole of it on hover — beside the signal it ran off the strip, as Watch is the last station. Its tree opens on the stopped branches only (`shownParts`), or on all of them where none is stopped, with "+N more" to
   open the rest; the operator's own fold still stands. An agent out on a hidden branch is drawn on the
   goal's own train, as a folded goal draws it.
 - **The ask in front.** The queue already puts urgent asks first, so the page opens on one, and the
