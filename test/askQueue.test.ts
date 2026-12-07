@@ -282,7 +282,7 @@ test('the view model exposes the queue and the selected goal together', async ()
     viewingScratchpad: null,
     selectedGoal: ref,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 
   assert.equal(view.selectedGoal, ref);
@@ -308,7 +308,7 @@ test('no selected goal means no goal page', async () => {
     viewingScratchpad: null,
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 
   assert.equal(view.goalPage, null);

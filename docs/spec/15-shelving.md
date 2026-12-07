@@ -62,8 +62,7 @@ than one is waiting; otherwise it is refused with the list. With none waiting it
 
 Table `shelves` (`src/store/shelves.ts`, reached as `store.shelves`); its status is `shelved`,
 `answered`, `resumed` or `dropped`. A shelf is open while `shelved` or `answered`, and at most one
-open shelf exists per origin (a partial unique index). An open shelf holds, as a live ejection does
-([`docs/v1/35-ejection.md`](../v1/35-ejection.md#holding-the-slot)):
+open shelf exists per origin (a partial unique index). An open shelf holds:
 
 - **The origin.** A `shelved` origin is in the dispatcher's active origins, so no rule proposes it. An
   `answered` one is not, so that its resume can be ranked, but `MoveSort` does not offer a rule's fresh
@@ -92,8 +91,8 @@ because it is the goal's work.
 
 The executor resumes it (`resumeShelved`, `src/executor/shelfResume.ts`) rather than dispatching
 afresh. A shelf that is not `answered`, or whose origin is somehow in flight, is skipped. Otherwise the
-resume passes the same admission as any dispatch — a standing job or ejection on its origin, another
-task or an ejection on its branch, the pause and the cap — with its own shelf's holds exempt. It takes
+resume passes the same admission as any dispatch — a standing job on its origin, another
+task on its branch, the pause and the cap — with its own shelf's holds exempt. It takes
 the worktree `ensure` returns for the branch, read-only and from the same base where the original
 dispatch was; failing to get one defers it, and the pick is retried next cycle. A new task copies the
 old one's rule, model profile, branch, CI checks and MCP servers, and the agent inherits the shelved

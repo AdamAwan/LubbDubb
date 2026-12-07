@@ -104,6 +104,7 @@ test('the inbox sort runs on the configured model and effort, sonnet at low by d
     command: 'claude',
     cwd: '/repo',
     systemPrompt: () => 'sort',
+    matchPrompt: () => 'match',
     policy: loadConfig({ inbox: { model: 'haiku', effort: '' } }).inbox,
     spawn: rec.spawn,
     reap: () => undefined,

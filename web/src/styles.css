@@ -1709,8 +1709,14 @@ select:disabled {
 }
 .esc-quick {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 8px 0;
+}
+.esc-quick .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
 }
 
 /* The way into the plan behind a plan approval. Full width and toned like the

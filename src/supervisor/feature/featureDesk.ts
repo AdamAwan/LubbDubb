@@ -5,6 +5,7 @@ import { isFleet } from '../fleet.js';
 import type { FeatureOf } from './featureOf.js';
 import { passOnQuestion } from '../module/questions.js';
 import { featureLive, forwardQuestion, isFeature, QUESTION_WAIT_MS } from './features.js';
+import { passOnStaleReviews, relayDepartures, startFeatureReviews } from './featureReviews.js';
 
 // → docs/spec/22-feature-supervisor.md#which-feature
 
@@ -12,7 +13,7 @@ import { featureLive, forwardQuestion, isFeature, QUESTION_WAIT_MS } from './fea
 const REASK_MS = 60 * 60_000;
 
 interface FeatureDeskDeps {
-  deps: Pick<SupervisorDeps, 'store' | 'config' | 'events' | 'feed' | 'escalations' | 'now'>;
+  deps: Pick<SupervisorDeps, 'store' | 'config' | 'events' | 'feed' | 'escalations' | 'now' | 'triggerCycle'>;
   featureOf: FeatureOf;
   errors: ErrorRecorder;
 }
@@ -28,10 +29,14 @@ export class FeatureDesk {
     try {
       if (!this.d.deps.config.supervisor.feature) {
         this.passOnAll('feature supervisors are off');
+        startFeatureReviews(this.d.deps);
         return;
       }
       this.place();
       this.passOnStale();
+      startFeatureReviews(this.d.deps);
+      passOnStaleReviews(this.d.deps);
+      relayDepartures(this.d.deps);
     } catch (err) {
       this.record('The feature desk could not run.', err);
     }

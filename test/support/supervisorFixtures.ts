@@ -225,6 +225,7 @@ export function fixtureSupervisorSection(now: number): SupervisorSection {
     fleet: fleetLine(now),
     features: [featureLine(now)],
     modules: [moduleLine(now)],
+    placedGoals: [],
     budget: {
       maxWakes: 3,
       wakesPerHour: 6,

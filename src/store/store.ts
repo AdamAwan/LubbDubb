@@ -17,11 +17,11 @@ import { backfillTaskDispatchKind, TaskStore, TASK_COLUMNS } from './tasks.js';
 import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
 import { PauseStore } from './pauses.js';
+import { ListenStore } from './listen.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
 import { FeatureSupervisorStore } from './featureSupervisors.js';
 import { ModuleSupervisorStore, MODULE_SUPERVISOR_COLUMNS } from './moduleSupervisors.js';
-import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
 import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
 import { RankingStore } from './rankings.js';
@@ -39,7 +39,8 @@ import { AppErrorTriageStore } from './appErrorTriage.js';
 import { LessonStore } from './lessons.js';
 import { SurfaceReachStore } from './surfaceReach.js';
 import { declineRetiredOutcomeRows, HumanTaskStore, HUMAN_TASK_COLUMNS, indexHumanTasksByKind } from './humanTasks.js';
-import { absorbSinglePlanStatus, backfillWholePlanParts, PlanStore, PLAN_COLUMNS } from './plans.js';
+import { PlanStore, PLAN_COLUMNS, settleChecksFromBeforeTheColumn } from './plans.js';
+import { absorbSinglePlanStatus, backfillWholePlanParts } from './rows/planBackfills.js';
 import {
   releaseValidationPlansFromBeforeTheGate,
   ValidationStore,
@@ -128,6 +129,8 @@ const OBSTACLE_RETIRED_TABLES: readonly string[] = [
 
 const CLAIM_FOLD_RETIRED_TABLES: readonly string[] = ['lessons'];
 
+const EJECTION_RETIRED_TABLES: readonly string[] = ['ejections'];
+
 const UNDROPPED_RETIRED_TABLES: readonly string[] = [
   'connector_events',
   'pr_review_intake',
@@ -154,6 +157,7 @@ function migrate(db: Database.Database, clock: Clock): void {
     ...GOAL_CRITERIA_RETIRED_TABLES,
     ...OBSTACLE_RETIRED_TABLES,
     ...CLAIM_FOLD_RETIRED_TABLES,
+    ...EJECTION_RETIRED_TABLES,
     ...UNDROPPED_RETIRED_TABLES,
   ]);
   const intentsAreNew = !tableExists(db, 'remote_run_intents');
@@ -183,7 +187,6 @@ function migrate(db: Database.Database, clock: Clock): void {
     PR_THREAD_LABEL_COLUMNS,
     SCRATCH_COLUMNS,
     SEQUENCE_COLUMNS,
-    EJECTION_COLUMNS,
     SHELF_COLUMNS,
     PR_DESCRIPTION_COLUMNS,
     APP_ERROR_COLUMNS,
@@ -194,6 +197,7 @@ function migrate(db: Database.Database, clock: Clock): void {
   }
   indexHumanTasksByKind(db);
   if (addedColumns.includes('pets.opened_at')) openPetsFromBeforeEggs(db);
+  if (addedColumns.includes('plans.feature_check')) settleChecksFromBeforeTheColumn(db, clock());
   if (addedColumns.includes('validation_plans.released_at')) releaseValidationPlansFromBeforeTheGate(db);
   if (addedColumns.includes('local_runs.interrupted_at')) dateInterruptionsFromBeforeTheStamp(db, clock());
   if (addedColumns.includes('local_validations.fix_ticket_ref')) settleTicketsFromBeforeTheColumn(db);
@@ -219,6 +223,12 @@ function migrate(db: Database.Database, clock: Clock): void {
   repairPartRefGoals(db);
 }
 
+function openContext(dbPath: string, clock: Clock, reads: ReadObserver | undefined): StoreContext {
+  const db = openDatabase(dbPath);
+  migrate(db, clock);
+  return { db, now: clock, prep: createPrepare(db, reads) };
+}
+
 export class Store {
   private readonly db: Database.Database;
   readonly tasks: TaskStore;
@@ -231,11 +241,11 @@ export class Store {
   readonly reads: SourceReadStore;
   readonly readQuestions: ReadQuestionStore;
   readonly pauses: PauseStore;
+  readonly listen: ListenStore;
   readonly handled: HandledStore;
   readonly supervisor: SupervisorStore;
   readonly features: FeatureSupervisorStore;
   readonly modules: ModuleSupervisorStore;
-  readonly ejections: EjectionStore;
   readonly shelves: ShelfStore;
   readonly profileOverrides: ProfileOverrideStore;
   readonly remedies: RemedyStore;
@@ -298,9 +308,8 @@ export class Store {
   readonly pool: PoolStore;
 
   constructor(dbPath: string, clock: Clock = systemClock, reads?: ReadObserver) {
-    this.db = openDatabase(dbPath);
-    migrate(this.db, clock);
-    const ctx: StoreContext = { db: this.db, now: clock, prep: createPrepare(this.db, reads) };
+    const ctx = openContext(dbPath, clock, reads);
+    this.db = ctx.db;
     this.tasks = new TaskStore(ctx);
     this.jobs = new JobStore(ctx);
     this.schedules = new JobScheduleStore(ctx);
@@ -311,11 +320,11 @@ export class Store {
     this.reads = new SourceReadStore(ctx);
     this.readQuestions = new ReadQuestionStore(ctx);
     this.pauses = new PauseStore(ctx);
+    this.listen = new ListenStore(ctx);
     this.handled = new HandledStore(ctx);
     this.supervisor = new SupervisorStore(ctx);
     this.features = new FeatureSupervisorStore(ctx);
     this.modules = new ModuleSupervisorStore(ctx);
-    this.ejections = new EjectionStore(ctx);
     this.shelves = new ShelfStore(ctx);
     this.profileOverrides = new ProfileOverrideStore(ctx);
     this.pool = new PoolStore(ctx);

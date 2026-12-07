@@ -43,6 +43,7 @@ export const planSubmit: ToolFactory = ({ deps, task, ok }) => ({
         outOfScope: args.outOfScope,
         alternatives: args.alternatives,
         openQuestions: args.openQuestions,
+        conflicts: args.conflicts,
         verification: args.verification,
         evidence: args.evidence ?? [],
         document: args.document,

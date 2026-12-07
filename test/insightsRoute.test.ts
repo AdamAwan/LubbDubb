@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
@@ -11,6 +11,8 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { InsightsPagePayload } from '../src/wire.js';
 import type { Issue } from '../src/types.js';
+import { fileResourceAsks } from '../src/validation/ask.js';
+import { validationGoalDir } from '../src/validation/resources.js';
 
 // → docs/spec/25-insights.md
 
@@ -246,4 +248,63 @@ test('the kind of work is the appraiser’s reading first, and the labels only w
   );
   assert.equal(kind['bug'], 0);
   assert.equal(kind['feature'], 4 * HOUR);
+});
+
+test('GET /api/insights finds a resource a delivered goal asked for and never got, until its file is there', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-insights-resource-'));
+  const system = buildSystem(
+    loadConfig({
+      auth: { enabled: false } as never,
+      labelPrefix: '',
+      dbPath: ':memory:',
+      repoRoot: dir,
+      deskRoot: join(dir, 'desk'),
+      worktreeRoot: join(dir, 'wt'),
+      heartbeatIntervalMs: 999_999,
+    }),
+    {
+      worktrees: new FakeWorktreeManager(),
+      gitObserver: new FakeGitObserver(),
+      streamSpawner: new FakeStreamSpawner().spawn,
+      errorMirror: () => {},
+    },
+  );
+  const { store, config } = system;
+  const ref = `issue:${GOAL}`;
+  const resource = (name: string, kind: 'fixture' | 'access') => ({ name, kind, note: null, provided: false });
+  store.validation.ingestValidation(ref, {
+    checks: [],
+    resources: [resource('dump.sql', 'fixture'), resource('staging login', 'access')],
+    supersededReason: 'r',
+    amendNote: 'n',
+  });
+  const { app } = await buildApp(system);
+  const read = async () =>
+    ((await app.inject({ method: 'GET', url: '/api/insights' })).json() as InsightsPagePayload).page;
+
+  const planned = await read();
+  assert.ok(
+    !planned.findings.some((f) => f.subject === `resource:${ref}`),
+    'nothing is asked for before delivery, so nothing is missing yet',
+  );
+  assert.ok(!planned.fine.some((f) => f.key === 'unreachable_tool'), 'and nothing was there to count');
+
+  fileResourceAsks(store, ref);
+  const asked = await read();
+  const finding = asked.findings.find((f) => f.subject === `resource:${ref}`);
+  assert.ok(finding, JSON.stringify(asked.findings));
+  assert.match(finding.lines[0]!.sentence, /dump\.sql/);
+  assert.doesNotMatch(finding.lines[0]!.sentence, /staging login/, 'an access resource is a precondition, not a file');
+  assert.deepEqual(
+    finding.actions.map((a) => a.id),
+    ['needs_you', `proof:${GOAL}`],
+  );
+
+  mkdirSync(validationGoalDir(config.validationRoot, ref), { recursive: true });
+  writeFileSync(join(validationGoalDir(config.validationRoot, ref), 'dump.sql'), '-- data');
+  const provided = await read();
+  assert.ok(
+    !provided.findings.some((f) => f.subject === `resource:${ref}`),
+    'the file is there, so it is no longer missing',
+  );
 });

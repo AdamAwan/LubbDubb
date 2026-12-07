@@ -64,8 +64,6 @@ function agentActions(then: Then, go: Go) {
     liftAgentProfile: (id, profile) => then(api.liftAgentProfile(id, profile)),
     respondAgent: (id, text) => api.respondAgent(id, text).then(() => undefined),
     resumeAgent: (id) => then(api.resumeAgent(id)),
-    ejectAgent: (id, reason) => then(api.ejectAgent(id, reason)),
-    settleEjection: (id, outcome, note) => then(api.settleEjection(id, outcome, note)),
     extendStall: (id) => then(api.extendStall(id)),
   } satisfies Partial<CockpitActions>;
 }
@@ -269,8 +267,8 @@ function placeActions(go: Go) {
     setNeeds: (next) => go(next),
     openAsk: (id) => go({ tab: 'needs', needsAsk: id, needsFolded: false }),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
-    setOverviewShape: (overview) => go({ overview }),
     setFeatureMode: (featureMode) => go({ featureMode }),
+    setWatchFilter: (watchFilter) => go({ watchFilter }),
     collapseFeature: (issueNumber, collapsed) =>
       go((current) => ({
         collapsed: collapsed ? [...current.collapsed, issueNumber] : current.collapsed.filter((n) => n !== issueNumber),

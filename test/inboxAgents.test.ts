@@ -25,7 +25,10 @@ const SORTED = JSON.stringify({
   ],
 });
 
-const brain: InboxBrain = { sort: () => Promise.resolve({ kind: 'ok', usage: null, text: SORTED }) };
+const brain: InboxBrain = {
+  sort: () => Promise.resolve({ kind: 'ok', usage: null, text: SORTED }),
+  judge: () => Promise.resolve({ kind: 'ok', usage: null, text: '{"related":[]}' }),
+};
 
 function build(): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-inbox-agents-'));

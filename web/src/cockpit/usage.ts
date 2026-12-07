@@ -26,7 +26,7 @@ export function placeNow(): PlaceKey {
   return place;
 }
 
-let place: PlaceKey = 'overview';
+let place: PlaceKey = 'home';
 let arrival: 'linked' | 'direct' = 'direct';
 
 export function notePlace(next: PlaceKey, how: 'linked' | 'direct'): void {
@@ -110,8 +110,6 @@ const PANEL_REACH: Record<Panel, { key: PlaceKey; subject: PanelSubject }> = {
   setup: { key: 'setup', subject: 'config' },
   record: { key: 'record', subject: 'record' },
   roadmap: { key: 'roadmap', subject: 'roadmap' },
-  upnext: { key: 'upnext', subject: 'queue' },
-  signals: { key: 'signals', subject: 'signal' },
   environments: { key: 'environments', subject: 'environment' },
   tenants: { key: 'environments', subject: 'environment' },
 };
@@ -126,7 +124,6 @@ export function panelClose(panel: Panel): ControlUsage {
 
 const TAB_REACH: Record<ConsoleTab, { key: PlaceKey; view: TabView }> = {
   home: { key: 'home', view: 'home.view' },
-  overview: { key: 'overview', view: 'fleet.view' },
   needs: { key: 'needs', view: 'listen.view' },
   prs: { key: 'prs', view: 'listen.view' },
   tickets: { key: 'tickets', view: 'ticket.view' },
@@ -134,9 +131,9 @@ const TAB_REACH: Record<ConsoleTab, { key: PlaceKey; view: TabView }> = {
   bots: { key: 'bots', view: 'bot-pr.view' },
   handled: { key: 'handled', view: 'handled.view' },
   inbox: { key: 'inbox', view: 'inbox.view' },
-  reviewers: { key: 'reviewers', view: 'pr-assignee.view' },
   errors: { key: 'errors', view: 'app-error.view' },
   insights: { key: 'insights', view: 'insights.view' },
+  watch: { key: 'watch', view: 'watch-tab.view' },
   pets: { key: 'pets', view: 'pet.view' },
   config: { key: 'config', view: 'config.view' },
   feed: { key: 'feed', view: 'feed.view' },

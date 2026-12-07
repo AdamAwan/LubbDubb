@@ -30,7 +30,8 @@ supervisor's context small enough to be good.
 - **It may tell a goal directly, and the goal's feature hears it too**: `notify_goal` wakes the goal with a `module_note` and its feature with one naming the goal, so the feature is never bypassed. → [§](#telling-a-goal) · `test/moduleSupervisor.test.ts`
 - **The operator sees every question waiting on a feature or module supervisor, and can answer it there**: answered, it is closed where it waits, and the goal, the feature and the module it passed through each hear the answer; nothing answered is passed on again. → [§](#waiting-questions) · `test/moduleSupervisor.test.ts`
 - **A feature the extension placed in no module, and each goal under it, says so in the cockpit**; one never asked, or with modules off, says nothing. → [§](#in-no-module) · `test/moduleSupervisor.test.ts`
-- **Its tools act only inside its module**: a feature, goal or question not in it is refused. → [§](#tools) · `test/moduleSupervisor.test.ts`
+- **A goal with no Feature is placed in a module for the line alone**: the extension is asked about the goal's own item, and its answer is read by the cockpit's line and nothing else. No module supervisor is born, told, asked or given a tool over it; `{ module: null }` or no answer leaves it _In no module_. → [§](#a-goal-with-no-feature) · `test/moduleSupervisor.test.ts`
+- **Its tools act only inside its module**: a feature, goal or question not in it is refused; a goal placed in it with no Feature is not in it. → [§](#tools) · `test/moduleSupervisor.test.ts`
 - **It reaches the project's sources as a feature supervisor does**, through `sources.tools` only; a goal's supervisor does not. → [§](#sources) · `test/moduleSupervisor.test.ts`
 
 ## Which module
@@ -42,8 +43,9 @@ in with no loaded extension filling the slot, the harness refuses to start (`che
 This is a slot beyond those [v1 42](../v1/42-extensions.md#the-slots) lists; the plugin's extension
 skill teaches it.
 
-Its input is the Feature work item, in `featureOf`'s shape: `{ item: { number, title, type, labels,
-parent } }`. Its answer is `{ module: "<name>", doc: "<path>" }` or `{ module: null }`. The name is
+Its input is a work item, in `featureOf`'s shape: `{ item: { number, title, type, labels,
+parent } }`. Usually that item is a Feature, but it may be a goal with no parent Feature
+([a goal with no feature](#a-goal-with-no-feature)), so an extension must not assume the item's type. Its answer is `{ module: "<name>", doc: "<path>" }` or `{ module: null }`. The name is
 one line of at most 80 characters; the path is relative to `repoRoot` and never climbs out of it. A
 throw, a timeout (one minute) or a wrong-shaped answer is recorded through `errors.record` and reads
 as _unknown_, which leaves the feature where it was last placed.
@@ -57,6 +59,27 @@ document's path where it changed.
 A feature placed in no module, or a goal whose feature is in none, works as today: a question skips
 the missing level. Its card says so, and the supervisor tree lists it under _In no module_ ([in no module](#in-no-module)). No card
 is raised for it.
+
+### A goal with no feature
+
+A goal whose ticket has no parent Feature would otherwise always be drawn _In no module_, even where
+the item plainly belongs to one (a project's extension may place it by a field of its own, such as
+Azure DevOps' area path, which it reads by the item's number). So `ModuleDesk` also asks `ModuleOf`
+about each open item in the world whose issue has no `parent` (skipping features, container types and
+goals whose supervisor is retired), on the same hourly re-ask, and records the answer **by name** in
+`module_goals`; unknown leaves the last answer standing. It does **not** ask only goals with a
+supervisor row: the line draws goals the supervisor list does not hold (an unwatched goal with an
+ask, a watched goal never offered a menu since its supervisor would have been born), and placement
+must reach them too.
+
+The placement is **for the line only** ([11](11-needs-you.md#owners-on-the-line)). It is surfaced as
+`SupervisorSection.placedGoals` (dropped for a goal whose issue has since gained a parent, and empty
+with modules off), independent of any supervisor row, and read nowhere else: it creates no row in `modules`, no module
+supervisor is born or told of the goal, the goal's questions skip the module as before, a merge or
+arrival on it reaches no module, and the module tools refuse it as outside their module. Making the
+module the goal's owner was weighed and deferred: it would hand a module supervisor goals it never
+asked to own on the extension's word alone. Once the goal's ticket gains a parent, the Feature's
+module is what the line draws, and the goal is no longer asked about.
 
 ## One more supervisor
 
@@ -283,7 +306,8 @@ A feature supervisor's card reads _in no module_, and a goal supervisor's card _
 module_, where the extension's last answer for the feature was `{ module: null }`
 (`FeatureSupervisorLine.noModule`, `GoalSupervisorLine.noModule`). A feature not yet asked, or any
 feature while `supervisor.module` or `supervisor.moduleExtension` is off, reads as nothing: no
-answer is not the answer _none_. It is a fact on the card, not a card of its own; a project may
+answer is not the answer _none_. A goal with no Feature is in `placedGoals` instead
+([a goal with no feature](#a-goal-with-no-feature)); absent, also with modules off, draws it _In no module_. It is a fact on the card, not a card of its own; a project may
 leave features out of modules on purpose.
 
 ## Configuration

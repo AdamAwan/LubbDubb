@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3';
 import type { IssueRun } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
+import { RowList, type HeldRow } from './rowList.js';
 
 // → docs/spec/14-persistence.md
 
@@ -10,7 +11,23 @@ export const RUN_COLUMNS: ColumnMigrations = {
 };
 
 export class RunStore {
-  constructor(private readonly ctx: StoreContext) {}
+  private readonly runs: RowList<IssueRun>;
+
+  constructor(private readonly ctx: StoreContext) {
+    this.runs = new RowList(ctx.db, {
+      all: () =>
+        (
+          ctx.prep(`SELECT rowid, * FROM issue_runs ORDER BY started_at DESC, rowid ASC`).all() as HeldIssueRunRow[]
+        ).map(heldRun),
+      one: (ref) => {
+        const row = ctx.prep(`SELECT rowid, * FROM issue_runs WHERE origin_ref=?`).get(ref) as
+          HeldIssueRunRow | undefined;
+        return row === undefined ? undefined : heldRun(row);
+      },
+      before: (a, b) =>
+        a.value.startedAt > b.value.startedAt || (a.value.startedAt === b.value.startedAt && a.rowid < b.rowid),
+    });
+  }
 
   recordIssueRun(input: {
     originRef: string;
@@ -49,6 +66,7 @@ export class RunStore {
         completedAt: input.complete ? ts : null,
         ts,
       });
+    this.runs.changed(input.originRef);
   }
 
   dismissIssueRun(originRef: string, note: string | null = null): boolean {
@@ -61,12 +79,12 @@ export class RunStore {
           WHERE origin_ref=? AND dismissed_at IS NULL`,
       )
       .run(ts, ts, note, originRef);
+    this.runs.changed(originRef);
     return info.changes > 0;
   }
 
   listIssueRuns(): IssueRun[] {
-    const rows = this.ctx.prep(`SELECT * FROM issue_runs ORDER BY started_at DESC`).all() as IssueRunRow[];
-    return rows.map(rowToIssueRun);
+    return this.runs.list();
   }
 }
 
@@ -89,6 +107,12 @@ export function adoptFloorCompletions(db: Database.Database): void {
     }
     db.exec(`DROP TABLE floor_completions`);
   })();
+}
+
+type HeldIssueRunRow = IssueRunRow & { rowid: number };
+
+function heldRun(r: HeldIssueRunRow): HeldRow<IssueRun> {
+  return { id: r.origin_ref, rowid: r.rowid, value: rowToIssueRun(r) };
 }
 
 interface IssueRunRow {

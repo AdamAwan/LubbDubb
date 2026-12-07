@@ -8,10 +8,8 @@ import { GoalPage } from './GoalPage.js';
 import { PrPage } from './PrPage.js';
 import { PanelShell, renderPanel } from './ConsoleRootPanels.js';
 
-import { Overview } from './Overview.js';
 import { NeedsYouPage } from './NeedsYouPage.js';
 import { PullRequestsPage } from './PullRequestsPage.js';
-import { FocusOverview } from './overviews/FocusOverview.js';
 import { RecoveryPanel } from '../components/RecoveryPanel.js';
 import { TicketsPanel } from '../components/TicketsPanel.js';
 import { FeatureBoard, FeaturePage } from '../components/FeatureBoard.js';
@@ -20,8 +18,8 @@ import { isContainerType } from '../issueGroups.js';
 import { ConfigPage } from '../components/ConfigPage.js';
 import { PetsPage } from '../components/PetsPage.js';
 import { InsightsPage } from '../components/InsightsPage.js';
+import { WatchPage } from '../components/WatchPage.js';
 import { BotPrsPage } from '../components/BotPrsPage.js';
-import { ReviewersPage } from './ReviewersPage.js';
 import { HandledPage } from '../components/HandledPage.js';
 import { SourcesPage } from '../components/SourcesPage.js';
 import { HomePage } from '../components/HomePage.js';
@@ -29,8 +27,8 @@ import { OrchestratorPage } from '../components/OrchestratorPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
 import { Ref } from '../components/refs.js';
 import { PluginBand } from './PluginBand.js';
+import { ListenBand } from './listenControls.js';
 import { Page } from '../components/Page.js';
-import { OverviewSwitch } from './overviews/OverviewSwitch.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -57,6 +55,7 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
     <div className="cn">
       <TopBar view={view} actions={actions} />
       <PluginBand actions={actions} />
+      <ListenBand view={view} />
       {recoveryBand(view, actions)}
       {/* No queue rail: Needs you is the queue. → docs/spec/06-feed.md#navigation */}
       <div className="cn-body cn-body-railless">
@@ -134,8 +133,6 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
   switch (tab) {
     case 'home':
       return <HomePage view={view} actions={actions} />;
-    case 'overview':
-      return <OverviewTab view={view} actions={actions} />;
     case 'needs':
       return <NeedsYouPage view={view} actions={actions} />;
     case 'insights':
@@ -148,7 +145,7 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
 }
 
 function quieterTab(
-  tab: Exclude<ConsoleTab, 'home' | 'overview' | 'needs' | 'insights' | 'tickets'>,
+  tab: Exclude<ConsoleTab, 'home' | 'needs' | 'insights' | 'tickets'>,
   view: CockpitView,
   actions: CockpitActions,
 ): JSX.Element {
@@ -157,8 +154,6 @@ function quieterTab(
       return <PullRequestsPage view={view} actions={actions} />;
     case 'bots':
       return <BotPrsPage now={view.now} />;
-    case 'reviewers':
-      return <ReviewersPage view={view} actions={actions} />;
     case 'handled':
       return <HandledPage now={view.now} />;
     case 'inbox':
@@ -167,6 +162,8 @@ function quieterTab(
       return <OrchestratorPage view={view} actions={actions} />;
     case 'errors':
       return <AppErrorsPage view={view} actions={actions} />;
+    case 'watch':
+      return <WatchPage view={view} actions={actions} />;
     case 'features':
       return view.state.config.featureBoard ? (
         <FeatureBoard view={view} actions={actions} />
@@ -186,18 +183,6 @@ function quieterTab(
     case 'config':
       return <ConfigPage view={view} actions={actions} />;
   }
-}
-
-function OverviewTab({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  return (
-    <Page title="Overview" width="full" actions={<OverviewSwitch shape={view.overviewShape} actions={actions} />}>
-      {view.overviewShape === 'focus' ? (
-        <FocusOverview view={view} actions={actions} />
-      ) : (
-        <Overview view={view} actions={actions} />
-      )}
-    </Page>
-  );
 }
 
 function TicketsTab({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {

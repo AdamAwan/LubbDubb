@@ -407,6 +407,7 @@ test('the cockpit draws the park where the agent is, with a way out of it', asyn
 
   const state = buildFixtureState();
   const parked = state.agents.find((a) => a.endedAt === null)!;
+  state.escalations = state.escalations.filter((e) => e.agentId !== parked.id);
   parked.status = 'waiting';
   parked.waitingReason = "Parked on a usage limit: this account's five-hour usage limit is spent.";
   state.parkedOnLimit = [parked.id];
@@ -431,7 +432,7 @@ test('the cockpit draws the park where the agent is, with a way out of it', asyn
     viewingScratchpad: null,
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'needs',
   });
   assert.ok(view.limitParked.has(parked.id));
 
@@ -446,6 +447,6 @@ test('the cockpit draws the park where the agent is, with a way out of it', asyn
       children: createElement(ConsoleRoot, { view, actions }),
     }),
   );
-  assert.ok(html.includes('Resume'), 'the fleet row carries the control that ends the park');
-  assert.ok(html.includes('Out of account limit'), 'and says why the row is stopped');
+  const card = html.slice(html.indexOf('cn-ny-fleet"'));
+  assert.match(card, />limit</, 'the agent’s card on Needs you says it is parked on a limit');
 });

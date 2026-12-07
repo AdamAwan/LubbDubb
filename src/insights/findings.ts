@@ -61,6 +61,8 @@ export interface FindingsInput {
   sendBacks: readonly SendBack[];
   /** The window's calls only. */
   mcpCalls: readonly McpCall[];
+  /** Resources a delivered goal asked a person for, still open and with no file, as of now. */
+  missingResources: readonly MissingResource[];
   /** The review-comments trend's weekly stacks, oldest first, the last being the window. */
   reviewStacks: readonly StackPoint[];
   /** The window's label uses, every question. */
@@ -68,6 +70,13 @@ export interface FindingsInput {
   /** Check verdicts from before the window too, so a red before it and a green in it count. */
   checkVerdicts: readonly CheckVerdict[];
   acted: (subject: string) => FindingActed | null;
+}
+
+export interface MissingResource {
+  originRef: string;
+  goal: number | null;
+  name: string;
+  askedAt: string;
 }
 
 interface Check {
@@ -87,7 +96,7 @@ const CHECKS: readonly Check[] = [
   { key: 'allowance', fine: 'The weekly allowance running out before its reset.', detect: allowance },
   {
     key: 'unreachable_tool',
-    fine: 'A tool the fleet calls being refused more than half the time.',
+    fine: 'A tool the fleet calls being refused more than half the time, or a goal missing a resource.',
     detect: unreachableTool,
   },
   { key: 'review_kind', fine: 'One kind of review comment rising three weeks running.', detect: reviewKind },
@@ -375,7 +384,7 @@ export function allowance(input: FindingsInput): Detected {
 
 /** A tool, per channel, refused on more than half its calls in the window. */
 export function unreachableTool(input: FindingsInput): Detected {
-  if (input.mcpCalls.length === 0) return { counted: false, found: [] };
+  if (input.mcpCalls.length === 0 && input.missingResources.length === 0) return { counted: false, found: [] };
   const tally = new Map<
     string,
     { channel: string; tool: string; calls: number; refused: number; error: string | null }
@@ -410,7 +419,36 @@ export function unreachableTool(input: FindingsInput): Detected {
       },
       actions: [action('setup', 'Fix in setup', { configTab: 'mcp' })],
     }));
-  return { counted: true, found };
+  return { counted: true, found: [...found, ...missingResources(input)] };
+}
+
+/** A goal's resources, asked for once it was delivered, that nobody has provided yet: one finding per goal. */
+function missingResources(input: FindingsInput): Draft[] {
+  const byGoal = new Map<string, MissingResource[]>();
+  for (const r of input.missingResources) byGoal.set(r.originRef, [...(byGoal.get(r.originRef) ?? []), r]);
+  return [...byGoal].map(([originRef, missing]): Draft => {
+    const goal = missing[0]!.goal;
+    const names = missing.map((r) => `**${r.name}**`).join(', ');
+    const asked = missing.reduce((a, r) => (r.askedAt < a ? r.askedAt : a), missing[0]!.askedAt);
+    const n = missing.length;
+    return {
+      subject: `resource:${originRef}`,
+      goal,
+      lines: [
+        line(
+          'unreachable_tool',
+          `${goal === null ? originRef : `#${goal}`} is missing ${n === 1 ? 'a resource' : `${n} resources`} its checks need: ${names}.`,
+          `Asked for ${ago(input.now - Date.parse(asked))} ago; the checks that use ${n === 1 ? 'it' : 'them'} cannot run.`,
+          goal === null ? [] : [goal],
+        ),
+      ],
+      cost: { agentMs: 0, costUsd: null, kind: 'agent', note: `${n} missing ${n === 1 ? 'resource' : 'resources'}` },
+      actions: [
+        action('needs_you', 'Provide it (Needs you)'),
+        ...(goal === null ? [] : [action('proof', 'Open its Validate pane', { goal })]),
+      ],
+    };
+  });
 }
 
 /** A review-comment kind whose agent time rose three weeks running and is over an hour a week. */

@@ -7,6 +7,7 @@ import { buildApp } from '../src/server/app.js';
 import type { TurnOutcome } from '../src/agents/headlessTurn.js';
 import type { InboxBrain } from '../src/inbox/runner.js';
 import { appendLater, parseLater, rewriteLater } from '../src/inbox/later.js';
+import { parseMatch } from '../src/inbox/matchJudge.js';
 import { relatedLater } from '../src/inbox/related.js';
 import { parseSort } from '../src/inbox/sortAnswer.js';
 import type { InboxDrop, Issue, LaterItem } from '../src/types.js';
@@ -31,10 +32,16 @@ const ISSUES = [
 
 class ScriptedBrain implements InboxBrain {
   readonly asked: { message: string; readable: string }[] = [];
+  readonly judged: string[] = [];
+  judgeAnswer: () => TurnOutcome = () => ({ kind: 'ok', usage: null, text: '{"related":[]}' });
   constructor(private readonly answer: () => TurnOutcome) {}
   sort(input: { message: string; readable: string }): Promise<TurnOutcome> {
     this.asked.push(input);
     return Promise.resolve(this.answer());
+  }
+  judge(input: { message: string }): Promise<TurnOutcome> {
+    this.judged.push(input.message);
+    return Promise.resolve(this.judgeAnswer());
   }
 }
 
@@ -189,6 +196,117 @@ test('a parked item comes back on a related goal, moves into its discussion, and
   system.store.close();
 });
 
+test('a match turn judges which parked items belong with a goal, and its reason is shown', async () => {
+  const { system, brain } = build();
+  const { app } = await buildApp(system);
+  const retry = system.inbox.park({
+    kind: 'feedback',
+    title: 'Customers get charged twice when the card times out',
+    body: '',
+    from: 'Support',
+    about: null,
+  });
+  const slow = system.inbox.park({ kind: 'work', title: 'Order history is slow', body: '', from: null, about: null });
+  const named = system.inbox.park({ kind: 'preference', title: 'Use flags', body: '', from: null, about: 412 });
+  const away = system.inbox.park({ kind: 'work', title: 'Payments retry wording', body: '', from: null, about: null });
+  system.inbox.notRelated(away.id, 430);
+  brain.judgeAnswer = () => ({
+    kind: 'ok',
+    usage: null,
+    text: JSON.stringify({
+      related: [{ id: retry.id, why: 'A double charge is what backoff stops' }, { id: 'l-ffff' }],
+    }),
+  });
+  const read = async (): Promise<LaterMatchesPayload> =>
+    (await app.inject({ method: 'GET', url: '/api/inbox/related/430' })).json() as LaterMatchesPayload;
+
+  assert.deepEqual(
+    (await read()).matches.map((m) => m.item.id),
+    [named.id],
+  );
+  await system.inboxMatcher!.settled();
+  assert.equal(brain.judged.length, 1);
+  assert.match(brain.judged[0]!, new RegExp(retry.id));
+  assert.match(brain.judged[0]!, new RegExp(slow.id));
+  assert.doesNotMatch(brain.judged[0]!, new RegExp(`${named.id}|${away.id}`));
+
+  const judged = await read();
+  assert.deepEqual(
+    judged.matches.map((m) => [m.item.id, m.why]),
+    [
+      [named.id, null],
+      [retry.id, 'A double charge is what backoff stops'],
+    ],
+  );
+  await system.inboxMatcher!.settled();
+  assert.equal(brain.judged.length, 1, 'a fresh verdict is not judged again');
+  await app.close();
+  system.store.close();
+});
+
+test('a verdict is judged again when a new item is parked or the goal is renamed, not when an item leaves', async () => {
+  const { system, brain } = build();
+  const goal = { number: 430, title: 'Payments retry with backoff', feature: null };
+  const first = system.inbox.park({ kind: 'work', title: 'One', body: '', from: null, about: null });
+  const second = system.inbox.park({ kind: 'work', title: 'Two', body: '', from: null, about: null });
+  const ask = async (g = goal): Promise<void> => {
+    system.inboxMatcher!.want(g);
+    await system.inboxMatcher!.settled();
+  };
+  await ask();
+  assert.equal(brain.judged.length, 1);
+  system.inbox.unpark(first.id);
+  await ask();
+  assert.equal(brain.judged.length, 1);
+  system.inbox.park({ kind: 'work', title: 'Three', body: '', from: null, about: null });
+  await ask();
+  assert.equal(brain.judged.length, 2);
+  await ask({ ...goal, title: 'Payments retry with jitter' });
+  assert.equal(brain.judged.length, 3);
+  assert.match(brain.judged[2]!, new RegExp(second.id));
+  system.store.close();
+});
+
+test('a failed match turn is recorded, falls back to shared words and is not retried until something changes', async () => {
+  const { system, brain } = build();
+  brain.judgeAnswer = () => ({ kind: 'failed', why: 'the process exited', usage: null });
+  const logged: string[] = [];
+  system.errors.on('logged', (entry) => logged.push(entry.message));
+  const retry = system.inbox.park({
+    kind: 'work',
+    title: 'Payments retry too often',
+    body: '',
+    from: null,
+    about: null,
+  });
+  const goal = { number: 430, title: 'Payments retry with backoff', feature: null };
+  system.inboxMatcher!.want(goal);
+  await system.inboxMatcher!.settled();
+  system.inboxMatcher!.want(goal);
+  await system.inboxMatcher!.settled();
+  assert.equal(brain.judged.length, 1);
+  assert.deepEqual(logged, ['The inbox match for #430 failed: the process exited']);
+  const judgement = system.inbox.readJudgements()[430];
+  assert.deepEqual(
+    relatedLater(system.inbox.readLater(), goal, judgement).map((m) => m.item.id),
+    [retry.id],
+  );
+  system.store.close();
+});
+
+test('the match answer keeps only ids it was shown, at most five', () => {
+  const answer = JSON.stringify({
+    related: [{ id: 'a', why: 'x' }, { id: 'zz' }, { id: 'a' }, ...'bcdef'.split('').map((id) => ({ id }))],
+  });
+  const parsed = parseMatch(answer, new Set('abcdef'.split('')));
+  assert.ok(parsed.ok);
+  assert.deepEqual(
+    parsed.related.map((r) => r.id),
+    ['a', 'b', 'c', 'd', 'e'],
+  );
+  assert.deepEqual(parseMatch('{}', new Set()), { ok: false, why: 'the answer had no "related" list' });
+});
+
 test('a failed sort is kept with its reason and can be sorted again', async () => {
   let turn = 0;
   const { system } = build({
@@ -328,6 +446,7 @@ test('a sort cut short by shutdown leaves its drop sorting, for the restart to r
   const { system } = build({ answer: () => ({ kind: 'ok', usage: null, text: ANSWER }) });
   const brain: InboxBrain = {
     sort: () => new Promise<TurnOutcome>((resolve) => (release = resolve)),
+    judge: () => Promise.resolve({ kind: 'ok', usage: null, text: '{"related":[]}' }),
     stop: () => release({ kind: 'failed', why: 'the process exited (code null) before the turn ended', usage: null }),
   };
   (system.inboxSorter as unknown as { d: { brain: InboxBrain } }).d.brain = brain;

@@ -12,6 +12,7 @@ import type {
   GoalEvidenceView,
   GoalSupervisorLine,
   ModuleSupervisorLine,
+  PlacedGoal,
   SupervisorGoalPayload,
   SupervisorLine,
   SupervisorSection,
@@ -80,6 +81,15 @@ function goalLine(store: Store, config: ModuleConfig, supervisor: Supervisor): G
   return { ...supervisorLine(store, supervisor), noModule: inNoModule(store, config, feature) };
 }
 
+/** → docs/spec/24-module-supervisor.md#a-goal-with-no-feature */
+function placedGoals(store: Store, config: ModuleConfig): PlacedGoal[] {
+  if (!config.supervisor.module || !config.supervisor.moduleExtension) return [];
+  const parented = new Set(
+    (store.world.getWorldBaseline()?.issues ?? []).filter((i) => (i.parent ?? null) !== null).map((i) => i.number),
+  );
+  return store.modules.placedGoals().filter((p) => !parented.has(p.goal));
+}
+
 function fleetLine(store: Store): SupervisorLine | null {
   const fleet = store.supervisor.get(FLEET_GOAL);
   return fleet === null ? null : supervisorLine(store, fleet);
@@ -139,6 +149,7 @@ export function supervisorSection(store: Store, config: ModuleConfig): Superviso
     fleet: fleetLine(store),
     features: featureLines(store, config),
     modules: moduleLines(store),
+    placedGoals: placedGoals(store, config),
     budget: {
       maxWakes,
       wakesPerHour,

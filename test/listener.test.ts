@@ -463,3 +463,52 @@ test('pr_read answers the record of an open pull request and refuses one that is
     sys.store.close();
   }
 });
+
+function onDisk(dbPath: string, clock: FakeListenClock): System {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-listen-'));
+  return buildSystem(
+    loadConfig({
+      selfUpdate: { enabled: false } as never,
+      auth: { enabled: false } as never,
+      labelPrefix: '',
+      dbPath,
+      deskRoot: join(dir, 'desk'),
+      worktreeRoot: join(dir, 'wt'),
+      heartbeatIntervalMs: 999_999,
+    }),
+    {
+      worktrees: new FakeWorktreeManager(),
+      gitObserver: new FakeGitObserver(),
+      errorMirror: () => {},
+      listenClock: clock,
+    },
+  );
+}
+
+test('a restart keeps the queue and the sent list: what was sent and not taken is handed out after it', async () => {
+  const dbPath = join(mkdtempSync(join(tmpdir(), 'lubbdubb-listen-db-')), 'state.db');
+  const clock = new FakeListenClock();
+  const before = onDisk(dbPath, clock);
+  const first = before.listener.wait();
+  before.listener.send(PR);
+  assert.deepEqual(await first, { item: PR });
+  before.listener.send(ASK);
+  before.store.close();
+
+  const after = onDisk(dbPath, clock);
+  try {
+    const view = after.listener.view(stands(['a1'], [212]));
+    assert.equal(view.state, 'off', 'no chat is waiting until the loop calls again');
+    assert.equal(view.on, null, 'the item the chat was on is not restored: the next wait would clear it anyway');
+    assert.equal(view.queued, 1);
+    assert.deepEqual(
+      view.sent.map((s) => s.item),
+      [PR],
+      'the sent strip survives',
+    );
+    assert.deepEqual(await after.listener.wait(), { item: ASK }, 'the queued ask is handed out after the restart');
+    assert.deepEqual(after.listener.send(ASK), { sent: false }, 'and is still known as the one being worked');
+  } finally {
+    after.store.close();
+  }
+});

@@ -4,7 +4,7 @@ import { basename, dirname, join } from 'node:path';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { PreparedAttachment } from '../jobs/attachments.js';
 import { failure } from '../primitives.js';
-import type { InboxDrop, InboxItemKind, LaterItem, TeamsScanState } from '../types.js';
+import type { InboxDrop, InboxItemKind, LaterItem, LaterJudgement, TeamsScanState } from '../types.js';
 import { appendLater, parseLater, rewriteLater } from './later.js';
 
 // → docs/spec/16-inbox.md#where-it-is-kept
@@ -12,6 +12,7 @@ import { appendLater, parseLater, rewriteLater } from './later.js';
 const DROP_FILE = 'drop.json';
 const LATER_FILE = 'later.md';
 const TEAMS_FILE = 'teams.json';
+const MATCHES_FILE = 'matches.json';
 const NO_TEAMS_STATE: TeamsScanState = { lastScanAt: null, lastTriedAt: null, failure: null, seen: [] };
 const DROP_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/;
 
@@ -247,6 +248,31 @@ export class InboxFiles {
     const folder = this.require();
     mkdirSync(folder, { recursive: true });
     this.replace(join(folder, TEAMS_FILE), `${JSON.stringify(state)}\n`);
+  }
+
+  /** The match turns' verdicts by goal number; an unreadable file reads as none, so every goal is judged again. */
+  readJudgements(): Record<number, LaterJudgement> {
+    if (this.folder === null) return {};
+    const path = join(this.folder, MATCHES_FILE);
+    if (!existsSync(path)) return {};
+    try {
+      const raw = JSON.parse(readFileSync(path, 'utf8')) as Record<string, LaterJudgement> | null;
+      return raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    } catch (error) {
+      this.deps.errors.record({
+        source: 'server',
+        message: 'The inbox match verdicts could not be read; every goal is judged again.',
+        detail: failure(error),
+      });
+      return {};
+    }
+  }
+
+  saveJudgement(goal: number, judgement: LaterJudgement): void {
+    const folder = this.require();
+    mkdirSync(folder, { recursive: true });
+    const all = { ...this.readJudgements(), [goal]: judgement };
+    this.replace(join(folder, MATCHES_FILE), `${JSON.stringify(all)}\n`);
   }
 
   private laterPath(): string | null {

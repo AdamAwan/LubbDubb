@@ -7,6 +7,7 @@ import type {
   WorkNodeProvenance,
 } from '../types.js';
 import type { StoreContext } from './context.js';
+import { RowList, type HeldRow } from './rowList.js';
 import type { TableRebuild } from './migrate.js';
 
 // → docs/spec/14-persistence.md
@@ -22,7 +23,22 @@ export const GRAPH_REBUILDS: readonly TableRebuild[] = [
 ];
 
 export class GraphStore {
-  constructor(private readonly ctx: StoreContext) {}
+  private readonly nodes: RowList<WorkNode>;
+
+  constructor(private readonly ctx: StoreContext) {
+    this.nodes = new RowList(ctx.db, {
+      all: () =>
+        (ctx.prep(`SELECT rowid, * FROM work_nodes ORDER BY first_seen_at ASC, rowid ASC`).all() as HeldNodeRow[]).map(
+          heldNode,
+        ),
+      one: (ref) => {
+        const row = ctx.prep(`SELECT rowid, * FROM work_nodes WHERE ref = ?`).get(ref) as HeldNodeRow | undefined;
+        return row === undefined ? undefined : heldNode(row);
+      },
+      before: (a, b) =>
+        a.value.firstSeenAt < b.value.firstSeenAt || (a.value.firstSeenAt === b.value.firstSeenAt && a.rowid < b.rowid),
+    });
+  }
 
   recordWorkGraph(observations: WorkNodeObservation[]): void {
     const ts = this.ctx.now();
@@ -56,6 +72,7 @@ export class GraphStore {
         });
     });
     write(observations);
+    for (const o of observations) this.nodes.changed(o.ref);
   }
 
   listWorkRoots(): WorkNode[] {
@@ -81,8 +98,7 @@ export class GraphStore {
   }
 
   listWorkNodes(): WorkNode[] {
-    const rows = this.ctx.prep(`SELECT * FROM work_nodes ORDER BY first_seen_at ASC`).all() as WorkNodeRow[];
-    return rows.map(rowToWorkNode);
+    return this.nodes.list();
   }
 
   getWorkNode(ref: string): WorkNode | null {
@@ -168,6 +184,12 @@ export class GraphStore {
     const rows = this.ctx.prep(`SELECT target_ref FROM work_item_ignores`).all() as { target_ref: string }[];
     return rows.map((r) => r.target_ref);
   }
+}
+
+type HeldNodeRow = WorkNodeRow & { rowid: number };
+
+function heldNode(r: HeldNodeRow): HeldRow<WorkNode> {
+  return { id: r.ref, rowid: r.rowid, value: rowToWorkNode(r) };
 }
 
 interface WorkNodeRow {

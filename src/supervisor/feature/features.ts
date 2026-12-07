@@ -25,6 +25,9 @@ export const FEATURE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([
   'count_tripped',
   'check_ended',
   'notes_corrected',
+  'plan_proposed',
+  'goal_built',
+  'review_departure',
 ]);
 
 /** A question left this long without its feature supervisor answering or forwarding it reaches the operator. */

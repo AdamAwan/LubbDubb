@@ -41,12 +41,18 @@ export interface LineGoal extends LineTrain {
   held: string[];
   /** What the goal has cost so far, in US dollars, or null where nothing is recorded. */
   spend: number | null;
+  /** The feature the goal's story sits under, or null where it has none. */
+  feature: { number: number; title: string } | null;
+  /** The module that feature is in; with no feature, the module the goal itself was placed in; null where none. */
+  module: string | null;
 }
 
 export interface GoalLine {
   goals: LineGoal[];
   /** Asks no goal on the line carries, in the queue's order. */
   loose: NeedRow[];
+  /** Questions waiting on each owner before they pass on, by `feature:<n>` or `module:<name>`. */
+  waiting: ReadonlyMap<string, number>;
 }
 
 function goalStation(work: GoalWork): number {
@@ -101,7 +107,23 @@ function partTrains(work: GoalWork, originOf: OriginOf): Parts {
   return { parts, taken, busy };
 }
 
-function lineGoal(work: GoalWork, originOf: OriginOf): LineGoal {
+function featureOf(work: GoalWork, titleOf: ReadonlyMap<number, string>): LineGoal['feature'] {
+  const parent = work.issue?.parent ?? null;
+  if (parent === null) return null;
+  return {
+    number: parent.number,
+    title: parent.title || (titleOf.get(parent.number) ?? `Feature #${String(parent.number)}`),
+  };
+}
+
+function lineGoal(
+  work: GoalWork,
+  originOf: OriginOf,
+  moduleOf: ReadonlyMap<number, string>,
+  titleOf: ReadonlyMap<number, string>,
+  placedIn: ReadonlyMap<number, string>,
+): LineGoal {
+  const feature = featureOf(work, titleOf);
   const { parts, taken, busy } = partTrains(work, originOf);
   const asks = work.asks.filter((a) => !taken.has(a.id));
   const moving = work.agents.length > 0 || work.prs.length > 0;
@@ -121,22 +143,71 @@ function lineGoal(work: GoalWork, originOf: OriginOf): LineGoal {
     urgent: work.asks.some(isUrgent),
     held: work.holds.filter((h) => h.tone === 'hold').map((h) => h.text),
     spend: work.issue?.spend?.costUsd ?? null,
+    feature,
+    module: feature === null ? (placedIn.get(work.issue?.number ?? 0) ?? null) : (moduleOf.get(feature.number) ?? null),
   };
+}
+
+/** Modules, then features within them, then goals: at each level the urgent first, a goal in no module after those in one, else as the queue found them. */
+function grouped(goals: readonly LineGoal[]): LineGoal[] {
+  const first = new Map<string, number>();
+  const urgent = new Set<string>();
+  const keys = (g: LineGoal): [string, string] => [
+    `m:${g.module ?? ''}`,
+    `f:${g.module ?? ''}:${String(g.feature?.number ?? 0)}`,
+  ];
+  goals.forEach((g, i) => {
+    for (const k of keys(g)) {
+      if (!first.has(k)) first.set(k, i);
+      if (g.urgent) urgent.add(k);
+    }
+  });
+  const calm = (k: string): number => Number(!urgent.has(k));
+  const order = (k: string): number => first.get(k) ?? 0;
+  return goals
+    .map((g, i) => ({ g, i }))
+    .sort((a, b) => {
+      const [am, af] = keys(a.g);
+      const [bm, bf] = keys(b.g);
+      return (
+        calm(am) - calm(bm) ||
+        Number(a.g.module === null) - Number(b.g.module === null) ||
+        order(am) - order(bm) ||
+        calm(af) - calm(bf) ||
+        order(af) - order(bf) ||
+        Number(b.g.urgent) - Number(a.g.urgent) ||
+        a.i - b.i
+      );
+    })
+    .map(({ g }) => g);
 }
 
 export function goalLine(view: CockpitView): GoalLine {
   const goals: LineGoal[] = [];
   const onLine = new Set<string>();
   const originOf = (agent: Agent): string | null => standsFor(view.state, view.taskFor(agent)?.originRef ?? null);
+  const section = view.state.supervisor;
+  const moduleOf = new Map<number, string>();
+  const waiting = new Map<string, number>();
+  for (const m of section.modules) {
+    for (const f of m.features) moduleOf.set(f, m.name);
+    if (m.questions.length > 0) waiting.set(`module:${m.name}`, m.questions.length);
+  }
+  const placedIn = new Map(section.placedGoals.map((p) => [p.goal, p.module] as const));
+  const titleOf = new Map<number, string>();
+  for (const f of section.features) if (f.title !== null) titleOf.set(f.goal, f.title);
+  for (const f of section.features)
+    if (f.questions.length > 0) waiting.set(`feature:${String(f.goal)}`, f.questions.length);
   for (const work of goalsOfWork(view)) {
     if (work.ref === NO_GOAL || work.issue === undefined) continue;
     if (!inFlight(work) && work.asks.length === 0) continue;
-    goals.push(lineGoal(work, originOf));
+    goals.push(lineGoal(work, originOf, moduleOf, titleOf, placedIn));
     for (const ask of work.asks) onLine.add(ask.id);
   }
   return {
-    goals: [...goals.filter((g) => g.urgent), ...goals.filter((g) => !g.urgent)],
+    goals: grouped(goals),
     loose: view.needsYou.filter((row) => !onLine.has(row.id)),
+    waiting,
   };
 }
 
@@ -169,4 +240,17 @@ export function shownParts(goal: LineGoal, pressed: ReadonlyMap<string, boolean>
   if (!goal.urgent || pressed.get(goal.ref) === true) return goal.parts;
   const stopped = goal.parts.filter((part) => part.asks.length > 0);
   return stopped.length === 0 ? goal.parts : stopped;
+}
+
+/** A folded goal's own train carries its parts' asks and agents, so a stop or a worker on a branch still shows. */
+export function folded(goal: LineGoal): LineGoal {
+  const asks = allAsks(goal);
+  const working = allWorking(goal);
+  return { ...goal, asks, working, ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }) };
+}
+
+/** The goal's own train carries the agents on the branches an urgent goal keeps hidden. */
+export function withHidden(goal: LineGoal, shown: readonly LineTrain[]): LineGoal {
+  const hidden = goal.parts.filter((part) => !shown.includes(part)).flatMap((part) => part.working);
+  return hidden.length === 0 ? goal : { ...goal, working: [...goal.working, ...hidden] };
 }

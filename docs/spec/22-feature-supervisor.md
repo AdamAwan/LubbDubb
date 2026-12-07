@@ -14,8 +14,10 @@ what the ticket does not hold: what it is watching, changes it has suggested and
 accepted, and the evidence behind them. Every goal under it is handed both on each wake. A goal's
 question goes to it first, and only what it cannot answer reaches the operator. A shared inbox entry
 on one of its stories reaches it as news. It may suggest a change to the feature or a story, as a
-card; nothing changes in the tracker unless the operator accepts. It never dispatches work and never
-picks a goal's move.
+card; nothing changes in the tracker unless the operator accepts. It reviews each plan a goal under it
+proposes before the operator is asked to approve it, and judges each goal's whole once its every part
+is done ([raised, not buried](#raised-not-buried)). It never dispatches work and never picks a goal's
+move.
 
 It was proposed as the _FeatureBoss_ ([proposals/bosses.md](../proposals/bosses.md)). The level
 above it, a module's, is the module supervisor ([24](24-module-supervisor.md)). The name in code, config and the cockpit is _feature
@@ -34,6 +36,13 @@ supervisor_; personas for the levels are for later.
 - **A change may be to the feature's own ticket as well as a story, and to its title, description or acceptance criteria; a part the tracker cannot write is refused before it reaches the operator.** → [§](#suggesting-a-change) · `test/featureSupervisor.test.ts`
 - **An inbox entry reaches it only once the operator shares it**, so nothing private ([16](16-inbox.md#private-until-shared)) reaches its notes and from there a goal or a worker. → [§](#inbox-entries) · `test/featureSupervisor.test.ts`
 - **An operator's correction of a boss's notes is the supervisor's own write, and the supervisor hears it**: those below are told as for `notes_write`, and the boss is woken with `notes_corrected`. → [§](#correcting-the-notes) · `test/featureSupervisor.test.ts`
+- **A doubt about the ticket is raised, never settled by the goal alone**: a plan declares where the ticket disagrees with what the planner found, and each declared conflict is a caveat ticked before approval. → [§](#the-plan) · `test/featureReviews.test.ts`
+- **A plan is searched against the project's sources before the operator sees it**: where sources are shared, a review that lists no search is refused, and every search is on the ask with what it found. → [§](#the-plan) · `test/featureReviews.test.ts`
+- **An unknown only a person can settle is a caveat ticked before approval, never an endorsement.** → [§](#the-plan) · `test/featureReviews.test.ts`
+- **A plan's approval ask waits on its live feature supervisor's review, for at most `REVIEW_WAIT_MS`**, in the rule itself, so a feature that never answers delays a plan by half an hour and never holds it. A plan whose goal is under no feature supervisor is not held at all. → [§](#the-plan) · `test/featureReviews.test.ts`
+- **A review or check left open is passed on, never lost**: at the end of the turn it was woken for, after `REVIEW_WAIT_MS`, or at once where the feature has no live supervisor. → [§](#the-plan) · `test/featureReviews.test.ts`
+- **A goal's whole is judged once, when its plan completes, and the judgement holds nothing back**: a miss is a card with the follow-up, and the goal is neither held open nor reopened. → [§](#the-whole) · `test/featureReviews.test.ts`
+- **The builder and the fleet reviewer are told the declared conflicts, the feature's ruling, its notes and the module's conventions, appended to their prompt**, and a review's departures from them reach the feature. → [§](#building-to-the-ruling) · `test/featureReviews.test.ts`
 - **Without `supervisor.featureExtension` the extension is not asked**: the feature is the item's parent Feature. → [§](#which-feature) · `test/featureSupervisor.test.ts`
 - **With `supervisor.feature` off none is born**, and every question is a card at once. → [§](#configuration) · `test/featureSupervisor.test.ts`
 - **A feature supervisor reaches a project source only through a tool listed in `sources.tools`**, under `--permission-mode dontAsk`, so any other tool on the project's servers is refused, not asked. A goal's supervisor and the fleet's get no project server. → [§](#sources) · `test/featureSources.test.ts`
@@ -93,6 +102,9 @@ marked.
 | `read_matched`      | A standing read it registered matched, or kept failing, or ended ([26](26-source-reads.md#standing-reads)); also `read_failing`, `read_ended`. |
 | `question_answered` | A question it asked with `question_ask` has its answer ([26](26-source-reads.md#questions)).                                                   |
 | `notes_corrected`   | The operator rewrote its notes from the cockpit ([correcting the notes](#correcting-the-notes)).                                               |
+| `plan_proposed`     | A goal under it proposed a plan, which waits on its review ([the plan](#the-plan)).                                                            |
+| `goal_built`        | Every part of a goal under it is done ([the whole](#the-whole)).                                                                               |
+| `review_departure`  | The fleet review of a goal's pull request found it departing from the plan, the ruling or the module ([§](#building-to-the-ruling)).           |
 
 `FEATURE_EVENT_KINDS` (`src/supervisor/feature/features.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a feature, so a worker on Feature-level work, which passes through
@@ -218,6 +230,110 @@ A private entry never reaches it, so nothing private can reach its notes and fro
 worker. Sharing by editing the entry's author in the file, rather than the cockpit's **Share with
 agents**, tells no one.
 
+## Raised, not buried
+
+A goal works from its ticket, and the ticket can be wrong. An agent that sees the ticket disagree with
+the code, the module's document, the feature's notes or a source can bury the doubt two ways: follow
+the ticket against what it found, or override the record nobody asked it to override. Telling it not
+to in a prompt is the agent's account; what follows is the arrangement. A doubt goes up, the owner
+rules, and the goal works to the ruling. The ruling is over _what is right_; the feature supervisor
+still never dispatches, picks a move or writes the tracker.
+
+It costs one feature wake per plan and one per goal, never one per push or comment.
+
+### The plan
+
+**The planner declares.** The plan document takes `conflicts` (`src/plans/planDocument.ts`, and
+`plan_submit`, `plan_correct` and the desktop plan tools): where the ticket disagrees with what the
+planner found, with what each says and where. The `issue-plan` prompt is told so by `conflictsNote`
+(`src/plans/featureReview.ts`), appended, never interpolated. Leaving it out claims there is none, and
+that claim is what the review checks. The same note tells it to put what the plan depends on that
+nothing it read settles — a customer's real need, a decision, a constraint nobody wrote down — in
+`openQuestions`, which the review searches for. It is stored on `plans.conflicts`, and a non-empty one is the
+plan caveat `conflicts` ([v1 08](../v1/08-planning.md#what-the-plan-raises-is-acknowledged-not-merely-rendered)),
+ticked before an accept.
+
+**The ask waits on the review.** A plan ingested as `awaiting_approval` whose goal is placed under a
+feature with an unretired supervisor is marked `due` on `plans.feature_review` (`{status, feature,
+note, at}`); any other plan is left unmarked and is asked about as before. Rule `plan-approval` raises no ask while the
+review is `due` or `pending` and younger than `REVIEW_WAIT_MS` (30 minutes, `reviewHolds`), so a
+feature that never answers delays a plan and never holds it, desk or no desk. At the end of each cycle
+`FeatureDesk` (`startFeatureReviews`, `src/supervisor/feature/featureReviews.ts`) puts each `due` plan
+to its goal's live feature supervisor as `pending` with a `plan_proposed` event, or settles it `none`
+where there is none, or feature supervisors are off. A replan is `due` again.
+
+**The feature searches.** A goal's planner works from the ticket, which may not hold what customers
+asked for: a month-old support ticket asking for the very thing the goal builds is in a source, not the
+ticket. So before it rules, the feature supervisor searches the project's sources it may read
+([sources](#sources)) for what bears on the plan — requests old and new, live bugs, usage, company
+goals — and for each open question the planner named. The wake shows the open questions beside the
+conflicts and says where each finding goes:
+
+- a request or need the ticket lacks is a `suggest_change` naming its record ([§](#suggesting-a-change));
+- a question a source could answer later is a `question_ask` ([26](26-source-reads.md#questions));
+- one only a person can settle is an **unknown** on the review, below.
+
+It costs no wake of its own: the search runs inside the review's.
+
+**The feature rules.** The wake lists each plan waiting on it under **Plans to review**: why this
+shape, the approach, the declared conflicts, the open questions and the parts. `review_plan { goal,
+verdict, note, undeclared?, searched?, unknowns?, reason }` settles it:
+
+- `endorse` — `endorsed`; the ask carries a line saying so (`featureReviewNote`).
+- `concerns` — `concerns`; the note is the caveat `feature-review`, ticked before an accept.
+- `undeclared { label, line }` — a conflict the plan should have declared and did not: a buried
+  doubt. It is added to the note, recorded as a `send_back` use (`misread` or `convention`) on the
+  subject `plan:<id>` ([25](25-insights.md)), and refuses `endorse`.
+- `searched [{ source, query, found }]` — each search it ran, at most ten, with what it found or
+  "nothing", so it can be run again. Where sources are shared (`sourcesFor('feature', …)`), a review
+  with none is refused; where none are, it may be empty. Each is added to the note under `Searched:`,
+  so the operator sees what was looked for on the ask.
+- `unknowns` — what the plan depends on that neither it nor any source settles. It is added to the
+  note as `Unknown, for a person to settle:` and refuses `endorse`, so it is on the `feature-review`
+  caveat, ticked before an accept.
+
+The note is the ruling on each declared conflict, and the goal hears it as a `feature_note`. A
+standing ruling belongs in the notes as well, and a wrong ticket in `suggest_change`: the ruling binds
+the goal until the operator accepts or declines the change it implies.
+
+**Never lost.** A review the feature's turn ended without settling, one older than `REVIEW_WAIT_MS`,
+and one whose feature supervisor is gone are settled `passed` (`passOnUnreviewed`,
+`passOnStaleReviews`), and the ask goes out saying it was not reviewed and why. The operator still
+approves every plan.
+
+### Building to the ruling
+
+`alignmentNoteFor` (`src/supervisor/feature/alignment.ts`) is appended to the `plan-part` prompt
+and to the `pr-review` prompt of a pull request whose issue is the goal: the conflicts the plan
+declared, the feature's ruling, its notes and the module's document and notes, each where there is
+one, and nothing at all where there is none. The builder is told to build to them and to `escalate`
+a disagreement it finds, which reaches the feature before the operator ([questions](#questions)).
+The reviewer is told to list each place the diff departs from them without saying why in
+`departures` on `review_report`: each is also a finding (`Departs from the plan: …`), so a departure
+cannot be a `clear` verdict, and it is kept on `pr_reviews.departures`. `FeatureDesk`
+(`relayDepartures`) tells the goal's live feature supervisor of a review with departures from the last
+day as `review_departure`, once per review. The review is still one round
+([v1 07](../v1/07-pull-requests.md#one-round-and-what-that-decides)).
+
+### The whole
+
+Each part is reviewed alone, so the parts can each pass and the whole still miss. When a plan's
+status reaches `complete`, `FeatureDesk` puts it to the goal's live feature supervisor as `pending` on
+`plans.feature_check` with a `goal_built` event, or settles it `none`. The wake lists it under **Goals
+built, to check**: how the plan said it would be known to work, and each part with its pull request
+and outcome. `judge_goal { goal, aligned, note, followUp?, gap?, reason }` settles it:
+
+- aligned — `aligned`, recorded.
+- not aligned — `misaligned`, and a card on the feature: what the whole misses and the follow-up it
+  would file, with **File the follow-up** and **Leave it as built**. A miss needs `followUp`, and the
+  card records the gap ([25](25-insights.md#gaps)). It counts toward the feature's three cards.
+
+A merge releases, so nothing here holds a release or reopens the goal: the check runs as soon as the
+whole exists, and a miss is put right by a follow-up the operator decides on. It sits beside the
+proof plan ([04](04-post-merge.md)), which asks whether the change works; this asks whether it is what
+the feature meant. A check is passed on unjudged as a review is. Plans already complete when
+`plans.feature_check` arrived are settled `none` on that boot (`settleChecksFromBeforeTheColumn`).
+
 ## Suggesting a change
 
 `suggest_change { story, title?, description?, acceptanceCriteria?, source, reason }` puts a new
@@ -268,6 +384,8 @@ reads it.
 | `forward_question` | Passes a goal's question to its module, or to the operator as the goal's card, with its gap.                                                                                                 |
 | `notify_goal`      | A `feature_note` for one live goal under the feature; the goal decides.                                                                                                                      |
 | `suggest_change`   | A card suggesting a new title, description or acceptance criteria for a story or the feature's own ticket ([§](#suggesting-a-change)).                                                       |
+| `review_plan`      | Endorses a goal's plan, or raises concerns the operator ticks, ruling on its conflicts and listing the sources it searched ([the plan](#the-plan)).                                          |
+| `judge_goal`       | Judges a goal's whole once its every part is done; a miss is a card with a follow-up ([the whole](#the-whole)).                                                                              |
 | `ask_operator`     | Asks its module, or raises a card, about the feature itself ([24](24-module-supervisor.md#questions)).                                                                                       |
 | `timer_set`        | Wake me later ([04](04-post-merge.md#timers)).                                                                                                                                               |
 | `notes_write`      | Replaces its notes (never a copy of the ticket) and tells its goals ([context](#the-record-and-the-notes)).                                                                                  |
@@ -279,8 +397,8 @@ reads it.
 | `read_register`    | A standing read the harness runs; `read_change`, `read_stop` ([26](26-source-reads.md#standing-reads)); a goal may hand it one once signed off ([26](26-source-reads.md#handing-a-read-up)). |
 | `hold`             | Decides to do nothing now.                                                                                                                                                                   |
 
-Like `notify_supervisor` ([19](19-fleet-supervisor.md#tools)), `notify_goal`, `answer_question` and
-`forward_question` name a goal without acting on it: each writes an event or a card, refused for a
+Like `notify_supervisor` ([19](19-fleet-supervisor.md#tools)), `notify_goal`, `answer_question`,
+`forward_question`, `review_plan` and `judge_goal` name a goal without acting on it: each writes an event or a card, refused for a
 goal or question not under its own feature, and the goal's supervisor decides on its own turn.
 
 Beside these, its turn may call the project's tools listed in `sources.tools`, and only those

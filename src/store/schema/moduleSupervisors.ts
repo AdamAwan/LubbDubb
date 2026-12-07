@@ -16,6 +16,14 @@ CREATE TABLE IF NOT EXISTS module_features (
 );
 CREATE INDEX IF NOT EXISTS module_features_module ON module_features (module);
 
+-- The module a goal with no Feature was placed in, by name, as last answered; null is none. Read by the
+-- cockpit's line alone. → docs/spec/24-module-supervisor.md#a-goal-with-no-feature
+CREATE TABLE IF NOT EXISTS module_goals (
+  goal     INTEGER PRIMARY KEY,
+  module   TEXT,
+  asked_at TEXT NOT NULL
+);
+
 -- A question a feature supervisor put to its module supervisor before the operator; goal null is the feature's own.
 -- → docs/spec/24-module-supervisor.md#questions
 CREATE TABLE IF NOT EXISTS module_questions (

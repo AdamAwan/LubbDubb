@@ -2,6 +2,7 @@ import { issueWatchGateReason } from '../issuePickup.js';
 import { planProposalHold, planProposalRef } from '../../proposals/proposals.js';
 import { describeProposedParts, planApprovalDetail, planApprovalNote } from '../../plans/planApproval.js';
 import { caveatNotice, planCaveats } from '../../plans/planCaveats.js';
+import { featureReviewNote, reviewHolds } from '../../plans/featureReview.js';
 import { liveParts, planIssueNumber } from '../../plans/parts.js';
 import type { RawAction, StageContext } from './context.js';
 
@@ -17,6 +18,7 @@ export function planApproval(s: StageContext): void {
     if (!issue || issue.state !== 'open') continue;
     if (issueWatchGateReason(issue, s.pickup) !== null) continue;
     if (planProposalHold(planProposalRef(plan.originRef), ctx.proposals ?? []) !== null) continue;
+    if (reviewHolds(plan, s.now)) continue;
     const parts = liveParts((ctx.planParts ?? []).filter((p) => p.planId === plan.id));
     const caveats = planCaveats(plan, issue, parts, s.openPrs);
     s.raw.push({
@@ -34,6 +36,7 @@ export function planApproval(s: StageContext): void {
           list: describeProposedParts(parts),
         }) +
         planApprovalNote() +
+        featureReviewNote(plan) +
         caveatNotice(caveats),
       rule: 'plan-approval',
       reason: `Issue #${issueNumber} has a ${parts.length}-part plan and approval is required before any of it is scheduled.`,

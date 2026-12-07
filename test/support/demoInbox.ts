@@ -156,8 +156,9 @@ function later(now: number): LaterItem[] {
 function laterMatches(url: URL, now: number): LaterMatchesPayload {
   const number = Number(url.pathname.split('/').pop());
   const all = later(now);
-  if (number === 300) return { matches: [{ item: all[0]!, shared: [] }] };
-  if (number === 333) return { matches: [{ item: all[1]!, shared: ['saved', 'books'] }] };
+  if (number === 300) return { matches: [{ item: all[0]!, shared: [], why: null }] };
+  if (number === 333)
+    return { matches: [{ item: all[1]!, shared: [], why: 'Asks for the saved books this goal lists' }] };
   return { matches: [] };
 }
 

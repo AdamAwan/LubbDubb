@@ -127,6 +127,8 @@ interface RuleDispatcherOptions {
   reviewRouter?: ReviewRouter;
   reviewPublisher?: ReviewPublisher;
   watchNote?: string;
+  /** What a part's builder or reviewer must line the work up with. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
+  alignmentNote?: (issueNumber: number, audience: 'build' | 'review') => string;
   watchPlanNote?: string;
   instrumentationNote?: string;
   localValidation?: () => LocalValidationPolicy;
@@ -401,6 +403,7 @@ type PromptNotes = Pick<
   | 'screenCheckNote'
   | 'validationPlanNote'
   | 'stateDeclareNote'
+  | 'alignmentNote'
 >;
 
 function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
@@ -412,6 +415,7 @@ function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
     screenCheckNote = '',
     validationPlanNote = '',
     stateDeclareNote = '',
+    alignmentNote = () => '',
   } = opts;
   return {
     watchNote,
@@ -421,6 +425,7 @@ function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
     screenCheckNote,
     validationPlanNote,
     stateDeclareNote,
+    alignmentNote,
   };
 }
 

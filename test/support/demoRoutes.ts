@@ -3,6 +3,7 @@ import { demoInboxRoutes } from './demoInbox.js';
 import { demoInsightsRoutes } from './demoInsights.js';
 import { demoSettingsRoutes } from './demoSettings.js';
 import { demoTicketsRoutes } from './demoTickets.js';
+import { demoWatchRoutes } from './demoWatch.js';
 import { fleetReading } from './demo/fleet.js';
 import { workReading } from './demo/work.js';
 
@@ -19,6 +20,7 @@ export const demoRoutes: DemoRoutes = {
   ...demoInsightsRoutes,
   ...demoSettingsRoutes,
   ...demoTicketsRoutes,
+  ...demoWatchRoutes,
 };
 
 const FILING_TARGET = { available: true, reason: null, watchable: false, target: 'AdamAwan/LubbDubb', identity: 'you' };

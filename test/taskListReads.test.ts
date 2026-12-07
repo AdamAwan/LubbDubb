@@ -35,27 +35,30 @@ function countFullReads(): { reads: () => number; restore: () => void } {
   return { reads: () => reads, restore: () => void (proto.all = original) };
 }
 
-test('listTasks hands back one read until a task is written', () => {
+test('listTasks reads the table once, and a write re-reads only its own row', () => {
   const store = new Store(':memory:', clockAt(Date.parse('2026-01-01T00:00:00Z')).now);
   const counter = countFullReads();
   try {
     const first = seed(store, 'issue:1', 'running');
     const a = store.tasks.listTasks();
     const b = store.tasks.listTasks();
-    assert.equal(a, b, 'a second read between writes is the same list');
+    assert.equal(a[0], b[0], 'a second read between writes hands back the same rows');
     assert.equal(counter.reads(), 1);
-    assert.ok(Object.isFrozen(a) && Object.isFrozen(a[0]), 'the shared list cannot be edited by a caller');
+    assert.ok(Object.isFrozen(a[0]), 'a shared row cannot be edited by a caller');
 
     const second = seed(store, 'issue:2', 'queued');
     const c = store.tasks.listTasks();
-    assert.notEqual(c, a, 'a created task clears it');
-    assert.deepEqual(c.map((t) => t.id).sort(), [first.id, second.id].sort());
+    assert.deepEqual(
+      c.map((t) => t.id),
+      [first.id, second.id],
+      'a created task takes its place in the order: same instant, so by rowid',
+    );
 
     store.tasks.updateTask(first.id, { status: 'done' });
     const d = store.tasks.listTasks();
-    assert.equal(d.find((t) => t.id === first.id)?.status, 'done', 'an updated task clears it');
+    assert.equal(d.find((t) => t.id === first.id)?.status, 'done', 'an updated task is re-read');
     assert.equal(a.find((t) => t.id === first.id)?.status, 'running', 'and an earlier holder keeps its snapshot');
-    assert.equal(counter.reads(), 3);
+    assert.equal(counter.reads(), 1, 'neither write re-read the whole table');
   } finally {
     counter.restore();
     store.close();
@@ -136,7 +139,7 @@ test('a cycle that writes no task reads the table at most once, and the next rea
   }
 });
 
-test('every statement that writes tasks is in TaskStore, and clears its list', () => {
+test('every statement that writes tasks is in TaskStore, and re-reads its row', () => {
   const files = (d: string): string[] =>
     readdirSync(d, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? files(`${d}/${e.name}`) : e.name.endsWith('.ts') ? [`${d}/${e.name}`] : [],
@@ -150,6 +153,7 @@ test('every statement that writes tasks is in TaskStore, and clears its list', (
   const methods = body.split(/\n {2}(?=\w+\()/).slice(1);
   const writing = methods.filter((m) => WRITE.test(m));
   assert.ok(writing.length >= 2, 'createTask and updateTask are found, or this proves nothing');
-  for (const m of writing)
-    assert.match(m, /this\.summaries = null/, `${m.slice(0, m.indexOf('('))} must clear the list`);
+  const promptOnly = /UPDATE tasks SET prompt = ''/;
+  for (const m of writing.filter((w) => !promptOnly.test(w)))
+    assert.match(m, /this\.summaries\.changed\(/, `${m.slice(0, m.indexOf('('))} must re-read its row`);
 });

@@ -7,7 +7,6 @@ export const SKILL_NAMES = [
   'clarify',
   'describe',
   'discuss',
-  'eject',
   'extension',
   'feature',
   'file',
@@ -38,10 +37,6 @@ export function discussPrompt(issueNumber: number): string {
 /** → docs/spec/40-discussions.md#talking-it-through-in-claude */
 export function discussionPrompt(issueNumber: number): string {
   return skillPrompt('discuss', `${issueNumber} `);
-}
-
-export function ejectPrompt(issueNumber: number): string {
-  return skillPrompt('eject', String(issueNumber));
 }
 
 export function localRunPrompt(issueNumber: number): string {
@@ -76,13 +71,4 @@ export function questionPrompt(): string {
 /** → docs/spec/44-needs-you.md#is-a-chat-listening */
 export function listenPrompt(): string {
   return skillPrompt('listen').trimEnd();
-}
-
-/** → docs/spec/44-needs-you.md#the-claude-button */
-export function prPrompt(prNumber: number): string {
-  return skillPrompt('pr', String(prNumber));
-}
-
-export function askOnlyPrompt(askId: string): string {
-  return skillPrompt('next', `${askId} only`);
 }

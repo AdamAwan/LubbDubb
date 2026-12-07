@@ -42,12 +42,17 @@ export const DEPLOYMENT_FIELDS: readonly ConfigField[] = [
     access: 'advanced',
     why: 'The folder discussion files are kept in, one per story or feature — may be inside an Obsidian vault. Unset turns discussions off.',
   },
-  { path: 'inbox.model', type: 'string', access: 'plain', why: 'The model the inbox’s sorting turn runs on.' },
+  {
+    path: 'inbox.model',
+    type: 'string',
+    access: 'plain',
+    why: 'The model the inbox’s sorting and match turns run on.',
+  },
   {
     path: 'inbox.effort',
     type: 'string',
     access: 'plain',
-    why: 'The effort the inbox’s sorting turn runs at. Empty passes no effort, for a model that takes none.',
+    why: 'The effort the inbox’s sorting and match turns run at. Empty passes no effort, for a model that takes none.',
   },
   {
     path: 'inboxTeams.mcpConfig',

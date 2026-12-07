@@ -51,6 +51,7 @@ function input(over: Partial<FindingsInput> = {}): FindingsInput {
     merges: [],
     sendBacks: [],
     mcpCalls: [],
+    missingResources: [],
     reviewStacks: [],
     labelUses: [],
     checkVerdicts: [],
@@ -219,6 +220,27 @@ test('a tool refused on more than half its calls trips, and sends the overseer t
     'half is not more than half',
   );
   assert.equal(unreachableTool(input()).counted, false);
+});
+
+test('a resource missing on a goal trips the tool finding, one per goal, and sends the overseer to provide it', () => {
+  const missing = (name: string, originRef = 'issue:12') => ({
+    originRef,
+    goal: 12,
+    name,
+    askedAt: iso(NOW - 3 * DAY),
+  });
+  const { counted, found } = unreachableTool(input({ missingResources: [missing('dump.sql'), missing('shot.png')] }));
+  assert.equal(counted, true, 'a missing resource is something to count, with no tool called');
+  assert.equal(found.length, 1);
+  assert.equal(found[0]!.subject, 'resource:issue:12');
+  assert.equal(found[0]!.goal, 12);
+  assert.equal(found[0]!.lines[0]!.check, 'unreachable_tool');
+  assert.match(found[0]!.lines[0]!.sentence, /#12 is missing 2 resources .*dump\.sql.*shot\.png/);
+  assert.equal(found[0]!.cost.note, '2 missing resources');
+  assert.deepEqual(
+    found[0]!.actions.map((a) => a.id),
+    ['needs_you', 'proof:12'],
+  );
 });
 
 test('a review-comment kind trips when it rose three weeks running and is over an hour', () => {

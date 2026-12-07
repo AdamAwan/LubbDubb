@@ -42,7 +42,7 @@ export function AssignButtons({ ask, actions }: { ask: AssignAsk; actions: Cockp
   );
 }
 
-export function ShortlistButtons({
+function ShortlistButtons({
   people,
   search,
   onPick,
@@ -140,7 +140,7 @@ export function AssignGroup({
 }
 
 /** Every ask ticked until unticked; `each` makes one write per ticked pull request. */
-export function useTicks(asks: readonly AssignAsk[]): {
+function useTicks(asks: readonly AssignAsk[]): {
   skipped: ReadonlySet<number>;
   ticked: number[];
   toggle: (n: number) => void;

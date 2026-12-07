@@ -190,7 +190,12 @@ test('an amendment without a hint leaves the standing one in place', () => {
 test('the hint is a caveat labelled for what it is, with the intents or the reason as its detail', () => {
   const issue = { number: 12, linkedPrNumber: null } as unknown as Issue;
   const caveat = (watchHint: WatchHint | null) =>
-    planCaveats({ risks: null, openQuestions: null, watchHint }, issue, [], []).find((c) => c.id === 'watch');
+    planCaveats(
+      { risks: null, openQuestions: null, watchHint, conflicts: null, featureReview: null },
+      issue,
+      [],
+      [],
+    ).find((c) => c.id === 'watch');
 
   assert.equal(caveat(null), undefined, 'a plan with no hint raises no box');
   const intents = caveat({

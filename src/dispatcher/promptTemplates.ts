@@ -67,6 +67,7 @@ type PromptId =
   | 'signals'
   | 'inbox-sort'
   | 'inbox-teams-scan'
+  | 'inbox-match'
   | 'read-question'
   | 'source-script-promote';
 

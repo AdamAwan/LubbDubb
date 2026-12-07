@@ -157,7 +157,6 @@ function OpenAgent({
       onClose={() => actions.select(null)}
       onRespond={(text) => actions.respondAgent(agent.id, text)}
       onKill={() => actions.killAgent(agent.id)}
-      onEject={state.config.ejectionEnabled === false ? undefined : (reason) => actions.ejectAgent(agent.id, reason)}
       onComplete={() => actions.completeAgent(agent.id)}
       onInterrupt={() => actions.interruptAgent(agent.id)}
       onResume={() => actions.resumeAgent(agent.id)}

@@ -76,6 +76,7 @@ const PlanDocumentSchema = z
     outOfScope: z.string().min(1).optional(),
     alternatives: z.string().min(1).optional(),
     openQuestions: z.string().min(1).optional(),
+    conflicts: z.string().min(1).optional(),
     verification: z.string().min(1).optional(),
     evidence: z
       .array(EvidenceSchema)

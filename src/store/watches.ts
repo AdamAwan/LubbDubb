@@ -455,18 +455,37 @@ export class WatchStore {
     const rows = this.ctx
       .prep(`SELECT * FROM watch_readings ORDER BY read_at ASC, check_id ASC`)
       .all() as WatchReadingRow[];
-    return rows.map((r) => ({
-      goalRef: r.goal_ref,
-      environment: r.environment,
-      checkId: r.check_id,
-      readAt: r.read_at,
-      verdict: r.verdict as WatchCheckVerdict,
-      rows: r.rows_read,
-      value: r.value,
-      detail: r.detail,
-      readBy: r.read_by === 'operator' ? 'operator' : 'harness',
-    }));
+    return rows.map(hydrateReading);
   }
+
+  /** Each check's newest reading on each environment, of one goal or of all. */
+  listLatestWatchReadings(goalRef?: string): WatchReading[] {
+    const rows = (
+      goalRef === undefined
+        ? this.ctx.prep(`${LATEST_READINGS} ORDER BY w.read_at ASC, w.check_id ASC`).all()
+        : this.ctx.prep(`${LATEST_READINGS} WHERE w.goal_ref=? ORDER BY w.read_at ASC, w.check_id ASC`).all(goalRef)
+    ) as WatchReadingRow[];
+    return rows.map(hydrateReading);
+  }
+}
+
+const LATEST_READINGS = `SELECT w.* FROM watch_readings w
+  JOIN (SELECT goal_ref, environment, check_id, MAX(read_at) AS read_at
+          FROM watch_readings GROUP BY goal_ref, environment, check_id) n
+    USING (goal_ref, environment, check_id, read_at)`;
+
+function hydrateReading(r: WatchReadingRow): WatchReading {
+  return {
+    goalRef: r.goal_ref,
+    environment: r.environment,
+    checkId: r.check_id,
+    readAt: r.read_at,
+    verdict: r.verdict as WatchCheckVerdict,
+    rows: r.rows_read,
+    value: r.value,
+    detail: r.detail,
+    readBy: r.read_by === 'operator' ? 'operator' : 'harness',
+  };
 }
 
 function hydrateAsk(row: WatchAskRow): WatchAsk {

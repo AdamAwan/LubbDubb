@@ -39,7 +39,6 @@ import { applyInvestigateLabel, issueWatchContext } from '../issueWatch.js';
 import { appraisalHandler } from '../handled/handled.js';
 import { PermissionDesk } from '../agents/permissionDesk.js';
 import { RecoveryDesk } from '../agents/recoveryDesk.js';
-import { EjectionDesk } from '../ejection/desk.js';
 import { ActionExecutor } from '../executor/actionExecutor.js';
 import { ReadyingBoard } from '../executor/readying.js';
 import { loadPromptTemplates, type PromptTemplates } from '../dispatcher/promptTemplates.js';
@@ -60,7 +59,7 @@ import { LocalRunWatch } from '../localRun/watch.js';
 import { LiveConfig } from '../config/configApply.js';
 import { ErrorLog } from '../errorLog.js';
 import { lateReads } from '../server/askReads.js';
-import { Listener, wireAutoSend } from './systemListen.js';
+import { buildListener, type Listener, wireAutoSend } from './systemListen.js';
 import type { SetupReading } from '../setup/reading.js';
 import {
   type BuildOptions,
@@ -116,7 +115,6 @@ export interface System {
   permissions: PermissionDesk;
   areaPaths: AreaPathDirectory;
   recovery: RecoveryDesk;
-  ejections: EjectionDesk;
   executor: ActionExecutor;
   readying: ReadyingBoard;
   dispatcher: Dispatcher;
@@ -202,6 +200,7 @@ export interface System {
   inbox: InboxFiles;
   /** Sorts new drops; null where no sorting turn may launch or the inbox is off. */
   inboxSorter: InboxSortDesk | null;
+  inboxMatcher: ReturnType<typeof buildInbox>['inboxMatcher'];
   /** Reads the Teams chats for the inbox; `off` says why a configured one cannot run; null where none is. → docs/spec/16-inbox.md#teams */
   teams: TeamsScanDesk | { off: string } | null;
 }
@@ -210,7 +209,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const late = lateBinding();
   const base = buildFoundation(config, opts);
   const runtime = buildAgentRuntime(config, opts, base);
-  const listener = new Listener(opts.listenClock);
+  const listener = buildListener(base.store, opts.listenClock);
   const channels = buildChannels(config, base, late, listener);
   const crew = buildAgentManager(config, base, runtime, channels, late);
   const fleet = buildFleet(config, opts, base, channels, crew);
@@ -239,7 +238,6 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     permissions: fleet.permissions,
     areaPaths: base.areaPaths,
     recovery: fleet.recovery,
-    ejections: fleet.ejections,
     executor: fleet.executor,
     readying: fleet.readying,
     dispatcher: fleet.dispatcher,
@@ -423,7 +421,6 @@ function buildHarness(
     remoteRuns: reads.remoteRuns,
     landings: fleet.landings,
     recovery: fleet.recovery,
-    ejections: fleet.ejections,
     escalations: fleet.escalations,
     fleet: fleet.agents,
     pool: bench.pool,

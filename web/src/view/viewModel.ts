@@ -4,7 +4,6 @@ import type {
   SetupPayload,
   TaskSummary,
   AgentFlag,
-  EjectionView,
   OrphanedWork,
   Escalation,
   Proposal,
@@ -29,9 +28,9 @@ import type {
   ErrorsSort,
   FeatureDensity,
   FeatureMode,
+  WatchFilter,
   FeaturePrFilter,
   FeatureSort,
-  OverviewShape,
   Place,
 } from '../cockpit/place.js';
 import type { OrchView, SourceView, SupervisorView } from '../cockpit/orchPlace.js';
@@ -46,8 +45,6 @@ export interface CockpitView {
 
   crashed: OrphanedWork[];
   live: Agent[];
-  deskRuns: DeskRun[];
-  ejected: EjectionView[];
   readying: ReadyingAction[];
   upNext: QueueItem[];
   past: Agent[];
@@ -88,8 +85,8 @@ export interface CockpitView {
   errorsSort: ErrorsSort;
   errorsShow: ErrorsShow;
   errorsText: string | null;
-  overviewShape: OverviewShape;
   featureMode: FeatureMode;
+  watchFilter: WatchFilter;
   featurePrs: FeaturePrFilter;
   feedGoal: number | null;
   orchView: OrchView;
@@ -128,35 +125,6 @@ export interface CockpitView {
 }
 
 const LIVE_STATUSES = ['starting', 'running', 'waiting'];
-
-export function runningAgents(agents: readonly Agent[]): number {
-  return agents.filter((a) => a.status === 'running').length;
-}
-
-export interface DeskRun {
-  checkId: string;
-  letter: string;
-  title: string;
-  originRef: string;
-  label: string;
-  claimedAt: string;
-}
-
-function buildDeskRuns(state: AppState): DeskRun[] {
-  return (state.validationChecks ?? []).flatMap((check) => {
-    if (check.claimedBy === null || check.claimedAt === null) return [];
-    return [
-      {
-        checkId: check.id,
-        letter: check.letter,
-        title: check.title,
-        originRef: check.originRef,
-        label: check.claimedBy,
-        claimedAt: check.claimedAt,
-      },
-    ];
-  });
-}
 
 interface StateInputs {
   state: AppState;
@@ -200,8 +168,8 @@ interface StateInputs {
   errorsSort?: ErrorsSort;
   errorsShow?: ErrorsShow;
   errorsText?: string | null;
-  overviewShape?: OverviewShape;
   featureMode?: FeatureMode;
+  watchFilter?: WatchFilter;
   featurePrs?: FeaturePrFilter;
   feedGoal?: number | null;
   orchView?: OrchView;
@@ -286,8 +254,6 @@ export function buildStateView(input: StateInputs): StateView {
 
     crashed,
     live,
-    deskRuns: buildDeskRuns(state),
-    ejected: (state.ejections ?? []).filter((e) => e.settledAt === null),
     readying: state.readying,
     upNext: buildUpNext(state, live),
     past,
@@ -381,8 +347,8 @@ function featuresView(input: StateInputs) {
     errorsSort: input.errorsSort ?? 'state',
     errorsShow: input.errorsShow ?? 'all',
     errorsText: input.errorsText ?? null,
-    overviewShape: input.overviewShape ?? 'cards',
     featureMode: input.featureMode ?? 'board',
+    watchFilter: input.watchFilter ?? 'all',
     featurePrs: input.featurePrs ?? 'open',
   } satisfies Partial<CockpitView>;
 }

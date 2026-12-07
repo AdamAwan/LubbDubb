@@ -36,7 +36,10 @@ const SORTED = JSON.stringify({
   items: [{ kind: 'decision', title: 'No new payment providers', quote: 'finance says no', home: 412, why: 'x' }],
 });
 
-const brain: InboxBrain = { sort: () => Promise.resolve({ kind: 'ok', usage: null, text: SORTED }) };
+const brain: InboxBrain = {
+  sort: () => Promise.resolve({ kind: 'ok', usage: null, text: SORTED }),
+  judge: () => Promise.resolve({ kind: 'ok', usage: null, text: '{"related":[]}' }),
+};
 
 const TEAMS: InboxTeamsConfig = {
   mcpConfig: 'teams-mcp.json',

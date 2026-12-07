@@ -66,7 +66,7 @@ function goalView(mutate: (state: CockpitView['state']) => void): CockpitView {
     viewingScratchpad: null,
     selectedGoal: target,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 }
 

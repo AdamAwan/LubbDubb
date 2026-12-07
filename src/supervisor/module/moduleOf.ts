@@ -6,12 +6,12 @@ import type { Issue } from '../../types.js';
 
 // → docs/spec/24-module-supervisor.md#which-module
 
-/** An answer, or `unknown` where the extension could not give one: an unknown never moves a feature. */
+/** An answer, or `unknown` where the extension could not give one: an unknown never moves an item. */
 type ModuleAnswer = { module: string; doc: string } | { module: null } | 'unknown';
 
-/** Which module a feature belongs to. Only a project's extension answers it: there is no built-in default. */
+/** Which module a Feature, or a goal with no Feature, belongs to. Only a project's extension answers it: there is no built-in default. */
 export interface ModuleOf {
-  moduleOf(feature: Issue): Promise<ModuleAnswer>;
+  moduleOf(item: Issue): Promise<ModuleAnswer>;
 }
 
 type ModuleHost = Pick<ExtensionHost<ExtensionSlots>, 'call'>;
@@ -22,21 +22,21 @@ class ExtensionModuleOf implements ModuleOf {
     private readonly errors: ErrorRecorder,
   ) {}
 
-  async moduleOf(feature: Issue): Promise<ModuleAnswer> {
-    const parent = feature.parent ?? null;
+  async moduleOf(item: Issue): Promise<ModuleAnswer> {
+    const parent = item.parent ?? null;
     const answer = await this.host.call('moduleOf', {
       item: {
-        number: feature.number,
-        title: feature.title,
-        type: feature.issueType ?? null,
-        labels: [...feature.labels],
+        number: item.number,
+        title: item.title,
+        type: item.issueType ?? null,
+        labels: [...item.labels],
         parent: parent === null ? null : { number: parent.number, title: parent.title, type: parent.issueType },
       },
     });
     if (answer.ok) return answer.value;
     this.errors.record({
       source: 'runtime',
-      message: `The project's extension could not say which module feature #${feature.number} belongs to.`,
+      message: `The project's extension could not say which module #${item.number} belongs to.`,
       detail: answer.detail,
     });
     return 'unknown';

@@ -166,6 +166,7 @@ function partCandidate(
         s.discussionNote(issueNumber) +
         budgetNote(s.planning.fileBudget) +
         partOutcomeNote(part) +
+        s.alignmentNote(issueNumber, 'build') +
         s.instrumentationNote +
         s.stateDeclareNote,
       originRef: origin,

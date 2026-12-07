@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { DESKTOP_EJECTION_TOOLS } from './desktopEjection.js';
 import { DESKTOP_SEQUENCE_TOOLS } from './desktopSequence.js';
 import { DESKTOP_FEATURE_TOOLS } from './desktopFeature.js';
 import { DESKTOP_DISCUSSION_TOOLS } from './desktopDiscussion.js';
@@ -414,7 +413,6 @@ const DESKTOP_TOOLS: Record<DesktopToolName, DesktopToolFactory> = {
   job_create: jobCreate,
   ticket_target: ticketTarget,
   agent_control: agentControl,
-  ...DESKTOP_EJECTION_TOOLS,
   validation_read: validationRead,
   validation_claim: validationClaim,
   validation_report: validationReport,
