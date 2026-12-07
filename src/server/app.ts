@@ -23,7 +23,6 @@ import {
   register as registerArtifacts,
 } from './routes/artifacts.js';
 import { register as registerControl } from './routes/control.js';
-import { register as registerEjections } from './routes/ejections.js';
 import { register as registerDiscussions } from './routes/discussions.js';
 import { register as registerEscalations } from './routes/escalations.js';
 import { register as registerFaultReports } from './routes/faultReports.js';
@@ -74,7 +73,6 @@ const ROUTE_MODULES: RouteModule[] = [
   registerBotPrs,
   registerControl,
   registerDiscussions,
-  registerEjections,
   registerEscalations,
   registerFaultReports,
   registerFeatures,

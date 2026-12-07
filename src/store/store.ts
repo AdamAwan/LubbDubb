@@ -22,7 +22,6 @@ import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
 import { FeatureSupervisorStore } from './featureSupervisors.js';
 import { ModuleSupervisorStore, MODULE_SUPERVISOR_COLUMNS } from './moduleSupervisors.js';
-import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
 import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
 import { RankingStore } from './rankings.js';
@@ -130,6 +129,8 @@ const OBSTACLE_RETIRED_TABLES: readonly string[] = [
 
 const CLAIM_FOLD_RETIRED_TABLES: readonly string[] = ['lessons'];
 
+const EJECTION_RETIRED_TABLES: readonly string[] = ['ejections'];
+
 const UNDROPPED_RETIRED_TABLES: readonly string[] = [
   'connector_events',
   'pr_review_intake',
@@ -156,6 +157,7 @@ function migrate(db: Database.Database, clock: Clock): void {
     ...GOAL_CRITERIA_RETIRED_TABLES,
     ...OBSTACLE_RETIRED_TABLES,
     ...CLAIM_FOLD_RETIRED_TABLES,
+    ...EJECTION_RETIRED_TABLES,
     ...UNDROPPED_RETIRED_TABLES,
   ]);
   const intentsAreNew = !tableExists(db, 'remote_run_intents');
@@ -185,7 +187,6 @@ function migrate(db: Database.Database, clock: Clock): void {
     PR_THREAD_LABEL_COLUMNS,
     SCRATCH_COLUMNS,
     SEQUENCE_COLUMNS,
-    EJECTION_COLUMNS,
     SHELF_COLUMNS,
     PR_DESCRIPTION_COLUMNS,
     APP_ERROR_COLUMNS,
@@ -245,7 +246,6 @@ export class Store {
   readonly supervisor: SupervisorStore;
   readonly features: FeatureSupervisorStore;
   readonly modules: ModuleSupervisorStore;
-  readonly ejections: EjectionStore;
   readonly shelves: ShelfStore;
   readonly profileOverrides: ProfileOverrideStore;
   readonly remedies: RemedyStore;
@@ -325,7 +325,6 @@ export class Store {
     this.supervisor = new SupervisorStore(ctx);
     this.features = new FeatureSupervisorStore(ctx);
     this.modules = new ModuleSupervisorStore(ctx);
-    this.ejections = new EjectionStore(ctx);
     this.shelves = new ShelfStore(ctx);
     this.profileOverrides = new ProfileOverrideStore(ctx);
     this.pool = new PoolStore(ctx);

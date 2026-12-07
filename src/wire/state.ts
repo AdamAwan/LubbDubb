@@ -15,7 +15,6 @@ import type {
   AgentFlag,
   BugFiling,
   Decision,
-  Ejection,
   EnvironmentGate,
   EnvironmentGateRelease,
   EnvironmentHealthReading,
@@ -99,7 +98,6 @@ export interface CockpitEnvironment {
 interface CockpitConfig {
   /** Every environment, in promotion order — the order the obligations come due in. */
   environments: CockpitEnvironment[];
-  ejectionEnabled: boolean;
   heartbeatIntervalMs: number;
   maxConcurrentAgents: number;
   watchLabel: string;
@@ -232,7 +230,6 @@ export interface CockpitState {
   agents: Agent[];
   agentProgress: AgentProgress[];
   endedAgents: number;
-  ejections: EjectionView[];
   readying: ReadyingAction[];
   parkedOnLimit: string[];
   stallParks: StallPark[];
@@ -265,11 +262,6 @@ export interface CockpitState {
   listener: ListenerView;
   /** Every supervisor's line and the newest feed rows. → docs/spec/06-feed.md#streaming */
   supervisor: SupervisorSection;
-}
-
-export interface EjectionView extends Ejection {
-  expiresAt: string | null;
-  neverContacted: boolean;
 }
 
 /** One declared group of environments, drawn as the one place it stands for. */

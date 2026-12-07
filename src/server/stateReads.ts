@@ -3,11 +3,10 @@ import { issueOriginRef } from '../issueOrigins.js';
 import type { System } from '../system/system.js';
 import type { Decision, IssueInstruction, Plan, PlanPart, WorldSnapshot } from '../types.js';
 import type { Store } from '../store/store.js';
-import type { EjectionView, PlanPartView, PlanView, ValidationCheckView, ValidationResourceView } from '../wire.js';
+import type { PlanPartView, PlanView, ValidationCheckView, ValidationResourceView } from '../wire.js';
 import { buildRefUrls, decisionSubjectRef, issueCommentRef } from './refUrls.js';
 import { fleetHistory } from './fleetHistory.js';
 import { reopenedBaseline } from '../pr/prThreads.js';
-import { expiresAt } from '../ejection/policy.js';
 import type { IssuePickupContext } from '../dispatcher/issuePickup.js';
 import { investigationStandings } from '../intake/investigation.js';
 import { blockedGoals } from '../escalation/blocked.js';
@@ -45,8 +44,6 @@ export interface SnapshotOpts {
   setup?: SetupReading | null;
 }
 
-const EJECTION_ROWS = 40;
-
 type BaseReads = ReturnType<typeof baseReads>;
 type PlanReadsOn = BaseReads & ReturnType<typeof planReads>;
 type VerdictReadsOn = PlanReadsOn & ReturnType<typeof verdictReads>;
@@ -71,14 +68,6 @@ export function baseReads(system: System, opts: SnapshotOpts | undefined) {
   const attachments = once(() => store.jobs.listAllAttachments());
   const jobs = once(() => store.jobs.listJobs());
   const humanTasks = store.humanTasks.listHumanTasks();
-  const ejectionViews = (): EjectionView[] =>
-    store.ejections.listEjections(EJECTION_ROWS).map((row) => ({
-      ...row,
-      expiresAt: expiresAt(row.ejectedAt, config.ejection),
-      neverContacted:
-        row.lastSeenAt === null &&
-        Date.now() - Date.parse(row.ejectedAt) >= config.ejection.contactGraceMinutes * 60_000,
-    }));
   const allHumanTasks = once(() => store.humanTasks.listAllHumanTasks());
   const watchAsks = once(() => openWatchAsks(store, { tasks: allHumanTasks() }));
   const proposals = store.escalations.listProposals();
@@ -110,7 +99,6 @@ export function baseReads(system: System, opts: SnapshotOpts | undefined) {
     attachments,
     jobs,
     humanTasks,
-    ejectionViews,
     allHumanTasks,
     watchAsks,
     proposals,

@@ -64,8 +64,6 @@ function agentActions(then: Then, go: Go) {
     liftAgentProfile: (id, profile) => then(api.liftAgentProfile(id, profile)),
     respondAgent: (id, text) => api.respondAgent(id, text).then(() => undefined),
     resumeAgent: (id) => then(api.resumeAgent(id)),
-    ejectAgent: (id, reason) => then(api.ejectAgent(id, reason)),
-    settleEjection: (id, outcome, note) => then(api.settleEjection(id, outcome, note)),
     extendStall: (id) => then(api.extendStall(id)),
   } satisfies Partial<CockpitActions>;
 }

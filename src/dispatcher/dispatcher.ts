@@ -41,7 +41,6 @@ import type {
   ValidationPlanRecord,
   WatchPlanRecord,
   PlanCaveatAnswer,
-  Ejection,
   Shelf,
   WorldEvent,
   WorldSnapshot,
@@ -75,7 +74,6 @@ export interface DispatchContext {
   openEscalations: Escalation[];
   queuedJobs: Job[];
   standingJobs?: Job[];
-  ejections?: Ejection[];
   /** Open shelves; a `shelved` one holds its origin. → docs/spec/15-shelving.md */
   shelves?: Shelf[];
   plans?: Plan[];

@@ -4,7 +4,6 @@ import type {
   SetupPayload,
   TaskSummary,
   AgentFlag,
-  EjectionView,
   OrphanedWork,
   Escalation,
   Proposal,
@@ -46,7 +45,6 @@ export interface CockpitView {
 
   crashed: OrphanedWork[];
   live: Agent[];
-  ejected: EjectionView[];
   readying: ReadyingAction[];
   upNext: QueueItem[];
   past: Agent[];
@@ -256,7 +254,6 @@ export function buildStateView(input: StateInputs): StateView {
 
     crashed,
     live,
-    ejected: (state.ejections ?? []).filter((e) => e.settledAt === null),
     readying: state.readying,
     upNext: buildUpNext(state, live),
     past,

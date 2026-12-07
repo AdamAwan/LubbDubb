@@ -44,7 +44,6 @@ const PLUGIN_SKILLS = [
   'clarify',
   'describe',
   'discuss',
-  'eject',
   'extension',
   'feature',
   'file',

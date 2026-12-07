@@ -49,8 +49,6 @@ export type {
   DiscussionEntry,
   DiscussionEntryState,
   DiscussionKind,
-  Ejection,
-  EjectionOutcome,
   EnvironmentGate,
   EnvironmentGateRelease,
   EnvironmentHealthReading,

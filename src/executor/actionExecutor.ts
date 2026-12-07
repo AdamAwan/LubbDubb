@@ -198,8 +198,6 @@ export class ActionExecutor {
     const origin = action.originRef;
     if (origin && (store.tasks.findActiveTaskByOrigin(origin) || store.jobs.findStandingJobByOrigin(origin)))
       return { outcome: 'skipped', detail: `Skipped: work for ${origin} is already in flight.` };
-    if (origin && store.ejections.liveEjectionForOrigin(origin))
-      return { outcome: 'skipped', detail: `Skipped: an operator holds ${origin} at their own keyboard.` };
     const held = shelfHold(store, action);
     if (held) return held;
     const branchHeld =
@@ -222,14 +220,6 @@ export class ActionExecutor {
 
   private branchRefusal(branch: string, ownShelf: string | null = null): AdmissionRefusal | null {
     const { store } = this.deps;
-    const ejected = store.ejections.ejectionOnBranch(branch);
-    if (ejected)
-      return {
-        outcome: 'deferred',
-        detail:
-          `Deferred: branch ${branch} is held by an ejection (${ejected.id}); an operator has its ` +
-          'worktree at their own keyboard. Will retry when they hand it back.',
-      };
     const shelved = shelfOnBranch(store, branch, ownShelf);
     if (shelved) return shelved;
     const held = store.tasks.findActiveTaskByBranch(branch);

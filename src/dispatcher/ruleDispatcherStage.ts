@@ -29,7 +29,6 @@ import { blockedGoals } from '../escalation/blocked.js';
 export function activeOriginsOf(ctx: DispatchContext): Set<string> {
   const activeOrigins = new Set(ctx.tasks.filter((t) => isActive(t) && t.originRef).map((t) => t.originRef as string));
   for (const job of ctx.standingJobs ?? []) if (job.originRef) activeOrigins.add(job.originRef);
-  for (const held of ctx.ejections ?? []) activeOrigins.add(held.originRef);
   for (const shelf of ctx.shelves ?? []) if (shelf.status === 'shelved') activeOrigins.add(shelf.originRef);
   return activeOrigins;
 }

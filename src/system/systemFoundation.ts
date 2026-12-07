@@ -63,7 +63,6 @@ import { PERMISSION_PROMPT_TOOL } from '../mcp/names.js';
 import { PermissionDesk } from '../agents/permissionDesk.js';
 import { PrAssignDesk } from '../pr/prAssignAsk.js';
 import { RecoveryDesk } from '../agents/recoveryDesk.js';
-import { EjectionDesk } from '../ejection/desk.js';
 import { ActionExecutor } from '../executor/actionExecutor.js';
 import { lessonLabelFor, watchLabelFor } from '../watchLabels.js';
 import { Harness } from '../harness.js';
@@ -157,7 +156,6 @@ export interface Late {
   escalations: EscalationInbox;
   permissions: PermissionDesk;
   recovery: RecoveryDesk;
-  ejections: EjectionDesk;
   proposals: ProposalDesk;
   executor: ActionExecutor;
   filing: TicketFiler;
@@ -206,7 +204,6 @@ export function lateParts({ fleet, envs, lessons, bench, harness, local, intake,
     escalations: fleet.escalations,
     permissions: fleet.permissions,
     recovery: fleet.recovery,
-    ejections: fleet.ejections,
     proposals: fleet.proposals,
     executor: fleet.executor,
     filing: bench.filing,
@@ -331,18 +328,12 @@ export function buildFoundation(config: Config, opts: BuildOptions) {
       config.worktreeRoot,
       {
         get size() {
-          // Grown by the ejections and shelves, not shared with them: a held slot the cap did not
+          // Grown by the shelves, not shared with them: a held slot the cap did not
           // account for is a dispatch refused for want of a directory, forever.
-          return (
-            defaultPoolSize(runtimeControl.cap) +
-            store.ejections.liveEjections().length +
-            store.shelves.countOpenWithBranch()
-          );
+          return defaultPoolSize(runtimeControl.cap) + store.shelves.countOpenWithBranch();
         },
         held: (branch) =>
-          store.tasks.findActiveTaskByBranch(branch) !== null ||
-          store.ejections.ejectionOnBranch(branch) !== null ||
-          store.shelves.openOnBranch(branch) !== null,
+          store.tasks.findActiveTaskByBranch(branch) !== null || store.shelves.openOnBranch(branch) !== null,
       },
       config.localRunRoot,
       errors,

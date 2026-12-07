@@ -39,7 +39,6 @@ import { applyInvestigateLabel, issueWatchContext } from '../issueWatch.js';
 import { appraisalHandler } from '../handled/handled.js';
 import { PermissionDesk } from '../agents/permissionDesk.js';
 import { RecoveryDesk } from '../agents/recoveryDesk.js';
-import { EjectionDesk } from '../ejection/desk.js';
 import { ActionExecutor } from '../executor/actionExecutor.js';
 import { ReadyingBoard } from '../executor/readying.js';
 import { loadPromptTemplates, type PromptTemplates } from '../dispatcher/promptTemplates.js';
@@ -116,7 +115,6 @@ export interface System {
   permissions: PermissionDesk;
   areaPaths: AreaPathDirectory;
   recovery: RecoveryDesk;
-  ejections: EjectionDesk;
   executor: ActionExecutor;
   readying: ReadyingBoard;
   dispatcher: Dispatcher;
@@ -240,7 +238,6 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     permissions: fleet.permissions,
     areaPaths: base.areaPaths,
     recovery: fleet.recovery,
-    ejections: fleet.ejections,
     executor: fleet.executor,
     readying: fleet.readying,
     dispatcher: fleet.dispatcher,
@@ -424,7 +421,6 @@ function buildHarness(
     remoteRuns: reads.remoteRuns,
     landings: fleet.landings,
     recovery: fleet.recovery,
-    ejections: fleet.ejections,
     escalations: fleet.escalations,
     fleet: fleet.agents,
     pool: bench.pool,
