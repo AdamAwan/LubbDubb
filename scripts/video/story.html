@@ -13,20 +13,11 @@ p.sub{font-size:36px;color:var(--muted);margin-top:28px;text-align:center}
 .logo{width:260px;height:260px}
 .goal{position:absolute;top:178px;left:50%;transform:translateX(-50%);padding:12px 26px;border-radius:999px;background:var(--panel2);border:1px solid var(--border);font-size:26px;font-weight:600;color:var(--muted);white-space:nowrap}
 .track{position:absolute;left:170px;top:300px;width:1580px;height:80px}
-.rail,.fill{position:absolute;left:0;top:18px;height:4px;border-radius:2px;background:var(--border);width:100%}
-.fill{background:var(--green);width:0}
 .dot{position:absolute;top:8px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--panel2);border:3px solid var(--border)}
-.dot.done{background:#14331f;border-color:var(--green)}.dot.on{background:var(--accent);border-color:var(--accent)}
 .lbl{position:absolute;top:44px;transform:translateX(-50%);font-size:21px;font-weight:600;color:var(--muted);white-space:nowrap}
 .lbl.on{color:var(--text)}
 #rider{position:absolute;top:-64px;width:60px;height:60px;margin-left:-30px}
-.stage{position:absolute;left:50%;top:470px;width:1300px;margin-left:-650px;display:flex;gap:44px;align-items:flex-start;background:var(--panel);border:1px solid var(--border);border-radius:28px;padding:52px 60px;opacity:0}
-.stage .ic{font-size:96px;line-height:1}
-.stage .n{font-size:22px;font-weight:700;color:var(--accent);letter-spacing:2px}
-.stage b{display:block;font-size:52px;margin:10px 0 18px;letter-spacing:-1px}
-.stage span{display:block;font-size:31px;color:var(--muted);line-height:1.4}
-.stage small{display:block;margin-top:22px;font-size:22px;color:var(--blue);font-family:'DejaVu Sans Mono',monospace}
-.you{position:absolute;right:-22px;top:-26px;padding:12px 24px;border-radius:14px;background:#14331f;border:2px solid var(--green);color:var(--green);font-size:28px;font-weight:700;opacity:0;white-space:nowrap}
+.rail{position:absolute;left:0;top:18px;height:4px;border-radius:2px;background:var(--border);width:100%}
 .beat{fill:none;stroke:var(--red);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -46,11 +37,9 @@ p.sub{font-size:36px;color:var(--muted);margin-top:28px;text-align:center}
 
 <div class="s" id="life"><h2 id="lifeT" style="position:absolute;top:70px">One goal, <span class="acc">start to finish.</span></h2>
 <div class="goal" id="goal">#333 · Let customers save books for later</div>
-<div class="track" id="track"><div class="rail"></div><div class="fill" id="fill"></div><svg id="rider" viewBox="0 0 120 120"><use href="#bot"/></svg></div>
-<div id="stages"></div>
+<div class="track" id="track"><div class="rail"></div><svg id="rider" viewBox="0 0 120 120" style="left:0"><use href="#bot"/></svg></div>
+<p class="sub" id="lifeSub" style="position:absolute;top:560px;width:100%">Eleven steps, each on the real cockpit.</p>
 </div>
-
-<div class="s" id="s6"><h2>Here’s the cockpit.</h2></div>
 
 <div class="s" id="s7"><svg class="logo" viewBox="0 0 120 120"><use href="#bot"/></svg><h1 style="margin-top:20px">Lubb<span class="acc">Dubb</span></h1>
 <p class="sub">It suggests. You decide. It builds — and proves it.</p></div>
@@ -63,27 +52,12 @@ const out=x=>1-Math.pow(1-clamp(x),3);
 const win=(t,a,b,fi=.6,fo=.5)=>Math.min(out((t-a)/fi),1-ease((t-(b-fo))/fo));
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const rise=(el,v,d=30)=>{el.style.opacity=v;el.style.transform=`translateY(${(1-v)*d}px)`};
-const STAGES=[
- ['Inbox','📥','It starts with a call.','Priya in support: three customers asked to save a book without an account.','↳ call note, 3 Dec'],
- ['Ranked','📊','It’s weighed against everything else.','Ranked second, with the case for it: the Q4 goal is repeat visits, and most browsing is signed out.','↳ Q4 goals · usage logs'],
- ['Owner','🧭','The feature’s owner suggests a change.','“Finding a book” proposes that #333 covers guests, not only signed-in customers.','↳ suggested on #333','✋ You approve'],
- ['Ready?','❓','Not enough to go on? It says so.','How long should a guest’s list last? Asked on the ticket, and the work waits.','↳ comment on #333','✋ You answer'],
- ['Plan','📝','A plan, and how it will be proved.','Two pull requests. Proof: tests on the branch, then guest saves watched for a day.','↳ proof plan','✋ You accept'],
- ['Build','⚙️','Agents build it. Every step in the feed.','A worker waiting on you gives up its slot, so the rest keep moving.','↳ Orchestrator feed'],
- ['Review','🔍','Review tells you where to look.','2 of 40 changes matter: the list’s expiry, and the move into a new account. You write the description.','↳ fleet review','✋ You merge'],
- ['Release','🚀','Shipped, and named.','#333 is tagged with the release it went out in.','↳ release 2026.12.9'],
- ['Proof','👀','Then it shows that it worked.','Tests green. Logs clean for 24 hours. 212 books saved by guests. Silence never counts.','↳ watch readings','✋ You sign off'],
- ['Standup','☕','Tomorrow’s standup writes itself.','Shipped: guests can save books for later. Nothing left to watch.','↳ standup, 10 Dec'],
- ['Insights','💡','And next time, it already knows.','The list-length question came up twice. Connect the support FAQ, so it isn’t asked again.','↳ insight: a missing source'],
-];
-const L0=9.6,ST=12,SD=4.6,LEND=ST+STAGES.length*SD+.6;
-const SCENES={s1:[0,4.2],s2:[4.2,9.6],life:[L0,LEND],s6:[LEND,LEND+2.5]};
-window.DUR=LEND+2.5; window.OUTRO_DUR=5;
-const X=i=>i/(STAGES.length-1)*1580;
-STAGES.forEach(([l,ic,title,body,src,you],i)=>{
-  $('#track').insertAdjacentHTML('beforeend',`<div class="dot" style="left:${X(i)}px"></div><div class="lbl" style="left:${X(i)}px">${l}</div>`);
-  $('#stages').insertAdjacentHTML('beforeend',`<div class="stage"><div class="ic">${ic}</div><div><div class="n">${i+1} / ${STAGES.length}</div><b>${title}</b><span>${body}</span><small>${src}</small></div>${you?`<div class="you">${you}</div>`:''}</div>`);
-});
+const LABELS=['Inbox','Ranked','Owner','Ready?','Plan','Build','Review','Release','Proof','Standup','Insights'];
+const L0=9.6,LEND=16;
+const SCENES={s1:[0,4.2],s2:[4.2,9.6],life:[L0,LEND+1]};
+window.DUR=LEND; window.OUTRO_DUR=5;
+const X=i=>i/(LABELS.length-1)*1580;
+LABELS.forEach((l,i)=>$('#track').insertAdjacentHTML('beforeend',`<div class="dot" style="left:${X(i)}px"></div><div class="lbl" style="left:${X(i)}px">${l}</div>`));
 function beat(t){
   $$('.beat').forEach(b=>b.style.strokeDashoffset=30-((t%1.2)/1.2)*140);
   $$('.ant').forEach(a=>{const p=(t%1.2)/1.2;a.style.opacity=p<.35?1-p/.35*.75:Math.min(1,.25+(p-.35)/.35*.75)});
@@ -99,21 +73,11 @@ window.seek=function(t,outro){
   rise($('#s1 h1'),out((l-.5)/.8));rise($('#s1 .sub'),out((l-1.3)/.8));
   // s2
   rise($('#s2a'),out((l-4.4)/.7));rise($('#s2b'),out((l-6)/.8));
-  // life: one goal along the track
+  // life: the goal and the steps ahead of it; the tour picks up at the first
   rise($('#lifeT'),out((l-L0-.1)/.7));$('#goal').style.opacity=out((l-L0-.8)/.7);
   $('#track').style.opacity=out((l-L0-1.4)/.8);
-  const last=STAGES.length-1,pos=clamp((l-ST)/SD,0,last),ip=Math.floor(pos);
-  const at=Math.min(ip+ease((pos-ip-.82)/.18),last);
-  $('#fill').style.width=X(at)+'px';$('#rider').style.left=X(at)+'px';
-  const cur=l<ST?-1:Math.min(Math.floor((l-ST)/SD),last);
-  $$('#track .dot').forEach((d,i)=>{d.classList.toggle('on',i===cur);d.classList.toggle('done',i<cur)});
-  $$('#track .lbl').forEach((d,i)=>d.classList.toggle('on',i===cur));
-  $$('#stages .stage').forEach((c,i)=>{
-    const a=ST+i*SD;c.style.opacity=win(l,a,a+SD,.5,.4);
-    c.style.transform=`translateY(${(1-out((l-a)/.6))*30}px)`;
-    const y=c.querySelector('.you');if(y){const v=out((l-a-1.8)/.4);y.style.opacity=v;y.style.transform=`scale(${.7+.3*v})`}
-  });
-  rise($('#s6 h2'),out((l-LEND-.1)/.7));
+  $$('#track .dot, #track .lbl').forEach((d,i)=>{d.style.opacity=out((l-L0-1.8-Math.floor(i/2)*.18)/.3)});
+  rise($('#lifeSub'),out((l-L0-4.4)/.7));
 };
 seek(0);
 </script></body></html>
