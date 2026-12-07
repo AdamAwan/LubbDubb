@@ -13,7 +13,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
-- **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Plan, and no module or feature is drawn in two places. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
+- **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Plan, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
 - **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is in front before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: the ask in front floats over the rows under its train rather than pushing them down. → [§](#the-callout) · `test/needsYouPage.test.ts`
@@ -109,8 +109,11 @@ before reading the ask, and sees where an owner is waiting on them.
 
 - **Rows.** A module's row, then under it each of its features' rows, then under each feature its
   goals. A goal's feature is its issue's parent; a feature's module is the module supervisor that
-  lists it (`ModuleSupervisorLine.features`). Goals whose feature is in no module, or with modules
-  off, are grouped under _In no module_; a goal with no feature under _No feature_.
+  lists it (`ModuleSupervisorLine.features`). A goal with no feature is drawn under _No feature_, in
+  the module the extension placed its own item in (`GoalSupervisorLine.placedModule`,
+  [24](24-module-supervisor.md#a-goal-with-no-feature)). Goals whose feature is in no module, a goal
+  with no feature placed in none or not yet asked, and every goal with modules off, are grouped under
+  _In no module_. Unknown never moves a goal. The placement is drawn here and acts nowhere else.
 - **Order.** Modules, features and goals each keep the order the queue first reached them in, except
   that one holding an urgent goal comes first at its level ([urgent asks](#urgent-asks)), and _In no
   module_ comes after every module unless it holds an urgent goal and they do not.

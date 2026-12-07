@@ -75,9 +75,20 @@ function inNoModule(store: Store, config: ModuleConfig, feature: number | null):
   return store.modules.moduleOf(feature)?.module === null;
 }
 
+/** → docs/spec/24-module-supervisor.md#a-goal-with-no-feature */
+function placedModule(store: Store, config: ModuleConfig, goal: number): string | null {
+  if (!config.supervisor.module || !config.supervisor.moduleExtension) return null;
+  const parent = store.world.getWorldBaseline()?.issues.find((i) => i.number === goal)?.parent ?? null;
+  return parent === null ? (store.modules.goalModuleOf(goal)?.module ?? null) : null;
+}
+
 function goalLine(store: Store, config: ModuleConfig, supervisor: Supervisor): GoalSupervisorLine {
   const feature = store.features.featureOf(supervisor.goal)?.feature ?? null;
-  return { ...supervisorLine(store, supervisor), noModule: inNoModule(store, config, feature) };
+  return {
+    ...supervisorLine(store, supervisor),
+    noModule: inNoModule(store, config, feature),
+    placedModule: placedModule(store, config, supervisor.goal),
+  };
 }
 
 function fleetLine(store: Store): SupervisorLine | null {

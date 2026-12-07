@@ -51,6 +51,11 @@ export interface SupervisorLine extends Pick<
 export interface GoalSupervisorLine extends SupervisorLine {
   /** Its feature was placed in no module. → docs/spec/24-module-supervisor.md#in-no-module */
   noModule: boolean;
+  /**
+   * The module the extension placed this goal in where its ticket has no parent Feature, drawn on the line
+   * alone; null where it has a Feature, none, or was never asked. → docs/spec/24-module-supervisor.md#a-goal-with-no-feature
+   */
+  placedModule: string | null;
 }
 
 /** A feature's supervisor: its line, the feature's title, its notes and the live goals under it. */

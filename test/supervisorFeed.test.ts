@@ -58,6 +58,7 @@ test('the supervisor section holds the newest 200 rows and a line per live super
       queuedEvents: 2,
       lastWord: null,
       noModule: false,
+      placedModule: null,
     },
   ]);
   assert.deepEqual(

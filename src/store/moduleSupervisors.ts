@@ -127,6 +127,22 @@ export class ModuleSupervisorStore {
     return before?.module !== module;
   }
 
+  /** The module a goal with no Feature was placed in, by name, as last answered: undefined where never asked, null where none. */
+  goalModuleOf(goal: number): { module: string | null; askedAt: string } | undefined {
+    const row = this.ctx.prep(`SELECT module, asked_at FROM module_goals WHERE goal = ?`).get(goal) as
+      { module: string | null; asked_at: string } | undefined;
+    return row === undefined ? undefined : { module: row.module, askedAt: row.asked_at };
+  }
+
+  setGoalModuleOf(goal: number, module: string | null): void {
+    this.ctx
+      .prep(
+        `INSERT INTO module_goals (goal, module, asked_at) VALUES (?, ?, ?)
+         ON CONFLICT(goal) DO UPDATE SET module = excluded.module, asked_at = excluded.asked_at`,
+      )
+      .run(goal, module, this.ctx.now());
+  }
+
   featuresOf(module: number): number[] {
     return (
       this.ctx.prep(`SELECT feature FROM module_features WHERE module = ? ORDER BY feature`).all(module) as {

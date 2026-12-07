@@ -536,7 +536,7 @@ test('a wrong answer from moduleOf is recorded and places nothing; opted in with
     "export default { apiVersion: 1, name: 'modules', slots: { moduleOf() { return { module: 'x', doc: '../out.md' }; } } };";
   const { system, logged } = await placed({ source: bad });
   assert.equal(system.store.modules.moduleOf(FEATURE), undefined);
-  assert.ok(logged.some((m) => /could not say which module feature #50 belongs to/.test(m)));
+  assert.ok(logged.some((m) => /could not say which module #50 belongs to/.test(m)));
 
   await assert.rejects(
     build({ source: null }),
@@ -654,4 +654,94 @@ test('the operator sees each question waiting on a feature or module, and answer
   system.supervisor.modules.run();
   assert.equal(system.store.escalations.listOpenEscalations().length, 0, 'nothing answered reaches the operator again');
   await app.close();
+});
+
+const ORPHAN = 16;
+const NOWHERE = 18;
+
+/** #12 under feature #50 in billing; #16 and #18 with no parent Feature, the extension placing #16 in billing and #18 in none. */
+async function orphans(): Promise<Bench> {
+  const bench = await build({
+    source:
+      "export default { apiVersion: 1, name: 'modules', slots: { moduleOf(input) { " +
+      `return [${FEATURE}, ${ORPHAN}].includes(input.item.number) ? { module: 'billing', doc: '${DOC}' } : { module: null }; } } };`,
+  });
+  const { system } = bench;
+  for (const n of [ORPHAN, NOWHERE])
+    system.connector.inject({ kind: 'new_issue', number: n, title: `Story ${n}`, body: `story ${n}` });
+  await world(system);
+  const state = system.store.world.getWorldBaseline()!;
+  for (const issue of state.issues) if (issue.number === ORPHAN || issue.number === NOWHERE) issue.parent = null;
+  system.store.world.setWorldBaseline(state);
+  for (const goal of [GOAL, ORPHAN, NOWHERE])
+    system.supervisor.events.enqueue({ goal, kind: 'world', summary: 'news', dedupeKey: `news:${goal}` });
+  system.supervisor.features.run();
+  await system.supervisor.features.settled();
+  system.supervisor.modules.run();
+  await system.supervisor.modules.settled();
+  return bench;
+}
+
+test('a goal with no Feature is placed in its module for the line alone; none or unknown leaves it in no module', async () => {
+  const { system } = await orphans();
+  assert.equal(system.store.modules.goalModuleOf(ORPHAN)?.module, 'billing');
+  assert.equal(system.store.modules.goalModuleOf(NOWHERE)?.module, null);
+  assert.equal(system.store.modules.goalModuleOf(GOAL), undefined, 'a goal with a Feature is not asked');
+
+  const section = supervisorSection(system.store, system.config);
+  assert.deepEqual(
+    section.supervisors.map((s) => [s.goal, s.placedModule]),
+    [
+      [GOAL, null],
+      [ORPHAN, 'billing'],
+      [NOWHERE, null],
+    ],
+  );
+  assert.deepEqual(
+    section.modules.map((m) => [m.name, m.features]),
+    [['billing', [FEATURE]]],
+  );
+  assert.ok(
+    !system.store.supervisor.undeliveredEvents(MODULE).some((e) => e.summary.includes(`#${ORPHAN}`)),
+    'its module supervisor is not told of it',
+  );
+  const off = supervisorSection(system.store, { supervisor: { ...system.config.supervisor, module: false } });
+  assert.ok(
+    off.supervisors.every((s) => s.placedModule === null),
+    'modules off: nothing is placed',
+  );
+});
+
+test('a goal placed in a module with no Feature is not its module supervisor’s: no news, no question, no tool', async () => {
+  const { system, brain } = await orphans();
+  const results: Record<string, ToolCallResult> = {};
+  scripted(brain, {
+    [MODULE]: async (input, call) => {
+      if (!heard(input, 'feature_joined')) return void (await call('hold', { reason: 'nothing' }));
+      results.orphan = await call('notify_goal', { goal: ORPHAN, note: 'x', reason: 'r' });
+    },
+    [ORPHAN]: async (input, call) => {
+      if (heard(input, 'goal_opened'))
+        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+      else await call('hold', { reason: 'waiting' });
+    },
+  });
+  await wakeAll(system);
+
+  assert.match(results.orphan!.content[0]!.text, /#16 is not a live goal under a feature in module billing/);
+  assert.deepEqual(system.store.modules.allOpenQuestions(), [], 'its question is not passed to the module');
+  assert.ok(
+    system.store.escalations.listOpenEscalations().some((e) => e.context.originRef === `issue:${ORPHAN}`),
+    'its question reaches the operator',
+  );
+  tellModuleOfGoal(system.supervisor.deps, ORPHAN, {
+    kind: 'pr_merged',
+    summary: 'merged',
+    payload: {},
+    dedupeKey: 'orphan:merged',
+  });
+  assert.ok(
+    !system.store.supervisor.undeliveredEvents(MODULE).some((e) => e.dedupeKey === 'orphan:merged'),
+    'its merge reaches no module',
+  );
 });

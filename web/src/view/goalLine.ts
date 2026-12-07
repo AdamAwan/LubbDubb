@@ -43,7 +43,7 @@ export interface LineGoal extends LineTrain {
   spend: number | null;
   /** The feature the goal's story sits under, or null where it has none. */
   feature: { number: number; title: string } | null;
-  /** The module that feature is in, or null where it is in none. */
+  /** The module that feature is in; with no feature, the module the goal itself was placed in; null where none. */
   module: string | null;
 }
 
@@ -121,6 +121,7 @@ function lineGoal(
   originOf: OriginOf,
   moduleOf: ReadonlyMap<number, string>,
   titleOf: ReadonlyMap<number, string>,
+  placedIn: ReadonlyMap<number, string>,
 ): LineGoal {
   const feature = featureOf(work, titleOf);
   const { parts, taken, busy } = partTrains(work, originOf);
@@ -143,7 +144,7 @@ function lineGoal(
     held: work.holds.filter((h) => h.tone === 'hold').map((h) => h.text),
     spend: work.issue?.spend?.costUsd ?? null,
     feature,
-    module: feature === null ? null : (moduleOf.get(feature.number) ?? null),
+    module: feature === null ? (placedIn.get(work.issue?.number ?? 0) ?? null) : (moduleOf.get(feature.number) ?? null),
   };
 }
 
@@ -192,6 +193,9 @@ export function goalLine(view: CockpitView): GoalLine {
     for (const f of m.features) moduleOf.set(f, m.name);
     if (m.questions.length > 0) waiting.set(`module:${m.name}`, m.questions.length);
   }
+  const placedIn = new Map(
+    section.supervisors.flatMap((s) => (s.placedModule === null ? [] : [[s.goal, s.placedModule] as const])),
+  );
   const titleOf = new Map<number, string>();
   for (const f of section.features) if (f.title !== null) titleOf.set(f.goal, f.title);
   for (const f of section.features)
@@ -199,7 +203,7 @@ export function goalLine(view: CockpitView): GoalLine {
   for (const work of goalsOfWork(view)) {
     if (work.ref === NO_GOAL || work.issue === undefined) continue;
     if (!inFlight(work) && work.asks.length === 0) continue;
-    goals.push(lineGoal(work, originOf, moduleOf, titleOf));
+    goals.push(lineGoal(work, originOf, moduleOf, titleOf, placedIn));
     for (const ask of work.asks) onLine.add(ask.id);
   }
   return {

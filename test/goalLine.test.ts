@@ -149,6 +149,32 @@ test('the line groups goals by module, then by feature, each drawn once', () => 
   assert.equal(line.waiting.get('feature:350'), 1, 'the question waiting on the feature’s owner');
 });
 
+test('a goal with no feature placed in a module is drawn under that module, with no feature; unplaced stays in no module', () => {
+  const lone = goalLine(view()).goals.find((goal) => goal.feature === null);
+  assert.ok(lone !== undefined, 'the fixture world has a goal with no feature');
+  const number = Number(lone.ref.replace('issue:', ''));
+  const placed = (module: string | null) =>
+    goalLine(
+      view((state) => {
+        const line = state.supervisor.supervisors.find((s) => s.goal === number);
+        if (line !== undefined) line.placedModule = module;
+        else
+          state.supervisor.supervisors.push({
+            ...state.supervisor.supervisors[0]!,
+            goal: number,
+            placedModule: module,
+          });
+      }),
+    ).goals;
+  const goals = placed('payments');
+  const goal = goals.find((g) => g.ref === lone.ref);
+  assert.equal(goal?.module, 'payments');
+  assert.equal(goal?.feature, null, 'drawn under No feature');
+  assert.ok(contiguous(goals.map(moduleOf)));
+  assert.ok(contiguous(goals.map(featureOf)));
+  assert.equal(placed(null).find((g) => g.ref === lone.ref)?.module, null);
+});
+
 test('an urgent goal lifts its feature and its module above the rest, even from no module', () => {
   const plain = goalLine(view()).goals;
   const target = [...plain].reverse().find((goal) => goal.module === null && goal.asks.length > 0);
