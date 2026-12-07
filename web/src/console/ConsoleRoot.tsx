@@ -30,6 +30,7 @@ import { OrchestratorPage } from '../components/OrchestratorPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
 import { Ref } from '../components/refs.js';
 import { PluginBand } from './PluginBand.js';
+import { ListenBand } from './listenControls.js';
 import { Page } from '../components/Page.js';
 import { OverviewSwitch } from './overviews/OverviewSwitch.js';
 
@@ -58,6 +59,7 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
     <div className="cn">
       <TopBar view={view} actions={actions} />
       <PluginBand actions={actions} />
+      <ListenBand view={view} />
       {recoveryBand(view, actions)}
       {/* No queue rail: Needs you is the queue. → docs/spec/06-feed.md#navigation */}
       <div className="cn-body cn-body-railless">

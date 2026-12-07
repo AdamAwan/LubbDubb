@@ -10839,3 +10839,89 @@ span.cn-gl-dot {
     margin-left: 0;
   }
 }
+
+/* The listen pill and band. → docs/spec/11-needs-you.md#the-listen-pill */
+.cn-listen {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cn-listen-on {
+  border-color: var(--cn-green-line);
+  background: var(--cn-green-fill);
+  color: var(--cn-green-ink);
+}
+.cn-listen-busy {
+  border-color: var(--cn-blue-line);
+  background: var(--cn-blue-fill);
+  color: var(--cn-blue-ink);
+}
+.cn .cn-listen-off {
+  border-color: var(--cn-amber-line-hi);
+  background: var(--cn-amber-fill);
+  color: var(--cn-amber-ink);
+  cursor: pointer;
+}
+.cn .cn-listen-off:hover {
+  color: var(--cn-amber-ink-hi);
+}
+.cn-listen-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cn-listen-on .cn-listen-dot {
+  animation: cn-listen-beat 2s ease-out infinite;
+}
+@keyframes cn-listen-beat {
+  0% {
+    box-shadow: 0 0 0 0 var(--cn-green-line);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-listen-on .cn-listen-dot {
+    animation: none;
+  }
+}
+.cn-listen-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--cn-bg);
+  border: 1px solid var(--cn-amber-line);
+  border-radius: var(--cn-r-sm);
+  box-shadow: 0 6px 20px var(--cn-scrim);
+  font-size: 12.5px;
+  white-space: normal;
+}
+.cn-listen-pop p {
+  margin: 0;
+  color: var(--cn-fg-dim);
+}
+.listen-band {
+  margin: 8px 16px 0;
+}
+.listen-band .cn-listen-acts {
+  margin-left: auto;
+}
+.listen-band .cn-listen-acts button {
+  margin-left: 0;
+}

@@ -17,6 +17,7 @@ import { untriagedCount } from '../worldBuckets.js';
 import { prsOnYou } from '../view/prsOnYou.js';
 import { tabUsage } from '../cockpit/usage.js';
 import { useNow, useThemeUnsaved } from '../hooks.js';
+import { ListenPill } from './listenControls.js';
 import { environmentsReading, menuEntries, usageReading } from './topBarReadings.js';
 
 // → docs/spec/17-cockpit.md
@@ -447,6 +448,7 @@ export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitA
       <Environments view={view} actions={actions} />
 
       <div className="cn-reads">
+        <ListenPill view={view} />
         <Asks view={view} actions={actions} />
         {/* One pill, two readings — three where an environment declares a tenant
             command. Each is a gauge of *this machine and this account* rather than

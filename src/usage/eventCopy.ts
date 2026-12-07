@@ -325,11 +325,19 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   },
   'listen.open': {
     label: 'Opened a Claude chat',
-    blurb: 'A new chat was started from Needs you — the listen loop, or one ask or pull request',
+    blurb: 'A new chat was started on the listen loop — from Needs you, the top bar or its band',
   },
   'listen.copy': {
     label: 'Copied the listen command',
     blurb: 'The listen loop’s command was copied for a chat already open',
+  },
+  'listen.expand': {
+    label: 'Opened the listen pill',
+    blurb: 'The top bar’s listen pill was opened while no chat was listening',
+  },
+  'listen.close': {
+    label: 'Snoozed the listen band',
+    blurb: 'The band saying nobody is listening was hidden for the day, or the pill shut',
   },
   'bot-pr.view': { label: 'Opened bot pull requests', blurb: 'The dependency-bot pull request tab was reached' },
   'bot-pr.create': { label: 'Asked for a risk read', blurb: 'An agent was sent to classify the bot pull requests' },

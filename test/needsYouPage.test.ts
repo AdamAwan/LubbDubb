@@ -303,6 +303,31 @@ test('off with no desktop folder: no deep links drawn, Copy still offered', () =
   assert.ok(html.includes('>Copy<'));
 });
 
+test('the top bar carries the listen pill on every tab', () => {
+  const on = render(view('home', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [] })));
+  assert.ok(on.includes('cn-listen cn-listen-on'));
+  const busy = render(
+    view('feed', (s) => (s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queued: 2, sent: [] })),
+  );
+  assert.match(busy, /cn-listen-busy.*?Claude is on .*?PR 412.*? · 2 queued/);
+  const off = render(view('tickets', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] })));
+  assert.ok(off.includes('Listen off'));
+});
+
+test('the listen band stands under the bar only while nobody listens and something waits', () => {
+  const band = 'no Claude chat is listening.';
+  const off = render(view('home', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] })));
+  assert.ok(off.includes('listen-band'));
+  assert.match(off, /\d+ asks?( and \d+ pull requests?)? waiting, and no Claude chat is listening\./);
+  assert.ok(off.includes('Snooze today'));
+  const on = render(view('home', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [] })));
+  assert.ok(!on.includes(band));
+  const busy = render(
+    view('home', (s) => (s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queued: 0, sent: [] })),
+  );
+  assert.ok(!busy.includes(band));
+});
+
 test('a sent item draws the strip under its card', () => {
   const sentAt = new Date(Date.now() - 120_000).toISOString();
   const pr: ListenItem = { kind: 'pr', number: 412 };

@@ -25,6 +25,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 - **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
 - **Every Claude button talks it through the listen loop**: with no chat listening it sends the item and opens a new chat on `/lubbdubb:listen`, never a one-off chat on the item's own skill. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
+- **Whether a chat is listening is on the top bar of every page**, and while none is and something waits, a band under the bar says so until it is snoozed for the day. → [§](#the-listen-pill) · `test/needsYouPage.test.ts`
 - **A restart loses nothing sent to the listen loop**: the queue, the sent list and which pull requests auto-send has sent all outlive it. → [§](#the-listen-loop-across-a-restart) · `test/listener.test.ts`
 
 ## Home
@@ -276,6 +277,35 @@ except with no chat listening: it no longer says `Open in Claude ↗` and opens 
 (`POST /api/listen/send`, so it waits in the queue) and opens a new chat on `/lubbdubb:listen`, whose
 first wait takes it. One way to talk anything through, so what was sent shows its strip and the chat
 stays open for the next one. The same holds on the PRs tab and Work, which draw the same button.
+
+## The listen pill
+
+v1 drew the listener's status only on the Needs you heading
+([`docs/v1/44-needs-you.md#is-a-chat-listening`](../v1/44-needs-you.md#is-a-chat-listening)), so on
+any other page an operator could not tell that Talk it through and a supervisor's
+[conversation](05-reaching-the-operator.md#a-conversation) had nowhere to go. v2 also draws it on the
+top bar, beside Question? (`ListenPill`, `web/src/console/listenControls.tsx`), reading the same
+`listener.state`:
+
+- **`listening`**: a green **Listening**, its dot beating (steady under reduced motion).
+- **`busy`**: **Claude is on #212 · 1 queued**, as on the heading.
+- **`off`**: an amber **Listen off**. Pressing it opens a box saying what cannot reach the operator
+  and what is waiting, with **Start listen loop ↗** and **Copy**, the same two controls the heading
+  draws. Amber rather than grey, because off is something to fix.
+
+The heading's own status on Needs you and PRs stays as v1 says.
+
+## The listen band
+
+While the listener is `off` **and** something waits for a chat (an ask on Needs you, or a pull request
+on the operator), a band stands under the top bar on every page (`ListenBand`), beside the plugin's:
+**3 asks and 1 pull request waiting, and no Claude chat is listening.**, with **Start listen loop ↗**,
+**Copy** and **Snooze today**. Nothing waiting, or a chat listening or busy, and it is gone: it pushes
+only when a chat would take something. **Snooze today** keeps it hidden until the local date changes,
+in this browser only (`localStorage`); the pill stays.
+
+The pill's box counts as `listen.expand` and `listen.close`, and **Snooze today** as `listen.close`;
+the deep link and Copy are `listen.open` and `listen.copy` wherever they are drawn.
 
 ## The listen loop across a restart
 
