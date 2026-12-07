@@ -79,6 +79,10 @@ CREATE INDEX IF NOT EXISTS idx_agent_flags_agent ON agent_flags(agent_id);
 
 CREATE INDEX IF NOT EXISTS idx_agent_files_agent ON agent_files(agent_id);
 
+CREATE INDEX IF NOT EXISTS idx_agent_files_path ON agent_files(path);
+
+CREATE INDEX IF NOT EXISTS idx_agents_task ON agents(task_id);
+
 CREATE INDEX IF NOT EXISTS idx_agents_status ON agents(status);
 
 CREATE INDEX IF NOT EXISTS idx_usage_events_at ON usage_events(at);
