@@ -15,6 +15,7 @@ function row(kind: AskKind, over: Partial<Ranked> = {}): Ranked {
   return {
     id: `${kind}:1`,
     kind,
+    frame: { why: 'A person has to decide it.', waiting: null },
     subject: { type: 'issue', issueNumber: 1 },
     standing: true,
     group: 'yours',

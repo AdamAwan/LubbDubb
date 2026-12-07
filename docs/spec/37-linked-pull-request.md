@@ -1,4 +1,4 @@
-# 36 — Linking a PR from a cross-reference
+# 37 — Linking a PR from a cross-reference
 
 A GitHub issue's `linkedPrNumber` is read off the issue's timeline: the last pull request that
 cross-referenced it. But a timeline carries cross-references from **any** repository, so a pull

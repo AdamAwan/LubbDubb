@@ -1,4 +1,4 @@
-import type { EscalationContext, EscalationType } from '../types.js';
+import type { AgentAsk, EscalationContext, EscalationType } from '../types.js';
 
 // → docs/spec/05-dispatcher.md
 
@@ -38,4 +38,16 @@ export function supervisorMark(context: EscalationContext): { goal: number; kind
   const { goal, kind } = mark as Record<string, unknown>;
   if (typeof goal !== 'number' || !Number.isInteger(goal) || typeof kind !== 'string') return null;
   return { goal, kind };
+}
+
+/** What an agent's ask adds to its escalation's context. */
+export function askContext(ask: AgentAsk | undefined): Partial<EscalationContext> {
+  if (ask === undefined) return {};
+  return {
+    ...(ask.options ? { options: ask.options } : {}),
+    ...(ask.detail ? { detail: ask.detail } : {}),
+    ...(ask.questions ? { questions: ask.questions } : {}),
+    ...(ask.whyYou ? { whyYou: ask.whyYou } : {}),
+    ...(ask.blocking ? { blocking: ask.blocking } : {}),
+  };
 }

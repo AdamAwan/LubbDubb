@@ -184,6 +184,8 @@ test('the runway ask lists the items it is asking to be put in play, with the co
         id: 'hum-supply',
         title: 'The fleet is waiting on you, not on work',
         detail: 'Nothing is eligible for pickup and 2 of 4 slots are empty. 4 open issues nobody has watched.',
+        whyYou: null,
+        blocking: null,
         originRef: null,
         partId: null,
         kind: 'supply' as const,
