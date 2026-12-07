@@ -4,9 +4,10 @@ import {
   LINE_JOIN,
   LINE_STATIONS,
   allAsks,
-  allWorking,
   shownParts,
   branchesOpen,
+  folded,
+  withHidden,
   type GoalLine,
   type LineGoal,
   type LineTrain,
@@ -19,18 +20,22 @@ import { Logo } from '../components/Logo.js';
 import { Icon } from '../components/icons.js';
 import { plural } from '../view/plural.js';
 import { fmtUsd } from '../components/util.js';
+import { OwnerLabel, OwnerStop, featureKey, moduleKey, type Head } from './goalLineOwners.js';
 
 // → docs/spec/11-needs-you.md#the-line
 
 const HEAD = 26;
 const ROW = 30;
 const WIDTH = 1000;
-const STEP = WIDTH / LINE_STATIONS.length;
-const x = (station: number): number => (station + 0.5) * STEP;
-const FORK = x(0) + 35;
-const JOIN = x(LINE_JOIN) - 35;
-const BEND = 25;
-const BAND = 26;
+/** The owner stations, Module and Feature, stand upstream of Plan. */
+const OWNERS = ['Module', 'Feature'] as const;
+const STEP = WIDTH / (LINE_STATIONS.length + OWNERS.length);
+const x = (station: number): number => (station + OWNERS.length + 0.5) * STEP;
+const ox = (column: number): number => (column + 0.5) * STEP;
+const CURVE = 10;
+const FORK = x(0) + 30;
+const JOIN = x(LINE_JOIN) - 30;
+const BEND = 20;
 
 const STATE_WORD: Record<LineTrain['state'], string> = {
   stopped: 'stopped on you',
@@ -45,48 +50,53 @@ interface Placed {
   y: number;
   open: boolean;
   parts: { part: LineTrain; y: number }[];
-  /** Where a heading stands above this row: the start of the urgent goals, or of the rest after them. */
-  band?: number;
+  /** The module and feature rows drawn above this goal, each with the row it hangs from. */
+  heads: Head[];
+  /** Where the goal's feature row stands, which its track runs from. */
+  from: number;
 }
 
-/** A folded goal's own train carries its parts' asks and agents, so a stop or a worker on a branch still shows. */
-function folded(goal: LineGoal): LineGoal {
-  const asks = allAsks(goal);
-  const working = allWorking(goal);
-  return { ...goal, asks, working, ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }) };
-}
-
-/** The goal's own train carries the agents on the branches an urgent goal keeps hidden. */
-function withHidden(goal: LineGoal, shown: readonly LineTrain[]): LineGoal {
-  const hidden = goal.parts.filter((part) => !shown.includes(part)).flatMap((part) => part.working);
-  return hidden.length === 0 ? goal : { ...goal, working: [...goal.working, ...hidden] };
-}
-
-interface Zone {
-  top: number;
-  height: number;
-}
-
-function place(
-  goals: readonly LineGoal[],
-  pressed: ReadonlyMap<string, boolean>,
-): { rows: Placed[]; height: number; zone: Zone | null } {
+function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>): { rows: Placed[]; height: number } {
   let y = HEAD + ROW / 2;
-  const anyUrgent = goals.some((g) => g.urgent);
-  let last: boolean | null = null;
-  const span: { top?: number; end?: number } = {};
+  let lastModule: string | null = null;
+  let lastFeature: string | null = null;
+  let moduleY = y;
+  let featureY = y;
   const rows = goals.map((whole): Placed => {
     const open = branchesOpen(whole, pressed);
     const shown = open ? shownParts(whole, pressed) : [];
     const goal = open ? withHidden(whole, shown) : folded(whole);
-    let band: number | undefined;
-    if (anyUrgent && whole.urgent !== last) {
-      band = y - ROW / 2;
-      if (whole.urgent) span.top = band;
-      else span.end = band;
-      y += BAND;
+    const heads: Head[] = [];
+    const urgentIn = (key: (g: LineGoal) => string): boolean => goals.some((g) => g.urgent && key(g) === key(whole));
+    if (moduleKey(whole) !== lastModule) {
+      moduleY = y;
+      heads.push({
+        kind: 'module',
+        key: `module:${whole.module ?? ''}`,
+        label: whole.module ?? 'In no module',
+        ref: null,
+        y,
+        from: null,
+        urgent: urgentIn(moduleKey),
+      });
+      y += ROW;
+      lastModule = moduleKey(whole);
+      lastFeature = null;
     }
-    last = whole.urgent;
+    if (featureKey(whole) !== lastFeature) {
+      featureY = y;
+      heads.push({
+        kind: 'feature',
+        key: `feature:${String(whole.feature?.number ?? 0)}`,
+        label: whole.feature?.title ?? 'No feature',
+        ref: whole.feature === null ? null : `issue:${String(whole.feature.number)}`,
+        y,
+        from: moduleY,
+        urgent: urgentIn(featureKey),
+      });
+      y += ROW;
+      lastFeature = featureKey(whole);
+    }
     const at = y;
     y += ROW;
     const parts = shown.map((part) => {
@@ -94,12 +104,14 @@ function place(
       y += ROW;
       return row;
     });
-    return { goal, y: at, open, parts, ...(band === undefined ? {} : { band }) };
+    return { goal, y: at, open, parts, heads, from: featureY };
   });
-  const height = y - ROW / 2 + 6;
-  const zone = span.top === undefined ? null : { top: span.top, height: (span.end ?? height) - span.top };
-  return { rows, height, zone };
+  return { rows, height: y - ROW / 2 + 6 };
 }
+
+/** A metro join: down the owner's column, then a curve out along the row. */
+const hang = (column: number, from: number, y: number, to: number): string =>
+  `M${ox(column)},${from} V${y - CURVE} Q${ox(column)},${y} ${ox(column) + CURVE},${y} H${to}`;
 
 function branch(yGoal: number, yPart: number, to: number | null): string {
   const out = `M${FORK},${yGoal} C${FORK + BEND},${yGoal} ${FORK + BEND},${yPart} ${FORK + 2 * BEND},${yPart}`;
@@ -130,11 +142,21 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
       {LINE_STATIONS.map((name, i) => (
         <path key={name} className="cn-gl-station" d={`M${x(i)},${HEAD} V${height}`} />
       ))}
-      {rows.map(({ goal, y, open, parts }) => {
+      {rows.map(({ goal, y, open, parts, heads, from }) => {
         const end = x(goal.at);
         const tone = goal.urgent ? 'urgent' : goal.state;
         return (
           <g key={goal.ref}>
+            {heads.map((head) =>
+              head.from === null ? null : (
+                <path
+                  key={head.key}
+                  className={classes('cn-gl-trunk', head.urgent && 'cn-gl-trunk-urgent')}
+                  d={hang(0, head.from, head.y, ox(1))}
+                />
+              ),
+            )}
+            <path className={classes('cn-gl-trunk', goal.urgent && 'cn-gl-trunk-urgent')} d={hang(1, from, y, x(0))} />
             <path className="cn-gl-track" d={`M${x(0)},${y} H${x(LINE_STATIONS.length - 1)}`} />
             {!open && end > x(0) && <path className={`cn-gl-run cn-gl-${tone}`} d={`M${x(0)},${y} H${end}`} />}
             {!open && end > x(0) && <Pulse train={goal} d={`M${x(0)},${y} H${end}`} length={end - x(0)} />}
@@ -273,14 +295,6 @@ function GoalTitle({ goal, onPick }: { goal: LineGoal; onPick: (row: NeedRow) =>
   );
 }
 
-function Band({ urgent }: { urgent: boolean }): JSX.Element {
-  return (
-    <div className={classes('cn-gl-band', urgent && 'cn-gl-band-urgent')} style={{ height: BAND }}>
-      {urgent ? 'Urgent · handle first' : 'Everything else'}
-    </div>
-  );
-}
-
 function MoreParts({ hidden, onOpen }: { hidden: number; onOpen: () => void }): JSX.Element | null {
   if (hidden === 0) return null;
   return (
@@ -304,9 +318,11 @@ function Labels({
   const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
   return (
     <div className="cn-gl-labels cn-plainrefs" style={{ paddingTop: HEAD }}>
-      {rows.map(({ goal, open, parts, band }) => (
+      {rows.map(({ goal, open, parts, heads }) => (
         <div key={goal.ref}>
-          {band !== undefined && <Band urgent={goal.urgent} />}
+          {heads.map((head) => (
+            <OwnerLabel key={head.key} head={head} height={ROW} />
+          ))}
           <div
             className={classes('cn-gl-label', has(goal) && 'cn-on', goal.urgent && 'cn-gl-label-urgent')}
             style={{ height: ROW }}
@@ -455,7 +471,7 @@ export function GoalLineStrip({
   callout: ReactNode;
   control: CalloutControl;
 }): JSX.Element {
-  const { rows, height, zone } = place(line.goals, pressed);
+  const { rows, height } = place(line.goals, pressed);
   const anchor = callout === null ? null : anchorOf(rows, selected);
   const drawGoal = (row: Placed): boolean =>
     !row.open || row.goal.at === 0 || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
@@ -465,10 +481,14 @@ export function GoalLineStrip({
         <p className="cn-empty">No goal is in flight.</p>
       ) : (
         <div className="cn-gl-grid">
-          {zone !== null && <i className="cn-gl-zone" style={{ top: zone.top, height: zone.height }} />}
           <Labels rows={rows} selected={selected} onToggle={onToggle} onPick={onPick} />
           <div className="cn-gl-map" style={{ height }}>
             <Tracks rows={rows} height={height} />
+            {OWNERS.map((name, i) => (
+              <span key={name} className="cn-gl-name cn-gl-name-owner" style={{ left: `${String(ox(i) / 10)}%` }}>
+                {name}
+              </span>
+            ))}
             {LINE_STATIONS.map((name, i) => (
               <span key={name} className="cn-gl-name" style={{ left: `${String(x(i) / 10)}%` }}>
                 {name}
@@ -476,12 +496,14 @@ export function GoalLineStrip({
             ))}
             {rows.map((row) => (
               <span key={row.goal.ref}>
-                {row.band !== undefined && (
-                  <i
-                    className={classes('cn-gl-band-rule', row.goal.urgent && 'cn-gl-band-urgent')}
-                    style={{ top: row.band + BAND - 1 }}
+                {row.heads.map((head) => (
+                  <OwnerStop
+                    key={head.key}
+                    head={head}
+                    waiting={line.waiting.get(head.key) ?? 0}
+                    left={ox(head.kind === 'module' ? 0 : 1) / 10}
                   />
-                )}
+                ))}
                 {drawGoal(row) && <Train train={row.goal} y={row.y} selected={selected} onPick={onPick} />}
                 <Worker train={row.goal} y={row.y} onAgent={onAgent} />
                 {row.parts.map(({ part, y }) => {
