@@ -114,7 +114,7 @@ interface GhScript {
   threads?: GhReviewThread[];
 }
 
-function githubApi(script: GhScript): GitHubApi {
+function githubApi(script: GhScript, calls?: { comments: number }): GitHubApi {
   const unused = (): never => {
     throw new Error('not part of this test');
   };
@@ -136,7 +136,10 @@ function githubApi(script: GhScript): GitHubApi {
     ],
     getPull: async () => ({ mergeable: true, mergeableState: 'clean', merged: false }),
     listPullReviews: async () => [],
-    listPullReviewComments: async () => script.comments,
+    listPullReviewComments: async () => {
+      if (calls !== undefined) calls.comments += 1;
+      return script.comments;
+    },
     listPullReviewThreads: async () => script.threads ?? [],
     getCombinedStatus: async () => ({ state: 'success', totalCount: 1 }),
     listCheckRuns: async () => [],
@@ -225,8 +228,16 @@ async function readPr(integration: {
   return pr!;
 }
 
+function githubIntegration(
+  script: GhScript,
+  sentReplies: SentPrReplies,
+  calls?: { comments: number },
+): GitHubSourceControlIntegration {
+  return new GitHubSourceControlIntegration({ api: githubApi(script, calls), owner: 'o', repo: 'r', sentReplies });
+}
+
 function githubPr(script: GhScript, sentReplies: SentPrReplies): Promise<PullRequest> {
-  return readPr(new GitHubSourceControlIntegration({ api: githubApi(script), owner: 'o', repo: 'r', sentReplies }));
+  return readPr(githubIntegration(script, sentReplies));
 }
 
 function azurePr(threads: AzThread[], sentReplies: SentPrReplies): Promise<PullRequest> {
@@ -393,6 +404,30 @@ test('a send the provider will not name records no attribution, and says so out 
   const errors = system.store.errors.listErrors();
   assert.equal(errors.length, 1);
   assert.match(errors[0]!.message, /no comment id/i);
+  system.store.close();
+});
+
+test('a reply recorded after a cached read is answered on the very next snapshot, not just once the cache expires', async () => {
+  const system = build();
+  const comments: GhReviewComment[] = [
+    { id: 100, authorLogin: OPERATOR, body: 'rename this', inReplyToId: null },
+    { id: 101, authorLogin: OPERATOR, body: 'renamed', inReplyToId: 100 },
+  ];
+  const calls = { comments: 0 };
+  const integration = githubIntegration({ comments }, system.store.prReplies, calls);
+
+  const before = await readPr(integration);
+  assert.equal(before.reviewThreads![0]!.state, 'open', 'nothing recorded yet, so the first read caches "open"');
+
+  system.store.prReplies.recordPrReplySent(42, '100', '101');
+
+  const after = await readPr(integration);
+  assert.equal(
+    after.reviewThreads![0]!.state,
+    'answered',
+    'the PR did not change (same updatedAt, a cache hit), but the reply recorded in between must still show',
+  );
+  assert.equal(calls.comments, 1, 'the second read was a cache hit: deriving afresh costs no extra GitHub call');
   system.store.close();
 });
 

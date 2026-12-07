@@ -58,6 +58,7 @@ Read in order; each builds on the ones before it.
 | [34 — An author reads as a name](spec/34-author-names.md)                | Azure authors read as display names, never email addresses; identity still compares `uniqueName`  |
 | [35 — Ejection is removed](spec/35-ejection-removed.md)                  | v1's ejection, its holds, routes, tools, table and config keys, gone                              |
 | [36 — The plan on a pull request](spec/36-the-plan-on-a-pull-request.md) | A pull request shows the plan it was built from until somebody describes it                       |
+| [37 — The GitHub provider's detail cache](spec/37-github-provider.md)    | The per-PR detail cache holds raw comments/threads; `reviewThreads` derives on every read         |
 
 ## What v2 inherits: `v1/`
 
