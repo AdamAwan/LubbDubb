@@ -43,13 +43,15 @@ An item is ticked only when every box is true:
    and `label_gap` record a gap with its source, and `forward_question` takes a source, tested
    against fakes. Left: one real conversation and one real supervisor labelling a declined plan. → [25](spec/25-insights.md#from-a-conversation),
    [25](spec/25-insights.md#from-a-declined-plan), [25](spec/25-insights.md#where-it-should-have-come-from)
-4. **Email into the inbox.** → [16](spec/16-inbox.md#not-built-yet)
-5. **Better matching** — a model-judged match in place of word overlap.
-   → [16](spec/16-inbox.md#not-built-yet)
-6. **A resource missing on a goal** as a reason the fleet cannot reach a tool; only refused calls
+4. **Prove better matching on a real `claude`.** Built: a match turn judges which Later items
+   belong with a goal, keeps its verdict in `matches.json`, and the goal page shows its reason,
+   tested against a fake. Left: one real match turn. → [16](spec/16-inbox.md#the-match-turn)
+5. **A resource missing on a goal** as a reason the fleet cannot reach a tool; only refused calls
    are counted now. → [25](spec/25-insights.md#not-built-yet)
-7. **Insights actions with no cockpit control**: _let small asks be handled_, _split a goal_ and
+6. **Insights actions with no cockpit control**: _let small asks be handled_, _split a goal_ and
    _add it to the module's document_. → [25](spec/25-insights.md#not-built-yet)
+7. **Email into the inbox.** _Paused by the owner; picked up after the rest of this list._
+   → [16](spec/16-inbox.md#not-built-yet)
 
 ## After this list
 

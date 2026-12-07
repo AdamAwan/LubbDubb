@@ -72,6 +72,19 @@ export interface LaterItem {
 
 export interface LaterMatch {
   item: LaterItem;
-  /** The words it shares with the goal, or empty where it matched on its `about`. */
+  /** The words it shares with the goal, or empty where it matched on its `about` or a match turn judged it. */
   shared: string[];
+  /** The match turn's reason, where a model judged it related; null otherwise. */
+  why: string | null;
+}
+
+/** One match turn's verdict for one goal, kept in `matches.json` beside the drops. */
+export interface LaterJudgement {
+  /** The goal's and its feature's titles when judged; a change to either judges again. */
+  goal: string;
+  /** Each Later item there was when judged, as `<id>:<digest of its title and body>`. */
+  seen: string[];
+  related: { id: string; why: string }[];
+  judgedAt: string;
+  failure: string | null;
 }

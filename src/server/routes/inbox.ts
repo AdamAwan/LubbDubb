@@ -198,7 +198,9 @@ function registerItems(app: FastifyInstance, ctx: RouteContext): void {
       const issue = issues.find((i) => i.number === params.number);
       if (!inbox.enabled || issue === undefined) return { matches: [] };
       const feature = issue.parent ? { number: issue.parent.number, title: issue.parent.title } : null;
-      return { matches: relatedLater(inbox.readLater(), { number: issue.number, title: issue.title, feature }) };
+      const goal = { number: issue.number, title: issue.title, feature };
+      system.inboxMatcher?.want(goal);
+      return { matches: relatedLater(inbox.readLater(), goal, inbox.readJudgements()[goal.number]) };
     }),
   );
 }

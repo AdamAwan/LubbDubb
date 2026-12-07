@@ -202,6 +202,7 @@ export interface System {
   inbox: InboxFiles;
   /** Sorts new drops; null where no sorting turn may launch or the inbox is off. */
   inboxSorter: InboxSortDesk | null;
+  inboxMatcher: ReturnType<typeof buildInbox>['inboxMatcher'];
   /** Reads the Teams chats for the inbox; `off` says why a configured one cannot run; null where none is. → docs/spec/16-inbox.md#teams */
   teams: TeamsScanDesk | { off: string } | null;
 }

@@ -33,7 +33,7 @@ export function LaterMatches({ number, world }: { number: number; world: WorldSn
         From Later — {matches.length} parked {matches.length === 1 ? 'item looks' : 'items look'} related
       </h4>
       <ol className="cn-disc-list">
-        {matches.map(({ item, shared }) => (
+        {matches.map(({ item, shared, why }) => (
           <li key={item.id} className="cn-disc-entry">
             <div className="cn-disc-meta">
               <Tag tone={INBOX_KIND[item.kind].tone}>{INBOX_KIND[item.kind].label}</Tag>
@@ -43,7 +43,11 @@ export function LaterMatches({ number, world }: { number: number; world: WorldSn
             </div>
             {item.body !== '' && <div className="cn-disc-body">{item.body}</div>}
             <div className="muted ib-why">
-              {shared.length > 0 ? `Shares: ${shared.join(', ')}` : 'Parked for this goal or its feature'}
+              {why !== null
+                ? `Judged related: ${why}`
+                : shared.length > 0
+                  ? `Shares: ${shared.join(', ')}`
+                  : 'Parked for this goal or its feature'}
             </div>
             <ButtonRow>
               <AsyncButton
