@@ -181,7 +181,7 @@ test('the bar folds its ways-in behind one menu, and keeps the two gauges out of
   const keys = menuEntries(view(), actions).map((entry) => entry.key);
   assert.deepEqual(
     keys,
-    ['faults', 'launch', 'build', 'env', 'signals', 'record', 'roadmap', 'config'],
+    ['faults', 'launch', 'build', 'env', 'record', 'roadmap', 'config'],
     'a way-in went missing from the menu, or arrived in a different order',
   );
 

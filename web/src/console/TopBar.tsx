@@ -336,9 +336,7 @@ function BarMenu({ view, actions }: { view: CockpitView; actions: CockpitActions
   const [open, setOpen] = useState(false);
   const entries = menuEntries(view, actions, useThemeUnsaved());
   const flagged = entries.some((entry) => entry.tone !== null || entry.pending === true);
-  const title = flagged
-    ? 'More — something in here wants a look'
-    : 'More — faults, launch, build, signals, record and config';
+  const title = flagged ? 'More — something in here wants a look' : 'More — faults, launch, build, record and config';
   return (
     <div
       className="cn-menu-wrap"

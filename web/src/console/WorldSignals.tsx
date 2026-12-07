@@ -27,7 +27,7 @@ export function WorldSignals({ view }: { view: CockpitView }): JSX.Element {
   );
 }
 
-export function signalRows(view: CockpitView): Signal[] {
+function signalRows(view: CockpitView): Signal[] {
   return [
     ...groupSignals(view.state.worldEvents),
     ...arrivalSignals(view.state.environmentArrivals ?? [], view.now),
