@@ -317,7 +317,7 @@ function reviewAgent(system: System): Agent {
   return system.agents.spawn(task, mkdtempSync(join(tmpdir(), 'lubbdubb-wt-')));
 }
 
-test('a worker’s reply to a review thread may say what kind of comment it was, stored as a label', async () => {
+test('a worker’s reply to a review thread must say what kind of comment it was, stored as a label', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-kind-'));
   const system = buildSystem(
     loadConfig({
@@ -350,8 +350,14 @@ test('a worker’s reply to a review thread may say what kind of comment it was,
     { label: 'i18n', line: 'the date was not localised', by: `agent ${agent.id}` },
   );
   const plain = await call({ ...base, thread: 'c-2' });
-  assert.equal(plain.isError === true, false, 'kind is optional');
+  assert.equal(plain.isError, true, 'a reply to a thread must say its kind');
+  assert.match(
+    plain.content[0]!.text,
+    /kind is required on a reply to thread c-2 — .*one of: bug, naming, style, tests/,
+  );
   assert.equal(system.store.labels.useOf('review_comment', 'thread:42:c-2'), null);
+  const onPr = await call({ ...base });
+  assert.equal(onPr.isError === true, false, 'a reply to the pull request itself takes no kind');
   system.store.close();
 });
 

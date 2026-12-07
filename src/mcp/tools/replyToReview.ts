@@ -86,7 +86,8 @@ function kindSchema(list: string) {
     'review_comment',
     list,
     'What the reviewer’s comment asked for, so the kinds can be counted: `{label, line}` with a label from the ' +
-      'list and one line, or `{propose: {name, foldsInto, line}}`. Needs `thread`.',
+      'list and one line, or `{propose: {name, foldsInto, line}}`. Required whenever `thread` is given; ' +
+      'not allowed without it.',
   );
 }
 
@@ -144,7 +145,7 @@ function describe(list: string): string {
     'Two of the arguments are not part of the reply and the reviewer never sees them: `about_comment` ' +
     'and `changed_code` are what this fleet knows about the thread and nothing else records. Answer ' +
     'them for the thread in front of you, not for the dispatch as a whole. Nor is `kind`, which says what the ' +
-    `comment asked for — one of: ${list}.`
+    `comment asked for and is required on every reply to a thread — one of: ${list}.`
   );
 }
 
@@ -237,7 +238,15 @@ export const replyToReview: ToolFactory = ({ deps, agent, task, ok }) => {
 type KindRead = { ok: true; value: CheckedChoice | null } | { ok: false; error: string };
 
 function checkKind(labels: LabelDeps, raw: unknown, thread: string | null, agentId: string): KindRead {
-  if (raw === undefined || raw === null) return { ok: true, value: null };
+  if (raw === undefined || raw === null) {
+    if (thread === null) return { ok: true, value: null };
+    return {
+      ok: false,
+      error:
+        `reply_to_review rejected: kind is required on a reply to thread ${thread} — say what the ` +
+        `reviewer's comment asked for, one of: ${labelsText(labels, 'review_comment')}.`,
+    };
+  }
   if (thread === null) return { ok: false, error: 'reply_to_review rejected: kind needs the thread it labels.' };
   const parsed = kindSchema('').safeParse(raw);
   if (!parsed.success)

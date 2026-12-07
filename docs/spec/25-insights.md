@@ -34,6 +34,7 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
 - **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · `test/insightsLabels.test.ts`
 - **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · `test/insightsLabels.test.ts`
+- **Every reply to a review thread says its kind** (`bug`, `naming`, `style`, `tests`, …); `reply_to_review` refuses one without it and sends nothing. → [§](#review-comment-kind) · `test/insightsLabels.test.ts`
 - **A question that reaches the operator from a supervisor records a gap**, the passer's or, with no judgement, `other`. → [§](#gaps) · `test/insightsLabels.test.ts`
 - **A source is only ever recorded beside a gap**, on the same subject; a gap with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · `test/insightsLabels.test.ts`
 - **A declined plan is labelled once, by its goal's supervisor**: a gap, or `nothing-missing`; a decline already labelled is never listed again. → [§](#from-a-declined-plan) · `test/insightsGapDecline.test.ts`
@@ -277,8 +278,9 @@ value `null`, and the line breaks there. **Before a record existed** — `agent_
 send-back share draws no point for a week before it; agent time before `agent_spans` falls back to
 start and end as [above](#agent-time).
 
-**A review thread's kind** is its review-comment [label](#labels) where the worker gave one
-(`thread:<pr>:<thread>` in `label_uses`). A thread with none falls back to its first area from its
+**A review thread's kind** is its review-comment [label](#labels) (`thread:<pr>:<thread>` in
+`label_uses`), which every reply to a thread [must give](#review-comment-kind). A thread with none —
+answered before the kind was required — falls back to its first area from its
 path under `reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule
 matches) and whether a person or a bot left it, as `pr_thread_labels` holds it (`areasForPath`,
 `authorKind`): `area · person` or `area · bot`. A run's time is split evenly across the threads it
@@ -621,9 +623,20 @@ send-back is not itself a wake: it is labelled on the goal's next wake.
 
 ### Review-comment kind
 
-The worker's `reply_to_review` takes an optional **`kind`** (`{label, line}` or a proposal), stored as a
-use with subject `thread:<pr>:<thread>`, by `agent <id>`. It needs `thread`; it is checked before the
-reply is handed over, so a refused kind sends nothing.
+The worker's `reply_to_review` takes a **`kind`** (`{label, line}` or a proposal), stored as a use with
+subject `thread:<pr>:<thread>`, by `agent <id>`. The core list is `bug`, `naming`, `style`, `tests`,
+`design`, `docs` and `scope`, then the project's own (`labels.review_comment`,
+[09](09-configuration.md)), approved and provisional ones, and `other`.
+
+- **Required on every reply to a thread.** A reply with `thread` and no `kind` is refused, naming the
+  list, and nothing is sent (`checkKind`, `src/mcp/tools/replyToReview.ts`). Optional, it was skipped,
+  and an unlabelled thread falls back to area and author, which cannot say whether review time went on
+  naming or on bugs — the question the kind exists to answer.
+- **Not allowed without a thread.** A reply to the pull request itself labels nothing and is refused
+  if it carries a kind.
+- Checked before the reply is handed over, so a refused kind sends nothing.
+- Said in the tool's description and in the note appended to the review prompt (`replyToolNote`,
+  `src/dispatcher/reviewThreads.ts`), never a template placeholder.
 
 Labels are kept in `labels` (a proposal and the overseer's decision: question, name, status,
 `folds_into`, the proposer's line, who, when) and `label_uses` (question, label, line, goal, subject,
