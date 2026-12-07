@@ -11,7 +11,6 @@ import { PanelShell, renderPanel } from './ConsoleRootPanels.js';
 import { Overview } from './Overview.js';
 import { NeedsYouPage } from './NeedsYouPage.js';
 import { PullRequestsPage } from './PullRequestsPage.js';
-import { WorkPage } from './WorkPage.js';
 import { FocusOverview } from './overviews/FocusOverview.js';
 import { RecoveryPanel } from '../components/RecoveryPanel.js';
 import { TicketsPanel } from '../components/TicketsPanel.js';
@@ -137,8 +136,6 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
       return <OverviewTab view={view} actions={actions} />;
     case 'needs':
       return <NeedsYouPage view={view} actions={actions} />;
-    case 'inflight':
-      return <WorkPage view={view} actions={actions} />;
     case 'insights':
       return <InsightsPage actions={actions} />;
     case 'tickets':
@@ -149,7 +146,7 @@ function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): J
 }
 
 function quieterTab(
-  tab: Exclude<ConsoleTab, 'home' | 'overview' | 'needs' | 'inflight' | 'insights' | 'tickets'>,
+  tab: Exclude<ConsoleTab, 'home' | 'overview' | 'needs' | 'insights' | 'tickets'>,
   view: CockpitView,
   actions: CockpitActions,
 ): JSX.Element {

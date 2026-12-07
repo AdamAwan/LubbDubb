@@ -56,10 +56,6 @@ test('every place round-trips through the query string', () => {
     at({ tab: 'features', featurePrs: 'done' }),
     at({ tab: 'features', featureDensity: 'rows' }),
     at({ tab: 'features', featureDensity: 'brief', featureCard: 900 }),
-    at({ tab: 'inflight' }),
-    at({ tab: 'inflight', workRow: 'issue:390' }),
-    at({ tab: 'inflight', workRow: 'none', workLater: true }),
-    at({ tab: 'inflight', workLater: true }),
   ];
   for (const place of places) assert.deepEqual(readPlace(placeQuery(place)), place, placeQuery(place));
 });
@@ -202,8 +198,8 @@ test('a goal opened onto Needs you shuts the layer it was opened from; elsewhere
     [null, null, null, null],
     'the page is drawn over Needs you, so nothing is left on top of it',
   );
-  const onWork = goalMove(at({ tab: 'inflight', ...layered }), 'issue:988');
-  assert.equal(onWork.panel, undefined, 'on Work the goal page replaces the tab and the panel stays');
+  const onTickets = goalMove(at({ tab: 'tickets', ...layered }), 'issue:988');
+  assert.equal(onTickets.panel, undefined, 'on Tickets the goal page replaces the tab and the panel stays');
 });
 
 test('a hand-edited fold list drops what is not an issue number', () => {
@@ -372,13 +368,6 @@ test('the Tickets layout survives a move to Insights', () => {
   assert.equal(back.ticketView, 'card');
 });
 
-test('the Work tab keeps its open row and the not-in-flight fold on the address bar', () => {
-  assert.equal(
-    placeQuery(at({ tab: 'inflight', workRow: 'issue:390', workLater: true })),
-    '?tab=inflight&row=issue%3A390&later=1',
-  );
-  assert.deepEqual(
-    readPlace('?tab=inflight&row=issue:390&later=1'),
-    at({ tab: 'inflight', workRow: 'issue:390', workLater: true }),
-  );
+test('a saved link to the retired Work tab lands on Needs you, whose line took its place', () => {
+  assert.equal(readPlace('?tab=inflight&row=issue:390&later=1').tab, 'needs');
 });

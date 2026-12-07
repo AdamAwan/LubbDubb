@@ -84,7 +84,7 @@ test('no page draws the queue rail; Needs you is the queue', () => {
   const needs = render(view('needs'));
   assert.ok(!needs.includes('class="cn-rail"'), 'the page is the queue; the rail beside it would be the list twice');
   assert.ok(needs.includes('class="cn-ny"'));
-  for (const tab of ['overview', 'feed', 'inflight', 'tickets', 'insights'] as const) {
+  for (const tab of ['overview', 'feed', 'tickets', 'insights'] as const) {
     assert.ok(!render(view(tab)).includes('class="cn-rail"'), `no rail on ${tab}`);
   }
 });
@@ -180,7 +180,7 @@ test('a goal or pull request opened from Needs you is drawn over the page, not i
   assert.ok(at >= 0 && at < html.indexOf('class="cn-panel cn-side"'), 'Needs you stays drawn, the page over it');
   assert.ok(html.includes('Back to Needs you'));
   assert.ok(
-    !render(view('inflight', undefined, { selectedGoal: goalRef })).includes('cn-side'),
+    !render(view('tickets', undefined, { selectedGoal: goalRef })).includes('cn-side'),
     'other tabs open it in place',
   );
 });
@@ -211,12 +211,11 @@ test('the pull requests are their own tab, reached at ?tab=prs and counted on th
   assert.match(prsPage(html), /<h2>Pull requests<\/h2><span class="cn-ny-counts">\d+ waiting on you<\/span>/);
 });
 
-test('a pull request card leads with its first reason, and the tab links every open one', () => {
+test('a pull request card leads with its first reason', () => {
   const v = view('prs');
   const html = prsPage(render(v));
   assert.ok(html.includes('cn-prcard-lead cn-ink-red">Your review<'), 'the fixture PR assigned to the operator');
   assert.ok(html.includes('cn-prcard-lead cn-ink-blue">Comments<'));
-  assert.ok(html.includes(`All ${v.state.world.pullRequests.length} open →`));
 });
 
 test('the pull requests assigned to you and your own are two boxes', () => {

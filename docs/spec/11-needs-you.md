@@ -51,11 +51,19 @@ tab, each line one press from where it is dealt with.
 
 ## The line
 
-`goalLine` (`web/src/view/goalLine.ts`) reads the same per-goal work the Work tab does and draws one
-row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
+`goalLine` (`web/src/view/goalLine.ts`) reads each goal's work (`goalsOfWork`,
+`web/src/view/workPage.ts`) and draws one row per goal that is in flight or holds an ask
+(`web/src/console/GoalLine.tsx`).
 
-- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch. They are the Work tab's
-  stages, with Build split in two: a goal whose build is not finished stands at Review once it has an
+The line replaced v1's **Work tab** (`?tab=inflight`, [`docs/v1/17-cockpit.md#the-work-tab`](../v1/17-cockpit.md#the-work-tab)):
+it drew the same goals at the same stages, so the cockpit said one thing twice. What the line did not
+already say, the Held reasons and the spend, moved onto the line's rows. The tab's Feature headings,
+its fold of goals not in flight and its list of every open pull request went with it: a goal's
+Feature and its pull requests are on its own page, and Tickets lists every goal. A
+saved `?tab=inflight` link opens Needs you.
+
+- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch. They are the goal's
+  stages (Plan → Build → Validate → Close → Watch), with Build split in two: a goal whose build is not finished stands at Review once it has an
   open pull request, and at Build before.
 - **A goal's train** stands at its first stage that is not finished. Its track is drawn to there.
 - **State**, said by the dot's colour and, for a part, in words beside its name: _stopped_ where an
@@ -78,6 +86,11 @@ row per goal that is in flight or holds an ask (`web/src/console/GoalLine.tsx`).
   motion. An agent is on a part's train when its
   origin, read through `standsFor`, is the part's (`issue:<n>:part:<slug>`) or the part's pull
   request's (`pr:<n>`), and on the goal's own train otherwise. Pressing the logo opens the agent.
+- **Beside the goal's name**: its spend so far, where any is recorded, and **held:** with the first
+  thing holding it that is not an ask, and a count of the rest, all of them on hover. Those are a
+  stack that cannot land, a blocked part, and the queue's own reason for holding the goal's work,
+  each quoted as the place that knows it says it and said once. An ask is never said here: it is
+  the train's signal.
 - **Asks not on the line** — those with no goal, or whose goal the tracker no longer returns — are
   listed as chips in a card below the line, in the queue's order, each putting its ask in front.
 - The strip is as tall as its rows. It once scrolled within itself at about half the window so the
@@ -218,7 +231,7 @@ reads and the listen loop's controls are as v1 says
 
 - The heading says how many are waiting, with the listen loop's state beside it as on Needs you.
 - One column, no wider than a reading width, so a title and its sentence read in one line: Assigned
-  to you on top, then Your pull requests, which links to Work for every open one. Assigned to you
+  to you on top, then Your pull requests. Assigned to you
   rarely holds more than two or three, so it never gets a column of its own: beside the other box
   it stood mostly empty and squeezed every card to half the page.
 - Each goal heading in Your pull requests is the goal's title in full ink, with room above it, so

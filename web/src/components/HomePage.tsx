@@ -104,7 +104,7 @@ function Glance({ view, actions }: { view: CockpitView; actions: CockpitActions 
         <Tile tab="prs" label="PRs waiting on you" actions={actions}>
           <b>{prs}</b>
         </Tile>
-        <Tile tab="inflight" label="Work" actions={actions}>
+        <Tile tab="needs" label="Agents" actions={actions}>
           <b>{view.live.length}</b> {view.live.length === 1 ? 'agent' : 'agents'} out
         </Tile>
         <Tile tab="feed" label="Orchestrator" actions={actions}>

@@ -10,7 +10,6 @@ import { FAMILY_LABEL } from '../view/askFamilies.js';
 import { KIND_LABEL } from '../view/askKinds.js';
 import { GoalLineStrip } from './GoalLine.js';
 import { plural } from '../view/plural.js';
-import { tabUsage } from '../cockpit/usage.js';
 import { BareButton, Button } from '../components/button.js';
 import { Tag } from '../components/tag.js';
 import { Icon } from '../components/icons.js';
@@ -27,12 +26,6 @@ import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
 import { SupervisorLinks } from '../components/segmented.js';
 
 // → docs/spec/11-needs-you.md
-
-/** Off to the Work tab, out of any goal opened over it. */
-function openWork(actions: CockpitActions): void {
-  actions.selectGoal(null);
-  actions.openTab('inflight');
-}
 
 export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const listener = view.state.listener;
@@ -84,14 +77,6 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
         <div className="cn-ny-fleet-cap" aria-hidden="true">
           <i style={{ width: `${String(fill)}%` }} />
         </div>
-        <BareButton
-          usage={tabUsage('inflight')}
-          className="cn-ny-fleet-open"
-          onClick={() => openWork(actions)}
-          title="Open Work — every goal, its parts and its pull requests"
-        >
-          Work ›
-        </BareButton>
       </div>
       {sorted.length === 0 ? (
         <p className="cn-empty">No agents out.</p>

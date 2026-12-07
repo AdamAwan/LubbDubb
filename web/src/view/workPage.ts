@@ -22,7 +22,7 @@ import { prOnYouReasons } from './needsYouPage.js';
 import { PR_REASON_LABEL } from './prsOnYou.js';
 import { WORK_IN_FLIGHT } from './pickup.js';
 
-// → docs/spec/17-cockpit.md#the-work-tab
+// → docs/spec/11-needs-you.md#the-line
 
 /** The row that collects what belongs to no goal: ticketless pull requests, and asks raised on none. */
 export const NO_GOAL = 'none';
@@ -47,19 +47,7 @@ export interface WorkStage {
   count: string | null;
 }
 
-interface FeatureGroup {
-  number: number;
-  title: string;
-  goals: GoalWork[];
-}
-
-/** The Work tab's top level: the Features, each with its goals, then each goal under none on its own. */
-interface TopLevel {
-  features: FeatureGroup[];
-  loose: GoalWork[];
-}
-
-export interface Hold {
+interface Hold {
   text: string;
   tone: 'ask' | 'hold';
   /** A blocked part — said on the parts line too, so an open row leaves it out of Held. */
@@ -80,8 +68,6 @@ export interface WorkPart {
   mark: '✓' | '⏸' | '▶' | '';
   tone: Tone;
 }
-
-const LATER: ReadonlySet<WorkStage['name']> = new Set(['Validate', 'Close', 'Watch']);
 
 /** What the snapshot says once, read by every goal: each goal's plan and live parts, stack holds by PR, queue holds by goal, and its close and watch inputs. */
 interface WorkIndex {
@@ -239,26 +225,6 @@ export function inFlight(work: GoalWork): boolean {
   return work.issue !== undefined && WORK_IN_FLIGHT.has(work.issue.pickup.status);
 }
 
-/** The goals under the Feature each hangs off, in first-seen order; a goal under none stands alone. */
-export function byFeature(goals: readonly GoalWork[]): TopLevel {
-  const groups = new Map<number, FeatureGroup>();
-  const loose: GoalWork[] = [];
-  for (const work of goals) {
-    const parent = work.issue?.parent ?? null;
-    if (parent === null) {
-      loose.push(work);
-      continue;
-    }
-    let group = groups.get(parent.number);
-    if (group === undefined) {
-      group = { number: parent.number, title: parent.title, goals: [] };
-      groups.set(parent.number, group);
-    }
-    group.goals.push(work);
-  }
-  return { features: [...groups.values()], loose };
-}
-
 /**
  * Everything standing between the goal and its next step, from every place that knows one: the asks
  * on the operator, a stack that cannot land, a blocked part, and the queue's own reason for holding
@@ -317,15 +283,4 @@ function workTrack(parts: readonly PlanPart[]): GoalTrack {
       return group === null ? [] : [{ group }];
     }),
   );
-}
-
-/** The goal's open pull requests no part of its plan names. */
-export function strayPrs(parts: readonly PlanPart[], prs: readonly OpenPullRequest[]): OpenPullRequest[] {
-  const inPlan = new Set(parts.flatMap((p) => (p.prNumber === null ? [] : [p.prNumber])));
-  return prs.filter((pr) => !inPlan.has(pr.number));
-}
-
-/** The stages past the plan that have something to say; a grey stage is one with nothing yet. */
-export function laterStages(stages: readonly WorkStage[]): WorkStage[] {
-  return stages.filter((s) => LATER.has(s.name) && s.stage.tone !== 'grey');
 }

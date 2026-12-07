@@ -7340,19 +7340,6 @@ button.cn-grow {
 .cn-prs .cn-prcard-said {
   font-size: 13.5px;
 }
-.cn .cn-ny-all {
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 12px;
-  color: var(--cn-blue-ink);
-  cursor: pointer;
-}
-.cn .cn-ny-all:hover {
-  text-decoration: underline;
-}
-
 /* One ink per tone, for a word that names a kind or a reason in its colour. */
 .cn-ink-red {
   color: var(--cn-red-ink);
@@ -8178,224 +8165,6 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* ---------- Work: Feature headings, a row per goal in flight ---------- */
-.cn-wk {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 12px 16px;
-}
-.cn-wk-feature {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-md);
-  background: var(--cn-panel);
-  overflow: hidden;
-}
-.cn .cn-wk-fhead {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--cn-line-soft);
-  background: var(--cn-panel-2);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--cn-fg);
-  text-align: left;
-}
-.cn .cn-wk-fhead {
-  width: 100%;
-}
-.cn-wk-fhead .fold-label {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.cn-wk-fhead em {
-  font-style: normal;
-  font-weight: 500;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-}
-.cn-wk-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 8px 12px 8px 10px;
-  border-left: 2px solid transparent;
-}
-.cn-wk-row + .cn-wk-row {
-  border-top: 1px solid var(--cn-line-soft);
-}
-.cn-wk-priority {
-  border-left-color: var(--cn-amber);
-}
-.cn-wk-open {
-  background: var(--cn-hover);
-}
-.cn-wk-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.cn .cn-wk-fold {
-  width: 16px;
-  padding: 0;
-  color: var(--cn-fg-faint);
-}
-.cn .cn-wk-title {
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--cn-fg);
-  text-align: left;
-}
-.cn-wk-stage {
-  margin-left: auto;
-  font-family: var(--cn-mono);
-  font-size: var(--label-size-sm);
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-  color: var(--cn-fg-dim);
-  white-space: nowrap;
-}
-.cn-wk-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--cn-fg-faint);
-  white-space: nowrap;
-}
-.cn-wk-facts {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-left: 24px;
-  font-size: 12px;
-}
-.cn-wk-label {
-  flex: none;
-  width: 34px;
-  font-family: var(--cn-mono);
-  font-size: var(--label-size-sm);
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-  color: var(--cn-fg-faint);
-}
-.cn-wk-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  min-width: 0;
-}
-.cn-wk-item {
-  color: var(--cn-fg-dim);
-}
-.cn-wk-ask {
-  color: var(--cn-red-ink);
-}
-.cn-wk-facts .cn-wk-ask::before {
-  content: '●';
-  margin-right: 4px;
-  font-size: 7px;
-  vertical-align: 2px;
-}
-.cn-wk-bar {
-  display: flex;
-  gap: 3px;
-  padding-left: 24px;
-  margin: 3px 0 2px;
-}
-.cn-wk-seg {
-  flex: 1;
-  min-width: 0;
-}
-.cn-wk-segtrack {
-  display: block;
-  height: 6px;
-  border-radius: var(--r-xs);
-  background: var(--cn-track);
-  overflow: hidden;
-}
-.cn-wk-open-ended .cn-wk-segtrack i {
-  opacity: 0.45;
-}
-.cn-wk-segtrack i {
-  display: block;
-  height: 100%;
-  border-radius: var(--r-xs);
-  background: var(--tone);
-}
-.cn-wk-segname {
-  display: block;
-  margin-top: 3px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--cn-mono);
-  font-size: var(--label-size-sm);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-  color: var(--cn-fg-faint);
-}
-.cn-wk-here .cn-wk-segname {
-  font-weight: 600;
-  color: var(--cn-fg);
-}
-.cn-wk-hold {
-  color: var(--cn-amber-ink);
-}
-.cn-wk-needs {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 6px 0 4px 24px;
-}
-.cn-wk-inset {
-  margin: 6px 0 0 24px;
-}
-.cn-wk-part {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-}
-.cn-wk-part b {
-  font-weight: 600;
-}
-.cn-wk-arrow {
-  font-style: normal;
-  color: var(--cn-fg-faint);
-}
-.cn-wk-done {
-  color: var(--cn-green-ink);
-}
-.cn-wk-chat {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--cn-accent);
-  white-space: nowrap;
-}
-.cn-wk .cn-ny-listen .ref-goal.ref-goal,
-.cn-wk .cn-ny-listen .ref-arm.ref-arm {
-  color: inherit;
-  font-weight: 600;
-}
-
 /* The supervisor feed: the Feed tab and the goal page's Supervisor pane. → docs/spec/06-feed.md#in-the-cockpit */
 .sf {
   max-width: 1040px;
@@ -8744,6 +8513,14 @@ button.cn-grow {
 }
 .cn-gl-label em.cn-gl-watching {
   color: var(--cn-blue-ink);
+}
+.cn-gl-label em.cn-gl-held {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cn-amber-ink);
 }
 /* Where an agent is out, its run breathes and a comet runs along it toward the train.
    → docs/spec/11-needs-you.md#the-line */
@@ -10772,19 +10549,6 @@ span.cn-gl-dot {
   }
   .cn-frow:not(.cn-srow) > .cn-slot:empty {
     display: none;
-  }
-  .cn-wk-line {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-  .cn .cn-wk-line > .cn-wk-title {
-    flex: 1 1 calc(100% - 32px);
-    white-space: normal;
-    text-align: left;
-  }
-  .cn-wk-segname {
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   .cn-bar > .cn-bar-more {
     display: inline-flex;
