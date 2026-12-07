@@ -14,6 +14,7 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **Nothing read inside a transaction is held.** → [§](#what-forgets) · `test/readMemo.test.ts`
 - **A held answer is shared: its rows are frozen and each caller gets its own list.** → [§](#the-read-memo) · `test/readMemo.test.ts`
 - **A hot path reads the slice it needs, on an index.** → [§](#narrow-reads) · `test/escalationReads.test.ts`
+- **A blocked-loop fault names the longest timed work in its window, or says none ran long.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
 
 ## The read memo
 
@@ -80,3 +81,20 @@ now come from `netstat -ano -p TCP` and `-p TCPv6`, which are native and fast; P
 reading only the process table, which `owners` needs for command lines. A listening row is told by
 its remote end, `*:0`, not by its state column, which Windows translates. A command killed by the
 timeout is recorded as having timed out, rather than as the bare command line `execFile` reports.
+
+## What blocked the loop
+
+Extends v1's [runtime watch](../v1/18-observability.md#the-runtime-watch), which says the loop was
+blocked but not by what. A fault report carries the entry's message and nothing else, with its
+numbers withheld, so a report of "blocked" alone gave nobody a place to start.
+
+`TimingLedger` keeps the **longest timed piece of synchronous work** since the window opened, and the
+watch drains it when the window closes. Two things are timed: `/api/state` builds (`state build
+(whole)` or `state build (sections)`) and the agent runtime's process-tree reap (`process tree reap`
+— on Windows a `spawnSync` of `taskkill /T /F`, which waits for the whole tree). A blocked window's
+message ends with `; longest timed work <what> <n> ms` when that work took at least
+`RUNTIME_THRESHOLDS.namedWorkMs` (250 ms), or `; no timed work ran long` otherwise — which says the
+stall was in something untimed, or was not the harness's work at all (a machine waking from sleep
+reads as one long stall). The names are fixed strings in the source, so they survive the fault
+report's scrub and split the report by cause. Cycle steps are not candidates: a step's time includes
+what it awaited, so a slow provider read would be named for a stall it did not cause.
