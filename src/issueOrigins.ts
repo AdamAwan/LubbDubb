@@ -26,7 +26,8 @@ export type IssueOriginFamily =
   | 'localValidation'
   | 'localValidationFix'
   | 'remoteValidation'
-  | 'run';
+  | 'run'
+  | 'localQueue';
 
 interface IssueOriginDeclaration {
   readonly suffix: string;
@@ -51,6 +52,7 @@ const FAMILIES = {
   localValidation: { suffix: 'validate-local', id: '[A-Za-z0-9-]+', role: 'evidence' },
   remoteValidation: { suffix: 'validate-remote', id: '[A-Za-z0-9-]+', role: 'evidence' },
   run: { suffix: 'run', id: '[A-Za-z0-9-]+', role: 'evidence' },
+  localQueue: { suffix: 'local', id: '[A-Za-z0-9-]+', role: 'evidence' },
   plan: { suffix: 'plan', id: null, role: 'deliberation' },
   appraisal: { suffix: 'appraisal', id: null, role: 'deliberation' },
   investigate: { suffix: 'investigate', id: null, role: 'deliberation' },

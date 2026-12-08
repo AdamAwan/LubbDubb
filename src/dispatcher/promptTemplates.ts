@@ -60,6 +60,7 @@ type PromptId =
   | 'pr-title'
   | 'supervisor'
   | 'fleet-supervisor'
+  | 'environment-supervisor'
   | 'feature-supervisor'
   | 'module-supervisor'
   | 'priorities'

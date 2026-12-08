@@ -1,3 +1,4 @@
+import { isEnvironment } from '../supervisor/environment.js';
 import type { Spawner } from '../agents/streamJsonSession.js';
 import type { Config } from '../config/config.js';
 import type { Harness } from '../harness.js';
@@ -132,6 +133,10 @@ export function buildSupervisor(
     }),
 
     canSetIssueField: (field) => base.connector.canSetIssueField(field),
+
+    localQueue: () => {
+      throw new Error('The local queue was read before buildSystem bound it.');
+    },
   };
 
   const channel = new SupervisorChannel({
@@ -221,11 +226,13 @@ function realBrain(
 ): SupervisorBrain {
   const kindOf = (goal: number): SupervisorKind => {
     if (isFleet(goal)) return 'fleet';
+    if (isEnvironment(goal)) return 'environment';
     if (isModuleKey(goal)) return 'module';
     return store.features.isFeature(goal) ? 'feature' : 'goal';
   };
   const prompt = {
     fleet: 'fleet-supervisor',
+    environment: 'environment-supervisor',
     feature: 'feature-supervisor',
     module: 'module-supervisor',
     goal: 'supervisor',

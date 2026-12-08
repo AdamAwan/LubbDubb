@@ -36,6 +36,7 @@ const SUPERVISOR_TABLES = [
   'label_uses',
   'labels',
   'listen_memory',
+  'local_queue',
   'module_features',
   'module_goals',
   'module_questions',

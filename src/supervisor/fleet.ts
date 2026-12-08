@@ -1,6 +1,7 @@
 import type { ErrorRecorder } from '../errorLog.js';
 import type { FleetStall, SupervisorEvent, SupervisorTimer } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
+import { isEnvironment } from './environment.js';
 import { isModuleKey, moduleIdOf } from './module/moduleKey.js';
 import { eventLines, timerLines } from './wakeMessage.js';
 
@@ -13,6 +14,11 @@ export function isFleet(goal: number): boolean {
   return goal === FLEET_GOAL;
 }
 
+/** The fleet's and the environment's supervisors: reserved keys that no issue, feature or module owns. */
+export function isReserved(goal: number): boolean {
+  return isFleet(goal) || isEnvironment(goal);
+}
+
 /** Whether a supervisor's key is a tracker item's number: not the fleet's 0, nor a module's negative key. */
 export function isIssueKey(goal: number): boolean {
   return goal > 0;
@@ -21,6 +27,7 @@ export function isIssueKey(goal: number): boolean {
 /** How a supervisor is named in a feed row or a card. */
 export function supervisorName(goal: number): string {
   if (isFleet(goal)) return 'the fleet';
+  if (isEnvironment(goal)) return 'the local environment';
   return isModuleKey(goal) ? `module ${moduleIdOf(goal)}` : `#${goal}`;
 }
 

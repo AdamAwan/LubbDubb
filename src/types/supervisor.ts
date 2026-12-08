@@ -88,7 +88,8 @@ export type SupervisorEventKind =
   | 'doc_change_asked'
   | 'plan_proposed'
   | 'goal_built'
-  | 'review_departure';
+  | 'review_departure'
+  | 'local_queue';
 
 export interface SupervisorEvent {
   id: number;

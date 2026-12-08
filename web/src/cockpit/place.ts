@@ -133,6 +133,7 @@ const TABS: readonly ConsoleTab[] = [
   'errors',
   'insights',
   'watch',
+  'local',
   'pets',
   'config',
   'feed',

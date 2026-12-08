@@ -61,6 +61,7 @@ import { planApproval } from './rules/planApproval.js';
 import { planBlocked } from './rules/planBlocked.js';
 import { planPart } from './rules/planPart.js';
 import { localValidation } from './rules/localValidation.js';
+import { localQueueRun } from './rules/localQueueRun.js';
 import { localValidationFix } from './rules/localValidationFix.js';
 import { validateCheck } from './rules/validateCheck.js';
 import { DEFAULT_LOCAL_VALIDATION, type LocalValidationPolicy } from '../validation/local/policy.js';
@@ -79,6 +80,7 @@ import { repoLesson } from './rules/repoLesson.js';
 
 export const STAGES: Record<OwnStageRuleId, (s: StageContext) => void> = {
   'manual-job': manualJob,
+  'local-queue-run': localQueueRun,
   'pr-review-triage': prReviewTriage,
   'pr-split': prSplit,
   'pr-describe': prDescribe,

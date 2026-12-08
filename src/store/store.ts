@@ -64,6 +64,7 @@ import { StackLandingStore } from './landings.js';
 import { BranchReapStore } from './branchReaps.js';
 import { ENVIRONMENT_COLUMNS, EnvironmentStore, repairPartRefGoals } from './environments.js';
 import { dateInterruptionsFromBeforeTheStamp, LocalRunStore, LOCAL_RUN_COLUMNS } from './localRuns.js';
+import { LocalQueueStore } from './localQueue.js';
 import {
   LocalValidationStore,
   LOCAL_VALIDATION_COLUMNS,
@@ -278,6 +279,7 @@ export class Store {
   readonly remoteIntents: RemoteIntentStore;
   readonly localRuns: LocalRunStore;
   readonly localValidations: LocalValidationStore;
+  readonly localQueue: LocalQueueStore;
   readonly prWatchSeeds: PrWatchSeedStore;
   readonly workItemLinks: WorkItemLinkStore;
   readonly reviewWaits: ReviewWaitStore;
@@ -358,6 +360,7 @@ export class Store {
     this.remoteIntents = new RemoteIntentStore(ctx);
     this.localRuns = new LocalRunStore(ctx);
     this.localValidations = new LocalValidationStore(ctx);
+    this.localQueue = new LocalQueueStore(ctx);
     this.prWatchSeeds = new PrWatchSeedStore(ctx);
     this.workItemLinks = new WorkItemLinkStore(ctx);
     this.reviewWaits = new ReviewWaitStore(ctx);

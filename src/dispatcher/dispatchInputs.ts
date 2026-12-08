@@ -32,18 +32,29 @@ type PulseReadings = Pick<
   | 'discussion'
 >;
 
-/** `watched`: some environment declares a `watch`. Where none does, the watch's three reads are skipped. */
-export function buildDispatchInputs(store: Store, pulse: PulseReadings, watched = false): DispatchContext {
+/**
+ * `watched`: some environment declares a `watch`. Where none does, the watch's three reads are skipped.
+ * `localQueueOn`: the queue's run is dispatched, and rule `local-validation` stands down. → docs/spec/37-the-local-queue.md
+ */
+export function buildDispatchInputs(
+  store: Store,
+  pulse: PulseReadings,
+  flags: { watched?: boolean; localQueueOn?: () => boolean } = {},
+): DispatchContext {
+  const watched = flags.watched ?? false;
+  const localQueueOn = flags.localQueueOn?.() ?? false;
   const proposals = store.escalations.listProposals();
   const signals = rejectionSignalQuery(proposals);
   const featureStandings = pulse.featureStandings ?? [];
   const botHeads = pulse.world.pullRequests
     .filter((pr) => pr.botAuthored === true && pr.headSha)
     .map((pr) => ({ prNumber: pr.number, headSha: pr.headSha! }));
-  const localValidations = [
-    ...store.localValidations.listOpenLocalValidations(),
-    ...store.localValidations.listLocalValidationsAwaitingFix(),
-  ];
+  const localValidations = localQueueOn
+    ? []
+    : [
+        ...store.localValidations.listOpenLocalValidations(),
+        ...store.localValidations.listLocalValidationsAwaitingFix(),
+      ];
   return {
     ...pulse,
     openEscalations: store.escalations.listOpenEscalations(),
@@ -61,6 +72,7 @@ export function buildDispatchInputs(store: Store, pulse: PulseReadings, watched 
         }
       : {}),
     localRun: store.localRuns.liveLocalRun(),
+    localQueueRun: localQueueOn ? localQueueRunOf(store, pulse) : null,
     botPrRiskRun: store.botPrRisks.pendingRun(),
     appErrorTriageRun: store.appErrorTriage.pendingRun(),
     lessonDraft: store.lessons.pendingDraft(),
@@ -98,4 +110,14 @@ export function buildDispatchInputs(store: Store, pulse: PulseReadings, watched 
     prReviewedElsewhere: store.prReviewExternals.prsReviewedElsewhere(),
     investigations: store.investigations.list(),
   };
+}
+
+function localQueueRunOf(store: Store, pulse: PulseReadings): DispatchContext['localQueueRun'] {
+  const entry = store.localQueue.running();
+  if (entry === null || entry.kind !== 'test' || entry.dispatchedAt !== null || entry.commit === null) return null;
+  const plan = store.supervisor.newestProofPlan(entry.goal);
+  const wanted = new Set(entry.items);
+  const items = (plan?.items ?? []).filter((i) => i.kind === 'local' && (wanted.size === 0 || wanted.has(i.id)));
+  const title = pulse.world.issues.find((i) => i.number === entry.goal)?.title ?? null;
+  return { entry, items, title };
 }

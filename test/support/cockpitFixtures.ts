@@ -2583,6 +2583,7 @@ export function buildFixtureState(): AppState {
       refFacts: null,
     },
     localRunTargets: [],
+    localQueue: null,
     tenantCommands: [
       {
         environment: 'staging',

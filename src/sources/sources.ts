@@ -68,9 +68,15 @@ export interface ProjectSources {
 }
 
 /** Which supervisors query the project's sources themselves. */
-export type SupervisorKind = 'goal' | 'feature' | 'module' | 'fleet';
+export type SupervisorKind = 'goal' | 'feature' | 'module' | 'fleet' | 'environment';
 
-const QUERIES_SOURCES: Record<SupervisorKind, boolean> = { goal: false, feature: true, module: true, fleet: false };
+const QUERIES_SOURCES: Record<SupervisorKind, boolean> = {
+  goal: false,
+  feature: true,
+  module: true,
+  fleet: false,
+  environment: false,
+};
 
 /** The project's sources a supervisor of this kind may read, or null: none for its kind, or none configured. */
 export function sourcesFor(

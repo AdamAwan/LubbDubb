@@ -1,7 +1,7 @@
 import type { ErrorRecorder } from '../../errorLog.js';
 import type { Issue } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
-import { isFleet } from '../fleet.js';
+import { isReserved } from '../fleet.js';
 import type { FeatureOf } from './featureOf.js';
 import { passOnQuestion } from '../module/questions.js';
 import { featureLive, forwardQuestion, isFeature, QUESTION_WAIT_MS } from './features.js';
@@ -51,7 +51,7 @@ export class FeatureDesk {
     const issues = new Map((store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i]));
     const due = now().getTime() - REASK_MS;
     for (const s of store.supervisor.list()) {
-      if (isFleet(s.goal) || isFeature(this.d.deps, s.goal) || this.asking.has(s.goal)) continue;
+      if (isReserved(s.goal) || isFeature(this.d.deps, s.goal) || this.asking.has(s.goal)) continue;
       const issue = issues.get(s.goal);
       if (issue === undefined) continue;
       const held = store.features.featureOf(s.goal);

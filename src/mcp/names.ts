@@ -49,6 +49,8 @@ export const MCP_TOOL_NAMES = [
   'report_remedy',
   'lesson_conclude',
   'evidence_record',
+  'local_queue_step',
+  'local_queue_report',
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
@@ -97,6 +99,8 @@ export const TOOL_NAMING: Record<McpToolName, 'addendum' | 'point-of-use'> = {
   report_remedy: 'point-of-use',
   lesson_conclude: 'point-of-use',
   evidence_record: 'point-of-use',
+  local_queue_step: 'point-of-use',
+  local_queue_report: 'point-of-use',
   request_permission: 'point-of-use',
 };
 
@@ -116,6 +120,7 @@ export const UNIVERSAL_TOOLS: readonly McpToolName[] = [
 
 export const RULE_TOOLS: Record<DispatchRuleId, readonly McpToolName[]> = {
   'manual-job': MCP_TOOL_NAMES,
+  'local-queue-run': ['evidence_record', 'local_queue_step', 'local_queue_report'],
   'local-validation': ['local_validation_plan', 'local_run_read', 'local_validation_report'],
   'local-validation-fix': [],
   'obstacle-repair': [],

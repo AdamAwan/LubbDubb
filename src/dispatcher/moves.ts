@@ -8,6 +8,7 @@ type Act = Record<string, unknown>;
 
 const NO_GOAL_RULES: ReadonlySet<string> = new Set([
   'manual-job',
+  'local-queue-run',
   'bot-pr-risk',
   'app-error-triage',
   'repo-lesson',

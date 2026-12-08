@@ -120,6 +120,7 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
       'listen',
       'localRun',
       'localValidation',
+      'localQueue',
       'environments',
       'environmentProbeIntervalMs',
       'environmentHealthIntervalMs',

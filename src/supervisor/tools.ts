@@ -1,7 +1,10 @@
+import { localQueueAdd } from './tools/localQueueAdd.js';
 import type { McpTool } from '../mcp/protocol.js';
 import type { SupervisorKind } from '../sources/sources.js';
 import type { SupervisorDeps } from './deps.js';
 import { isFleet } from './fleet.js';
+import { isEnvironment } from './environment.js';
+import { buildEnvironmentTools, ENVIRONMENT_TOOL_NAMES } from './environmentTools.js';
 import { isFeature } from './feature/features.js';
 import { buildFeatureTools, FEATURE_TOOL_NAMES } from './feature/featureTools.js';
 import { buildFleetTools, FLEET_TOOL_NAMES } from './fleetTools.js';
@@ -30,6 +33,7 @@ export const SUPERVISOR_TOOL_NAMES = [
   'goal_read',
   'menu_pick',
   'run_agent',
+  'local_queue_add',
   'ask_operator',
   'open_conversation',
   'timer_set',
@@ -52,6 +56,7 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   goal_read: goalRead,
   menu_pick: menuPick,
   run_agent: runAgent,
+  local_queue_add: localQueueAdd,
   ask_operator: askOperator,
   open_conversation: openConversation,
   timer_set: timerSet,
@@ -76,6 +81,7 @@ export function buildSupervisorTools(deps: SupervisorDeps, caller: SupervisorCal
 /** Which kind of supervisor a key is. */
 export function supervisorKind(deps: SupervisorDeps, goal: number): SupervisorKind {
   if (isFleet(goal)) return 'fleet';
+  if (isEnvironment(goal)) return 'environment';
   if (isModuleKey(goal)) return 'module';
   return isFeature(deps, goal) ? 'feature' : 'goal';
 }
@@ -83,12 +89,14 @@ export function supervisorKind(deps: SupervisorDeps, goal: number): SupervisorKi
 /** The tools a wake is served: the fleet supervisor's own, a module's, a feature's, or a goal's. → docs/spec/19-fleet-supervisor.md#tools */
 export function toolsFor(deps: SupervisorDeps, caller: SupervisorCaller): McpTool[] {
   if (isFleet(caller.goal)) return buildFleetTools(deps, caller);
+  if (isEnvironment(caller.goal)) return buildEnvironmentTools(deps, caller);
   if (isModuleKey(caller.goal)) return buildModuleTools(deps, caller);
   if (isFeature(deps, caller.goal)) return buildFeatureTools(deps, caller);
   return buildSupervisorTools(deps, caller);
 }
 
 export function toolNamesFor(goal: number, feature = false): readonly string[] {
+  if (isEnvironment(goal)) return ENVIRONMENT_TOOL_NAMES;
   if (isModuleKey(goal)) return MODULE_TOOL_NAMES;
   if (feature) return FEATURE_TOOL_NAMES;
   return isFleet(goal) ? FLEET_TOOL_NAMES : SUPERVISOR_TOOL_NAMES;

@@ -1,6 +1,6 @@
 import type { System } from '../system/system.js';
 import { localRunConfigured } from '../localRun/policy.js';
-import type { CockpitState, OpenPullRequest, PullRequest, StateSection } from '../wire.js';
+import type { CockpitState, LocalQueueGlance, OpenPullRequest, PullRequest, StateSection } from '../wire.js';
 import { truncateAreaPaths } from '../intake/placement.js';
 import { buildStacks } from '../stacks/stack.js';
 import { landedCount, landingFor, landingReadiness } from '../stacks/landing.js';
@@ -165,6 +165,7 @@ function harnessSection(
   | 'pets'
   | 'localRun'
   | 'localRunTargets'
+  | 'localQueue'
   | 'tenantCommands'
   | 'planning'
   | 'dispatchRules'
@@ -222,6 +223,7 @@ function harnessSection(
         defaultBranch: config.defaultBranch,
       }),
     ),
+    localQueue: localQueueGlance(system),
     localRunTargets: localRunTargetViews({
       issues: world.issues,
       partsOf: planPartsOf,
@@ -510,4 +512,13 @@ function checkSets(
 ): (goalRef: string) => CheckSetStanding {
   const byGoal = new Map(records.map((r) => [r.originRef, r]));
   return (goalRef) => checkSetStanding(byGoal.get(goalRef) ?? null, () => checksByGoal.get(goalRef) ?? []);
+}
+
+function localQueueGlance(system: System): LocalQueueGlance | null {
+  if (!system.config.localQueue.on) return null;
+  return {
+    running: system.store.localQueue.running()?.goal ?? null,
+    waiting: system.store.localQueue.queued().length,
+    paused: system.localQueue.paused(),
+  };
 }

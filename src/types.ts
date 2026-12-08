@@ -34,3 +34,4 @@ export type * from './types/sourceReads.js';
 export type * from './types/insights.js';
 export type * from './types/effort.js';
 export type * from './types/labels.js';
+export type * from './types/localQueue.js';

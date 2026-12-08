@@ -46,6 +46,8 @@ import { watchPlan } from './tools/watchPlan.js';
 import { stateDeclare } from './tools/stateDeclare.js';
 import { worldRead } from './tools/worldRead.js';
 import { evidenceRecord } from './tools/evidenceRecord.js';
+import { localQueueReport } from './tools/localQueueReport.js';
+import { localQueueStep } from './tools/localQueueStep.js';
 
 // → docs/spec/11-mcp-tools.md
 
@@ -94,6 +96,8 @@ const TOOLS: Record<McpToolName, ToolFactory> = {
   report_remedy: reportRemedy,
   lesson_conclude: lessonConclude,
   evidence_record: evidenceRecord,
+  local_queue_step: localQueueStep,
+  local_queue_report: localQueueReport,
 };
 
 export function buildTools(deps: McpToolDeps, identity: McpIdentity): McpTool[] {

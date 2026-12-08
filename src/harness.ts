@@ -418,7 +418,7 @@ export class Harness extends EventEmitter {
             agentHeadroom: r.headroom,
             discussion: r.intake.discussion,
           },
-          this.deps.watched,
+          this.deps,
         ),
       ),
     );

@@ -76,6 +76,7 @@ import {
 import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
 import { harnessReads } from './systemHarnessReads.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
+import { type LocalQueueDesk, localQueueHarnessDeps, wireLocalQueue } from './systemLocalQueue.js';
 import { buildSupervisor, type SupervisorParts, supervisorPulseDesks, wireSupervisor } from './systemSupervisor.js';
 import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
 import type { StandupDesk } from '../standup/standupDesk.js';
@@ -167,6 +168,7 @@ export interface System {
   localValidations: LocalValidationDesk;
   localValidationAuto: LocalValidationAutoPress;
   localRunWatch: LocalRunWatch;
+  localQueue: LocalQueueDesk;
   liveConfig: LiveConfig;
   issuePickup: IssuePickupPolicy;
   prompts: PromptTemplates;
@@ -226,6 +228,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const pulse = wirePulse(config, base, fleet, harness);
   wireSupervisor(supervisor, base, { pulse, harness, agents: fleet.agents, fleet });
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
+  const localQueue = wireLocalQueue(config, opts, base, { fleet, local, supervisor, pulse });
   const system: System = {
     config,
     setupReading: { latest: null },
@@ -259,6 +262,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     runtimeControl: base.runtimeControl,
     localRun: local.localRun,
     localRunWatch: local.localRunWatch,
+    localQueue,
     localValidations: local.localValidations,
     localValidationAuto: local.localValidationAuto,
     liveConfig: fleet.liveConfig,
@@ -337,6 +341,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
       runner: late.get().localRun,
       watch: late.get().localRunWatch,
     }),
+    localQueue: (): LocalQueueDesk => late.get().localQueue,
     investigateLabel: (issueNumber: number): Promise<void> =>
       applyInvestigateLabel(
         issueWatchContext({ store, connector: sink, errors, config }),
@@ -416,7 +421,7 @@ function buildHarness(
     tickets: bench.tickets,
     localRun: { noteAlive: () => late.get().localRun.noteAlive() },
     localValidations: { sweep: () => late.get().localValidations.sweep() },
-    localValidationAuto: { run: (world) => late.get().localValidationAuto.run(world) },
+    ...localQueueHarnessDeps(config, late),
     localValidationTickets: { run: () => late.get().localValidationTickets.run() },
     goalIntake: () => discussionIntake(base.discussions),
     remoteRuns: reads.remoteRuns,

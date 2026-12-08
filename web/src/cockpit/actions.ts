@@ -54,6 +54,7 @@ export type ConsoleTab =
   | 'errors'
   | 'insights'
   | 'watch'
+  | 'local'
   | 'pets'
   | 'config'
   | 'feed';

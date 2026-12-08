@@ -52,6 +52,7 @@ import { API_ERRORS_SCHEMA } from './schema/apiErrors.js';
 import { MCP_CALLS_SCHEMA } from './schema/mcpCalls.js';
 import { POOL_SCHEMA } from './schema/pool.js';
 import { LOCAL_VALIDATIONS_SCHEMA } from './schema/localValidations.js';
+import { LOCAL_QUEUE_SCHEMA } from './schema/localQueue.js';
 import { RATE_LIMITS_SCHEMA } from './schema/rateLimits.js';
 import { PR_DESCRIPTIONS_SCHEMA } from './schema/prDescriptions.js';
 import { BOT_PR_RISKS_SCHEMA } from './schema/botPrRisks.js';
@@ -128,6 +129,7 @@ export const SCHEMA =
   MCP_CALLS_SCHEMA +
   POOL_SCHEMA +
   LOCAL_VALIDATIONS_SCHEMA +
+  LOCAL_QUEUE_SCHEMA +
   RATE_LIMITS_SCHEMA +
   PR_DESCRIPTIONS_SCHEMA +
   BOT_PR_RISKS_SCHEMA +

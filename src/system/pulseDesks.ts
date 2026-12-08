@@ -87,6 +87,10 @@ export interface PulseDeps {
   areaPaths?: AreaPathDirectory;
   localValidations?: { sweep(): void };
   localValidationAuto?: { run(world: WorldSnapshot): Promise<void> };
+  /** → docs/spec/37-the-local-queue.md#running-the-head */
+  localQueue?: { run(): Promise<void> };
+  /** `localQueue.on`: the queue's run is dispatched and rule `local-validation` stands down. */
+  localQueueOn?: () => boolean;
   localValidationTickets?: { run(): Promise<void> };
   tickets?: { run(): Promise<void> };
   supervisorTimers?: { run(): void };
@@ -206,6 +210,7 @@ const ENTRIES = [
     { id: 'reviewRoutes', readWorld: false, run: (d, at) => void d.reviewRoutes?.run(at) },
     { id: 'localValidations', readWorld: false, run: (d) => d.localValidations?.sweep() },
     { id: 'localValidationAuto', readWorld: true, run: (d, at) => d.localValidationAuto?.run(at.dispatchWorld) },
+    { id: 'localQueue', readWorld: false, run: (d) => d.localQueue?.run() },
   ]),
   ...phase('afterExecute', [
     { id: 'tickets', readWorld: true, run: (d) => d.tickets?.run() },

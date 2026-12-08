@@ -1,3 +1,5 @@
+import type { Prepare } from '../localQueue/prepare.js';
+import type { LocalQueueDesk } from '../localQueue/desk.js';
 import { tmpdir } from 'node:os';
 import type { AskSnapshot, PrReadInputs } from '../asks/queue.js';
 import { dirname, join } from 'node:path';
@@ -96,6 +98,10 @@ export interface BuildOptions {
   reapProcessTree?: ProcessReaper;
   gitObserver?: GitObserver;
   portLister?: PortLister;
+  /** How the local queue prepares a run's checkout; a test injects one. → docs/spec/37-the-local-queue.md#up-to-date */
+  localQueuePrepare?: Prepare;
+  /** Whether the product answers at `localQueue.url`; a test injects one. */
+  localQueueProbe?: (url: string) => Promise<boolean>;
   worktrees?: Worktrees;
   remoteFetch?: () => Promise<void>;
   /** The project clone's housekeeping; real only when no git or agent-transport fake is injected. */
@@ -170,6 +176,7 @@ export interface Late {
   harness: Harness;
   localRun: LocalRunner;
   localRunWatch: LocalRunWatch;
+  localQueue: LocalQueueDesk;
   localValidations: LocalValidationDesk;
   localValidationAuto: LocalValidationAutoPress;
   localValidationTickets: LocalValidationTicketDesk;
@@ -218,6 +225,7 @@ export function lateParts({ fleet, envs, lessons, bench, harness, local, intake,
     harness,
     localRun: local.localRun,
     localRunWatch: local.localRunWatch,
+    localQueue: system.localQueue,
     localValidations: local.localValidations,
     localValidationAuto: local.localValidationAuto,
     localValidationTickets: local.localValidationTickets,
@@ -234,7 +242,7 @@ interface LatePhases {
   harness: Harness;
   local: LocalRuns;
   intake: Pick<IntakeDesks, 'prAssign'>;
-  system: { supervisor: { deps: SupervisorDeps }; errors: ErrorRecorder };
+  system: { supervisor: { deps: SupervisorDeps }; errors: ErrorRecorder; localQueue: LocalQueueDesk };
   reads: Pick<Late, 'askSnapshot' | 'prInputs'>;
 }
 

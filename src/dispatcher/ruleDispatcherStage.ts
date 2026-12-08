@@ -226,6 +226,7 @@ export function cycleLookups(
   | 'prReviews'
   | 'prReviewedElsewhere'
   | 'liveLocalRun'
+  | 'localQueueRun'
   | 'remoteRuns'
   | 'botPrRiskRun'
   | 'appErrorTriageRun'
@@ -255,6 +256,7 @@ function decisionLookups(ctx: DispatchContext) {
 function runLookups(ctx: DispatchContext) {
   return {
     liveLocalRun: ctx.localRun ?? null,
+    localQueueRun: ctx.localQueueRun ?? null,
     remoteRuns: ctx.remoteRuns ?? [],
     botPrRiskRun: ctx.botPrRiskRun ?? null,
     appErrorTriageRun: ctx.appErrorTriageRun ?? null,

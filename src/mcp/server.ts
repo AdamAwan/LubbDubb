@@ -49,6 +49,7 @@ interface McpBridgeServerOptions {
   remoteReadings?: McpToolDeps['remoteReadings'];
   remoteListings?: McpToolDeps['remoteListings'];
   localRun?: McpToolDeps['localRun'];
+  localQueue?: McpToolDeps['localQueue'];
   investigateLabel?: McpToolDeps['investigateLabel'];
   handleAppraisal?: McpToolDeps['handleAppraisal'];
   discussions?: McpToolDeps['discussions'];
@@ -229,6 +230,7 @@ export class McpBridgeServer {
         remoteReadings: this.opts.remoteReadings,
         remoteListings: this.opts.remoteListings,
         localRun: this.opts.localRun,
+        localQueue: this.opts.localQueue,
         investigateLabel: this.opts.investigateLabel,
         handleAppraisal: this.opts.handleAppraisal,
         discussions: this.opts.discussions,

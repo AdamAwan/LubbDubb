@@ -1,3 +1,4 @@
+import type { LocalQueueDesk } from '../../localQueue/desk.js';
 import type { ReviewPublisher } from '../../review/extensionReview.js';
 import type { Store } from '../../store/store.js';
 import type { ErrorRecorder } from '../../errorLog.js';
@@ -193,6 +194,8 @@ export interface McpToolDeps {
    */
   remoteListings?: () => RemoteListingDesk;
   localRun?: () => { runner: LocalRunner; watch: LocalRunWatch };
+  /** The local queue's desk, which the queue's worker reports its steps and result to. → docs/spec/37-the-local-queue.md */
+  localQueue?: () => LocalQueueDesk;
   repoRoot?: string;
   /**
    * What the configured environments declare they can drive, which is the whole of who carries a

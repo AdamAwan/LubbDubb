@@ -202,6 +202,36 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'The MCP server that gives a validating agent a browser — {command, args}. Four tokens are filled in, in command or args: {outputDir} and {profileDir} per run, {node} with the harness’s own node, and {playwrightMcp} with the Playwright MCP server bundled with LubbDubb (as an arg, after {node}). Any other {name} is left as written. One block, read by both the local validation and a remote validation sheet’s own run. null runs validations without one, and steps that need a screen are reported blocked.',
   },
   {
+    path: 'localQueue.on',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Run every local test through one queue in front of your machine’s one environment, ordered by the environment supervisor. On, nothing else starts the environment: the automatic press and the local-validation rule stand down, and Run it here joins the queue.',
+  },
+  {
+    path: 'localQueue.url',
+    type: 'string',
+    access: 'plain',
+    why: 'Where the product answers once it is up. A run whose product has not answered here within the start limit is killed. Empty skips that limit.',
+  },
+  {
+    path: 'localQueue.startLimitMs',
+    type: 'number',
+    access: 'advanced',
+    why: 'How long the product has to answer at localQueue.url before the run is killed.',
+  },
+  {
+    path: 'localQueue.runLimitMs',
+    type: 'number',
+    access: 'advanced',
+    why: 'How long a whole run may last before it is killed.',
+  },
+  {
+    path: 'localQueue.stallLimitMs',
+    type: 'number',
+    access: 'advanced',
+    why: 'How long a run may go with no output from its worker and no step reported before it is killed.',
+  },
+  {
     path: 'validation.desktopSocketPath',
     type: 'string',
     access: 'advanced',

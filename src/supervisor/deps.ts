@@ -1,3 +1,4 @@
+import type { LocalQueueDesk } from '../localQueue/desk.js';
 import type { Config } from '../config/config.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Listener } from '../listen/listener.js';
@@ -36,4 +37,6 @@ export interface SupervisorDeps {
   questions: ReadQuestions;
   /** Whether the tracker can write this part of a ticket, so a change it cannot make is never put to the operator. */
   canSetIssueField: (field: IssueField) => boolean;
+  /** The local queue's desk, built after the supervisor and bound in by `buildSystem`. → docs/spec/37-the-local-queue.md */
+  localQueue: () => LocalQueueDesk;
 }

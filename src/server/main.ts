@@ -188,6 +188,7 @@ async function main(): Promise<void> {
     stopProjectConfigWatch();
     system.agents.interruptAll();
     system.localRunWatch.stop();
+    system.localQueue.stopWatching();
     system.localRun.stopFast('the harness shut down');
     await system.mcp.close();
     await system.desktop.close();
@@ -212,6 +213,7 @@ async function main(): Promise<void> {
   settleRecovery(system, crashed);
   resumeLocalRun(system);
   system.localRunWatch.start();
+  system.localQueue.startWatching();
 
   system.harness.start();
   await system.harness.runCycle('boot');

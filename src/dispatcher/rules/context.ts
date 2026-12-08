@@ -22,6 +22,8 @@ import type {
   IssueRelative,
   IssueShortfall,
   LocalRun,
+  LocalQueueEntry,
+  ProofItem,
   LocalValidation,
   Plan,
   PrReview,
@@ -143,6 +145,8 @@ export interface StageContext {
   lessonsOn: boolean;
   validationRoot: string;
   liveLocalRun: LocalRun | null;
+  /** The local queue's running entry, when the queue is on. → docs/spec/37-the-local-queue.md#running-the-head */
+  localQueueRun: { entry: LocalQueueEntry; items: ProofItem[]; title: string | null } | null;
   /** Every live run row, with what the agent must read already rendered. → 36-remote-validation.md */
   remoteRuns: readonly RemoteRunBrief[];
   botPrRiskRun: PendingBotPrRiskRun | null;

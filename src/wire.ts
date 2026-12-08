@@ -1,6 +1,7 @@
 // → docs/spec/16-http-api.md
 export type * from './wire/world.js';
 export type * from './wire/localRuns.js';
+export type * from './wire/localQueue.js';
 export type * from './wire/plans.js';
 export type * from './wire/state.js';
 export type * from './wire/remoteValidation.js';

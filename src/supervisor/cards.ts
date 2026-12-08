@@ -4,7 +4,7 @@ import { issueOriginRef } from '../issueOrigins.js';
 import type { ToolCallResult } from '../mcp/protocol.js';
 import type { Escalation } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
-import { isFleet, supervisorName } from './fleet.js';
+import { isReserved, supervisorName } from './fleet.js';
 import { isModuleKey } from './module/moduleKey.js';
 import type { FeatureToolName } from './feature/featureTools.js';
 import type { FleetToolName } from './fleetTools.js';
@@ -79,7 +79,7 @@ export function raiseCard(
     type: 'answer_question',
     prompt: cardPrompt(input.prompt, input.options, input.recommend),
     context: {
-      ...(isFleet(goal) || isModuleKey(goal) ? {} : { originRef: issueOriginRef('root', goal) }),
+      ...(isReserved(goal) || isModuleKey(goal) ? {} : { originRef: issueOriginRef('root', goal) }),
       supervisor: { goal, kind: input.kind },
       ...(input.options === undefined ? {} : { options: input.options }),
       ...(input.recommend === undefined ? {} : { recommend: input.recommend }),

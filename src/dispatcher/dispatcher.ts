@@ -32,6 +32,8 @@ import type {
   Remedy,
   TaskSummary,
   LocalRun,
+  LocalQueueEntry,
+  ProofItem,
   LocalValidation,
   RemoteRunBrief,
   PendingAppErrorTriageRun,
@@ -88,6 +90,8 @@ export interface DispatchContext {
   /** Answers on plans' `watch` caveat, which reach the watch author with the hint. */
   watchTickAnswers?: PlanCaveatAnswer[];
   localRun?: LocalRun | null;
+  /** The local queue's running entry, when the queue is on. → docs/spec/37-the-local-queue.md#running-the-head */
+  localQueueRun?: { entry: LocalQueueEntry; items: ProofItem[]; title: string | null } | null;
   localValidations?: LocalValidation[];
   /** Merge commits per goal, read for a local validation running on the integration branch. */
   goalLandings?: GoalLanding[];

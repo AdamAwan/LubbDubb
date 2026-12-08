@@ -48,6 +48,7 @@ import type {
   WatchSourceDeclaration,
 } from '../types.js';
 import type { LocalRunTargetView, LocalRunView } from './localRuns.js';
+import type { LocalQueueGlance } from './localQueue.js';
 import type { PetState } from './pets.js';
 import type {
   DescriptionFeedback,
@@ -164,6 +165,8 @@ export interface CockpitState {
   plans: PlanView[];
   pets: PetState | null;
   localRun: LocalRunView | null;
+  /** The local queue at a glance, for the top bar's chip; null where the queue is off. → docs/spec/37-the-local-queue.md#in-the-cockpit */
+  localQueue: LocalQueueGlance | null;
   localRunTargets: LocalRunTargetView[];
   /**
    * Every environment that declares a tenant command, whether or not one is running — the top bar's

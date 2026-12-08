@@ -1,12 +1,11 @@
 # 37 — The local queue
 
-> **Not yet built:** all of it. Today local testing runs through two paths that do not know about
-> each other: a goal's supervisor dispatching a `local` proof item itself
-> ([04](04-post-merge.md#local-items)), and v1's automatic press and `local-validation` rule
-> ([v1 32](../v1/32-local-validation.md#the-automatic-press)). The second puts its validator on the
-> goal's menu, where it waits for a pick that may never come. The cockpit calls that
-> `waiting for a slot` while the fleet sits idle. Nobody can see what started the environment or
-> why.
+Before the queue, local testing ran through two paths that did not know about each other: a goal's
+supervisor dispatching a `local` proof item itself ([04](04-post-merge.md#local-items)), and v1's
+automatic press and `local-validation` rule ([v1 32](../v1/32-local-validation.md#the-automatic-press)).
+The second put its validator on the goal's menu, where it waited for a pick that might never come,
+and the cockpit called that `waiting for a slot` while the fleet sat idle. The queue replaces both
+while `localQueue.on` is set.
 
 The machine has **one** dev environment. Running two copies of the product at once is too slow, and
 its sign-in does not survive a second port. So local testing is a queue in front of that one
@@ -19,13 +18,13 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 
 ## Invariants
 
-- **One run at a time.** The harness starts the head of the queue only when nothing is running, and it is the only thing that starts a queued run. → [§](#running-the-head) · _no test_
-- **A run tests the goal's code with the latest integration branch merged in, and pushes nothing.** A branch that is behind is merged in the run's own detached checkout. A conflict blocks the entry and tells the goal's supervisor. → [§](#up-to-date) · _no test_
-- **Hard limits kill a run in code, never by a model's judgment.** Each kill names the limit that tripped and is written to the feed. → [§](#hard-limits) · _no test_
-- **An entry killed twice on the same commit is not run again until the operator answers.** → [§](#hard-limits) · _no test_
+- **One run at a time.** The harness starts the head of the queue only when nothing is running and the queue is not paused, and it is the only thing that starts a queued run. → [§](#running-the-head) · `test/localQueue.test.ts`
+- **A run tests the goal's code with the latest integration branch merged in, and pushes nothing.** A branch that is behind is merged in the run's own detached checkout. A conflict blocks the entry and tells the goal's supervisor. → [§](#up-to-date) · `test/localQueue.test.ts`
+- **Hard limits kill a run in code, never by a model's judgment.** Each kill names the limit that tripped and is written to the feed. → [§](#hard-limits) · `test/localQueue.test.ts`
+- **An entry killed twice on the same commit is not run again until the operator puts it back.** → [§](#hard-limits) · `test/localQueue.test.ts`
 - **The environment supervisor orders and drops entries; it never runs one, picks a goal's move or changes code.** Every change it makes to the order carries a one-line reason, which the page shows. → [§](#the-environment-supervisor) · _no test_
-- **A goal has at most one open entry.** Asking again updates the items on the open entry. → [§](#the-entry) · _no test_
-- **A reading is an `evidence` event on the goal**, the same as any other proof item's, and gates nothing. → [§](#what-a-run-records) · _no test_
+- **A goal has at most one open entry.** Asking again updates the items on the open entry and keeps its place. → [§](#the-entry) · `test/localQueue.test.ts`
+- **A reading is an `evidence` event on the goal**, the same as any other proof item's, and gates nothing. The run ends only when its worker calls `local_queue_report`, or a limit or the operator ends it; a worker that ends without reporting leaves the entry `blocked`. → [§](#what-a-run-records) · `test/localQueue.test.ts`
 - **With `localQueue.on` set, nothing else starts the environment.** The automatic press and rule `local-validation` are not run. → [§](#what-it-replaces) · _no test_
 
 ## The entry
@@ -43,7 +42,8 @@ _Table `local_queue`_. One row per request:
 | `position`    | Its place in the queue.                                                                                 |
 | `orderReason` | The environment supervisor's one line on why it is in that place.                                       |
 | `status`      | `queued`, `running`, `passed`, `failed`, `killed`, `skipped`, `blocked` or `dropped`.                   |
-| `commit`      | The commit the run tested, once it starts, and the integration tip merged into it.                      |
+| `commit`      | The commit the run tested, once it starts, with `head` and `integration`: the two it was made from.     |
+| `steps`       | The steps the worker has reported, each with its time and a line of detail.                             |
 | `kills`       | How many times a hard limit has killed it on this commit.                                               |
 
 An entry is added three ways:
@@ -53,19 +53,21 @@ An entry is added three ways:
 - **By the harness**, for a goal whose work has landed on the integration branch
   ([v1 24](../v1/24-environments.md#recording-a-landing)) while its proof plan still has a `local` item
   with no passing reading. This replaces the automatic press.
-- **By the operator**, from the goal's page or the queue page. An operator can ask for `look`.
+- **By the operator**, through `POST /api/local-queue`, or by starting a local run from the old
+  _Running locally_ panel, which queues a `look`.
 
 A goal with an open entry (`queued` or `running`) that asks again updates its items and `why`. The
 entry keeps its place.
 
 ## Up to date
 
-Before a `test` run starts, the harness makes a detached checkout of `ref` outside the worktree pool
-([v1 23](../v1/23-local-runs.md#the-checkout)), fetches, and merges the integration branch's tip into
-it if `ref` does not contain it. Nothing is pushed. The goal's branch is the goal's.
+Before a `test` run starts, the harness fetches and, if `ref` does not already contain the
+integration branch's tip, makes a merge commit of the two with `git merge-tree` and `commit-tree`.
+That commit is on no ref: nothing is pushed and no checkout moves. The goal's branch is the goal's.
+The worker is then dispatched read-only, detached at that commit.
 
-- A merge that conflicts sets the entry `blocked` and sends the goal's supervisor a
-  `local_queue_blocked` event. The goal's own work brings the branch up to date, and a new request
+- A merge that conflicts sets the entry `blocked` and sends the goal's supervisor a `local_queue`
+  event saying so. The goal's own work brings the branch up to date, and a new request
   queues it again.
 - The commit the run records is the merged one, with the branch head and integration tip it came
   from. A later move of the integration branch does not void the reading. A later push to the goal's
@@ -76,7 +78,7 @@ it if `ref` does not contain it. Nothing is pushed. The goal's branch is the goa
 Each pulse, when nothing is running and the queue is not paused, the harness starts the entry at
 position 1:
 
-- **`test`**: one read-only `code` worker under rule _`local-queue-run`_, in the checkout above. Its
+- **`test`**: one read-only `code` worker under rule _`local-queue-run`_, at the commit above. Its
   brief names the project's `test-local` skill ([07](07-project-knowledge.md#the-starting-set)) and
   the entry's items. The skill says how to start and drive the product; it starts it on the port the
   project uses, since there is only ever one. The rule passes through
@@ -86,26 +88,28 @@ position 1:
   `localRun.instruction` and held until the operator stops it or the run limit passes.
 
 The page shows the run's steps as they happen: checkout, start, sign-in, driving the plan, report.
-The worker reports each with _`local_queue_step`_, so the page never guesses.
+The harness records _Check out_ itself, and _App answering_ the first time `localQueue.url` answers;
+the worker reports the rest with _`local_queue_step`_, so the page never guesses. The worker ends the
+run with _`local_queue_report { result, summary }`_ (`passed`, `failed` or `skipped`), which tells the
+goal's supervisor with a `local_queue` event. Its origin is `issue:<goal>:local:<run id>`.
 
 ## Hard limits
 
 The harness checks these every ten seconds while a run is live. None of them asks a model.
 
-| Limit        | Trips when                                                           | Key                       |
-| ------------ | -------------------------------------------------------------------- | ------------------------- |
-| Start        | `localQueue.url` has not answered this long after the run began.     | `localQueue.startLimitMs` |
-| Run          | The run has lasted this long.                                        | `localQueue.runLimitMs`   |
-| Stall        | The worker has written no output and reported no step for this long. | `localQueue.stallLimitMs` |
-| Machine load | CPU has stayed at or above this share for two minutes.               | `localQueue.cpuLimit`     |
+| Limit | Trips when                                                           | Key                       |
+| ----- | -------------------------------------------------------------------- | ------------------------- |
+| Start | `localQueue.url` has not answered this long after the run began.     | `localQueue.startLimitMs` |
+| Run   | The run has lasted this long.                                        | `localQueue.runLimitMs`   |
+| Stall | The worker has written no output and reported no step for this long. | `localQueue.stallLimitMs` |
 
-A kill reaps the run's process subtree, then stops the worker, as a local run's stop does
-([v1 23](../v1/23-local-runs.md#the-process)), so the port is free for the next entry. The entry is
-set `killed`, its `kills` count goes up, and a feed row names the limit. The environment supervisor
-gets a `local_run_killed` event.
+A kill stops the worker (or, for a `look`, the local run), so the port is free for the next entry.
+The entry is set `killed`, its `kills` count goes up, and a feed row names the limit. The environment
+supervisor gets a `local_queue` event naming the limit and whether it may put the entry back. A new
+commit resets `kills`.
 
 The environment supervisor may put a killed entry back once. A second kill on the same commit leaves
-it `killed`, and requeueing it takes the operator's answer to a card.
+it `killed`, and only the operator can put it back, from the page's _Run again_.
 
 ## The environment supervisor
 
@@ -117,16 +121,17 @@ never retired. Its prompt is the `PromptId` _`environment-supervisor`_.
 entry is for, and puts the queue in order. A customer escalation goes before a merged goal nobody is
 waiting on.
 
-**It is woken by:** an entry added or updated, a run ending, a kill, a queued entry's branch moving,
-an answer to its own card, and its own timer.
+**It is woken by:** an entry added or updated, a run ending, a kill, an answer to its own card, and
+its own timer.
 
 **Its tools:**
 
+- _`local_queue_read`_ reads the queue, the running entry and the priorities ranking.
 - _`local_queue_order { entries: [{ id, reason }] }`_ sets the order, with a reason for each.
 - _`local_queue_drop { id, reason }`_ removes an entry and tells the goal's supervisor why.
 - _`local_queue_requeue { id, reason }`_ puts a killed entry back, within the limit above.
 - `notify_supervisor`, to tell a goal's supervisor something about its entry.
-- `ask_operator` and its notes, as every supervisor has.
+- `ask_operator`, `notes_write`, `timer_set` and `hold`, as every supervisor has.
 
 **What it never does:** start or stop a run (the harness does both), pick a goal's move, write code,
 or change the hard limits. Its job is judgment: which entry goes next, and whether a failure is the
@@ -145,19 +150,23 @@ may not be this goal's, so the goal's supervisor decides.
 
 ## In the cockpit
 
-The queue page is a tab of its own, _Local_, and replaces the _Running locally_ modal. From top to
+The queue page is a tab of its own, _Local_. While the queue is on, the header's _Local_ chip opens
+it instead of the _Running locally_ modal. From top to
 bottom it shows:
 
-- **Now running**: the goal, why it is there and who asked, the commit and whether it is up to date,
-  the app's URL and whether it answers, machine load, cost, the steps so far, and the step now
-  running. Stop and Show output.
-- **Up next**: the entries in order, each with its `orderReason`, how fresh its branch is, and an
-  estimated time. Remove. A button asks the environment supervisor to reorder.
-- **Recent**: settled entries, with their video, and for a kill, the limit that tripped.
+- **Now running**: the goal, why it is there and who asked, the commit and whether the integration
+  branch was merged in, the app's URL and whether it answers, cost, the steps so far, and the step
+  now running. Stop.
+- **Up next**: the entries in order, each with its `orderReason`, its ref and who asked. Remove. A
+  button asks the environment supervisor to reorder. Pause holds the queue.
+- **Recent**: settled entries, and for a kill, the limit that tripped. _Run again_ on a killed or
+  blocked one.
 - **Supervisor notes**: the environment supervisor's open questions and notes.
 
-A chip in the header (_Local: running #n · 3 waiting_) opens the tab from anywhere. A goal's page
-says where the goal is in the queue and links to it.
+A chip in the header (_Local: #n · 3 waiting_) opens the tab from anywhere.
+
+> **Not yet built:** the goal's page saying where the goal is in the queue, a button there to add
+> it, and the recent entries' videos.
 
 The word `waiting for a slot` is not used. An entry is `queued`, at position _n_.
 
@@ -179,16 +188,7 @@ With it off, all of these behave as before.
 | Key                       | Default   | What it does                                                       |
 | ------------------------- | --------- | ------------------------------------------------------------------ |
 | `localQueue.on`           | `false`   | Turns the queue and its supervisor on.                             |
-| `localQueue.url`          | none      | Where the product answers once it is up. The start limit reads it. |
+| `localQueue.url`          | `''`      | Where the product answers once it is up. The start limit reads it. |
 | `localQueue.startLimitMs` | `300000`  | Five minutes for the product to answer.                            |
 | `localQueue.runLimitMs`   | `1200000` | Twenty minutes for a whole run.                                    |
 | `localQueue.stallLimitMs` | `300000`  | Five minutes with no output and no step.                           |
-| `localQueue.cpuLimit`     | `0.9`     | The share of CPU that, held for two minutes, kills the run.        |
-
-## Open questions
-
-- Should the harness also queue a goal whose pull request is open with CI green, before the merge,
-  as the automatic press does today? This spec queues only on a supervisor's or operator's request
-  before the merge, and by itself only after it.
-- Is the machine-load limit measurable on every platform the harness runs on? If not, it is left
-  out where it cannot be read, and the page says so.

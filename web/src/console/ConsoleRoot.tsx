@@ -25,6 +25,7 @@ import { SourcesPage } from '../components/SourcesPage.js';
 import { HomePage } from '../components/HomePage.js';
 import { OrchestratorPage } from '../components/OrchestratorPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
+import { LocalQueuePage } from '../components/LocalQueuePage.js';
 import { Ref } from '../components/refs.js';
 import { PluginBand } from './PluginBand.js';
 import { ListenBand } from './listenControls.js';
@@ -182,6 +183,8 @@ function quieterTab(
       );
     case 'config':
       return <ConfigPage view={view} actions={actions} />;
+    case 'local':
+      return <LocalQueuePage />;
   }
 }
 

@@ -1,9 +1,11 @@
+import { isEnvironment } from './environment.js';
+import { renderEnvironmentWakeMessage } from './environmentTools.js';
 import { randomUUID } from 'node:crypto';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Supervisor, SupervisorEvent } from '../types.js';
 import type { SupervisorBrain, TurnOutcome } from './brain.js';
 import type { SupervisorDeps } from './deps.js';
-import { isFleet, renderFleetWakeMessage, supervisorName } from './fleet.js';
+import { isFleet, isReserved, renderFleetWakeMessage, supervisorName } from './fleet.js';
 import { supervisorKind, toolsFor } from './tools.js';
 import { readsWakeLines } from '../sources/wake.js';
 import { goalBrief } from './goalBrief.js';
@@ -120,7 +122,7 @@ export class SupervisorDesk {
   private retireClosed(): void {
     const live = this.d.deps.store.supervisor
       .list()
-      .filter((s) => s.status === 'idle' && !isFleet(s.goal) && !this.waking.has(s.goal));
+      .filter((s) => s.status === 'idle' && !isReserved(s.goal) && !this.waking.has(s.goal));
     for (const s of live) if (isModuleKey(s.goal)) retireModuleIfEmpty(this.d.deps, s.goal);
     const goals = live.filter((s) => !isModuleKey(s.goal));
     if (goals.length === 0) return;
@@ -252,7 +254,7 @@ export class SupervisorDesk {
   private message(wake: Wake): string {
     const { reads, config } = this.d.deps;
     const kind = supervisorKind(this.d.deps, wake.goal);
-    if (kind === 'fleet') return this.ownMessage(wake);
+    if (kind === 'fleet' || kind === 'environment') return this.ownMessage(wake);
     const lines = readsWakeLines({
       scripts: reads.scripts(),
       environments: config.environments,
@@ -270,6 +272,14 @@ export class SupervisorDesk {
     const supervisor = store.supervisor.get(wake.goal);
     if (isFleet(wake.goal))
       return renderFleetWakeMessage({
+        events: wake.events,
+        cards: openCards(this.d.deps, wake.goal),
+        timers: store.supervisor.pendingTimers(wake.goal),
+        notes: supervisor?.notes ?? '',
+        renewed: wake.renewed,
+      });
+    if (isEnvironment(wake.goal))
+      return renderEnvironmentWakeMessage({
         events: wake.events,
         cards: openCards(this.d.deps, wake.goal),
         timers: store.supervisor.pendingTimers(wake.goal),
@@ -447,7 +457,7 @@ export class SupervisorDesk {
   }
 }
 
-function openCards(deps: SupervisorDeps, goal: number): { id: string; prompt: string }[] {
+export function openCards(deps: Pick<SupervisorDeps, 'store'>, goal: number): { id: string; prompt: string }[] {
   return deps.store.escalations
     .listOpenEscalations()
     .filter((e) => (e.context as { supervisor?: { goal?: unknown } }).supervisor?.goal === goal)

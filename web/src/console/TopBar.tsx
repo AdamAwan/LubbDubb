@@ -19,6 +19,7 @@ import { tabUsage } from '../cockpit/usage.js';
 import { useNow, useThemeUnsaved } from '../hooks.js';
 import { ListenPill } from './listenControls.js';
 import { environmentsReading, menuEntries, usageReading } from './topBarReadings.js';
+import type { LocalQueueGlance } from '../types.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -38,6 +39,7 @@ export const TAB_LABEL: Record<ConsoleTab, string> = {
   errors: 'Errors',
   insights: 'Insights',
   watch: 'Watch',
+  local: 'Local',
   pets: 'Pets',
   config: 'Config',
   feed: 'Orchestrator',
@@ -218,6 +220,16 @@ function Scan({ view, actions }: { view: CockpitView; actions: CockpitActions })
   );
 }
 
+/* With the local queue on, the chip is the queue's and opens its tab. → docs/spec/37-the-local-queue.md#in-the-cockpit */
+function LocalChip({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+  const queue = view.state.localQueue;
+  return queue === null ? (
+    <LocalRun view={view} actions={actions} />
+  ) : (
+    <LocalQueueChip queue={queue} actions={actions} />
+  );
+}
+
 function LocalRun({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const run = view.state.localRun;
   const live = run !== null && run.live;
@@ -238,6 +250,26 @@ function LocalRun({ view, actions }: { view: CockpitView; actions: CockpitAction
     >
       <span>Local</span>
       <b>{live && number !== null ? `#${String(number)}` : 'off'}</b>
+    </BareButton>
+  );
+}
+
+function LocalQueueChip({ queue, actions }: { queue: LocalQueueGlance; actions: CockpitActions }): JSX.Element {
+  const running = queue.running === null ? 'nothing running' : `#${String(queue.running)}`;
+  const title = `Local queue: ${queue.running === null ? 'nothing running' : `goal #${String(queue.running)} is running`} · ${String(queue.waiting)} waiting${queue.paused ? ' · paused' : ''} — open the Local tab`;
+  return (
+    <BareButton
+      usage={{ counted: 'local-run.view' }}
+      className={`cn-sub cn-act ${queue.running === null ? 'cn-quiet' : ''}`}
+      onClick={() => actions.openTab('local')}
+      title={title}
+      aria-label={title}
+    >
+      <span>Local</span>
+      <b>
+        {queue.paused ? 'paused' : running}
+        {queue.waiting > 0 ? ` · ${String(queue.waiting)} waiting` : ''}
+      </b>
     </BareButton>
   );
 }
@@ -456,7 +488,7 @@ export function TopBar({ view, actions }: { view: CockpitView; actions: CockpitA
         <div className="cn-read cn-pill">
           <Usage view={view} actions={actions} />
           <i className="cn-pill-sep" />
-          <LocalRun view={view} actions={actions} />
+          <LocalChip view={view} actions={actions} />
           <Tenants view={view} actions={actions} />
         </div>
         {/* Everything that is not a gauge, behind one button. Usage and Local stay

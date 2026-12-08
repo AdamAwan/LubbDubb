@@ -10,6 +10,7 @@ import { DEFAULT_VALIDATION, type ValidationPolicy } from '../validation/policy.
 import { DEFAULT_PR_REVIEW, type PrReviewPolicy } from '../review/policy.js';
 import { DEFAULT_BOT_PRS, type BotPrPolicy } from '../botPrs/policy.js';
 import { DEFAULT_LOCAL_RUN, type LocalRunPolicy } from '../localRun/policy.js';
+import { DEFAULT_LOCAL_QUEUE, type LocalQueuePolicy } from '../localQueue/policy.js';
 import { DEFAULT_LOCAL_VALIDATION, type LocalValidationPolicy } from '../validation/local/policy.js';
 import { DEFAULT_LESSONS, type LessonPolicy } from '../lessons/policy.js';
 import { DEFAULT_INSIGHTS, type InsightsPolicy } from '../insights/policy.js';
@@ -103,6 +104,8 @@ export interface Config {
   botPrs: BotPrPolicy;
   localRun: LocalRunPolicy;
   localValidation: LocalValidationPolicy;
+  /** → docs/spec/37-the-local-queue.md#configuration */
+  localQueue: LocalQueuePolicy;
   lessons: LessonPolicy;
   insights: InsightsPolicy;
   closedPrWindowMs: number;
@@ -287,6 +290,7 @@ const DEFAULTS: Config = {
   botPrs: DEFAULT_BOT_PRS,
   localRun: DEFAULT_LOCAL_RUN,
   localValidation: DEFAULT_LOCAL_VALIDATION,
+  localQueue: DEFAULT_LOCAL_QUEUE,
   lessons: DEFAULT_LESSONS,
   insights: DEFAULT_INSIGHTS,
   closedPrWindowMs: 6 * 60 * 60 * 1000,
@@ -389,6 +393,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.botPrs = { ...DEFAULTS.botPrs, ...overrides.botPrs };
   merged.localRun = { ...DEFAULTS.localRun, ...overrides.localRun };
   merged.localValidation = { ...DEFAULTS.localValidation, ...overrides.localValidation };
+  merged.localQueue = { ...DEFAULTS.localQueue, ...overrides.localQueue };
   merged.lessons = { ...DEFAULTS.lessons, ...overrides.lessons };
   merged.insights = { ...DEFAULTS.insights, ...overrides.insights };
   merged.remoteValidation = { ...DEFAULTS.remoteValidation, ...overrides.remoteValidation };
@@ -425,6 +430,7 @@ export const DEEP_MERGED_BLOCKS = [
   'botPrs',
   'localRun',
   'localValidation',
+  'localQueue',
   'lessons',
   'insights',
   'remoteValidation',

@@ -51,6 +51,7 @@ export const VERBS_BY_SUBJECT = {
   scratchpad: ['view', 'edit', 'close'],
   insights: ['view', 'expand', 'accept', 'send', 'close'],
   'watch-tab': ['view', 'filter'],
+  'local-tab': ['view'],
   config: [
     'view',
     'expand',
@@ -221,6 +222,7 @@ const EVENT_SOURCE = {
   'scratchpad.close': 'ui',
   'insights.view': 'ui',
   'watch-tab.view': 'ui',
+  'local-tab.view': 'ui',
   'watch-tab.filter': 'ui',
   'insights.expand': 'ui',
   'insights.accept': 'record',
@@ -407,6 +409,7 @@ export const PLACE_KEYS = [
   'errors',
   'insights',
   'watch',
+  'local',
   'pets',
   'config',
   'feed',
