@@ -175,11 +175,12 @@ function planPartViews(
         ),
       ),
     ]);
+    const driftOf = planScopeDrift(tasks, driftFiles);
     const drifted = new Map<string, string[]>();
     for (const plan of plans) {
       const issueNumber = planIssueNumber(plan.originRef);
       if (issueNumber === null) continue;
-      for (const d of planScopeDrift(issueNumber, partsOfPlan(plan.id), tasks, driftFiles)) {
+      for (const d of driftOf(issueNumber, partsOfPlan(plan.id))) {
         drifted.set(d.partId, d.paths);
       }
     }

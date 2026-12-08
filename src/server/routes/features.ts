@@ -50,6 +50,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
           .code(404)
           .send({ error: `feature #${params.number} has no order to answer — it may have been re-proposed` });
       }
+      hub.broadcast({ type: 'world:changed' });
       return answered;
     }),
   );

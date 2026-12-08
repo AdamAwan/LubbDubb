@@ -31,6 +31,7 @@ export type AskSubject =
   | { type: 'part'; originRef: string; prNumber: number }
   | { type: 'description_check'; versionId: string; prNumber: number }
   | { type: 'issue'; issueNumber: number }
+  | { type: 'feature_order'; featureNumber: number }
   | { type: 'build'; target: 'upgrade' | 'project_pull' }
   | { type: 'fleet_stall' };
 

@@ -67,6 +67,8 @@ export interface CockpitActions {
   select(agentId: string | null): void;
 
   killAgent(agentId: string): Promise<void>;
+  /** Accept or decline the story order proposed on a Feature. */
+  answerFeatureOrder(featureNumber: number, answer: 'accepted' | 'declined', by: string): Promise<void>;
   completeAgent(agentId: string): Promise<void>;
   interruptAgent(agentId: string): Promise<void>;
   liftAgentProfile(agentId: string, profile: string): Promise<void>;

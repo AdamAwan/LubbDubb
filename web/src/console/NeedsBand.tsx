@@ -17,6 +17,7 @@ import { taskBody } from './taskAsks.js';
 import { AskFrameLines } from './askFrame.js';
 import { fleetStallBody, recoveryBody } from './fleetAsks.js';
 import { placementBody } from './placementAsks.js';
+import { orderBody } from './orderAsks.js';
 import { AssignButtons, assignBody } from './assignAsks.js';
 import { botPrBody } from './botPrAsks.js';
 import { findingsBody, heldAtIntake, intakeBody, Lines, profileBody, questionsBody } from './appraisalAsks.js';
@@ -252,6 +253,7 @@ const BODY_OF: Partial<Record<NeedRow['kind'], BodyOf>> = {
   profile: profileBody,
   findings: findingsBody,
   placement: placementBody,
+  order: orderBody,
   limit: limitBody,
   assigned: assignedBody,
   assign: assignBody,

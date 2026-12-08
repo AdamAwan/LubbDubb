@@ -20,7 +20,7 @@ import {
   unrecordedLandings,
 } from '../src/environments/landings.js';
 import { allGoalReach, goalReach } from '../src/environments/reach.js';
-import { environmentGateHold, openedGoals } from '../src/environments/arrival.js';
+import { environmentGateHold, environmentGateHolds, openedGoals } from '../src/environments/arrival.js';
 import { stuckGoals } from '../src/environments/stuck.js';
 import { EnvironmentDesk } from '../src/environments/environmentDesk.js';
 import { GitCliObserver } from '../src/git/gitObserver.js';
@@ -1510,6 +1510,24 @@ test('a held goal says what it is waiting for, and a released one says nothing',
     }),
     null,
   );
+});
+
+test('every goal read off one gate-hold pass says what one goal read alone does', () => {
+  const environments: EnvironmentConfig[] = [
+    { name: 'testUk', at: 'x', arrival: { opens: ['validate', 'close_out'] } },
+    { name: 'testIe', at: 'x', arrival: { opens: ['close_out'] } },
+  ];
+  const arrivals = [
+    { goalRef: 'issue:1', environment: 'testUk', arrivedAt: '2026-08-20T00:00:00.000Z' },
+    { goalRef: 'issue:2', environment: 'testUk', arrivedAt: '2026-08-20T00:00:00.000Z' },
+    { goalRef: 'issue:2', environment: 'testIe', arrivedAt: '2026-08-20T00:00:00.000Z' },
+  ] as never;
+  const releases = [{ goalRef: 'issue:3', note: 'docs only', releasedAt: '2026-08-20T00:00:00.000Z' }];
+  const holds = environmentGateHolds({ environments, arrivals, releases });
+  for (const goalRef of ['issue:1', 'issue:2', 'issue:3', 'issue:4'])
+    assert.equal(holds(goalRef), environmentGateHold({ goalRef, environments, arrivals, releases }), goalRef);
+  assert.equal(holds('issue:2'), null);
+  assert.notEqual(holds('issue:4'), null);
 });
 
 test('a delivered goal that merged nothing still draws its hold, and the release lifts it', async () => {

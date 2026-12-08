@@ -209,7 +209,7 @@ test('scope drift reports writes outside a declared prefix, and nothing for an u
     file('agent-2', 'anything/at/all.ts'),
   ];
 
-  const drift = planScopeDrift(12, [declared, silent], tasks, files);
+  const drift = planScopeDrift(tasks, files)(12, [declared, silent]);
   assert.equal(drift.length, 1);
   assert.equal(drift[0]?.partId, declared.id);
   assert.deepEqual(drift[0]?.paths, ['src/storefront/x.ts', 'docs/spec/14-persistence.md']);
@@ -221,7 +221,7 @@ test('the four spellings of the repository are one declaration, and none of them
   for (const touches of [['.'], ['./'], ['/'], [''], [' . ']]) {
     const declared = part('sweep', { touches });
     assert.deepEqual(
-      planScopeDrift(12, [declared], tasks, files),
+      planScopeDrift(tasks, files)(12, [declared]),
       [],
       `${JSON.stringify(touches)} declares the repository, so nothing is outside it`,
     );
@@ -232,7 +232,7 @@ test('scope drift reads every agent a part had, not only its last', () => {
   const declared = part('schema', { touches: ['src/store/'] });
   const tasks: Task[] = [task('issue:12:part:schema', 'agent-1'), task('issue:12:part:schema', 'agent-2')];
   const files: AgentFile[] = [file('agent-1', 'src/wire.ts'), file('agent-2', 'src/store/plans.ts')];
-  assert.deepEqual(planScopeDrift(12, [declared], tasks, files)[0]?.paths, ['src/wire.ts']);
+  assert.deepEqual(planScopeDrift(tasks, files)(12, [declared])[0]?.paths, ['src/wire.ts']);
 });
 
 test('acceptance splits on lines, strips list markers and folds in the ticks', () => {

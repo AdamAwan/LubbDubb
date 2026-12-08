@@ -174,7 +174,7 @@ function Order({
   );
 }
 
-function Discuss({ feature, folder }: { feature: number; folder: string }): JSX.Element | null {
+export function Discuss({ feature, folder }: { feature: number; folder: string }): JSX.Element | null {
   if (!folder) return null;
   return (
     <DesktopLink
@@ -192,7 +192,7 @@ const EDGE_SOURCE: Record<FeatureSequence['edges'][number]['source'], string> = 
   operator: 'yours',
 };
 
-function Edges({ sequence }: { sequence: FeatureSequence }): JSX.Element | null {
+export function Edges({ sequence }: { sequence: FeatureSequence }): JSX.Element | null {
   if (sequence.edges.length === 0) {
     return <p className="cn-fb-quiet">No story waits on another — the sequencer found these independent.</p>;
   }
