@@ -57,7 +57,7 @@ export class SupervisedDispatcher implements Dispatcher {
     for (const goal of goals) {
       const menu = menus.get(goal) ?? [];
       const keys = menu
-        .map((item) => item.key)
+        .map((item) => `${item.key}\t${item.held ?? ''}`)
         .sort()
         .join('\n');
       if ((this.lastOffered.get(goal) ?? '') === keys) continue;

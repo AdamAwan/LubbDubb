@@ -87,6 +87,7 @@ export class MoveSort implements DispatchGate {
         type: String(act.type),
         summary: moveSummary(act, candidate?.held),
         ...(candidate?.held === undefined ? {} : { held: candidate.held }),
+        ...(candidate === null ? {} : { origin: candidate.origin }),
       });
     this.menus.set(goal, menu);
     const pick = this.picked.get(`${goal}\n${key}`);

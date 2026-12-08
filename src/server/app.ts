@@ -33,6 +33,7 @@ import { register as registerHandled } from './routes/handled.js';
 import { register as registerInbox } from './routes/inbox.js';
 import { register as registerListen } from './routes/listen.js';
 import { register as registerIssues } from './routes/issues.js';
+import { register as registerCooldowns } from './routes/cooldowns.js';
 import { register as registerJobs } from './routes/jobs.js';
 import { register as registerLocalRun } from './routes/localRun.js';
 import { register as registerLocalQueue } from './routes/localQueue.js';
@@ -73,6 +74,7 @@ const ROUTE_MODULES: RouteModule[] = [
   registerArtifacts,
   registerBotPrs,
   registerControl,
+  registerCooldowns,
   registerDiscussions,
   registerEscalations,
   registerFaultReports,

@@ -23,6 +23,7 @@ import {
   ControlSegments,
 } from '../components/controls.js';
 import { watchBucket } from '../worldBuckets.js';
+import { coolingOrigins } from '../view/goalRefs.js';
 import { StaleChip, StateChip } from './goalChips.js';
 import { LIVE_AGENT } from './goalRunners.js';
 import { GoalProblems } from './goalProblems.js';
@@ -221,6 +222,7 @@ function SteerGroup({
 }): JSX.Element {
   const { config } = view.state;
   const watched = watchBucket(issue.labels, config.watchLabel);
+  const cooling = coolingOrigins(view.state, issue.number);
   return (
     <ControlGroup caption="Steer the work" icon="pen" divider>
       {/* One label, both ways: un-watching takes the tag off and writes nothing
@@ -258,6 +260,16 @@ function SteerGroup({
       >
         {issue.priority !== null ? 'Priority' : 'Prioritise'}
       </ControlButton>
+      {cooling.length > 0 && (
+        <ControlButton
+          icon="bolt"
+          usage="cooldown.waive"
+          onClick={() => void actions.liftCooldown(issue.number, cooling)}
+          title={`Let ${cooling.join(', ')} run at the next cycle instead of waiting out its cooldown. The attempt cap still counts.`}
+        >
+          Lift cooldown
+        </ControlButton>
+      )}
       {/* Which profile this goal's work runs on (#342). Beside the watch toggle
           because it is the same kind of statement about the same object — "work
           this" and "work this at this depth" — and because an operator who has

@@ -193,6 +193,8 @@ export interface MenuItem {
   summary: string;
   /** Why the rule queued it rather than letting it run now, where it did. */
   held?: string;
+  /** The dispatch origin, where the move is a queued candidate. */
+  origin?: string;
 }
 
 export interface OfferedMove extends MenuItem {

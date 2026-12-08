@@ -38,16 +38,29 @@ carries, e.g. `dispatch_code_agent|issue:12:part:api|plan-part|partId=p1` (`move
 The current menus live on one `SupervisorMenus` board per system (`src/supervisor/menus.ts`), which
 the dispatcher replaces each cycle and the supervisor's tools read as `deps.menu`.
 
-When the set of keys offered for a goal differs from the last set offered, a `menu_changed` event is
-enqueued for that goal ([02](02-supervisor.md#events)) with the menu as its payload. A cycle that
+When the set of keys offered for a goal, each with what holds it, differs from the last set offered,
+a `menu_changed` event is enqueued for that goal ([02](02-supervisor.md#events)) with the menu as its payload. A cycle that
 offers the same set enqueues nothing; a goal whose menu empties is told so once. The last set is kept
 in memory, empty at boot, so the first cycle after a start announces every menu again. The event's
 dedupe key is the goal, the world's snapshot time and the sorted keys, so only a replay of one cycle
-collapses: a menu that returns to an earlier set is announced again.
+collapses: a menu that returns to an earlier set is announced again. A hold is part of the set, so a
+move whose cooldown runs out, or whose sequence or question hold ends, wakes the supervisor: nothing
+else would, and a supervisor that set a long timer would otherwise sleep past the moment its move
+became runnable.
 
 The rules therefore still own what they owned in v1 except the decision: the worker's prompt
 template, its tools, its model profile, its preconditions, cooldown and attempt caps. A move a rule
 would not have proposed is not on the menu.
+
+### Lifting a cooldown
+
+**Lift cooldown** on a goal's header, shown while any of the goal's queued moves is held `cooldown`,
+lets those moves run at the next cycle. `POST /api/issues/:number/lift-cooldown { origins }` refuses
+an origin the last cycle did not hold on cooldown, then records, per origin, an executed `no_op`
+decision carrying `liftsCooldown: <origin>` and starts a cycle. `dispatchVerdict` ignores every attempt
+at or before the latest lift for that origin when it times the cooldown; the attempts still count
+toward the attempt cap, so a lift never skips the escalation. The lift changes the menu, which wakes
+the supervisor ([the menu](#the-menu)); a move it had already picked is admitted at once.
 
 ## Picking
 

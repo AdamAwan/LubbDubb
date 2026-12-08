@@ -103,6 +103,17 @@ export function standsFor(state: AppState, originRef: string | null): string | n
   return ref;
 }
 
+/** The goal's queued moves held on cooldown, by origin. → docs/spec/03-moves.md#lifting-a-cooldown */
+export function coolingOrigins(state: AppState, goal: number): string[] {
+  const queued = (state.upcoming?.items ?? [])
+    .filter((i) => i.status === 'cooldown' && goalOfOrigin(state, i.origin) === `issue:${goal}`)
+    .map((i) => i.origin);
+  const offered = (state.upcoming?.offered ?? [])
+    .filter((o) => o.goal === goal && o.held === 'cooldown')
+    .flatMap((o) => (o.origin === undefined ? [] : [o.origin]));
+  return [...new Set([...queued, ...offered])];
+}
+
 export function goalNumber(goalRef: string | null): number | null {
   const m = goalRef === null ? null : /^issue:(\d+)$/.exec(goalRef);
   return m ? Number(m[1]) : null;

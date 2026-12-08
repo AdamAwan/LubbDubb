@@ -315,6 +315,8 @@ export const api = {
     post<{ ok: true; state: string }>(`/api/issues/${issueNumber}/state`, { state }),
   setGoalPriority: (issueNumber: number, priority: boolean) =>
     post<{ ok: true; priority: boolean }>(`/api/issues/${issueNumber}/priority`, { priority }),
+  liftCooldown: (issueNumber: number, origins: string[]) =>
+    post<{ ok: true; lifted: string[] }>(`/api/issues/${issueNumber}/lift-cooldown`, { origins }),
   setIssueProfile: (issueNumber: number, profile: string | null) =>
     post<{ ok: true }>(`/api/issues/${issueNumber}/profile`, { profile: profile ?? '' }),
   setIssueParent: (issueNumber: number, parent: number | null) =>

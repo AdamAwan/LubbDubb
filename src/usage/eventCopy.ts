@@ -218,6 +218,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'profile.reject': { label: 'Kept the profile', blurb: 'The appraisal’s proposed profile was declined' },
   'priority.create': { label: 'Prioritised work', blurb: 'A goal or Feature was put first in the queue' },
   'priority.undo': { label: 'Dropped a priority', blurb: 'The queue went back to its natural order' },
+  'cooldown.waive': { label: 'Lifted a cooldown', blurb: 'A held move was let run before its cooldown was up' },
   'intake.accept': {
     label: 'Released to planning',
     blurb: 'Planning was started, or an unclear goal declared workable',
