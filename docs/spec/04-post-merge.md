@@ -65,6 +65,9 @@ Table `proof_plans`: goal, version, the items, `doneWhen`, `cannotCheck`, a stat
 
 ### Local items
 
+> **Not yet built:** with `localQueue.on`, a `local` item is queued rather than dispatched, and
+> runs on the one local environment in turn ([37](37-the-local-queue.md)).
+
 A `local` item is shown on the goal's branch before it merges: a worker starts the product from a
 checkout and drives it, usually recording a video (the project's `test-local` skill,
 [07](07-project-knowledge.md#the-starting-set)). v1 tried this inside the harness and could not
