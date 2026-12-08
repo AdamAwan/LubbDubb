@@ -15,7 +15,7 @@ import {
   type WatchInputs,
 } from './goalStages.js';
 import type { GoalTrack } from './goalPage.js';
-import { goalIssue, goalNumber, goalOfOrigin, goalOfPr } from './goalRefs.js';
+import { goalIssue, goalNumber, goalOfOrigin, goalOfPr, standsFor } from './goalRefs.js';
 import { liveParts, PART_GROUP } from './partGroups.js';
 import type { PartGroup } from '../types.js';
 import { prOnYouReasons } from './needsYouPage.js';
@@ -35,6 +35,8 @@ export interface GoalWork {
   asks: NeedRow[];
   prs: OpenPullRequest[];
   agents: Agent[];
+  /** The agents among them doing intake or planning work, by the station that work stands at. */
+  early: { Intake: number; Plan: number };
   holds: Hold[];
   /** Intake → Plan → Build → Validate → Close → Watch; empty on the No goal row. */
   stages: WorkStage[];
@@ -146,6 +148,7 @@ export function goalsOfWork(view: CockpitView): GoalWork[] {
         asks: [],
         prs: [],
         agents: [],
+        early: { Intake: 0, Plan: 0 },
         holds: [],
         stages: [],
       };
@@ -158,8 +161,13 @@ export function goalsOfWork(view: CockpitView): GoalWork[] {
   for (const row of view.needsYou) at(row.goalRef).asks.push(row);
   for (const pr of state.world.pullRequests) at(goalOfPr(state, pr.number)).prs.push(pr);
   for (const agent of view.live) {
-    const goal = goalOfOrigin(state, view.taskFor(agent)?.originRef ?? null);
-    if (goal !== null) at(goal).agents.push(agent);
+    const origin = standsFor(state, view.taskFor(agent)?.originRef ?? null);
+    const goal = goalOfOrigin(state, origin);
+    if (goal === null) continue;
+    const work = at(goal);
+    work.agents.push(agent);
+    const early = earlyStation(origin);
+    if (early !== null) work.early[early]++;
   }
   const goals = [...byRef.values()];
   for (const work of goals) {
@@ -187,17 +195,34 @@ function stagesOf(work: GoalWork, index: WorkIndex): WorkStage[] {
 /** The pickup statuses that hold a goal before its plan: the appraisal and the investigation. */
 const INTAKE: ReadonlySet<string> = new Set(['appraisal', 'investigation']);
 
+/** The `issue:<n>:<suffix>` families whose agents work before Build, by the station they stand at. */
+const EARLY_FAMILIES: Readonly<Record<string, keyof GoalWork['early']>> = {
+  appraisal: 'Intake',
+  investigate: 'Intake',
+  plan: 'Plan',
+};
+
+function earlyStation(origin: string | null): keyof GoalWork['early'] | null {
+  const suffix = /^issue:\d+:([^:]+)$/.exec(origin ?? '')?.[1];
+  return suffix === undefined ? null : (EARLY_FAMILIES[suffix] ?? null);
+}
+
+/** The agents on a goal doing its build or anything after it: not appraising, investigating or planning. */
+const builders = (work: GoalWork): number => work.agents.length - work.early.Intake - work.early.Plan;
+
 function intakeStage(work: GoalWork, issue: Issue): GoalStage {
-  if (!INTAKE.has(issue.pickup.status)) return { reading: 'done', tone: 'green', done: null };
-  const reading = issue.pickup.reasons[0] ?? issue.pickup.status;
+  if (!INTAKE.has(issue.pickup.status) && work.early.Intake === 0)
+    return { reading: 'done', tone: 'green', done: null };
+  const reading = INTAKE.has(issue.pickup.status) ? (issue.pickup.reasons[0] ?? issue.pickup.status) : 'agent running';
   return { reading, tone: work.agents.length > 0 ? 'blue' : 'grey', done: null };
 }
 
 function planOnly(work: GoalWork, issue: Issue, plan: Plan | undefined): GoalStage {
   if (plan === undefined) {
-    if (work.prs.length > 0 || work.agents.length > 0 || issue.delivery != null || issue.state !== 'open')
+    if (work.early.Plan > 0 || (issue.pickup.status === 'planning' && issue.state === 'open'))
+      return { reading: 'being drawn', tone: 'blue', done: null };
+    if (work.prs.length > 0 || builders(work) > 0 || issue.delivery != null || issue.state !== 'open')
       return { reading: 'no plan needed', tone: 'green', done: null };
-    if (issue.pickup.status === 'planning') return { reading: 'being drawn', tone: 'blue', done: null };
   }
   return (
     planRecordStage(plan ?? null) ?? {
@@ -215,7 +240,7 @@ function buildStage(work: GoalWork, issue: Issue, track: GoalTrack): GoalStage {
   if (parts !== null) return parts;
   if (issue.delivery != null || issue.state !== 'open') return { reading: 'delivered', tone: 'green', done: null };
   if (work.prs.length > 0) return { reading: `${work.prs.length} open`, tone: 'blue', done: null };
-  if (work.agents.length > 0) return { reading: 'being worked', tone: 'blue', done: null };
+  if (builders(work) > 0) return { reading: 'being worked', tone: 'blue', done: null };
   return { reading: 'not started', tone: 'grey', done: null };
 }
 

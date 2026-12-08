@@ -13,7 +13,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
-- **A goal is never drawn past Intake while its appraisal or investigation holds it**: the agent doing that reading does not move it to Build. → [§](#the-line) · `test/goalLine.test.ts`
+- **A goal is never drawn past Intake while its appraisal or investigation holds it, nor past Plan while its planner is out**: only an agent doing build work or later moves a goal with no plan to Build. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every open story under a feature is on the line**, whether or not anything is moving it; one that nothing is moving is drawn _idle_, with its pickup reason as what holds it. → [§](#idle-stories) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
 - **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Intake, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
@@ -100,9 +100,13 @@ saved `?tab=inflight` link opens Needs you.
   open pull request, and at Build before.
 - **Intake** is everything before a plan: the goal appraisal and the investigation. It is unfinished
   while the issue's pickup status is `appraisal` or `investigation`, and reads that status's reason.
-  It exists because the appraiser is an agent out on the goal, and with no plan yet an agent on the
-  goal reads Plan as _no plan needed_: before Intake, a goal being appraised stood at Build. Parts
-  still fork after Plan.
+  It is also unfinished while an `issue:<n>:appraisal` or `issue:<n>:investigate` agent is out on
+  the goal, whatever the pickup status says.
+- **Plan**, with no plan record, reads _being drawn_ while an `issue:<n>:plan` agent is out or the
+  pickup status is `planning`, and _no plan needed_ once a pull request, a delivery or an agent doing
+  other work is on the goal. Agents are told apart by their origin's family because, with no plan
+  yet, any agent on the goal used to read as _no plan needed_: a goal being appraised, and then one
+  being planned, stood at Build. Parts still fork after Plan.
 - **A goal's train** stands at its first stage that is not finished. Its track is drawn to there.
 - **State**, said by the dot's colour and, for a part, in words beside its name: _stopped_ where an
   ask is on it, _watching_ where its open pull requests were all written by a person and no agent is

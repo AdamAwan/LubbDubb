@@ -285,3 +285,20 @@ test('a goal still being appraised stands at Intake, not Build', () => {
   assert.equal(goal?.at, 0);
   assert.ok(goal?.held.includes('a goal appraisal is running'));
 });
+
+test('a goal whose planner or appraiser is out stands at Plan or Intake, not Build', () => {
+  const at = (origin: string, status: 'planning' | 'eligible') =>
+    goalLine(
+      view((s) => {
+        const issue = s.world.issues.find((i) => i.number === 332);
+        assert.ok(issue);
+        issue.pickup = { eligible: false, status, reasons: ['planning agent running'] };
+        s.plans = (s.plans ?? []).filter((p) => p.originRef !== 'issue:332');
+        s.world.pullRequests = s.world.pullRequests.filter((pr) => !pr.branch.startsWith('issue/332'));
+        s.tasks = s.tasks.map((t) => (t.agentId === 'agent-a2' ? { ...t, originRef: origin } : t));
+      }),
+    ).goals.find((g) => g.ref === 'issue:332')?.at;
+  assert.equal(at('issue:332:plan', 'planning'), 1, 'the planner');
+  assert.equal(at('issue:332:appraisal', 'eligible'), 0, 'the appraiser');
+  assert.equal(at('issue:332', 'eligible'), 2, 'an agent on the goal itself is building');
+});

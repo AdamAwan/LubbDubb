@@ -36,7 +36,17 @@ const goal = (goals: readonly GoalWork[], ref: string): GoalWork => {
 };
 
 function work(over: Partial<GoalWork> & { ref: string }): GoalWork {
-  return { issue: undefined, parts: [], asks: [], prs: [], agents: [], holds: [], stages: [], ...over };
+  return {
+    issue: undefined,
+    parts: [],
+    asks: [],
+    prs: [],
+    agents: [],
+    early: { Intake: 0, Plan: 0 },
+    holds: [],
+    stages: [],
+    ...over,
+  };
 }
 
 test('goals of work: a prioritised goal first, then those with a pressing ask, then other asks, then the rest; no goal last', () => {
