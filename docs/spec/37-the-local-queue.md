@@ -165,8 +165,9 @@ may not be this goal's, so the goal's supervisor decides.
 
 ## In the cockpit
 
-The queue page is a tab of its own, _Local_. While the queue is on, the header's _Local_ chip opens
-it instead of the _Running locally_ modal. From top to bottom it shows:
+The queue page is a tab of its own, _Local_, always in the top nav; with the queue off it says so and
+names the key that turns it on. While the queue is on, the header's _Local_ chip opens it instead of
+the _Running locally_ modal. From top to bottom it shows:
 
 - **Now running**: the goal, why it is there and who asked, the commit and whether the integration
   branch was merged in, the app's URL and whether it answers, cost, the steps so far, and the step

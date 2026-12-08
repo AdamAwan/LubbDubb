@@ -23,7 +23,7 @@ import type { LocalQueueGlance } from '../types.js';
 
 // → docs/spec/17-cockpit.md
 
-const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'watch', 'inbox', 'insights'];
+const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'watch', 'local', 'inbox', 'insights'];
 
 const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
