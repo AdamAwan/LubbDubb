@@ -1,9 +1,11 @@
-import type { LocalQueueEntry } from '../types.js';
+import type { LocalQueueCapture, LocalQueueEntry } from '../types.js';
 
 // → docs/spec/37-the-local-queue.md#in-the-cockpit
 
 export interface LocalQueueEntryView extends LocalQueueEntry {
   title: string | null;
+  /** The run's videos and screenshots; empty before it has run. */
+  captures: LocalQueueCaptureView[];
 }
 
 export interface LocalQueueRunningView extends LocalQueueEntryView {
@@ -34,4 +36,9 @@ export interface LocalQueuePayload {
   queued: LocalQueueEntryView[];
   recent: LocalQueueEntryView[];
   supervisor: LocalQueueSupervisorView | null;
+}
+
+/** A run's capture, with where to look at it. */
+export interface LocalQueueCaptureView extends LocalQueueCapture {
+  url: string;
 }

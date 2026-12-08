@@ -25,6 +25,7 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 - **The environment supervisor orders and drops entries; it never runs one, picks a goal's move or changes code.** Every change it makes to the order carries a one-line reason, which the page shows. → [§](#the-environment-supervisor) · _no test_
 - **A goal has at most one open entry.** Asking again updates the items on the open entry and keeps its place. → [§](#the-entry) · `test/localQueue.test.ts`
 - **A reading is an `evidence` event on the goal**, the same as any other proof item's, and gates nothing. The run ends only when its worker calls `local_queue_report`, or a limit or the operator ends it; a worker that ends without reporting leaves the entry `blocked`. → [§](#what-a-run-records) · `test/localQueue.test.ts`
+- **A run's videos and screenshots are what its own capture folder holds, and only those are served.** The route takes a name, but serves it only if the folder's listing has it, and the listing holds only media, so nothing else in the goal's validation directory can be named. → [§](#what-a-run-records) · `test/localQueueCaptures.test.ts`
 - **With `localQueue.on` set, nothing else starts the environment.** The automatic press and rule `local-validation` are not run. → [§](#what-it-replaces) · _no test_
 
 ## The entry
@@ -145,28 +146,42 @@ item does today ([04](04-post-merge.md#evidence)). The entry ends `passed`, `fai
 (nothing a user can see changed, as [v1 32](../v1/32-local-validation.md#nothing-to-see) allows for
 `auto` rows). The goal's supervisor gets the reading as an `evidence` event and decides what to do.
 
+### Videos and screenshots
+
+Each run has its own capture folder, `<run id>/` inside the goal's validation directory. The brief
+tells the worker to save each item's video and screenshots in `<run id>/<item id>/` (the
+`test-local` script's `--out`), and to take a screenshot at each point worth seeing, not only the
+end. The item's video is also passed to `evidence_record` as its `capture`, so the goal's page shows
+it too.
+
+The Local tab lists every video and screenshot in that folder, up to three folders deep and sixty
+files, labelled by the subfolder (the item) it sits in. Anything that is not a video (`.webm`,
+`.mp4`) or an image (`.png`, `.jpg`, `.gif`, `.webp`, `.avif`) is not listed. Each is served from
+`GET /validation-captures/local/:entry/:name`, signed per entry where the deployment has an artifact
+key, and only when the listing has that name.
+
 A failure on the integration branch, after the merge, dispatches no fix by itself. What fails there
 may not be this goal's, so the goal's supervisor decides.
 
 ## In the cockpit
 
 The queue page is a tab of its own, _Local_. While the queue is on, the header's _Local_ chip opens
-it instead of the _Running locally_ modal. From top to
-bottom it shows:
+it instead of the _Running locally_ modal. From top to bottom it shows:
 
 - **Now running**: the goal, why it is there and who asked, the commit and whether the integration
   branch was merged in, the app's URL and whether it answers, cost, the steps so far, and the step
-  now running. Stop.
+  now running. Stop. Its videos and screenshots, as they are saved.
 - **Up next**: the entries in order, each with its `orderReason`, its ref and who asked. Remove. A
   button asks the environment supervisor to reorder. Pause holds the queue.
 - **Recent**: settled entries, and for a kill, the limit that tripped. _Run again_ on a killed or
-  blocked one.
+  blocked one. Each run's videos and screenshots, folded behind a count (_Show 1 video · 3
+  screenshots_).
 - **Supervisor notes**: the environment supervisor's open questions and notes.
 
 A chip in the header (_Local: #n · 3 waiting_) opens the tab from anywhere.
 
-> **Not yet built:** the goal's page saying where the goal is in the queue, a button there to add
-> it, and the recent entries' videos.
+> **Not yet built:** the goal's page saying where the goal is in the queue, and a button there to
+> add it.
 
 The word `waiting for a slot` is not used. An entry is `queued`, at position _n_.
 

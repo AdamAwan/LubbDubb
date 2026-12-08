@@ -59,7 +59,9 @@ function localQueueBrief(entry: LocalQueueEntry, items: readonly ProofItem[], ca
     '- Report each step as you reach it with `local_queue_step` (check out, start, sign in, driving the plan, report). ' +
       'The harness kills a run that goes quiet, so a long wait is a step worth reporting.',
     '- Record each item with `evidence_record`, one call per item, whether it passed or not.',
-    `- Save any screenshot or video under \`${join(captures, id)}\` (create it) and pass its name relative to \`${captures}\` (\`${id}/<file>\`) as \`capture\`.`,
+    `- Save each item's video and screenshots under \`${join(captures, id, '<item id>')}\` (the \`test-local\` script's \`--out\`; create it). ` +
+      'The Local tab shows everything saved there, so take a screenshot at each point worth seeing, not only the end.',
+    `- Pass the item's video, named relative to \`${captures}\` (\`${id}/<item id>/<file>\`), as \`capture\`.`,
     '- Finish with `local_queue_report`: `passed`, `failed`, or `skipped` when nothing a user can see changed. Then stop what you started and end your turn.',
   ].join('\n');
 }

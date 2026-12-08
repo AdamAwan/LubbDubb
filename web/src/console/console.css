@@ -11274,3 +11274,37 @@ span.cn-gl-dot {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.lq-gallery {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.lq-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.lq-shot-video {
+  grid-column: 1 / -1;
+}
+.lq-shot img,
+.lq-shot video {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  background: var(--cn-bg);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-xs);
+}
+.lq-folded {
+  margin-top: 4px;
+}
+.lq-fold {
+  color: var(--cn-accent);
+  font-size: 12px;
+}

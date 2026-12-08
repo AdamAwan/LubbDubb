@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { openPrForIssue } from '../../dispatcher/issuePickup.js';
+import { listRunCaptures } from '../../localQueue/captures.js';
 import { localQueueOrigin, type LocalQueueDesk } from '../../localQueue/desk.js';
 import { absentOr } from '../../schemaErrors.js';
 import type { Store } from '../../store/store.js';
@@ -9,23 +10,38 @@ import { ENVIRONMENT_GOAL } from '../../supervisor/environment.js';
 import { openCards } from '../../supervisor/supervisorDesk.js';
 import type { LocalQueueEntry } from '../../types.js';
 import type { LocalQueueEntryView, LocalQueueGlance, LocalQueuePayload } from '../../wire.js';
+import { signed } from '../stateEnvironmentViews.js';
 import { checked, optionalText } from '../validation.js';
+import { localCaptureSignerFor } from './artifacts.js';
 import type { RouteContext } from './context.js';
 
 // → docs/spec/37-the-local-queue.md#in-the-cockpit
 
 const RECENT = 20;
 
-function view(entry: LocalQueueEntry, titles: ReadonlyMap<number, string>): LocalQueueEntryView {
-  return { ...entry, title: titles.get(entry.goal) ?? null };
+interface ViewContext {
+  titles: ReadonlyMap<number, string>;
+  validationRoot: string;
+  sign: ((entry: string) => string) | undefined;
+}
+
+function view(entry: LocalQueueEntry, c: ViewContext): LocalQueueEntryView {
+  const base = `/validation-captures/local/${encodeURIComponent(entry.id)}/`;
+  const captures = listRunCaptures(c.validationRoot, entry).map((capture) => ({
+    ...capture,
+    url: signed(base + encodeURIComponent(capture.name), c.sign?.(entry.id)),
+  }));
+  return { ...entry, title: c.titles.get(entry.goal) ?? null, captures };
 }
 
 function localQueuePayload(
   store: Store,
   desk: LocalQueueDesk,
   policy: LocalQueuePayload['limits'] & { on: boolean; url: string },
+  files: Omit<ViewContext, 'titles'>,
 ): LocalQueuePayload {
   const titles = new Map((store.world.getWorldBaseline()?.issues ?? []).map((i) => [i.number, i.title]));
+  const c: ViewContext = { titles, ...files };
   const running = store.localQueue.running();
   const task = running === null ? null : store.tasks.findActiveTaskByOrigin(localQueueOrigin(running));
   const agents = task === null ? [] : store.agents.listAgentsForTasks([task.id]);
@@ -39,13 +55,13 @@ function localQueuePayload(
       running === null
         ? null
         : {
-            ...view(running, titles),
+            ...view(running, c),
             answering: desk.answering(running),
             costUsd: agents.length === 0 ? null : agents.reduce((sum, a) => sum + (a.costUsd ?? 0), 0),
             turns: agents.length === 0 ? null : agents.reduce((sum, a) => sum + (a.numTurns ?? 0), 0),
           },
-    queued: store.localQueue.queued().map((e) => view(e, titles)),
-    recent: store.localQueue.recent(RECENT).map((e) => view(e, titles)),
+    queued: store.localQueue.queued().map((e) => view(e, c)),
+    recent: store.localQueue.recent(RECENT).map((e) => view(e, c)),
     supervisor: supervisor === null ? null : { notes: supervisor.notes, cards: openCards({ store }, ENVIRONMENT_GOAL) },
   };
 }
@@ -62,11 +78,15 @@ const ReasonBody = z.object({ reason: optionalText('reason') });
 
 const PauseBody = z.object({ paused: z.boolean({ error: 'paused must be true or false' }) });
 
-export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
+export function register(app: FastifyInstance, { system, hub, artifactKey }: RouteContext): void {
   const { store, localQueue: desk, config } = system;
+  const files = {
+    validationRoot: config.validationRoot,
+    sign: artifactKey ? localCaptureSignerFor(artifactKey) : undefined,
+  };
   const dirty = (): void => hub.broadcast({ type: 'dirty', sections: ['harness'] });
 
-  app.get('/api/local-queue', () => localQueuePayload(store, desk, config.localQueue));
+  app.get('/api/local-queue', () => localQueuePayload(store, desk, config.localQueue, files));
 
   app.post(
     '/api/local-queue',

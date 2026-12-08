@@ -8,6 +8,7 @@ import { checked, IdParams } from '../validation.js';
 import { localValidationOutputDir } from '../../validation/local/origin.js';
 import { validationGoalDir, validationResourcePath } from '../../validation/resources.js';
 import { issueOriginRef } from '../../issueOrigins.js';
+import { listRunCaptures, runCaptureDir } from '../../localQueue/captures.js';
 import type { RouteContext } from './context.js';
 
 // → docs/spec/16-http-api.md
@@ -188,6 +189,37 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
       );
     }),
   );
+
+  /**
+   * A local queue run's video or screenshot. The name must be one the run's own capture folder lists,
+   * which holds only media, so nothing else in the goal's directory can be named.
+   * → docs/spec/37-the-local-queue.md#what-a-run-records
+   */
+  app.get(
+    '/validation-captures/local/:entry/:name',
+    { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } },
+    checked({ params: LocalCaptureParams }, async ({ params, req, reply }) => {
+      const { entry: id, name } = params;
+      if (capabilityRefused(artifactKey, req, localCaptureSubject(id)))
+        return reply.code(401).send({ error: 'missing or invalid capture capability' });
+      const entry = store.localQueue.get(id);
+      const dir = entry === null ? null : runCaptureDir(config.validationRoot, entry);
+      if (entry === null || dir === null || !listRunCaptures(config.validationRoot, entry).some((c) => c.name === name))
+        return reply.code(404).send({ error: 'capture not found' });
+      const file = confinedTo(dir, resolve(dir, name));
+      return file === null ? reply.code(404).send({ error: 'capture not found' }) : streamFile(req, reply, file);
+    }),
+  );
+}
+
+const LocalCaptureParams = z.object({ entry: z.string().min(1).max(100), name: z.string().min(1).max(500) });
+
+function localCaptureSubject(entry: string): string {
+  return `local-capture:${entry}`;
+}
+
+export function localCaptureSignerFor(key: Buffer): (entry: string) => string {
+  return (entry) => bucketedCapability(key, localCaptureSubject(entry));
 }
 
 const EvidenceCaptureParams = z.object({

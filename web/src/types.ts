@@ -62,6 +62,7 @@ export type {
   LocalRunTargetView,
   LocalRunTurn,
   LocalRunView,
+  LocalQueueCaptureView,
   LocalQueueEntryView,
   LocalQueueGlance,
   LocalQueuePayload,

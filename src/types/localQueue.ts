@@ -1,3 +1,5 @@
+import type { ValidationMediaKind } from './localRuns.js';
+
 // → docs/spec/37-the-local-queue.md#the-entry
 
 export type LocalQueueKind = 'test' | 'look';
@@ -40,4 +42,11 @@ export interface LocalQueueEntry {
   endReason: string | null;
   limit: LocalQueueLimit | null;
   runId: string | null;
+}
+
+/** A video or screenshot a run saved in its own capture folder. `item` is the subfolder it sits in, the proof item's id. */
+export interface LocalQueueCapture {
+  name: string;
+  kind: ValidationMediaKind;
+  item: string | null;
 }

@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { usePolled, useNow } from '../hooks.js';
 import type { LocalQueueEntryView, LocalQueuePayload, LocalQueueRunningView } from '../types.js';
 import { Button, ButtonRow } from './button.js';
+import { CaptureGallery, FoldedCaptures } from './LocalQueueCaptures.js';
 import { Page } from './Page.js';
 import { Ref } from './refs.js';
 import { relTime } from './util.js';
@@ -181,6 +182,7 @@ function Running({
         </ol>
       )}
       {current?.detail != null && <p className="lq-now-line">Now: {current.detail}</p>}
+      <CaptureGallery captures={run.captures} />
     </section>
   );
 }
@@ -207,6 +209,7 @@ function Recent({ entry, now, act }: { entry: LocalQueueEntryView; now: number; 
           {entry.limit !== null ? ` (the ${entry.limit} limit)` : ''}
           {entry.endedAt !== null ? ` · ${relTime(entry.endedAt, now)}` : ''}
         </div>
+        <FoldedCaptures captures={entry.captures} />
       </div>
       {(entry.status === 'killed' || entry.status === 'blocked') && (
         <Button usage="local-run.edit" ghost size="small" onClick={() => act(api.requeueLocal(entry.id))}>
