@@ -127,8 +127,8 @@
 }
 
 .cn {
-  display: grid;
-  grid-template-rows: auto 1fr;
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
   background: var(--cn-bg);
   color: var(--cn-fg);
@@ -719,6 +719,7 @@
    Matching these in React as well would cost a resize listener and a second
    definition of every boundary. */
 .cn-body {
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: 1fr;
   min-height: 0;
@@ -3771,9 +3772,9 @@ button.cn-grow {
 
 /* ---------- off the air ---------- */
 .cn-offline {
+  flex: 1 1 auto;
   display: grid;
   place-items: center;
-  height: 100%;
   padding: 40px;
   text-align: center;
   color: var(--cn-fg-dim);
