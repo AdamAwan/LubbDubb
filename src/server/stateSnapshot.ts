@@ -38,7 +38,7 @@ import { watchSourceDeclarations } from '../environments/watchSource.js';
 import { withOffered } from '../supervisor/menus.js';
 import { supervisorSection } from './stateSupervisor.js';
 import { trackerName, workItemStateRules } from './stateConfigRules.js';
-import type { TimePart } from '../runtimeHealth.js';
+import type { PartTimer } from '../runtimeHealth.js';
 
 // → docs/spec/16-http-api.md
 
@@ -58,20 +58,9 @@ export const STATE_SECTIONS: readonly StateSection[] = [
 
 const ALL_SECTIONS: ReadonlySet<StateSection> = new Set(STATE_SECTIONS);
 
-const SECTION_BUILDERS: readonly [StateSection, (r: Reads) => Partial<CockpitState>][] = [
-  ['harness', harnessSection],
-  ['control', controlSection],
-  ['goals', goalsSection],
-  ['plans', plansSection],
-  ['fleet', fleetSection],
-  ['queue', queueSection],
-  ['inbox', inboxSection],
-  ['activity', activitySection],
-];
+const untimed: PartTimer = (_part, work) => work();
 
-const untimed: TimePart = (_name, work) => work();
-
-export function buildStateSnapshot(system: System, opts?: SnapshotOpts, part: TimePart = untimed): CockpitState {
+export function buildStateSnapshot(system: System, opts?: SnapshotOpts, part: PartTimer = untimed): CockpitState {
   return buildStateSections(system, ALL_SECTIONS, opts, part) as CockpitState;
 }
 
@@ -79,15 +68,25 @@ export function buildStateSections(
   system: System,
   want: ReadonlySet<StateSection>,
   opts?: SnapshotOpts,
-  part: TimePart = untimed,
+  part: PartTimer = untimed,
 ): Partial<CockpitState> {
   const r = part('reads', () => snapshotReads(system, opts));
   const out: Partial<CockpitState> = { refUrls: r.refUrls };
-  for (const [name, build] of SECTION_BUILDERS)
+  const sections: [StateSection, (r: Reads) => Partial<CockpitState>][] = [
+    ['harness', harnessSection],
+    ['control', controlSection],
+    ['goals', goalsSection],
+    ['plans', plansSection],
+    ['fleet', fleetSection],
+    ['queue', queueSection],
+    ['inbox', inboxSection],
+    ['activity', activitySection],
+  ];
+  for (const [name, section] of sections)
     if (want.has(name))
       Object.assign(
         out,
-        part(name, () => build(r)),
+        part(name, () => section(r)),
       );
   if (want.has('supervisor')) out.supervisor = part('supervisor', () => supervisorSection(system.store, system.config));
   Object.assign(

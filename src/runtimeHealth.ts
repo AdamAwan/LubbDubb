@@ -37,8 +37,14 @@ export const RUNTIME_THRESHOLDS = {
 
 const NS_PER_MS = 1e6;
 
-/** Times one named part of a state build; the build's fault names its slowest part. */
-export type TimePart = <T>(name: string, work: () => T) => T;
+/** Times one named part of a state build; a build's slowest part is named beside it. */
+export type PartTimer = <T>(part: string, work: () => T) => T;
+
+interface TimedWork {
+  what: string;
+  ms: number;
+  part: { name: string; ms: number } | null;
+}
 
 /** Tallies store reads over the threshold; built before the store, drained by the watch. */
 export class SlowReadTally implements ReadObserver {
@@ -69,7 +75,7 @@ export class TimingLedger {
   private lastCycle: CycleTiming | null = null;
   private lastWorldCycle: CycleTiming | null = null;
   private readonly stateBuilds: Record<StateBuildKind, number[]> = { whole: [], sections: [] };
-  private longestWork: { what: string; ms: number } | null = null;
+  private longestWork: TimedWork | null = null;
 
   constructor(readonly now: () => number = performance.now.bind(performance)) {}
 
@@ -78,16 +84,16 @@ export class TimingLedger {
     if (timing.steps.some((s) => s.phase === 'read' && s.step === 'world')) this.lastWorldCycle = timing;
   }
 
-  timeStateBuild<T>(kind: StateBuildKind, build: (part: TimePart) => T): T {
+  timeStateBuild<T>(kind: StateBuildKind, build: (part: PartTimer) => T): T {
     const started = this.now();
-    let slowest: { name: string; ms: number } | null = null;
-    const part: TimePart = (name, work) => {
-      const at = this.now();
+    let slowest: TimedWork['part'] = null;
+    const part: PartTimer = (name, work) => {
+      const from = this.now();
       try {
         return work();
       } finally {
-        const ms = this.now() - at;
-        if (slowest === null || ms > slowest.ms) slowest = { name, ms };
+        const ms = this.now() - from;
+        if (slowest === null || ms > slowest.ms) slowest = { name, ms: round(ms) };
       }
     };
     try {
@@ -106,21 +112,21 @@ export class TimingLedger {
     }
   }
 
-  drainLongestWork(): { what: string; ms: number } | null {
+  drainLongestWork(): TimedWork | null {
     const out = this.longestWork;
     this.longestWork = null;
     return out;
   }
 
-  private noteStateBuild(kind: StateBuildKind, ms: number, slowest: { name: string } | null): void {
+  private noteStateBuild(kind: StateBuildKind, ms: number, part: TimedWork['part']): void {
     const window = this.stateBuilds[kind];
     window.push(round(ms));
     if (window.length > RUNTIME_THRESHOLDS.keptStateBuilds) window.shift();
-    this.noteWork(`state build (${kind}${slowest === null ? '' : `, slowest part ${slowest.name}`})`, ms);
+    this.noteWork(`state build (${kind})`, ms, part);
   }
 
-  private noteWork(what: string, ms: number): void {
-    if (this.longestWork === null || ms > this.longestWork.ms) this.longestWork = { what, ms: round(ms) };
+  private noteWork(what: string, ms: number, part: TimedWork['part'] = null): void {
+    if (this.longestWork === null || ms > this.longestWork.ms) this.longestWork = { what, ms: round(ms), part };
   }
 
   reading(): Pick<RuntimeHealthReading, 'lastCycle' | 'lastWorldCycle' | 'slowestSteps' | 'stateBuilds'> {
@@ -268,12 +274,12 @@ export class RuntimeHealthWatch {
     return window;
   }
 
-  private judgeLag(w: EventLoopWindow, now: number, work: { what: string; ms: number } | null): void {
+  private judgeLag(w: EventLoopWindow, now: number, work: TimedWork | null): void {
     const t = this.thresholds;
     if (w.p99Ms < t.lagP99Ms && w.maxMs < t.stallMs) return;
     const culprit =
       work !== null && work.ms >= t.namedWorkMs
-        ? `longest timed work ${work.what} ${fmt(work.ms)} ms`
+        ? `longest timed work ${work.what} ${fmt(work.ms)} ms${work.part === null ? '' : `, slowest part ${work.part.name} ${fmt(work.part.ms)} ms`}`
         : 'no timed work ran long';
     this.recordGrouped('event-loop', now, (suppressed) => ({
       message: `the event loop was blocked: longest stall ${fmt(w.maxMs)} ms, p99 ${fmt(w.p99Ms)} ms over ${fmt(w.windowMs / 1000)} s; ${culprit}`,

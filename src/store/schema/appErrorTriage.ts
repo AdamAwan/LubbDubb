@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS app_error_triage_runs (
 CREATE UNIQUE INDEX IF NOT EXISTS app_error_triage_runs_open
   ON app_error_triage_runs ((1)) WHERE status IN ('pending', 'dispatched');
 
+-- The newest run, and the day's automatic runs, without reading every briefing.
 CREATE INDEX IF NOT EXISTS app_error_triage_runs_created
   ON app_error_triage_runs (created_at);
 

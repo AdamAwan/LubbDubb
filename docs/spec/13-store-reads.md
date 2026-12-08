@@ -19,7 +19,8 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **A held list reads what a fresh read of its table would, and a write re-reads only its own row.** → [§](#held-lists) · `test/heldLists.test.ts`
 - **A store method's write goes through `prep`.** → [§](#a-write-around-prep-forgets-everything) · `test/heldLists.test.ts`
 - **A blocked-loop fault names the longest timed work in its window, or says none ran long.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
-- **A state build named as the longest work names its slowest part too.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
+- **A state build named as a blocked loop's culprit names its slowest part beside it.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
+- **A desk's newest run is found on an index, never by reading every run's briefing.** → [§](#narrow-reads) · `test/escalationReads.test.ts`
 
 ## The read memo
 
@@ -88,10 +89,12 @@ still as slow as its query. So a hot path reads the slice it uses, on an index:
   `agents` table and probed `tasks` once per agent; on a long-lived database that was seconds of
   blocked loop per dispatch, enough to hold a cycle at "executing the plan" past its watchdog. The
   neighbour read beside it (`listGoalNeighbours`) finds its paths on `idx_agent_files_path`.
-- **The triage desk's last run** (`lastRun`, read on every desk tick to build its change mark) is
-  found on `app_error_triage_runs_created`. Without it SQLite read every run and sorted them, and
-  since `created_at` sits after the large `briefing` column, each row's overflow pages were walked
-  to reach it: a client on Windows saw this read cross 250 ms.
+- **A desk's newest run** (`lastRun` on `app_error_triage_runs` and `bot_pr_risk_runs`, read on
+  every pulse to tell whether anything moved) is found on an index on `created_at`, which the
+  `ORDER BY created_at DESC, rowid DESC` walks backwards without a sort. Unindexed, the read scanned
+  every run and sorted, and because `created_at` is stored after the `briefing` column, reaching it
+  read each briefing's overflow pages: a month of runs crossed the slow-read line. The triage desk's
+  daily cap (`autoSubjectsSince`) reads its day on the same index.
 
 ## Held lists
 
@@ -163,8 +166,9 @@ reads as one long stall). The names are fixed strings in the source, so they sur
 report's scrub and split the report by cause. Cycle steps are not candidates: a step's time includes
 what it awaited, so a slow provider read would be named for a stall it did not cause.
 
-A state build also times its parts: `reads` (the snapshot's eager reads), then each section it
-builds (`harness`, `control`, `goals`, `plans`, `fleet`, `queue`, `inbox`, `activity`, `supervisor`,
-`asks`). Its work is named `state build (whole, slowest part goals)`, so a report of a slow build says
-where to look. The section names are fixed strings and survive the scrub. A read the snapshot makes
-lazily, on first use, is charged to the first section that asks for it.
+A state build is one long piece of work, so "state build (whole)" alone still left a place to start
+nobody could act on. Each build times its parts: `reads`, each of the eight sections by its
+`StateSection` name, `supervisor` and `asks`. When a build is the culprit, the message goes on
+`, slowest part <name> <n> ms`; part names are fixed strings and survive the scrub. The snapshot's reads are lazy and shared, so a read is charged to the
+first part that asks for it: the name says where the time went in this build, which is where to
+start, not which section alone is slow.

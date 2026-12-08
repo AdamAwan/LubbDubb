@@ -95,21 +95,24 @@ test('a goal’s decisions are found through the origin index, its parts’ incl
   }
 });
 
-test('the last triage run is found on the created_at index, not by sorting every run', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'triage-reads-'));
+test("a desk's newest run is found on an index, never by reading every run's briefing", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'run-reads-'));
   try {
     const path = join(dir, 'db.sqlite');
     new Store(path).close();
     const db = new Database(path, { readonly: true });
-    const plan = (
-      db
-        .prepare(`EXPLAIN QUERY PLAN SELECT id FROM app_error_triage_runs ORDER BY created_at DESC, rowid DESC LIMIT 1`)
-        .all() as { detail: string }[]
-    )
-      .map((r) => r.detail)
-      .join(' | ');
-    assert.match(plan, /USING INDEX app_error_triage_runs_created/);
-    assert.doesNotMatch(plan, /TEMP B-TREE/);
+    const plan = (sql: string): string =>
+      (db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[]).map((r) => r.detail).join(' | ');
+    const newest = (table: string): string =>
+      plan(`SELECT id FROM ${table} ORDER BY created_at DESC, rowid DESC LIMIT 1`);
+    assert.match(newest('app_error_triage_runs'), /USING INDEX app_error_triage_runs_created/);
+    assert.doesNotMatch(newest('app_error_triage_runs'), /TEMP B-TREE/);
+    assert.match(newest('bot_pr_risk_runs'), /USING INDEX bot_pr_risk_runs_created/);
+    assert.doesNotMatch(newest('bot_pr_risk_runs'), /TEMP B-TREE/);
+    assert.match(
+      plan(`SELECT subjects FROM app_error_triage_runs WHERE trigger = 'auto' AND created_at >= '2026-12-08'`),
+      /USING INDEX app_error_triage_runs_created/,
+    );
     db.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });
