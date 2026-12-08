@@ -151,6 +151,9 @@ before reading the ask, and sees where an owner is waiting on them.
   metro line. A stop is violet, red where it holds an urgent goal, and filled amber with a "N
   questions waiting" chip where questions are waiting on that owner before they pass on
   ([24](24-module-supervisor.md#waiting-questions)).
+- **A feature's name opens it.** Pressing a feature row's name opens that Feature on the Features
+  tab; its reference beside the name still opens the issue. A module has no page, so its name is
+  plain text, as is _No feature_.
 - **What it does not add.** An owner's stop answers nothing and opens nothing; an owner's cards are
   asks like any other, on the goal they name or among the asks not on the line.
 

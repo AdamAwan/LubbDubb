@@ -3,6 +3,7 @@ import type { LineGoal } from '../view/goalLine.js';
 import { Ref } from '../components/refs.js';
 import { classes } from '../components/classes.js';
 import { plural } from '../view/plural.js';
+import { BareButton } from '../components/button.js';
 
 // → docs/spec/11-needs-you.md#owners-on-the-line
 
@@ -11,6 +12,8 @@ export interface Head {
   key: string;
   label: string;
   ref: string | null;
+  /** The feature's issue number, which opens it on the Features tab. */
+  feature: number | null;
   y: number;
   /** The row this one hangs from: a feature's module row. */
   from: number | null;
@@ -20,7 +23,16 @@ export interface Head {
 export const moduleKey = (goal: LineGoal): string => goal.module ?? '';
 export const featureKey = (goal: LineGoal): string => `${moduleKey(goal)}:${String(goal.feature?.number ?? 0)}`;
 
-export function OwnerLabel({ head, height }: { head: Head; height: number }): JSX.Element {
+export function OwnerLabel({
+  head,
+  height,
+  onFeature,
+}: {
+  head: Head;
+  height: number;
+  onFeature: (issueNumber: number) => void;
+}): JSX.Element {
+  const feature = head.feature;
   return (
     <div
       className={classes(
@@ -37,7 +49,18 @@ export function OwnerLabel({ head, height }: { head: Head; height: number }): JS
           <Ref to={head.ref} />
         </span>
       )}
-      <b>{head.label}</b>
+      {feature === null ? (
+        <b>{head.label}</b>
+      ) : (
+        <BareButton
+          usage={{ counted: 'goal.view' }}
+          className="cn-gl-owner-open"
+          title={`${head.label} — open the Feature`}
+          onClick={() => onFeature(feature)}
+        >
+          <b>{head.label}</b>
+        </BareButton>
+      )}
       {head.urgent && <span className="cn-gl-head-flag">urgent</span>}
     </div>
   );

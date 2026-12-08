@@ -252,6 +252,7 @@ function Signals({
         onPick={pick}
         onToggle={(goal, open) => actions.setNeeds(lineToggle(view, goal.ref, open))}
         onAgent={(id) => actions.select(id)}
+        onFeature={(n) => actions.openFeature(n)}
         control={{ enlarged: callout.enlarged, onClose: callout.close, onShrink: () => callout.setEnlarged(false) }}
         callout={
           onLine && !callout.closed ? (

@@ -84,6 +84,7 @@ function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>
         key: `module:${whole.module ?? ''}`,
         label: whole.module ?? 'In no module',
         ref: null,
+        feature: null,
         y,
         from: null,
         urgent: urgentIn(moduleKey),
@@ -99,6 +100,7 @@ function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>
         key: `feature:${String(whole.feature?.number ?? 0)}`,
         label: whole.feature?.title ?? 'No feature',
         ref: whole.feature === null ? null : `issue:${String(whole.feature.number)}`,
+        feature: whole.feature?.number ?? null,
         y,
         from: moduleY,
         urgent: urgentIn(featureKey),
@@ -344,11 +346,13 @@ function Labels({
   selected,
   onToggle,
   onPick,
+  onFeature,
 }: {
   rows: readonly Placed[];
   selected: string | null;
   onToggle: (goal: LineGoal, open: boolean) => void;
   onPick: (row: NeedRow) => void;
+  onFeature: (issueNumber: number) => void;
 }): JSX.Element {
   const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
   return (
@@ -356,7 +360,7 @@ function Labels({
       {rows.map(({ goal, open, parts, heads, why }) => (
         <div key={goal.ref}>
           {heads.map((head) => (
-            <OwnerLabel key={head.key} head={head} height={ROW} />
+            <OwnerLabel key={head.key} head={head} height={ROW} onFeature={onFeature} />
           ))}
           <div
             className={classes(
@@ -438,6 +442,19 @@ const drawGoal = (row: Placed): boolean =>
 /** Where a priority goal's road ahead starts: its train, or where its open branches rejoin. */
 const roadFrom = (row: Placed): number => (row.open && row.goal.at < LINE_JOIN ? JOIN : x(row.goal.at));
 
+interface StripProps {
+  line: GoalLine;
+  selected: string | null;
+  pressed: ReadonlyMap<string, boolean>;
+  onPick: (row: NeedRow) => void;
+  onToggle: (goal: LineGoal, open: boolean) => void;
+  onAgent: (id: string) => void;
+  onFeature: (issueNumber: number) => void;
+  /** The selected ask's card, floated under its train; null leaves the line bare. */
+  callout: ReactNode;
+  control: CalloutControl;
+}
+
 export function GoalLineStrip({
   line,
   selected,
@@ -445,19 +462,10 @@ export function GoalLineStrip({
   onPick,
   onToggle,
   onAgent,
+  onFeature,
   callout,
   control,
-}: {
-  line: GoalLine;
-  selected: string | null;
-  pressed: ReadonlyMap<string, boolean>;
-  onPick: (row: NeedRow) => void;
-  onToggle: (goal: LineGoal, open: boolean) => void;
-  onAgent: (id: string) => void;
-  /** The selected ask's card, floated under its train; null leaves the line bare. */
-  callout: ReactNode;
-  control: CalloutControl;
-}): JSX.Element {
+}: StripProps): JSX.Element {
   const { rows, height } = place(line.goals, pressed);
   const anchor = callout === null ? null : anchorOf(rows, selected);
   return (
@@ -466,7 +474,7 @@ export function GoalLineStrip({
         <p className="cn-empty">No goal is in flight.</p>
       ) : (
         <div className="cn-gl-grid">
-          <Labels rows={rows} selected={selected} onToggle={onToggle} onPick={onPick} />
+          <Labels rows={rows} selected={selected} onToggle={onToggle} onPick={onPick} onFeature={onFeature} />
           <div className="cn-gl-map" style={{ height }}>
             <Tracks rows={rows} height={height} />
             {OWNERS.map((name, i) => (

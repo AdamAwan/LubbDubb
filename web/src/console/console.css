@@ -9393,6 +9393,14 @@ span.cn-gl-dot {
 .cn-gl-owner-module b {
   font-size: 14px;
 }
+.cn .cn-gl-owner-open {
+  min-width: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+.cn .cn-gl-owner-open:hover b {
+  text-decoration: underline;
+}
 .cn-gl-owner-feature {
   padding-left: 18px;
 }

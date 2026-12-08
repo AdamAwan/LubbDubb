@@ -404,3 +404,28 @@ test('the PRs tab ends with every open pull request not waiting on the operator'
   assert.ok(others.length > 0, 'the fixtures carry an open pull request not on the operator');
   for (const pr of others) assert.ok(html.indexOf(`>${prHeadline(pr.title)}</button>`, rest) > rest, `#${pr.number}`);
 });
+
+test('a feature’s name on the line opens it on the Features tab; a module’s name is plain', async () => {
+  const { OwnerLabel } = await import('../web/src/console/goalLineOwners.js');
+  const opened: number[] = [];
+  const head = { key: 'f', label: 'Checkout', ref: 'issue:350', y: 0, from: 0, urgent: false };
+  const found = (node: unknown): (() => void) | null => {
+    if (node === null || typeof node !== 'object') return null;
+    if (Array.isArray(node)) return node.map(found).find((f) => f !== null) ?? null;
+    const props = (node as { props?: { onClick?: () => void; children?: unknown } }).props;
+    return props?.onClick ?? found(props?.children);
+  };
+  const feature = OwnerLabel({
+    head: { ...head, kind: 'feature', feature: 350 },
+    height: 20,
+    onFeature: (n) => opened.push(n),
+  });
+  found(feature)?.();
+  assert.deepEqual(opened, [350]);
+  const module = OwnerLabel({
+    head: { ...head, kind: 'module', ref: null, feature: null },
+    height: 20,
+    onFeature: () => assert.fail('a module opens nothing'),
+  });
+  assert.equal(found(module), null);
+});
