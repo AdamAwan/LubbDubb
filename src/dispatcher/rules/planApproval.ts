@@ -19,6 +19,7 @@ export function planApproval(s: StageContext): void {
     if (issueWatchGateReason(issue, s.pickup) !== null) continue;
     if (planProposalHold(planProposalRef(plan.originRef), ctx.proposals ?? []) !== null) continue;
     if (reviewHolds(plan, s.now)) continue;
+    if (s.unansweredOrderWaits.has(issueNumber)) continue;
     const parts = liveParts((ctx.planParts ?? []).filter((p) => p.planId === plan.id));
     const caveats = planCaveats(plan, issue, parts, s.openPrs);
     s.raw.push({

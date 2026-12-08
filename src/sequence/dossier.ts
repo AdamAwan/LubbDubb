@@ -117,8 +117,8 @@ export function predecessorNote(
   const lines =
     waiting.length > 0
       ? [
-          `An order proposed for Feature #${parent.number} — which nobody has accepted, so it is holding nothing and ` +
-            `you were dispatched anyway — has this story waiting on ${waiting.map((n) => `#${n}`).join(', ')}. ` +
+          `An order proposed for Feature #${parent.number} — which nobody has answered yet; you were sent ahead of it ` +
+            `by the operator — has this story waiting on ${waiting.map((n) => `#${n}`).join(', ')}. ` +
             `${waiting.length === 1 ? 'It has' : 'None of them has'} landed, so whatever ` +
             `${waiting.length === 1 ? 'it was' : 'they were'} going to build is not in the checkout you are reading.`,
         ]

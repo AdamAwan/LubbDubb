@@ -61,12 +61,12 @@ export function Sequence({
         ))}
       </div>
       <Edges sequence={sequence} />
-      {/* What accepting costs. Without it the operator is agreeing to a hold whose
-          size is not on the card. */}
+      {/* What the hold costs. An unanswered order already holds what it would shape
+          (docs/spec/38-unanswered-story-order.md), so the card says what waits on this answer. */}
       <p className="cn-fb-quiet">
         {wouldHold === 0
-          ? 'Accepting holds nothing right now — everything this order puts later is already settled or in flight.'
-          : `Accepting holds ${wouldHold} of these ${open.length} stories until what they wait on has a branch.`}
+          ? 'This order holds nothing right now — everything it puts later is already settled.'
+          : `${wouldHold} of these ${open.length} stories wait on your answer. Accepting keeps them waiting until what they wait on lands; running them all starts them now.`}
       </p>
       <div className="cn-fb-seq-ctrls">
         <AsyncButton

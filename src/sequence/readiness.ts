@@ -85,3 +85,18 @@ export function sequenceHoldReason(wait: SequenceWait): string {
     `${wait.unworkable.length === 1 ? 'it' : 'them'}, or amend the order.`
   );
 }
+
+/** What an unanswered order would hold a story behind, and on which Feature that order stands. */
+export interface UnansweredOrderWait {
+  feature: number;
+  wait: SequenceWait;
+}
+
+export function unansweredOrderReason({ feature, wait }: UnansweredOrderWait): string {
+  const list = wait.on.map((n) => `#${n}`).join(', ');
+  return (
+    `Held: the story order proposed for Feature #${feature} puts this behind ${list}, ` +
+    `${wait.on.length === 1 ? 'which has not' : 'none of which has'} landed, and nobody has answered it yet — ` +
+    `accept, amend or decline that order and this story moves.`
+  );
+}

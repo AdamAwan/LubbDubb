@@ -12,7 +12,7 @@ import type { PrReviewCharters } from '../../review/prReview.js';
 import type { PlanningPolicy } from '../../plans/planning.js';
 import type { LocalValidationPolicy } from '../../validation/local/policy.js';
 import type { SequenceableFeature } from '../../sequence/sequence.js';
-import type { SequenceWait } from '../../sequence/readiness.js';
+import type { SequenceWait, UnansweredOrderWait } from '../../sequence/readiness.js';
 import type {
   Decision,
   FeatureSequence,
@@ -71,8 +71,8 @@ export interface StageContext {
   deliveryParked: (issue: Issue) => boolean;
   appraisalParked: (issue: Issue) => boolean;
   /**
-   * The sequence hold, then the open-question hold; `sequence: false` for a planned part, which its own
-   * dependencies hold instead. → docs/spec/40-discussions.md#an-open-question-holds-the-story
+   * The sequence hold, then an unanswered order's hold, then the open-question hold; `sequence: false`
+   * for a planned part, which skips only the first. → docs/spec/38-unanswered-story-order.md
    */
   issueHold: (issueNumber: number, opts?: { sequence: boolean }) => IssueHold | null;
   /** The appended Discussion section, or ''. → docs/spec/40-discussions.md#what-agents-read */
@@ -85,6 +85,8 @@ export interface StageContext {
   parentCandidates: IssueRelative[];
   routes: Map<number, PlanRouteVerdict>;
   sequenceWaits: ReadonlyMap<number, SequenceWait>;
+  /** Stories an order nobody has answered would hold. → docs/spec/38-unanswered-story-order.md */
+  unansweredOrderWaits: ReadonlyMap<number, UnansweredOrderWait>;
   sequenceableFeatures: readonly SequenceableFeature[];
   sequences: ReadonlyMap<string, FeatureSequence>;
   validationChecks: Map<string, ValidationCheck[]>;

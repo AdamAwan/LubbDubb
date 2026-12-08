@@ -16,7 +16,14 @@ import { resolveModelTag } from '../modelLabels.js';
 import { pinnedProfileFor } from '../intake/profilePin.js';
 import { issueOrigin, plannerVerdict, resolvePlanRoute, type PlanRouteVerdict } from '../plans/planning.js';
 import { liveParts } from '../plans/parts.js';
-import { linkEdges, sequenceHoldReason, sequenceReadiness } from '../sequence/readiness.js';
+import {
+  linkEdges,
+  sequenceHoldReason,
+  sequenceReadiness,
+  unansweredOrderReason,
+  type UnansweredOrderWait,
+} from '../sequence/readiness.js';
+import { issueOriginNumber } from '../issueOrigins.js';
 import { questionHold, questionHoldReason } from '../discussions/questionHold.js';
 import { discussionNoteFor } from '../discussions/promptSection.js';
 import { isContainerIssue } from '../issueRelations.js';
@@ -98,7 +105,7 @@ export function planRoutes(
 export function sequencingView(
   ctx: DispatchContext,
   pickup: IssuePickupPolicy,
-): Pick<StageContext, 'sequences' | 'sequenceWaits' | 'sequenceableFeatures'> {
+): Pick<StageContext, 'sequences' | 'sequenceWaits' | 'unansweredOrderWaits' | 'sequenceableFeatures'> {
   const sequencing = pickup.sequencing ?? 'off';
   const sequences = new Map((ctx.featureSequences ?? []).map((s) => [s.originRef, s]));
   const edges =
@@ -114,6 +121,18 @@ export function sequencingView(
     issues: ctx.world.issues,
     watched: (issue) => issueWatchGateReason(issue, pickup) === null,
   });
+  const unansweredOrderWaits = new Map<number, UnansweredOrderWait>();
+  if (sequencing === 'full') {
+    for (const order of sequences.values()) {
+      if (order.status !== 'proposed') continue;
+      const feature = issueOriginNumber('root', order.originRef);
+      if (feature === null) continue;
+      const waits = sequenceReadiness(order.edges, { issues: ctx.world.issues });
+      for (const [story, wait] of waits) {
+        if (!sequenceWaits.has(story)) unansweredOrderWaits.set(story, { feature, wait });
+      }
+    }
+  }
   const sequenceableFeatures =
     sequencing === 'full'
       ? sequenceable(
@@ -123,7 +142,7 @@ export function sequencingView(
           pickup.sequenceMaxChildren ?? DEFAULT_SEQUENCE_MAX_CHILDREN,
         )
       : [];
-  return { sequences, sequenceWaits, sequenceableFeatures };
+  return { sequences, sequenceWaits, unansweredOrderWaits, sequenceableFeatures };
 }
 
 export function discussionView(
@@ -132,6 +151,7 @@ export function discussionView(
   plansByOrigin: ReadonlyMap<string, Plan>,
   issueByNumber: ReadonlyMap<number, Issue>,
   containerTypes: readonly string[] | undefined,
+  unansweredOrderWaits: StageContext['unansweredOrderWaits'] = new Map(),
 ): Pick<StageContext, 'issueHold' | 'discussionNote'> {
   const subject = (n: number): Pick<Issue, 'number' | 'parent'> => {
     const issue = issueByNumber.get(n);
@@ -141,6 +161,8 @@ export function discussionView(
     issueHold: (issueNumber, opts = { sequence: true }) => {
       const waits = opts.sequence ? sequenceWaits.get(issueNumber) : undefined;
       if (waits) return { held: 'sequenced', reason: sequenceHoldReason(waits) };
+      const unanswered = unansweredOrderWaits.get(issueNumber);
+      if (unanswered) return { held: 'sequenced', reason: unansweredOrderReason(unanswered) };
       const questions = questionHold(ctx.discussion, subject(issueNumber), plansByOrigin.has(issueOrigin(issueNumber)));
       return questions === null ? null : { held: 'questions', reason: questionHoldReason(questions) };
     },
