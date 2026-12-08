@@ -96,26 +96,35 @@ function registerStateRoute(
   app.get(
     '/api/state',
     checked({ query: StateQuery }, async ({ query }) =>
-      system.runtimeHealth.timings.timeStateBuild(query.sections === undefined ? 'whole' : 'sections', () =>
+      system.runtimeHealth.timings.timeStateBuild(query.sections === undefined ? 'whole' : 'sections', (part) =>
         query.sections === undefined
-          ? buildStateSnapshot(system, {
-              artifactSigner,
-              attachmentSigner,
-              localValidationFileSigner,
-              validationCaptureSigner,
-              remoteCaptureSigner,
-              remoteRecordingSigner,
-              setup: setup.latest,
-            })
-          : buildStateSections(system, query.sections, {
-              artifactSigner,
-              attachmentSigner,
-              localValidationFileSigner,
-              validationCaptureSigner,
-              remoteCaptureSigner,
-              remoteRecordingSigner,
-              setup: setup.latest,
-            }),
+          ? buildStateSnapshot(
+              system,
+              {
+                artifactSigner,
+                attachmentSigner,
+                localValidationFileSigner,
+                validationCaptureSigner,
+                remoteCaptureSigner,
+                remoteRecordingSigner,
+                setup: setup.latest,
+              },
+              part,
+            )
+          : buildStateSections(
+              system,
+              query.sections,
+              {
+                artifactSigner,
+                attachmentSigner,
+                localValidationFileSigner,
+                validationCaptureSigner,
+                remoteCaptureSigner,
+                remoteRecordingSigner,
+                setup: setup.latest,
+              },
+              part,
+            ),
       ),
     ),
   );

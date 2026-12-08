@@ -715,7 +715,7 @@ test('every signer the route context declares is forwarded to the snapshot', () 
   assert.ok(signers.length >= 3, `expected the context to declare signers, found ${String(signers.length)}`);
 
   const destructure = /export function register\([\s\S]*?\}: RouteContext/.exec(route)?.[0] ?? '';
-  const snapshot = route.slice(route.indexOf('buildStateSnapshot(system'));
+  const snapshot = route.slice(route.search(/buildStateSnapshot\(\s*system/));
   for (const signer of signers) {
     assert.ok(destructure.includes(signer), `the state route does not take ${signer} off its context`);
     assert.equal(

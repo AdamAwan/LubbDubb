@@ -128,6 +128,32 @@ test('a blocked window names the longest timed work that ran in it, or says none
   );
 });
 
+test('a blocked window that names a state build names its slowest part too', () => {
+  let t = 0;
+  const timings = new TimingLedger(() => t);
+  const sampler = new FakeSampler();
+  const errors = capture();
+  const health = new RuntimeHealthWatch({
+    errors,
+    reads: new SlowReadTally(() => 0),
+    timings,
+    sampler,
+    clock: () => Date.parse('2026-11-12T10:00:00Z'),
+  });
+  timings.timeStateBuild('whole', (part) => {
+    part('reads', () => (t += 10));
+    part('goals', () => (t += 700));
+    part('asks', () => (t += 200));
+    t += 5;
+  });
+  sampler.delays(6_000);
+  health.tick();
+  assert.match(
+    errors.entries[0]?.message ?? '',
+    /; longest timed work state build \(whole\) 915 ms, slowest part goals 700 ms$/,
+  );
+});
+
 test('a sustained high p99 is red without any single long stall', () => {
   const clock = { at: Date.parse('2026-11-12T10:00:00Z') };
   const { sampler, errors, health } = watch(clock);

@@ -73,7 +73,7 @@ export async function handleRequest(req: JsonRpcRequest, tools: McpTool[]): Prom
     case 'initialize':
       return rpcResult(id, {
         protocolVersion: MCP_PROTOCOL_VERSION,
-        capabilities: { tools: {} },
+        capabilities: { tools: { listChanged: true } },
         serverInfo: { name: MCP_SERVER_ID, version: '1' },
       });
     case 'notifications/initialized':
