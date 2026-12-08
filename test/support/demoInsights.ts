@@ -306,10 +306,10 @@ export function demoInsightsPage(now: number): InsightsPage {
         stacks: stacks(
           starts,
           starts.map((_, i) => ({
-            naming: h(3 + i * 0.35),
-            tests: h(1 + (i % 3) * 0.2),
+            'naming · person': h(3 + i * 0.35),
+            'tests · person': h(1 + (i % 3) * 0.2),
             'bug · bot': h(1 + (i % 2) * 0.2),
-            other: h(0.7),
+            'area: other · person': h(0.7),
           })),
         ),
         threadsPerMerge: line(

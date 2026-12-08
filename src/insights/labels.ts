@@ -25,7 +25,7 @@ export const NOTHING_MISSING = 'nothing-missing';
 const CORE_LABELS: Record<LabelQuestion, readonly string[]> = {
   gap: ['requirement', 'decision', 'customer', 'constraint', 'access', 'test-data', 'design', NOTHING_MISSING],
   send_back: ['misread', 'incomplete', 'broken', 'convention', 'proof', 'quality'],
-  review_comment: ['bug', 'naming', 'style', 'tests', 'design', 'docs', 'scope'],
+  review_comment: ['bug', 'security', 'performance', 'naming', 'style', 'tests', 'design', 'docs', 'scope'],
   source: ['ticket', 'module-doc', 'project-skill', 'meeting', 'customer-call', 'chat', 'code', 'nowhere'],
 };
 

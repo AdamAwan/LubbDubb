@@ -465,9 +465,10 @@ export function reviewKind(input: FindingsInput): Detected {
     const series = tail.map((p) => p.parts[kind] ?? 0);
     const last = series.at(-1) ?? 0;
     if (last <= REVIEW_MIN_MS || !series.every((v, i) => i === 0 || v > series[i - 1]!)) continue;
-    const labelled = !kind.includes(' · ');
-    const [area = kind, author = 'person'] = kind.split(' · ');
-    const about = labelled ? `asking for ${kind}` : `on ${area} from ${author === 'bot' ? 'a bot' : 'people'}`;
+    const labelled = !kind.startsWith('area: ');
+    const [what = kind, author = 'person'] = kind.replace(/^area: /, '').split(' · ');
+    const from = author === 'bot' ? 'a bot' : 'people';
+    const about = labelled ? `asking for ${what} from ${from}` : `on ${what} from ${from}`;
     found.push({
       subject: `review:${kind}`,
       goal: null,
@@ -483,8 +484,8 @@ export function reviewKind(input: FindingsInput): Detected {
         action('open_goal', 'Open a goal for a lint rule', {
           ticket: {
             title: labelled
-              ? `A lint rule for review comments asking for ${kind}`
-              : `A lint rule for the review comments on ${area}`,
+              ? `A lint rule for review comments asking for ${what}`
+              : `A lint rule for the review comments on ${what}`,
             body: [
               `Answering review comments ${about} took ${series.map((v) => duration(v)).join(', ')} of agent time over the last ${series.length} weeks, rising each week.`,
               '',

@@ -107,6 +107,7 @@ async function reply(system: System, agent: Agent, args: Record<string, unknown>
   const result = (await system.mcp.session(agent.id)!.call('reply_to_review', {
     about_comment: false,
     changed_code: false,
+    ...(args.thread === undefined ? {} : { kind: { label: 'bug', line: 'a test reply' } }),
     ...args,
   })) as { content: { text: string }[]; isError?: boolean };
   return { isError: result.isError === true, text: result.content[0]?.text ?? '' };

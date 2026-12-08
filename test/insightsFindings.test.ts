@@ -261,11 +261,12 @@ test('a review-comment kind trips when it rose three weeks running and is over a
   const weeks = (series: number[]) =>
     series.map((ms, i) => ({
       weekStart: iso(NOW - (4 - i) * WEEK),
-      parts: { 'naming · person': ms, unlabelled: ms * 2 },
+      parts: { 'area: web · person': ms, unlabelled: ms * 2 },
     }));
   const { found } = reviewKind(input({ reviewStacks: weeks([0.5 * HOUR, HOUR, 1.5 * HOUR, 2 * HOUR]) }));
   assert.equal(found.length, 1, 'unlabelled is never a kind');
-  assert.equal(found[0]!.subject, 'review:naming · person');
+  assert.equal(found[0]!.subject, 'review:area: web · person');
+  assert.match(found[0]!.lines[0]!.sentence, /on web from people/);
   assert.equal(found[0]!.cost.agentMs, 2 * HOUR);
   assert.equal(found[0]!.actions[0]!.kind, 'open_goal');
   assert.equal(
@@ -435,10 +436,17 @@ test('`other` over a third of a question’s labels trips, and sends the oversee
   );
 });
 
-test('a labelled review-comment kind reads as what the comments asked for', () => {
-  const tail = [0.5, 1, 1.5, 2].map((h, i) => ({ weekStart: iso(NOW - (4 - i) * WEEK), parts: { naming: h * HOUR } }));
+test('a labelled review-comment kind reads as what the comments asked for, and from whom', () => {
+  const tail = [0.5, 1, 1.5, 2].map((h, i) => ({
+    weekStart: iso(NOW - (4 - i) * WEEK),
+    parts: { 'naming · bot': h * HOUR, 'naming · person': 0.1 * HOUR },
+  }));
   const { found } = reviewKind(input({ reviewStacks: tail }));
-  assert.equal(found[0]!.subject, 'review:naming');
-  assert.match(found[0]!.lines[0]!.sentence, /^Answering review comments asking for naming rose 3 weeks running/);
-  assert.match(found[0]!.actions[0]!.ticket!.title, /asking for naming/);
+  assert.equal(found.length, 1, 'a person’s naming comments and a bot’s are counted apart');
+  assert.equal(found[0]!.subject, 'review:naming · bot');
+  assert.match(
+    found[0]!.lines[0]!.sentence,
+    /^Answering review comments asking for naming from a bot rose 3 weeks running/,
+  );
+  assert.match(found[0]!.actions[0]!.ticket!.title, /asking for naming$/);
 });

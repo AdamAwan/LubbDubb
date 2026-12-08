@@ -77,10 +77,14 @@ function reviewAgent(system: System): Agent {
   return system.agents.spawn(task, mkdtempSync(join(tmpdir(), 'lubbdubb-wt-')));
 }
 
+function withKind(args: Record<string, unknown>): Record<string, unknown> {
+  return args.thread === undefined || 'kind' in args ? args : { kind: { label: 'bug', line: 'a test reply' }, ...args };
+}
+
 async function callReply(system: System, agent: Agent, args: Record<string, unknown>) {
   const session = system.mcp.session(agent.id);
   assert.ok(session, 'a spawned agent has a live MCP credential');
-  const result = (await session!.call('reply_to_review', args)) as {
+  const result = (await session!.call('reply_to_review', withKind(args))) as {
     content: { text: string }[];
     isError?: boolean;
   };
