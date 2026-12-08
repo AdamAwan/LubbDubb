@@ -4,10 +4,11 @@ import { openPrForIssue } from '../../dispatcher/issuePickup.js';
 import { localQueueOrigin, type LocalQueueDesk } from '../../localQueue/desk.js';
 import { absentOr } from '../../schemaErrors.js';
 import type { Store } from '../../store/store.js';
+import type { System } from '../../system/system.js';
 import { ENVIRONMENT_GOAL } from '../../supervisor/environment.js';
 import { openCards } from '../../supervisor/supervisorDesk.js';
 import type { LocalQueueEntry } from '../../types.js';
-import type { LocalQueueEntryView, LocalQueuePayload } from '../../wire.js';
+import type { LocalQueueEntryView, LocalQueueGlance, LocalQueuePayload } from '../../wire.js';
 import { checked, optionalText } from '../validation.js';
 import type { RouteContext } from './context.js';
 
@@ -150,5 +151,15 @@ export function operatorRequest(
     ref: pr?.branch ?? system.config.defaultBranch,
     askedBy: 'operator',
     why: why ?? (kind === 'look' ? 'the operator wants to look at it' : 'the operator asked for a local test'),
+  };
+}
+
+/** The top bar's chip, or null with the queue off. */
+export function localQueueGlance(system: System): LocalQueueGlance | null {
+  if (!system.config.localQueue.on) return null;
+  return {
+    running: system.store.localQueue.running()?.goal ?? null,
+    waiting: system.store.localQueue.queued().length,
+    paused: system.localQueue.paused(),
   };
 }
