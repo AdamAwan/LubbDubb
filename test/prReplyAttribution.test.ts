@@ -105,7 +105,11 @@ function reviewAgent(system: System): Agent {
 async function reply(system: System, agent: Agent, body: string, thread: string): Promise<void> {
   const session = system.mcp.session(agent.id);
   assert.ok(session, 'a spawned agent has a live MCP credential');
-  const result = (await session!.call('reply_to_review', { body, thread })) as { isError?: boolean };
+  const result = (await session!.call('reply_to_review', {
+    body,
+    thread,
+    kind: { label: 'bug', line: 'a test reply' },
+  })) as { isError?: boolean };
   assert.notEqual(result.isError, true, 'the reply tool accepted the body');
 }
 

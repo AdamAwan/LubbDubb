@@ -117,6 +117,9 @@ export function replyToolNote(): string {
     '`changed_code` says whether you changed code for that thread or are defending what is there. Both ' +
     'are per thread, so answer them separately even where a single edit settled several, and answer ' +
     '`about_comment` for what the reviewer raised rather than for what you ended up changing.\n\n' +
+    '`kind` is required on every reply to a thread: what the reviewer’s comment asked for, as a label ' +
+    'from the list the tool gives (a bug, naming, style, tests, and so on) and one line. A reply to a ' +
+    'thread without it is refused and nothing is sent.\n\n' +
     '**Do not post to a review thread yourself**: not with `gh`, not with `az`, not with the provider’s ' +
     'REST API, not from a shell of any kind, even if your credentials would let you. A reply the harness ' +
     'sends is signed as the harness and recorded against the pull request; one you post is unsigned, ' +
