@@ -36,12 +36,12 @@ export interface GoalWork {
   prs: OpenPullRequest[];
   agents: Agent[];
   holds: Hold[];
-  /** Plan → Build → Validate → Close → Watch; empty on the No goal row. */
+  /** Intake → Plan → Build → Validate → Close → Watch; empty on the No goal row. */
   stages: WorkStage[];
 }
 
 export interface WorkStage {
-  name: 'Plan' | 'Build' | 'Validate' | 'Close' | 'Watch';
+  name: 'Intake' | 'Plan' | 'Build' | 'Validate' | 'Close' | 'Watch';
   stage: GoalStage;
   /** `merged/total` on Build where the plan has parts, whatever the reading leads with. */
   count: string | null;
@@ -153,7 +153,8 @@ export function goalsOfWork(view: CockpitView): GoalWork[] {
     }
     return work;
   };
-  for (const issue of state.world.issues) if (WORK_IN_FLIGHT.has(issue.pickup.status)) at(`issue:${issue.number}`);
+  for (const issue of state.world.issues)
+    if (WORK_IN_FLIGHT.has(issue.pickup.status) || waitingStory(issue)) at(`issue:${issue.number}`);
   for (const row of view.needsYou) at(row.goalRef).asks.push(row);
   for (const pr of state.world.pullRequests) at(goalOfPr(state, pr.number)).prs.push(pr);
   for (const agent of view.live) {
@@ -174,12 +175,22 @@ function stagesOf(work: GoalWork, index: WorkIndex): WorkStage[] {
   const track = workTrack(work.parts);
   const count = track.total > 0 ? `${track.merged}/${track.total}` : null;
   return [
+    { name: 'Intake', stage: intakeStage(work, issue), count: null },
     { name: 'Plan', stage: planOnly(work, issue, index.planOf.get(work.ref)), count: null },
     { name: 'Build', stage: buildStage(work, issue, track), count },
     { name: 'Validate', stage: validationStage({ issue }), count: null },
     { name: 'Close', stage: closeStage(index.closeOf(issue, work.ref)), count: null },
     { name: 'Watch', stage: watchStage(index.watchOf(work.ref)), count: null },
   ];
+}
+
+/** The pickup statuses that hold a goal before its plan: the appraisal and the investigation. */
+const INTAKE: ReadonlySet<string> = new Set(['appraisal', 'investigation']);
+
+function intakeStage(work: GoalWork, issue: Issue): GoalStage {
+  if (!INTAKE.has(issue.pickup.status)) return { reading: 'done', tone: 'green', done: null };
+  const reading = issue.pickup.reasons[0] ?? issue.pickup.status;
+  return { reading, tone: work.agents.length > 0 ? 'blue' : 'grey', done: null };
 }
 
 function planOnly(work: GoalWork, issue: Issue, plan: Plan | undefined): GoalStage {
@@ -219,6 +230,20 @@ function byUrgency(a: GoalWork, b: GoalWork): number {
   return rank(a) - rank(b) || (goalNumber(a.ref) ?? 0) - (goalNumber(b.ref) ?? 0);
 }
 
+/** The pickup statuses of a story with nothing left to do, or that is not a story at all. */
+const ENDED: ReadonlySet<string> = new Set(['done', 'retained', 'abandoned', 'delivered', 'container']);
+
+/** An open story under a feature that nothing is moving: drawn on the line so its feature shows why. */
+export function waitingStory(issue: Issue | undefined): boolean {
+  return (
+    issue !== undefined &&
+    issue.parent != null &&
+    issue.state === 'open' &&
+    !ENDED.has(issue.pickup.status) &&
+    !WORK_IN_FLIGHT.has(issue.pickup.status)
+  );
+}
+
 /** In flight by its pickup status, or with a pull request open or an agent on it whatever the status says. */
 export function inFlight(work: GoalWork): boolean {
   if (work.ref === NO_GOAL || work.prs.length > 0 || work.agents.length > 0) return true;
@@ -242,6 +267,11 @@ function holdsOf(work: GoalWork, index: WorkIndex): Hold[] {
   }
   if (work.ref !== NO_GOAL) {
     for (const reason of index.queueHolds.get(work.ref) ?? []) holds.push({ text: reason, tone: 'hold', part: false });
+  }
+  if (!inFlight(work) && work.issue !== undefined) {
+    for (const reason of work.issue.pickup.reasons) holds.push({ text: reason, tone: 'hold', part: false });
+    if (work.issue.pickup.status === 'eligible' && !holds.some((h) => h.tone === 'hold'))
+      holds.push({ text: 'ready; not picked up yet', tone: 'hold', part: false });
   }
   const seen = new Set<string>();
   return holds.filter((h) => {

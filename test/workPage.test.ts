@@ -172,16 +172,17 @@ test('an ask raised on no goal is on the No goal row', () => {
   assert.deepEqual(none.asks.map((a) => a.id).sort(), loose.map((a) => a.id).sort());
 });
 
-test('stages: five per goal in order, Plan approved for an active plan, Build reading its parts; none on the No goal row', () => {
+test('stages: six per goal in order, Intake done and Plan approved for an active plan, Build reading its parts; none on the No goal row', () => {
   const goals = goalsOfWork(view());
   const row = goal(goals, 'issue:390');
   assert.deepEqual(
     row.stages.map((s) => s.name),
-    ['Plan', 'Build', 'Validate', 'Close', 'Watch'],
+    ['Intake', 'Plan', 'Build', 'Validate', 'Close', 'Watch'],
   );
-  assert.equal(row.stages[0]?.stage.reading, 'approved');
-  assert.match(row.stages[1]?.count ?? '', /^\d+\/\d+$/);
-  const build = row.stages[1]?.stage;
+  assert.equal(row.stages[0]?.stage.tone, 'green');
+  assert.equal(row.stages[1]?.stage.reading, 'approved');
+  assert.match(row.stages[2]?.count ?? '', /^\d+\/\d+$/);
+  const build = row.stages[2]?.stage;
   assert.ok(build);
   const merged = row.parts.filter((p) => p.status === 'merged' || p.status === 'concluded').length;
   assert.ok(build.done !== null && Math.abs(build.done - (merged / row.parts.length) * 100) < 1e-9);
@@ -196,6 +197,6 @@ test('stages: a plan awaiting approval reads amber on Plan', () => {
       plan.status = 'awaiting_approval';
     }),
   );
-  const plan = goal(goals, 'issue:390').stages[0]?.stage;
+  const plan = goal(goals, 'issue:390').stages[1]?.stage;
   assert.equal(plan?.tone, 'amber');
 });

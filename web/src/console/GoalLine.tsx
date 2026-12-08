@@ -2,6 +2,7 @@ import type { CSSProperties, JSX, ReactNode } from 'react';
 import { isUrgent, type NeedRow } from '../view/needsYou.js';
 import {
   LINE_JOIN,
+  LINE_PLAN,
   LINE_STATIONS,
   allAsks,
   shownParts,
@@ -36,7 +37,7 @@ const STEP = WIDTH / (LINE_STATIONS.length + OWNERS.length);
 const x = (station: number): number => (station + OWNERS.length + 0.5) * STEP;
 const ox = (column: number): number => (column + 0.5) * STEP;
 const CURVE = 10;
-const FORK = x(0) + 30;
+const FORK = x(LINE_PLAN) + 30;
 const JOIN = x(LINE_JOIN) - 30;
 const BEND = 20;
 /** The room under a train for its urgent ask's reason, two lines at most. */
@@ -199,8 +200,8 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
             {!open && end > x(0) && (
               <Pulse priority={goal.priority} train={goal} d={`M${x(0)},${y} H${end}`} length={end - x(0)} />
             )}
-            {open && goal.at > 0 && <path className="cn-gl-run cn-gl-done" d={`M${x(0)},${y} H${FORK}`} />}
-            {open && goal.at > 0 && goal.at < LINE_JOIN && (
+            {open && goal.at > LINE_PLAN && <path className="cn-gl-run cn-gl-done" d={`M${x(0)},${y} H${FORK}`} />}
+            {open && goal.at > LINE_PLAN && goal.at < LINE_JOIN && (
               <Pulse priority={goal.priority} train={goal} d={`M${x(0)},${y} H${FORK}`} length={FORK - x(0)} />
             )}
             {open && goal.at >= LINE_JOIN && (
@@ -216,10 +217,10 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
               return (
                 <g key={part.key}>
                   <path className="cn-gl-track" d={branch(y, yPart, null)} />
-                  {goal.at > 0 && (
+                  {goal.at > LINE_PLAN && (
                     <path className={`cn-gl-run cn-gl-${part.asks.some(isUrgent) ? 'urgent' : part.state}`} d={run} />
                   )}
-                  {goal.at > 0 && <Pulse priority={goal.priority} train={part} d={run} length={length} />}
+                  {goal.at > LINE_PLAN && <Pulse priority={goal.priority} train={part} d={run} length={length} />}
                 </g>
               );
             })}
@@ -367,6 +368,7 @@ function Labels({
               'cn-gl-label',
               has(goal) && 'cn-on',
               goal.urgent && 'cn-gl-label-urgent',
+              goal.idle && 'cn-gl-label-idle',
               gold(goal.priority, 'cn-gl-label-priority'),
             )}
             style={{ height: ROW }}
@@ -413,7 +415,7 @@ function Labels({
   );
 }
 
-/** An urgent ask's reason, on its own line under its train's row, from Plan to the map's edge. */
+/** An urgent ask's reason, on its own line under its train's row, from Intake to the map's edge. */
 function Reason({ text, y }: { text: string | null; y: number }): JSX.Element | null {
   if (text === null) return null;
   return (
@@ -437,7 +439,7 @@ function anchorOf(rows: readonly Placed[], selected: string | null): { x: number
 }
 
 const drawGoal = (row: Placed): boolean =>
-  !row.open || row.goal.at === 0 || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
+  !row.open || row.goal.at <= LINE_PLAN || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
 
 /** Where a priority goal's road ahead starts: its train, or where its open branches rejoin. */
 const roadFrom = (row: Placed): number => (row.open && row.goal.at < LINE_JOIN ? JOIN : x(row.goal.at));
