@@ -8747,6 +8747,11 @@ span.cn-gl-dot {
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+.home-quick {
+  padding: 0 8px 8px;
+  display: grid;
+  gap: 4px;
+}
 .home-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

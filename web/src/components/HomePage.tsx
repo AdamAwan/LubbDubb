@@ -3,7 +3,9 @@ import { api } from '../api.js';
 import type { CockpitActions, ConsoleTab } from '../cockpit/actions.js';
 import { usePolled } from '../hooks.js';
 import type { CockpitView } from '../view/viewModel.js';
-import { homeAttention, type AttentionItem } from '../view/home.js';
+import { homeAttention, quickAsks, type AttentionItem } from '../view/home.js';
+import type { NeedRow } from '../view/needsYou.js';
+import { NeedsBand } from '../console/NeedsBand.js';
 import { supervisorTally } from '../view/orchestrator.js';
 import { prsOnYou } from '../view/prsOnYou.js';
 import { isUrgent } from '../view/needsYou.js';
@@ -31,8 +33,17 @@ function open(item: AttentionItem, actions: CockpitActions): void {
   else actions.openTab('needs');
 }
 
-function Attention({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const items = homeAttention(view.needsYou, view.state.supervisor);
+function Attention({
+  view,
+  actions,
+  needs,
+}: {
+  view: CockpitView;
+  actions: CockpitActions;
+  needs: readonly NeedRow[];
+}): JSX.Element {
+  const quickOnly = view.needsYou.length > needs.length;
+  const items = homeAttention(needs, view.state.supervisor);
   return (
     <section className="cn-card home-card">
       <header className="home-card-head">
@@ -40,7 +51,7 @@ function Attention({ view, actions }: { view: CockpitView; actions: CockpitActio
         <span className="sf-faint">most pressing first</span>
       </header>
       {items.length === 0 ? (
-        <p className="home-empty">Nothing is waiting on you.</p>
+        <p className="home-empty">{quickOnly ? 'Nothing but the quick asks below.' : 'Nothing is waiting on you.'}</p>
       ) : (
         <ul className="home-attn">
           {items.map((item) => (
@@ -64,6 +75,31 @@ function Attention({ view, actions }: { view: CockpitView; actions: CockpitActio
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function RattleThrough({
+  quick,
+  view,
+  actions,
+}: {
+  quick: readonly NeedRow[];
+  view: CockpitView;
+  actions: CockpitActions;
+}): JSX.Element | null {
+  if (quick.length === 0) return null;
+  return (
+    <section className="cn-card home-card">
+      <header className="home-card-head">
+        <h3>Rattle through</h3>
+        <span className="sf-faint">{plural(quick.length, 'quick ask')} · one press each</span>
+      </header>
+      <div className="home-quick">
+        {quick.map((row) => (
+          <NeedsBand key={row.id} row={row} view={view} actions={actions} line />
+        ))}
+      </div>
     </section>
   );
 }
@@ -164,13 +200,15 @@ function Insights({ view, actions }: { view: CockpitView; actions: CockpitAction
 
 /** Where the cockpit opens: what deserves the operator's attention today, across every tab. */
 export function HomePage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+  const { quick, rest } = quickAsks(view.needsYou, view.state);
   return (
     <Page
       title="Home"
       className="home"
       count={`${plural(view.live.length, 'agent')} out · ${plural(view.needsYou.length, 'ask')} waiting on you`}
     >
-      <Attention view={view} actions={actions} />
+      <Attention view={view} actions={actions} needs={rest} />
+      <RattleThrough quick={quick} view={view} actions={actions} />
       <div className="home-split">
         <section className="cn-card home-card">
           <header className="home-card-head">
