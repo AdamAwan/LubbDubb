@@ -13,7 +13,12 @@ import { FakeEnvironmentHealthProber } from '../src/environments/fakeHealthProbe
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { CommandEnvironmentProber } from '../src/environments/prober.js';
 import { validateEnvironments, type EnvironmentConfig } from '../src/environments/policy.js';
-import { carriedLandings, unattributedMerges, unrecordedLandings } from '../src/environments/landings.js';
+import {
+  carriedLandings,
+  unattributedMerges,
+  unattributedMergesByGoal,
+  unrecordedLandings,
+} from '../src/environments/landings.js';
 import { allGoalReach, goalReach } from '../src/environments/reach.js';
 import { environmentGateHold, openedGoals } from '../src/environments/arrival.js';
 import { stuckGoals } from '../src/environments/stuck.js';
@@ -302,6 +307,65 @@ test('a landing the clone placed off the integration branch leaves the goal’s 
   assert.equal(rows[0]?.status, 'reached');
   assert.equal(rows[0]?.total, 1);
   assert.equal(rows[0]?.unplaced, 1, 'the card says what it could not place rather than reading partial forever');
+});
+
+test('every goal is read off one pass, and says what reading that goal alone would', () => {
+  /* The cockpit read every goal's reach by re-walking the whole work graph once per goal: seconds a
+     build on a months-old graph. One pass must still answer each goal as its own read did.
+     → docs/spec/13-store-reads.md#a-cold-read-is-not-the-only-slow-part */
+  const renumber = (nodes: WorkNode[], goal: number, offset: number): WorkNode[] =>
+    nodes.map((n) => {
+      const swap = (ref: string | null) =>
+        ref === null
+          ? null
+          : ref
+              .replace('issue:12', `issue:${goal}`)
+              .replace('plan:12', `plan:${goal}`)
+              .replace(/^pr:(d+)$/, (_, n: string) => `pr:${Number(n) + offset}`);
+      return { ...n, ref: swap(n.ref)!, parentRef: swap(n.parentRef), baseRef: swap(n.baseRef) };
+    });
+  const nodes = [
+    ...plannedGoal(),
+    ...renumber(twoPartGoal(), 13, 10),
+    ...renumber(plannedGoal(), 14, 20).map((n) => (n.ref === 'pr:22' ? { ...n, baseRef: 'pr:21' } : n)),
+  ];
+  const landings = [
+    landing({ prNumber: 1, sha: 'a', onIntegration: true }),
+    landing({ prNumber: 11, sha: 'c', goalRef: 'issue:13', onIntegration: true }),
+    landing({ prNumber: 12, sha: 'd', goalRef: 'issue:13', onIntegration: false }),
+  ];
+  const readings = [
+    reading({ sha: 'a', environment: 'staging' }),
+    reading({ sha: 'c', environment: 'staging', status: 'absent' }),
+    reading({ sha: 'c', environment: 'prod' }),
+  ];
+  const landed = new Set([1, 11, 12]);
+  const plans = [{ id: 'p14', originRef: 'issue:14', status: 'active' }] as never[];
+  const parts = [
+    { planId: 'p14', status: 'open', expectedKind: 'code' },
+    { planId: 'p14', status: 'merged', expectedKind: 'code' },
+  ] as never[];
+  const owed: Record<string, number> = { 'issue:14': 1 };
+
+  const byGoal = unattributedMergesByGoal(nodes, landed);
+  for (const goal of ['issue:12', 'issue:13', 'issue:14', 'issue:99'])
+    assert.equal(byGoal.get(goal) ?? 0, unattributedMerges(goal, nodes, landed), goal);
+
+  const rows = allGoalReach({ landings, readings, nodes, landed, plans, parts, environments: ENVS });
+  assert.deepEqual(rows.map((r) => r.goalRef).sort(), ['issue:12', 'issue:13', 'issue:14']);
+  for (const row of rows)
+    assert.deepEqual(
+      row.environments,
+      goalReach({
+        goalRef: row.goalRef,
+        landings,
+        readings,
+        environments: ENVS,
+        unattributed: unattributedMerges(row.goalRef, nodes, landed),
+        outstanding: owed[row.goalRef] ?? 0,
+      }),
+      row.goalRef,
+    );
 });
 
 test('every landing the goal owns is shipped with its own per-environment verdict', () => {

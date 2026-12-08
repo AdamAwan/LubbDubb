@@ -10,7 +10,7 @@ import type {
 } from '../types.js';
 import { partOpensPr, partSettled } from '../plans/parts.js';
 import { environmentGroups } from './groups.js';
-import { unattributedMerges } from './landings.js';
+import { unattributedMergesByGoal } from './landings.js';
 import type { EnvironmentConfig } from './policy.js';
 
 // → docs/spec/24-environments.md
@@ -25,12 +25,30 @@ interface GoalReachInput {
 }
 
 export function goalReach(input: GoalReachInput): GoalEnvironmentReach[] {
-  const mine = input.landings.filter((l) => l.goalRef === input.goalRef);
+  return reachRows({
+    mine: input.landings.filter((l) => l.goalRef === input.goalRef),
+    verdicts: verdictsByEnvironment(input.readings, input.environments),
+    environments: input.environments,
+    unattributed: input.unattributed,
+    outstanding: input.outstanding,
+  });
+}
+
+type Verdicts = ReadonlyMap<string, ReadonlyMap<string, EnvironmentReading>>;
+
+function reachRows(input: {
+  mine: readonly GoalLanding[];
+  verdicts: Verdicts;
+  environments: readonly EnvironmentConfig[];
+  unattributed: number;
+  outstanding: number;
+}): GoalEnvironmentReach[] {
+  const { mine } = input;
   const landings = mine.filter((l) => l.onIntegration !== false);
   const unplaced = mine.length - landings.length;
   const total = landings.length + input.unattributed + input.outstanding;
   return input.environments.map(({ name: environment, arrival }) => {
-    const verdicts = readingsFor(input.readings, environment);
+    const verdicts = input.verdicts.get(environment) ?? new Map<string, EnvironmentReading>();
     let reached = 0;
     let absent = input.outstanding;
     let latest: string | null = null;
@@ -99,25 +117,15 @@ function groupStatus(members: readonly GoalEnvironmentReach[]): GoalGroupReach['
  * goal can never get there at all. Read off the same two lists, so a row and the count over
  * it cannot disagree. → docs/spec/24-environments.md
  */
-function landingReach(input: {
-  goalRef: string;
-  landings: GoalLanding[];
-  readings: EnvironmentReading[];
-  environments: EnvironmentConfig[];
-}): GoalLandingReach[] {
-  const byEnvironment = new Map(
-    input.environments.map(({ name }) => [name, readingsFor(input.readings, name)] as const),
-  );
-  return input.landings
-    .filter((l) => l.goalRef === input.goalRef)
-    .map((landing) => {
-      const reach: Record<string, EnvironmentReading['status']> = {};
-      for (const [name, verdicts] of byEnvironment) {
-        const reading = verdicts.get(landing.sha);
-        if (reading !== undefined) reach[name] = reading.status;
-      }
-      return { prNumber: landing.prNumber, sha: landing.sha, reach, unplaced: landing.onIntegration === false };
-    });
+function landingReach(mine: readonly GoalLanding[], byEnvironment: Verdicts): GoalLandingReach[] {
+  return mine.map((landing) => {
+    const reach: Record<string, EnvironmentReading['status']> = {};
+    for (const [name, verdicts] of byEnvironment) {
+      const reading = verdicts.get(landing.sha);
+      if (reading !== undefined) reach[name] = reading.status;
+    }
+    return { prNumber: landing.prNumber, sha: landing.sha, reach, unplaced: landing.onIntegration === false };
+  });
 }
 
 interface GoalReach {
@@ -141,33 +149,43 @@ export function allGoalReach(input: {
   const goalRefs = new Set(input.landings.map((l) => l.goalRef));
   for (const node of input.nodes) if (node.kind === 'issue') goalRefs.add(node.ref);
   for (const goalRef of input.held ?? []) goalRefs.add(goalRef);
+  const unattributedByGoal = unattributedMergesByGoal(input.nodes, input.landed);
+  const verdicts = verdictsByEnvironment(input.readings, input.environments);
+  const owed = partsOwedByGoal(input.plans, input.parts);
+  const landingsByGoal = new Map<string, GoalLanding[]>();
+  for (const l of input.landings) {
+    const mine = landingsByGoal.get(l.goalRef);
+    if (mine === undefined) landingsByGoal.set(l.goalRef, [l]);
+    else mine.push(l);
+  }
   const out: GoalReach[] = [];
   for (const goalRef of goalRefs) {
-    const unattributed = unattributedMerges(goalRef, input.nodes, input.landed);
-    if (unattributed === 0 && !input.landings.some((l) => l.goalRef === goalRef) && input.held?.has(goalRef) !== true)
-      continue;
-    const outstanding = partsOwed(goalRef, input.plans, input.parts);
-    const environments = goalReach({ ...input, goalRef, unattributed, outstanding });
+    const unattributed = unattributedByGoal.get(goalRef) ?? 0;
+    const mine = landingsByGoal.get(goalRef) ?? [];
+    if (unattributed === 0 && mine.length === 0 && input.held?.has(goalRef) !== true) continue;
+    const outstanding = owed.get(goalRef) ?? 0;
+    const environments = reachRows({ mine, verdicts, environments: input.environments, unattributed, outstanding });
     out.push({
       goalRef,
       environments,
       groups: groupReach(input.environments, environments),
-      landings: landingReach({ ...input, goalRef }),
+      landings: landingReach(mine, verdicts),
     });
   }
   return out;
 }
 
-function partsOwed(goalRef: string, plans: Plan[], parts: PlanPart[]): number {
-  const owning = new Set(plans.filter((p) => p.originRef === goalRef && p.status !== 'abandoned').map((p) => p.id));
-  let owed = 0;
+function partsOwedByGoal(plans: Plan[], parts: PlanPart[]): Map<string, number> {
+  const goalOfPlan = new Map(plans.filter((p) => p.status !== 'abandoned').map((p) => [p.id, p.originRef]));
+  const out = new Map<string, number>();
   for (const part of parts) {
-    if (!owning.has(part.planId)) continue;
+    const goal = goalOfPlan.get(part.planId);
+    if (goal === undefined) continue;
     if (part.status === 'retired' || partSettled(part)) continue;
     if (!partOpensPr(part)) continue;
-    owed += 1;
+    out.set(goal, (out.get(goal) ?? 0) + 1);
   }
-  return owed;
+  return out;
 }
 
 export function rollUpReach(counts: {
@@ -181,8 +199,11 @@ export function rollUpReach(counts: {
   return counts.unresolved > 0 ? 'unknown' : 'absent';
 }
 
-function readingsFor(readings: EnvironmentReading[], environment: string): Map<string, EnvironmentReading> {
-  const out = new Map<string, EnvironmentReading>();
-  for (const r of readings) if (r.environment === environment) out.set(r.sha, r);
+function verdictsByEnvironment(
+  readings: readonly EnvironmentReading[],
+  environments: readonly EnvironmentConfig[],
+): Map<string, Map<string, EnvironmentReading>> {
+  const out = new Map(environments.map(({ name }) => [name, new Map<string, EnvironmentReading>()] as const));
+  for (const r of readings) out.get(r.environment)?.set(r.sha, r);
   return out;
 }

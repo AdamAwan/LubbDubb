@@ -18,6 +18,7 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **On Windows the port lister reads the process table only when a listening pid is new to it, or it is stale.** → [§](#the-port-lister-on-windows) · `test/localRunWatch.test.ts`
 - **A held list reads what a fresh read of its table would, and a write re-reads only its own row.** → [§](#held-lists) · `test/heldLists.test.ts`
 - **A task's brief is kept apart from its row, so the task list never reads a brief.** → [§](#a-tasks-brief-is-not-in-its-row) · `test/taskListReads.test.ts`
+- **Every goal's environment reach is read off one pass over the graph, landings and readings, never one pass per goal.** → [§](#a-cold-read-is-not-the-only-slow-part) · `test/environments.test.ts`
 - **A store method's write goes through `prep`.** → [§](#a-write-around-prep-forgets-everything) · `test/heldLists.test.ts`
 - **A blocked-loop fault names the longest timed work in its window, or says none ran long.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
 - **A state build named as a blocked loop's culprit names its slowest part beside it.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
@@ -145,6 +146,23 @@ row is copied with its `rowid`, which the list's order ends on, every column the
 carried and any it lacked is null, and each non-empty brief moves to `task_prompts`. At 8,761 tasks
 this takes about a second, once, before the server listens. Because the new table declares every
 column, `tasks` has no `ColumnMigrations` entry; a column added later needs one again.
+
+## A cold read is not the only slow part
+
+The same deployment's state builds took 4–12 s with the server up for twenty minutes, so a warm
+store, with nothing left for the memo to save. A CPU profile of one build against a copy of its
+store (2,850 work nodes, 224 landings) put most of the goals part in `allGoalReach`. For each goal,
+and every issue in the work graph is one, it called `unattributedMerges`. That rebuilt the PR→goal
+index over the whole graph and walked every node, so the work grew with goals × nodes. It also
+re-filtered the readings into a per-environment map for each goal, and re-scanned every landing,
+plan and part.
+
+`allGoalReach` now builds each of those once per call: unattributed merges counted per goal in one
+walk (`unattributedMergesByGoal`), each environment's readings keyed by commit, and the landings
+and owed parts grouped by goal. Each goal's answer is what it was. `unattributedMerges` and
+`goalReach` are still there for a single goal, answered from the same code. At that shape it went
+from about 250 ms to 2 ms a call. It runs on every state build, every `GET /api/features`, the
+goal-record read, and every environment desk pulse.
 
 ## A write around `prep` forgets everything
 
