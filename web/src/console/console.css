@@ -8332,7 +8332,7 @@ button.cn-grow {
   position: relative;
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(180px, 320px) minmax(520px, 1fr);
+  grid-template-columns: minmax(200px, 360px) minmax(520px, 1fr);
   gap: 12px;
 }
 .cn-gl-label {
@@ -8379,8 +8379,11 @@ button.cn-grow {
   color: var(--cn-fg-dim);
   cursor: pointer;
 }
+.cn-gl-goal {
+  margin-left: 36px;
+}
 .cn-gl-part {
-  margin-left: 15px;
+  margin-left: 51px;
   padding-left: 14px;
   border-left: 1px solid var(--cn-line);
   border-radius: 0 var(--cn-r-sm) var(--cn-r-sm) 0;
