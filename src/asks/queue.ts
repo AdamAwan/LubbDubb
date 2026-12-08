@@ -7,6 +7,7 @@ import { CARDS } from './cards/index.js';
 import { updateAskRows } from './updateAsks.js';
 import { findingsRows, intakeRows, placementRows, profileRows, questionRows } from './issueAsks.js';
 import { refusedDispatchRows } from './refusedDispatches.js';
+import { orderRows } from './orderAsks.js';
 import { fleetStallRows } from './stallAsks.js';
 import { assignAskRows, assignedPrRows, botPrRows, descriptionFeedbackRows, undescribedPartRows } from './prAsks.js';
 import { configRows, escalationRows, humanTaskRows, limitRows, recoveryRows } from './inboxAsks.js';
@@ -35,6 +36,7 @@ export type AskInputs = Pick<
   | 'archivedPullRequests'
   | 'retainedRuns'
   | 'upcoming'
+  | 'featureSequences'
 > & {
   world: Pick<CockpitState['world'], 'takenAt' | 'pullRequests' | 'closedPullRequests' | 'issues'>;
   config: Pick<CockpitState['config'], 'watchLabel' | 'desktopFolder'>;
@@ -129,6 +131,7 @@ export function buildAskQueue(
     ...findingsRows(state),
     ...profileRows(state),
     ...placementRows(state),
+    ...orderRows(state),
     ...humanTaskRows(state),
   ];
   const rail: Ranked[] = drafts

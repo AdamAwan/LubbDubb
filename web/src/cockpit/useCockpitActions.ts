@@ -52,6 +52,7 @@ function cycleActions(then: Then, refresh: Refresh) {
     refresh: () => refresh(null),
     pulse: () => then(api.pulse()),
     clearErrors: () => then(api.clearErrors()),
+    answerFeatureOrder: (n, answer, by) => then(api.answerFeatureSequence(n, answer, by)),
   } satisfies Partial<CockpitActions>;
 }
 

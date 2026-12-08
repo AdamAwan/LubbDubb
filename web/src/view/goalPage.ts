@@ -643,6 +643,7 @@ export const GOAL_ASK_TAB: Record<NeedKind, GoalTab | null> = {
   config_gap: null,
   dispatch: null,
   intake: null,
+  order: null,
   questions: 'discussion',
   findings: 'plan',
   limit: null,
