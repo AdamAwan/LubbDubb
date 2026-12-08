@@ -9,6 +9,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 
 - **The cockpit opens on Home; the overview is gone, and its address lands on Home.** → [§](#home) · `test/cockpitPlace.test.ts`
 - **Home's attention list is five lines at most, most pressing first**: urgent asks, supervisors whose wakes fail, owner questions by when they pass on, then one line for the rest of the queue. → [§](#home) · `test/orchestratorView.test.ts`
+- **Home splits the quick asks from the rest**: an ask answered on its row is answered there, under _Rattle through_, and is in neither the attention list nor its count; every other ask is counted there and opens on Needs you. → [§](#rattle-through) · `test/orchestratorView.test.ts`
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
@@ -38,7 +39,10 @@ tab, each line one press from where it is dealt with.
 - **Look at these first** (`homeAttention`, `web/src/view/home.ts`): urgent asks (each opens in
   front on Needs you), supervisors whose wakes fail (each opens that supervisor on the Orchestrator
   tab), feature and module questions still waiting on their owner, soonest to pass on first, then
-  one line for the rest of the queue, which opens Needs you. Five lines at most.
+  one line for the rest of the queue, which opens Needs you. Five lines at most. The quick asks
+  [below](#rattle-through) are left out of it, urgent or not.
+- **Rattle through**: the quick asks, answered where they are ([below](#rattle-through)). Drawn
+  only while there is one.
 - **Today's standup**: the newest update only ([17](17-standup.md#in-the-cockpit)). A link to the
   Orchestrator's old Standup view (`?tab=feed&ov=standup`) lands on Home.
 - **At a glance**: one tile per tab — asks and how many are urgent, PRs waiting, agents out,
@@ -46,6 +50,27 @@ tab, each line one press from where it is dealt with.
 - **What should you change?**: the Insights vitals, the top two findings with their actions, and the
   newest before/after check ([25](25-insights.md#home)). A finding here is still a suggestion, not an
   ask: it sits apart from the attention list.
+
+### Rattle through
+
+The operator's queue mixes asks answered in one press with asks that need reading and a real call,
+and Needs you draws both the same way: one at a time, in a callout that moves from train to train.
+Clearing the small ones that way is slow, and seeing them mixed in with the big ones makes the queue
+feel heavier than it is. So Home splits them (`quickAsks`, `web/src/view/home.ts`).
+
+- **An ask is quick when its answer fits on its row**: the same test the goal page uses to draw an
+  ask as a row answered in place ([v1 17](../v1/17-cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row)):
+  a profile or area-path ask with a proposal, or an assign ask with its shortlist. Quickness is read
+  off the ask, never declared by its author, so an ask cannot be called quick and then need a form.
+- Each is drawn as that row (`NeedsBand` with `line`): its text opens the ask panel, its buttons
+  answer it. Answered, it leaves the queue and the list. There is no new way to answer: the row's
+  buttons are the ones the goal page already draws.
+- Every other ask stays in the attention list's last line and on Needs you, where the train line
+  gives it room.
+- No key answers a quick ask, on Home as anywhere ([keys](#keys)).
+
+Not yet built: more kinds answered on a row (a merge, a close-out), which would make them quick
+here too; moving an ask the operator finds needs thought out of the list.
 
 - A cockpit address that names no tab opens Home, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.

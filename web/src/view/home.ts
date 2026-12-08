@@ -1,5 +1,7 @@
-import type { SupervisorLine, SupervisorSection, WaitingQuestion } from '../types.js';
+import type { AppState, SupervisorLine, SupervisorSection, WaitingQuestion } from '../types.js';
 import { isUrgent, type NeedRow } from './needsYou.js';
+import { quickAnswer } from './quickAnswer.js';
+import { assignAskOf } from './askGroups.js';
 
 // → docs/spec/11-needs-you.md#home
 
@@ -19,6 +21,21 @@ export interface AttentionItem {
 }
 
 const HOME_ATTENTION = 5;
+
+/** Whether an ask is answered by one press on its own row, as the goal page draws it. */
+const answersOnRow = (row: NeedRow, state: AppState): boolean =>
+  quickAnswer(row, state) !== null || assignAskOf(row, state) !== null;
+
+/**
+ * The queue split for Home: the asks answered on their row, to rattle through there, and the rest,
+ * which need sitting down with on Needs you. Each keeps the queue's order.
+ */
+export function quickAsks(needs: readonly NeedRow[], state: AppState): { quick: NeedRow[]; rest: NeedRow[] } {
+  const quick: NeedRow[] = [];
+  const rest: NeedRow[] = [];
+  for (const row of needs) (answersOnRow(row, state) ? quick : rest).push(row);
+  return { quick, rest };
+}
 
 function supervisorName(line: SupervisorLine, section: SupervisorSection): string {
   if (line.goal === 0) return 'The fleet’s supervisor';
