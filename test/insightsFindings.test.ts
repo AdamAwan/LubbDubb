@@ -46,6 +46,7 @@ function input(over: Partial<FindingsInput> = {}): FindingsInput {
       rank: () => null,
       flagged: () => false,
       module: null,
+      moduleSupervised: () => false,
     },
     firstSendBack: new Map(),
     merges: [],
@@ -95,7 +96,7 @@ test('asks trip when the median wait is up by more than a quarter and an hour, c
   assert.equal(askWait(input()).counted, false, 'nothing answered, nothing counted');
 });
 
-test('a goal over twice the agent time of a goal ranked above it trips, with put-first and pause', () => {
+test('a goal over twice the agent time of a goal ranked above it trips, with put-first, pause and split', () => {
   const ranks = new Map([
     [1, 1],
     [2, 2],
@@ -115,7 +116,7 @@ test('a goal over twice the agent time of a goal ranked above it trips, with put
   assert.equal(f!.cost.agentMs, 5 * HOUR, 'held beyond the goal ranked above');
   assert.deepEqual(
     f!.actions.map((a) => a.id),
-    ['put_first:1', 'pause:3'],
+    ['put_first:1', 'pause:3', 'split:3'],
   );
 
   const flagged = goalOverRank({ ...base, facts: { ...base.facts, flagged: (g) => g === 3 } });
@@ -123,7 +124,7 @@ test('a goal over twice the agent time of a goal ranked above it trips, with put
   const aboveFlagged = goalOverRank({ ...base, facts: { ...base.facts, flagged: (g) => g === 1 } });
   assert.deepEqual(
     aboveFlagged.found[0]!.actions.map((a) => a.id),
-    ['pause:3'],
+    ['pause:3', 'split:3'],
     'no put-first for a goal already first',
   );
 });
@@ -144,6 +145,19 @@ test('bug fixes in a module trip when up by half and over two hours; rework is n
   assert.equal(found[0]!.lines[0]!.sentence, 'Bug fixes in billing rose from 1h to 4h.');
   assert.equal(found[0]!.actions[0]!.kind, 'open_goal');
   assert.match(found[0]!.actions[0]!.ticket!.body, /#5, #6/);
+  assert.deepEqual(
+    found[0]!.actions.map((a) => a.id),
+    ['open_goal'],
+    "no module_doc without the module's supervisor running",
+  );
+  const supervised = moduleBugs({ ...rising, facts: { ...facts, moduleSupervised: (m) => m === 'billing' } });
+  assert.deepEqual(
+    supervised.found[0]!.actions.map((a) => [a.id, a.label]),
+    [
+      ['open_goal', 'Open a goal to clean up billing'],
+      ['module_doc', "Add it to billing's document"],
+    ],
+  );
 
   const reworked = moduleBugs({ ...rising, firstSendBack: new Map([[6, NOW - DAY]]) });
   assert.equal(reworked.found.length, 0, 'time after a send-back is rework');

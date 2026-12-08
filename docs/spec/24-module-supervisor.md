@@ -126,6 +126,7 @@ feature is left in module <name>`. A rename in the extension is a new module, so
 | `read_matched`      | A standing read it registered matched; also `read_failing`, `read_ended` ([26](26-source-reads.md#standing-reads)).                                   |
 | `question_answered` | A question it asked with `question_ask` has its answer ([26](26-source-reads.md#questions)).                                                          |
 | `notes_corrected`   | The operator rewrote its notes from the cockpit ([22](22-feature-supervisor.md#correcting-the-notes)).                                                |
+| `doc_change_asked`  | The operator asked, from a finding on Insights, that the document say what it shows ([25](25-insights.md#acting-on-a-finding)).                       |
 
 `MODULE_EVENT_KINDS` (`src/supervisor/module/modules.ts`) is that list; `SupervisorEvents.enqueue`
 drops any other kind for a module's key.

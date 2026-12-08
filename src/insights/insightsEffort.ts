@@ -24,6 +24,8 @@ export interface GoalFacts {
   flagged: (goal: number) => boolean;
   /** Null when there are no modules; else the module's name, or null for no module. */
   module: ((goal: number) => string | null) | null;
+  /** Whether the module of this name has a live supervisor to suggest a change to its document. */
+  moduleSupervised: (module: string) => boolean;
 }
 
 export interface KindInput {

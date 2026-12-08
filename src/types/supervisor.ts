@@ -85,6 +85,7 @@ export type SupervisorEventKind =
   | 'count_tripped'
   | 'check_ended'
   | 'notes_corrected'
+  | 'doc_change_asked'
   | 'plan_proposed'
   | 'goal_built'
   | 'review_departure';

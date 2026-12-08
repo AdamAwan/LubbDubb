@@ -79,6 +79,7 @@ acknowledges them when its turn ends or releases them for the next wake.
 | `read_matched`, `read_failing`, `read_ended`                         | A standing read the supervisor registered matched, kept failing or ended ([26](26-source-reads.md#standing-reads)).                                                           |
 | `question_answered`                                                  | For a feature or module supervisor: a question it asked has its answer ([26](26-source-reads.md#questions)).                                                                  |
 | `notes_corrected`                                                    | For a feature or module supervisor: the operator rewrote its notes from the cockpit ([22](22-feature-supervisor.md#correcting-the-notes)).                                    |
+| `doc_change_asked`                                                   | For a module supervisor only: the operator asked, from a finding, that its document say what it shows ([25](25-insights.md#acting-on-a-finding)).                             |
 
 An event may be **held**: written for the supervisor's next wake without causing one. A held event is
 not what `goalsWithUndeliveredEvents` counts, so a goal holding only held events does not wake, and

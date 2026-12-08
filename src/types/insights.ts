@@ -120,14 +120,15 @@ export interface FindingCost {
   note: string | null;
 }
 
-type FindingActionKind = 'needs_you' | 'put_first' | 'pause' | 'open_goal' | 'proof' | 'setup' | 'labels';
+type FindingActionKind =
+  'needs_you' | 'put_first' | 'pause' | 'split' | 'open_goal' | 'module_doc' | 'proof' | 'setup' | 'labels';
 
 export interface FindingAction {
   /** Unique within its finding, and stable across reads: `put_first:398`, `setup:mcp`. */
   id: string;
   kind: FindingActionKind;
   label: string;
-  /** The goal a `put_first`, `pause` or `proof` acts on. */
+  /** The goal a `put_first`, `pause`, `split` or `proof` acts on. */
   goal: number | null;
   /** The Config tab a `setup` opens. */
   configTab: 'mcp' | 'values' | null;

@@ -25,7 +25,10 @@ export function findingAct(actions: CockpitActions, reload: () => void, onLabels
     if (action.kind === 'setup') actions.openConfig({ configTab: action.configTab ?? 'values' });
     if (action.kind === 'proof' && action.goal !== null) actions.openGoalPane(`issue:${action.goal}`, 'validate');
     if (action.kind === 'labels') onLabels();
-    return done.ticketRef === null ? null : `Filed ${done.ticketRef}.`;
+    if (done.ticketRef !== null) return `Filed ${done.ticketRef}.`;
+    if (action.kind === 'split') return 'Its supervisor is told to split it.';
+    if (action.kind === 'module_doc') return 'Its supervisor will suggest the text, as a card.';
+    return null;
   };
 }
 

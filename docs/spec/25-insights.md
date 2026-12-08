@@ -1,7 +1,5 @@
 # 25 — Insights
 
-**Built**, but for what [not built yet](#not-built-yet) lists.
-
 v1's Insights was eight tabs, six windows and two scopes. Each tab answered a question, but the
 overseer had to go and read it, judge whether a number was bad and work out what to do, and most of
 what it drew had nothing they could do about it. The overseer is the constraint
@@ -32,6 +30,8 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A resource is missing only once its ask is open and its file is not there**: never before delivery, never an `access` resource, and no longer once the file is. → [§](#findings) · `test/insightsRoute.test.ts`
 - **A finding raises no card on Needs you.** → [§](#findings) · `test/insightsFindingsRoute.test.ts`
 - **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
+- **_Split it_ is a goal instruction to the goal's supervisor**, the one the goal page writes; LubbDubb files nothing itself. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
+- **_Add it to the module's document_ is offered only while the module's supervisor is live, and writes nothing**: it wakes that supervisor, whose suggestion is a card. → [§](#acting-on-a-finding) · `test/insightsJudging.test.ts`
 - **A label is always one of its question's list**, `other` included, and always comes with its line; a rejected label's uses are relabelled to where the overseer folds it, never dropped. → [§](#labels) · `test/insightsLabels.test.ts`
 - **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · `test/insightsLabels.test.ts`
 - **Every reply to a review thread says its kind** (`bug`, `security`, `naming`, `tests`, …), counted apart for a person and a bot; `reply_to_review` refuses one without it and sends nothing. → [§](#review-comment-kind) · `test/insightsLabels.test.ts`
@@ -324,8 +324,8 @@ and a finding is a suggestion, not an ask.
 | Finding                                        | Trips when                                                                                | Actions                                                                               |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you)                                                               |
-| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it                                                    |
-| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code                                                     |
+| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it; split it                                          |
+| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code; add it to the module's document                    |
 | Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template                                                         |
 | The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | Hold the lowest rank; a cheaper model (setup)                                         |
 | The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup; for a resource, provide it (Needs you) or open the goal's Validate pane |
@@ -344,12 +344,14 @@ The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As bui
 - **A goal over its rank** reads the current ranking ([14](14-priorities.md)): a ranked goal with at
   least an hour of agent time in the window, over twice that of a goal ranked above it that has some.
   A goal the operator put first is never one; it holds what it holds. The goal above named is the
-  highest-ranked that trips it, and _put first_ is offered only when it is not first already. Its
-  cost is its agent time beyond that goal's.
+  highest-ranked that trips it, and _put first_ is offered only when it is not first already. _Split
+  it_ is always offered. Its cost is its agent time beyond that goal's.
 - **Bug fixes in a module** need `supervisor.moduleExtension`; a goal is placed as
   [where the effort went](#where-the-effort-went) places it, and its bug-fix time is the time before
   its first send-back (after it, the time is rework). A module from nothing the week before trips on
-  two hours alone.
+  two hours alone. _Add it to the module's document_ is offered only while the module has a live
+  supervisor ([24](24-module-supervisor.md#one-more-supervisor)); without one there is nobody to
+  suggest the text.
 - **The allowance** puts at risk the gap from when it runs out to the reset, times the agents the
   fleet ran on average over the window. _Hold the lowest rank_ pauses the lowest-ranked goal with
   agent time in the window that the operator did not put first.
@@ -385,7 +387,8 @@ The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As bui
 
 An **action** is a control the cockpit already has, never a free instruction: open Needs you; put a
 goal first ([14](14-priorities.md), the goal page's _Prioritise_) or pause it (the goal pause pickup
-honours, [06](../v1/06-issue-pickup.md)); open a goal, filed through `ticketFiler`
+honours, [06](../v1/06-issue-pickup.md)); tell a goal's supervisor to split it (the goal page's
+instruction); ask a module's supervisor to suggest a change to its document; open a goal, filed through `ticketFiler`
 (`src/tickets/filing.ts`) with the watch label so it is dispatched for; open setup — the Config
 page's MCP tab for a tool, its values for a model; open the goal's Validate pane, where its proof
 plan is; go to the labels to decide. Acting records which action and when on the finding, and opens its
@@ -417,6 +420,15 @@ not offer is refused (400), so nothing is filed or steered from a stale page.
 - _Open a goal_ files the action's ticket — its title and body come from the finding — through
   `ticketFiler` with the watch label (none where the deployment has no label prefix, so every item
   is watched), and answers the tracker's ref. A tracker refusal is recorded and answers 502.
+- _Split it_ writes a goal instruction on the goal, as `POST /api/issues/:number/instruction` does
+  (`writeGoalInstruction`): to split the goal, put first what must ship now, file the rest as goals of
+  their own, or say why it cannot be split. The text is LubbDubb's, naming the finding; the goal's
+  supervisor and its next worker read it ([v1 06](../v1/06-issue-pickup.md)).
+- _Add it to the module's document_ enqueues `doc_change_asked` for the module's supervisor, carrying
+  the finding's sentence and detail. It reads the document and, where it should change, suggests the
+  new text with `suggest_doc_change` ([24](24-module-supervisor.md#suggesting-a-document-change)): a
+  card, and nothing is written to the repository. A module whose supervisor is not live is refused
+  (409). The cockpit says the suggestion will come as a card.
 - _Open Needs you_, _open setup_, _tighten the proof plan_ and _decide the labels_ only record; the
   cockpit then opens the page, or scrolls to the section, itself.
 
@@ -738,8 +750,3 @@ unchanged.
 | `insights.bugLabels`      | `["bug"]`       | A goal with no appraised kind carrying one of these is a bug fix ([§](#where-the-effort-went)). |
 | `insights.techDebtLabels` | `["tech-debt"]` | A goal with no appraised kind carrying one of these is tech debt ([§](#where-the-effort-went)). |
 | `insights.labels`         | `{}`            | A project's labels per question, beyond the core list ([§](#labels)).                           |
-
-## Not built yet
-
-- **Actions with no cockpit control**: _let small asks be handled_, _split a goal_ and _add it to the
-  module's document_. Nothing offers them until the cockpit has a control that does each.

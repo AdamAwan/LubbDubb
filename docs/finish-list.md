@@ -46,9 +46,7 @@ An item is ticked only when every box is true:
 4. **Prove better matching on a real `claude`.** Built: a match turn judges which Later items
    belong with a goal, keeps its verdict in `matches.json`, and the goal page shows its reason,
    tested against a fake. Left: one real match turn. → [16](spec/16-inbox.md#the-match-turn)
-5. **Insights actions with no cockpit control**: _let small asks be handled_, _split a goal_ and
-   _add it to the module's document_. → [25](spec/25-insights.md#not-built-yet)
-6. **Email into the inbox.** _Paused by the owner; picked up after the rest of this list._
+5. **Email into the inbox.** _Paused by the owner; picked up after the rest of this list._
    → [16](spec/16-inbox.md#not-built-yet)
 
 ## After this list
