@@ -13,8 +13,10 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **Every standing ask is reachable from the page**: on its goal's train, on its part's, or among the asks not on the line. → [§](#the-line) · `test/goalLine.test.ts`
 - **Every agent out on a goal on the line is drawn on one train**: its part's where its origin or pull request is the part's, else the goal's. → [§](#the-line) · `test/goalLine.test.ts`
 - **A goal the harness only watches never reads as the fleet's work**: with no agent out and every open pull request on a person's branch, it is _watching_, not _moving_. → [§](#the-line) · `test/goalLine.test.ts`
+- **A goal is never drawn past Intake while its appraisal or investigation holds it**: the agent doing that reading does not move it to Build. → [§](#the-line) · `test/goalLine.test.ts`
+- **Every open story under a feature is on the line**, whether or not anything is moving it; one that nothing is moving is drawn _idle_, with its pickup reason as what holds it. → [§](#idle-stories) · `test/goalLine.test.ts`
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
-- **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Plan, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
+- **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Intake, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
 - **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is in front before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
 - **A goal the operator flagged a priority is drawn as an express on the line**, in gold, never in a colour that says a state; an urgent ask's red still wins on the signal it is on. → [§](#priority-goals) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
@@ -83,7 +85,7 @@ here too; moving an ask the operator finds needs thought out of the list.
 
 `goalLine` (`web/src/view/goalLine.ts`) reads each goal's work (`goalsOfWork`,
 `web/src/view/workPage.ts`) and draws one row per goal that is in flight or holds an ask
-(`web/src/console/GoalLine.tsx`).
+(`web/src/console/GoalLine.tsx`), and one row for each [idle story](#idle-stories) under a feature.
 
 The line replaced v1's **Work tab** (`?tab=inflight`, [`docs/v1/17-cockpit.md#the-work-tab`](../v1/17-cockpit.md#the-work-tab)):
 it drew the same goals at the same stages, so the cockpit said one thing twice. What the line did not
@@ -92,10 +94,15 @@ and its fold of goals not in flight went with it; its list of every open pull re
 [the PRs tab](#pull-requests). A goal's Feature is on its own page, and Tickets lists every goal. A
 saved `?tab=inflight` link opens Needs you.
 
-- **Stations**, left to right: Plan, Build, Review, Validate, Close, Watch, after the two owner
+- **Stations**, left to right: Intake, Plan, Build, Review, Validate, Close, Watch, after the two owner
   stations, Module and Feature ([owners on the line](#owners-on-the-line)). They are the goal's
-  stages (Plan → Build → Validate → Close → Watch), with Build split in two: a goal whose build is not finished stands at Review once it has an
+  stages (Intake → Plan → Build → Validate → Close → Watch), with Build split in two: a goal whose build is not finished stands at Review once it has an
   open pull request, and at Build before.
+- **Intake** is everything before a plan: the goal appraisal and the investigation. It is unfinished
+  while the issue's pickup status is `appraisal` or `investigation`, and reads that status's reason.
+  It exists because the appraiser is an agent out on the goal, and with no plan yet an agent on the
+  goal reads Plan as _no plan needed_: before Intake, a goal being appraised stood at Build. Parts
+  still fork after Plan.
 - **A goal's train** stands at its first stage that is not finished. Its track is drawn to there.
 - **State**, said by the dot's colour and, for a part, in words beside its name: _stopped_ where an
   ask is on it, _watching_ where its open pull requests were all written by a person and no agent is
@@ -127,11 +134,25 @@ saved `?tab=inflight` link opens Needs you.
 - The strip is as tall as its rows. It once scrolled within itself at about half the window so the
   ask drawn below it stayed on screen; [the callout](#the-callout) made that cap unnecessary.
 
+## Idle stories
+
+The line once drew only goals in flight, so a feature whose stories were not moving looked like it
+had one or two stories and no reason for the rest. Every open story under a feature is now drawn
+under it, so the operator can see why the feature is not moving.
+
+- **Which.** An issue with a parent, open, whose pickup status is neither in flight nor one that says
+  there is nothing to do (`done`, `retained`, `abandoned`, `delivered`, `container`). A story under no
+  feature is drawn only while it is in flight, as before.
+- **How.** A grey _waiting_ dot at its first unfinished stage, its title dimmed, after the feature's
+  goals in flight. **held:** beside its name quotes its pickup reasons (the dispatcher's own words, for
+  example _no agent capacity_ or _awaiting a goal appraisal_), then the queue's; an `eligible` story
+  with no other reason reads _ready; not picked up yet_.
+
 ## Owners on the line
 
 Every goal has owners above it: the feature its story sits under ([22](22-feature-supervisor.md)) and
 the module that feature is in ([24](24-module-supervisor.md)). The line draws them as two stations
-upstream of Plan, **Module** and **Feature**, so the operator sees whose work a stopped train is
+upstream of Intake, **Module** and **Feature**, so the operator sees whose work a stopped train is
 before reading the ask, and sees where an owner is waiting on them.
 
 - **Rows.** A module's row, then under it each of its features' rows, then under each feature its
@@ -147,7 +168,7 @@ before reading the ask, and sees where an owner is waiting on them.
   that one holding an urgent goal comes first at its level ([urgent asks](#urgent-asks)), and _In no
   module_ comes after every module unless it holds an urgent goal and they do not.
 - **Stops.** A module or feature row is a square stop on its station; features hang from their
-  module's column and goals from their feature's, joined to Plan by a curve, so the map reads as a
+  module's column and goals from their feature's, joined to Intake by a curve, so the map reads as a
   metro line. A stop is violet, red where it holds an urgent goal, and filled amber with a "N
   questions waiting" chip where questions are waiting on that owner before they pass on
   ([24](24-module-supervisor.md#waiting-questions)).

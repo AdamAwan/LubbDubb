@@ -9438,6 +9438,9 @@ span.cn-gl-dot {
   border: 1px solid var(--cn-amber);
   background: var(--cn-panel);
 }
+.cn-gl-label-idle .cn-gl-title {
+  color: var(--cn-fg-dim);
+}
 .cn-gl-label-urgent .cn-gl-title {
   color: var(--cn-red);
   font-weight: 600;

@@ -1,7 +1,7 @@
 import type { CockpitView } from './viewModel.js';
 import type { NeedRow } from './needsYou.js';
 import type { AskKind, SupervisorFeedRow } from '../types.js';
-import { LINE_JOIN, LINE_STATIONS, type GoalLine, type LineGoal } from './goalLine.js';
+import { LINE_JOIN, LINE_PLAN, LINE_STATIONS, type GoalLine, type LineGoal } from './goalLine.js';
 import { goalNumber } from './goalRefs.js';
 import { capitalise } from './capitalise.js';
 import { plural } from './plural.js';
@@ -25,7 +25,7 @@ export interface AskContext {
 
 function outcomes(row: NeedRow, goal: LineGoal, name: string): string[] {
   if (row.kind === 'plan') {
-    return ['The parts are released to the fleet', ...(goal.at === 0 ? [`${name} moves to Build`] : [])];
+    return ['The parts are released to the fleet', ...(goal.at === LINE_PLAN ? [`${name} moves to Build`] : [])];
   }
   const part = goal.parts.find((p) => p.asks.some((a) => a.id === row.id));
   if (part === undefined) {

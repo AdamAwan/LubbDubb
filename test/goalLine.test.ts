@@ -259,3 +259,29 @@ test('a goal carries what holds it besides its asks, and its spend', () => {
   const g368 = goals.find((g) => g.ref === 'issue:368');
   assert.equal(g368?.held.filter((h) => h.startsWith('stack can’t land')).length, 1);
 });
+
+test('an open story under a feature that nothing is moving is on the line, idle, with why', () => {
+  const goals = goalLine(view()).goals;
+  const idle = goals.find((g) => g.ref === 'issue:332');
+  assert.ok(idle, 'a blocked story under its feature is drawn');
+  assert.equal(idle.idle, true);
+  assert.equal(idle.state, 'waiting');
+  assert.deepEqual(idle.feature?.number, 300);
+  assert.ok(idle.held.includes('no agent capacity'));
+  assert.equal(
+    goals.find((g) => g.ref === 'issue:341'),
+    undefined,
+    'a story under no feature that nothing is moving stays off',
+  );
+});
+
+test('a goal still being appraised stands at Intake, not Build', () => {
+  const v = view((s) => {
+    const issue = s.world.issues.find((i) => i.number === 332);
+    assert.ok(issue);
+    issue.pickup = { eligible: false, status: 'appraisal', reasons: ['a goal appraisal is running'] };
+  });
+  const goal = goalLine(v).goals.find((g) => g.ref === 'issue:332');
+  assert.equal(goal?.at, 0);
+  assert.ok(goal?.held.includes('a goal appraisal is running'));
+});

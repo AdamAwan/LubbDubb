@@ -1,19 +1,29 @@
 import type { CockpitView } from './viewModel.js';
 import { isUrgent, type NeedRow } from './needsYou.js';
-import { goalsOfWork, inFlight, workParts, NO_GOAL, type GoalWork, type WorkStage } from './workPage.js';
+import { goalsOfWork, inFlight, waitingStory, workParts, NO_GOAL, type GoalWork, type WorkStage } from './workPage.js';
 import { standsFor } from './goalRefs.js';
 import type { Agent } from '../types.js';
 
 // → docs/spec/11-needs-you.md#the-line
 
-export const LINE_STATIONS = ['Plan', 'Build', 'Review', 'Validate', 'Close', 'Watch'] as const;
+export const LINE_STATIONS = ['Intake', 'Plan', 'Build', 'Review', 'Validate', 'Close', 'Watch'] as const;
 
-const REVIEW = 2;
+/** Where a goal's parts fork from its own track. */
+export const LINE_PLAN = 1;
+const BUILD = 2;
+const REVIEW = 3;
 /** Where a goal's parts rejoin its own track. */
-export const LINE_JOIN = 3;
+export const LINE_JOIN = 4;
 const LAST = LINE_STATIONS.length - 1;
 
-const STATION_OF: Record<WorkStage['name'], number> = { Plan: 0, Build: 1, Validate: 3, Close: 4, Watch: 5 };
+const STATION_OF: Record<WorkStage['name'], number> = {
+  Intake: 0,
+  Plan: LINE_PLAN,
+  Build: BUILD,
+  Validate: LINE_JOIN,
+  Close: 5,
+  Watch: 6,
+};
 
 type TrainState = 'stopped' | 'moving' | 'watching' | 'waiting' | 'done';
 
@@ -47,6 +57,8 @@ export interface LineGoal extends LineTrain {
   feature: { number: number; title: string } | null;
   /** The module that feature is in; with no feature, the module the goal itself was placed in; null where none. */
   module: string | null;
+  /** A story under its feature that nothing is moving, drawn so the feature shows why. */
+  idle: boolean;
 }
 
 export interface GoalLine {
@@ -103,7 +115,7 @@ function partTrains(work: GoalWork, originOf: OriginOf): Parts {
     const done = mark === '✓';
     const state: TrainState =
       asks.length > 0 ? 'stopped' : done ? 'done' : mark === '▶' || working.length > 0 ? 'moving' : 'waiting';
-    const at = done ? LINE_JOIN : pr === undefined ? 1 : REVIEW;
+    const at = done ? LINE_JOIN : pr === undefined ? BUILD : REVIEW;
     return { key: part.id, label: part.slug, at, state, asks, working };
   });
   return { parts, taken, busy };
@@ -117,6 +129,14 @@ function featureOf(work: GoalWork, titleOf: ReadonlyMap<number, string>): LineGo
     title: parent.title || (titleOf.get(parent.number) ?? `Feature #${String(parent.number)}`),
   };
 }
+
+const moduleOfGoal = (
+  work: GoalWork,
+  feature: LineGoal['feature'],
+  moduleOf: ReadonlyMap<number, string>,
+  placedIn: ReadonlyMap<number, string>,
+): string | null =>
+  feature === null ? (placedIn.get(work.issue?.number ?? 0) ?? null) : (moduleOf.get(feature.number) ?? null);
 
 const flagged = (work: GoalWork): boolean => (work.issue?.priority ?? null) !== null;
 
@@ -149,7 +169,8 @@ function lineGoal(
     held: work.holds.filter((h) => h.tone === 'hold').map((h) => h.text),
     spend: work.issue?.spend?.costUsd ?? null,
     feature,
-    module: feature === null ? (placedIn.get(work.issue?.number ?? 0) ?? null) : (moduleOf.get(feature.number) ?? null),
+    module: moduleOfGoal(work, feature, moduleOf, placedIn),
+    idle: !inFlight(work) && work.asks.length === 0,
   };
 }
 
@@ -205,7 +226,7 @@ export function goalLine(view: CockpitView): GoalLine {
     if (f.questions.length > 0) waiting.set(`feature:${String(f.goal)}`, f.questions.length);
   for (const work of goalsOfWork(view)) {
     if (work.ref === NO_GOAL || work.issue === undefined) continue;
-    if (!inFlight(work) && work.asks.length === 0) continue;
+    if (!inFlight(work) && work.asks.length === 0 && !waitingStory(work.issue)) continue;
     goals.push(lineGoal(work, originOf, moduleOf, titleOf, placedIn));
     for (const ask of work.asks) onLine.add(ask.id);
   }
