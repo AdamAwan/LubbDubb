@@ -26,6 +26,8 @@ import { issueBehind } from './issueSpend.js';
 import { levelOf } from './supervisorWakes.js';
 import { labelsToDecide } from './labels.js';
 import type { ModuleCounts } from './moduleCounts.js';
+import { moduleKey } from '../supervisor/module/moduleKey.js';
+import { moduleLive } from '../supervisor/module/modules.js';
 
 // → docs/spec/25-insights.md
 
@@ -182,6 +184,10 @@ function goalFacts(store: Store, config: Config, issues: ReadonlyMap<number, Iss
     rank: (goal) => ranks.get(goal) ?? null,
     flagged: (goal) => flagged.has(goal),
     module: config.supervisor.moduleExtension ? moduleOf : null,
+    moduleSupervised: (name) => {
+      const module = store.modules.byName(name);
+      return module !== null && moduleLive({ store, config }, moduleKey(module.id));
+    },
   };
 }
 

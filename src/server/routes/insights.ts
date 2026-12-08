@@ -36,6 +36,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
       const outcome = await actOnFinding(
         {
           store: system.store,
+          events: system.supervisor.events,
           filing: system.filing,
           watchLabel: watchLabelFor(system.config.labelPrefix),
           config: system.config,

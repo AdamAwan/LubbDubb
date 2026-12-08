@@ -262,6 +262,7 @@ export function goalOverRank(input: FindingsInput): Detected {
     const actions: FindingAction[] = [];
     if (!input.facts.flagged(above.goal)) actions.push(action('put_first', 'Put first', { goal: above.goal }));
     actions.push(action('pause', 'Pause', { goal: g.goal }));
+    actions.push(action('split', 'Split it', { goal: g.goal }));
     found.push({
       subject: `goal:${g.goal}`,
       goal: g.goal,
@@ -339,6 +340,7 @@ export function moduleBugs(input: FindingsInput): Detected {
             ].join('\n'),
           },
         }),
+        ...(input.facts.moduleSupervised(module) ? [action('module_doc', `Add it to ${module}'s document`)] : []),
       ],
     });
   }

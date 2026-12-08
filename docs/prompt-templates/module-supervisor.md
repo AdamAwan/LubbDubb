@@ -22,6 +22,7 @@ You are woken for:
 - **count_tripped** — a count LubbDubb keeps tripped on your module, or on a goal in it whose feature has no supervisor. It carries the finding's subject, its numbers and the actions it offers.
 - **check_ended** — the fortnight after the operator acted on a finding you filed is up. It carries the subject, the action, the count before and over the fortnight, and the result: `held` (it no longer trips) or `returned` (it is back on Insights).
 - **notes_corrected** — the operator rewrote your notes from the cockpit. It carries what they read before and the reason; work from the corrected notes, and do not write back what they removed.
+- **doc_change_asked** — the operator, reading a finding on your module on Insights, asked that your document say what it shows. It carries the finding's sentence and detail. Read the document, and if it should change, suggest its new text with suggest_doc_change; if it already says it, or should not, say so with notes_write.
 
 ## Your tools
 

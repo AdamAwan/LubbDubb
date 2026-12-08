@@ -128,7 +128,7 @@ test('a tripped count is a finding on /api/insights, raises no Needs-you card, a
   store.close();
 });
 
-test('putting a goal first and pausing one from a finding steer through the controls the goal page has', async () => {
+test('putting a goal first, pausing one and splitting it from a finding steer through the controls the goal page has', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-findings-'));
   const system = buildSystem(
     loadConfig({
@@ -175,10 +175,10 @@ test('putting a goal first and pausing one from a finding steer through the cont
   assert.ok(finding, JSON.stringify(page.findings));
   assert.deepEqual(
     finding.actions.map((a) => a.id),
-    ['put_first:1', 'pause:2'],
+    ['put_first:1', 'pause:2', 'split:2'],
   );
 
-  for (const action of ['put_first:1', 'pause:2']) {
+  for (const action of ['put_first:1', 'pause:2', 'split:2']) {
     const res = await app.inject({
       method: 'POST',
       url: '/api/insights/findings/act',
@@ -193,6 +193,12 @@ test('putting a goal first and pausing one from a finding steer through the cont
   assert.deepEqual(
     store.pauses.listGoalPauses().map((p) => p.originRef),
     ['issue:2'],
+  );
+  const [split] = store.instructions.listStandingInstructions('issue:2');
+  assert.match(
+    split!.text,
+    /^Split this goal\. Insights found: Holds /,
+    'told to its supervisor as a goal instruction',
   );
 
   await system.harness.idle();

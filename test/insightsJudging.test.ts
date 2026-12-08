@@ -6,10 +6,11 @@ import { EXTENSION_SLOTS } from '../src/extensions/slots.js';
 import { loadExtensions } from '../src/extensions/load.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { ToolCallResult } from '../src/mcp/protocol.js';
+import { actOnFinding } from '../src/insights/findingActs.js';
 import { buildApp } from '../src/server/app.js';
 import type { TurnInput } from '../src/supervisor/brain.js';
 import { CountTripDesk } from '../src/supervisor/findings/tripDesk.js';
-import type { Issue } from '../src/types.js';
+import type { Finding, Issue } from '../src/types.js';
 import type { InsightsPagePayload } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
@@ -206,7 +207,7 @@ test('a tripped count is told to its owner once; finding_write from the owner is
   assert.equal(event.payload.subject, `goal:${GOAL}`);
   assert.deepEqual(
     (event.payload.actions as { id: string }[]).map((a) => a.id),
-    [`put_first:${LONE_GOAL}`, `pause:${GOAL}`],
+    [`put_first:${LONE_GOAL}`, `pause:${GOAL}`, `split:${GOAL}`],
   );
 
   const refusals: string[] = [];
@@ -301,6 +302,61 @@ test('the weekly look carries the module’s counts, and what it files on its ow
     ['open_goal'],
   );
   await app.close();
+  await system.harness.idle();
+  store.close();
+});
+
+test("adding it to the module's document wakes the module's supervisor to suggest the text, and refuses a module with none", async () => {
+  const { system, brain } = await bench();
+  const { store } = system;
+  const finding = (subject: string): Finding => ({
+    subject,
+    goal: null,
+    lines: [
+      {
+        check: 'module_bugs',
+        filedBy: 'lubbdubb',
+        filer: null,
+        sentence: 'Bug fixes in billing rose from 1h to 4h.',
+        detail: '2 bug goals this week.',
+        goals: [GOAL],
+      },
+    ],
+    cost: { agentMs: 4 * HOUR, costUsd: null, kind: 'agent', note: null },
+    actions: [
+      {
+        id: 'module_doc',
+        kind: 'module_doc',
+        label: "Add it to billing's document",
+        goal: null,
+        configTab: null,
+        ticket: null,
+      },
+    ],
+    acted: null,
+  });
+  const deps = {
+    store,
+    events: system.supervisor.events,
+    filing: async () => 'never',
+    watchLabel: '',
+    config: system.config,
+    now: Date.now(),
+  };
+
+  const done = await actOnFinding(deps, [finding('module:billing')], 'module:billing', 'module_doc');
+  assert.ok(done.ok, JSON.stringify(done));
+  assert.equal(done.steered, true);
+  assert.equal(done.ticketRef, null, 'nothing is filed');
+  await wakeAll(system);
+  const turn = brain.turns.find((t) => t.goal === MODULE && t.message.includes('[doc_change_asked]'));
+  assert.ok(turn, 'the module supervisor heard the ask');
+  assert.match(turn.message, /Bug fixes in billing rose from 1h to 4h\./);
+  assert.equal(store.findings.latestActs().get('module:billing')?.action, 'module_doc');
+
+  const none = await actOnFinding(deps, [finding('module:payments')], 'module:payments', 'module_doc');
+  assert.deepEqual(none, { ok: false, status: 409, error: "the module's supervisor is not running" });
+
   await system.harness.idle();
   store.close();
 });
