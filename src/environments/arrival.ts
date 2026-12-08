@@ -206,17 +206,31 @@ export function environmentGateHold(input: {
   arrivals: readonly GoalArrival[];
   releases: readonly EnvironmentGateRelease[];
 }): string | null {
-  const waiting: string[] = [];
-  const names = new Set<string>();
-  for (const gate of ['validate', 'close_out'] as const) {
+  return environmentGateHolds(input)(input.goalRef);
+}
+
+/** `environmentGateHold` for many goals, the opened sets read off the arrivals once. */
+export function environmentGateHolds(input: {
+  environments: EnvironmentConfig[];
+  arrivals: readonly GoalArrival[];
+  releases: readonly EnvironmentGateRelease[];
+}): (goalRef: string) => string | null {
+  const gates = (['validate', 'close_out'] as const).flatMap((gate) => {
     const open = openedGoals(gate, input.environments, input.arrivals, input.releases);
-    if (open === null || open.has(input.goalRef)) continue;
-    waiting.push(GATE_SAID[gate]);
-    for (const band of gatingBands(gate, input.environments)) names.add(bandSaid(band));
-  }
-  if (waiting.length === 0) return null;
-  const where = [...names].join(' or ');
-  return `${sentence(waiting)} ${waiting.length === 1 ? 'is' : 'are'} waiting for this work to reach ${where}.`;
+    return open === null ? [] : [{ gate, open, bands: gatingBands(gate, input.environments) }];
+  });
+  return (goalRef) => {
+    const waiting: string[] = [];
+    const names = new Set<string>();
+    for (const { gate, open, bands } of gates) {
+      if (open.has(goalRef)) continue;
+      waiting.push(GATE_SAID[gate]);
+      for (const band of bands) names.add(bandSaid(band));
+    }
+    if (waiting.length === 0) return null;
+    const where = [...names].join(' or ');
+    return `${sentence(waiting)} ${waiting.length === 1 ? 'is' : 'are'} waiting for this work to reach ${where}.`;
+  };
 }
 
 const GATE_SAID: Record<EnvironmentGate, string> = {

@@ -24,6 +24,7 @@ import { localRunIsLive } from '../store/localRuns.js';
 import { localRunChoices } from '../localRun/ref.js';
 import { isActiveTask } from '../tasks.js';
 import { mediaKind } from '../validation/media.js';
+import { groupBy } from '../primitives.js';
 
 // → docs/spec/16-http-api.md
 
@@ -50,11 +51,11 @@ export function localRunView(
 export function localRunRefFacts(
   ref: string,
   parts: readonly PlanPart[],
-  ctx: { prByBranch: Map<string, PullRequest>; tasks: readonly TaskSummary[]; defaultBranch: string },
+  ctx: { prByBranch: Map<string, PullRequest>; tasksByBranch: TasksByBranch; defaultBranch: string },
 ): LocalRunRefFacts {
   const part = parts.find((p) => p.branch === ref) ?? null;
   const pr = ctx.prByBranch.get(ref) ?? null;
-  const onBranch = ctx.tasks.filter((t) => t.branch === ref);
+  const onBranch = ctx.tasksByBranch.get(ref) ?? [];
   return {
     ref,
     isDefaultBranch: ref === ctx.defaultBranch,
@@ -82,12 +83,18 @@ export function localRunRefFacts(
   };
 }
 
+type TasksByBranch = ReadonlyMap<string | null, readonly TaskSummary[]>;
+
+export function tasksByBranch(tasks: readonly TaskSummary[]): TasksByBranch {
+  return groupBy(tasks, (t) => t.branch);
+}
+
 export function localRunTargetViews(ctx: {
   issues: readonly Issue[];
   partsOf: (origin: string) => PlanPart[];
   prByBranch: Map<string, PullRequest>;
   openPrs: PullRequest[];
-  tasks: readonly TaskSummary[];
+  tasksByBranch: TasksByBranch;
   defaultBranch: string;
 }): LocalRunTargetView[] {
   return ctx.issues.map((issue) => {

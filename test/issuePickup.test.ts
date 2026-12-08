@@ -408,3 +408,21 @@ test('an item in the in-progress state is still pickup-eligible', () => {
     'state "New" not in pickup states',
   ]);
 });
+
+test('issuePickupStatus: a list read again after it grew answers from what it now holds', () => {
+  const tasks: Task[] = [];
+  const shared = ctx({ tasks });
+  assert.notEqual(issuePickupStatus(issue(), shared).status, 'active');
+  tasks.push(task({ status: 'running' }));
+  assert.deepEqual(issuePickupStatus(issue(), shared), {
+    eligible: false,
+    status: 'active',
+    reasons: ['agent running'],
+  });
+});
+
+test('issuePickupStatus: one context answers each issue from its own rows', () => {
+  const shared = ctx({ tasks: [task({ status: 'running' })] });
+  assert.equal(issuePickupStatus(issue(), shared).status, 'active');
+  assert.notEqual(issuePickupStatus(issue({ number: 2 }), shared).status, 'active');
+});

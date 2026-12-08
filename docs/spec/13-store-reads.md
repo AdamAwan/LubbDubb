@@ -19,6 +19,7 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **A held list reads what a fresh read of its table would, and a write re-reads only its own row.** → [§](#held-lists) · `test/heldLists.test.ts`
 - **A task's brief is kept apart from its row, so the task list never reads a brief.** → [§](#a-tasks-brief-is-not-in-its-row) · `test/taskListReads.test.ts`
 - **Every goal's environment reach is read off one pass over the graph, landings and readings, never one pass per goal.** → [§](#a-cold-read-is-not-the-only-slow-part) · `test/environments.test.ts`
+- **A read that answers for every goal, part or branch builds its indexes once per call, never once per item.** → [§](#one-pass-per-build-not-one-per-goal) · `test/issuePickup.test.ts`
 - **A store method's write goes through `prep`.** → [§](#a-write-around-prep-forgets-everything) · `test/heldLists.test.ts`
 - **A blocked-loop fault names the longest timed work in its window, or says none ran long.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
 - **A state build named as a blocked loop's culprit names its slowest part beside it.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
@@ -163,6 +164,32 @@ and owed parts grouped by goal. Each goal's answer is what it was. `unattributed
 `goalReach` are still there for a single goal, answered from the same code. At that shape it went
 from about 250 ms to 2 ms a call. It runs on every state build, every `GET /api/features`, the
 goal-record read, and every environment desk pulse.
+
+## One pass per build, not one per goal
+
+The fix above was one case of a pattern, and the blocked-loop faults kept naming the state build
+after it, with its slowest part now `plans` (3 s) or `goals` (6.6 s). A benchmark seeding a store
+at scale (`issues × parts × tasks`) and profiling `buildStateSnapshot` found four more readers that
+did the whole-table work once per item:
+
+- **`planScopeDrift`** grouped every task and every written file, once per plan. It now takes the
+  tasks and files and returns a reader for one plan, so the grouping is done once (`plans` part).
+- **`environmentGateHold`** re-read every arrival into the opened-goal sets, once per delivered goal.
+  `environmentGateHolds` reads them once and answers each goal; `stuckGoals` uses it, and groups
+  landings by goal and readings by environment once as well.
+- **`localRunRefFacts`** filtered every task by branch, for each option of each issue. It now takes
+  the tasks already grouped by branch (`tasksByBranch`), grouped once per build (`harness` part).
+- **`issuePickupStatus`** scanned the tasks (three times), plans, all plan parts, runs, deliveries
+  and appraisals for each issue, and it runs per issue twice in a build: the goals' enrichment and
+  the runway. It now looks each up in an index built once per list. The index is held against the
+  list itself (a `WeakMap`), so every caller that reuses one context — the snapshot, the runway, the
+  dispatcher — gets it without changing what it passes; a list whose length has changed is
+  re-indexed. Each lookup keeps the old answer: the _first_ row that matched.
+
+Every answer is unchanged. At 400 issues × 6 parts × 2 tasks (4,800 tasks) a whole build went from
+about 300 ms to 80 ms; at 1,200 issues (14,400 tasks), from about 1,100 ms to 200 ms. The rule for
+a new reader is the same as for `allGoalReach`: if it answers for each of many goals, it is handed
+the whole lists once and indexes them, rather than being called once per goal with the whole lists.
 
 ## A write around `prep` forgets everything
 

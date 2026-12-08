@@ -33,7 +33,7 @@ import {
   snapshotRemoteSheets,
   tenantCommandViews,
 } from './stateEnvironmentViews.js';
-import { localRunView, localRunRefFacts, localRunTargetViews } from './stateLocalRunViews.js';
+import { localRunView, localRunRefFacts, localRunTargetViews, tasksByBranch } from './stateLocalRunViews.js';
 import { askSections, descriptionFeedback, inbox, undescribedParts } from './stateAsks.js';
 import { watchSourceDeclarations } from '../environments/watchSource.js';
 import { withOffered } from '../supervisor/menus.js';
@@ -144,7 +144,7 @@ function prReads(r: IssueReadsOn) {
     for (const pr of [...(world.closedPullRequests ?? []), ...openPullRequests()]) map.set(pr.branch, pr);
     return map;
   });
-  return { withReview, openPullRequests, prByBranch };
+  return { withReview, openPullRequests, prByBranch, tasksOnBranch: once(() => tasksByBranch(r.tasks)) };
 }
 
 function prAttentionContext(r: IssueReadsOn): () => PrAttentionContext {
@@ -186,7 +186,7 @@ function harnessSection(
   | 'planning'
   | 'dispatchRules'
 > {
-  const { system, connector, config, watchLabel, world, tasks, placementCtx, planPartsOf, prByBranch } = r;
+  const { system, connector, config, watchLabel, world, placementCtx, planPartsOf, prByBranch } = r;
   return {
     config: {
       /* The declaration, in promotion order, and never a goal's reading of it: the goal page's
@@ -235,7 +235,7 @@ function harnessSection(
     localRun: localRunView(system.localRun.current(), system.localRun, system.localRunWatch.reading(), (ref, origin) =>
       localRunRefFacts(ref, planPartsOf(origin), {
         prByBranch: prByBranch(),
-        tasks,
+        tasksByBranch: r.tasksOnBranch(),
         defaultBranch: config.defaultBranch,
       }),
     ),
@@ -245,7 +245,7 @@ function harnessSection(
       partsOf: planPartsOf,
       prByBranch: prByBranch(),
       openPrs: r.openPullRequests(),
-      tasks,
+      tasksByBranch: r.tasksOnBranch(),
       defaultBranch: config.defaultBranch,
     }),
     tenantCommands: tenantCommandViews(system),

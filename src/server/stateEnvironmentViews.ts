@@ -24,7 +24,7 @@ import type {
 import type { GoalReachView, GoalWatchView, RemoteReadingView, RemoteSheetView, TenantCommandView } from '../wire.js';
 import { allGoalReach } from '../environments/reach.js';
 import { arrivalSheetStep } from '../environments/watchWindow.js';
-import { environmentGateHold } from '../environments/arrival.js';
+import { environmentGateHolds } from '../environments/arrival.js';
 import type { EnvironmentConfig } from '../environments/policy.js';
 import { watchOutcome } from '../environments/watchOutcome.js';
 import { watchWindowReadings, type WatchWindowReading } from '../environments/watchFinding.js';
@@ -61,9 +61,10 @@ export function buildEnvironmentReach(input: {
   const released = new Map(releases.map((r) => [r.goalRef, r]));
   const holds = new Map<string, string>();
   const gated = new Set<string>();
+  const gateHold = environmentGateHolds({ environments, arrivals, releases });
   for (const { originRef: goalRef } of input.delivered) {
     if (input.shortfalled.has(goalRef)) continue;
-    const hold = environmentGateHold({ goalRef, environments, arrivals, releases });
+    const hold = gateHold(goalRef);
     if (hold !== null) holds.set(goalRef, hold);
     if (hold !== null || released.has(goalRef)) gated.add(goalRef);
   }
