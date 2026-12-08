@@ -366,6 +366,7 @@ function Labels({
           <div
             className={classes(
               'cn-gl-label',
+              'cn-gl-goal',
               has(goal) && 'cn-on',
               goal.urgent && 'cn-gl-label-urgent',
               goal.idle && 'cn-gl-label-idle',
