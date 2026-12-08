@@ -6,6 +6,9 @@ import { onePartPlanRows, spentAppraisalAttempts } from './support/plans.js';
 import { planOrigin } from '../src/plans/planning.js';
 import { partOrigin } from '../src/plans/parts.js';
 import type { DispatchContext, QueueItem } from '../src/dispatcher/dispatcher.js';
+import type { AskInputs } from '../src/asks/queue.js';
+import { orderRows } from '../src/asks/orderAsks.js';
+import { answerWith } from '../src/mcp/askAnswers.js';
 import type { FeatureSequence, Issue, IssueRelative, Plan, PlanPart } from '../src/types.js';
 
 const NOW = '2026-09-04T12:00:00.000Z';
@@ -139,4 +142,43 @@ test('below full sequencing an unanswered order holds nothing', async () => {
   const issues = [story(11), story(12)];
   const { upcoming } = await new RuleDispatcher({ pickup: { sequencing: 'links' } }).decide(ctx(issues));
   assert.equal(queued(upcoming, planOrigin(12))?.status, 'dispatching');
+});
+
+function askInputs(issues: Issue[], sequences: FeatureSequence[]): AskInputs {
+  return { world: { takenAt: NOW, pullRequests: [], issues }, featureSequences: sequences } as unknown as AskInputs;
+}
+
+test('an unanswered order that holds a story is an ask on Needs you, naming what waits', () => {
+  const rows = orderRows(askInputs([story(11), story(12)], [order()]));
+  assert.equal(rows.length, 1);
+  const row = rows[0]!;
+  assert.equal(row.kind, 'order');
+  assert.deepEqual(row.subject, { type: 'feature_order', featureNumber: 500 });
+  assert.equal(row.note, '#12');
+  assert.match(row.title, /Feature #500 · Post-deploy watch windows/);
+  assert.match(row.title, /1 story waits on your answer/);
+});
+
+test('an unanswered order that holds nothing is not an ask', () => {
+  assert.deepEqual(orderRows(askInputs([story(11, { state: 'closed' }), story(12)], [order()])), []);
+});
+
+test('an answered order is not an ask', () => {
+  const issues = [story(11), story(12)];
+  assert.deepEqual(orderRows(askInputs(issues, [order({ status: 'accepted' })])), []);
+  assert.deepEqual(orderRows(askInputs(issues, [order({ status: 'declined' })])), []);
+});
+
+test('Claude Code answers the ask with sequence_answer, after reading the order', () => {
+  const [row] = orderRows(askInputs([story(11), story(12)], [order()]));
+  const answer = answerWith(
+    { ...row!, urgency: 'now', focusRank: 0, standing: true, frame: { why: '', waiting: null } },
+    {
+      link: '',
+      profileNames: [],
+    } as unknown as Parameters<typeof answerWith>[1],
+  );
+  assert.equal(answer.in, 'claude-code');
+  assert.ok(answer.in === 'claude-code' && answer.tool === 'sequence_answer');
+  assert.ok(answer.in === 'claude-code' && answer.args.issue === 500);
 });

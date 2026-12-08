@@ -352,11 +352,31 @@ const describe: Answerer = (row, ctx) => {
   };
 };
 
+const order: Answerer = (row, ctx) => {
+  const issue = subjectOf(row, 'feature_order')?.featureNumber ?? null;
+  if (issue === null) return unanswerable(ctx);
+  return {
+    in: 'claude-code',
+    tool: 'sequence_answer',
+    args: { issue },
+    choose: {
+      answer: '"accept" holds each story behind what the order puts before it; "decline" runs them all now.',
+    },
+    readFirst: [{ tool: 'sequence_read', args: { issue } }],
+    instead: {
+      tool: 'sequence_amend',
+      args: { issue },
+      when: 'The operator wants a different order rather than this one.',
+    },
+  };
+};
+
 /** Total over {@link AskKind}, so a new kind is placed deliberately. */
 const ANSWER_WITH: Record<AskKind, Answerer> = {
   escalation,
   permission,
   plan: proposal,
+  order,
   merge: proposal,
   reply: proposal,
   validation_plan: proposal,

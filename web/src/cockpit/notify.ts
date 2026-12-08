@@ -116,6 +116,7 @@ const NEED_KIND_LABEL: Record<NeedKind, string> = {
   recovery: 'Runs orphaned by a restart',
   escalation: 'An agent is asking you',
   plan: 'A plan is waiting on your approval',
+  order: 'A story order is waiting on your answer',
   reply: 'A drafted reply is waiting to be sent',
   merge: 'A merge is waiting on your verdict',
   describe: 'An open pull request has nobody\u2019s description on it',

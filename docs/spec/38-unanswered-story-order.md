@@ -13,6 +13,7 @@ work that stalled. This changes [v1 33's fail open](../v1/33-story-sequencing.md
 - **Its plan-approval ask is not raised while it waits.** Approving would start the work the order says cannot stand yet. → [§](#what-waits) · `test/unansweredStoryOrder.test.ts`
 - **A story the order puts in its first wave is not held.** The order shapes nothing about it. → [§](#what-waits) · `test/unansweredStoryOrder.test.ts`
 - **The hold reason names the Feature and says answering it moves the story.** A hold whose way out is a person's answer must say so where the held row is read. → [§](#saying-so) · `test/unansweredStoryOrder.test.ts`
+- **An unanswered order that holds a story is an `order` ask on Needs you, and one that holds nothing is not.** A hold that waits on a person must be in front of them, or it is a story that never starts with nothing red; an order that holds nothing waits on nobody and is answered on the Feature card when it suits. → [§](#on-needs-you) · `test/unansweredStoryOrder.test.ts`
 - **Only at `issueSequencing: full`, and every other fail-open arm is unchanged.** No row, `declined`, a crashed sequencer, `links` or `off` hold nothing. → [§](#what-does-not-change) · `test/unansweredStoryOrder.test.ts`
 
 ## What waits
@@ -54,3 +55,22 @@ ahead of the order, and says so.
 The proposal's cost line (`web/src/components/featureOrder.tsx`) no longer says what _accepting_ would
 hold, because the proposal already holds it: it says how many stories wait on the answer, that accepting
 keeps them waiting until their predecessors land, and that running them all starts them now.
+
+## On Needs you
+
+`orderRows` (`src/asks/orderAsks.ts`) turns each `proposed` order on the snapshot's `featureSequences`
+into one `order` ask (decisions family, `src/asks/cards/decisions.ts`) on the Feature, subject
+`feature_order`, while it holds at least one open story — the same `sequenceReadiness` reading the
+dispatcher holds by, so the ask and the hold cannot disagree about whether anything waits. Its title
+names the Feature and how many stories wait; its `note` lists them, and the card's _waiting_ line says
+they cannot start until it is answered. It is `now` urgency and `blocking`, like a plan.
+
+It opens in the ask panel (`web/src/console/orderAsks.tsx`): the sequencer's reason, what it was least
+sure about, the edges, **Accept**, **Run them all**, **Open the Feature** and the Claude Code link the
+card carries. Accepting or declining there is the same `POST /api/features/:number/sequence`, which
+now broadcasts `world:changed` so the ask leaves the queue at once. From Claude Code, `ask_next` points
+at `sequence_answer`, with `sequence_read` first and `sequence_amend` instead when the operator wants a
+different order (`src/mcp/askAnswers.ts`).
+
+An order that holds nothing yet — every story it puts later has a predecessor already settled — raises
+no ask; it is still on the Feature card.

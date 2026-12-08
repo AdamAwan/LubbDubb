@@ -53,6 +53,18 @@ export const DECISION_CARDS: FamilyCards<'decisions'> = {
       });
     },
   },
+  order: {
+    label: 'Order',
+    symbol: '≡',
+    tone: 'amber',
+    verb: 'Answer order',
+    urgency: 'now',
+    stage: 4,
+    frame: (row) => ({
+      why: 'An agent proposed which stories under this Feature go first; an order holds work, so a person answers it.',
+      waiting: row.note === undefined ? null : `${row.note} can’t start until you answer`,
+    }),
+  },
   merge: {
     label: 'Merge',
     symbol: '⊕',
