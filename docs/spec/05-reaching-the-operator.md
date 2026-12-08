@@ -14,6 +14,7 @@ it says nothing.
 - **Only a supervisor sends a goal item**; the page's send route refuses one. → [§](#a-conversation) · `test/supervisorReach.test.ts`
 - **Writing an instruction records the words and, if the goal was delivered, clears that delivery — nothing else**: no verdict, no plan rewind. → [§](#the-answer) · `test/goalInstructions.test.ts`
 - **A review-state item whose plan a replan sent back to `planning` is asked about, not left silent**, the same way an unresolved `more_work` verdict is. → [§](#a-replan-can-strand-a-review-state-item-too) · `test/workItemState.test.ts`
+- **The listening chat's tools outlive a harness restart**: the call waiting when the harness went away is answered with an error, and the next call reaches the new harness. → [§](#across-a-harness-restart) · `test/bridgeReconnect.test.ts`
 
 ## Which one
 
@@ -112,6 +113,34 @@ in the sent strip and in **Claude is on …** (`web/src/console/listenControls.t
 
 This widens the listen loop beyond the page it was first wired to: the supervisor is a third sender,
 beside the page's button and sending by itself.
+
+### Across a harness restart
+
+The listen loop runs for a whole day, and the harness restarts under it whenever it is updated. v1's
+bridge ([11](../v1/11-mcp-tools.md#transport)) exits when its socket closes, and `claude` never
+respawns a stdio MCP server that exited, so one restart took `ask_wait` and every other desktop tool
+away for the rest of the session: the loop's next call found no tool, and it stopped.
+
+So `bridge.mjs --desktop` (`src/mcp/bridge.mjs`), once it has connected, is no longer
+byte-transparent. It splits frames so it can track the requests in flight, and when the socket drops:
+
+- **The call that was waiting is answered**, with a tool error for a `tools/call` ("the harness
+  restarted … call it again") and a JSON-RPC error for anything else, so the loop's `ask_wait` returns
+  instead of hanging. The listen skill already treats an error as a restart and calls again.
+- **It reconnects**, re-reading the credential file each time — the token is minted fresh at every
+  start — and backing off from a quarter second to five.
+- **A call made while the harness is down waits for it**, up to a minute, then is answered with an
+  error; a `ping` is answered by the bridge itself.
+- **On reconnecting it sends `notifications/tools/list_changed`**, and `initialize` now declares
+  `tools.listChanged`, because an update may have changed the desktop tools.
+
+Nothing has to be replayed: the harness answers `tools/call` on a connection that never sent
+`initialize`, and the only state a desktop connection holds — its validation claim — is released
+when it closes, as before.
+
+What is unchanged: before its first connection the desktop bridge still fails open and exits, so a
+Claude Code started with no harness running reports one unavailable server, as in v1. A fleet
+agent's bridge still exits with its socket; its agent does not outlive the harness either.
 
 ## The answer
 
