@@ -94,3 +94,24 @@ test('a goal’s decisions are found through the origin index, its parts’ incl
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the last triage run is found on the created_at index, not by sorting every run', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'triage-reads-'));
+  try {
+    const path = join(dir, 'db.sqlite');
+    new Store(path).close();
+    const db = new Database(path, { readonly: true });
+    const plan = (
+      db
+        .prepare(`EXPLAIN QUERY PLAN SELECT id FROM app_error_triage_runs ORDER BY created_at DESC, rowid DESC LIMIT 1`)
+        .all() as { detail: string }[]
+    )
+      .map((r) => r.detail)
+      .join(' | ');
+    assert.match(plan, /USING INDEX app_error_triage_runs_created/);
+    assert.doesNotMatch(plan, /TEMP B-TREE/);
+    db.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

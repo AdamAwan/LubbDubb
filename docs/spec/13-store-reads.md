@@ -19,6 +19,7 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **A held list reads what a fresh read of its table would, and a write re-reads only its own row.** → [§](#held-lists) · `test/heldLists.test.ts`
 - **A store method's write goes through `prep`.** → [§](#a-write-around-prep-forgets-everything) · `test/heldLists.test.ts`
 - **A blocked-loop fault names the longest timed work in its window, or says none ran long.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
+- **A state build named as the longest work names its slowest part too.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
 
 ## The read memo
 
@@ -87,6 +88,10 @@ still as slow as its query. So a hot path reads the slice it uses, on an index:
   `agents` table and probed `tasks` once per agent; on a long-lived database that was seconds of
   blocked loop per dispatch, enough to hold a cycle at "executing the plan" past its watchdog. The
   neighbour read beside it (`listGoalNeighbours`) finds its paths on `idx_agent_files_path`.
+- **The triage desk's last run** (`lastRun`, read on every desk tick to build its change mark) is
+  found on `app_error_triage_runs_created`. Without it SQLite read every run and sorted them, and
+  since `created_at` sits after the large `briefing` column, each row's overflow pages were walked
+  to reach it: a client on Windows saw this read cross 250 ms.
 
 ## Held lists
 
@@ -157,3 +162,9 @@ stall was in something untimed, or was not the harness's work at all (a machine 
 reads as one long stall). The names are fixed strings in the source, so they survive the fault
 report's scrub and split the report by cause. Cycle steps are not candidates: a step's time includes
 what it awaited, so a slow provider read would be named for a stall it did not cause.
+
+A state build also times its parts: `reads` (the snapshot's eager reads), then each section it
+builds (`harness`, `control`, `goals`, `plans`, `fleet`, `queue`, `inbox`, `activity`, `supervisor`,
+`asks`). Its work is named `state build (whole, slowest part goals)`, so a report of a slow build says
+where to look. The section names are fixed strings and survive the scrub. A read the snapshot makes
+lazily, on first use, is charged to the first section that asks for it.

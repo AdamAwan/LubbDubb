@@ -37,6 +37,9 @@ export const RUNTIME_THRESHOLDS = {
 
 const NS_PER_MS = 1e6;
 
+/** Times one named part of a state build; the build's fault names its slowest part. */
+export type TimePart = <T>(name: string, work: () => T) => T;
+
 /** Tallies store reads over the threshold; built before the store, drained by the watch. */
 export class SlowReadTally implements ReadObserver {
   private pending = new Map<string, { count: number; maxMs: number }>();
@@ -75,12 +78,22 @@ export class TimingLedger {
     if (timing.steps.some((s) => s.phase === 'read' && s.step === 'world')) this.lastWorldCycle = timing;
   }
 
-  timeStateBuild<T>(kind: StateBuildKind, build: () => T): T {
+  timeStateBuild<T>(kind: StateBuildKind, build: (part: TimePart) => T): T {
     const started = this.now();
+    let slowest: { name: string; ms: number } | null = null;
+    const part: TimePart = (name, work) => {
+      const at = this.now();
+      try {
+        return work();
+      } finally {
+        const ms = this.now() - at;
+        if (slowest === null || ms > slowest.ms) slowest = { name, ms };
+      }
+    };
     try {
-      return build();
+      return build(part);
     } finally {
-      this.noteStateBuild(kind, this.now() - started);
+      this.noteStateBuild(kind, this.now() - started, slowest);
     }
   }
 
@@ -99,11 +112,11 @@ export class TimingLedger {
     return out;
   }
 
-  private noteStateBuild(kind: StateBuildKind, ms: number): void {
+  private noteStateBuild(kind: StateBuildKind, ms: number, slowest: { name: string } | null): void {
     const window = this.stateBuilds[kind];
     window.push(round(ms));
     if (window.length > RUNTIME_THRESHOLDS.keptStateBuilds) window.shift();
-    this.noteWork(`state build (${kind})`, ms);
+    this.noteWork(`state build (${kind}${slowest === null ? '' : `, slowest part ${slowest.name}`})`, ms);
   }
 
   private noteWork(what: string, ms: number): void {

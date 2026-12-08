@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS app_error_triage_runs (
 CREATE UNIQUE INDEX IF NOT EXISTS app_error_triage_runs_open
   ON app_error_triage_runs ((1)) WHERE status IN ('pending', 'dispatched');
 
+CREATE INDEX IF NOT EXISTS app_error_triage_runs_created
+  ON app_error_triage_runs (created_at);
+
 -- One verdict per episode: a group, the state it moved into and the instant that
 -- episode is anchored at ('' for a spike with no deploy on record). A group that
 -- returns again is a new episode and is triaged again.

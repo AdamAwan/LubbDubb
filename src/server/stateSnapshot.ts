@@ -38,6 +38,7 @@ import { watchSourceDeclarations } from '../environments/watchSource.js';
 import { withOffered } from '../supervisor/menus.js';
 import { supervisorSection } from './stateSupervisor.js';
 import { trackerName, workItemStateRules } from './stateConfigRules.js';
+import type { TimePart } from '../runtimeHealth.js';
 
 // → docs/spec/16-http-api.md
 
@@ -57,27 +58,42 @@ export const STATE_SECTIONS: readonly StateSection[] = [
 
 const ALL_SECTIONS: ReadonlySet<StateSection> = new Set(STATE_SECTIONS);
 
-export function buildStateSnapshot(system: System, opts?: SnapshotOpts): CockpitState {
-  return buildStateSections(system, ALL_SECTIONS, opts) as CockpitState;
+const SECTION_BUILDERS: readonly [StateSection, (r: Reads) => Partial<CockpitState>][] = [
+  ['harness', harnessSection],
+  ['control', controlSection],
+  ['goals', goalsSection],
+  ['plans', plansSection],
+  ['fleet', fleetSection],
+  ['queue', queueSection],
+  ['inbox', inboxSection],
+  ['activity', activitySection],
+];
+
+const untimed: TimePart = (_name, work) => work();
+
+export function buildStateSnapshot(system: System, opts?: SnapshotOpts, part: TimePart = untimed): CockpitState {
+  return buildStateSections(system, ALL_SECTIONS, opts, part) as CockpitState;
 }
 
 export function buildStateSections(
   system: System,
   want: ReadonlySet<StateSection>,
   opts?: SnapshotOpts,
+  part: TimePart = untimed,
 ): Partial<CockpitState> {
-  const r = snapshotReads(system, opts);
+  const r = part('reads', () => snapshotReads(system, opts));
   const out: Partial<CockpitState> = { refUrls: r.refUrls };
-  if (want.has('harness')) Object.assign(out, harnessSection(r));
-  if (want.has('control')) Object.assign(out, controlSection(r));
-  if (want.has('goals')) Object.assign(out, goalsSection(r));
-  if (want.has('plans')) Object.assign(out, plansSection(r));
-  if (want.has('fleet')) Object.assign(out, fleetSection(r));
-  if (want.has('queue')) Object.assign(out, queueSection(r));
-  if (want.has('inbox')) Object.assign(out, inboxSection(r));
-  if (want.has('activity')) Object.assign(out, activitySection(r));
-  if (want.has('supervisor')) out.supervisor = supervisorSection(system.store, system.config);
-  Object.assign(out, askSections(system, r, want, out, opts?.setup ?? null));
+  for (const [name, build] of SECTION_BUILDERS)
+    if (want.has(name))
+      Object.assign(
+        out,
+        part(name, () => build(r)),
+      );
+  if (want.has('supervisor')) out.supervisor = part('supervisor', () => supervisorSection(system.store, system.config));
+  Object.assign(
+    out,
+    part('asks', () => askSections(system, r, want, out, opts?.setup ?? null)),
+  );
   return out;
 }
 
