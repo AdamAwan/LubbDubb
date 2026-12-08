@@ -37,6 +37,8 @@ export interface LineGoal extends LineTrain {
   agents: number;
   /** Whether any of its asks, its own or a part's, is urgent. */
   urgent: boolean;
+  /** Whether the operator has marked the goal a priority. */
+  priority: boolean;
   /** What holds the goal besides its asks, quoted as the place that knows it says it. */
   held: string[];
   /** What the goal has cost so far, in US dollars, or null where nothing is recorded. */
@@ -116,6 +118,8 @@ function featureOf(work: GoalWork, titleOf: ReadonlyMap<number, string>): LineGo
   };
 }
 
+const flagged = (work: GoalWork): boolean => (work.issue?.priority ?? null) !== null;
+
 function lineGoal(
   work: GoalWork,
   originOf: OriginOf,
@@ -141,6 +145,7 @@ function lineGoal(
     stopped: work.asks.length > 0,
     agents: work.agents.length,
     urgent: work.asks.some(isUrgent),
+    priority: flagged(work),
     held: work.holds.filter((h) => h.tone === 'hold').map((h) => h.text),
     spend: work.issue?.spend?.costUsd ?? null,
     feature,

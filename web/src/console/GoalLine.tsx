@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type JSX, type ReactNode } from 'react';
+import type { CSSProperties, JSX, ReactNode } from 'react';
 import { isUrgent, type NeedRow } from '../view/needsYou.js';
 import {
   LINE_JOIN,
@@ -21,6 +21,8 @@ import { Icon } from '../components/icons.js';
 import { plural } from '../view/plural.js';
 import { fmtUsd } from '../components/util.js';
 import { Held, MoreParts } from './goalLineBits.js';
+import { Callout, type CalloutControl } from './goalLineCallout.js';
+import { Express, Halo, Sparks, Star, gold } from './goalLinePriority.js';
 import { OwnerLabel, OwnerStop, featureKey, moduleKey, type Head } from './goalLineOwners.js';
 
 // → docs/spec/11-needs-you.md#the-line
@@ -128,13 +130,27 @@ function branch(yGoal: number, yPart: number, to: number | null): string {
 }
 
 /** A run with an agent out on it glows, and a comet runs along it toward its train. */
-function Pulse({ train, d, length }: { train: LineTrain; d: string; length: number }): JSX.Element | null {
+function Pulse({
+  train,
+  d,
+  length,
+  priority,
+}: {
+  train: LineTrain;
+  d: string;
+  length: number;
+  priority: boolean;
+}): JSX.Element | null {
   if (train.working.length === 0) return null;
   const style = { '--cn-gl-len': `${String(Math.round(length) + 40)}px` } as CSSProperties;
   return (
     <>
       <path className={`cn-gl-glow cn-gl-${train.state}`} d={d} />
-      <path className={`cn-gl-comet cn-gl-${train.state}`} d={d} style={style} />
+      <path
+        className={classes(`cn-gl-comet cn-gl-${train.state}`, priority && 'cn-gl-comet-priority')}
+        d={d}
+        style={style}
+      />
     </>
   );
 }
@@ -164,18 +180,31 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
                 />
               ),
             )}
-            <path className={classes('cn-gl-trunk', goal.urgent && 'cn-gl-trunk-urgent')} d={hang(1, from, y, x(0))} />
-            <path className="cn-gl-track" d={`M${x(0)},${y} H${x(LINE_STATIONS.length - 1)}`} />
+            <Halo on={goal.priority} d={`M${x(0)},${y} H${x(LINE_STATIONS.length - 1)}`} />
+            <path
+              className={classes(
+                'cn-gl-trunk',
+                goal.urgent && 'cn-gl-trunk-urgent',
+                gold(goal.priority, 'cn-gl-trunk-priority'),
+              )}
+              d={hang(1, from, y, x(0))}
+            />
+            <path
+              className={classes('cn-gl-track', gold(goal.priority, 'cn-gl-track-priority'))}
+              d={`M${x(0)},${y} H${x(LINE_STATIONS.length - 1)}`}
+            />
             {!open && end > x(0) && <path className={`cn-gl-run cn-gl-${tone}`} d={`M${x(0)},${y} H${end}`} />}
-            {!open && end > x(0) && <Pulse train={goal} d={`M${x(0)},${y} H${end}`} length={end - x(0)} />}
+            {!open && end > x(0) && (
+              <Pulse priority={goal.priority} train={goal} d={`M${x(0)},${y} H${end}`} length={end - x(0)} />
+            )}
             {open && goal.at > 0 && <path className="cn-gl-run cn-gl-done" d={`M${x(0)},${y} H${FORK}`} />}
             {open && goal.at > 0 && goal.at < LINE_JOIN && (
-              <Pulse train={goal} d={`M${x(0)},${y} H${FORK}`} length={FORK - x(0)} />
+              <Pulse priority={goal.priority} train={goal} d={`M${x(0)},${y} H${FORK}`} length={FORK - x(0)} />
             )}
             {open && goal.at >= LINE_JOIN && (
               <>
                 <path className={`cn-gl-run cn-gl-${tone}`} d={`M${JOIN},${y} H${end}`} />
-                <Pulse train={goal} d={`M${JOIN},${y} H${end}`} length={end - JOIN} />
+                <Pulse priority={goal.priority} train={goal} d={`M${JOIN},${y} H${end}`} length={end - JOIN} />
               </>
             )}
             {parts.map(({ part, y: yPart }) => {
@@ -188,7 +217,7 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
                   {goal.at > 0 && (
                     <path className={`cn-gl-run cn-gl-${part.asks.some(isUrgent) ? 'urgent' : part.state}`} d={run} />
                   )}
-                  {goal.at > 0 && <Pulse train={part} d={run} length={length} />}
+                  {goal.at > 0 && <Pulse priority={goal.priority} train={part} d={run} length={length} />}
                 </g>
               );
             })}
@@ -206,12 +235,14 @@ function Train({
   train,
   y,
   at,
+  priority,
   selected,
   onPick,
 }: {
   train: LineTrain;
   y: number;
   at?: number;
+  priority?: boolean;
   selected: string | null;
   onPick: (row: NeedRow) => void;
 }): JSX.Element | null {
@@ -233,19 +264,21 @@ function Train({
     }
     return (
       <span
-        className={`cn-gl-dot cn-gl-${train.state}`}
+        className={classes(`cn-gl-dot cn-gl-${train.state}`, gold(priority, 'cn-gl-ringed'))}
         style={style}
         title={`${train.label} — ${STATE_WORD[train.state]}`}
-      />
+      >
+        <Sparks on={priority} />
+      </span>
     );
   }
   const on = train.asks.find((ask) => ask.id === selected);
   const next = on === undefined ? first : (train.asks[(train.asks.indexOf(on) + 1) % train.asks.length] ?? first);
-  const priority = train.asks.find(isUrgent)?.priority;
+  const urgent = train.asks.find(isUrgent)?.priority;
   return (
     <BareButton
       usage="escalation.expand"
-      className={signalClass(on !== undefined, busy, priority !== undefined)}
+      className={classes(signalClass(on !== undefined, busy, urgent !== undefined), gold(priority, 'cn-gl-ringed'))}
       style={style}
       aria-pressed={on !== undefined}
       title={`${train.label} — ${(on ?? first).summary ?? (on ?? first).title}`}
@@ -254,6 +287,7 @@ function Train({
       <i className="cn-gl-dot cn-gl-stopped" />
       <span className="cn-gl-kind">{KIND_LABEL[(on ?? first).kind]}</span>
       {train.asks.length > 1 && <b>{train.asks.length}</b>}
+      <Sparks on={priority} />
     </BareButton>
   );
 }
@@ -263,11 +297,13 @@ function Worker({
   train,
   y,
   at,
+  priority,
   onAgent,
 }: {
   train: LineTrain;
   y: number;
   at?: number;
+  priority?: boolean;
   onAgent: (id: string) => void;
 }): JSX.Element | null {
   const first = train.working[0];
@@ -276,13 +312,14 @@ function Worker({
   return (
     <BareButton
       usage={{ counted: 'agent.view' }}
-      className={`cn-gl-worker cn-gl-${train.state}`}
+      className={classes(`cn-gl-worker cn-gl-${train.state}`, gold(priority, 'cn-gl-ringed'))}
       style={{ left: `${String((at ?? x(train.at)) / 10)}%`, top: y }}
       title={`${plural(count, 'agent')} working on ${train.label} — open ${count > 1 ? 'the first' : 'it'}`}
       onClick={() => onAgent(first)}
     >
       <Logo alive size={18} />
       {count > 1 && <b>{count}</b>}
+      <Sparks on={priority} />
     </BareButton>
   );
 }
@@ -322,7 +359,12 @@ function Labels({
             <OwnerLabel key={head.key} head={head} height={ROW} />
           ))}
           <div
-            className={classes('cn-gl-label', has(goal) && 'cn-on', goal.urgent && 'cn-gl-label-urgent')}
+            className={classes(
+              'cn-gl-label',
+              has(goal) && 'cn-on',
+              goal.urgent && 'cn-gl-label-urgent',
+              gold(goal.priority, 'cn-gl-label-priority'),
+            )}
             style={{ height: ROW }}
           >
             {goal.parts.length > 0 ? (
@@ -343,6 +385,7 @@ function Labels({
             <span className="cn-refs">
               <Ref to={goal.ref} />
             </span>
+            <Star on={goal.priority} />
             <GoalTitle goal={goal} onPick={onPick} />
             {!open && goal.parts.length > 0 && <em>{goal.parts.length} parts</em>}
             {open && <MoreParts hidden={goal.parts.length - parts.length} onOpen={() => onToggle(goal, true)} />}
@@ -389,63 +432,11 @@ function anchorOf(rows: readonly Placed[], selected: string | null): { x: number
   return null;
 }
 
-/** Clicks that never shut the callout: on it, on a stop that picks an ask, or on a popup it opened. */
-const INSIDE = '.cn-gl-signal, .cn-gl-title, [role="menu"], [role="dialog"], dialog';
+const drawGoal = (row: Placed): boolean =>
+  !row.open || row.goal.at === 0 || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
 
-export interface CalloutControl {
-  enlarged: boolean;
-  onClose: () => void;
-  onShrink: () => void;
-}
-
-/** The selected ask, floated under its train; the rows below stay where they are. Enlarged, it sits centred over a dimmed page. */
-function Callout({
-  at,
-  control,
-  children,
-}: {
-  at: { x: number; y: number };
-  control: CalloutControl;
-  children: ReactNode;
-}): JSX.Element {
-  const card = useRef<HTMLDivElement>(null);
-  const latest = useRef(control);
-  latest.current = control;
-  useEffect(() => {
-    if (!control.enlarged) card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [at.x, at.y, control.enlarged]);
-  useEffect(() => {
-    const onDown = (e: MouseEvent): void => {
-      const target = e.target instanceof Element ? e.target : null;
-      if (target === null || card.current?.contains(target) === true || target.closest(INSIDE) !== null) return;
-      if (latest.current.enlarged) latest.current.onShrink();
-      else latest.current.onClose();
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, []);
-  if (control.enlarged) {
-    return (
-      <div className="cn-gl-callout-shade">
-        <div ref={card} className="cn-gl-callout cn-gl-callout-big" role="group">
-          {children}
-        </div>
-      </div>
-    );
-  }
-  const pct = at.x / 10;
-  const right = pct > 50;
-  const style = {
-    top: at.y + ROW / 2 + 4,
-    ...(right ? { right: `calc(${String(100 - pct)}% - 40px)` } : { left: `calc(${String(pct)}% - 40px)` }),
-  };
-  return (
-    <div ref={card} className={classes('cn-gl-callout', right && 'cn-gl-callout-right')} style={style} role="group">
-      <i className="cn-gl-callout-tip" aria-hidden="true" />
-      {children}
-    </div>
-  );
-}
+/** Where a priority goal's road ahead starts: its train, or where its open branches rejoin. */
+const roadFrom = (row: Placed): number => (row.open && row.goal.at < LINE_JOIN ? JOIN : x(row.goal.at));
 
 export function GoalLineStrip({
   line,
@@ -469,8 +460,6 @@ export function GoalLineStrip({
 }): JSX.Element {
   const { rows, height } = place(line.goals, pressed);
   const anchor = callout === null ? null : anchorOf(rows, selected);
-  const drawGoal = (row: Placed): boolean =>
-    !row.open || row.goal.at === 0 || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
   return (
     <section className="cn-card cn-gl" aria-label="Goals in flight, and where each is stopped">
       {line.goals.length === 0 ? (
@@ -492,6 +481,7 @@ export function GoalLineStrip({
             ))}
             {rows.map((row) => (
               <span key={row.goal.ref}>
+                <Express on={row.goal.priority} from={roadFrom(row)} to={x(LINE_STATIONS.length - 1)} y={row.y} />
                 {row.heads.map((head) => (
                   <OwnerStop
                     key={head.key}
@@ -500,8 +490,10 @@ export function GoalLineStrip({
                     left={ox(head.kind === 'module' ? 0 : 1) / 10}
                   />
                 ))}
-                {drawGoal(row) && <Train train={row.goal} y={row.y} selected={selected} onPick={onPick} />}
-                <Worker train={row.goal} y={row.y} onAgent={onAgent} />
+                {drawGoal(row) && (
+                  <Train train={row.goal} y={row.y} priority={row.goal.priority} selected={selected} onPick={onPick} />
+                )}
+                <Worker train={row.goal} y={row.y} priority={row.goal.priority} onAgent={onAgent} />
                 {drawGoal(row) && <Reason text={row.why} y={row.y} />}
                 {row.parts.map(({ part, y, why }) => {
                   const at = part.state === 'done' ? { at: JOIN - 2 * BEND } : {};
@@ -516,7 +508,7 @@ export function GoalLineStrip({
               </span>
             ))}
             {anchor !== null && (
-              <Callout at={anchor} control={control}>
+              <Callout at={{ x: anchor.x, y: anchor.y + ROW / 2 + 4 }} control={control}>
                 {callout}
               </Callout>
             )}

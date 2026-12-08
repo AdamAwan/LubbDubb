@@ -16,6 +16,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **A goal's parts are drawn as branches where the goal is stopped on an ask**, unless the operator has folded or opened it themselves. → [§](#parts) · `test/goalLine.test.ts`
 - **The line is grouped by owner**: each goal hangs from its feature and each feature from its module, upstream of Plan, and no module or feature is drawn in two places. A goal with no feature hangs from the module the extension placed its own item in, under _No feature_; with no answer, or `{ module: null }`, it is _In no module_. → [§](#owners-on-the-line) · `test/goalLine.test.ts`
 - **An urgent ask comes first, and says why**: a goal holding an ask with a priority reason leads its feature, its feature leads its module, and its module leads the line; that ask is in front before any other but a recovery. → [§](#urgent-asks) · `test/goalLine.test.ts`
+- **A goal the operator flagged a priority is drawn as an express on the line**, in gold, never in a colour that says a state; an urgent ask's red still wins on the signal it is on. → [§](#priority-goals) · `test/goalLine.test.ts`
 - **One ask is in front at a time, opened with its own controls**; the line adds no way to answer that the ask card lacks. → [§](#the-ask-in-front) · `test/needsYouPage.test.ts`
 - **The line is never capped in height, and opening an ask never moves it**: the ask in front floats over the rows under its train rather than pushing them down. → [§](#the-callout) · `test/needsYouPage.test.ts`
 - **Which ask is in front, its fold and the operator's folds on the line live in the address**, so reload and the back button keep them. → [§](#where-the-page-is) · `test/needsYouPage.test.ts`
@@ -190,6 +191,30 @@ no alert of its own; it reorders and marks what is already there.
 - **The ask in front.** The queue already puts urgent asks first, so the page opens on one, and the
   callout leads with "Why first:" and its reason.
 - **The tab.** Needs you carries a red "N urgent" badge in the top bar.
+
+## Priority goals
+
+A goal the operator flagged a priority (`Issue.priority`, the flag the goal's header sets and the
+[queue reads](14-priorities.md)) is drawn as an **express** on the line. Urgency and priority are two
+things: an urgent ask is the project's judgement that customers are exposed now, and red; a priority
+is the operator's word that this goal's work goes first, and gold (`--amber`), a hue no train state
+uses — stopped is orange, urgent red, moving green, watching blue. A goal can be both, and both are
+drawn. The line adds no order of its own for the flag: a priority goal stands where the queue's order,
+which takes it first, puts it within [its owners](#owners-on-the-line).
+
+`LineGoal.priority` is set once in `goalLine`. On a priority goal's row:
+
+- **Its name** carries a gold ★, with a gold edge and wash on the row.
+- **Its track** is gold from the feature's join to Watch, under a gold halo that pulses.
+- **Ahead of its train**, gold chevrons stream toward Watch — from its train, or from where its
+  branches rejoin where its parts are drawn — the clear road a priority has.
+- **Its train** wears a gold livery: the worker's badge, ping and glow are gold, as is the dot or the
+  signal's dot, unless that signal's ask is urgent, which stays red. A gold ring turns round it and
+  sparks fly back off it. Only the goal's own train is dressed; its parts are not.
+- **The light along its runs**, the goal's and its parts', runs faster than the rest of the fleet's.
+
+Motion — the halo, the chevrons, the ring, the sparks — stops where the operator's system asks for
+reduced motion; the gold stays.
 
 ## The ask in front
 

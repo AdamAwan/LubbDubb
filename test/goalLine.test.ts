@@ -194,6 +194,21 @@ test('goals holding an ask with a priority reason lead their feature and module'
   );
 });
 
+test('a goal the operator flagged a priority is marked on the line', () => {
+  const flagged = goalLine(view()).goals;
+  assert.deepEqual(
+    flagged.filter((goal) => goal.priority).map((goal) => goal.ref),
+    ['issue:390'],
+  );
+
+  const unflagged = goalLine(
+    view((state) => {
+      state.world.issues = state.world.issues.map((issue) => ({ ...issue, priority: null }));
+    }),
+  ).goals;
+  assert.ok(unflagged.every((goal) => !goal.priority));
+});
+
 test('an urgent goal shows only its stopped parts until the operator opens it', () => {
   const goal = goalLine(
     view((state) => {

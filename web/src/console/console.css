@@ -10930,3 +10930,189 @@ span.cn-gl-dot {
 .listen-band .cn-listen-acts button {
   margin-left: 0;
 }
+
+/* A priority goal's express lane: a gold halo along its track, chevrons streaming ahead of its train. */
+.cn-gl-express-halo {
+  stroke: var(--amber);
+  stroke-width: 16;
+  stroke-linecap: round;
+  opacity: 0.12;
+  filter: drop-shadow(0 0 6px var(--amber));
+  animation: cn-gl-halo 1.2s ease-in-out infinite;
+}
+@keyframes cn-gl-halo {
+  0%,
+  100% {
+    opacity: 0.1;
+    stroke-width: 12;
+  }
+  50% {
+    opacity: 0.32;
+    stroke-width: 20;
+  }
+}
+/* The priority goal's train: a gold ring turning round it, over a soft gold aura. */
+.cn .cn-gl-ringed {
+  overflow: visible;
+}
+.cn-gl-ringed::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cn-gl-ring, 24px);
+  height: var(--cn-gl-ring, 24px);
+  margin: calc(var(--cn-gl-ring, 24px) / -2) 0 0 calc(var(--cn-gl-ring, 24px) / -2);
+  box-sizing: border-box;
+  border: 2px dashed var(--amber);
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--amber) 70%, transparent),
+    inset 0 0 6px color-mix(in srgb, var(--amber) 40%, transparent);
+  animation: cn-gl-ring 6s linear infinite;
+  pointer-events: none;
+}
+.cn .cn-gl-worker.cn-gl-ringed {
+  --cn-gl-ring: 40px;
+}
+.cn-gl-signal.cn-gl-ringed::after {
+  left: 13px;
+}
+@keyframes cn-gl-ring {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.cn-gl-track.cn-gl-track-priority {
+  stroke: color-mix(in srgb, var(--amber) 45%, var(--cn-line));
+}
+.cn-gl-trunk.cn-gl-trunk-priority {
+  stroke: color-mix(in srgb, var(--amber) 70%, var(--cn-line));
+}
+.cn-gl-express {
+  position: absolute;
+  height: 10px;
+  transform: translateY(-50%);
+  background: var(--amber);
+  opacity: 0.75;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(90deg, transparent, black 18px, black calc(100% - 24px), transparent),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M4 1.5l4 3.5-4 3.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  mask-size:
+    100% 100%,
+    14px 10px;
+  mask-repeat: no-repeat, repeat-x;
+  mask-composite: intersect;
+  filter: drop-shadow(0 0 3px var(--amber));
+  animation: cn-gl-express 0.9s linear infinite;
+}
+@keyframes cn-gl-express {
+  from {
+    mask-position:
+      0 0,
+      0 0;
+  }
+  to {
+    mask-position:
+      0 0,
+      14px 0;
+  }
+}
+.cn-gl-label.cn-gl-label-priority {
+  box-shadow: inset 3px 0 0 var(--amber);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 14%, transparent), transparent 70%);
+}
+.cn-gl-label em.cn-gl-priority {
+  font-size: 13px;
+  color: var(--amber);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--amber) 60%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-express,
+  .cn-gl-express-halo,
+  .cn-gl-ringed::after {
+    animation: none;
+  }
+}
+.cn-gl-comet.cn-gl-comet-priority {
+  animation-duration: 1.2s;
+}
+/* Sparks flicking backwards off the priority train, each on its own beat. */
+.cn-gl-sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.cn-gl-signal .cn-gl-sparks {
+  left: 13px;
+}
+.cn-gl-sparks i {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 6px 1px var(--amber);
+  opacity: 0;
+  animation: cn-gl-spark 0.9s ease-out infinite;
+}
+.cn-gl-sparks i:nth-child(1) {
+  --cn-gl-spark-x: -26px;
+  --cn-gl-spark-y: 9px;
+}
+.cn-gl-sparks i:nth-child(2) {
+  --cn-gl-spark-x: -34px;
+  --cn-gl-spark-y: -7px;
+  animation-delay: 0.25s;
+  animation-duration: 1.1s;
+}
+.cn-gl-sparks i:nth-child(3) {
+  --cn-gl-spark-x: -20px;
+  --cn-gl-spark-y: 13px;
+  animation-delay: 0.5s;
+  animation-duration: 0.8s;
+}
+.cn-gl-sparks i:nth-child(4) {
+  --cn-gl-spark-x: -30px;
+  --cn-gl-spark-y: -11px;
+  animation-delay: 0.7s;
+  animation-duration: 1s;
+}
+@keyframes cn-gl-spark {
+  0% {
+    transform: translate(-10px, 6px) scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--cn-gl-spark-x), var(--cn-gl-spark-y)) scale(0.2);
+    opacity: 0;
+  }
+}
+/* The priority train's gold livery: its badge, ping and glow all in gold. */
+.cn .cn-gl-worker.cn-gl-ringed {
+  --cn-gl-tone: var(--amber);
+  background: color-mix(in srgb, var(--amber) 16%, var(--cn-panel));
+}
+.cn .cn-gl-worker.cn-gl-ringed svg {
+  filter: drop-shadow(0 0 4px var(--amber));
+}
+.cn-gl-dot.cn-gl-ringed,
+.cn-gl-signal.cn-gl-ringed:not(.cn-gl-signal-urgent) .cn-gl-dot {
+  border-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 35%, var(--cn-panel));
+  box-shadow: 0 0 8px var(--amber);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-sparks {
+    display: none;
+  }
+}
