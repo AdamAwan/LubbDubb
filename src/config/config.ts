@@ -134,6 +134,7 @@ export interface Config {
   agentResumeAttempts: number;
   mcpArgsRetentionDays: number;
   historyRetentionDays: number;
+  decisionRetentionDays: number;
   recordingRetentionDays: number;
   claudeCommand: string;
   claudeArgs: string[];
@@ -330,6 +331,7 @@ const DEFAULTS: Config = {
   agentResumeAttempts: 3,
   mcpArgsRetentionDays: DEFAULT_MCP_ARGS_RETENTION_DAYS,
   historyRetentionDays: 90,
+  decisionRetentionDays: 30,
   recordingRetentionDays: 14,
   claudeCommand: 'claude',
   claudeArgs: [],

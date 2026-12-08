@@ -288,6 +288,7 @@ function retentionDesks(config: Config, store: Store, errors: ErrorLog) {
     retention: new HistoryRetentionDesk({
       store,
       retentionDays: config.historyRetentionDays,
+      decisionRetentionDays: config.decisionRetentionDays,
       feedRetentionDays: config.supervisor.feedRetentionDays,
       errors,
     }),

@@ -5,7 +5,7 @@ import { DailySweep } from './dailySweep.js';
 // → docs/spec/14-persistence.md#history-retention
 
 export interface RetentionSweep {
-  transcriptChunks: number;
+  transcripts: number;
   decisions: number;
   errors: number;
   taskPrompts: number;
@@ -16,6 +16,8 @@ export interface RetentionSweep {
 interface HistoryRetentionDeps {
   store: Store;
   retentionDays: number;
+  /** `decisionRetentionDays`; absent uses `retentionDays`, 0 keeps every decision. */
+  decisionRetentionDays?: number;
   /** `supervisor.feedRetentionDays`; absent keeps every feed row. */
   feedRetentionDays?: number;
   errors: ErrorRecorder;
@@ -25,14 +27,12 @@ interface HistoryRetentionDeps {
 
 const BATCH_ROWS = 2000;
 
-const TRANSCRIPT_BATCH_ROWS = 250;
-
 const AGENT_PAGE = 200;
 
 const VACUUM_PAGES = 256;
 
 const EMPTY: RetentionSweep = {
-  transcriptChunks: 0,
+  transcripts: 0,
   decisions: 0,
   errors: 0,
   taskPrompts: 0,
@@ -47,11 +47,13 @@ function nextTurn(): Promise<void> {
 export class HistoryRetentionDesk {
   private readonly window: DailySweep;
   private readonly feedWindow: DailySweep;
+  private readonly decisionWindow: DailySweep;
   private running = false;
 
   constructor(private readonly deps: HistoryRetentionDeps) {
     this.window = new DailySweep(deps.retentionDays, deps.now);
     this.feedWindow = new DailySweep(deps.feedRetentionDays ?? 0, deps.now);
+    this.decisionWindow = new DailySweep(deps.decisionRetentionDays ?? deps.retentionDays, deps.now);
   }
 
   get enabled(): boolean {
@@ -123,7 +125,6 @@ export class HistoryRetentionDesk {
     const before = this.window.cutoff();
     const held = this.held();
     const rows = this.deps.batchRows ?? BATCH_ROWS;
-    const chunkRows = this.deps.batchRows ?? TRANSCRIPT_BATCH_ROWS;
 
     let after = '';
     for (;;) {
@@ -131,12 +132,15 @@ export class HistoryRetentionDesk {
       const ids = store.agents.listRetiredAgentIds({ before, ...held, after, limit: AGENT_PAGE });
       if (ids.length === 0) break;
       after = ids[ids.length - 1]!;
-      tally.transcriptChunks += await this.batched(tally, () => store.transcripts.deleteTranscripts(ids, chunkRows));
+      tally.transcripts += store.transcripts.deleteTranscripts(ids);
       await nextTurn();
     }
-    tally.decisions = await this.batched(tally, () => store.decisions.pruneDecisions(before, rows));
+    if (this.decisionWindow.enabled) {
+      const decisionsBefore = this.decisionWindow.cutoff();
+      tally.decisions = await this.batched(tally, () => store.decisions.pruneDecisions(decisionsBefore, rows));
+    }
     tally.errors = await this.batched(tally, () => store.errors.pruneErrors(before, rows));
-    tally.taskPrompts = await this.batched(tally, () => store.tasks.compactTaskPrompts(before, held.heldTaskIds, rows));
+    tally.taskPrompts = store.tasks.compactTaskPrompts(before, held.heldTaskIds);
     if (tally.batches > 0) tally.freePagesLeft = await this.reclaim();
   }
 

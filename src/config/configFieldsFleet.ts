@@ -208,7 +208,13 @@ export const FLEET_FIELDS: readonly ConfigField[] = [
     path: 'historyRetentionDays',
     type: 'number',
     access: 'plain',
-    why: 'How long finished agents keep their transcripts, the decision log keeps its rows, and finished tasks keep their prompts, in days. Task and agent rows themselves are kept. 0 keeps everything.',
+    why: 'How long finished agents keep their transcripts and finished tasks keep their prompts, in days. Task and agent rows themselves are kept. 0 keeps everything, decisions included.',
+  },
+  {
+    path: 'decisionRetentionDays',
+    type: 'number',
+    access: 'plain',
+    why: 'How long the decision log keeps its rows, in days. It is the fastest-growing table, so it has its own, shorter window. 0 keeps every decision.',
   },
   {
     path: 'recordingRetentionDays',

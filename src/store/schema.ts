@@ -14,7 +14,6 @@ import { ISSUE_VERDICTS_SCHEMA } from './schema/issueVerdicts.js';
 import { INSTRUCTIONS_SCHEMA } from './schema/instructions.js';
 import { SCRATCH_SCHEMA } from './schema/scratch.js';
 import { PLANS_SCHEMA } from './schema/plans.js';
-import { TRANSCRIPTS_SCHEMA } from './schema/transcripts.js';
 import { ESCALATIONS_SCHEMA } from './schema/escalations.js';
 import { LANDINGS_SCHEMA } from './schema/landings.js';
 import { BRANCH_REAPS_SCHEMA } from './schema/branchReaps.js';
@@ -91,7 +90,6 @@ export const SCHEMA =
   INSTRUCTIONS_SCHEMA +
   SCRATCH_SCHEMA +
   PLANS_SCHEMA +
-  TRANSCRIPTS_SCHEMA +
   ESCALATIONS_SCHEMA +
   LANDINGS_SCHEMA +
   BRANCH_REAPS_SCHEMA +

@@ -66,6 +66,7 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
       'agentResumeAttempts',
       'mcpArgsRetentionDays',
       'historyRetentionDays',
+      'decisionRetentionDays',
       'recordingRetentionDays',
       'whitelistedApprovals',
       'claudeCommand',

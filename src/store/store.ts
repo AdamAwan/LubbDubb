@@ -59,6 +59,7 @@ import { SendBackStore } from './sendBacks.js';
 import { FindingStore } from './findings.js';
 import { LabelStore } from './labels.js';
 import { TranscriptStore } from './transcripts.js';
+import { moveTextOutOfTables, openTextFiles, textFilesRoot, type TextFiles } from './textFiles.js';
 import { EscalationStore } from './escalations.js';
 import { StackLandingStore } from './landings.js';
 import { BranchReapStore } from './branchReaps.js';
@@ -147,7 +148,8 @@ const CLAIM_FOLD_RETIRED_SHAPES: readonly RetiredShape[] = [
   { table: 'findings', detect: (columns) => columns.includes('agent_id') && !columns.includes('subject') },
 ];
 
-function migrate(db: Database.Database, clock: Clock): void {
+function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
+  moveTextOutOfTables(db, files);
   renameTables(db, ISSUE_VERDICT_RENAMES);
   dropRetiredShapes(db, CLAIM_FOLD_RETIRED_SHAPES);
   dropRetiredTables(db, [
@@ -223,10 +225,23 @@ function migrate(db: Database.Database, clock: Clock): void {
   repairPartRefGoals(db);
 }
 
-function openContext(dbPath: string, clock: Clock, reads: ReadObserver | undefined): StoreContext {
+interface StoreFiles {
+  transcripts: TextFiles;
+  prompts: TextFiles;
+}
+
+function openContext(
+  dbPath: string,
+  clock: Clock,
+  reads: ReadObserver | undefined,
+): { ctx: StoreContext; files: StoreFiles } {
+  const root = textFilesRoot(dbPath);
+  const files = { transcripts: openTextFiles(root, 'transcripts'), prompts: openTextFiles(root, 'task-prompts') };
   const db = openDatabase(dbPath);
-  migrate(db, clock);
-  return { db, now: clock, prep: createPrepare(db, reads) };
+  migrate(db, clock, files);
+  if (dbPath !== ':memory:' && db.pragma('auto_vacuum', { simple: true }) !== AUTO_VACUUM_INCREMENTAL)
+    db.exec('VACUUM');
+  return { ctx: { db, now: clock, prep: createPrepare(db, reads) }, files };
 }
 
 export class Store {
@@ -309,9 +324,9 @@ export class Store {
   readonly pool: PoolStore;
 
   constructor(dbPath: string, clock: Clock = systemClock, reads?: ReadObserver) {
-    const ctx = openContext(dbPath, clock, reads);
+    const { ctx, files } = openContext(dbPath, clock, reads);
     this.db = ctx.db;
-    this.tasks = new TaskStore(ctx);
+    this.tasks = new TaskStore(ctx, files.prompts);
     this.jobs = new JobStore(ctx);
     this.schedules = new JobScheduleStore(ctx);
     this.priority = new PriorityStore(ctx);
@@ -349,7 +364,7 @@ export class Store {
     this.findings = new FindingStore(ctx);
     this.labels = new LabelStore(ctx);
     this.agents = new AgentStore(ctx);
-    this.transcripts = new TranscriptStore(ctx);
+    this.transcripts = new TranscriptStore(files.transcripts);
     this.escalations = new EscalationStore(ctx);
     this.landings = new StackLandingStore(ctx);
     this.branchReaps = new BranchReapStore(ctx);
@@ -399,7 +414,7 @@ export class Store {
   }
 
   reclaimFreePages(pages: number): number {
-    if (this.db.pragma('auto_vacuum', { simple: true }) !== 2) return 0;
+    if (this.db.pragma('auto_vacuum', { simple: true }) !== AUTO_VACUUM_INCREMENTAL) return 0;
     this.db.exec(`PRAGMA incremental_vacuum(${String(Math.max(1, Math.floor(pages)))})`);
     return this.db.pragma('freelist_count', { simple: true }) as number;
   }
@@ -415,11 +430,19 @@ export class Store {
   }
 }
 
+const AUTO_VACUUM_INCREMENTAL = 2;
+const CACHE_KIB = 64 * 1024;
+const MMAP_BYTES = 256 * 1024 * 1024;
+
 function openDatabase(dbPath: string): Database.Database {
   if (dbPath !== ':memory:') mkdirSync(dirname(dbPath), { recursive: true });
   const db = new Database(dbPath);
   db.pragma('auto_vacuum = INCREMENTAL');
   db.pragma('journal_mode = WAL');
+  db.pragma('synchronous = NORMAL');
+  db.pragma(`cache_size = -${String(CACHE_KIB)}`);
+  db.pragma(`mmap_size = ${String(MMAP_BYTES)}`);
+  db.pragma('temp_store = MEMORY');
   db.pragma('foreign_keys = ON');
   return db;
 }

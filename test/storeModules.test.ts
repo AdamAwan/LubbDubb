@@ -21,6 +21,7 @@ const NOT_DOMAIN_MODULES = [
   'src/store/schema.ts',
   'src/store/context.ts',
   'src/store/rowList.ts',
+  'src/store/textFiles.ts',
   'src/store/migrate.ts',
   'src/store/verdicts.ts',
 ];

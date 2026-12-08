@@ -195,9 +195,9 @@ test("a store from before task_prompts moves each brief out of the task's row, a
     assert.ok(!columns.includes('prompt'), 'the list scan no longer steps over every brief');
     const indexes = (after.prepare(`PRAGMA index_list(tasks)`).all() as { name: string }[]).map((i) => i.name);
     assert.ok(indexes.includes('idx_tasks_status'), 'the indexes are rebuilt on the new table');
-    assert.equal(
-      (after.prepare(`SELECT count(*) AS n FROM task_prompts`).get() as { n: number }).n,
-      1,
+    assert.deepEqual(
+      readdirSync(join(`${dbPath}-files`, 'task-prompts')),
+      ['task_live.gz'],
       'only a brief that was kept is carried',
     );
   } finally {
@@ -205,14 +205,14 @@ test("a store from before task_prompts moves each brief out of the task's row, a
   }
 });
 
-test('a task is written with its brief, and a compacted brief is a deleted row', () => {
+test('a task is written with its brief, and a compacted brief is a deleted file', () => {
   const store = new Store(':memory:', clockAt(Date.parse('2026-01-01T00:00:00Z')).now);
   try {
     const task = seed(store, 'issue:1', 'done');
     const empty = store.tasks.createTask({ kind: 'code', title: 'e', prompt: '', branch: 'b', originRef: null });
     assert.equal(store.tasks.getTask(task.id)?.prompt, 'p');
     assert.equal(store.tasks.getTask(empty.id)?.prompt, '');
-    assert.equal(store.tasks.compactTaskPrompts('2027-01-01T00:00:00.000Z', [], 10), 1, 'only the brief that exists');
+    assert.equal(store.tasks.compactTaskPrompts('2027-01-01T00:00:00.000Z', []), 1, 'only the brief that exists');
     assert.equal(store.tasks.getTask(task.id)?.prompt, '');
     assert.equal(store.tasks.listTasks().length, 2, 'the task rows stay');
   } finally {

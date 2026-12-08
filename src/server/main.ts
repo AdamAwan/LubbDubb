@@ -125,6 +125,12 @@ function stopDesks(system: System): void {
   system.runtimeHealth.stop();
 }
 
+function startWatching(system: System): void {
+  announceExtensions(system);
+  system.store.tasks.listTasks();
+  system.runtimeHealth.start();
+}
+
 async function main(): Promise<void> {
   const config = loadDeploymentConfig();
   const extensions = await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS });
@@ -138,8 +144,7 @@ async function main(): Promise<void> {
     console.error('[lubbdubb] fatal:', err);
     process.exit(1);
   });
-  announceExtensions(system);
-  system.runtimeHealth.start();
+  startWatching(system);
 
   clearVivarium(system);
 

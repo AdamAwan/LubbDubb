@@ -29,10 +29,6 @@ CREATE INDEX IF NOT EXISTS idx_tasks_origin ON tasks(origin_ref);
 
 CREATE INDEX IF NOT EXISTS idx_tasks_updated ON tasks(updated_at);
 
--- A task's brief, apart from its row: the held task list scans every row, and a brief in the row
--- made that scan read every brief's overflow pages. → docs/spec/13-store-reads.md#held-lists
-CREATE TABLE IF NOT EXISTS task_prompts (
-  task_id TEXT PRIMARY KEY,
-  prompt  TEXT NOT NULL
-);
+-- The held task list reads every row newest first; this gives it that order without a sort.
+CREATE INDEX IF NOT EXISTS idx_tasks_created ON tasks(created_at DESC);
 `;

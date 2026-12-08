@@ -556,6 +556,7 @@ const GROUPS: readonly { title: string; seeds: readonly Seed[] }[] = [
       ['agentSilenceParkMs', 1_800_000, true],
       ['agentResumeAttempts', 3, true],
       ['historyRetentionDays', 90, true],
+      ['decisionRetentionDays', 30, true],
       ['recordingRetentionDays', 14, true],
       ['claudeCommand', 'claude', true],
       ['claudeArgs', [], true],

@@ -60,6 +60,7 @@ Read in order; each builds on the ones before it.
 | [36 — The plan on a pull request](spec/36-the-plan-on-a-pull-request.md)  | A pull request shows the plan it was built from until somebody describes it                       |
 | [37 — The local queue](spec/37-the-local-queue.md)                        | One queue for the one local environment, its supervisor, hard limits and tab                      |
 | [38 — An unanswered story order holds](spec/38-unanswered-story-order.md) | A story a proposed order would hold waits for the answer: no planning, plan ask or dispatch       |
+| [39 — Text out of the store](spec/39-text-out-of-the-store.md)            | Transcripts and briefs as files, the connection's pragmas, the decisions window, the task list    |
 
 ## What v2 inherits: `v1/`
 

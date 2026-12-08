@@ -60,7 +60,7 @@ separates them.
 The trim is on both fields together, deliberately. Two names for one tenant differing only by
 whitespace is how a freshness stamp comes to match nothing, so a variable set to `' tenant-9 '`
 resolves to `tenant-9` for the lock and for the command alike. The operator's own
-`remoteValidation.tenants` entry is trimmed on the same ground: it is the *same* per-operator tenant
+`remoteValidation.tenants` entry is trimmed on the same ground: it is the _same_ per-operator tenant
 from the other of its two sources, and `" tenant-9 "` in the file beside `tenant-9` in the variable
 would otherwise be two lock keys and two stamp rows for one tenant. A literal `validate.tenant` and a
 provisioned name are the project's own strings and are left as they are written.

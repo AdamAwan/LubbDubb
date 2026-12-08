@@ -134,16 +134,18 @@ stored after it read each brief whole. Most of the table was briefs (64 MB of a 
 after a restart none of those pages were cached. An index covering the list's columns did not help:
 it copied the overflow along with the summaries.
 
-So a task's brief lives in `task_prompts`, keyed by task id, and `tasks` holds only what the list
-reads. `getTask` and the other reads that hand out a whole `Task` join it back, `''` where there
-is none. `createTask` writes both rows in one transaction, and only a non-empty brief gets one.
-Compacting a finished task's brief ([history retention](../v1/14-persistence.md)) deletes its row
-there rather than blanking a column, so the task's own row is never written and the held list is not
-touched. At that deployment's shape the scan reads a tenth of the pages, about 30 ms warm against 90.
+So a task's brief lives apart from its row, and `tasks` holds only what the list reads. It was a
+`task_prompts` table; it is now a file per task ([39](39-text-out-of-the-store.md#the-files)).
+`getTask` and the other reads that hand out a whole `Task` read it back, `''` where there is none,
+and only a non-empty brief is written. Compacting a finished task's brief
+([39](39-text-out-of-the-store.md#retention)) removes its file rather than blanking a column, so the
+task's own row is never written and the held list is not touched. At that deployment's shape the
+scan reads a tenth of the pages, about 30 ms warm against 90.
 
 A store from before this is rebuilt once at boot (`TASK_REBUILDS`, keyed on `tasks.prompt`). Every
 row is copied with its `rowid`, which the list's order ends on, every column the old table had is
-carried and any it lacked is null, and each non-empty brief moves to `task_prompts`. At 8,761 tasks
+carried and any it lacked is null, and each non-empty brief has already been written to its file by
+then ([39](39-text-out-of-the-store.md#moving-an-older-database)). At 8,761 tasks
 this takes about a second, once, before the server listens. Because the new table declares every
 column, `tasks` has no `ColumnMigrations` entry; a column added later needs one again.
 

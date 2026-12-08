@@ -5,8 +5,9 @@ import type { ExtraMcpServer, Task, TaskSummary } from '../types.js';
 import { columnNames, type TableRebuild } from './migrate.js';
 import type { StoreContext } from './context.js';
 import { RowList, type HeldRow } from './rowList.js';
+import type { TextFiles } from './textFiles.js';
 
-// → docs/spec/14-persistence.md, docs/spec/13-store-reads.md#held-lists
+// → docs/spec/14-persistence.md, docs/spec/13-store-reads.md#held-lists, docs/spec/39-text-out-of-the-store.md
 
 export const TASK_REBUILDS: readonly TableRebuild[] = [
   {
@@ -15,19 +16,23 @@ export const TASK_REBUILDS: readonly TableRebuild[] = [
     copy: (old, db) => {
       const carried = new Set(columnNames(db, old));
       const columns = ['rowid', ...columnNames(db, 'tasks').filter((c) => carried.has(c))].join(', ');
-      return `
-        INSERT INTO tasks (${columns}) SELECT ${columns} FROM ${old};
-        INSERT INTO task_prompts (task_id, prompt) SELECT id, prompt FROM ${old} WHERE prompt <> ''`;
+      return `INSERT INTO tasks (${columns}) SELECT ${columns} FROM ${old}`;
     },
   },
 ];
 
-const TASK_SQL = `SELECT t.*, COALESCE(p.prompt, '') AS prompt FROM tasks t LEFT JOIN task_prompts p ON p.task_id = t.id`;
+const TASK_SQL = `SELECT t.* FROM tasks t`;
+
+const HELD_PROMPTS = 256;
 
 export class TaskStore {
   private readonly summaries: RowList<TaskSummary>;
+  private readonly prompts = new Map<string, string>();
 
-  constructor(private readonly ctx: StoreContext) {
+  constructor(
+    private readonly ctx: StoreContext,
+    private readonly promptFiles: TextFiles,
+  ) {
     this.summaries = new RowList(ctx.db, {
       all: () =>
         (
@@ -107,16 +112,13 @@ export class TaskStore {
       profileSource: input.profileSource ?? null,
     };
     const row = taskToRow(task);
-    this.ctx.db.transaction(() => {
-      this.ctx
-        .prep(
-          `INSERT INTO tasks (id, kind, title, branch, origin_ref, origin_title, origin_summary, dispatch_reason, rule, ci_checks, mcp_servers, model, effort, permission_mode, permission_auto_approve, profile, profile_source, status, agent_id, created_at, updated_at)
+    if (task.prompt !== '') this.promptFiles.write(task.id, task.prompt);
+    this.ctx
+      .prep(
+        `INSERT INTO tasks (id, kind, title, branch, origin_ref, origin_title, origin_summary, dispatch_reason, rule, ci_checks, mcp_servers, model, effort, permission_mode, permission_auto_approve, profile, profile_source, status, agent_id, created_at, updated_at)
          VALUES (@id, @kind, @title, @branch, @originRef, @originTitle, @originSummary, @dispatchReason, @rule, @ciChecks, @mcpServers, @model, @effort, @permissionMode, @permissionAutoApprove, @profile, @profileSource, @status, @agentId, @createdAt, @updatedAt)`,
-        )
-        .run(row);
-      if (task.prompt !== '')
-        this.ctx.prep(`INSERT INTO task_prompts (task_id, prompt) VALUES (?, ?)`).run(task.id, task.prompt);
-    })();
+      )
+      .run(row);
     this.summaries.changed(task.id);
     return task;
   }
@@ -132,8 +134,8 @@ export class TaskStore {
   }
 
   getTask(id: string): Task | null {
-    const row = this.ctx.prep(`${TASK_SQL} WHERE t.id=?`).get(id) as TaskRow | undefined;
-    return row ? rowToTask(row) : null;
+    const row = this.ctx.prep(`${TASK_SQL} WHERE t.id=?`).get(id) as TaskSummaryRow | undefined;
+    return row ? this.withPrompt(row) : null;
   }
 
   listTasks(): readonly TaskSummary[] {
@@ -167,36 +169,45 @@ export class TaskStore {
   listOutstandingTasks(): Task[] {
     const rows = this.ctx
       .prep(`${TASK_SQL} WHERE t.status IN ${ACTIVE_TASK_STATUS_SQL} ORDER BY t.created_at ASC`)
-      .all() as TaskRow[];
-    return rows.map(rowToTask);
+      .all() as TaskSummaryRow[];
+    return rows.map((r) => this.withPrompt(r));
   }
 
-  compactTaskPrompts(before: string, heldTaskIds: readonly string[], limit: number): number {
-    const changed = this.ctx
-      .prep(
-        `DELETE FROM task_prompts WHERE task_id IN (
-           SELECT p.task_id FROM task_prompts p JOIN tasks t ON t.id = p.task_id
-           WHERE t.status NOT IN ${ACTIVE_TASK_STATUS_SQL}
-             AND t.updated_at < ?
-             AND t.id NOT IN (SELECT value FROM json_each(?))
-           LIMIT ?)`,
-      )
-      .run(before, JSON.stringify(heldTaskIds), limit).changes;
-    return changed;
+  /** Removes the prompt file of every finished task last touched before `before`, and of every task with no row. */
+  compactTaskPrompts(before: string, heldTaskIds: readonly string[]): number {
+    const stored = this.promptFiles.ids();
+    if (stored.length === 0) return 0;
+    const kept = new Set(
+      this.ctx.db
+        .prepare(
+          `SELECT id FROM tasks WHERE id IN (SELECT value FROM json_each(?))
+             AND (status IN ${ACTIVE_TASK_STATUS_SQL} OR updated_at >= ?)`,
+        )
+        .pluck()
+        .all(JSON.stringify(stored), before) as string[],
+    );
+    for (const id of heldTaskIds) kept.add(id);
+    let removed = 0;
+    for (const id of stored) {
+      if (kept.has(id)) continue;
+      this.prompts.delete(id);
+      if (this.promptFiles.remove(id)) removed += 1;
+    }
+    return removed;
   }
 
   findActiveTaskByOrigin(originRef: string): Task | null {
     const row = this.ctx
       .prep(`${TASK_SQL} WHERE t.origin_ref=? AND t.status IN ${ACTIVE_TASK_STATUS_SQL} LIMIT 1`)
-      .get(originRef) as TaskRow | undefined;
-    return row ? rowToTask(row) : null;
+      .get(originRef) as TaskSummaryRow | undefined;
+    return row ? this.withPrompt(row) : null;
   }
 
   findActiveTaskByBranch(branch: string): Task | null {
     const row = this.ctx
       .prep(`${TASK_SQL} WHERE t.branch=? AND t.status IN ${ACTIVE_TASK_STATUS_SQL} LIMIT 1`)
-      .get(branch) as TaskRow | undefined;
-    return row ? rowToTask(row) : null;
+      .get(branch) as TaskSummaryRow | undefined;
+    return row ? this.withPrompt(row) : null;
   }
 
   hasActiveTaskOnBranch(branch: string, exceptTaskId: string): boolean {
@@ -204,6 +215,16 @@ export class TaskStore {
       .prep(`SELECT 1 FROM tasks WHERE branch=? AND id<>? AND status IN ${ACTIVE_TASK_STATUS_SQL} LIMIT 1`)
       .get(branch, exceptTaskId);
     return row !== undefined;
+  }
+
+  private withPrompt(row: TaskSummaryRow): Task {
+    let prompt = this.prompts.get(row.id);
+    if (prompt === undefined) {
+      prompt = this.promptFiles.read(row.id) ?? '';
+      if (this.prompts.size >= HELD_PROMPTS) this.prompts.delete(this.prompts.keys().next().value!);
+      this.prompts.set(row.id, prompt);
+    }
+    return { ...rowToSummary(row), prompt };
   }
 }
 
@@ -259,10 +280,6 @@ type HeldTaskRow = TaskSummaryRow & { rowid: number };
 
 function heldSummary(r: HeldTaskRow): HeldRow<TaskSummary> {
   return { id: r.id, rowid: r.rowid, value: rowToSummary(r) };
-}
-
-interface TaskRow extends TaskSummaryRow {
-  prompt: string;
 }
 
 const RULE_OF_ORIGIN: readonly [RegExp, string][] = [
@@ -335,10 +352,6 @@ function taskToRow(task: Task) {
     permissionAutoApprove: task.permissionAutoApprove === null ? null : task.permissionAutoApprove ? 1 : 0,
     mcpServers: task.mcpServers === null ? null : JSON.stringify(task.mcpServers),
   };
-}
-
-function rowToTask(r: TaskRow): Task {
-  return { ...rowToSummary(r), prompt: r.prompt };
 }
 
 function rowToSummary(r: TaskSummaryRow): TaskSummary {

@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import Database from 'better-sqlite3';
 import type { Config } from '../src/config/config.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
@@ -61,7 +62,6 @@ const SUPERVISOR_TABLES = [
   'supervisor_timers',
   'supervisor_wakes',
   'supervisors',
-  'task_prompts',
 ];
 
 interface Migrated {
@@ -86,9 +86,18 @@ function migrate(): Migrated {
   return { dir, v1, v2 };
 }
 
+/** The text a v2 store keeps in a file beside the database; '' when there is none. */
+function filedText(path: string, kind: string, id: string): string {
+  const file = join(`${path}-files`, kind, `${id}.gz`);
+  return existsSync(file) ? gunzipSync(readFileSync(file)).toString() : '';
+}
+
+const digest = (rows: unknown): string => createHash('sha1').update(JSON.stringify(rows)).digest('hex');
+
 /**
  * Each table's rows, over the columns it had in `shape` where given, so a column v2 adds is not a rewritten row.
- * A task's brief moved to `task_prompts`, so it is joined back where v1 kept it.
+ * A task's brief and an agent's transcript moved to files, so each is read back where v1 kept it: the brief into
+ * its task's row, and a transcript as one text an agent.
  */
 function tableDigests(path: string, shape: Record<string, string[]> = {}): Record<string, string> {
   const db = new Database(path, { readonly: true });
@@ -99,17 +108,27 @@ function tableDigests(path: string, shape: Record<string, string[]> = {}): Recor
   ).map((r) => r.name);
   const out: Record<string, string> = {};
   for (const name of names) {
+    if (name === 'agent_transcripts') {
+      const agents = db
+        .prepare(
+          `SELECT agent_id AS id, group_concat(chunk, '') AS text FROM (SELECT agent_id, chunk FROM agent_transcripts ORDER BY agent_id, seq) GROUP BY agent_id ORDER BY agent_id`,
+        )
+        .all();
+      out[name] = digest(agents);
+      continue;
+    }
     const had = shape[name] ?? [];
-    const briefApart = name === 'tasks' && had.includes('prompt');
-    const column = (c: string): string =>
-      briefApart ? (c === 'prompt' ? `COALESCE(p.prompt, '') AS prompt` : `t."${c}"`) : `"${c}"`;
-    const columns = had.length > 0 ? had.map(column).join(', ') : '*';
-    const from = briefApart
-      ? `tasks t LEFT JOIN task_prompts p ON p.task_id = t.id ORDER BY t.rowid`
-      : `"${name}" ORDER BY rowid`;
-    out[name] = createHash('sha1')
-      .update(JSON.stringify(db.prepare(`SELECT ${columns} FROM ${from}`).all()))
-      .digest('hex');
+    const briefInFile = name === 'tasks' && had.includes('prompt');
+    const columns =
+      had.length > 0 ? had.map((c) => (briefInFile && c === 'prompt' ? `'' AS prompt` : `"${c}"`)).join(', ') : '*';
+    let rows = db.prepare(`SELECT ${columns} FROM "${name}" ORDER BY rowid`).all() as Record<string, unknown>[];
+    if (briefInFile) rows = rows.map((r) => ({ ...r, prompt: filedText(path, 'task-prompts', r.id as string) }));
+    out[name] = digest(rows);
+  }
+  const transcripts = join(`${path}-files`, 'transcripts');
+  if (!names.includes('agent_transcripts')) {
+    const ids = (existsSync(transcripts) ? readdirSync(transcripts) : []).map((f) => f.replace(/\.gz$/, '')).sort();
+    out['agent_transcripts'] = digest(ids.map((id) => ({ id, text: filedText(path, 'transcripts', id) })));
   }
   db.close();
   return out;
