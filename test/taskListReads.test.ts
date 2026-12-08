@@ -153,7 +153,69 @@ test('every statement that writes tasks is in TaskStore, and re-reads its row', 
   const methods = body.split(/\n {2}(?=\w+\()/).slice(1);
   const writing = methods.filter((m) => WRITE.test(m));
   assert.ok(writing.length >= 2, 'createTask and updateTask are found, or this proves nothing');
-  const promptOnly = /UPDATE tasks SET prompt = ''/;
-  for (const m of writing.filter((w) => !promptOnly.test(w)))
+  for (const m of writing)
     assert.match(m, /this\.summaries\.changed\(/, `${m.slice(0, m.indexOf('('))} must re-read its row`);
+});
+
+test("a store from before task_prompts moves each brief out of the task's row, and keeps every row and its order", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-'));
+  const dbPath = join(dir, 'old.sqlite');
+  const old = new Database(dbPath);
+  old.exec(`CREATE TABLE tasks (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, prompt TEXT NOT NULL, branch TEXT,
+    origin_ref TEXT, origin_title TEXT, origin_summary TEXT, dispatch_reason TEXT, status TEXT NOT NULL,
+    agent_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, rule TEXT, model TEXT);
+    CREATE INDEX idx_tasks_status ON tasks(status);`);
+  const insert = old.prepare(
+    `INSERT INTO tasks (rowid, id, kind, title, prompt, branch, origin_ref, status, created_at, updated_at, rule, model)
+     VALUES (?, ?, 'code', ?, ?, 'b', ?, ?, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', ?, 'opus')`,
+  );
+  insert.run(7, 'task_live', 'live', 'the live brief', 'issue:1', 'running', 'pr-ci-failing');
+  insert.run(3, 'task_old', 'old', '', 'issue:2', 'done', null);
+  old.close();
+
+  const store = new Store(dbPath);
+  try {
+    assert.equal(store.tasks.getTask('task_live')?.prompt, 'the live brief');
+    assert.equal(store.tasks.getTask('task_old')?.prompt, '', 'a compacted brief stays empty');
+    assert.equal(store.tasks.getTask('task_live')?.rule, 'pr-ci-failing', 'a carried column keeps its value');
+    assert.equal(store.tasks.getTask('task_live')?.mcpServers, null, 'a column the old table lacked is null');
+    assert.deepEqual(
+      store.tasks.listTasks().map((t) => t.id),
+      ['task_old', 'task_live'],
+      'one instant, so by rowid: the rowids came across',
+    );
+    assert.equal(store.tasks.findActiveTaskByOrigin('issue:1')?.prompt, 'the live brief');
+  } finally {
+    store.close();
+  }
+  const after = new Database(dbPath, { readonly: true });
+  try {
+    const columns = (after.prepare(`PRAGMA table_info(tasks)`).all() as { name: string }[]).map((c) => c.name);
+    assert.ok(!columns.includes('prompt'), 'the list scan no longer steps over every brief');
+    const indexes = (after.prepare(`PRAGMA index_list(tasks)`).all() as { name: string }[]).map((i) => i.name);
+    assert.ok(indexes.includes('idx_tasks_status'), 'the indexes are rebuilt on the new table');
+    assert.equal(
+      (after.prepare(`SELECT count(*) AS n FROM task_prompts`).get() as { n: number }).n,
+      1,
+      'only a brief that was kept is carried',
+    );
+  } finally {
+    after.close();
+  }
+});
+
+test('a task is written with its brief, and a compacted brief is a deleted row', () => {
+  const store = new Store(':memory:', clockAt(Date.parse('2026-01-01T00:00:00Z')).now);
+  try {
+    const task = seed(store, 'issue:1', 'done');
+    const empty = store.tasks.createTask({ kind: 'code', title: 'e', prompt: '', branch: 'b', originRef: null });
+    assert.equal(store.tasks.getTask(task.id)?.prompt, 'p');
+    assert.equal(store.tasks.getTask(empty.id)?.prompt, '');
+    assert.equal(store.tasks.compactTaskPrompts('2027-01-01T00:00:00.000Z', [], 10), 1, 'only the brief that exists');
+    assert.equal(store.tasks.getTask(task.id)?.prompt, '');
+    assert.equal(store.tasks.listTasks().length, 2, 'the task rows stay');
+  } finally {
+    store.close();
+  }
 });

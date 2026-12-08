@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
-import { backfillTaskDispatchKind, TASK_COLUMNS } from '../src/store/tasks.js';
-import { ensureColumns } from '../src/store/migrate.js';
+import { backfillTaskDispatchKind } from '../src/store/tasks.js';
 import { SCHEMA } from '../src/store/schema.js';
 
 const T = '2026-08-04T09:00:00.000Z';
@@ -10,10 +9,9 @@ const T = '2026-08-04T09:00:00.000Z';
 function legacyDb(originRef: string | null, dispatchReason: string | null) {
   const db = new Database(':memory:');
   db.exec(SCHEMA);
-  ensureColumns(db, TASK_COLUMNS);
   db.prepare(
-    `INSERT INTO tasks (id, kind, title, prompt, branch, origin_ref, dispatch_reason, status, created_at, updated_at)
-     VALUES ('t1', 'code', 'Fix CI', 'p', 'b', @originRef, @dispatchReason, 'done', @t, @t)`,
+    `INSERT INTO tasks (id, kind, title, branch, origin_ref, dispatch_reason, status, created_at, updated_at)
+     VALUES ('t1', 'code', 'Fix CI', 'b', @originRef, @dispatchReason, 'done', @t, @t)`,
   ).run({ originRef, dispatchReason, t: T });
   return db;
 }

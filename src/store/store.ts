@@ -13,7 +13,7 @@ import {
   type RetiredShape,
 } from './migrate.js';
 import { POOL_RETIRED_TABLES, PoolStore } from './pool.js';
-import { backfillTaskDispatchKind, TaskStore, TASK_COLUMNS } from './tasks.js';
+import { backfillTaskDispatchKind, TaskStore, TASK_REBUILDS } from './tasks.js';
 import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
 import { PauseStore } from './pauses.js';
@@ -162,10 +162,9 @@ function migrate(db: Database.Database, clock: Clock): void {
     ...UNDROPPED_RETIRED_TABLES,
   ]);
   const intentsAreNew = !tableExists(db, 'remote_run_intents');
-  rebuildTables(db, [...VALIDATION_REBUILDS, ...GRAPH_REBUILDS], () => db.exec(SCHEMA));
+  rebuildTables(db, [...VALIDATION_REBUILDS, ...GRAPH_REBUILDS, ...TASK_REBUILDS], () => db.exec(SCHEMA));
   const addedColumns: string[] = [];
   for (const columns of [
-    TASK_COLUMNS,
     AGENT_COLUMNS,
     DECISION_COLUMNS,
     HUMAN_TASK_COLUMNS,

@@ -2,28 +2,27 @@ import { nanoid } from 'nanoid';
 import type Database from 'better-sqlite3';
 import { ACTIVE_TASK_STATUS_SQL } from '../tasks.js';
 import type { ExtraMcpServer, Task, TaskSummary } from '../types.js';
-import type { ColumnMigrations } from './migrate.js';
+import { columnNames, type TableRebuild } from './migrate.js';
 import type { StoreContext } from './context.js';
 import { RowList, type HeldRow } from './rowList.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/14-persistence.md, docs/spec/13-store-reads.md#held-lists
 
-export const TASK_COLUMNS: ColumnMigrations = {
-  tasks: {
-    origin_title: 'TEXT',
-    origin_summary: 'TEXT',
-    dispatch_reason: 'TEXT',
-    rule: 'TEXT',
-    ci_checks: 'TEXT',
-    model: 'TEXT',
-    effort: 'TEXT',
-    permission_mode: 'TEXT',
-    permission_auto_approve: 'INTEGER',
-    profile: 'TEXT',
-    profile_source: 'TEXT',
-    mcp_servers: 'TEXT',
+export const TASK_REBUILDS: readonly TableRebuild[] = [
+  {
+    table: 'tasks',
+    keyedOn: 'prompt',
+    copy: (old, db) => {
+      const carried = new Set(columnNames(db, old));
+      const columns = ['rowid', ...columnNames(db, 'tasks').filter((c) => carried.has(c))].join(', ');
+      return `
+        INSERT INTO tasks (${columns}) SELECT ${columns} FROM ${old};
+        INSERT INTO task_prompts (task_id, prompt) SELECT id, prompt FROM ${old} WHERE prompt <> ''`;
+    },
   },
-};
+];
+
+const TASK_SQL = `SELECT t.*, COALESCE(p.prompt, '') AS prompt FROM tasks t LEFT JOIN task_prompts p ON p.task_id = t.id`;
 
 export class TaskStore {
   private readonly summaries: RowList<TaskSummary>;
@@ -107,12 +106,17 @@ export class TaskStore {
       profile: input.profile ?? null,
       profileSource: input.profileSource ?? null,
     };
-    this.ctx
-      .prep(
-        `INSERT INTO tasks (id, kind, title, prompt, branch, origin_ref, origin_title, origin_summary, dispatch_reason, rule, ci_checks, mcp_servers, model, effort, permission_mode, permission_auto_approve, profile, profile_source, status, agent_id, created_at, updated_at)
-         VALUES (@id, @kind, @title, @prompt, @branch, @originRef, @originTitle, @originSummary, @dispatchReason, @rule, @ciChecks, @mcpServers, @model, @effort, @permissionMode, @permissionAutoApprove, @profile, @profileSource, @status, @agentId, @createdAt, @updatedAt)`,
-      )
-      .run(taskToRow(task));
+    const row = taskToRow(task);
+    this.ctx.db.transaction(() => {
+      this.ctx
+        .prep(
+          `INSERT INTO tasks (id, kind, title, branch, origin_ref, origin_title, origin_summary, dispatch_reason, rule, ci_checks, mcp_servers, model, effort, permission_mode, permission_auto_approve, profile, profile_source, status, agent_id, created_at, updated_at)
+         VALUES (@id, @kind, @title, @branch, @originRef, @originTitle, @originSummary, @dispatchReason, @rule, @ciChecks, @mcpServers, @model, @effort, @permissionMode, @permissionAutoApprove, @profile, @profileSource, @status, @agentId, @createdAt, @updatedAt)`,
+        )
+        .run(row);
+      if (task.prompt !== '')
+        this.ctx.prep(`INSERT INTO task_prompts (task_id, prompt) VALUES (?, ?)`).run(task.id, task.prompt);
+    })();
     this.summaries.changed(task.id);
     return task;
   }
@@ -128,7 +132,7 @@ export class TaskStore {
   }
 
   getTask(id: string): Task | null {
-    const row = this.ctx.prep(`SELECT * FROM tasks WHERE id=?`).get(id) as TaskRow | undefined;
+    const row = this.ctx.prep(`${TASK_SQL} WHERE t.id=?`).get(id) as TaskRow | undefined;
     return row ? rowToTask(row) : null;
   }
 
@@ -162,7 +166,7 @@ export class TaskStore {
 
   listOutstandingTasks(): Task[] {
     const rows = this.ctx
-      .prep(`SELECT * FROM tasks WHERE status IN ${ACTIVE_TASK_STATUS_SQL} ORDER BY created_at ASC`)
+      .prep(`${TASK_SQL} WHERE t.status IN ${ACTIVE_TASK_STATUS_SQL} ORDER BY t.created_at ASC`)
       .all() as TaskRow[];
     return rows.map(rowToTask);
   }
@@ -170,12 +174,11 @@ export class TaskStore {
   compactTaskPrompts(before: string, heldTaskIds: readonly string[], limit: number): number {
     const changed = this.ctx
       .prep(
-        `UPDATE tasks SET prompt = '' WHERE rowid IN (
-           SELECT rowid FROM tasks
-           WHERE status NOT IN ${ACTIVE_TASK_STATUS_SQL}
-             AND updated_at < ?
-             AND prompt <> ''
-             AND id NOT IN (SELECT value FROM json_each(?))
+        `DELETE FROM task_prompts WHERE task_id IN (
+           SELECT p.task_id FROM task_prompts p JOIN tasks t ON t.id = p.task_id
+           WHERE t.status NOT IN ${ACTIVE_TASK_STATUS_SQL}
+             AND t.updated_at < ?
+             AND t.id NOT IN (SELECT value FROM json_each(?))
            LIMIT ?)`,
       )
       .run(before, JSON.stringify(heldTaskIds), limit).changes;
@@ -184,14 +187,14 @@ export class TaskStore {
 
   findActiveTaskByOrigin(originRef: string): Task | null {
     const row = this.ctx
-      .prep(`SELECT * FROM tasks WHERE origin_ref=? AND status IN ${ACTIVE_TASK_STATUS_SQL} LIMIT 1`)
+      .prep(`${TASK_SQL} WHERE t.origin_ref=? AND t.status IN ${ACTIVE_TASK_STATUS_SQL} LIMIT 1`)
       .get(originRef) as TaskRow | undefined;
     return row ? rowToTask(row) : null;
   }
 
   findActiveTaskByBranch(branch: string): Task | null {
     const row = this.ctx
-      .prep(`SELECT * FROM tasks WHERE branch=? AND status IN ${ACTIVE_TASK_STATUS_SQL} LIMIT 1`)
+      .prep(`${TASK_SQL} WHERE t.branch=? AND t.status IN ${ACTIVE_TASK_STATUS_SQL} LIMIT 1`)
       .get(branch) as TaskRow | undefined;
     return row ? rowToTask(row) : null;
   }

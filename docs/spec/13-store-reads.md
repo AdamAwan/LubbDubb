@@ -17,6 +17,7 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **A goal's files are read through indexes, never a scan of every agent.** → [§](#narrow-reads) · `test/priorWorkBriefing.test.ts`
 - **On Windows the port lister reads the process table only when a listening pid is new to it, or it is stale.** → [§](#the-port-lister-on-windows) · `test/localRunWatch.test.ts`
 - **A held list reads what a fresh read of its table would, and a write re-reads only its own row.** → [§](#held-lists) · `test/heldLists.test.ts`
+- **A task's brief is kept apart from its row, so the task list never reads a brief.** → [§](#a-tasks-brief-is-not-in-its-row) · `test/taskListReads.test.ts`
 - **A store method's write goes through `prep`.** → [§](#a-write-around-prep-forgets-everything) · `test/heldLists.test.ts`
 - **A blocked-loop fault names the longest timed work in its window, or says none ran long.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
 - **A state build named as a blocked loop's culprit names its slowest part beside it.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
@@ -121,6 +122,29 @@ row and moves it to where the order puts it, or takes it out if it is gone. Repl
 - **Every write to the table is in its module.** A write from elsewhere leaves the list serving rows
   as they were, with nothing red. `test/storeModules.test.ts` holds one owner per table, and
   `test/taskListReads.test.ts` checks every `tasks` writer re-reads its row.
+
+## A task's brief is not in its row
+
+A held list still reads its whole table once per process, and on a store a few months old that read
+was the slow one: a deployment with 8,761 tasks logged it at 0.5–1.9 s, each time within about a
+minute of a restart. The time was not the rows the list wants. `prompt` was the fourth column, and
+a brief runs to kilobytes, so every row with one spilled onto overflow pages; reaching the columns
+stored after it read each brief whole. Most of the table was briefs (64 MB of a 70 MB table), and
+after a restart none of those pages were cached. An index covering the list's columns did not help:
+it copied the overflow along with the summaries.
+
+So a task's brief lives in `task_prompts`, keyed by task id, and `tasks` holds only what the list
+reads. `getTask` and the other reads that hand out a whole `Task` join it back, `''` where there
+is none. `createTask` writes both rows in one transaction, and only a non-empty brief gets one.
+Compacting a finished task's brief ([history retention](../v1/14-persistence.md)) deletes its row
+there rather than blanking a column, so the task's own row is never written and the held list is not
+touched. At that deployment's shape the scan reads a tenth of the pages, about 30 ms warm against 90.
+
+A store from before this is rebuilt once at boot (`TASK_REBUILDS`, keyed on `tasks.prompt`). Every
+row is copied with its `rowid`, which the list's order ends on, every column the old table had is
+carried and any it lacked is null, and each non-empty brief moves to `task_prompts`. At 8,761 tasks
+this takes about a second, once, before the server listens. Because the new table declares every
+column, `tasks` has no `ColumnMigrations` entry; a column added later needs one again.
 
 ## A write around `prep` forgets everything
 

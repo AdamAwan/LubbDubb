@@ -61,6 +61,7 @@ const SUPERVISOR_TABLES = [
   'supervisor_timers',
   'supervisor_wakes',
   'supervisors',
+  'task_prompts',
 ];
 
 interface Migrated {
@@ -85,7 +86,10 @@ function migrate(): Migrated {
   return { dir, v1, v2 };
 }
 
-/** Each table's rows, over the columns it had in `shape` where given, so a column v2 adds is not a rewritten row. */
+/**
+ * Each table's rows, over the columns it had in `shape` where given, so a column v2 adds is not a rewritten row.
+ * A task's brief moved to `task_prompts`, so it is joined back where v1 kept it.
+ */
 function tableDigests(path: string, shape: Record<string, string[]> = {}): Record<string, string> {
   const db = new Database(path, { readonly: true });
   const names = (
@@ -96,9 +100,15 @@ function tableDigests(path: string, shape: Record<string, string[]> = {}): Recor
   const out: Record<string, string> = {};
   for (const name of names) {
     const had = shape[name] ?? [];
-    const columns = had.length > 0 ? had.map((c) => `"${c}"`).join(', ') : '*';
+    const briefApart = name === 'tasks' && had.includes('prompt');
+    const column = (c: string): string =>
+      briefApart ? (c === 'prompt' ? `COALESCE(p.prompt, '') AS prompt` : `t."${c}"`) : `"${c}"`;
+    const columns = had.length > 0 ? had.map(column).join(', ') : '*';
+    const from = briefApart
+      ? `tasks t LEFT JOIN task_prompts p ON p.task_id = t.id ORDER BY t.rowid`
+      : `"${name}" ORDER BY rowid`;
     out[name] = createHash('sha1')
-      .update(JSON.stringify(db.prepare(`SELECT ${columns} FROM "${name}" ORDER BY rowid`).all()))
+      .update(JSON.stringify(db.prepare(`SELECT ${columns} FROM ${from}`).all()))
       .digest('hex');
   }
   db.close();
