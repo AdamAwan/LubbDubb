@@ -390,20 +390,20 @@ function IfYes({ context }: { context: AskContext }): JSX.Element | null {
   return (
     <aside className="cn-ny-ifyes" aria-label="What answering moves">
       {ifYes !== null && (
-        <>
+        <section>
           <h4>If you {ifYes.words}</h4>
           <ul>
             {ifYes.outcomes.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-        </>
+        </section>
       )}
       {waiting !== null && (
-        <>
+        <section>
           <h4>Waiting on this</h4>
           <p>{waiting}</p>
-        </>
+        </section>
       )}
     </aside>
   );
@@ -427,6 +427,7 @@ function FocusedAsk({
   const item: ListenItem = { kind: 'ask', id: row.id };
   return (
     <div className="cn-ny-item cn-ny-front">
+      {!folded && <IfYes context={context} />}
       <div className="cn-ny-front-card">
         <AskCard
           row={row}
@@ -439,7 +440,6 @@ function FocusedAsk({
         />
         <SentLine item={item} view={view} />
       </div>
-      {!folded && <IfYes context={context} />}
     </div>
   );
 }

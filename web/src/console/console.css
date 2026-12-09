@@ -7341,12 +7341,9 @@ button.cn-grow {
 }
 /* → docs/spec/11-needs-you.md#beside-the-ask */
 .cn-ny-item.cn-ny-front {
-  flex-flow: row wrap;
-  align-items: flex-start;
-  gap: 18px;
+  gap: 10px;
 }
 .cn-ny-front-card {
-  flex: 1 1 380px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -7369,14 +7366,22 @@ button.cn-grow {
   color: var(--cn-fg-faint);
 }
 .cn-ny-ifyes {
-  flex: 0 1 200px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  padding: 8px 12px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+}
+.cn-ny-ifyes section {
+  flex: 1 1 220px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 6px;
+  gap: 6px;
 }
 .cn-ny-ifyes h4 {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: var(--label-size);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-track);
@@ -7389,7 +7394,7 @@ button.cn-grow {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 .cn-ny-ifyes li {
   display: flex;
