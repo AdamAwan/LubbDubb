@@ -69,6 +69,7 @@ test('asks trip when the median wait is up by more than a quarter and an hour, c
     settledAt: null,
     open: true,
     agentId: 'w1',
+    originRef: null,
   };
   const tripped = askWait(input({ askWait: { now: 3 * HOUR, before: 1.5 * HOUR }, asks: [parked] }));
   assert.equal(tripped.found.length, 1);

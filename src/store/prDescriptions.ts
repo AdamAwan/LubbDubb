@@ -171,6 +171,14 @@ export class PrDescriptionStore {
     return rows.map((r) => r.authored_at);
   }
 
+  /** When each part's first version was written, by part. → docs/spec/25-insights.md#where-the-time-goes */
+  firstDescribed(): Map<string, number> {
+    const rows = this.ctx
+      .prep(`SELECT origin_ref, MIN(authored_at) AS at FROM pr_descriptions GROUP BY origin_ref`)
+      .all() as { origin_ref: string; at: string }[];
+    return new Map(rows.map((r) => [r.origin_ref, Date.parse(r.at)]));
+  }
+
   /** When each agent's draft was taken for a part a person never described. → docs/spec/34-usage-metrics.md#who-decided */
   listTakenDraftsSince(since: string): string[] {
     const rows = this.ctx

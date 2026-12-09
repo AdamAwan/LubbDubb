@@ -17,6 +17,8 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **Every number on the page is counted by LubbDubb from the store**; a supervisor never supplies one, and a finding whose numbers no longer hold when the page is read is not drawn. → [§](#who-counts-and-who-judges) · `test/insightsRoute.test.ts`
 - **Checked and fine lists only a check that was counted and did not trip**; a check nothing counts is not on it. → [§](#checked-and-fine) · `test/insightsFindings.test.ts`
 - **A send-back is recorded once**, however often the review, verdict or reading behind it is read again. → [§](#send-backs) · `test/sendBackSightings.test.ts`
+- **A shipped goal's clock runs from its first task to its first arrival in an environment, or to its merge where it has none, and every moment of it is given to exactly one stage.** → [§](#where-the-time-goes) · `test/insightsStageTime.test.ts`
+- **Where the time goes is averaged, not a median**, so the stages add up to the goal's whole clock; it is not drawn as a finding, and it offers no action. → [§](#where-the-time-goes) · `test/insightsPage.test.ts`
 - **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
 - **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · `test/cockpitPlace.test.ts`
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
@@ -36,7 +38,8 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A question holds at most three provisional labels and fifteen labels in all.** → [§](#labels) · `test/insightsLabels.test.ts`
 - **Every reply to a review thread says its kind** (`bug`, `security`, `naming`, `tests`, …), counted apart for a person and a bot; `reply_to_review` refuses one without it and sends nothing. → [§](#review-comment-kind) · `test/insightsLabels.test.ts`
 - **A question that reaches the operator from a supervisor records a gap**, the passer's or, with no judgement, `other`. → [§](#gaps) · `test/insightsLabels.test.ts`
-- **A source is only ever recorded beside a gap**, on the same subject; a gap with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · `test/insightsLabels.test.ts`
+- **A source is only ever recorded beside a gap or a review-comment kind**, on the same subject; one with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · `test/insightsLabels.test.ts`
+- **Review comments are counted for people and bots apart, over the fortnight**: a person's share is picky (`naming`, `style`, `docs`) or not; a bot's is the threads whose source is anything but `nowhere`. Only labelled threads count. → [§](#people-and-bots) · `test/insightsReviewSplit.test.ts`
 - **A declined plan is labelled once, by its goal's supervisor**: a gap, or `nothing-missing`; a decline already labelled is never listed again. → [§](#from-a-declined-plan) · `test/insightsGapDecline.test.ts`
 - **Acting on a finding opens one fourteen-day check**, owned by the supervisor that filed the finding, else LubbDubb, with the tripped count over the seven days before. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
 - **A check closes held only where its detector no longer trips over the fortnight**; otherwise it returns and the finding, where it holds, is drawn again saying so. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
@@ -57,13 +60,15 @@ to bottom:
    change this week.
 4. **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
    ([labels](#labels)); not drawn when there is none and no finding sends you there.
-5. **Where the effort went** — three bars ([§](#where-the-effort-went)).
-6. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
+5. **Where the time goes** — a shipped goal's clock, stage by stage ([§](#where-the-time-goes)).
+6. **Where the effort went** — three bars ([§](#where-the-effort-went)).
+7. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
    no supervisor woke in either week.
-7. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
-8. **Checked and fine** — one line per check that ran and did not trip, then each open or held
-   [before and after](#after-you-act).
-9. **Records** — folded shut ([records](#records)).
+8. **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
+9. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
+10. **Checked and fine** — one line per check that ran and did not trip, then each open or held
+    [before and after](#after-you-act).
+11. **Records** — folded shut ([records](#records)).
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
@@ -196,6 +201,56 @@ state of several tables, so "merged without one" could not be counted. Written a
 
 Agent time on a goal after its first send-back is **rework**.
 
+## Where the time goes
+
+Agent time says what the fleet spent; it does not say why a goal took a week. **Where the time goes**
+answers that: of a shipped goal's whole clock, how much was an agent working, how much the machines
+(checks, the deploy), how much waiting on you, and how much nobody had it. It is counted by
+`buildStageTimes` (`src/insights/stageTime.ts`), shipped as `InsightsPage.time`, and drawn by
+`TimeSection` (`web/src/components/insightsTime.tsx`).
+
+**The goals** are those whose last merge in a span falls in it, the vitals' shipped goals. **A goal's
+clock** starts at the first of its tasks' creation, its agents' first stretch and its first pull
+request, and ends at its first [arrival](../v1/24-environments.md) in an environment after that
+merge, or at the merge where there is none. A deployment without environments therefore has no
+deploy stage, and nothing else changes.
+
+**Each moment of the clock is given to one stage**, the first of these that holds:
+
+| Stage         | Holder   | Holds while                                                                   |
+| ------------- | -------- | ----------------------------------------------------------------------------- |
+| `building`    | agent    | an agent on the goal is running, before its first pull request is seen        |
+| `fixing`      | agent    | an agent is running, between the first pull request and the merge             |
+| `after_merge` | agent    | an agent is running after the merge                                           |
+| `asks`        | you      | an ask about the goal is open: by the parked agent's goal, else the ask's ref |
+| `deploy`      | machines | the merge has happened and the goal has not arrived                           |
+| `checks`      | machines | from a pull request opening, or an agent stopping, to the next check verdict  |
+| `description` | you      | a part's pull request is open and its first description is not yet written    |
+| `review`      | you      | a pull request is open and nothing above holds                                |
+| `queued`      | queued   | before the first pull request, with nothing above                             |
+
+An agent running wins because a slot held is the costliest thing a goal holds. Checks come before the
+description because both block the merge and the checks report their own end; the description wait
+is what is left after them. A pull request is opened when the work graph first saw it
+(`work_nodes.first_seen_at`); a part's description is its first version (`firstDescribed`). Check
+verdicts are recorded only when they change ([§](#flaky-checks)), so a check that reports the same
+verdict as before leaves its time in `review`: the checks stage is a floor, not a measure.
+
+**Averages, not medians.** The section draws the mean per goal so the stages add up to the whole
+clock, which is what the single bar needs; the slowest tenth of each stage is drawn beside it so an
+outlier shows rather than hides. Each stage and holder carries the week before, and is `worse` when it
+rose by more than a quarter, the vitals' rule.
+
+What it draws, top to bottom: the average clock and the week before, the longest stage named with its
+change; **one bar** of the clock with a block per stage in the order a goal meets them, coloured by
+holder, the longest outlined; **four tiles**, one per holder, with its share; **the slowest stages**,
+largest first, the average solid and the slowest tenth faint; and **twelve weeks** of the per-goal
+average stacked by holder, a week with fewer than three goals shipped drawing no bar. With nothing
+shipped it says so in one line.
+
+It is not a finding and carries no action: a stage being long is not yet something to do. Turning
+the longest stage into a finding, with a before-and-after, is a later change.
+
 ## Where the effort went
 
 Three bars of the window's agent time, each part with its cost beside it (`buildEffortSplit`,
@@ -263,7 +318,10 @@ effort bars: a trend that has an action is also a finding.
 - **Merged without a send-back** — the share, with the number of goals merged that week.
 - **Asks wait on you** — the median wait, with the number of asks settled.
 - **Review comments** — agent time on tasks whose origin is `pr:<n>:comments`, stacked by the
-  threads' [kind](#labels), with threads answered per pull request merged that week. Lower is better.
+  threads' [kind](#labels), with threads answered per pull request merged that week. Counted for the
+  [findings](#findings) that read it; **not drawn**: nine kinds by two authors over twelve weeks was
+  too many slices to read, and a week's volume swings with what was being built. The page draws
+  [people and bots](#people-and-bots) instead.
 - **Effort by kind of work** — the week's agent time split new features, bug fixes, rework, as
   shares. Its verdict reads the rework share; lower is better.
 
@@ -290,6 +348,30 @@ answered before the kind was required — falls back to its first area from its 
 (`areasForPath`): `area: web · person`. The `area: ` prefix is what tells the two apart, since an area
 and a label may share a name; a label never holds a colon. A run's time is split evenly across the
 threads it answered; a run that recorded none is `unlabelled`.
+
+### People and bots
+
+What review comments say, counted apart for the two who leave them, because they answer different
+questions (`buildReviewSplit`, `src/insights/reviewSplit.ts`, shipped as `InsightsPage.reviewSplit`;
+drawn by `web/src/components/insightsReview.tsx`):
+
+- **People: picky, or real value?** The share of a person's comments whose kind is picky —
+  `naming`, `style`, `docs` (`PICKY_KINDS`, shipped as `pickyKinds`) — against the fortnight before.
+  Its top three kinds are listed; where the top one is picky, the card says it is worth a lint rule
+  or a line in a project skill.
+- **Bots: should the agent have known?** The number of a bot's comments whose
+  [source](#where-it-should-have-come-from) is anything but `nowhere` — what the comment pointed out
+  was already written in a spec, a test, the plan — against the fortnight before, with its top three
+  sources. That is a [gap to close](../mission.md#what-the-overseer-does): the agent had the answer
+  and did not read it.
+- **Below both, mirrored bars**: each kind, people's count to the left and bots' to the right, the
+  picky kinds in amber.
+
+The window is the fourteen days to now against the fourteen before, longer than the page's week:
+two weeks of review threads is the least that says anything. A share, not a time series — a day's
+volume and goal differ too much to compare day by day. Only threads with a
+[kind](#review-comment-kind) count; who left one is `authorKind`, as for the trend. A thread with no
+source counts as not known.
 
 ### Checked and fine
 
@@ -518,7 +600,7 @@ nobody above knew, kept with what was missing.
 - **The core list**, plus `other` (`CORE_LABELS`, `src/insights/labels.ts`). Gaps: `requirement`,
   `decision`, `customer`, `constraint`, `access`, `test-data`, `design`, and `nothing-missing` (a
   declined plan only; see [below](#from-a-declined-plan)). Sources: `ticket`, `module-doc`,
-  `project-skill`, `meeting`, `customer-call`, `chat`, `code`, `nowhere`. Send-backs: `misread`,
+  `plan`, `test`, `project-skill`, `meeting`, `customer-call`, `chat`, `code`, `nowhere`. Send-backs: `misread`,
   `incomplete`, `broken`, `convention`, `proof`, `quality`. Review comments: `bug`, `naming`,
   `style`, `tests`, `design`, `docs`, `scope`. A project may add its own in `insights.labels`
   (`{"gap": [...], ...}`; a name that is not lowercase words joined by hyphens is ignored); they
@@ -614,7 +696,8 @@ decline.
 ### Where it should have come from
 
 A gap says what was missing; its **source** says where the agent should have been
-able to read it. It is the overseer's to-do list for [closing gaps](../mission.md#what-the-overseer-does):
+able to read it. A review comment's kind carries one too: where the agent that wrote the change could
+already have read what the comment points out ([§](#review-comment-kind)). It is the overseer's to-do list for [closing gaps](../mission.md#what-the-overseer-does):
 a gap repeated from `meeting` asks for meeting notes to be connected, one from `ticket` asks for a
 better ticket.
 
@@ -626,6 +709,8 @@ better ticket.
   (`recordGapUse`, `src/insights/labels.ts`). `nothing-missing` takes no source.
 - Every place that takes a gap takes an optional `source` inside it: `forward_question`,
   `goal_instruct`, `label_gap`. A forward with no judgement records no source.
+- `reply_to_review`'s `kind` takes the same optional `source` inside it (`checkSource`); recording a
+  kind again with no source drops the old one.
 - [The same gap](#findings)'s line names the most used source among its gap uses, where any has
   one, and its goal's body says that source; _Connect the source_ still has no control.
 - The records' _Labels_ table shows the source as its own row, on the gap's subject.
@@ -640,7 +725,8 @@ send-back is not itself a wake: it is labelled on the goal's next wake.
 
 ### Review-comment kind
 
-The worker's `reply_to_review` takes a **`kind`** (`{label, line}` or a proposal), stored as a use with
+The worker's `reply_to_review` takes a **`kind`** (`{label, line, source?}` or a proposal, with an
+optional [source](#where-it-should-have-come-from)), stored as a use with
 subject `thread:<pr>:<thread>`, by `agent <id>`. The core list is `bug`, `security`, `performance`,
 `naming`, `style`, `tests`, `design`, `docs` and `scope`, then the project's own (`labels.review_comment`,
 [09](09-configuration.md)), approved and provisional ones, and `other`.

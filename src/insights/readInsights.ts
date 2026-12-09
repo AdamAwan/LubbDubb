@@ -23,6 +23,7 @@ import type { MissingResource } from './findings.js';
 import { validationResourcePath } from '../validation/resources.js';
 import { TREND_WEEKS, WEEK_MS } from './insightsTrends.js';
 import type { Merge } from './insightsVitals.js';
+import type { OpenedPr } from './stageTime.js';
 import { issueBehind } from './issueSpend.js';
 import { levelOf } from './supervisorWakes.js';
 import { labelsToDecide } from './labels.js';
@@ -116,7 +117,15 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     wakes: supervisorWakes(store, new Date(now - 2 * WINDOW_MS).toISOString()),
     mcpCalls: store.mcpCalls.listMcpCallsSince(new Date(now - 2 * CHECK_MS).toISOString()),
     missingResources: missingResources(store, config),
-    checkVerdicts: store.world.checkVerdictsSince(new Date(now - 3 * CHECK_MS).toISOString()),
+    checkVerdicts: store.world.checkVerdictsSince(
+      new Date(Math.min(now - 3 * CHECK_MS, Date.parse(trendsFrom))).toISOString(),
+    ),
+    prs: openedPrs(nodes),
+    described: store.prDescriptions.firstDescribed(),
+    arrivals: store.environments.listGoalArrivals().flatMap((a) => {
+      const goal = issueSubtreeNumber(a.goalRef);
+      return goal === null ? [] : [{ goal, at: Date.parse(a.arrivedAt) }];
+    }),
     recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
     acted: (subject) => {
       const act = acts.get(subject);
@@ -216,6 +225,15 @@ function filerOf(
     named: { name: `feature #${filer}${title === undefined ? '' : ` ${title}`}`, goal: filer },
     module: null,
   };
+}
+
+function openedPrs(nodes: readonly WorkNode[]): OpenedPr[] {
+  const parentOf = new Map(nodes.map((n) => [n.ref, n.parentRef]));
+  return nodes.flatMap((n) => {
+    const pr = Number(/^pr:(\d+)$/.exec(n.ref)?.[1] ?? NaN);
+    if (n.kind !== 'pr' || Number.isNaN(pr)) return [];
+    return [{ pr, goal: issueBehind(n.ref, parentOf), part: n.parentRef, openedAt: Date.parse(n.firstSeenAt) }];
+  });
 }
 
 function mergesOf(store: Store, issues: readonly Issue[], nodes: readonly WorkNode[]): Merge[] {

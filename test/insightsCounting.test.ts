@@ -107,7 +107,15 @@ test('the vitals compare the window with the one before and call a quarter the w
       { id: 1, goal: 2, at: new Date(T0 + week + HOUR).toISOString(), kind: 'review_changes', ref: 'r', detail: null },
     ],
     asks: [
-      { kind: 'escalation', title: 'q', openedAt: at(0), settledAt: at(1), open: false, agentId: null },
+      {
+        kind: 'escalation',
+        title: 'q',
+        openedAt: at(0),
+        settledAt: at(1),
+        open: false,
+        agentId: null,
+        originRef: null,
+      },
       {
         kind: 'escalation',
         title: 'q',
@@ -115,6 +123,7 @@ test('the vitals compare the window with the one before and call a quarter the w
         settledAt: new Date(T0 + week + 3 * HOUR).toISOString(),
         open: false,
         agentId: null,
+        originRef: null,
       },
     ],
   };

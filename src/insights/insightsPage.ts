@@ -23,7 +23,9 @@ import type {
 import type { AllowanceProjection } from './allowanceRunway.js';
 import { agentStretches, attributeAgents, clippedMs, within } from './agentTime.js';
 import { buildEffortSplit, type GoalFacts } from './insightsEffort.js';
-import { buildTrends, type ReviewThread } from './insightsTrends.js';
+import { buildTrends, TREND_WEEKS, WEEK_MS, type ReviewThread } from './insightsTrends.js';
+import { buildStageTimes, type OpenedPr } from './stageTime.js';
+import { buildReviewSplit } from './reviewSplit.js';
 import { buildVitals, firstSendBacks, type Counting, type Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
 import { countFindings, type FindingsInput, type MissingResource } from './findings.js';
@@ -67,6 +69,12 @@ export interface InsightsPageInput {
   mcpCalls: readonly McpCall[];
   missingResources: readonly MissingResource[];
   checkVerdicts: readonly CheckVerdict[];
+  /** Every pull request the work graph has seen, with when it was first seen. */
+  prs: readonly OpenedPr[];
+  /** When each part's first description was written. */
+  described: ReadonlyMap<string, number>;
+  /** Each goal's arrivals in an environment. */
+  arrivals: readonly { goal: number; at: number }[];
   recordsSince: number | null;
   acted: (subject: string) => FindingActed | null;
   /** Every label use since the trends' first week. */
@@ -264,6 +272,24 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     findings,
     labels: input.labelsToDecide,
     effort: buildEffortSplit({ ...kinds, facts, byGoal, from: window.from, to: window.to }),
+    time: buildStageTimes(
+      {
+        now,
+        stretches,
+        goalOfAgent: attribution.goalOfAgent,
+        tasks: input.tasks,
+        parentOf: new Map(input.nodes.map((n) => [n.ref, n.parentRef])),
+        asks: input.asks,
+        merges: input.merges,
+        prs: input.prs,
+        described: input.described,
+        checkVerdicts: input.checkVerdicts,
+        arrivals: input.arrivals,
+      },
+      { window, before },
+      Array.from({ length: TREND_WEEKS }, (_, i) => now - (TREND_WEEKS - i) * WEEK_MS),
+      WEEK_MS,
+    ),
     supervisors: buildSupervisorSpend(
       input.wakes,
       (level) => input.filings.filter((f) => f.filedBy === level).length,
@@ -271,6 +297,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
       before,
     ),
     trends,
+    reviewSplit: buildReviewSplit(input),
     fine: counted.fine,
     beforeAfter: beforeAfterLines(input.checks, now, (c) => sinceOf(input, basis, c, now), input.ownerName),
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),

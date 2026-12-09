@@ -25,6 +25,8 @@ export interface AskRecord {
   open: boolean;
   /** The worker parked on it, where one was. */
   agentId: string | null;
+  /** The work it is about, where it names it. */
+  originRef: string | null;
   /** When the operator had its goal snoozed, merged and in order; that time is not a wait. → docs/spec/44-snooze.md */
   snoozed?: Stretch[];
 }
@@ -76,6 +78,7 @@ export function askRecords(input: {
       settledAt: datum.outcome === 'open' ? null : datum.settledAt,
       open: datum.outcome === 'open',
       agentId: datum.agentId,
+      originRef: datum.originRef,
       snoozed: goal === null ? [] : (snoozes.get(goal) ?? []),
     };
   };
