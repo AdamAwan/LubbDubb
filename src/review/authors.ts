@@ -1,7 +1,7 @@
 import type { PrReviewThread } from '../types.js';
 
 // → docs/spec/18-observability.md#telling-a-person-from-a-machine
-// → docs/spec/44-machine-comments.md
+// → docs/spec/45-machine-comments.md
 
 /**
  * `bot` where the provider said so or the repository named the author as one; `person` otherwise.

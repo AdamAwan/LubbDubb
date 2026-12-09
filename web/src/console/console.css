@@ -8458,6 +8458,35 @@ button.cn-grow {
 .cn-gl-label em.cn-gl-watching {
   color: var(--cn-blue-ink);
 }
+/* A snoozed goal: dimmed, with a sleeping mark in place of its signal. → docs/spec/44-snooze.md#on-the-line */
+.cn-gl-run.cn-gl-snoozed {
+  stroke: var(--grey);
+  stroke-dasharray: 4 6;
+  opacity: 0.5;
+}
+.cn .cn-gl-asleep {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border: 1px dashed var(--grey);
+  border-radius: var(--r-pill);
+  background: var(--cn-panel);
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+  opacity: 0.75;
+}
+.cn .cn-gl-asleep:hover {
+  opacity: 1;
+}
+.cn-gl-label-snoozed {
+  opacity: 0.55;
+}
+.cn-gl-label em.cn-gl-snoozed {
+  color: var(--cn-fg-dim);
+}
 .cn-gl-label em.cn-gl-held {
   flex: 0 1 auto;
   min-width: 0;

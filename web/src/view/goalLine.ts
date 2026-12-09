@@ -25,7 +25,7 @@ const STATION_OF: Record<WorkStage['name'], number> = {
   Watch: 6,
 };
 
-type TrainState = 'stopped' | 'moving' | 'watching' | 'waiting' | 'done';
+type TrainState = 'stopped' | 'moving' | 'watching' | 'waiting' | 'done' | 'snoozed';
 
 export interface LineTrain {
   key: string;
@@ -51,6 +51,10 @@ export interface LineGoal extends LineTrain {
   urgent: boolean;
   /** Whether the operator has marked the goal a priority. */
   priority: boolean;
+  /** The operator's snooze on the goal, its own or its feature's; null when none. → docs/spec/44-snooze.md#on-the-line */
+  snoozed: { until: string | null } | null;
+  /** The asks the snooze took out of the queue, which the line still counts. */
+  snoozedAsks: NeedRow[];
   /** What holds the goal besides its asks, quoted as the place that knows it says it. */
   held: string[];
   /** What the goal has cost so far, in US dollars, or null where nothing is recorded. */
@@ -145,6 +149,7 @@ const flagged = (work: GoalWork): boolean => (work.issue?.priority ?? null) !== 
 
 function lineGoal(
   work: GoalWork,
+  snoozedAsks: NeedRow[],
   originOf: OriginOf,
   moduleOf: ReadonlyMap<number, string>,
   titleOf: ReadonlyMap<number, string>,
@@ -154,8 +159,17 @@ function lineGoal(
   const { parts, taken, busy } = partTrains(work, originOf);
   const asks = work.asks.filter((a) => !taken.has(a.id));
   const moving = work.agents.length > 0 || work.prs.length > 0;
+  const snoozed = work.issue?.snoozed ?? null;
   const state: TrainState =
-    asks.length > 0 ? 'stopped' : watchedOnly(work) ? 'watching' : moving ? 'moving' : 'waiting';
+    snoozed !== null
+      ? 'snoozed'
+      : asks.length > 0
+        ? 'stopped'
+        : watchedOnly(work)
+          ? 'watching'
+          : moving
+            ? 'moving'
+            : 'waiting';
   return {
     key: work.ref,
     ref: work.ref,
@@ -170,6 +184,8 @@ function lineGoal(
     agents: work.agents.length,
     urgent: work.asks.some(isUrgent),
     priority: flagged(work),
+    snoozed: snoozed === null ? null : { until: snoozed.until },
+    snoozedAsks,
     held: work.holds.filter((h) => h.tone === 'hold').map((h) => h.text),
     spend: work.issue?.spend?.costUsd ?? null,
     feature,
@@ -206,10 +222,23 @@ function grouped(goals: readonly LineGoal[]): LineGoal[] {
         calm(af) - calm(bf) ||
         order(af) - order(bf) ||
         Number(b.g.urgent) - Number(a.g.urgent) ||
+        Number(a.g.snoozed !== null) - Number(b.g.snoozed !== null) ||
         a.i - b.i
       );
     })
     .map(({ g }) => g);
+}
+
+/** A goal is drawn while it is in flight, holds an ask, set aside or not, or is a story waiting under its feature. */
+const onTheLine = (work: GoalWork, issue: NonNullable<GoalWork['issue']>, asleep: readonly NeedRow[]): boolean =>
+  inFlight(work) || work.asks.length > 0 || asleep.length > 0 || waitingStory(issue);
+
+/** The asks a snooze took out of the queue, by the goal they are on. → docs/spec/44-snooze.md#its-asks */
+function snoozedByGoal(view: CockpitView): Map<string, NeedRow[]> {
+  const out = new Map<string, NeedRow[]>();
+  for (const row of view.state.asks ?? [])
+    if (row.snoozed !== undefined && row.goalRef !== null) out.set(row.goalRef, [...(out.get(row.goalRef) ?? []), row]);
+  return out;
 }
 
 export function goalLine(view: CockpitView): GoalLine {
@@ -228,10 +257,12 @@ export function goalLine(view: CockpitView): GoalLine {
   for (const f of section.features) if (f.title !== null) titleOf.set(f.goal, f.title);
   for (const f of section.features)
     if (f.questions.length > 0) waiting.set(`feature:${String(f.goal)}`, f.questions.length);
+  const snoozedAsks = snoozedByGoal(view);
   for (const work of goalsOfWork(view)) {
     if (work.ref === NO_GOAL || work.issue === undefined) continue;
-    if (!inFlight(work) && work.asks.length === 0 && !waitingStory(work.issue)) continue;
-    goals.push(lineGoal(work, originOf, moduleOf, titleOf, placedIn));
+    const asleep = snoozedAsks.get(work.ref) ?? [];
+    if (!onTheLine(work, work.issue, asleep)) continue;
+    goals.push(lineGoal(work, asleep, originOf, moduleOf, titleOf, placedIn));
     for (const ask of work.asks) onLine.add(ask.id);
   }
   return {

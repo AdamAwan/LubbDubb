@@ -164,7 +164,8 @@ wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts
   and how long the oldest still open has waited. An ask is an escalation (a plan approval, a
   question passed up to the operator and a proof plan are all escalations), a human task of any
   kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A
-  declined ask counts as settled.
+  declined ask counts as settled. Time its goal spent snoozed is not a wait
+  ([44](44-snooze.md#the-asks-vital)).
 - **Allowance runs out** — when the weekly allowance is spent at its fitted pace, against its reset
   (`allowanceRunway`, `src/insights/allowanceRunway.ts`); `beforeReset` says whether it runs out
   first. The week before is the same fit on the readings up to then. Worse when it now runs out
@@ -342,7 +343,7 @@ or a bot left it, as `pr_thread_labels` holds it (`authorKind`): `naming · pers
 author is kept on a labelled kind too: a review bot's naming nits and a person's are different
 problems with different fixes, and one count that merges them answers a question nobody asked
 ([v1 18](../v1/18-observability.md#telling-a-person-from-a-machine), and a marker or thread
-property the project declared, [44](44-machine-comments.md)). A thread with no label —
+property the project declared, [45](45-machine-comments.md)). A thread with no label —
 answered before the kind was required — falls back to its first area from its path under
 `reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule matches)
 (`areasForPath`): `area: web · person`. The `area: ` prefix is what tells the two apart, since an area

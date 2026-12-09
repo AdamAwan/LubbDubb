@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { absentOr } from '../../schemaErrors.js';
+import { goalPauseOrigin } from '../../goalPause.js';
 import { issueConclusionOrigin } from '../../issueConclusion.js';
 import { bugTicketFields } from '../../tickets/bugFiling.js';
 import { trackerCoordinates } from '../../mcp/findings.js';
@@ -31,6 +32,7 @@ export function register(app: FastifyInstance, ctx: RouteContext): void {
   registerWatchAndState(app, ctx);
   registerPlacement(app, ctx);
   registerSteering(app, ctx);
+  registerSnooze(app, ctx);
   registerVerdicts(app, ctx);
   registerInvestigation(app, ctx);
   registerDeliveryOutcome(app, ctx);
@@ -158,6 +160,28 @@ function registerPlacement(app: FastifyInstance, { system, hub }: RouteContext):
       hub.broadcast({ type: 'world:changed' });
       harness.startCycle('manual');
       return { ok: true, areaPath: body.areaPath ?? null, settled: outcome.settled };
+    }),
+  );
+}
+
+function registerSnooze(app: FastifyInstance, { system, hub }: RouteContext): void {
+  const { store, harness } = system;
+  const SnoozeBody = z.object({
+    snoozed: requiredBoolean('snoozed must be a boolean'),
+    until: z.string({ error: 'until must be a date' }).nullable().optional(),
+  });
+  app.post(
+    '/api/issues/:number/snooze',
+    checked({ params: IssueNumberParams, body: SnoozeBody }, ({ params, body, reply }) => {
+      const until = body.until ?? null;
+      if (body.snoozed && until !== null && !(Date.parse(until) > Date.now())) {
+        return reply.code(400).send({ error: 'until must be a date in the future' });
+      }
+      const at = until === null ? null : new Date(until).toISOString();
+      store.pauses.setGoalPause(goalPauseOrigin(params.number), body.snoozed, body.snoozed ? at : null);
+      hub.broadcast({ type: 'world:changed' });
+      harness.startCycle('manual');
+      return { ok: true, snoozed: body.snoozed, until: body.snoozed ? at : null };
     }),
   );
 }

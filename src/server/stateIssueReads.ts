@@ -18,6 +18,7 @@ import { resolveModelTag } from '../modelLabels.js';
 import { once, type ContextReadsOn } from './stateReads.js';
 import { localValidationView } from './stateLocalRunViews.js';
 import { investigationStanding } from '../intake/investigation.js';
+import { pauseByIssue } from '../goalPause.js';
 
 // → docs/spec/16-http-api.md
 
@@ -96,6 +97,9 @@ function issueEnricher(
   const goalPriorities = once(
     () => new Map(store.priority.listGoalPriorities().map((g) => [g.originRef, { since: g.since }])),
   );
+  const snoozes = once(() =>
+    pauseByIssue(store.pauses.listGoalPauses(), r.world.issues, system.issuePickup.containerTypes),
+  );
   const localValidations = once(
     () => new Map(store.localValidations.listLatestLocalValidations().map((v) => [v.originRef, v])),
   );
@@ -126,6 +130,7 @@ function issueEnricher(
         resolveModelTag(issue.labels, config.labelPrefix, config.agentModels),
       ),
       priority: goalPriorities().get(origin) ?? null,
+      snoozed: snoozes().get(issue.number) ?? null,
       retrospective: retroReading(store.scratch.getRetrospective(origin)),
       scratchpad: padReading(padsByOrigin().get(origin)),
       instructions: instructionsByOrigin().get(origin) ?? [],

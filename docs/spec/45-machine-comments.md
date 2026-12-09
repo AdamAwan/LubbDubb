@@ -1,4 +1,4 @@
-# 44 — A machine's comment under a person's account
+# 45 — A machine's comment under a person's account
 
 Some teams have no bot accounts. A person runs Claude, and what it posts goes up under **their own
 login**. The provider reports a person, no `machineAuthors` pattern can tell the two apart, and the
