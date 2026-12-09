@@ -27,11 +27,15 @@ export function ClaudeButton({
   view,
   actions,
   compact = false,
+  label = 'Talk it through',
+  fullSize = false,
 }: {
   item: ListenItem;
   view: CockpitView;
   actions: CockpitActions;
   compact?: boolean;
+  label?: string;
+  fullSize?: boolean;
 }): JSX.Element | null {
   const { listener, config } = view.state;
   const folder = config.desktopFolder;
@@ -44,7 +48,9 @@ export function ClaudeButton({
         className="cn-ny-claude"
         folder={folder}
         prompt={listenPrompt()}
-        label="Talk it through"
+        direct
+        label={label}
+        fullSize={fullSize}
         ready="in a new chat"
         explain="which picks this one up first."
         onOpen={() => actions.listenSend(item)}
@@ -53,19 +59,19 @@ export function ClaudeButton({
   }
   return (
     <AsyncButton
-      size="small"
+      {...(fullSize ? {} : { size: 'small' as const })}
       className="cn-ny-claude"
       usage="listen.send"
       title={
         listener.state === 'busy'
-          ? 'Talk it through — hand this to your listening Claude chat; it queues behind the one the chat is on'
-          : 'Talk it through — hand this to your listening Claude chat'
+          ? `${label} — hand this to your listening Claude chat; it queues behind the one the chat is on`
+          : `${label} — hand this to your listening Claude chat`
       }
-      aria-label={compact ? 'Talk it through' : undefined}
+      aria-label={compact ? label : undefined}
       onClick={() => actions.listenSend(item)}
     >
       <Icon name="chat" />
-      {compact ? null : 'Talk it through'}
+      {compact ? null : label}
     </AsyncButton>
   );
 }
@@ -83,6 +89,7 @@ function OnItem({ item, asks }: { item: ListenItem | null; asks: readonly NeedRo
   if (item === null) return 'an item';
   if (item.kind === 'pr') return <Ref to={`pr:${item.number}`} />;
   if (item.kind === 'goal') return <Ref to={`issue:${item.goal}`} />;
+  if (item.kind === 'prompt') return item.title;
   const row = asks.find((r) => r.id === item.id);
   const ref = row === undefined ? null : askRef(row);
   return ref === null ? 'an ask' : <Ref to={ref} />;
@@ -131,6 +138,7 @@ function ListenStart({ folder }: { folder: string }): JSX.Element {
           className="cn-ny-claude"
           folder={folder}
           prompt={listenPrompt()}
+          direct
           label="Start listen loop"
           ready="in a new chat"
           explain="so the asks and pull requests you send from the cockpit land in it."

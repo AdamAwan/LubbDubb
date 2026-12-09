@@ -9,6 +9,11 @@ const SendBody = z.object({
   item: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('ask'), id: z.string().trim().min(1) }),
     z.object({ kind: z.literal('pr'), number: z.number().int().positive() }),
+    z.object({
+      kind: z.literal('prompt'),
+      prompt: z.string().trim().min(1).max(8000),
+      title: z.string().trim().min(1).max(200),
+    }),
   ]),
 });
 

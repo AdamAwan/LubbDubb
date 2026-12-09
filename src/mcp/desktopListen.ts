@@ -33,6 +33,7 @@ const PR_TITLE: Record<AutoSendWhy | 'sent', string> = {
 function itemSkill(item: ListenItem, policy: ListenPolicy): { skill: string; title: string; why?: string } {
   if (item.kind === 'ask') return { skill: `/lubbdubb:next ${item.id} only`, title: `Talk through ask ${item.id}` };
   if (item.kind === 'goal') return { skill: item.skill, title: item.title, why: item.why };
+  if (item.kind === 'prompt') return { skill: item.prompt.trim(), title: item.title };
   return { skill: `${prSkillOf(policy)} ${item.number}`, title: `${PR_TITLE[item.why ?? 'sent']} #${item.number}` };
 }
 
@@ -40,7 +41,8 @@ export const askWait: DesktopToolFactory = (deps) => ({
   description:
     'Wait for what is sent to this chat — an ask (`id`) or a pull request (`number`) from the cockpit’s Needs ' +
     'you page, a pull request the harness sent by itself (`why`: review or ready), or a goal (`goal`) its ' +
-    'supervisor wants talked through (`why`: the opening context). Returns at once when ' +
+    'supervisor wants talked through (`why`: the opening context), or a prompt (`prompt`) any other cockpit ' +
+    'button sent. Returns at once when ' +
     'something is waiting; otherwise holds for up to ten minutes and returns `{ item: null }`, and the listen ' +
     'loop calls it again. An item comes with the `skill` line to run and the `title` to give its session. A ' +
     'newer ask_wait answers an older one with `superseded: true`. Each item is handed out once. Decides nothing.',

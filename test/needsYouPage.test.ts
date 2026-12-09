@@ -339,8 +339,13 @@ test('a sent item draws the strip under its card', () => {
   assert.ok(html.includes('In your Claude chat · sent 2m ago'));
 });
 
-test('only the listen controls call listenSend', () => {
-  const plumbing = new Set(['web/src/api.ts', 'web/src/cockpit/actions.ts', 'web/src/cockpit/useCockpitActions.ts']);
+test('only the listen controls call listenSend, and the shell hands it to every DesktopLink', () => {
+  const plumbing = new Set([
+    'web/src/api.ts',
+    'web/src/cockpit/actions.ts',
+    'web/src/cockpit/useCockpitActions.ts',
+    'web/src/App.tsx',
+  ]);
   const walk = (dir: string): string[] =>
     readdirSync(repoPath(dir)).flatMap((name) => {
       const rel = `${dir}/${name}`;

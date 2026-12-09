@@ -345,6 +345,46 @@ test('POST /api/listen/send queues for ask_wait, refuses a malformed item, and t
   }
 });
 
+test('a prompt from any Claude button queues for ask_wait and comes back as its skill line', async () => {
+  /* → docs/spec/11-needs-you.md#every-claude-button */
+  const clock = new FakeListenClock();
+  const sys = system(clock);
+  const { app } = await buildApp(sys);
+  const d = await desktop(sys);
+  try {
+    const item = { kind: 'prompt', prompt: '/lubbdubb:plan 395', title: 'Plan · /lubbdubb:plan 395' } as const;
+    const empty = await app.inject({
+      method: 'POST',
+      url: '/api/listen/send',
+      payload: { item: { kind: 'prompt', prompt: '  ', title: 'x' } },
+    });
+    assert.equal(empty.statusCode, 400, 'an empty prompt is refused');
+    const sent = await app.inject({ method: 'POST', url: '/api/listen/send', payload: { item } });
+    assert.deepEqual(sent.json(), { ok: true, sent: true });
+    const again = await app.inject({
+      method: 'POST',
+      url: '/api/listen/send',
+      payload: { item: { ...item, prompt: '/lubbdubb:plan 395 ' } },
+    });
+    assert.deepEqual(again.json(), { ok: true, sent: false }, 'the same prompt is already queued');
+    const waited = await d.call('ask_wait');
+    assert.equal(waited.isError, false, waited.text);
+    assert.equal(waited.json.skill, '/lubbdubb:plan 395');
+    assert.equal(waited.json.title, item.title);
+    const view = buildStateSnapshot(sys).listener;
+    assert.deepEqual(view.on, item);
+    assert.deepEqual(
+      view.sent.map((s) => s.item),
+      [item],
+      'a prompt stands in the sent list for the day',
+    );
+  } finally {
+    await d.close();
+    await app.close();
+    sys.store.close();
+  }
+});
+
 test('?sections=listener answers the listener alone, without the asks', async () => {
   const sys = system(new FakeListenClock());
   const { app } = await buildApp(sys);

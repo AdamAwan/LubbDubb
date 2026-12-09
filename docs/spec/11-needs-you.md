@@ -31,6 +31,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
 - **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
 - **Every Claude button talks it through the listen loop**: with no chat listening it sends the item and opens a new chat on `/lubbdubb:listen`, never a one-off chat on the item's own skill. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
+- **Every other Claude button in the cockpit goes through the listen loop too**: with a chat listening it sends its prompt there, and with none it sends it and opens a new chat on `/lubbdubb:listen`. Only the loop's own links and setup open a chat on their prompt. → [§](#every-claude-button) · `test/desktopLinkListen.test.ts`
 - **Whether a chat is listening is on the top bar of every page**, and while none is and something waits, a band under the bar says so until it is snoozed for the day. → [§](#the-listen-pill) · `test/needsYouPage.test.ts`
 - **A restart loses nothing sent to the listen loop**: the queue, the sent list and which pull requests auto-send has sent all outlive it. → [§](#the-listen-loop-across-a-restart) · `test/listener.test.ts`
 
@@ -410,6 +411,39 @@ except with no chat listening: it no longer says `Open in Claude ↗` and opens 
 (`POST /api/listen/send`, so it waits in the queue) and opens a new chat on `/lubbdubb:listen`, whose
 first wait takes it. One way to talk anything through, so what was sent shows its strip and the chat
 stays open for the next one. The same holds on the PRs tab and Work, which draw the same button.
+
+The same holds for the two conversations a self-settling ask offers in place of Done and Decline,
+**Stuck? Talk it through** on a validate row and **Not ready? Talk it through** on a close-out.
+v1 drew them as a one-off chat on `/lubbdubb:ask <n>` with the question in the box
+([`docs/v1/17-cockpit.md`](../v1/17-cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal));
+v2 draws them as this button (`TalkAnswers`, `web/src/console/taskAnswers.tsx`), sending the ask
+itself, so the listening chat works it on `/lubbdubb:next <id> only` like any other ask.
+
+## Every Claude button
+
+The listen loop is how the operator is meant to talk to Claude from the cockpit, so it is not only the
+Needs you and PRs buttons that use it. Every other button that opens Claude Code (`DesktopLink`,
+`web/src/components/DesktopLink.tsx`: plan, discuss, run, check, describe, make a ticket, Question?
+and the rest) goes through it too, reading the listener's state from `ListenRouteProvider`
+(`web/src/components/listenRoute.tsx`), which the shell (`web/src/App.tsx`) wraps the cockpit in:
+
+- **A chat listening or busy**: the button is a send, not a link. It posts the button's prompt as a
+  `{ kind: 'prompt', prompt, title }` item (`POST /api/listen/send`), and the listening chat starts a
+  session on it, queued behind the one it is on when busy. `title` is the button's words and the
+  prompt's first line.
+- **No chat listening**: the button still says what it does, with `↗`. It sends the item and opens a
+  new chat on `/lubbdubb:listen`, whose first wait takes it, exactly as the Claude button does.
+
+Whatever the button did besides open the chat (an inbox item marked ticketed, a watch outcome marked
+discussed) runs once the send is accepted.
+
+`ask_wait` hands a prompt item back with the prompt as its `skill` line, trimmed. Two sends of the same
+prompt while one is queued or on the chat are one. A prompt stands in the sent list for the day.
+
+Three links open a chat on their own prompt (`direct`): **Start listen loop** and the Claude button
+with no chat listening, which are how the loop is started, and **Set it up with Claude Code** on the
+setup panel, which runs before the plugin the loop needs is there. A `DesktopLink` drawn outside the
+shell, with no provider, opens its prompt directly too.
 
 ## The listen pill
 

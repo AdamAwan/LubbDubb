@@ -54,7 +54,7 @@ export interface ListenMemory<T> {
 function isSent(value: unknown): value is Sent {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as { item?: { kind?: unknown }; sentAt?: unknown };
-  return typeof v.sentAt === 'number' && ['ask', 'pr', 'goal'].includes(v.item?.kind as string);
+  return typeof v.sentAt === 'number' && ['ask', 'pr', 'goal', 'prompt'].includes(v.item?.kind as string);
 }
 
 /** A stored memo read back, keeping only the entries that still parse. */

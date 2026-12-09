@@ -108,7 +108,8 @@ sent twice while one is queued, on the chat or standing in the sent list: the ca
 already open. Either way an `asked` feed row is written.
 
 Only the supervisor sends a goal item, straight to the listener. `POST /api/listen/send` accepts an
-ask or a pull request and refuses a goal. In the cockpit a goal item draws as a reference to the goal,
+ask, a pull request or a prompt from any other Claude button
+([11](11-needs-you.md#every-claude-button)), and refuses a goal. In the cockpit a goal item draws as a reference to the goal,
 in the sent strip and in **Claude is on …** (`web/src/console/listenControls.tsx`).
 
 This widens the listen loop beyond the page it was first wired to: the supervisor is a third sender,

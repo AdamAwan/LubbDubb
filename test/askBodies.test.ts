@@ -101,7 +101,23 @@ test('a validate ask offers a conversation in place of Done and Decline', () => 
   assert.doesNotMatch(html, />Done</, 'Done dismisses an ask that settles itself');
   assert.doesNotMatch(html, />Decline</, 'Decline dismisses an ask that settles itself');
   assert.match(html, /Stuck\? Talk it through/);
-  assert.match(html, /claude:\/\/code\/new\?q=%2Flubbdubb%3Aask\+395\+/, 'the talk opens on the goal’s own ask skill');
+  assert.doesNotMatch(html, /lubbdubb%3Aask/, 'the talk goes through the listen loop, not a one-off chat');
+});
+
+test('both conversations on a self-settling ask go through the listen loop', () => {
+  /* → docs/spec/11-needs-you.md#the-claude-button */
+  const off = buildFixtureState();
+  off.listener = { state: 'off', on: null, queued: 0, sent: [] };
+  for (const [kind, label] of [
+    ['validate', 'Stuck? Talk it through'],
+    ['close_out', 'Not ready? Talk it through'],
+  ] as const) {
+    const v = view(off);
+    const html = decode(askBody(v, rowOfKind(v, kind)));
+    assert.ok(html.includes(`${label} ↗`), `${kind}: no listen link`);
+    assert.match(html, /q=%2Flubbdubb%3Alisten/, `${kind}: does not open the listen loop`);
+    assert.doesNotMatch(html, /lubbdubb%3Aask/, `${kind}: opens a one-off chat`);
+  }
 });
 
 test('a validate ask draws the run strip above the checks, not the desk’s prose', () => {

@@ -116,6 +116,7 @@ export function askSections(
   const listener = system.listener.view((item) => {
     if (item.kind === 'ask') return standingAsks().has(item.id);
     if (item.kind === 'goal') return goalItemStands(system.store, item.goal);
+    if (item.kind === 'prompt') return true;
     const pr = openPrs().get(item.number);
     return pr !== undefined && prOnYouReasons(pr).length > 0;
   });
