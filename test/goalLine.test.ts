@@ -63,6 +63,12 @@ test('an ask that names a part’s pull request stops that part, and any other s
   assert.equal(onPart?.parts.find((part) => part.label === 'client')?.state, 'done');
 });
 
+test('a part with a pull request carries it as a ref, so its name links there', () => {
+  const goal = goalLine(view()).goals.find((g) => g.ref === 'issue:390');
+  assert.equal(goal?.pr, null, 'a goal’s own train names no pull request');
+  assert.equal(goal?.parts.find((part) => part.label === 'payment')?.pr, 'pr:413');
+});
+
 test('a goal’s parts are open where it is stopped, until the operator says otherwise', () => {
   const goals = goalLine(
     view((state) => {

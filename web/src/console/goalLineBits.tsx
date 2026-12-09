@@ -1,5 +1,17 @@
 import type { JSX } from 'react';
 import { BareButton } from '../components/button.js';
+import { Ref } from '../components/refs.js';
+import type { LineTrain } from '../view/goalLine.js';
+
+/** A part's name, linked to its pull request once it has one. */
+export function PartName({ part }: { part: LineTrain }): JSX.Element {
+  if (part.pr === null) return <code>{part.label}</code>;
+  return (
+    <code className="cn-refs">
+      <Ref to={part.pr} label={part.label} />
+    </code>
+  );
+}
 
 export function MoreParts({ hidden, onOpen }: { hidden: number; onOpen: () => void }): JSX.Element | null {
   if (hidden === 0) return null;
