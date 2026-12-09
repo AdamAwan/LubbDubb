@@ -90,7 +90,7 @@ export type StageHolder = 'you' | 'machines' | 'queued' | 'agent';
 export type StageKey =
   'queued' | 'building' | 'asks' | 'checks' | 'fixing' | 'description' | 'review' | 'deploy' | 'after_merge';
 
-export interface StageTime {
+interface StageTime {
   stage: StageKey;
   holder: StageHolder;
   /** The average per shipped goal, this week and the week before. */
@@ -99,7 +99,7 @@ export interface StageTime {
   slowMs: number | null;
 }
 
-export interface StageWeek {
+interface StageWeek {
   weekStart: string;
   count: number;
   /** The average per shipped goal by who held it; null for a week with too few goals to count. */
