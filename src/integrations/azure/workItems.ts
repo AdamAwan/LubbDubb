@@ -5,6 +5,7 @@ import type {
   IssueFieldInput,
   IssueCommentInput,
   TrackerSlot,
+  IssueSlotInput,
   IssueCreateInput,
   IssueImageInput,
   IssueImageResult,
@@ -294,6 +295,13 @@ export class AzureDevOpsWorkItemsIntegration
   slotField(slot: TrackerSlot | undefined): string | null {
     if (slot === undefined || this.opts.api.setWorkItemField === undefined) return null;
     return this.opts.fields?.get(slot) ?? null;
+  }
+
+  async setIssueSlot(input: IssueSlotInput): Promise<SendResult> {
+    const field = this.slotField(input.slot);
+    if (field === null) throw new Error(`no work item field is named for ${input.slot}`);
+    await this.opts.api.setWorkItemField!(input.number, field, input.value);
+    return { ok: true, ref: `${FIELD_REF}${field}` };
   }
 
   async upsertIssueComment(input: IssueCommentInput): Promise<SendResult> {

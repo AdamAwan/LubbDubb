@@ -441,11 +441,13 @@ export class RestAzureDevOpsApi implements AzureDevOpsApi {
     });
   }
 
-  async setWorkItemField(id: number, field: string, value: string): Promise<void> {
+  async setWorkItemField(id: number, field: string, value: string | null): Promise<void> {
+    const op =
+      value === null ? { op: 'remove', path: `/fields/${field}` } : { op: 'add', path: `/fields/${field}`, value };
     await this.http.request(withApiVersion(`${this.orgUrl}/_apis/wit/workitems/${id}`), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json-patch+json' },
-      body: JSON.stringify([{ op: 'add', path: `/fields/${field}`, value }]),
+      body: JSON.stringify([op]),
     });
   }
 

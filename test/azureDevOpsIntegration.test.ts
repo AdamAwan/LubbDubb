@@ -1674,7 +1674,7 @@ test('postPrReply edits the earlier comment in place when it carries edits', asy
 
 test('a comment for a slot with a field writes the field, unsigned, and never comments', async () => {
   const { api, recorded } = fakeApi();
-  const written: Array<{ id: number; field: string; value: string }> = [];
+  const written: Array<{ id: number; field: string; value: string | null }> = [];
   api.setWorkItemField = async (id, field, value) => {
     written.push({ id, field, value });
   };
@@ -1684,8 +1684,8 @@ test('a comment for a slot with a field writes the field, unsigned, and never co
   assert.deepEqual(res, { ok: true, ref: 'field:Custom.Plan' });
   assert.equal(written.length, 1);
   assert.equal(written[0]!.field, 'Custom.Plan');
-  assert.match(written[0]!.value, /<strong>the plan<\/strong>/);
-  assert.doesNotMatch(written[0]!.value, /lubbdubb:signoff/);
+  assert.match(written[0]!.value ?? '', /<strong>the plan<\/strong>/);
+  assert.doesNotMatch(written[0]!.value ?? '', /lubbdubb:signoff/);
   assert.deepEqual(recorded.comments, []);
 });
 
@@ -1724,4 +1724,31 @@ test('a field the tracker refuses falls back to a signed comment and is recorded
   assert.match(recorded.comments[0]!.text, /lubbdubb:signoff/);
   assert.match(errors[0]!, /Custom\.Plan/);
   store.close();
+});
+
+test('a value slot writes its field: Markdown slots as HTML, plain slots as given, null clears', async () => {
+  const { api } = fakeApi();
+  const written: Array<{ field: string; value: string | null }> = [];
+  api.setWorkItemField = async (_id, field, value) => {
+    written.push({ field, value });
+  };
+  const issues = new AzureDevOpsWorkItemsIntegration({
+    api,
+    fields: new Map([
+      ['proofPlan', 'Custom.ProofPlan'],
+      ['watchStatus', 'Custom.WatchStatus'],
+      ['nextReading', 'Custom.NextReading'],
+    ]),
+  });
+  const connector = new CompositeConnector([issues]);
+  assert.equal(connector.canSetIssueSlot('proofPlan'), true);
+  assert.equal(connector.canSetIssueSlot('planStatus'), false);
+  await connector.setIssueSlot({ number: 7, slot: 'proofPlan', value: '**Version 1**' });
+  await connector.setIssueSlot({ number: 7, slot: 'watchStatus', value: 'Watching' });
+  await connector.setIssueSlot({ number: 7, slot: 'nextReading', value: null });
+  assert.match(written[0]!.value ?? '', /<strong>Version 1<\/strong>/);
+  assert.deepEqual(written.slice(1), [
+    { field: 'Custom.WatchStatus', value: 'Watching' },
+    { field: 'Custom.NextReading', value: null },
+  ]);
 });

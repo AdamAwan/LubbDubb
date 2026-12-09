@@ -2,7 +2,18 @@ import type { TrackerSlot } from '../../sink/actionSink.js';
 
 // → docs/spec/40-tracker-fields.md
 
-const SLOTS: readonly TrackerSlot[] = ['plan', 'goalCheck', 'arrival'];
+const SLOTS: readonly TrackerSlot[] = [
+  'plan',
+  'goalCheck',
+  'arrival',
+  'planStatus',
+  'proofPlan',
+  'proofResults',
+  'watchStatus',
+  'nextReading',
+  'reachedEnvironment',
+  'reachedAt',
+];
 
 const REFERENCE_NAME = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/;
 

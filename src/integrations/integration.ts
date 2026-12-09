@@ -10,6 +10,7 @@ import type {
   IssueFieldInput,
   IssueCommentInput,
   TrackerSlot,
+  IssueSlotInput,
   IssueCreateInput,
   IssueImageInput,
   IssueImageResult,
@@ -361,11 +362,15 @@ export interface IssueCommentCapable {
 }
 
 /** A provider that writes some of the harness's comments to dedicated fields instead. → docs/spec/40-tracker-fields.md */
-interface TrackerSlotCapable {
+export interface TrackerSlotCapable {
   slotField(slot: TrackerSlot | undefined): string | null;
+  setIssueSlot(input: IssueSlotInput): Promise<SendResult>;
 }
 
-export function writesSlotToField(x: Integration, slot: TrackerSlot | undefined): boolean {
+export function writesSlotToField(
+  x: Integration,
+  slot: TrackerSlot | undefined,
+): x is Integration & TrackerSlotCapable {
   const f = (x as Partial<TrackerSlotCapable>).slotField;
   return typeof f === 'function' && f.call(x, slot) !== null;
 }

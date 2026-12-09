@@ -9,6 +9,7 @@ import { fetchRemote } from '../git/gitCli.js';
 import { boundedFetch, CYCLE_FETCH_WAIT_MS } from '../git/boundedFetch.js';
 import { PlanReconciler } from '../plans/planReconciler.js';
 import { AppraisalDesk } from '../intake/appraisalDesk.js';
+import { TrackerFieldsDesk } from '../tickets/trackerFieldsDesk.js';
 import { TicketSweep } from '../tickets/sweep.js';
 import { trackerCoordinates } from '../mcp/findings.js';
 import { PrNamingDesk } from '../pr/prNamingDesk.js';
@@ -85,6 +86,7 @@ export function buildIntakeDesks(config: Config, opts: BuildOptions, base: Found
   });
 
   const appraisals = new AppraisalDesk({ store, sink, errors });
+  const trackerFields = new TrackerFieldsDesk({ store, slots: base.connector, errors });
   const prAuthorConfigured = config.ownWorkOnly && config.userId !== undefined;
   const naming = new PrNamingDesk({
     sink,
@@ -120,7 +122,18 @@ export function buildIntakeDesks(config: Config, opts: BuildOptions, base: Found
     errors,
   });
   const prAssign = new PrAssignDesk({ store, sink, errors, operator: config.userId, prAuthorConfigured });
-  return { plans, appraisals, naming, prDescriptions, prBodyEdits, prWatch, prWorkItems, branchReaps, prAssign };
+  return {
+    plans,
+    appraisals,
+    trackerFields,
+    naming,
+    prDescriptions,
+    prBodyEdits,
+    prWatch,
+    prWorkItems,
+    branchReaps,
+    prAssign,
+  };
 }
 
 export type EnvironmentDesks = ReturnType<typeof buildEnvironmentDesks>;

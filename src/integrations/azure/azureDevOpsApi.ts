@@ -80,7 +80,8 @@ export interface AzureDevOpsApi {
   setWorkItemParent(id: number, parentId: number): Promise<void>;
   setWorkItemAreaPath(id: number, areaPath: string): Promise<void>;
   /** Optional so the scripted clients that never write a field need not say so. */
-  setWorkItemField?(id: number, field: string, value: string): Promise<void>;
+  /** Null removes the field's value. */
+  setWorkItemField?(id: number, field: string, value: string | null): Promise<void>;
   createPull(input: { head: string; base: string; title: string; body: string }): Promise<{ pullRequestId: number }>;
   setPullTitle(pullRequestId: number, title: string): Promise<void>;
   /** One pull request's own read: the list truncates `description`, so it cannot answer this. */
