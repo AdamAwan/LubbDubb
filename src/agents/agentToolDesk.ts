@@ -35,6 +35,7 @@ import { recordBotPrOutcome, type BotPrOutcomeInput, type BotPrOutcomeRecorded }
 import { remedyOrigin, type RemedySubmission } from '../remedies/remedies.js';
 import type { ReviewThreadLabelSubmission } from '../review/threadLabels.js';
 import { threadStamped } from '../review/prReviewState.js';
+import { threadMarkedMachine } from '../review/authors.js';
 import type { AgentToolTarget } from '../mcp/tools/context.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 import * as verdicts from './agentVerdicts.js';
@@ -367,15 +368,15 @@ export class AgentToolDesk implements AgentToolTarget {
   }
 
   /**
-   * The two sources that are facts at observation time, folded into one. The provider's own word
-   * first; then the stamp the project declared, which is the only thing that sees a poster the
-   * provider reports as an ordinary user. Null is "neither said" — never "a person".
+   * The sources that are facts at observation time, folded into one. The provider's own word first;
+   * then the stamp, marker or property the project declared, which see a poster the provider reports
+   * as an ordinary user. Null is "none said" — never "a person".
    */
   private threadAuthorIsMachine(thread: PrReviewThread | null): boolean | null {
     if (thread === null) return null;
     if (thread.authorIsBot !== undefined) return thread.authorIsBot;
     const policy = this.opts.reviewPolicy;
-    if (policy !== undefined && threadStamped(thread, policy)) return true;
+    if (policy !== undefined && (threadStamped(thread, policy) || threadMarkedMachine(thread, policy))) return true;
     return null;
   }
 

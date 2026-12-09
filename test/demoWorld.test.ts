@@ -77,7 +77,8 @@ test('the demo answers 404 for a read it has no data for', () => {
   assert.equal(ask('GET', '/api/nothing-here').status, 404);
 });
 
-test('without the story cookie the demo is the plain world', () => {
+test('without the story cookie the demo is the plain world', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   assert.equal(storyStep('theme=dark'), null);
   assert.deepEqual(story(0, '/api/inbox').body, ask('GET', '/api/inbox').body);
 });
