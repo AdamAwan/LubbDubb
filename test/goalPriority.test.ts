@@ -323,7 +323,10 @@ test('a flag on a Feature reaches the stories under it, and the pause reaches th
 
   // The two marks are one cascade, so a Feature expedited and a Feature paused name
   // the same span of work. Drifting apart is how the flag came to do nothing.
-  const paused = pausedIssueNumbers([{ originRef: 'issue:900', since: 'now' }], issues, ['Feature', 'Epic']);
+  const paused = pausedIssueNumbers([{ originRef: 'issue:900', since: 'now', until: null }], issues, [
+    'Feature',
+    'Epic',
+  ]);
   assert.deepEqual(
     [...paused].sort((a, b) => a - b),
     [361, 377, 390, 900],

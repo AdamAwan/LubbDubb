@@ -34,6 +34,7 @@ const SUPERVISOR_TABLES = [
   'finding_trips',
   'findings',
   'goal_evidence',
+  'goal_pause_spans',
   'label_uses',
   'labels',
   'listen_memory',

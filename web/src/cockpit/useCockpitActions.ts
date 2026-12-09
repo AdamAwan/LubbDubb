@@ -95,6 +95,7 @@ function issueSettingActions(then: Then) {
     setIssueWatched: (n, watched) => then(api.setIssueWatched(n, watched)),
     setIssueState: (n, state) => then(api.setIssueState(n, state)),
     setGoalPriority: (n, priority) => then(api.setGoalPriority(n, priority)),
+    snoozeGoal: (n, snoozed, until) => then(api.snoozeGoal(n, snoozed, until)),
     liftCooldown: (n, origins) => then(api.liftCooldown(n, origins)),
     setIssueProfile: (n, profile) => then(api.setIssueProfile(n, profile)),
     setIssueParent: (n, parent) => then(api.setIssueParent(n, parent)),

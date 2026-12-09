@@ -1,5 +1,6 @@
 import type { CockpitState } from '../wire.js';
-import type { Issue as DomainIssue } from '../types.js';
+import type { GoalPause, Issue as DomainIssue } from '../types.js';
+import { issueOriginRef } from '../issueOrigins.js';
 import type { SetupReading } from '../setup/reading.js';
 import type { AskGroup, AskRow, AskUrgency } from './askRow.js';
 import type { AskFrame } from './cards/card.js';
@@ -58,6 +59,13 @@ export interface AskSnapshot {
 
 /** A row as its source writes it; the tier, the standing and the Focus rank are added in one pass. */
 export type AskDraft = Omit<AskRow, 'urgency' | 'focusRank' | 'standing' | 'frame'> & { standing?: boolean };
+
+function snoozesByGoal(state: AskInputs): ReadonlyMap<string, GoalPause> {
+  const out = new Map<string, GoalPause>();
+  for (const issue of state.world.issues)
+    if (issue.snoozed != null) out.set(issueOriginRef('root', issue.number), issue.snoozed);
+  return out;
+}
 
 /** Parts held downstream promote any ask to `now`, whatever its kind. */
 function urgencyOf(row: AskDraft): AskUrgency {
@@ -134,11 +142,14 @@ export function buildAskQueue(
     ...orderRows(state),
     ...humanTaskRows(state),
   ];
+  const snoozeOf = snoozesByGoal(state);
   const rail: Ranked[] = drafts
     .map((draft) => {
       const reason = priorities.get(draft.id);
       const row = reason === undefined ? draft : { ...draft, priority: { reason } };
-      return { ...row, standing: row.standing ?? true, urgency: urgencyOf(row), frame: frameOf(row, state) };
+      const snooze = row.goalRef === null ? undefined : snoozeOf.get(row.goalRef);
+      const ranked = { ...row, standing: row.standing ?? true, urgency: urgencyOf(row), frame: frameOf(row, state) };
+      return snooze === undefined ? ranked : { ...ranked, standing: false, snoozed: { until: snooze.until } };
     })
     .sort(railOrder);
   const focus = new Map([...rail].sort(focusOrder).map((row, i) => [row, i]));

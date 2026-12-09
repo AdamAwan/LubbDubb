@@ -5,6 +5,7 @@ import type { Store } from '../store/store.js';
 import type { BeforeAfterCheck, FindingFiling, GoalKind, InsightsPage, Issue, WorkNode } from '../types.js';
 import { allowanceRunway } from './allowanceRunway.js';
 import { askRecords } from './askRecords.js';
+import { snoozeStretches } from '../goalPause.js';
 import type { NamedFiling } from './findingFilings.js';
 import type { GoalFacts } from './insightsEffort.js';
 import { CHECK_MS, type CheckCount } from './beforeAfter.js';
@@ -74,6 +75,8 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
   const nodes = store.graph.listWorkNodes();
 
   const spans = store.agentSpans.list();
+  const tasks = store.tasks.listTasks();
+  const taskOrigins = new Map(tasks.map((t) => [t.id, t.originRef]));
   const weekReadings = store.rateLimits.listRateLimitReadingsSince(
     new Date(now - WINDOW_MS - RUNWAY_LOOKBACK_MS).toISOString(),
   );
@@ -86,7 +89,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     agents: store.agents.listAgents(),
     spans,
     spanned: new Set(spans.map((s) => s.agentId)),
-    tasks: store.tasks.listTasks(),
+    tasks,
     nodes,
     usageEvents: store.agents.listUsageEventsSince(EPOCH),
     merges: mergesOf(store, world?.issues ?? [], nodes),
@@ -95,6 +98,8 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
       escalations: store.escalations.listEscalations(),
       humanTasks: store.humanTasks.listHumanTasks(ALL),
       proposals: store.escalations.listProposals(),
+      taskOrigin: (id) => taskOrigins.get(id) ?? null,
+      snoozes: snoozeStretches(store.pauses.listGoalPauseSpans(), world?.issues ?? [], config.issueContainerTypes),
     }),
     facts: goalFacts(store, config, issues),
     allowance: {

@@ -159,7 +159,8 @@ wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts
   and how long the oldest still open has waited. An ask is an escalation (a plan approval, a
   question passed up to the operator and a proof plan are all escalations), a human task of any
   kind, or a proposal not sent by itself (`askRecords`, `src/insights/askRecords.ts`). A
-  declined ask counts as settled.
+  declined ask counts as settled. Time its goal spent snoozed is not a wait
+  ([44](44-snooze.md#the-asks-vital)).
 - **Allowance runs out** — when the weekly allowance is spent at its fitted pace, against its reset
   (`allowanceRunway`, `src/insights/allowanceRunway.ts`); `beforeReset` says whether it runs out
   first. The week before is the same fit on the readings up to then. Worse when it now runs out

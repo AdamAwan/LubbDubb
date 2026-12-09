@@ -112,7 +112,8 @@ saved `?tab=inflight` link opens Needs you.
 - **State**, said by the dot's colour and, for a part, in words beside its name: _stopped_ where an
   ask is on it, _watching_ where its open pull requests were all written by a person and no agent is
   out on it, _moving_ where an agent or an open pull request is on it, _waiting_ otherwise, and for a
-  part _merged_.
+  part _merged_. A goal the operator snoozed is _snoozed_ whatever else holds, drawn dimmed and last
+  in its group with a 💤 in place of its signal ([44](44-snooze.md#on-the-line)).
 - **Watching** is drawn apart from the fleet's work: a dashed blue run to an eye in place of the dot,
   and the word beside the goal's name. A pull request is a person's when its branch is none of the
   shapes only the fleet cuts (`issue/<n>`, `issue/<n>/<slug>`, `job/<id>`, `lesson/<tag>/<id>`,

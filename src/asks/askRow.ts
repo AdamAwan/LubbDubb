@@ -84,4 +84,6 @@ export interface AskRow {
   refusal?: AskRefusal;
   /** Why this ask should be handled before the rest; absent for an ordinary ask. */
   priority?: { reason: string };
+  /** The snooze on its goal, which takes it out of the queue (`standing` false) but leaves it on the goal's train. → docs/spec/44-snooze.md */
+  snoozed?: { until: string | null };
 }
