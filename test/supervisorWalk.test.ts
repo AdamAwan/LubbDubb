@@ -12,6 +12,7 @@ import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
+import { proposedCaveats } from '../src/plans/planCaveats.js';
 
 // One goal walked the whole way, at the buildSystem seam: the fake
 // provider for the tracker, fake worker processes at the streamSpawner seam, and a scripted brain for
@@ -230,24 +231,39 @@ async function deliver(w: Walk): Promise<void> {
   await cycle(w);
   assert.equal(brain.turns.length, 2);
 
-  // The planner runs, submits one part and ends; the supervisor picks the plan's approval.
+  // The planner runs, submits one part and ends. The plan goes to the operator without waiting for a
+  // pick, marked as not yet signed off by the supervisor, which is then asked for its view and endorses it.
   await cycle(w);
   const planner = liveWorker(w, 'issue-plan');
   await workerCalls(w, planner, 'plan_submit', {
     reason: 'one change',
     parts: [{ slug: 'whole', title: 'Keep the columns', scope: 'src/export' }],
   });
+  let unsignedSeen: string[] = [];
   brain.set(async (input, call) => {
-    assert.match(input.message, /Plan: awaiting_approval; parts: whole \(ready\)/);
-    assert.match(input.message, /Offered but held[\s\S]*plan-part[\s\S]*approval of the plan/);
-    await pick(w, call, 'plan-approval', 'the plan is in; the operator approves it before any part runs');
+    assert.doesNotMatch(input.message, /plan-approval/, 'the approval is never a move on the menu');
+    if (!/waiting on your sign-off/.test(input.message)) {
+      await call('hold', { reason: 'the plan is in; it goes to the operator' });
+      return;
+    }
+    unsignedSeen = proposedCaveats(system.store.escalations.listPendingProposals().find((p) => p.kind === 'plan')!).map(
+      (c) => c.id,
+    );
+    const answer = await call('plan_signoff', { verdict: 'endorse', reason: 'one part, the right scope' });
+    assert.equal(answer.isError, undefined, text(answer));
   });
   endWorker(w, planner);
   await cycle(w);
-  assert.equal(brain.turns.length, 3);
   await cycle(w);
   const proposal = system.store.escalations.listPendingProposals().find((p) => p.kind === 'plan');
-  assert.ok(proposal, 'the picked approval reached the operator as a proposal');
+  assert.ok(proposal, 'the plan reached the operator as a proposal without a pick');
+  assert.ok(unsignedSeen.includes('supervisor'), 'until it signs off, the card says so');
+  assert.deepEqual(
+    proposedCaveats(proposal).map((c) => c.id),
+    [],
+    'its endorsement takes the warning off',
+  );
+  const turnsBeforeAccept = brain.turns.length;
 
   // The operator accepts the plan. Their answer wakes the supervisor, which picks the part.
   brain.set(async (input, call) => {
@@ -256,7 +272,7 @@ async function deliver(w: Walk): Promise<void> {
   });
   await system.proposals.accept(proposal.id, 'looks right');
   await cycle(w);
-  assert.equal(brain.turns.length, 4);
+  assert.equal(brain.turns.length, turnsBeforeAccept + 1);
   await cycle(w);
   const builder = liveWorker(w, 'plan-part');
   assert.match(

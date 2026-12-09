@@ -9,6 +9,7 @@ import type { FeedKind, Issue, WorldSnapshot } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
+import { STRANDED_NOTE } from '../src/supervisor/stranded.js';
 
 const GOAL = 7;
 
@@ -336,4 +337,50 @@ test('the channel serves a token’s own goal, whatever the arguments name, and 
   const after = await channel.call(token, 'hold', { reason: 'too late' });
   assert.equal(after.isError, true);
   assert.match(after.content[0]!.text, /released/);
+});
+
+test('a goal left with nothing to wake it gets a safety-net timer, and a card if it strands again', async () => {
+  const brain = new ScriptedBrain(async (_input, call) => {
+    await call('hold', { reason: 'the operator already has the card' });
+  });
+  const system = supervised(brain);
+  system.store.world.setWorldBaseline(world([issue(GOAL)]));
+  enqueue(system, 'plan reviewed');
+
+  await wake(system);
+
+  const timers = system.store.supervisor.pendingTimers(GOAL);
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0]!.note, STRANDED_NOTE);
+  assert.equal(system.store.escalations.listOpenEscalations().length, 0);
+
+  system.store.supervisor.markTimerFired(timers[0]!.id);
+  system.supervisor.events.enqueue({ goal: GOAL, kind: 'timer', summary: STRANDED_NOTE, dedupeKey: 'stranded:1' });
+  await wake(system);
+
+  assert.match(brain.turns[1]!.message, /Safety net/);
+  assert.equal(system.store.supervisor.pendingTimers(GOAL).length, 0);
+  const cards = system.store.escalations.listOpenEscalations();
+  assert.equal(cards.length, 1);
+  assert.match(cards[0]!.prompt, /waiting on nothing/);
+});
+
+test('a goal with a timer of its own, or a closed issue, gets no safety net', async () => {
+  const brain = new ScriptedBrain(async (input, call) => {
+    if (input.goal === 8) await call('hold', { reason: 'closed' });
+    else await call('timer_set', { inMinutes: 30, note: 'check CI', reason: 'CI is running' });
+  });
+  const system = supervised(brain);
+  system.store.world.setWorldBaseline(world([issue(GOAL), issue(8, { state: 'closed' })]));
+  enqueue(system, 'news');
+  enqueue(system, 'news', 8);
+
+  await wake(system);
+
+  assert.deepEqual(
+    system.store.supervisor.pendingTimers(GOAL).map((t) => t.note),
+    ['check CI'],
+  );
+  assert.equal(system.store.supervisor.pendingTimers(8).length, 0);
+  assert.equal(system.store.escalations.listOpenEscalations().length, 0);
 });

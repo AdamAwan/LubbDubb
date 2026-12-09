@@ -31,6 +31,8 @@ interface WakeMessageInput {
   events: readonly SupervisorEvent[];
   menu: readonly MenuItem[];
   picks: readonly SupervisorPick[];
+  /** The goal's plan proposal on the operator's card that its supervisor has not yet signed off. */
+  signoff?: string | null;
   cards: readonly WakeCard[];
   timers: readonly SupervisorTimer[];
   notes: string;
@@ -221,6 +223,17 @@ const CLOSING =
   'your own, a card, or hold when the right thing is to wait. Give each a one-line reason for the operator, ' +
   'and end your turn.';
 
+function signoffLines(proposal: string | null): string[] {
+  if (proposal === null) return [];
+  return [
+    '## Your plan, waiting on your sign-off',
+    '',
+    `- The plan is already on the operator's card (${proposal}), with a warning that you have not signed it off. ` +
+      'They may decide without you. Call plan_signoff: endorse, or concerns with what they should weigh.',
+    '',
+  ];
+}
+
 export function renderWakeMessage(input: WakeMessageInput): string {
   return [
     `# Wake: #${input.goal}`,
@@ -242,6 +255,7 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     ...pickLines(input.picks, input.cards, input.questions ?? [], input.passedUp ?? []),
     '',
+    ...signoffLines(input.signoff ?? null),
     '## Your timers',
     '',
     ...timerLines(input.timers),

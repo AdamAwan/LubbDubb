@@ -14,6 +14,7 @@ import type { SupervisorCaller, SupervisorToolFactory } from './tools/context.js
 import { askOperator } from './tools/askOperator.js';
 import { goalRead } from './tools/goalRead.js';
 import { hold } from './tools/hold.js';
+import { planSignoff } from './tools/planSignoff.js';
 import { labelGap } from './tools/labelGap.js';
 import { labelSendBack } from './tools/labelSendBack.js';
 import { menuPick } from './tools/menuPick.js';
@@ -43,6 +44,7 @@ export const SUPERVISOR_TOOL_NAMES = [
   'read_hand_up',
   'proof_plan_write',
   'verdict_propose',
+  'plan_signoff',
   'notes_write',
   'shelve_worker',
   'label_send_back',
@@ -66,6 +68,7 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   read_hand_up: readHandUp,
   proof_plan_write: proofPlanWrite,
   verdict_propose: verdictPropose,
+  plan_signoff: planSignoff,
   notes_write: notesWrite,
   shelve_worker: shelveWorker,
   label_send_back: labelSendBack,
