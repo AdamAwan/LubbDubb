@@ -35,6 +35,8 @@ export interface LineTrain {
   asks: NeedRow[];
   /** The agents out on this train, by id. */
   working: string[];
+  /** A part's pull request as a `pr:<n>` ref; null on a goal's own train and on a part with none. */
+  pr: string | null;
 }
 
 export interface LineGoal extends LineTrain {
@@ -116,7 +118,8 @@ function partTrains(work: GoalWork, originOf: OriginOf): Parts {
     const state: TrainState =
       asks.length > 0 ? 'stopped' : done ? 'done' : mark === '▶' || working.length > 0 ? 'moving' : 'waiting';
     const at = done ? LINE_JOIN : pr === undefined ? BUILD : REVIEW;
-    return { key: part.id, label: part.slug, at, state, asks, working };
+    const prRef = part.prNumber === null ? null : `pr:${String(part.prNumber)}`;
+    return { key: part.id, label: part.slug, at, state, asks, working, pr: prRef };
   });
   return { parts, taken, busy };
 }
@@ -161,6 +164,7 @@ function lineGoal(
     state,
     asks,
     working: work.agents.filter((a) => !busy.has(a.id)).map((a) => a.id),
+    pr: null,
     parts,
     stopped: work.asks.length > 0,
     agents: work.agents.length,

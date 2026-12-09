@@ -191,6 +191,8 @@ before reading the ask, and sees where an owner is waiting on them.
   into one branch per part, in plan order, and the branches rejoin before Validate.
 - A part stands at Build, at Review once it has an open pull request, and at the end of its branch
   once merged. Before the plan is approved every branch is drawn unstarted.
+- A part's name, in the labels beside its branch, is a reference to its pull request once it has
+  one, so a click opens that pull request; before then it is plain text.
 - An ask belongs to a part when it names that part's pull request; every other ask of the goal is on
   the goal's own train.
 - The tree is open where any train of the goal is stopped, and folded otherwise. The control beside

@@ -21,7 +21,7 @@ import { Logo } from '../components/Logo.js';
 import { Icon } from '../components/icons.js';
 import { plural } from '../view/plural.js';
 import { fmtUsd } from '../components/util.js';
-import { Held, MoreParts } from './goalLineBits.js';
+import { Held, MoreParts, PartName } from './goalLineBits.js';
 import { Callout, type CalloutControl } from './goalLineCallout.js';
 import { Express, Halo, Sparks, Star, gold } from './goalLinePriority.js';
 import { OwnerLabel, OwnerStop, featureKey, moduleKey, type Head } from './goalLineOwners.js';
@@ -404,7 +404,7 @@ function Labels({
           {parts.map(({ part, why: partWhy }) => (
             <div key={part.key}>
               <div className={classes('cn-gl-label cn-gl-part', has(part) && 'cn-on')} style={{ height: ROW }}>
-                <code>{part.label}</code>
+                <PartName part={part} />
                 <em>{STATE_WORD[part.state]}</em>
               </div>
               {partWhy !== null && <div style={{ height: REASON }} />}
