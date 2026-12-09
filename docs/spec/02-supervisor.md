@@ -268,6 +268,7 @@ refused. `main` starts it at boot.
 | `read_change`       | Changes one of its standing reads.                                                                                                        |
 | `read_stop`         | Stops one of its standing reads.                                                                                                          |
 | `read_hand_up`      | Hands a standing read to its feature once its verdict is signed off ([26](26-source-reads.md#handing-a-read-up)).                         |
+| `review_decide`     | Records its decisions on the review across the goal's open pull requests ([43](43-review-across-parts.md#deciding)).                      |
 | `hold`              | Decides to do nothing now, and says why.                                                                                                  |
 
 Every tool but `goal_read` requires `reason`. Each call writes a feed row ([06](06-feed.md)). A

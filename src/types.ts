@@ -37,3 +37,4 @@ export type * from './types/effort.js';
 export type * from './types/labels.js';
 export type * from './types/localQueue.js';
 export type * from './types/previews.js';
+export type * from './types/reviewDecisions.js';

@@ -1,22 +1,23 @@
 import type {
+  EvidenceVerdict,
   FeedKind,
+  FeedRow,
+  GoalEvidence,
   OwnerCase,
   ProofItem,
+  ProofPlan,
   ProofPlanStatus,
+  ReviewDecision,
   Supervisor,
+  SupervisorEvent,
   SupervisorEventKind,
-  SupervisorStatus,
+  SupervisorPick,
+  SupervisorPickStatus,
   SupervisorSession,
+  SupervisorStatus,
   SupervisorTimer,
   SupervisorWake,
   SupervisorWakeOutcome,
-  EvidenceVerdict,
-  FeedRow,
-  GoalEvidence,
-  ProofPlan,
-  SupervisorEvent,
-  SupervisorPick,
-  SupervisorPickStatus,
 } from '../types.js';
 import {
   supervisorFrom,
@@ -66,7 +67,12 @@ export const SUPERVISOR_COLUMNS: ColumnMigrations = {
 };
 
 export class SupervisorStore {
-  constructor(private readonly ctx: StoreContext) {}
+  /** Each goal's decisions on the review across its pull requests. → docs/spec/43-review-across-parts.md */
+  readonly reviewDecisions: ReviewDecisionStore;
+
+  constructor(private readonly ctx: StoreContext) {
+    this.reviewDecisions = new ReviewDecisionStore(ctx);
+  }
 
   get(goal: number): Supervisor | null {
     const row = this.ctx.prep(`SELECT * FROM supervisors WHERE goal = ?`).get(goal) as SupervisorRow | undefined;
@@ -528,5 +534,42 @@ export class SupervisorStore {
     const row = this.ctx.prep(`SELECT capture FROM goal_evidence WHERE goal = ? AND id = ?`).get(goal, id) as
       { capture: string | null } | undefined;
     return row?.capture ?? null;
+  }
+}
+
+// → docs/spec/43-review-across-parts.md#deciding
+
+interface ReviewDecisionRow {
+  id: number;
+  goal: number;
+  decisions: string;
+  covers: string;
+  reason: string;
+  decided_at: string;
+}
+
+export class ReviewDecisionStore {
+  constructor(private readonly ctx: StoreContext) {}
+
+  record(input: { goal: number; decisions: string; covers: readonly string[]; reason: string }): ReviewDecision {
+    const decidedAt = this.ctx.now();
+    const result = this.ctx
+      .prep(`INSERT INTO review_decisions (goal, decisions, covers, reason, decided_at) VALUES (?,?,?,?,?)`)
+      .run(input.goal, input.decisions, JSON.stringify(input.covers), input.reason, decidedAt);
+    return { id: Number(result.lastInsertRowid), ...input, covers: [...input.covers], decidedAt };
+  }
+
+  newest(goal: number): ReviewDecision | null {
+    const row = this.ctx.prep(`SELECT * FROM review_decisions WHERE goal=? ORDER BY id DESC LIMIT 1`).get(goal) as
+      ReviewDecisionRow | undefined;
+    if (row === undefined) return null;
+    return {
+      id: row.id,
+      goal: row.goal,
+      decisions: row.decisions,
+      covers: JSON.parse(row.covers) as string[],
+      reason: row.reason,
+      decidedAt: row.decided_at,
+    };
   }
 }

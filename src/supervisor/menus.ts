@@ -1,5 +1,5 @@
 import type { Store } from '../store/store.js';
-import type { MenuItem, OfferedMove, SupervisorPick } from '../types.js';
+import type { MenuItem, OfferedMove, ReviewRound, SupervisorPick } from '../types.js';
 import type { UpcomingPlan } from '../wire.js';
 import type { MenuReader } from './deps.js';
 
@@ -8,9 +8,19 @@ import type { MenuReader } from './deps.js';
 export class SupervisorMenus implements MenuReader {
   private menus: ReadonlyMap<number, MenuItem[]> = new Map();
   private since = new Map<string, string>();
+  private rounds: ReadonlyMap<number, ReviewRound> = new Map();
 
   menuFor(goal: number): MenuItem[] {
     return this.menus.get(goal) ?? [];
+  }
+
+  /** The goal's review round as the last cycle worked it out. → docs/spec/43-review-across-parts.md#the-round */
+  roundFor(goal: number): ReviewRound | null {
+    return this.rounds.get(goal) ?? null;
+  }
+
+  replaceRounds(next: ReadonlyMap<number, ReviewRound>): void {
+    this.rounds = next;
   }
 
   /** `at` is the cycle's time: an item keeps the time it was first offered for as long as it stays on the menu. */
