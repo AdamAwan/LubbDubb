@@ -65,7 +65,7 @@ function beat(t){
 window.seek=function(t,outro){
   beat(t);
   $$('.s').forEach(s=>s.style.opacity=0);
-  if(outro){const s=$('#s7');s.style.opacity=win(t,0,5,.8,.8);rise(s.querySelector('h1'),out(t/1));rise(s.querySelector('.sub'),out((t-.8)/1));return}
+  if(outro){const s=$('#s7');s.style.opacity=win(t,0,5,.8,.8);rise(s.querySelector('h1'),out(t/1));rise(s.querySelector('.sub'),out((t-.8)/1));return;}
   for(const [id,[a,b]] of Object.entries(SCENES)){const s=$('#'+id);s.style.opacity=win(t,a,b);}
   const l=t;
   // s1

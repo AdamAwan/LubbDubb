@@ -53,6 +53,7 @@ test('GET /api/insights counts agent time, a send-back and a merge on one goal',
     },
   );
   const { store } = system;
+  system.runtimeControl.apply({ paused: true });
   store.world.setWorldBaseline({
     takenAt: new Date().toISOString(),
     pullRequests: [],
