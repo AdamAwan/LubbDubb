@@ -116,7 +116,10 @@ this file has the full table. Ask only what scouting couldn't answer, in rounds 
 4. **What must pass before merge?** Which CI checks matter, which are flaky, which aren't theirs to fix
    → `ci.checks`.
 5. **Review:** should the fleet review its own PRs first? May drafted replies to reviewers go out
-   unattended? → `review.enabled`, `sendPrRepliesWithoutApproval`.
+   unattended? Do people post Claude's review comments under their own accounts? Then have that
+   Claude add a hidden marker such as `<!-- bot -->` to everything it posts (on Azure, a thread
+   property works too), so Insights counts those comments as a bot's → `review.enabled`,
+   `sendPrRepliesWithoutApproval`, `review.machineMarkers`, `review.machineThreadProperties`.
 6. **After merge:** where does code go (environments, in order), how do they tell which commit is
    deployed, and what would they look at to know a change works? → `environments`, `test-release`,
    `watch-release`.

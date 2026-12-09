@@ -36,6 +36,9 @@ How each answer in Step 3 becomes config. **P** = personal (`lubbdubb.config.jso
 | A check that's flaky                       | `onFailure: "dispatch"` with guidance "reproduce first"             | T     |                                            |
 | A check that isn't theirs (infra, preview) | `onFailure: "ignore"` or `"escalate"`                               | T     |                                            |
 | Fleet reviews its own PRs first            | `review.enabled: true`                                              | T     | `false`                                    |
+| Bots with their own accounts               | `review.machineAuthors` (regexes over the login)                    | T     | `["\\[bot\\]$"]`                           |
+| Claude posts under people's own accounts   | `review.machineMarkers: ["<!-- bot -->"]`; that Claude adds it      | T     | `[]`; → `docs/spec/44-machine-comments.md` |
+| …and on Azure, stamps a thread property    | `review.machineThreadProperties` (`Key` or `Key=Value`)             | T     | `[]`                                       |
 | Replies to reviewers wait for approval     | `sendPrRepliesWithoutApproval: false`                               | P/T   | `true`                                     |
 | Commands agents may run beyond the default | `agentAllowedTools` (e.g. `Bash(cargo:*)`) — never via `claudeArgs` | T     | npm/npx/pnpm/yarn/node/git/gh + read tools |
 
