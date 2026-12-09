@@ -4,13 +4,15 @@
 export type AutoSendWhy = 'review' | 'ready';
 
 /**
- * What is handed to a listening Claude chat: one ask or one pull request from the Needs you page, or a
- * goal its supervisor wants to talk through. → docs/spec/05-reaching-the-operator.md#a-conversation
+ * What is handed to a listening Claude chat: one ask or one pull request from the Needs you page, a
+ * goal its supervisor wants to talk through, or the prompt any other Claude button in the cockpit opens
+ * with. → docs/spec/05-reaching-the-operator.md#a-conversation, docs/spec/11-needs-you.md#every-claude-button
  */
 export type ListenItem =
   | { kind: 'ask'; id: string }
   | { kind: 'pr'; number: number; why?: AutoSendWhy }
-  | { kind: 'goal'; goal: number; why: string; skill: string; title: string };
+  | { kind: 'goal'; goal: number; why: string; skill: string; title: string }
+  | { kind: 'prompt'; prompt: string; title: string };
 
 export type ListenerState = 'listening' | 'busy' | 'off';
 

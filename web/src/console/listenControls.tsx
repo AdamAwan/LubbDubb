@@ -48,6 +48,7 @@ export function ClaudeButton({
         className="cn-ny-claude"
         folder={folder}
         prompt={listenPrompt()}
+        direct
         label={label}
         fullSize={fullSize}
         ready="in a new chat"
@@ -88,6 +89,7 @@ function OnItem({ item, asks }: { item: ListenItem | null; asks: readonly NeedRo
   if (item === null) return 'an item';
   if (item.kind === 'pr') return <Ref to={`pr:${item.number}`} />;
   if (item.kind === 'goal') return <Ref to={`issue:${item.goal}`} />;
+  if (item.kind === 'prompt') return item.title;
   const row = asks.find((r) => r.id === item.id);
   const ref = row === undefined ? null : askRef(row);
   return ref === null ? 'an ask' : <Ref to={ref} />;
@@ -136,6 +138,7 @@ function ListenStart({ folder }: { folder: string }): JSX.Element {
           className="cn-ny-claude"
           folder={folder}
           prompt={listenPrompt()}
+          direct
           label="Start listen loop"
           ready="in a new chat"
           explain="so the asks and pull requests you send from the cockpit land in it."

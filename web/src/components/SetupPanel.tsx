@@ -117,6 +117,7 @@ function GuidedSetup({ skill }: { skill: NonNullable<SetupPayload['setupSkill']>
       <DesktopLink
         folder={skill.folder}
         prompt={skill.prompt}
+        direct
         explain="to set LubbDubb up with you"
         label="Set it up with Claude Code"
         usage="config.open"

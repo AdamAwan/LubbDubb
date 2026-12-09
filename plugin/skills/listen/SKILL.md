@@ -1,6 +1,6 @@
 ---
 name: listen
-description: Wait for what the operator sends from the cockpit's Needs you page — an ask or a pull request — or what the harness sends by itself, including a goal its supervisor wants talked through, and start a linked session (or fork) for each, so it can be talked through. Use for "/lubbdubb:listen", "listen for the cockpit", "wait for what I send you".
+description: Wait for what the operator sends from the cockpit — an ask, a pull request, or the prompt of any other Claude button — or what the harness sends by itself, including a goal its supervisor wants talked through, and start a linked session (or fork) for each, so it can be talked through. Use for "/lubbdubb:listen", "listen for the cockpit", "wait for what I send you".
 argument-hint: ''
 ---
 
@@ -11,7 +11,8 @@ The operator works from the cockpit's **Needs you** page. When they press
 operator turned it on, the harness also sends a pull request by itself — one they were asked to
 review (`why: "review"`), or one of theirs or the fleet's that is ready (`why: "ready"`) — once all its
 CI passes. A goal's supervisor can also send its goal (`goal`), with `why` it wants the operator to talk
-it through. You wait for it, hand it to a thread of its own, and wait again. You decide nothing: each
+it through. Every other Claude button in the cockpit (plan, discuss, run, a check, a ticket, a
+question) sends its prompt (`prompt`) here too. You wait for it, hand it to a thread of its own, and wait again. You decide nothing: each
 item is worked the way its `skill` line says, and the operator answers.
 
 ### The loop
@@ -31,7 +32,7 @@ item is worked the way its `skill` line says, and the operator answers.
    `/lubbdubb:next <id> only`; for a pull request, the operator's chosen skill
    (`/lubbdubb:pr` unless they named their own) and its number; for a goal, the
    line its supervisor chose (`/lubbdubb:ask <goal>` unless it or the operator
-   named another). Run that line exactly as given.
+   named another); for a prompt, the prompt the button sent. Run that line exactly as given.
 
    **A goal item** carries `why`: what its supervisor wants talked through. Give
    it to the thread as its opening context, and tell the thread that it must end

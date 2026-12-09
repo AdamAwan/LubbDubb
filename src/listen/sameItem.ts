@@ -10,6 +10,8 @@ export function sameItem(a: ListenItem, b: ListenItem): boolean {
       return b.kind === 'pr' && a.number === b.number;
     case 'goal':
       return b.kind === 'goal' && a.goal === b.goal;
+    case 'prompt':
+      return b.kind === 'prompt' && a.prompt.trim() === b.prompt.trim();
   }
 }
 
