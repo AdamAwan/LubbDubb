@@ -8,7 +8,8 @@ import type { ToolFactory } from './context.js';
 import type { ReviewThreadLabelSubmission } from '../../review/threadLabels.js';
 import {
   checkChoice,
-  labelChoiceSchema,
+  checkSource,
+  labelChoiceFields,
   labelsText,
   settleChoice,
   threadSubject,
@@ -74,21 +75,37 @@ const REPLY_FIELDS = {
     .optional(),
 };
 
-function replyInput(list: string) {
+function replyInput(list: string, sources: string) {
   return z.object({
     ...REPLY_FIELDS,
-    kind: kindSchema(list).optional(),
+    kind: kindSchema(list, sources).optional(),
   });
 }
 
-function kindSchema(list: string) {
-  return labelChoiceSchema(
-    'review_comment',
-    list,
-    'What the reviewer’s comment asked for, so the kinds can be counted: `{label, line}` with a label from the ' +
-      'list and one line, or `{propose: {name, foldsInto, line}}`. Required whenever `thread` is given; ' +
-      'not allowed without it.',
-  );
+function kindSchema(list: string, sources: string) {
+  return z
+    .object({
+      ...labelChoiceFields('review_comment', list),
+      source: z
+        .string()
+        .trim()
+        .min(1)
+        .optional()
+        .describe(
+          'Where the agent that wrote the change could already have read what the comment points out, one of: ' +
+            `${sources}. \`nowhere\` when nothing written said it. Leave it out when you cannot tell.`,
+        ),
+    })
+    .describe(
+      'What the reviewer’s comment asked for, so the kinds can be counted: `{label, line, source?}` with a label ' +
+        'from the list and one line, or `{propose: {name, foldsInto, line}, source?}`. Required whenever `thread` ' +
+        'is given; not allowed without it.',
+    );
+}
+
+interface CheckedKind {
+  choice: CheckedChoice;
+  source: string | null;
 }
 
 function bodyRefusal(body: string): string | null {
@@ -145,7 +162,9 @@ function describe(list: string): string {
     'Two of the arguments are not part of the reply and the reviewer never sees them: `about_comment` ' +
     'and `changed_code` are what this fleet knows about the thread and nothing else records. Answer ' +
     'them for the thread in front of you, not for the dispatch as a whole. Nor is `kind`, which says what the ' +
-    `comment asked for and is required on every reply to a thread — one of: ${list}.`
+    `comment asked for and is required on every reply to a thread — one of: ${list}. Inside it, give ` +
+    '`source` where the agent that wrote the change could already have read what the comment points out ' +
+    '(a spec, a test, the plan…), or `nowhere`.'
   );
 }
 
@@ -154,20 +173,25 @@ function recordThread(
   deps: Parameters<ToolFactory>[0]['deps'],
   labels: LabelDeps,
   agentId: string,
-  thread: ReviewThreadLabelSubmission & { kind: CheckedChoice | null },
+  thread: ReviewThreadLabelSubmission & { kind: CheckedKind | null },
 ): string | null {
   const { kind, ...submission } = thread;
   const labelled = deps.agents.recordThreadLabel(agentId, submission);
   if (!labelled.ok) return labelled.error;
-  if (kind !== null)
-    deps.store.labels.use({
-      question: 'review_comment',
-      label: settleChoice(labels, kind),
-      line: kind.line,
-      goal: null,
-      subject: threadSubject(thread.prNumber, thread.threadId),
-      by: `agent ${agentId}`,
-    });
+  if (kind === null) return null;
+  const subject = threadSubject(thread.prNumber, thread.threadId);
+  const by = `agent ${agentId}`;
+  const { line } = kind.choice;
+  deps.store.labels.use({
+    question: 'review_comment',
+    label: settleChoice(labels, kind.choice),
+    line,
+    goal: null,
+    subject,
+    by,
+  });
+  if (kind.source === null) deps.store.labels.dropUse('source', subject);
+  else deps.store.labels.use({ question: 'source', label: kind.source, line, goal: null, subject, by });
   return null;
 }
 
@@ -176,7 +200,7 @@ export const replyToReview: ToolFactory = ({ deps, agent, task, ok }) => {
   const list = labelsText(labels, 'review_comment');
   return {
     description: describe(list),
-    inputSchema: toolSchema(replyInput(list)),
+    inputSchema: toolSchema(replyInput(list, labelsText(labels, 'source'))),
     handler: async (args) => {
       const scope = replyOrigin(task.originRef);
       if (!scope.ok) return toolError(scope.error);
@@ -229,13 +253,13 @@ export const replyToReview: ToolFactory = ({ deps, agent, task, ok }) => {
         correction: edits !== null,
         pullRequest: scope.prNumber,
         note: outcome.detail,
-        kind: kind.value?.label ?? null,
+        kind: kind.value?.choice.label ?? null,
       });
     },
   };
 };
 
-type KindRead = { ok: true; value: CheckedChoice | null } | { ok: false; error: string };
+type KindRead = { ok: true; value: CheckedKind | null } | { ok: false; error: string };
 
 function checkKind(labels: LabelDeps, raw: unknown, thread: string | null, agentId: string): KindRead {
   if (raw === undefined || raw === null) {
@@ -248,9 +272,14 @@ function checkKind(labels: LabelDeps, raw: unknown, thread: string | null, agent
     };
   }
   if (thread === null) return { ok: false, error: 'reply_to_review rejected: kind needs the thread it labels.' };
-  const parsed = kindSchema('').safeParse(raw);
+  const parsed = kindSchema('', '').safeParse(raw);
   if (!parsed.success)
     return { ok: false, error: `reply_to_review rejected: kind: ${parsed.error.issues[0]?.message}` };
-  const checked = checkChoice(labels, 'review_comment', parsed.data, `agent ${agentId}`);
-  return checked.ok ? checked : { ok: false, error: `reply_to_review rejected: kind: ${checked.error}.` };
+  const { source, ...choice } = parsed.data;
+  const checked = checkChoice(labels, 'review_comment', choice, `agent ${agentId}`);
+  if (!checked.ok) return { ok: false, error: `reply_to_review rejected: kind: ${checked.error}.` };
+  if (source === undefined) return { ok: true, value: { choice: checked.value, source: null } };
+  const named = checkSource(labels, source);
+  if (!named.ok) return { ok: false, error: `reply_to_review rejected: kind: ${named.error}.` };
+  return { ok: true, value: { choice: checked.value, source: named.value } };
 }
