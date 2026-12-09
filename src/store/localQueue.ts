@@ -7,9 +7,10 @@ import type {
   LocalQueueLimit,
   LocalQueueStatus,
   LocalQueueStep,
+  Preview,
 } from '../types.js';
 
-// → docs/spec/37-the-local-queue.md#the-entry
+// → docs/spec/37-the-local-queue.md#the-entry, docs/spec/42-previews.md#the-decision
 
 const OPEN_SQL = `('queued', 'running')`;
 
@@ -28,11 +29,16 @@ export interface LocalQueueRequest {
 }
 
 export class LocalQueueStore {
-  constructor(private readonly ctx: StoreContext) {}
+  /** Each preview decision, and the entry a yes asked for. → docs/spec/42-previews.md */
+  readonly previews: PreviewStore;
 
-  /** Adds a request, or updates the goal's open one in place, keeping its position. */
+  constructor(private readonly ctx: StoreContext) {
+    this.previews = new PreviewStore(ctx);
+  }
+
+  /** Adds a request, or updates the goal's open one of the same kind in place, keeping its position. */
   request(input: LocalQueueRequest): { entry: LocalQueueEntry; created: boolean } {
-    const open = this.openForGoal(input.goal);
+    const open = this.openForGoal(input.goal, input.kind);
     if (open !== null) {
       const items = open.status === 'running' ? open.items : input.items;
       this.ctx
@@ -67,17 +73,19 @@ export class LocalQueueStore {
     return row ? toEntry(row) : null;
   }
 
-  openForGoal(goal: number): LocalQueueEntry | null {
+  openForGoal(goal: number, kind: LocalQueueKind): LocalQueueEntry | null {
     const row = this.ctx
-      .prep(`SELECT * FROM local_queue WHERE goal = ? AND status IN ${OPEN_SQL} ORDER BY requested_at DESC LIMIT 1`)
-      .get(goal) as Row | undefined;
+      .prep(
+        `SELECT * FROM local_queue WHERE goal = ? AND kind = ? AND status IN ${OPEN_SQL} ORDER BY requested_at DESC LIMIT 1`,
+      )
+      .get(goal, kind) as Row | undefined;
     return row ? toEntry(row) : null;
   }
 
-  latestForGoal(goal: number): LocalQueueEntry | null {
+  latestForGoal(goal: number, kind: LocalQueueKind): LocalQueueEntry | null {
     const row = this.ctx
-      .prep(`SELECT * FROM local_queue WHERE goal = ? ORDER BY requested_at DESC, rowid DESC LIMIT 1`)
-      .get(goal) as Row | undefined;
+      .prep(`SELECT * FROM local_queue WHERE goal = ? AND kind = ? ORDER BY requested_at DESC, rowid DESC LIMIT 1`)
+      .get(goal, kind) as Row | undefined;
     return row ? toEntry(row) : null;
   }
 
@@ -218,5 +226,95 @@ function toEntry(row: Row): LocalQueueEntry {
     endReason: row.end_reason,
     limit: row.limit_hit as LocalQueueLimit | null,
     runId: row.run_id,
+  };
+}
+
+export interface PreviewInput {
+  goal: number;
+  pr: number;
+  head: string | null;
+  worth: boolean;
+  why: string;
+  show: string | null;
+  entry: string | null;
+  skipped: string | null;
+}
+
+export class PreviewStore {
+  constructor(private readonly ctx: StoreContext) {}
+
+  record(input: PreviewInput): Preview {
+    const result = this.ctx
+      .prep(
+        `INSERT INTO previews (goal, pr, head, worth, why, show, entry, skipped, decided_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        input.goal,
+        input.pr,
+        input.head,
+        input.worth ? 1 : 0,
+        input.why,
+        input.show,
+        input.entry,
+        input.skipped,
+        this.ctx.now(),
+      );
+    return this.get(Number(result.lastInsertRowid))!;
+  }
+
+  private get(id: number): Preview | null {
+    const row = this.ctx.prep(`SELECT * FROM previews WHERE id = ?`).get(id) as PreviewRow | undefined;
+    return row ? toPreview(row) : null;
+  }
+
+  /** The newest decision for each of the goal's pull requests, newest first. */
+  newestForGoal(goal: number): Preview[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM previews WHERE goal = ? ORDER BY decided_at DESC, id DESC`)
+      .all(goal) as PreviewRow[];
+    const seen = new Set<number>();
+    const newest: Preview[] = [];
+    for (const row of rows) {
+      if (seen.has(row.pr)) continue;
+      seen.add(row.pr);
+      newest.push(toPreview(row));
+    }
+    return newest;
+  }
+
+  /** The decision that asked for a local queue entry. */
+  forEntry(entry: string): Preview | null {
+    const row = this.ctx.prep(`SELECT * FROM previews WHERE entry = ? ORDER BY id DESC LIMIT 1`).get(entry) as
+      PreviewRow | undefined;
+    return row ? toPreview(row) : null;
+  }
+}
+
+interface PreviewRow {
+  id: number;
+  goal: number;
+  pr: number;
+  head: string | null;
+  worth: number;
+  why: string;
+  show: string | null;
+  entry: string | null;
+  skipped: string | null;
+  decided_at: string;
+}
+
+function toPreview(row: PreviewRow): Preview {
+  return {
+    id: row.id,
+    goal: row.goal,
+    pr: row.pr,
+    head: row.head,
+    worth: row.worth === 1,
+    why: row.why,
+    show: row.show,
+    entry: row.entry,
+    skipped: row.skipped,
+    decidedAt: row.decided_at,
   };
 }

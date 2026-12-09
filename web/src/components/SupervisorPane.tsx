@@ -4,6 +4,7 @@ import { SUPERVISOR_VIEW_LABEL, SUPERVISOR_VIEWS } from '../cockpit/orchPlace.js
 import type {
   EvidenceVerdict,
   GoalEvidenceView,
+  PreviewView,
   ProofPlan,
   SupervisorGoalPayload,
   SupervisorPick,
@@ -20,6 +21,7 @@ import { feedFor, supervisorFeed, useSupervisorFeed } from '../cockpit/superviso
 import { Collapsible } from './collapsible.js';
 import { Transcript } from './SupervisorTranscript.js';
 import { HeadRow } from './panel.js';
+import { Ref } from './refs.js';
 import { aheadOf, FeedKindMark, SupervisorLineView } from './FeedRows.js';
 import { BareButton } from './button.js';
 import { Segmented } from './segmented.js';
@@ -126,6 +128,71 @@ function Evidence({ rows, now }: { rows: readonly GoalEvidenceView[]; now: numbe
             <pre className="sf-raw">{e.detail}</pre>
           </Collapsible>
         </li>
+      ))}
+    </ul>
+  );
+}
+
+const RUN_TONE: Record<string, TagTone> = {
+  queued: 'amber',
+  running: 'amber',
+  passed: 'green',
+  failed: 'red',
+  killed: 'red',
+  blocked: 'red',
+};
+
+function PreviewRow({ row: { pr, decision, run }, now }: { row: PreviewView; now: number }): JSX.Element {
+  return (
+    <li>
+      <HeadRow align="baseline">
+        <Ref to={`pr:${pr}`} />
+        {decision === null ? (
+          <Tag tone="amber">not decided</Tag>
+        ) : (
+          <>
+            <Tag tone={decision.worth ? 'green' : 'grey'}>{decision.worth ? 'preview' : 'no preview'}</Tag>
+            <span className="sf-text">{decision.why}</span>
+            {decision.skipped !== null && <span className="sf-faint">not run: {decision.skipped}</span>}
+          </>
+        )}
+        {run !== null && (
+          <Tag tone={RUN_TONE[run.status] ?? 'grey'}>
+            {run.status === 'queued' ? `queued at ${run.position}` : run.status}
+          </Tag>
+        )}
+        {decision !== null && <span className="sf-faint">{relTime(decision.decidedAt, now)}</span>}
+      </HeadRow>
+      {decision?.show != null && <p className="sf-faint">Show: {decision.show}</p>}
+      {run !== null && <PreviewRun run={run} />}
+    </li>
+  );
+}
+
+function PreviewRun({ run }: { run: NonNullable<PreviewView['run']> }): JSX.Element {
+  return (
+    <>
+      {run.endReason !== null && <p className="sf-faint">{run.endReason}</p>}
+      {run.captures.length > 0 && (
+        <p className="sf-faint">
+          {run.captures.map((c) => (
+            <a key={c.name} href={c.url} target="_blank" rel="noreferrer">
+              {c.kind === 'video' ? 'video' : 'screenshot'} {c.name}{' '}
+            </a>
+          ))}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Whether each pull request is worth previewing locally, and what its preview saved. → docs/spec/42-previews.md#in-the-cockpit */
+function Previews({ rows, now }: { rows: readonly PreviewView[]; now: number }): JSX.Element {
+  if (rows.length === 0) return <p className="muted">No pull request to preview yet.</p>;
+  return (
+    <ul className="sf-evidence">
+      {rows.map((row) => (
+        <PreviewRow key={row.pr} row={row} now={now} />
       ))}
     </ul>
   );
@@ -262,6 +329,10 @@ function Wakes({
         <section>
           <h3>Evidence</h3>
           <Evidence rows={reading.evidence} now={now} />
+        </section>
+        <section>
+          <h3>Previews</h3>
+          <Previews rows={reading.previews} now={now} />
         </section>
       </div>
     </div>

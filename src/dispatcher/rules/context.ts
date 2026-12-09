@@ -154,8 +154,8 @@ export interface StageContext {
   prAnswersSkill: string | null;
   validationRoot: string;
   liveLocalRun: LocalRun | null;
-  /** The local queue's running entry, when the queue is on. → docs/spec/37-the-local-queue.md#running-the-head */
-  localQueueRun: { entry: LocalQueueEntry; items: ProofItem[]; title: string | null } | null;
+  /** The local queue's running entry, when the queue is on; for a preview, `show` is what to show. → docs/spec/37-the-local-queue.md#running-the-head */
+  localQueueRun: LocalQueueRunInput | null;
   /** Every live run row, with what the agent must read already rendered. → 36-remote-validation.md */
   remoteRuns: readonly RemoteRunBrief[];
   botPrRiskRun: PendingBotPrRiskRun | null;
@@ -195,4 +195,12 @@ export interface Candidate {
 
 export function isActive(t: TaskSummary): boolean {
   return t.status === 'queued' || t.status === 'running' || t.status === 'waiting';
+}
+
+/** The local queue's running entry and what its worker is asked to do. */
+export interface LocalQueueRunInput {
+  entry: LocalQueueEntry;
+  items: ProofItem[];
+  title: string | null;
+  show: string | null;
 }

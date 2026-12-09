@@ -19,13 +19,17 @@ import type { RouteContext } from './context.js';
 
 const RECENT = 20;
 
-interface ViewContext {
-  titles: ReadonlyMap<number, string>;
+/** Where a run's captures are, and how their links are signed. */
+export interface LocalCaptureFiles {
   validationRoot: string;
   sign: ((entry: string) => string) | undefined;
 }
 
-function view(entry: LocalQueueEntry, c: ViewContext): LocalQueueEntryView {
+interface ViewContext extends LocalCaptureFiles {
+  titles: ReadonlyMap<number, string>;
+}
+
+export function localQueueEntryView(entry: LocalQueueEntry, c: ViewContext): LocalQueueEntryView {
   const base = `/validation-captures/local/${encodeURIComponent(entry.id)}/`;
   const captures = listRunCaptures(c.validationRoot, entry).map((capture) => ({
     ...capture,
@@ -55,13 +59,13 @@ function localQueuePayload(
       running === null
         ? null
         : {
-            ...view(running, c),
+            ...localQueueEntryView(running, c),
             answering: desk.answering(running),
             costUsd: agents.length === 0 ? null : agents.reduce((sum, a) => sum + (a.costUsd ?? 0), 0),
             turns: agents.length === 0 ? null : agents.reduce((sum, a) => sum + (a.numTurns ?? 0), 0),
           },
-    queued: store.localQueue.queued().map((e) => view(e, c)),
-    recent: store.localQueue.recent(RECENT).map((e) => view(e, c)),
+    queued: store.localQueue.queued().map((e) => localQueueEntryView(e, c)),
+    recent: store.localQueue.recent(RECENT).map((e) => localQueueEntryView(e, c)),
     supervisor: supervisor === null ? null : { notes: supervisor.notes, cards: openCards({ store }, ENVIRONMENT_GOAL) },
   };
 }

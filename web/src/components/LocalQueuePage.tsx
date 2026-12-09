@@ -85,6 +85,7 @@ function Queued({ entry, now, act }: { entry: LocalQueueEntryView; now: number; 
         <div>
           <Ref to={`issue:${entry.goal}`} /> {entry.title ?? ''}
           {entry.kind === 'look' && <span className="lq-tag">to look at</span>}
+          {entry.kind === 'preview' && <span className="lq-tag">preview</span>}
         </div>
         <div className="lq-dim">{entry.orderReason ?? entry.why}</div>
         <div className="lq-dim lq-mono">

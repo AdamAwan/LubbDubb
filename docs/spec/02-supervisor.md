@@ -145,7 +145,7 @@ The wake message (`src/supervisor/wakeMessage.ts`) is rendered from, in order: t
 (`src/supervisor/goalBrief.ts` — the ticket's title, state and the start of its description, the
 plan and its parts, the pull requests with their CI, the workers on it, what is waiting on the
 operator — every open ask on the goal that is not the supervisor's own card, such as a plan's approval
-or a worker's question — the proof plan, the readings and the watch), the events (kind, summary, and only the part of the payload the summary does not
+or a worker's question — the proof plan, the readings and the watch, and each open pull request's preview decision, [42](42-previews.md#when-it-is-asked)), the events (kind, summary, and only the part of the payload the summary does not
 already say), the goal's current menu ([03](03-moves.md#the-menu)) by key and summary with held moves
 listed apart and why each is held, what is already chosen and waiting (pending picks, the
 supervisor's own unanswered cards, its questions to its feature, and those its feature passed up to its module), its timers, its feature's notes

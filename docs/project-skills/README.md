@@ -126,6 +126,17 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 - **Advice:** fill in how your app installs and starts and the variable it reads its port from.
   Never a fixed port: other workers run beside it. `record.mjs` needs Playwright in your project.
 
+### `preview`
+
+- **Who reads it:** a goal's supervisor deciding whether an open pull request is worth previewing
+  locally ([42](../spec/42-previews.md)); an engineer with `/preview`.
+- **What it gets you:** screenshots and a video of interface changes while the pull request is open,
+  and a stated reason for every one that is not previewed.
+- **Without it:** the supervisor uses the built-in guidance: preview what a person can see, skip
+  what has nothing to see or needs something that does not run locally.
+- **Advice:** fill in what your product can and cannot run from a checkout. Name the cloud pieces
+  that only exist on a real environment, so a skipped preview says why.
+
 ### `test-release`
 
 - **Who reads it:** a worker after a release reaches an environment; an engineer with
@@ -174,12 +185,13 @@ Every placeholder is written `<LIKE THIS>`. Search for `<` and replace each one,
 3. `watch-release/scripts/reading.mjs` — `runQuery()` (your telemetry source; a commented Azure
    Monitor / Log Analytics example is in the file) and `QUERIES`. Then the table in
    `watch-release/SKILL.md`.
-4. `proof-plan/SKILL.md` — where a hands-on engineer writes the plan (the `TEAM CHOICE`).
-5. `lubbdubb-supervisor/SKILL.md` — your policy. Only LubbDubb reads it.
-6. `lubbdubb-signals/SKILL.md` — your signals, where each is and how long it stays fresh. Only LubbDubb reads it.
-7. `lubbdubb-priorities/SKILL.md` — how much each signal counts. Only LubbDubb reads it.
-8. `lubbdubb-standup/SKILL.md` — how your team's standup update reads. Only LubbDubb reads it.
-9. `lubbdubb-pr-answers/SKILL.md` — what cannot be undone in your product, and how to judge reach.
+4. `preview/SKILL.md` — what your product can and cannot run from a checkout.
+5. `proof-plan/SKILL.md` — where a hands-on engineer writes the plan (the `TEAM CHOICE`).
+6. `lubbdubb-supervisor/SKILL.md` — your policy. Only LubbDubb reads it.
+7. `lubbdubb-signals/SKILL.md` — your signals, where each is and how long it stays fresh. Only LubbDubb reads it.
+8. `lubbdubb-priorities/SKILL.md` — how much each signal counts. Only LubbDubb reads it.
+9. `lubbdubb-standup/SKILL.md` — how your team's standup update reads. Only LubbDubb reads it.
+10. `lubbdubb-pr-answers/SKILL.md` — what cannot be undone in your product, and how to judge reach.
 
 Write no secret in any of them. Name where a credential comes from instead.
 

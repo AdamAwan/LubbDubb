@@ -13,7 +13,7 @@ import type {
 } from '../../wire.js';
 import { buildTrace } from '../trace.js';
 import { watchBoard } from '../watchBoard.js';
-import { evidenceCaptureSignerFor } from './artifacts.js';
+import { evidenceCaptureSignerFor, localCaptureSignerFor } from './artifacts.js';
 import { goalSessions, SECTION_FEED_ROWS, supervisorGoal } from '../stateSupervisor.js';
 
 // → docs/spec/06-feed.md#streaming
@@ -57,6 +57,10 @@ const TranscriptQuery = z.object({
 export function register(app: FastifyInstance, { system, artifactKey, hub }: RouteContext): void {
   const { store } = system;
   const evidenceCaptureSigner = artifactKey ? evidenceCaptureSignerFor(artifactKey) : undefined;
+  const localFiles = {
+    validationRoot: system.config.validationRoot,
+    sign: artifactKey ? localCaptureSignerFor(artifactKey) : undefined,
+  };
 
   app.get(
     '/api/supervisor/feed',
@@ -72,7 +76,7 @@ export function register(app: FastifyInstance, { system, artifactKey, hub }: Rou
   app.get(
     '/api/supervisor/goal/:goal',
     checked({ params: GoalParams }, ({ params }): SupervisorGoalPayload =>
-      supervisorGoal(store, params.goal, evidenceCaptureSigner),
+      supervisorGoal(store, params.goal, evidenceCaptureSigner, localFiles),
     ),
   );
 
