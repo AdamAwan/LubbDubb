@@ -3,6 +3,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 import type { IssueSlotSink, ValueSlot } from '../sink/actionSink.js';
 import type { Store } from '../store/store.js';
+import { isIssueKey } from '../supervisor/fleet.js';
 import { looksFor } from '../supervisor/proofPlans.js';
 import { watchVerdict, type WatchVerdictOutcome } from '../supervisor/watch.js';
 import type { GoalArrival, GoalEvidence, HumanTask, PlanStatus, ProofPlan, Supervisor } from '../types.js';
@@ -94,7 +95,7 @@ function goalValues(store: Store): Map<number, GoalValues> {
   }
   const outcomes = store.humanTasks.listHumanTasksOfKind('outcome');
   for (const supervisor of store.supervisor.list())
-    Object.assign(at(supervisor.goal), proofValues(store, supervisor, outcomes));
+    if (isIssueKey(supervisor.goal)) Object.assign(at(supervisor.goal), proofValues(store, supervisor, outcomes));
   return goals;
 }
 

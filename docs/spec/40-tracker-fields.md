@@ -20,6 +20,7 @@ custom fields and is unchanged.
 - **A field the harness writes to is never read back into a work item's body.** → [§](#reading-a-work-item) · `test/azureWorkItemBody.test.ts`
 - **A value slot with a field is written whenever its value changes, and only then, across restarts; with no field it is written nowhere.** → [§](#the-desk) · `test/trackerFieldsDesk.test.ts`
 - **A value slot whose value goes away is cleared, not left stale.** → [§](#the-desk) · `test/azureDevOpsIntegration.test.ts`
+- **Only a supervisor keyed by a tracker item's number has proof or watch slots; the fleet's, a module's and the environment's are never written.** → [§](#the-value-slots) · `test/trackerFieldsDesk.test.ts`
 - **A value slot the tracker refuses is recorded on the error log and tried again on the next pass.** → [§](#the-desk) · `test/trackerFieldsDesk.test.ts`
 - **`azureDevOps.fields` takes reference names for known slots, each a different field; a blank name leaves its slot a comment.** → [§](#configuration) · `test/trackerFields.test.ts`
 
@@ -62,7 +63,9 @@ A picklist's values must include the words above exactly, or Azure DevOps refuse
 `watchStatus` reads the outcome from the `outcome` bench row as the Watch tab does (`watchVerdict`,
 `src/supervisor/watch.ts`); before one, `Watching` once the supervisor's watch has started, and
 `Not Started` while there is a proof plan and no watch. A goal with no supervisor has no proof or
-watch slots, and a goal with no plan has no `planStatus`; neither is written.
+watch slots, and neither has a supervisor whose key is not a tracker item's number (the fleet's `0`,
+a module's negative key, the environment's): `isIssueKey` (`src/supervisor/fleet.ts`) decides, and
+the desk never writes to, or records a refusal for, an item that does not exist. A goal with no plan has no `planStatus`; none of these is written.
 
 ### The desk
 

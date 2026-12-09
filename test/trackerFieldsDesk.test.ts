@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { Store } from '../src/store/store.js';
 import { ErrorLog } from '../src/errorLog.js';
 import { TrackerFieldsDesk } from '../src/tickets/trackerFieldsDesk.js';
+import { FLEET_GOAL } from '../src/supervisor/fleet.js';
+import { moduleKey } from '../src/supervisor/module/moduleKey.js';
+import { ENVIRONMENT_GOAL } from '../src/supervisor/environment.js';
 import type { IssueSlotInput, ValueSlot } from '../src/sink/actionSink.js';
 
 function slotSink(fields: readonly ValueSlot[], fail = false) {
@@ -130,5 +133,25 @@ test('a refused write is recorded and tried again next pass', async () => {
   const sink = slotSink(['planStatus']);
   await new TrackerFieldsDesk({ store, slots: sink }).run();
   assert.equal(sink.written.length, 1);
+  store.close();
+});
+
+test('the fleet’s, a module’s and the environment’s supervisors are never written, and log nothing', async () => {
+  const store = new Store(':memory:');
+  const messages: string[] = [];
+  const errors = new ErrorLog(store, (e) => messages.push(e.message));
+  for (const goal of [FLEET_GOAL, moduleKey(3), ENVIRONMENT_GOAL]) {
+    store.supervisor.ensure(goal);
+    store.supervisor.writeProofPlan({
+      goal,
+      items: [{ id: 'p1', kind: 'test', looksFor: 'effect', what: 'x', how: 'y', passWhen: 'z' }],
+      doneWhen: 'it passes',
+    });
+    store.supervisor.addTimer({ goal, dueAt: '2026-12-10T09:00:00.000Z', note: 'read' });
+  }
+  const sink = slotSink(ALL);
+  await new TrackerFieldsDesk({ store, slots: sink, errors }).run();
+  assert.deepEqual(sink.written, []);
+  assert.deepEqual(messages, []);
   store.close();
 });
