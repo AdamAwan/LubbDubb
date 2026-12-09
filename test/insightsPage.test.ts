@@ -65,7 +65,8 @@ test('the page asks its question over the window, and draws the four vitals', ()
     assert.ok(html.includes(label), label);
   assert.match(html, /7 of 11/);
   assert.match(html, /4h 20m/);
-  assert.equal(html.match(/class="cn-ins-worse"/g)?.length, 2, 'the two vitals that moved the wrong way say so');
+  const vitals = html.slice(html.indexOf('cn-ins-vitals'), html.indexOf('</section>', html.indexOf('cn-ins-vitals')));
+  assert.equal(vitals.match(/class="cn-ins-worse"/g)?.length, 2, 'the two vitals that moved the wrong way say so');
 });
 
 test('a vital with nothing to count says so rather than drawing a zero', () => {
@@ -176,4 +177,24 @@ test('with no label to decide and nothing asking, the section is not drawn', () 
     page.labels = [];
   });
   assert.doesNotMatch(html, /Labels to decide/);
+});
+
+test('where the time goes: one bar for a goal, who held it, the slowest stages and twelve weeks', () => {
+  const html = draw();
+  assert.match(html, /Where the time goes/);
+  assert.match(html, /average of 14 goals shipped/);
+  assert.match(html, /Longest: <b>Merged, reaching an environment<\/b>, 9h 42m/);
+  for (const holder of ['Waiting on you', 'Machines', 'Queued', 'Agents working'])
+    assert.ok(html.includes(holder), holder);
+  assert.equal(html.match(/class="cn-ins-tl-part /g)?.length, 9, 'a block per stage with time in it');
+  assert.equal(html.match(/class="cn-ins-row cn-ins-stage"/g)?.length, 9);
+  assert.equal(html.match(/<rect class="cn-ins-hf-/g)?.length, 44, 'four parts for each of the eleven counted weeks');
+});
+
+test('with nothing shipped, where the time goes says so rather than drawing a zero', () => {
+  const html = draw((page) => {
+    page.time = { ...page.time, goals: 0, totalMs: { now: null, before: null, worse: false } };
+  });
+  assert.match(html, /No goal merged this week, so there is no clock to split\./);
+  assert.doesNotMatch(html, /cn-ins-tl-part/);
 });

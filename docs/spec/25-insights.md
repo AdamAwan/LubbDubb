@@ -17,6 +17,8 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **Every number on the page is counted by LubbDubb from the store**; a supervisor never supplies one, and a finding whose numbers no longer hold when the page is read is not drawn. → [§](#who-counts-and-who-judges) · `test/insightsRoute.test.ts`
 - **Checked and fine lists only a check that was counted and did not trip**; a check nothing counts is not on it. → [§](#checked-and-fine) · `test/insightsFindings.test.ts`
 - **A send-back is recorded once**, however often the review, verdict or reading behind it is read again. → [§](#send-backs) · `test/sendBackSightings.test.ts`
+- **A shipped goal's clock runs from its first task to its first arrival in an environment, or to its merge where it has none, and every moment of it is given to exactly one stage.** → [§](#where-the-time-goes) · `test/insightsStageTime.test.ts`
+- **Where the time goes is averaged, not a median**, so the stages add up to the goal's whole clock; it is not drawn as a finding, and it offers no action. → [§](#where-the-time-goes) · `test/insightsPage.test.ts`
 - **Effort is agent time**: a worker's time running on the work, not counting time parked on a person. Cost is drawn beside it, never in its place. → [§](#agent-time) · `test/agentSpans.test.ts`
 - **The window is the last seven days**, compared with the seven before, and the trends are the twelve weeks to now, a week a point; the page has no window control and no pool scope. → [§](#the-page) · `test/cockpitPlace.test.ts`
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
@@ -58,14 +60,15 @@ to bottom:
    change this week.
 4. **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
    ([labels](#labels)); not drawn when there is none and no finding sends you there.
-5. **Where the effort went** — three bars ([§](#where-the-effort-went)).
-6. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
+5. **Where the time goes** — a shipped goal's clock, stage by stage ([§](#where-the-time-goes)).
+6. **Where the effort went** — three bars ([§](#where-the-effort-went)).
+7. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
    no supervisor woke in either week.
-7. **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
-8. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
-9. **Checked and fine** — one line per check that ran and did not trip, then each open or held
-   [before and after](#after-you-act).
-10. **Records** — folded shut ([records](#records)).
+8. **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
+9. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
+10. **Checked and fine** — one line per check that ran and did not trip, then each open or held
+    [before and after](#after-you-act).
+11. **Records** — folded shut ([records](#records)).
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
@@ -196,6 +199,56 @@ state of several tables, so "merged without one" could not be counted. Written a
   world event, `src/world/worldDiff.ts`) after a pull request of the goal merged.
 
 Agent time on a goal after its first send-back is **rework**.
+
+## Where the time goes
+
+Agent time says what the fleet spent; it does not say why a goal took a week. **Where the time goes**
+answers that: of a shipped goal's whole clock, how much was an agent working, how much the machines
+(checks, the deploy), how much waiting on you, and how much nobody had it. It is counted by
+`buildStageTimes` (`src/insights/stageTime.ts`), shipped as `InsightsPage.time`, and drawn by
+`TimeSection` (`web/src/components/insightsTime.tsx`).
+
+**The goals** are those whose last merge in a span falls in it, the vitals' shipped goals. **A goal's
+clock** starts at the first of its tasks' creation, its agents' first stretch and its first pull
+request, and ends at its first [arrival](../v1/24-environments.md) in an environment after that
+merge, or at the merge where there is none. A deployment without environments therefore has no
+deploy stage, and nothing else changes.
+
+**Each moment of the clock is given to one stage**, the first of these that holds:
+
+| Stage         | Holder   | Holds while                                                                   |
+| ------------- | -------- | ----------------------------------------------------------------------------- |
+| `building`    | agent    | an agent on the goal is running, before its first pull request is seen        |
+| `fixing`      | agent    | an agent is running, between the first pull request and the merge             |
+| `after_merge` | agent    | an agent is running after the merge                                           |
+| `asks`        | you      | an ask about the goal is open: by the parked agent's goal, else the ask's ref |
+| `deploy`      | machines | the merge has happened and the goal has not arrived                           |
+| `checks`      | machines | from a pull request opening, or an agent stopping, to the next check verdict  |
+| `description` | you      | a part's pull request is open and its first description is not yet written    |
+| `review`      | you      | a pull request is open and nothing above holds                                |
+| `queued`      | queued   | before the first pull request, with nothing above                             |
+
+An agent running wins because a slot held is the costliest thing a goal holds. Checks come before the
+description because both block the merge and the checks report their own end; the description wait
+is what is left after them. A pull request is opened when the work graph first saw it
+(`work_nodes.first_seen_at`); a part's description is its first version (`firstDescribed`). Check
+verdicts are recorded only when they change ([§](#flaky-checks)), so a check that reports the same
+verdict as before leaves its time in `review`: the checks stage is a floor, not a measure.
+
+**Averages, not medians.** The section draws the mean per goal so the stages add up to the whole
+clock, which is what the single bar needs; the slowest tenth of each stage is drawn beside it so an
+outlier shows rather than hides. Each stage and holder carries the week before, and is `worse` when it
+rose by more than a quarter, the vitals' rule.
+
+What it draws, top to bottom: the average clock and the week before, the longest stage named with its
+change; **one bar** of the clock with a block per stage in the order a goal meets them, coloured by
+holder, the longest outlined; **four tiles**, one per holder, with its share; **the slowest stages**,
+largest first, the average solid and the slowest tenth faint; and **twelve weeks** of the per-goal
+average stacked by holder, a week with fewer than three goals shipped drawing no bar. With nothing
+shipped it says so in one line.
+
+It is not a finding and carries no action: a stage being long is not yet something to do. Turning
+the longest stage into a finding, with a before-and-after, is a later change.
 
 ## Where the effort went
 

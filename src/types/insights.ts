@@ -84,6 +84,38 @@ export interface Trends {
   effortByKind: { verdict: TrendVerdict; stacks: StackPoint[] };
 }
 
+/** Who has a goal at a moment of its clock: you, the machines, nobody (queued), or an agent. */
+export type StageHolder = 'you' | 'machines' | 'queued' | 'agent';
+
+export type StageKey =
+  'queued' | 'building' | 'asks' | 'checks' | 'fixing' | 'description' | 'review' | 'deploy' | 'after_merge';
+
+interface StageTime {
+  stage: StageKey;
+  holder: StageHolder;
+  /** The average per shipped goal, this week and the week before. */
+  ms: Vital<number>;
+  /** The slowest tenth of this week's goals start here. */
+  slowMs: number | null;
+}
+
+interface StageWeek {
+  weekStart: string;
+  count: number;
+  /** The average per shipped goal by who held it; null for a week with too few goals to count. */
+  parts: Record<StageHolder, number> | null;
+}
+
+/** Where a shipped goal's time went, from its first task to reaching an environment. */
+export interface StageTimes {
+  goals: number;
+  totalMs: Vital<number>;
+  /** In the order a goal passes through them. */
+  stages: StageTime[];
+  holders: { holder: StageHolder; ms: Vital<number> }[];
+  weeks: StageWeek[];
+}
+
 export interface LabelCount {
   label: string;
   count: number;
@@ -220,6 +252,7 @@ export interface InsightsPage {
   /** Labels to decide: provisional ones, and approved ones unused for thirty days. */
   labels: LabelToDecide[];
   effort: EffortSplit;
+  time: StageTimes;
   supervisors: SupervisorSpend[];
   trends: Trends;
   reviewSplit: ReviewSplit;

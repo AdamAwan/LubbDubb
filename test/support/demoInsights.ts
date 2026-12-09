@@ -1,4 +1,14 @@
-import type { Finding, FindingAction, InsightsPage, StackPoint, TrendPoint } from '../../src/types.js';
+import type {
+  Finding,
+  FindingAction,
+  InsightsPage,
+  StackPoint,
+  StageHolder,
+  StageKey,
+  StageTimes,
+  TrendPoint,
+  Vital,
+} from '../../src/types.js';
 import type { InsightsPagePayload } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
 
@@ -150,6 +160,48 @@ function day(ms: number): string {
   return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
+const STAGE_HOURS: [StageKey, StageHolder, number, number, number][] = [
+  ['queued', 'queued', 6, 5.67, 19],
+  ['building', 'agent', 2.5, 2.7, 4.3],
+  ['asks', 'you', 3.5, 3.1, 11],
+  ['checks', 'machines', 0.9, 0.83, 2.7],
+  ['fixing', 'agent', 0.4, 0.4, 1.1],
+  ['description', 'you', 2.4, 2.2, 8],
+  ['review', 'you', 5.2, 4.5, 22],
+  ['deploy', 'machines', 9.7, 6.25, 26],
+  ['after_merge', 'agent', 0.6, 0.67, 1.5],
+];
+
+function demoStageTimes(starts: readonly string[]): StageTimes {
+  const sum = (holder: StageHolder | null, col: 2 | 3): number =>
+    STAGE_HOURS.reduce((n, s) => (holder === null || s[1] === holder ? n + s[col] : n), 0);
+  const vitalOf = (now: number, before: number): Vital<number> => ({
+    now: h(now),
+    before: h(before),
+    worse: now > before * 1.25,
+  });
+  const holders: StageHolder[] = ['you', 'machines', 'queued', 'agent'];
+  return {
+    goals: 14,
+    totalMs: vitalOf(sum(null, 2), sum(null, 3)),
+    stages: STAGE_HOURS.map(([stage, holder, now, before, slow]) => ({
+      stage,
+      holder,
+      ms: vitalOf(now, before),
+      slowMs: h(slow),
+    })),
+    holders: holders.map((holder) => ({ holder, ms: vitalOf(sum(holder, 2), sum(holder, 3)) })),
+    weeks: starts.map((w, i) => ({
+      weekStart: w,
+      count: i === 0 ? 2 : 6 + i,
+      parts:
+        i === 0
+          ? null
+          : { you: h(9 + i * 0.15), machines: h(6 + (i > 6 ? (i - 6) * 0.7 : 0)), queued: h(5.5), agent: h(3.3) },
+    })),
+  };
+}
+
 /** The week the mockup draws: an expensive goal ranked low, asks waiting longer, rework rising. */
 export function demoInsightsPage(now: number): InsightsPage {
   const starts = weeks(now);
@@ -198,6 +250,7 @@ export function demoInsightsPage(now: number): InsightsPage {
         folds: ['requirement', 'decision', 'customer', 'constraint', 'access', 'test-data', 'design', 'other'],
       },
     ],
+    time: demoStageTimes(starts),
     effort: {
       total: { agentMs: h(45), costUsd: 187 },
       byGoal: [

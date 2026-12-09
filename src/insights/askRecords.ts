@@ -7,6 +7,7 @@ interface Datum {
   settledAt: string | null;
   outcome: 'answered' | 'declined' | 'open';
   agentId: string | null;
+  originRef: string | null;
 }
 
 export interface AskRecord {
@@ -17,6 +18,8 @@ export interface AskRecord {
   open: boolean;
   /** The worker parked on it, where one was. */
   agentId: string | null;
+  /** The work it is about, where it names it. */
+  originRef: string | null;
 }
 
 /** Every ask a person was put, with when it was raised and settled. */
@@ -32,6 +35,7 @@ export function askRecords(input: {
     settledAt: datum.outcome === 'open' ? null : datum.settledAt,
     open: datum.outcome === 'open',
     agentId: datum.agentId,
+    originRef: datum.originRef,
   });
   return [
     ...input.escalations.map((e) => record('escalation', e.prompt, fromEscalation(e))),
@@ -48,6 +52,7 @@ function fromHumanTask(task: HumanTask): Datum {
     settledAt: task.resolvedAt,
     outcome: task.status === 'done' ? 'answered' : task.status === 'declined' ? 'declined' : 'open',
     agentId: task.agentId,
+    originRef: task.originRef,
   };
 }
 
@@ -57,6 +62,7 @@ function fromProposal(proposal: Proposal): Datum {
     settledAt: proposal.decidedAt,
     outcome: proposal.status === 'accepted' ? 'answered' : proposal.status === 'rejected' ? 'declined' : 'open',
     agentId: null,
+    originRef: proposal.ref,
   };
 }
 
@@ -66,5 +72,6 @@ function fromEscalation(e: Escalation): Datum {
     settledAt: e.answeredAt,
     outcome: e.answeredAt !== null ? 'answered' : e.status === 'dismissed' ? 'declined' : 'open',
     agentId: e.agentId,
+    originRef: null,
   };
 }
