@@ -11,6 +11,7 @@ export type {
   StandupsPage,
   SignalsPage,
   SourceReadsPage,
+  SourceHistoryPage,
   InboxDrop,
   InboxItem,
   InboxItemKind,

@@ -21,6 +21,7 @@ import { feedFor, supervisorFeed, useSupervisorFeed } from '../cockpit/superviso
 import { Collapsible } from './collapsible.js';
 import { Transcript } from './SupervisorTranscript.js';
 import { HeadRow } from './panel.js';
+import { HistoryView } from './HistoryView.js';
 import { Ref } from './refs.js';
 import { aheadOf, FeedKindMark, SupervisorLineView } from './FeedRows.js';
 import { BareButton } from './button.js';
@@ -408,6 +409,7 @@ export function SupervisorPane({
         <Transcript goal={goal} reading={reading} view={view} actions={actions} />
       )}
       {view.supervisorView === 'notes' && <Notes reading={reading} now={now} />}
+      {view.supervisorView === 'history' && <HistoryView now={now} owner={goal} />}
     </div>
   );
 }

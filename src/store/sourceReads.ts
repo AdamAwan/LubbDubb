@@ -175,9 +175,13 @@ export class SourceReadStore {
     return row === undefined ? null : runFrom(row);
   }
 
-  /** Newest first. */
-  recentRuns(limit: number): ReadRun[] {
-    return (this.ctx.prep(`SELECT * FROM read_runs ORDER BY id DESC LIMIT ?`).all(limit) as RunRow[]).map(runFrom);
+  /** Newest first; with `owner`, only that supervisor's. */
+  recentRuns(limit: number, owner: number | null = null): ReadRun[] {
+    const rows =
+      owner === null
+        ? this.ctx.prep(`SELECT * FROM read_runs ORDER BY id DESC LIMIT ?`).all(limit)
+        : this.ctx.prep(`SELECT * FROM read_runs WHERE owner = ? ORDER BY id DESC LIMIT ?`).all(owner, limit);
+    return (rows as RunRow[]).map(runFrom);
   }
 
   scriptRunCounts(): ScriptRunCounts[] {

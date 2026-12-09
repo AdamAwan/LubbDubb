@@ -36,6 +36,7 @@ import type {
   StandupsPage,
   StandupStarted,
   SignalsPage,
+  SourceHistoryPage,
   SourceReadsPage,
   ScriptPromoteStarted,
   SignalsRefreshStarted,
@@ -193,6 +194,10 @@ export const api = {
   getSignals: () => authFetch('/api/signals?limit=5').then((r) => json<SignalsPage>(r)),
   refreshSignals: () => post<SignalsRefreshStarted>('/api/signals/refresh'),
   getSourceReads: () => authFetch('/api/source-reads').then((r) => json<SourceReadsPage>(r)),
+  getSourceHistory: (owner?: number) =>
+    authFetch(owner === undefined ? '/api/source-history' : `/api/source-history?owner=${owner}`).then((r) =>
+      json<SourceHistoryPage>(r),
+    ),
   stopSourceRead: (id: number) => post<{ ok: true; read: number }>(`/api/source-reads/${id}/stop`),
   promoteSourceScript: (name: string) =>
     post<ScriptPromoteStarted>(`/api/source-scripts/${encodeURIComponent(name)}/promote`),
