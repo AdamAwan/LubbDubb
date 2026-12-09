@@ -285,14 +285,15 @@ on the line has nothing beside it.
   `action` row the goal's supervisor wrote to the feed ([06](06-feed.md#rows)), with its age, and
   three ways into that supervisor on the goal page: its wakes, its transcript and its notes. Nothing
   is drawn where no supervisor has written one.
-- **If you say yes.** A panel beside the card, for the kinds whose yes the line can follow: a merge
+- **If you say yes.** A strip above the card, for the kinds whose yes the line can follow: a merge
   ("If you say merge") and a plan ("If you approve the plan"). A merge on a part says the part
   merges and either how many other parts the goal waits on or that it moves to Validate; a merge on
   the goal says the station it moves to. A plan says its parts are released and, from Plan, that the goal moves to
   Build. A goal past
   the line's last station says nothing.
 - **Waiting on this.** The agents out on the goal and its supervisor, where there are any.
-- The panel sits beside the card where there is room and drops under it where there is not. It is
+- The strip sits above the card, full width, so the card keeps the page's whole width for the ask
+  itself. Its two parts sit side by side where there is room and stack where there is not. It is
   drawn only while the ask is open.
 
 ## One card
