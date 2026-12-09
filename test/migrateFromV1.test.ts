@@ -52,6 +52,7 @@ const SUPERVISOR_TABLES = [
   'proof_plans',
   'read_questions',
   'read_runs',
+  'review_decisions',
   'send_backs',
   'shelves',
   'signal_entries',

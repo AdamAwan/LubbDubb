@@ -30,7 +30,9 @@ and candidate the stages produced, **before** ranking and the headroom cut, and 
 A menu item (`MenuItem`) has a `key`, the rule that offered it, the action's type, a one-line
 summary — the action's title, or its reason, with `(held: <why>)` where the rule queued it held —
 and `held`, the hold itself, where there is one. A held move can be picked; the pick waits until the
-hold lifts. The
+hold lifts. One hold is the supervisor's own: a `pr-review-comment` move on a goal with two or more open
+pull requests is held `review` until its review decisions cover every unhandled thread across them
+([43](43-review-across-parts.md#the-round)). The
 key is readable and stable across cycles: type, subject and rule joined by `|`, then whichever of
 `prNumber`, `commentId`, `planId`, `amendmentId`, `partId`, `number` and `escalationType` the action
 carries, e.g. `dispatch_code_agent|issue:12:part:api|plan-part|partId=p1` (`moveKey`).

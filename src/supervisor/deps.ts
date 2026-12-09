@@ -5,7 +5,7 @@ import type { Listener } from '../listen/listener.js';
 import type { ReadQuestions } from './readQuestions.js';
 import type { SourceReads } from '../sources/reads.js';
 import type { Store } from '../store/store.js';
-import type { MenuItem } from '../types.js';
+import type { MenuItem, ReviewRound } from '../types.js';
 import type { AppErrorsPayload } from '../wire.js';
 import type { IssueField } from '../sink/actionSink.js';
 import type { SupervisorEvents } from './events.js';
@@ -16,6 +16,7 @@ import type { ShelfAgents } from './shelves.js';
 
 export interface MenuReader {
   menuFor(goal: number): MenuItem[];
+  roundFor(goal: number): ReviewRound | null;
 }
 
 export interface SupervisorDeps {
