@@ -13,6 +13,7 @@ news about its goal, and costs nothing while asleep.
 - **A supervisor never edits files, and runs a script or a query only through its tools**, every run recorded ([26](26-source-reads.md)); it reads and it chooses. → [§](#the-turn) · `test/supervisorRunner.test.ts`
 - **An event held for the next wake causes no wake**; it is claimed with the events of the next one. → [§](#events) · `test/standingReads.test.ts`
 - **Wakes are budgeted per goal and per fleet**, and a goal over either budget queues its events instead of waking. → [§](#budget) · `test/supervisorWake.test.ts`
+- **An open goal's supervisor never sleeps with nothing to wake it**: a clean wake that leaves none gets a safety-net timer, and a second in a row raises a card. → [§](#stranded) · `test/supervisorWake.test.ts`
 - **Nothing on a cycle's path waits for a wake**; a turn runs beside the cycle that started it, so a ten-minute turn never stalls the fleet. → [§](#the-wake) · `test/supervisorWake.test.ts`
 
 ## Life
@@ -128,7 +129,7 @@ left, it:
 2. Writes a `woke` feed row: the events, each in a few words.
 3. Runs one turn ([the turn](#the-turn)) with the wake message.
 4. On a clean end: acknowledges the events, clears the failure count, counts the turn, marks the
-   supervisor `idle`, writes `slept` naming the next timer or that there is none, and triggers a
+   supervisor `idle`, checks the goal is not [stranded](#stranded), writes `slept` naming the next timer or that there is none, and triggers a
    local cycle if a pick was added during the wake. If any goal has events waiting, the desk runs
    again at once, which is how events that arrived during the wake are delivered as the next one.
 5. On a failure: writes an `error` feed row, releases the events so the next wake carries them,
@@ -193,6 +194,27 @@ refused and fails the wake ([08](08-runtime.md#fakes)).
 
 The model and effort are `supervisor.model` and `supervisor.effort`
 ([09](09-configuration.md#supervisor)); an empty effort passes no `--effort` ([09](09-configuration.md#effort)).
+
+## Stranded
+
+A supervisor can hold believing something will wake it that will not — a card it thinks the
+operator has, an answer it thinks is coming. Nothing errors and the goal stops for good, which is
+exactly the silence the mission says never reads as success. So after a clean wake of an issue goal
+(not the fleet, an environment, a feature or a module) whose issue is open, `catchStranded`
+(`src/supervisor/stranded.ts`) asks whether anything will wake it: a pending timer, a pending pick,
+an open ask on the goal, an open question to its feature or module, a standing read, or an active
+worker. If none:
+
+- it sets one timer an hour out whose note says so — that there is no open card, question, pick,
+  worker or read, and nobody is waiting on it — so the next wake starts from the fact it got wrong;
+- if the wake was itself woken by that timer, it sets no other and raises one card, _The supervisor
+  for #N is waiting on nothing_ (an `answer_question` escalation whose context is
+  `{ supervisor: { goal, kind: 'stranded' } }`), so a supervisor that keeps holding costs one wake an
+  hour once, not every hour.
+
+Each writes a `decided` feed row. The safety-net timer is not counted as something that wakes the
+goal, and is dropped at the end of any wake that leaves something else that will, so it never fires
+ahead of a timer the supervisor set itself.
 
 ## The prompt
 
