@@ -18,7 +18,10 @@ A summary is generic by design: the ranking is meant to rank from each owner's o
 and to keep the summaries as a check on those cases ([14](14-priorities.md#the-owners-case)).
 It never waits for a refresh: stale beats none. The standup turn is handed the same section at the
 end of its record ([17](17-standup.md#what-it-is-shown)), as context for why a goal matters, and
-never waits for a refresh either.
+never waits for a refresh either. A pull request's reviewers — the fleet review and the description
+check — are handed the entries on its goal's feature and module, and the unscoped ones
+([who reads them at review](#who-reads-them-at-review)), as evidence for how far the change reaches
+and what it leaves out.
 
 The operator sees the summaries on the Sources tab's **Signals** view and can ask for every
 signal to be refreshed at once ([in the cockpit](#in-the-cockpit)).
@@ -42,6 +45,9 @@ an entry wakes its owner with the entry as a cue ([who it wakes](#who-it-wakes))
 - **An unscoped entry wakes every live module supervisor, or every live feature supervisor where none lives**; a scoped entry whose owner is not live wakes no one. → [§](#who-it-wakes) · `test/signalEntries.test.ts`
 - **The signals turn is handed every live feature and module supervisor's scope.** → [§](#what-it-is-shown) · `test/signalEntries.test.ts`
 - **The ranking and standup turns are handed headlines, never a scoped entry.** → [§](#what-it-is-shown) · `test/signalEntries.test.ts`
+- **A pull request's reviewers are handed only entries scoped to its goal's feature or module, and unscoped ones**; never another owner's. A goal under no feature or module is handed unscoped entries only. → [§](#who-reads-them-at-review) · `test/signalEntries.test.ts`
+- **Review never waits on, or starts, a signals refresh**; a stale entry is handed marked stale. → [§](#who-reads-them-at-review) · `test/signalEntries.test.ts`
+- **With `signals.enabled` off, or no entry that applies, the review and description-check prompts are unchanged.** → [§](#who-reads-them-at-review) · `test/signalEntries.test.ts`
 - **Every refresh, including a failed one, is stored**, and a refresh a restart left `running` is marked `failed` on boot. → [§](#the-record) · `test/signals.test.ts`
 - **An operator's ask refreshes every signal, fresh or stale, whoever needs them**, and is refused while a turn runs, while refreshes are paused on a usage limit, or where no turn can launch. → [§](#asking-for-a-refresh) · `test/signals.test.ts`
 - **Nothing on a cycle's path waits for a signals turn.** → [§](#when-it-wakes) · `test/fleetReadingTurns.test.ts`
@@ -214,6 +220,41 @@ owner, so one refresh enqueues at most one event per entry per owner, and a late
 the entry again wakes it again. The entry is only the cue: the owner's wake message says so and tells
 it to query the source for the rest ([22](22-feature-supervisor.md#sources)). `source_changed` is in
 `FEATURE_EVENT_KINDS` and `MODULE_EVENT_KINDS`; a goal or the fleet supervisor never hears it.
+
+## Who reads them at review
+
+The two questions a reviewer must answer that the diff cannot — how far it reaches if it is wrong,
+and what it leaves out ([v1 07](../v1/07-pull-requests.md#the-operator-writes-the-description)) —
+turn on who uses the feature, where it runs, and which live bugs and customer asks sit on it. Those
+are signals. So the `pr-review` prompt of a pull request whose issue is known, and the
+`pr-description-check` prompt, get a **What the project's signals say about this work** section
+(`reviewSignalsNoteFor`, `src/signals/review.ts`), appended after the template — after the alignment
+note on a review — never interpolated, so an operator's override of either prompt still receives it.
+
+Which entries: the goal's feature is the one it is placed under (`feature_goals`), or the issue itself
+where it is a Feature; its module is that feature's module by name, or, for a goal with no feature, the
+module it was placed in (`module_goals`). An entry scoped to that feature or module, or to no one, is
+handed; any other is not — it is another owner's business. Placement is read whether or not the
+owner's supervisor is live: the entry is a fact about the work either way. Each signal with an entry
+handed is listed by name, how long ago it was fetched and **stale** or fresh, with its entries under
+their scopes. A signal with none is left out; with none at all, nothing is appended.
+
+Nothing is fetched for a review: the section reads what is stored, and a stale entry is marked stale,
+as it is for the ranking turn. A signal entry that changes while a pull request is open re-checks
+nothing; the next check of a new description reads the new one.
+
+What each agent is told to do with them:
+
+- **The fleet review** uses them as evidence, raises one only where the diff bears on it, and names
+  the signal and its scope a finding rests on — never a customer's or a person's name from the entry,
+  because the review is posted on the pull request ([v1 07](../v1/07-pull-requests.md#the-fleet-review)).
+- **The description check** raises a finding from one as an ordinary `gap` tagged `reach` or
+  `missing`, at most one per question — the check's "not picky" rule — with a note naming the signal
+  and scope, and never a person's name. It still never drafts
+  ([v1 07](../v1/07-pull-requests.md#it-contradicts-it-never-drafts)).
+
+The project's skill decides what the entries are; its guidance says that entries now reach review, so
+it splits by feature or module what a reviewer would want ([07](07-project-knowledge.md)).
 
 ## In the cockpit
 

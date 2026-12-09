@@ -108,3 +108,10 @@ That is deliberate and it is the same answer v1 reaches by another route: a pull
 going to review is owed nothing
 ([v1 07](../v1/07-pull-requests.md#a-closed-pull-request-is-owed-nothing)). The alternative is
 writing text somebody wrote about one diff onto a different one.
+
+## What the check reads besides the diff
+
+The description check is also handed the stored signal entries on the goal's feature and module and
+the unscoped ones, appended to its prompt, and may raise a `gap` tagged `reach` or `missing` from
+one. That respecifies the check's inputs in v1 07; how and what it reads is
+[20 — Who reads them at review](20-signals.md#who-reads-them-at-review).

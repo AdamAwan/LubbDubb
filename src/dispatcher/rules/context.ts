@@ -79,6 +79,8 @@ export interface StageContext {
   discussionNote: (issueNumber: number) => string;
   /** What a part's builder or its reviewer must line the work up with, or ''. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
   alignmentNote: (issueNumber: number, audience: 'build' | 'review') => string;
+  /** The stored signal entries on the goal's feature, module and everyone, or ''. → docs/spec/20-signals.md#who-reads-them-at-review */
+  signalsNote: (issueNumber: number, audience: 'review' | 'description', nowIso: string) => string;
   pinFor: (originRef: string | null) => string | null;
   profileOverrides: ReadonlyMap<string, string>;
   eligibleIssues: { issue: Issue; weight: number }[];

@@ -1,5 +1,6 @@
 import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 import { alignmentNoteFor } from '../supervisor/feature/alignment.js';
+import { reviewSignalsNoteFor } from '../signals/review.js';
 import { prRefStyle } from '../pr/prRef.js';
 import type { Config } from '../config/config.js';
 import { ticketAmendCommands } from '../goalInstructions.js';
@@ -230,6 +231,7 @@ function buildDispatch(
     reviewPublisher,
     watchNote: watchNote(config.environments),
     alignmentNote: alignmentNoteFor({ store, config }),
+    signalsNote: reviewSignalsNoteFor({ store, config }),
     watchPlanNote: watchPlanNote(config.environments),
     instrumentationNote: instrumentationNote(config.environments),
     testPartNote: testPartNote(config.environments),

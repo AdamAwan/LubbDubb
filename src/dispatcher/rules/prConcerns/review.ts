@@ -66,7 +66,7 @@ function reviewDiscussion(s: StageContext, pr: PullRequest): string {
 
 function reviewAlignment(s: StageContext, pr: PullRequest): string {
   const issue = issueForPr(pr, s.ctx.world.issues);
-  return issue === null ? '' : s.alignmentNote(issue.number, 'review');
+  return issue === null ? '' : s.alignmentNote(issue.number, 'review') + s.signalsNote(issue.number, 'review', s.now);
 }
 
 function modeProfile(s: StageContext, mode: string | null): string | undefined {

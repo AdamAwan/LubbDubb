@@ -36,6 +36,12 @@ neither for what concerns everyone. The signal's `summary` is then a one-line he
 text changes wakes the supervisor that owns that feature or module, so keep an entry word for word
 while nothing in it has changed.
 
+Entries also reach review: a pull request's reviewers and its description check are handed the
+entries on its goal's feature and module, and the unscoped ones, as evidence of how far the change
+reaches and what it leaves out. So split by feature or module what a reviewer of that work would want
+to know — who uses it, the live bugs and customer asks that sit on it — and keep a customer's or a
+person's name out of an entry: a review finding is posted on the pull request.
+
 | Signal          | Split by | How to tell which feature or module a record concerns            |
 | --------------- | -------- | ---------------------------------------------------------------- |
 | `live-bugs`     | module   | The error's `source`, which names the subsystem that recorded it |
