@@ -7,7 +7,8 @@ import { done, feedRow, type SupervisorToolFactory } from './context.js';
 export const goalRead: SupervisorToolFactory = (ctx) => ({
   description:
     'Read the goal as the harness holds it: the issue, its plan, pull requests and workers, what you have ' +
-    'picked and not yet seen executed, your timers, the proof plan and its evidence, and the moves on offer now.',
+    'picked and not yet seen executed, your timers, the proof plan and its evidence, the moves on offer now, and the review round across your pull requests with ' +
+    'your newest review decisions.',
   inputSchema: toolSchema(z.object({})),
   handler: () => {
     const { deps, caller } = ctx;
@@ -24,6 +25,8 @@ export const goalRead: SupervisorToolFactory = (ctx) => ({
       proofPlan: store.newestProofPlan(goal),
       evidence,
       menu,
+      reviewRound: deps.menu.roundFor(goal),
+      reviewDecisions: deps.store.supervisor.reviewDecisions.newest(goal),
     });
   },
 });

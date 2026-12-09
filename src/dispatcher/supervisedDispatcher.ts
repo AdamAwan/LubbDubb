@@ -48,11 +48,13 @@ export class SupervisedDispatcher implements Dispatcher {
       new Set(config.supervisor.passThrough),
       config.issueContainerTypes,
       (goal) => (store.supervisor.get(goal)?.status ?? 'retired') !== 'retired',
+      (goal) => store.supervisor.reviewDecisions.newest(goal),
     );
     const ranked = config.priorities.enabled ? ctx : { ...ctx, priorityRanking: [] };
     const result = await this.deps.rules.decide(ranked, sort);
     this.admitted = sort.admitted;
     this.deps.menus.replace(sort.menus, ctx.world.takenAt);
+    this.deps.menus.replaceRounds(sort.rounds);
     this.announce(sort.menus, ctx.world.takenAt);
     for (const pick of sort.broken) this.close(pick, 'dropped', 'Its action is not a valid supervisor-run dispatch.');
     this.dropUnoffered(picks, sort);

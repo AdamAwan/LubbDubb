@@ -53,6 +53,7 @@ import { POOL_SCHEMA } from './schema/pool.js';
 import { LOCAL_VALIDATIONS_SCHEMA } from './schema/localValidations.js';
 import { LOCAL_QUEUE_SCHEMA } from './schema/localQueue.js';
 import { PREVIEWS_SCHEMA } from './schema/previews.js';
+import { REVIEW_DECISIONS_SCHEMA } from './schema/reviewDecisions.js';
 import { RATE_LIMITS_SCHEMA } from './schema/rateLimits.js';
 import { PR_DESCRIPTIONS_SCHEMA } from './schema/prDescriptions.js';
 import { BOT_PR_RISKS_SCHEMA } from './schema/botPrRisks.js';
@@ -130,6 +131,7 @@ export const SCHEMA =
   LOCAL_VALIDATIONS_SCHEMA +
   LOCAL_QUEUE_SCHEMA +
   PREVIEWS_SCHEMA +
+  REVIEW_DECISIONS_SCHEMA +
   RATE_LIMITS_SCHEMA +
   PR_DESCRIPTIONS_SCHEMA +
   BOT_PR_RISKS_SCHEMA +

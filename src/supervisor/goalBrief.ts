@@ -5,6 +5,8 @@ import { prState } from '../pr/prHealth.js';
 import type { Store } from '../store/store.js';
 import { isActiveTask } from '../tasks.js';
 import type { Escalation, PullRequest } from '../types.js';
+import { roundCovered } from '../dispatcher/reviewRounds.js';
+import { supervisorMenus } from './menus.js';
 import { prGoals } from './sources.js';
 
 // → docs/spec/02-supervisor.md#the-wake
@@ -28,6 +30,8 @@ export interface GoalBrief {
   watch: { startedAt: string; limitAt: string | null } | null;
   /** Each open pull request's newest preview decision. → docs/spec/42-previews.md#when-it-is-asked */
   previews?: PreviewBrief[];
+  /** The review round across the goal's open pull requests, where it has one. → docs/spec/43-review-across-parts.md#the-wake */
+  review?: { prs: number[]; threads: number; covered: boolean } | null;
 }
 
 interface PreviewBrief {
@@ -57,6 +61,13 @@ function previewBriefs(store: Store, goal: number, prs: readonly PullRequest[]):
               },
       };
     });
+}
+
+function reviewBrief(store: Store, goal: number): GoalBrief['review'] {
+  const round = supervisorMenus(store).roundFor(goal);
+  if (round === null) return null;
+  const covered = roundCovered(round, store.supervisor.reviewDecisions.newest(goal));
+  return { prs: round.prs, threads: round.threads.length, covered };
 }
 
 function planBrief(store: Store, goal: number): GoalBrief['plan'] {
@@ -119,6 +130,7 @@ export function goalBrief(store: Store, goal: number): GoalBrief {
     asks: operatorAsks(store, goal),
     ...postMergeBrief(store, goal),
     previews: previewBriefs(store, goal, mine),
+    review: reviewBrief(store, goal),
   };
 }
 
@@ -164,7 +176,17 @@ export function briefLines(goal: number, brief: GoalBrief): string[] {
       ? '- Waiting on the operator: nothing.'
       : `- Waiting on the operator: ${brief.asks.map((a) => `${a.type} "${shortened(a.prompt)}"`).join('; ')}`,
   );
+  if (brief.review != null) lines.push(`- Review across your pull requests: ${reviewText(brief.review)}`);
   return [...lines, ...afterMergeLines(brief)];
+}
+
+function reviewText(r: NonNullable<GoalBrief['review']>): string {
+  const where = `${r.threads} unhandled thread(s) across ${r.prs.map((n) => `#${n}`).join(', ')}`;
+  if (r.covered) return `${where}, covered by your review decisions; the review moves can run.`;
+  return (
+    `${where}, not covered by your review decisions, so every review move is held. Read every thread on every one ` +
+    'of them (goal_read), decide each point that spans more than one pull request once, and call review_decide.'
+  );
 }
 
 function afterMergeLines(brief: GoalBrief): string[] {

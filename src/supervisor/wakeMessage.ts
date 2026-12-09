@@ -50,6 +50,7 @@ const HELD_MEANS: Record<string, string> = {
   superseded: 'another move for this goal has to come first',
   sequenced: 'it waits on an earlier part or story',
   questions: 'it waits on open questions to the operator',
+  review: 'it waits on your review decisions across the goal’s pull requests: call review_decide',
 };
 
 function only(payload: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
