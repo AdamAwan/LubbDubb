@@ -23,4 +23,14 @@ CREATE TABLE IF NOT EXISTS pr_reviews (
   -- because there is nothing to read it from.
   published_thread TEXT
 );
+-- One row per pull request: the newest answers to the four questions, for one head commit.
+-- Replaced on re-answer, never appended. pushed_at is null while the block is owed to the body.
+CREATE TABLE IF NOT EXISTS pr_answers (
+  pr_number   INTEGER PRIMARY KEY,
+  head_sha    TEXT NOT NULL,
+  answers     TEXT NOT NULL,          -- JSON: question -> { kind, answer, restsOn } | { kind, why }
+  agent_id    TEXT,
+  answered_at TEXT NOT NULL,
+  pushed_at   TEXT
+);
 `;

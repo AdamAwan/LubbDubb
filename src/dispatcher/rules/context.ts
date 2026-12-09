@@ -30,6 +30,7 @@ import type {
   PrReviewRoute,
   PrDescriptionDraft,
   DescriptionAwaitingCheck,
+  PrAnswersOwed,
   PrSplitVerdict,
   PullRequest,
   RemoteRunBrief,
@@ -80,7 +81,7 @@ export interface StageContext {
   /** What a part's builder or its reviewer must line the work up with, or ''. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
   alignmentNote: (issueNumber: number, audience: 'build' | 'review') => string;
   /** The stored signal entries on the goal's feature, module and everyone, or ''. → docs/spec/20-signals.md#who-reads-them-at-review */
-  signalsNote: (issueNumber: number, audience: 'review' | 'description', nowIso: string) => string;
+  signalsNote: (issueNumber: number, audience: 'review' | 'description' | 'answers', nowIso: string) => string;
   pinFor: (originRef: string | null) => string | null;
   profileOverrides: ReadonlyMap<string, string>;
   eligibleIssues: { issue: Issue; weight: number }[];
@@ -125,6 +126,8 @@ export interface StageContext {
   prSplits: ReadonlyMap<number, PrSplitVerdict>;
   descriptionDrafts: readonly PrDescriptionDraft[];
   uncheckedDescriptions: readonly DescriptionAwaitingCheck[];
+  /** Watched, described pull requests with no answers on their head. → docs/spec/41-answers-on-a-pull-request.md */
+  answersOwed: readonly PrAnswersOwed[];
   prReviewedElsewhere: ReadonlySet<number>;
   defaultBranch: string;
   prRefStyle: PrRefStyle;
@@ -147,6 +150,8 @@ export interface StageContext {
   checkSets: boolean;
   /** `lessons.minGoals` is on: the remedy ask says what a repeat miss can turn into. → 41-repo-lessons.md */
   lessonsOn: boolean;
+  /** `prAnswers.skill`, or null where `prAnswers.enabled` is off. → docs/spec/41-answers-on-a-pull-request.md */
+  prAnswersSkill: string | null;
   validationRoot: string;
   liveLocalRun: LocalRun | null;
   /** The local queue's running entry, when the queue is on. → docs/spec/37-the-local-queue.md#running-the-head */

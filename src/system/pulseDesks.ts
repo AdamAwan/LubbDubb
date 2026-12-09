@@ -16,6 +16,7 @@ import type { PlanReconciler } from '../plans/planReconciler.js';
 import type { PrNamingDesk } from '../pr/prNamingDesk.js';
 import type { PrBodyEditDesk } from '../pr/prBodyEditDesk.js';
 import type { PrDescriptionDesk } from '../pr/prDescriptionDesk.js';
+import type { PrAnswersDesk } from '../pr/prAnswersDesk.js';
 import type { PrWatchDesk } from '../pr/prWatchDesk.js';
 import type { PrWorkItemDesk } from '../pr/prWorkItemDesk.js';
 import type { BranchReapDesk } from '../pr/branchReapDesk.js';
@@ -55,6 +56,7 @@ export interface PulseDeps {
   naming?: PrNamingDesk;
   prBodyEdits?: PrBodyEditDesk;
   prDescriptions?: PrDescriptionDesk;
+  prAnswers?: PrAnswersDesk;
   branchReaps?: BranchReapDesk;
   landings?: StackLandingDesk;
   validationAsks?: ValidationAskDesk;
@@ -155,6 +157,7 @@ const ENTRIES = [
     { id: 'naming', readWorld: true, run: (d, at) => d.naming?.run(at.world) },
     { id: 'prBodyEdits', readWorld: true, run: (d, at) => d.prBodyEdits?.run(at.world) },
     { id: 'prDescriptions', readWorld: false, run: (d, at) => d.prDescriptions?.run(at.world) },
+    { id: 'prAnswers', readWorld: true, run: (d, at) => d.prAnswers?.run(at.world) },
     { id: 'branchReaps', readWorld: true, run: (d, at) => d.branchReaps?.run(at.world) },
     { id: 'landings', readWorld: false, run: (d, at) => d.landings?.settle(at.world) },
     { id: 'validationAsks', readWorld: false, run: (d) => d.validationAsks?.run() },

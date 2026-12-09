@@ -115,3 +115,10 @@ The description check is also handed the stored signal entries on the goal's fea
 the unscoped ones, appended to its prompt, and may raise a `gap` tagged `reach` or `missing` from
 one. That respecifies the check's inputs in v1 07; how and what it reads is
 [20 — Who reads them at review](20-signals.md#who-reads-them-at-review).
+
+## The answers under it
+
+Once a pull request is described, the harness answers the four questions under the description, in
+a marked block inside the footer. `descriptionInBody` drops that block as it drops the plan, so it is
+never adopted as the operator's text, and every description push composes it back in. That is
+[41 — The four questions, answered on a pull request](41-answers-on-a-pull-request.md).

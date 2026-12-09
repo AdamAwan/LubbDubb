@@ -1,0 +1,123 @@
+# 41 — The four questions, answered on a pull request
+
+v1 put the four questions a reviewer must be able to answer beside the description field as hints
+([v1 07](../v1/07-pull-requests.md#the-field-is-free-and-the-four-questions-are-hints)): is this what
+we asked for, what can't be undone if this is wrong, what's missing, and how far does it reach if
+it's wrong. [20](20-signals.md#who-reads-them-at-review) gave reviewers signal entries as evidence,
+but nothing on the pull request answered the questions, so every reviewer worked each one out alone.
+
+v2 answers them. Once a pull request the fleet watches has a description, one read-only agent answers
+all four from the diff, each naming what it rests on, and the harness writes the answers into the
+body under the description, marked as its own. The person still writes the description, and writes
+it first. The answers sit under it.
+
+## Invariants
+
+- **Every described pull request the fleet watches is answered**: one the harness opened, and one a person opened and tagged for watching, whether or not it maps to an issue, a goal, a feature or a module. → [§](#which-pull-requests) · `test/prAnswers.test.ts`
+- **Answers are written only to a pull request that has a description.** An undescribed one the harness opened keeps its plan block and carries no answers. → [§](#which-pull-requests) · `test/prAnswers.test.ts`
+- **The block is never read back as a description.** `descriptionInBody` drops it, so the adoption desk never adopts it as a person's text. → [§](#the-block) · `test/prAnswers.test.ts`
+- **One block per pull request, replaced on re-answer, never appended.** A new head commit re-answers once. A closed pull request is owed none. → [§](#once-per-head-commit) · `test/prAnswers.test.ts`
+- **A description push keeps the block.** `PrDescriptionDesk` composes the block into every body it writes, so rewriting a description does not drop the answers. → [§](#the-block) · `test/prAnswers.test.ts`
+- **An answer rests on something or is `unknown` with why.** `pr_answers` refuses an answer without what it rests on, and refuses outside its own dispatch. `unknown` is drawn as unknown, so silence never reads as "nothing". → [§](#the-tool) · `test/prAnswers.test.ts`
+- **With `prAnswers.enabled` off the body is unchanged**: no dispatch, no block, and a description push writes none. → [§](#configuration) · `test/prAnswers.test.ts`
+
+## Which pull requests
+
+Rule `pr-answers` reads the dispatch world, so a pull request is a candidate only while the fleet
+watches it ([v1 07](../v1/07-pull-requests.md#watching)) and it is not somebody else's
+([v1 07](../v1/07-pull-requests.md#whose-pull-request-is-it)). That covers two kinds:
+
+- **One the harness opened** (it has a body on record in `pr_description_bodies`). It is described
+  when its live body carries text above the footer that is not the plan block
+  ([36](36-the-plan-on-a-pull-request.md)) — the operator's description or a handed-over draft — or
+  when one is recorded and not yet pushed.
+- **One a person opened and tagged for watching.** There is no description record, because the
+  harness does not own the body. Its body is the description: it is described when it carries
+  anything besides the answers block.
+
+`prsOwedAnswers` (`src/pr/prAnswers.ts`) is the one predicate. It also needs the provider to have
+read the body and the head commit; where either is missing the pull request waits.
+
+The timing is deliberate. Answering at the open would be sooner, but would let the person skip the
+thinking the description exists for ([mission](../mission.md): the person writes the pull request
+description). So the answers follow the description, never lead it.
+
+## Once per head commit
+
+The origin is `pr:<n>:answers:<head>`, not an `issue:<n>:…` family, because a pull request a person
+opened may map to no issue. Carrying the head commit in the origin makes the ordinary cooldown and
+attempt cap count per commit: a push starts a fresh round, and a commit nobody could answer escalates
+once and stops. While an answers agent is on a pull request, no second one is dispatched for it, even
+if its head moves.
+
+The checkout is detached and read-only (`answers/pr/<n>`).
+
+## What the agent reads
+
+Always the diff. That is enough to answer every question in proportion: a change to a label's text
+reaches one screen, is undone by a revert, and says so in a line.
+
+Where the pull request maps to an issue, three more are appended to the prompt, never interpolated,
+and none is required:
+
+- the plan the work was built from (`currentPlanSummary`);
+- the alignment note — the feature's ruling, declared conflicts, the module's conventions
+  ([22](22-feature-supervisor.md#building-to-the-ruling));
+- the stored signal entries ([20](20-signals.md#who-reads-them-at-review)).
+
+The project's part is the `lubbdubb-pr-answers` skill (`prAnswers.skill`): what is irreversible in
+this product, how to judge reach, where to look. Without it the built-in prompt's rules apply. The
+template is in [`docs/project-skills/`](../project-skills/README.md#lubbdubb-pr-answers).
+
+The prompt tells the agent an answer is as long as the change deserves — "tiny" with its reason is
+complete — and that `unknown` is for what the diff and the evidence cannot tell, never for a change
+too small to bother with. It names no customer or person, because the block is posted on the
+provider.
+
+## The tool
+
+`pr_answers` takes four fields — `askedFor`, `undone`, `missing`, `reach` — each either `answer` with
+`restsOn`, or `unknown` with why. It refuses:
+
+- a run not dispatched on a `pr:<n>:answers:<head>` origin;
+- a field with neither, or both an answer and `unknown`;
+- an answer without what it rests on;
+- a field past 600 characters.
+
+It records the answers in `pr_answers` against the pull request and the head commit the dispatch was
+for, replacing any earlier row.
+
+## The block
+
+`renderAnswersBlock` writes the four answers inside `<!-- lubbdubb:answers -->` /
+`<!-- /lubbdubb:answers -->` markers, headed as the harness's and naming the commit it read. An
+`unknown` is drawn **Unknown**, with why. The block never carries a `---` rule, so it cannot be taken
+for the footer's.
+
+`withAnswersBlock` puts it:
+
+- on a pull request the harness opened: inside the footer, above the sign-off marker and the
+  automation note, so it sits under the description and its human mark;
+- on one a person opened: at the end of their body. Only the block is ever replaced; the rest of
+  their text is left as it was.
+
+`PrAnswersDesk` writes recorded answers onto the live body on the pulse, and stamps them pushed. It
+leaves a pull request with a description or draft still owed to `PrDescriptionDesk`, which composes
+the block into the body it pushes. That is what keeps a rewritten description from dropping the
+answers. A closed or merged pull request's row is dropped.
+
+`descriptionInBody` removes the block before it reads what is above the footer, so the adoption desk
+([v1 07](../v1/07-pull-requests.md#a-description-written-on-the-provider-is-adopted)) never adopts the
+harness's answers as a person's description.
+
+## Configuration
+
+| Key                 | Default               | Meaning                                                                 |
+| ------------------- | --------------------- | ----------------------------------------------------------------------- |
+| `prAnswers.enabled` | `true`                | Off: rule `pr-answers` is inert and no body gets a block.               |
+| `prAnswers.skill`   | `lubbdubb-pr-answers` | The project skill the agent follows, where the repository supplies one. |
+
+## Not yet built
+
+> **Not yet built:** the cockpit's pull request page does not draw the answers, and the description
+> check does not compare the operator's text against them. Both are open questions on the ticket.

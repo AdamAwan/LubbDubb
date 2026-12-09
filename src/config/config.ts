@@ -30,10 +30,11 @@ import { DEFAULT_SEQUENCE_MAX_CHILDREN } from '../sequence/sequence.js';
 import { DEFAULT_SUPERVISOR, type SupervisorPolicy } from '../supervisor/policy.js';
 import { DEFAULT_PRIORITIES, type PrioritiesPolicy } from '../priorities/policy.js';
 import { DEFAULT_STANDUP, type StandupPolicy } from '../standup/policy.js';
+import { DEFAULT_PR_ANSWERS, type PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
 import { DEFAULT_SIGNALS, type SignalsPolicy } from '../signals/policy.js';
 import { DEFAULT_SOURCES, type SourcesPolicy } from '../sources/sources.js';
 import { DEFAULT_INBOX, type InboxPolicy, type InboxTeamsConfig } from '../inbox/policy.js';
-import { envLayer, readFileLayer } from './configLayers.js';
+import { envLayer, mergeLayers, readFileLayer } from './configLayers.js';
 import {
   validateAppErrors,
   validateExtensions,
@@ -45,12 +46,16 @@ import {
   validateWorkItemStates,
 } from './configChecks.js';
 
+export { DEEP_MERGED_BLOCKS } from './configLayers.js';
+
 // → docs/spec/02-configuration.md
 
 export interface Config {
   supervisor: SupervisorPolicy;
   priorities: PrioritiesPolicy;
   standup: StandupPolicy;
+  /** The four questions answered on a pull request. → docs/spec/41-answers-on-a-pull-request.md */
+  prAnswers: PrAnswersPolicy;
   signals: SignalsPolicy;
   sources: SourcesPolicy;
   /** The inbox's sorting turn. → docs/spec/16-inbox.md#sorting-a-drop */
@@ -242,6 +247,7 @@ const DEFAULTS: Config = {
   supervisor: DEFAULT_SUPERVISOR,
   priorities: DEFAULT_PRIORITIES,
   standup: DEFAULT_STANDUP,
+  prAnswers: DEFAULT_PR_ANSWERS,
   signals: DEFAULT_SIGNALS,
   sources: DEFAULT_SOURCES,
   inbox: DEFAULT_INBOX,
@@ -387,6 +393,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.supervisor = { ...DEFAULTS.supervisor, ...overrides.supervisor };
   merged.priorities = { ...DEFAULTS.priorities, ...overrides.priorities };
   merged.standup = { ...DEFAULTS.standup, ...overrides.standup };
+  merged.prAnswers = { ...DEFAULTS.prAnswers, ...overrides.prAnswers };
   merged.signals = { ...DEFAULTS.signals, ...overrides.signals };
   merged.sources = { ...DEFAULTS.sources, ...overrides.sources };
   merged.inbox = { ...DEFAULTS.inbox, ...overrides.inbox };
@@ -414,57 +421,6 @@ export function baselineConfig(project: Partial<Config> = {}): Config {
 
 export function defaultConfig(): Config {
   return mergeConfig();
-}
-
-export const DEEP_MERGED_BLOCKS = [
-  'integrations',
-  'planning',
-  'pets',
-  'listen',
-  'supervisor',
-  'priorities',
-  'standup',
-  'signals',
-  'sources',
-  'inbox',
-  'spendBurn',
-  'runway',
-  'selfUpdate',
-  'validation',
-  'review',
-  'botPrs',
-  'localRun',
-  'localValidation',
-  'localQueue',
-  'lessons',
-  'insights',
-  'remoteValidation',
-  'auth',
-  'ci',
-  'github',
-  'azureDevOps',
-  'pool',
-  'inboxTeams',
-] as const;
-
-const DEEP_MERGED_SUBBLOCKS: Partial<Record<(typeof DEEP_MERGED_BLOCKS)[number], readonly string[]>> = {
-  azureDevOps: ['filters', 'fields'],
-};
-
-function mergeLayers(lower: Partial<Config>, upper: Partial<Config>): Partial<Config> {
-  const merged: Partial<Config> = { ...lower, ...upper };
-  for (const key of DEEP_MERGED_BLOCKS) {
-    if (lower[key] === undefined && upper[key] === undefined) continue;
-    const block: Record<string, unknown> = { ...lower[key], ...upper[key] };
-    for (const sub of DEEP_MERGED_SUBBLOCKS[key] ?? []) {
-      const below = (lower[key] as Record<string, unknown> | undefined)?.[sub];
-      const above = (upper[key] as Record<string, unknown> | undefined)?.[sub];
-      if (below === undefined && above === undefined) continue;
-      block[sub] = { ...(below as object), ...(above as object) };
-    }
-    (merged as Record<string, unknown>)[key] = block;
-  }
-  return merged;
 }
 
 export function loadDeploymentConfig(overrides: Partial<Config> = {}): Config {

@@ -31,6 +31,7 @@ import { reviewRoute } from './tools/reviewRoute.js';
 import { splitAssess } from './tools/splitAssess.js';
 import { prDescribe } from './tools/prDescribe.js';
 import { descriptionReview } from './tools/descriptionReview.js';
+import { prAnswers } from './tools/prAnswers.js';
 import { scratchAppend } from './tools/scratchAppend.js';
 import { scratchRead } from './tools/scratchRead.js';
 import { discussionAdd } from './tools/discussionAdd.js';
@@ -93,6 +94,7 @@ const TOOLS: Record<McpToolName, ToolFactory> = {
   split_assess: splitAssess,
   pr_describe: prDescribe,
   description_review: descriptionReview,
+  pr_answers: prAnswers,
   report_remedy: reportRemedy,
   lesson_conclude: lessonConclude,
   evidence_record: evidenceRecord,

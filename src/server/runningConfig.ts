@@ -109,6 +109,7 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
       'planning',
       'validation',
       'review',
+      'prAnswers',
       'botPrs',
       'lessons',
       'insights',

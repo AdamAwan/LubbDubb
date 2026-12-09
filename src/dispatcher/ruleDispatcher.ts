@@ -47,6 +47,8 @@ import { prReviewTriage } from './rules/prReviewTriage.js';
 import { prSplit } from './rules/prSplit.js';
 import { prDescribe } from './rules/prDescribe.js';
 import { prDescriptionCheck } from './rules/prDescriptionCheck.js';
+import { prAnswers } from './rules/prAnswers.js';
+import type { PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
 import { workItemInReview } from './rules/workItemInReview.js';
 import { workItemBackToPickup } from './rules/workItemBackToPickup.js';
 import { workItemInProgress } from './rules/workItemInProgress.js';
@@ -85,6 +87,7 @@ export const STAGES: Record<OwnStageRuleId, (s: StageContext) => void> = {
   'pr-split': prSplit,
   'pr-describe': prDescribe,
   'pr-description-check': prDescriptionCheck,
+  'pr-answers': prAnswers,
   'pr-ci-failing': prConcerns,
   'work-item-in-progress': workItemInProgress,
   'work-item-in-review': workItemInReview,
@@ -132,7 +135,7 @@ interface RuleDispatcherOptions {
   /** What a part's builder or reviewer must line the work up with. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
   alignmentNote?: (issueNumber: number, audience: 'build' | 'review') => string;
   /** The stored signal entries a pull request's reviewers are handed. → docs/spec/20-signals.md#who-reads-them-at-review */
-  signalsNote?: (issueNumber: number, audience: 'review' | 'description', nowIso: string) => string;
+  signalsNote?: (issueNumber: number, audience: 'review' | 'description' | 'answers', nowIso: string) => string;
   watchPlanNote?: string;
   instrumentationNote?: string;
   localValidation?: () => LocalValidationPolicy;
@@ -144,6 +147,8 @@ interface RuleDispatcherOptions {
   validationPlanNote?: string;
   /** `lessons.minGoals` is on: rule `repo-lesson` is inert where it is not. */
   lessonsOn?: boolean;
+  /** `prAnswers`: rule `pr-answers` is inert where it is off or absent. → docs/spec/41-answers-on-a-pull-request.md */
+  prAnswers?: PrAnswersPolicy;
 }
 
 interface ReviewSeams {
@@ -156,6 +161,10 @@ function reviewSeamsOf(opts: RuleDispatcherOptions, review: PrReviewPolicy): Rev
     reviewRouter: opts.reviewRouter ?? defaultReviewRouter(),
     reviewPublisher: opts.reviewPublisher ?? defaultReviewPublisher(review),
   };
+}
+
+function answersSkillOf(policy: PrAnswersPolicy | undefined): string | null {
+  return policy?.enabled ? policy.skill : null;
 }
 
 export class RuleDispatcher implements Dispatcher {
@@ -172,6 +181,7 @@ export class RuleDispatcher implements Dispatcher {
   private readonly remoteValidationOn: boolean;
   private readonly checkSets: boolean;
   private readonly lessonsOn: boolean;
+  private readonly prAnswersSkill: string | null;
   private readonly review: PrReviewPolicy;
   private readonly reviewCharters: PrReviewCharters;
   private readonly reviewSeams: ReviewSeams;
@@ -192,6 +202,7 @@ export class RuleDispatcher implements Dispatcher {
       lessonsOn = false,
     } = opts;
     this.lessonsOn = lessonsOn;
+    this.prAnswersSkill = answersSkillOf(opts.prAnswers);
     this.remoteValidationOn = remoteValidationOn;
     this.checkSets = checkSets;
     this.notes = promptNotes(opts);
@@ -234,6 +245,7 @@ export class RuleDispatcher implements Dispatcher {
       checkSets: this.checkSets,
       watch: this.notes.watchPlanNote !== '',
       lessons: this.lessonsOn,
+      prAnswers: this.prAnswersSkill !== null,
     };
     for (const rule of DISPATCH_PIPELINE) {
       if (rule.emittedBy !== undefined) continue;
@@ -381,6 +393,7 @@ export class RuleDispatcher implements Dispatcher {
     | keyof PromptNotes
     | 'checkSets'
     | 'lessonsOn'
+    | 'prAnswersSkill'
     | 'validationRoot'
     | 'localValidation'
     | 'validationClaimMinutes'
@@ -398,6 +411,7 @@ export class RuleDispatcher implements Dispatcher {
       ...this.notes,
       checkSets: this.checkSets,
       lessonsOn: this.lessonsOn,
+      prAnswersSkill: this.prAnswersSkill,
       validationRoot: this.validationRoot,
       localValidation: this.localValidation(),
       validationClaimMinutes: this.validation.desktopClaimMinutes,

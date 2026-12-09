@@ -45,6 +45,18 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'Have the fleet review a pull request of its own before a person is asked to.',
   },
   {
+    path: 'prAnswers.enabled',
+    type: 'boolean',
+    access: 'plain',
+    why: 'Answer the four questions on every described pull request the fleet watches, in the harness\u2019s footer.',
+  },
+  {
+    path: 'prAnswers.skill',
+    type: 'string',
+    access: 'advanced',
+    why: 'The project\u2019s skill that says how to answer the four questions for this product.',
+  },
+  {
     path: 'review.blocking',
     type: 'boolean',
     access: 'plain',
