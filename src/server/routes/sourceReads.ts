@@ -2,14 +2,16 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { readLabel } from '../../sources/condition.js';
 import type { SourceScript } from '../../types.js';
-import type { ScriptPromoteStarted, SourceReadsPage } from '../../wire.js';
-import { checked, integerParam } from '../validation.js';
+import type { ScriptPromoteStarted, SourceHistoryPage, SourceReadsPage } from '../../wire.js';
+import { checked, integerParam, positiveInteger } from '../validation.js';
 import type { RouteContext } from './context.js';
 
 // → docs/spec/26-source-reads.md#in-the-cockpit
 
 const READS_SHOWN = 200;
 
+const HISTORY_MAX = 500;
+const HistoryQuery = z.object({ limit: positiveInteger('limit', HISTORY_MAX) });
 const ReadParams = z.object({ id: integerParam('standing read') });
 const ScriptParams = z.object({ name: z.string().min(1).max(100) });
 
@@ -59,6 +61,20 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
         .map((r) => ({ ...r, last: r.lastRunId === null ? null : store.reads.getRun(r.lastRunId) })),
     };
   });
+
+  app.get(
+    '/api/source-history',
+    checked({ query: HistoryQuery }, ({ query }): SourceHistoryPage => {
+      const limit = query.limit ?? 100;
+      return {
+        askedFeature: store.features.recentQuestions(limit),
+        askedModule: store.modules.recentQuestions(limit),
+        askedSource: store.readQuestions.recent(limit),
+        reads: store.reads.recentRuns(limit).map((r) => ({ ...r, rows: null })),
+        modules: store.modules.list(),
+      };
+    }),
+  );
 
   app.post(
     '/api/source-reads/:id/stop',

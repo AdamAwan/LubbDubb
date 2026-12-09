@@ -4,8 +4,8 @@ import type { ConsoleTab } from './actions.js';
 
 export type OrchView = 'cycles' | 'feed' | 'trace';
 const ORCH_VIEWS: readonly OrchView[] = ['cycles', 'feed', 'trace'];
-export type SourceView = 'inbox' | 'signals' | 'reads';
-const SOURCE_VIEWS: readonly SourceView[] = ['inbox', 'signals', 'reads'];
+export type SourceView = 'inbox' | 'signals' | 'reads' | 'history';
+const SOURCE_VIEWS: readonly SourceView[] = ['inbox', 'signals', 'reads', 'history'];
 export type SupervisorView = 'wakes' | 'transcript' | 'notes';
 export const SUPERVISOR_VIEWS: readonly SupervisorView[] = ['wakes', 'transcript', 'notes'];
 export const SUPERVISOR_VIEW_LABEL: Record<SupervisorView, string> = {

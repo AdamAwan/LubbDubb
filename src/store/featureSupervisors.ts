@@ -128,6 +128,13 @@ export class FeatureSupervisorStore {
     ).map(questionFrom);
   }
 
+  /** Newest first, settled or not. */
+  recentQuestions(limit: number): FeatureQuestion[] {
+    return (this.ctx.prep(`SELECT * FROM feature_questions ORDER BY id DESC LIMIT ?`).all(limit) as QuestionRow[]).map(
+      questionFrom,
+    );
+  }
+
   allOpenQuestions(): FeatureQuestion[] {
     return (
       this.ctx.prep(`SELECT * FROM feature_questions WHERE status = 'open' ORDER BY id`).all() as QuestionRow[]

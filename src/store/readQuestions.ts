@@ -110,6 +110,13 @@ export class ReadQuestionStore {
     return row === undefined ? null : questionFrom(row);
   }
 
+  /** Newest first. */
+  recent(limit: number): ReadQuestion[] {
+    return (this.ctx.prep(`SELECT * FROM read_questions ORDER BY id DESC LIMIT ?`).all(limit) as QuestionRow[]).map(
+      questionFrom,
+    );
+  }
+
   /** Questions still waiting on their turn, oldest first; a restart answers them again. */
   asking(): ReadQuestion[] {
     return (

@@ -207,6 +207,13 @@ export class ModuleSupervisorStore {
     ).map(questionFrom);
   }
 
+  /** Newest first, settled or not. */
+  recentQuestions(limit: number): ModuleQuestion[] {
+    return (this.ctx.prep(`SELECT * FROM module_questions ORDER BY id DESC LIMIT ?`).all(limit) as QuestionRow[]).map(
+      questionFrom,
+    );
+  }
+
   allOpenQuestions(): ModuleQuestion[] {
     return (
       this.ctx.prep(`SELECT * FROM module_questions WHERE status = 'open' ORDER BY id`).all() as QuestionRow[]
