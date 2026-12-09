@@ -3,6 +3,8 @@ import { isActiveTask } from '../tasks.js';
 import type { SupervisorEvent } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 import { escalationOnGoal } from './goalBrief.js';
+import { planProposalRef } from '../proposals/proposals.js';
+import { awaitsSignoff } from '../plans/supervisorSignoff.js';
 
 // → docs/spec/02-supervisor.md#stranded
 
@@ -11,6 +13,12 @@ export const STRANDED_NOTE =
   'Safety net: your last wake ended with nothing that would wake you again: no timer, no open card or ' +
   'question for the operator, no question to your feature or module, no pending pick, no active worker ' +
   'and no standing read. Nobody is waiting on you. Act, ask the operator, or set a timer.';
+
+/** The id of the goal's plan proposal on the operator's card that its supervisor has not signed off. */
+export function unsignedPlanId(deps: Pick<SupervisorDeps, 'store'>, goal: number): string | null {
+  const proposal = deps.store.escalations.pendingProposalFor('plan', planProposalRef(issueOriginRef('root', goal)));
+  return proposal !== null && awaitsSignoff(proposal) ? proposal.id : null;
+}
 
 function wakesIt(deps: SupervisorDeps, goal: number): string | null {
   const { store } = deps;

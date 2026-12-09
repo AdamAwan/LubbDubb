@@ -1,3 +1,5 @@
+import { planIssueNumber } from '../plans/parts.js';
+import { unsignedCaveat } from '../plans/supervisorSignoff.js';
 import type { MenuItem, SupervisorPick } from '../types.js';
 import { parseActions } from './actions.js';
 import type { DispatchContext, DispatchGate } from './dispatcher.js';
@@ -35,6 +37,7 @@ export class MoveSort implements DispatchGate {
     picks: readonly SupervisorPick[],
     private readonly passThrough: ReadonlySet<string>,
     private readonly containerTypes: readonly string[] | undefined,
+    private readonly supervised: (goal: number) => boolean = () => false,
   ) {
     this.resuming = new Set((ctx.shelves ?? []).filter((x) => x.status === 'answered').map((x) => x.originRef));
     for (const pick of picks) {
@@ -72,8 +75,12 @@ export class MoveSort implements DispatchGate {
     }
   }
 
+  private passes(act: Act): boolean {
+    return act.type === 'propose_plan' || this.passThrough.has(String(act.type));
+  }
+
   private route(act: Act, candidate: Candidate | null, s: StageContext): Act | null {
-    if (this.passThrough.has(String(act.type))) return act;
+    if (this.passes(act)) return unsigned(act, this.supervised);
     const goal = goalOfAct(act, this.ctx, this.containerTypes);
     if (goal === null) return act;
     if (candidate !== null && (s.activeOrigins.has(candidate.origin) || this.resuming.has(candidate.origin)))
@@ -95,6 +102,14 @@ export class MoveSort implements DispatchGate {
     this.admitted.push({ pick, key });
     return withNote(act, pick.note);
   }
+}
+
+function unsigned(act: Act, supervised: (goal: number) => boolean): Act {
+  if (act.type !== 'propose_plan') return act;
+  const goal = planIssueNumber(String(act.originRef ?? ''));
+  if (goal === null || !supervised(goal)) return act;
+  const caveats = Array.isArray(act.caveats) ? act.caveats : [];
+  return { ...act, caveats: [...caveats, unsignedCaveat(goal)] };
 }
 
 function freeCandidate(pick: SupervisorPick): Candidate | null {

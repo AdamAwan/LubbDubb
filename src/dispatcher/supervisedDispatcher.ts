@@ -6,6 +6,7 @@ import type { SupervisorMenus } from '../supervisor/menus.js';
 import type { MenuItem, SupervisorPick } from '../types.js';
 import type { Dispatcher, DispatchContext, DispatchResult } from './dispatcher.js';
 import { moveKey } from './moves.js';
+import { planIssueNumber } from '../plans/parts.js';
 import { MoveSort, type AdmittedPick } from './moveSort.js';
 import type { RuleDispatcher } from './ruleDispatcher.js';
 
@@ -41,7 +42,13 @@ export class SupervisedDispatcher implements Dispatcher {
   async decide(ctx: DispatchContext): Promise<DispatchResult> {
     const { store, config } = this.deps;
     const picks = store.supervisor.pendingPicks();
-    const sort = new MoveSort(ctx, picks, new Set(config.supervisor.passThrough), config.issueContainerTypes);
+    const sort = new MoveSort(
+      ctx,
+      picks,
+      new Set(config.supervisor.passThrough),
+      config.issueContainerTypes,
+      (goal) => (store.supervisor.get(goal)?.status ?? 'retired') !== 'retired',
+    );
     const ranked = config.priorities.enabled ? ctx : { ...ctx, priorityRanking: [] };
     const result = await this.deps.rules.decide(ranked, sort);
     this.admitted = sort.admitted;
@@ -91,6 +98,7 @@ export class SupervisedDispatcher implements Dispatcher {
           .listCycleDecisions(cycleId)
           .map((d) => [moveKey(d.action as unknown as Record<string, unknown>), d]),
       );
+      this.askSignoff(cycleId);
       for (const { pick, key } of admitted) {
         const decision = outcomes.get(key);
         if (decision === undefined) continue;
@@ -104,6 +112,22 @@ export class SupervisedDispatcher implements Dispatcher {
         source: 'cycle',
         message: `Settling the supervisors' picks after cycle ${cycleId} failed: ${(err as Error).message}`,
         detail: (err as Error).stack ?? null,
+      });
+    }
+  }
+
+  private askSignoff(cycleId: string): void {
+    for (const d of this.deps.store.decisions.listCycleDecisions(cycleId)) {
+      const action = d.action as unknown as Record<string, unknown>;
+      if (action.type !== 'propose_plan' || d.outcome !== 'executed') continue;
+      const goal = planIssueNumber(String(action.originRef ?? ''));
+      if (goal === null) continue;
+      this.events?.enqueue({
+        goal,
+        kind: 'plan_proposed',
+        summary: `#${goal}’s plan is on the operator’s card; give your view with plan_signoff`,
+        payload: { planId: action.planId },
+        dedupeKey: `plan_signoff:${d.id}`,
       });
     }
   }

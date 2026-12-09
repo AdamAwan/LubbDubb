@@ -24,7 +24,7 @@ import { renderModuleWakeMessage } from './module/moduleWake.js';
 import { forwardUnhandled } from './module/questions.js';
 import { passOnUnreviewed, reviewLines } from './feature/featureReviews.js';
 import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
-import { catchStranded } from './stranded.js';
+import { catchStranded, unsignedPlanId } from './stranded.js';
 
 // → docs/spec/02-supervisor.md#the-wake
 
@@ -298,6 +298,7 @@ export class SupervisorDesk {
       events: wake.events,
       menu: menu.menuFor(wake.goal),
       picks: store.supervisor.pendingPicks(wake.goal),
+      signoff: unsignedPlanId(this.d.deps, wake.goal),
       cards: openCards(this.d.deps, wake.goal),
       timers: store.supervisor.pendingTimers(wake.goal),
       notes: supervisor?.notes ?? '',

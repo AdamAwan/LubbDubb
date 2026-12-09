@@ -194,6 +194,12 @@ export class EscalationStore {
     return existing;
   }
 
+  /** Replaces a pending proposal's action, as a goal's supervisor signing its plan off does. */
+  setProposalAction(id: string, action: Proposal['action']): void {
+    this.ctx.prep(`UPDATE proposals SET action=? WHERE id=? AND status='pending'`).run(JSON.stringify(action), id);
+    this.proposals.changed(id);
+  }
+
   withdrawProposal(id: string, note: string): Proposal | null {
     const res = this.ctx
       .prep(`UPDATE proposals SET status='withdrawn', note=?, decided_at=? WHERE id=? AND status='pending'`)

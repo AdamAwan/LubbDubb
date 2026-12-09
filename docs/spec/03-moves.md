@@ -5,7 +5,7 @@ works out what is legal for each goal and the supervisor picks. A few are its ow
 
 ## Invariants
 
-- **Nothing with a goal is executed unless a pending pick names it**; the rest of the menu is offered and waits. → [§](#the-menu) · `test/supervisorMoves.test.ts`
+- **Nothing with a goal is executed unless a pending pick names it**, except a plan's approval card, which [goes straight to the operator](#a-plan-goes-straight-to-the-operator); the rest of the menu is offered and waits. → [§](#the-menu) · `test/supervisorMoves.test.ts`
 - **A supervisor can pick only a move that is on its goal's menu when the pick is made**; anything else is refused. → [§](#picking) · `test/supervisorMoves.test.ts`
 - **A pick stands until it is executed, rejected, skipped or leaves the menu**, so a move deferred for want of a slot is retried without waking anyone. → [§](#picks) · `test/supervisorMoves.test.ts`
 - **Picked and free moves are ranked and cut to headroom together, by the harness**; no supervisor can jump the queue or exceed the fleet's cap. → [§](#the-arbiter) · `test/supervisorMoves.test.ts`
@@ -154,9 +154,29 @@ Passed straight to the executor, with no supervisor involved:
   lessons, and Feature-level work. That is the rules `manual-job`, `bot-pr-risk`,
   `app-error-triage`, `repo-lesson`, `feature-summary` and `feature-sequence` whatever their origin,
   and any action whose issue is of a container type (`issueContainerTypes`).
+- A goal's plan approval, `propose_plan` ([below](#a-plan-goes-straight-to-the-operator)), whatever
+  `supervisor.passThrough` says.
 - Any action whose type is in `supervisor.passThrough`
   ([09](09-configuration.md#supervisor)). The default is the bookkeeping ones:
   `set_work_item_state`, `respond_to_agent` and `no_op`.
+
+### A plan goes straight to the operator
+
+A finished plan is approved by a person, so its supervisor cannot sit on it. When it was a move the
+supervisor had to pick, a supervisor that held — believing the operator already had the card, or that
+the plan needed revising first — left the operator looking at a plan with nothing to approve, and
+nothing woke anyone.
+
+So `propose_plan` is never put on a menu. `MoveSort` passes it to the executor and, where the goal has a live supervisor, adds one caveat,
+`supervisor` — _#N's supervisor has not signed this plan off yet_ (`unsignedCaveat`,
+`src/plans/supervisorSignoff.ts`) — which the operator ticks like any other to approve without its
+view. The supervisor is still asked: once the card is raised, `SupervisedDispatcher` enqueues a
+`plan_proposed` event for the goal, and while the line stands the goal's wake message has a section
+_Your plan, waiting on your sign-off_. `plan_signoff { verdict, concerns?, reason }` replaces the
+proposal's caveats (`setProposalAction`): `endorse` takes the line off; `concerns` replaces it with
+`supervisor-concerns`, carrying its words, to be ticked before an accept. It is refused where the goal
+has no pending plan or the plan is already signed off. To have the plan redone the operator rejects it
+with a reason, as before.
 
 ## Validation
 
