@@ -33,8 +33,6 @@ import type {
   Remedy,
   TaskSummary,
   LocalRun,
-  LocalQueueEntry,
-  ProofItem,
   LocalValidation,
   RemoteRunBrief,
   PendingAppErrorTriageRun,
@@ -52,7 +50,7 @@ import type { AgentModels, ProfileSource } from '../agents/modelPolicy.js';
 import type { ParseResult } from './actions.js';
 import type { QueueStatus } from './admission.js';
 import type { DispatchRuleId, OwnStageRuleId } from './rules.js';
-import type { StageContext } from './rules/context.js';
+import type { LocalQueueRunInput, StageContext } from './rules/context.js';
 import type { DiscussionReader } from '../discussions/reader.js';
 
 // → docs/spec/05-dispatcher.md
@@ -93,7 +91,7 @@ export interface DispatchContext {
   watchTickAnswers?: PlanCaveatAnswer[];
   localRun?: LocalRun | null;
   /** The local queue's running entry, when the queue is on. → docs/spec/37-the-local-queue.md#running-the-head */
-  localQueueRun?: { entry: LocalQueueEntry; items: ProofItem[]; title: string | null } | null;
+  localQueueRun?: LocalQueueRunInput | null;
   localValidations?: LocalValidation[];
   /** Merge commits per goal, read for a local validation running on the integration branch. */
   goalLandings?: GoalLanding[];

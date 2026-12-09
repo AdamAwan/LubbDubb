@@ -23,6 +23,7 @@ All optional, all in the project repository:
 | `.claude/skills/lubbdubb-standup/`    | The style and content of the daily standup update ([17](17-standup.md))                                         |
 | `.claude/skills/proof-plan/`          | How to write a proof plan for this product                                                                      |
 | `.claude/skills/test-local/`          | How to start the product from a checkout and test a branch before merge                                         |
+| `.claude/skills/preview/`             | Which pull requests are worth previewing locally, and what to show ([42](42-previews.md))                       |
 | `.claude/skills/test-release/`        | How to test a release: environments, sign-in, steps                                                             |
 | `.claude/skills/watch-release/`       | What to read after a release and what normal looks like                                                         |
 | Scripts beside those skills           | The checks themselves ([the script contract](#the-script-contract))                                             |
@@ -46,7 +47,7 @@ LubbDubb uses its own: the starting set is the project skills of LubbDubb's own 
 LubbDubb by its own fleet and by hand, so every example a team copies has worked on a real project
 ([LubbDubb's own](#lubbdubbs-own)).
 
-A copyable starting set is kept in `docs/project-skills/`: the nine skills above, and four example
+A copyable starting set is kept in `docs/project-skills/`: the skills above, and four example
 scripts that keep [the contract](#the-script-contract), `test-local/scripts/record.mjs` (start the
 product on a free port and drive it in a recorded browser), `test-release/scripts/smoke.mjs` (one
 HTTP check), `watch-release/scripts/reading.mjs` (one telemetry reading) and
@@ -83,7 +84,7 @@ edit that adds one the README does not yet list.
 
 ### LubbDubb's own
 
-`.claude/skills/` holds the nine, filled in for LubbDubb. What a team would replace is replaced with
+`.claude/skills/` holds them all, filled in for LubbDubb. What a team would replace is replaced with
 what LubbDubb is:
 
 - **One environment, `instance`:** the operator's own running LubbDubb. A change is released when

@@ -396,6 +396,7 @@ export function fixtureSupervisorGoal(now: number, goal: number): SupervisorGoal
     notes: NOTES[goal] ?? '',
     wakes: wakes(now, goal),
     sessions: sessions(now, goal),
+    previews: [],
   };
 }
 

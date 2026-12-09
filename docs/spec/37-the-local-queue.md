@@ -23,7 +23,7 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 - **Hard limits kill a run in code, never by a model's judgment.** Each kill names the limit that tripped and is written to the feed. → [§](#hard-limits) · `test/localQueue.test.ts`
 - **An entry killed twice on the same commit is not run again until the operator puts it back.** → [§](#hard-limits) · `test/localQueue.test.ts`
 - **The environment supervisor orders and drops entries; it never runs one, picks a goal's move or changes code.** Every change it makes to the order carries a one-line reason, which the page shows. → [§](#the-environment-supervisor) · _no test_
-- **A goal has at most one open entry.** Asking again updates the items on the open entry and keeps its place. → [§](#the-entry) · `test/localQueue.test.ts`
+- **A goal has at most one open entry of each kind.** Asking again updates the items on the open entry and keeps its place. → [§](#the-entry) · `test/localQueue.test.ts`
 - **A reading is an `evidence` event on the goal**, the same as any other proof item's, and gates nothing. The run ends only when its worker calls `local_queue_report`, or a limit or the operator ends it; a worker that ends without reporting leaves the entry `blocked`. → [§](#what-a-run-records) · `test/localQueue.test.ts`
 - **A run's videos and screenshots are what its own capture folder holds, and only those are served.** The route takes a name, but serves it only if the folder's listing has it, and the listing holds only media, so nothing else in the goal's validation directory can be named. → [§](#what-a-run-records) · `test/localQueueCaptures.test.ts`
 - **With `localQueue.on` set, nothing else starts the environment.** The automatic press and rule `local-validation` are not run. → [§](#what-it-replaces) · _no test_
@@ -32,22 +32,22 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 
 _Table `local_queue`_. One row per request:
 
-| Field         | What it holds                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------- |
-| `goal`        | The goal it tests.                                                                                      |
-| `kind`        | `test`: a worker runs the items. `look`: the environment is brought up for the operator and held.       |
-| `items`       | The proof plan's `local` items to run. Empty for `look`.                                                |
-| `ref`         | What to run: the goal's open pull request's branch, or the integration branch once the work has merged. |
-| `askedBy`     | `supervisor` (the goal's), `harness` or `operator`.                                                     |
-| `why`         | One line from whoever asked.                                                                            |
-| `position`    | Its place in the queue.                                                                                 |
-| `orderReason` | The environment supervisor's one line on why it is in that place.                                       |
-| `status`      | `queued`, `running`, `passed`, `failed`, `killed`, `skipped`, `blocked` or `dropped`.                   |
-| `commit`      | The commit the run tested, once it starts, with `head` and `integration`: the two it was made from.     |
-| `steps`       | The steps the worker has reported, each with its time and a line of detail.                             |
-| `kills`       | How many times a hard limit has killed it on this commit.                                               |
+| Field         | What it holds                                                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `goal`        | The goal it tests.                                                                                                                                             |
+| `kind`        | `test`: a worker runs the items. `preview`: a worker shows the change ([42](42-previews.md)). `look`: the environment is brought up for the operator and held. |
+| `items`       | The proof plan's `local` items to run. Empty for `look`.                                                                                                       |
+| `ref`         | What to run: the goal's open pull request's branch, or the integration branch once the work has merged.                                                        |
+| `askedBy`     | `supervisor` (the goal's), `harness` or `operator`.                                                                                                            |
+| `why`         | One line from whoever asked.                                                                                                                                   |
+| `position`    | Its place in the queue.                                                                                                                                        |
+| `orderReason` | The environment supervisor's one line on why it is in that place.                                                                                              |
+| `status`      | `queued`, `running`, `passed`, `failed`, `killed`, `skipped`, `blocked` or `dropped`.                                                                          |
+| `commit`      | The commit the run tested, once it starts, with `head` and `integration`: the two it was made from.                                                            |
+| `steps`       | The steps the worker has reported, each with its time and a line of detail.                                                                                    |
+| `kills`       | How many times a hard limit has killed it on this commit.                                                                                                      |
 
-An entry is added three ways:
+An entry is added three ways, and a preview a fourth ([42](42-previews.md#running-it)):
 
 - **By a goal's supervisor**, with the free move _`local_queue_add { items, why }`_. It replaces
   `run_agent { readOnly: true }` for `local` items ([03](03-moves.md#free-moves)).
@@ -57,8 +57,8 @@ An entry is added three ways:
 - **By the operator**, through `POST /api/local-queue`, or by starting a local run from the old
   _Running locally_ panel, which queues a `look`.
 
-A goal with an open entry (`queued` or `running`) that asks again updates its items and `why`. The
-entry keeps its place.
+A goal with an open entry (`queued` or `running`) of the same kind that asks again updates its items
+and `why`. The entry keeps its place. A goal may have one open entry of each kind.
 
 ## Up to date
 
@@ -79,7 +79,7 @@ The worker is then dispatched read-only, detached at that commit.
 Each pulse, when nothing is running and the queue is not paused, the harness starts the entry at
 position 1:
 
-- **`test`**: one read-only `code` worker under rule _`local-queue-run`_, at the commit above. Its
+- **`test`** and **`preview`**: one read-only `code` worker under rule _`local-queue-run`_, at the commit above. Its
   brief names the project's `test-local` skill ([07](07-project-knowledge.md#the-starting-set)) and
   the entry's items. The skill says how to start and drive the product; it starts it on the port the
   project uses, since there is only ever one. The rule passes through

@@ -3,6 +3,7 @@ import type {
   GoalEvidence,
   ModuleQuestion,
   OwnerCase,
+  Preview,
   ProofPlan,
   Supervisor,
   SupervisorPick,
@@ -12,6 +13,7 @@ import type {
   TranscriptEntry,
   ValidationMediaKind,
 } from '../types.js';
+import type { LocalQueueEntryView } from './localQueue.js';
 
 // → docs/spec/06-feed.md
 
@@ -157,6 +159,15 @@ export interface SupervisorGoalPayload {
   wakes: SupervisorWake[];
   /** Every saved conversation, newest first; the first is the one in use. */
   sessions: SupervisorSession[];
+  /** Each pull request's newest preview decision, and each open one with none. → docs/spec/42-previews.md#in-the-cockpit */
+  previews: PreviewView[];
+}
+
+/** A pull request's newest preview decision, or null for an open one not decided; with its run, where it asked for one. */
+export interface PreviewView {
+  pr: number;
+  decision: Preview | null;
+  run: LocalQueueEntryView | null;
 }
 
 /** `GET /api/supervisor/goal/:goal/transcript`: one session's saved conversation. → docs/spec/06-feed.md#the-transcript */

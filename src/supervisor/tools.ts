@@ -27,6 +27,7 @@ import { timerSet } from './tools/timerSet.js';
 import { readChange, readRegister, readStop } from './tools/standingReadTools.js';
 import { readHandUp } from './tools/readHandUp.js';
 import { verdictPropose } from './tools/verdictPropose.js';
+import { previewDecide } from './tools/previewDecide.js';
 
 // → docs/spec/02-supervisor.md#tools
 
@@ -35,6 +36,7 @@ export const SUPERVISOR_TOOL_NAMES = [
   'menu_pick',
   'run_agent',
   'local_queue_add',
+  'preview_decide',
   'ask_operator',
   'open_conversation',
   'timer_set',
@@ -59,6 +61,7 @@ const SUPERVISOR_TOOLS: Record<SupervisorToolName, SupervisorToolFactory> = {
   menu_pick: menuPick,
   run_agent: runAgent,
   local_queue_add: localQueueAdd,
+  preview_decide: previewDecide,
   ask_operator: askOperator,
   open_conversation: openConversation,
   timer_set: timerSet,

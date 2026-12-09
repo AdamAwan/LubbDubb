@@ -151,7 +151,7 @@ export class LocalQueueDesk extends EventEmitter {
     for (const [goal, landedAt] of this.landedSince(this.since())) {
       const unread = this.unreadLocalItems(goal);
       if (unread.length === 0) continue;
-      const latest = this.d.store.localQueue.latestForGoal(goal);
+      const latest = this.d.store.localQueue.latestForGoal(goal, 'test');
       if (latest !== null && Date.parse(latest.requestedAt) >= landedAt) continue;
       this.request({
         goal,
@@ -274,7 +274,7 @@ export class LocalQueueDesk extends EventEmitter {
       if (policy.url !== '' && !this.answered.has(runKey)) {
         if (await this.d.probe(policy.url)) {
           this.answered.add(runKey);
-          if (entry.kind === 'test') this.d.store.localQueue.step(entry.id, 'App answering', policy.url);
+          if (entry.kind !== 'look') this.d.store.localQueue.step(entry.id, 'App answering', policy.url);
           this.changed();
         } else if (now - started >= policy.startLimitMs)
           return this.kill(
@@ -283,7 +283,7 @@ export class LocalQueueDesk extends EventEmitter {
             `the product did not answer at ${policy.url} within ${minutes(policy.startLimitMs)}`,
           );
       }
-      if (entry.kind === 'test' && now - this.lastActivity(entry) >= policy.stallLimitMs)
+      if (entry.kind !== 'look' && now - this.lastActivity(entry) >= policy.stallLimitMs)
         return this.kill(entry, 'stall', `no output and no step for ${minutes(policy.stallLimitMs)}`);
     } catch (err) {
       this.failed('Checking the local run against its limits failed', err);
@@ -355,7 +355,10 @@ export class LocalQueueDesk extends EventEmitter {
     this.d.events.enqueue({
       goal: entry.goal,
       kind: 'local_queue',
-      summary: `Your local run ${result}: ${summary}`,
+      summary:
+        entry.kind === 'preview'
+          ? `Your preview ${result}: ${summary}. It proves nothing; its videos and screenshots are for whoever describes the pull request.`
+          : `Your local run ${result}: ${summary}`,
       payload: { entry: entry.id, status: result, commit: entry.commit },
       dedupeKey: `local_queue:${entry.id}:${entry.runId ?? ''}:${result}`,
     });
@@ -363,10 +366,10 @@ export class LocalQueueDesk extends EventEmitter {
     return this.d.store.localQueue.get(entry.id);
   }
 
-  /** The running `test` entry whose worker has this origin. */
+  /** The running `test` or `preview` entry whose worker has this origin. */
   runningFor(origin: string): LocalQueueEntry | null {
     const entry = this.d.store.localQueue.running();
-    if (entry === null || entry.kind !== 'test' || localQueueOrigin(entry) !== origin) return null;
+    if (entry === null || entry.kind === 'look' || localQueueOrigin(entry) !== origin) return null;
     return entry;
   }
 
@@ -390,8 +393,8 @@ export class LocalQueueDesk extends EventEmitter {
     const entry = this.d.store.localQueue.get(id);
     if (entry === null) return { ok: false, why: 'no such entry' };
     if (entry.status === 'queued' || entry.status === 'running') return { ok: false, why: 'it is still in the queue' };
-    if (this.d.store.localQueue.openForGoal(entry.goal) !== null)
-      return { ok: false, why: `#${entry.goal} already has an open entry` };
+    if (this.d.store.localQueue.openForGoal(entry.goal, entry.kind) !== null)
+      return { ok: false, why: `#${entry.goal} already has an open ${entry.kind} entry` };
     if (!byOperator && entry.status === 'killed' && entry.kills >= KILLS_BEFORE_ASKING)
       return {
         ok: false,

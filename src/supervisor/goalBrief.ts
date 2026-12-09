@@ -4,7 +4,7 @@ import { liveParts } from '../plans/partGroup.js';
 import { prState } from '../pr/prHealth.js';
 import type { Store } from '../store/store.js';
 import { isActiveTask } from '../tasks.js';
-import type { Escalation } from '../types.js';
+import type { Escalation, PullRequest } from '../types.js';
 import { prGoals } from './sources.js';
 
 // → docs/spec/02-supervisor.md#the-wake
@@ -26,6 +26,37 @@ export interface GoalBrief {
   proofPlan: { version: number; status: string; items: number } | null;
   evidence: number;
   watch: { startedAt: string; limitAt: string | null } | null;
+  /** Each open pull request's newest preview decision. → docs/spec/42-previews.md#when-it-is-asked */
+  previews?: PreviewBrief[];
+}
+
+interface PreviewBrief {
+  pr: number;
+  head: string | null;
+  decision: { worth: boolean; why: string; head: string | null; run: string | null } | null;
+}
+
+function previewBriefs(store: Store, goal: number, prs: readonly PullRequest[]): PreviewBrief[] {
+  const newest = store.localQueue.previews.newestForGoal(goal);
+  return prs
+    .filter((pr) => prState(pr) === 'open')
+    .map((pr) => {
+      const p = newest.find((d) => d.pr === pr.number);
+      const entry = p?.entry == null ? null : store.localQueue.get(p.entry);
+      return {
+        pr: pr.number,
+        head: pr.headSha ?? null,
+        decision:
+          p === undefined
+            ? null
+            : {
+                worth: p.worth,
+                why: p.why,
+                head: p.head,
+                run: p.skipped !== null ? `not run: ${p.skipped}` : (entry?.status ?? null),
+              },
+      };
+    });
 }
 
 function planBrief(store: Store, goal: number): GoalBrief['plan'] {
@@ -87,6 +118,7 @@ export function goalBrief(store: Store, goal: number): GoalBrief {
     })),
     asks: operatorAsks(store, goal),
     ...postMergeBrief(store, goal),
+    previews: previewBriefs(store, goal, mine),
   };
 }
 
@@ -132,12 +164,27 @@ export function briefLines(goal: number, brief: GoalBrief): string[] {
       ? '- Waiting on the operator: nothing.'
       : `- Waiting on the operator: ${brief.asks.map((a) => `${a.type} "${shortened(a.prompt)}"`).join('; ')}`,
   );
-  lines.push(
+  return [...lines, ...afterMergeLines(brief)];
+}
+
+function afterMergeLines(brief: GoalBrief): string[] {
+  const lines = [
     brief.proofPlan === null
       ? '- Proof plan: none written.'
       : `- Proof plan: v${brief.proofPlan.version}, ${brief.proofPlan.status}, ${brief.proofPlan.items} item(s); ${brief.evidence} reading(s) recorded.`,
-  );
+  ];
   if (brief.watch !== null)
     lines.push(`- Watch: started ${brief.watch.startedAt}, ends ${brief.watch.limitAt ?? 'with no limit'}.`);
+  for (const p of brief.previews ?? []) lines.push(`- Preview of #${p.pr}: ${previewText(p)}`);
   return lines;
+}
+
+function previewText(p: PreviewBrief): string {
+  const d = p.decision;
+  if (d === null)
+    return 'not decided. Call preview_decide: is it worth running locally for screenshots and a video? This is apart from the proof plan.';
+  const said = `${d.worth ? 'yes' : 'no'} — ${d.why}${d.worth && d.run !== null ? ` (${d.run})` : ''}`;
+  if (d.head !== null && p.head !== null && d.head !== p.head)
+    return `${said}; decided on ${d.head.slice(0, 7)}, the branch is now at ${p.head.slice(0, 7)}. Decide again only if the push changed what a person would see.`;
+  return said;
 }

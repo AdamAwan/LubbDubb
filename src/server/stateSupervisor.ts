@@ -6,6 +6,9 @@ import { moduleKey } from '../supervisor/module/moduleKey.js';
 import { QUESTION_WAIT_MS } from '../supervisor/feature/features.js';
 import { mediaKind } from '../validation/media.js';
 import type { EvidenceCaptureSigner } from './routes/artifacts.js';
+import { localQueueEntryView, type LocalCaptureFiles } from './routes/localQueue.js';
+import { prState } from '../pr/prHealth.js';
+import { prGoals } from '../supervisor/sources.js';
 import { signed } from './stateEnvironmentViews.js';
 import type {
   FeatureSupervisorLine,
@@ -13,6 +16,7 @@ import type {
   GoalSupervisorLine,
   ModuleSupervisorLine,
   PlacedGoal,
+  PreviewView,
   SupervisorGoalPayload,
   SupervisorLine,
   SupervisorSection,
@@ -163,7 +167,35 @@ export function supervisorSection(store: Store, config: ModuleConfig): Superviso
   };
 }
 
-export function supervisorGoal(store: Store, goal: number, signer?: EvidenceCaptureSigner): SupervisorGoalPayload {
+/** → docs/spec/42-previews.md#in-the-cockpit */
+function goalPreviews(store: Store, goal: number, files: LocalCaptureFiles | undefined): PreviewView[] {
+  const world = store.world.getWorldBaseline();
+  const goalOf = prGoals(store, world ?? { issues: [] });
+  const open = (world?.pullRequests ?? []).filter((pr) => prState(pr) === 'open' && goalOf(pr.number) === goal);
+  const decided = store.localQueue.previews.newestForGoal(goal);
+  const views: PreviewView[] = decided.map((decision) => {
+    const entry = decision.entry === null ? null : store.localQueue.get(decision.entry);
+    const run =
+      entry === null
+        ? null
+        : localQueueEntryView(entry, {
+            titles: new Map(),
+            validationRoot: files?.validationRoot ?? '',
+            sign: files?.sign,
+          });
+    return { pr: decision.pr, decision, run: files === undefined && run !== null ? { ...run, captures: [] } : run };
+  });
+  for (const pr of open)
+    if (!decided.some((d) => d.pr === pr.number)) views.unshift({ pr: pr.number, decision: null, run: null });
+  return views;
+}
+
+export function supervisorGoal(
+  store: Store,
+  goal: number,
+  signer?: EvidenceCaptureSigner,
+  files?: LocalCaptureFiles,
+): SupervisorGoalPayload {
   const supervisor = store.supervisor.get(goal);
   return {
     goal,
@@ -176,6 +208,7 @@ export function supervisorGoal(store: Store, goal: number, signer?: EvidenceCapt
     notes: supervisor?.notes ?? '',
     wakes: store.supervisor.listWakes(goal, GOAL_WAKES),
     sessions: goalSessions(store, goal),
+    previews: goalPreviews(store, goal, files),
   };
 }
 

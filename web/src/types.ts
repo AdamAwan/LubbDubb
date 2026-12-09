@@ -220,6 +220,7 @@ export type {
   ProofPlan,
   SupervisorFeedRow,
   SupervisorGoalPayload,
+  PreviewView,
   SupervisorLine,
   FeatureSupervisorLine,
   GoalSupervisorLine,
