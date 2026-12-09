@@ -9511,6 +9511,7 @@ span.cn-gl-dot {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  width: 100%;
   max-width: 980px;
   margin-inline: auto;
 }
