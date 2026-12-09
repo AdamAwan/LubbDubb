@@ -116,6 +116,31 @@ export interface StageTimes {
   weeks: StageWeek[];
 }
 
+export interface LabelCount {
+  label: string;
+  count: number;
+}
+
+/** Review comments over a fortnight, people and bots apart. → docs/spec/25-insights.md#people-and-bots */
+export interface ReviewSplit {
+  window: WindowSpan;
+  /** The kinds counted as picky: a reviewer's taste rather than a fault. */
+  pickyKinds: string[];
+  people: {
+    total: number;
+    picky: number;
+    before: { total: number; picky: number };
+    labels: LabelCount[];
+  };
+  bots: {
+    total: number;
+    known: number;
+    before: { total: number; known: number };
+    labels: LabelCount[];
+    sources: LabelCount[];
+  };
+}
+
 export interface FineCheck {
   key: string;
   line: string;
@@ -230,6 +255,7 @@ export interface InsightsPage {
   time: StageTimes;
   supervisors: SupervisorSpend[];
   trends: Trends;
+  reviewSplit: ReviewSplit;
   fine: FineCheck[];
   /** Before-and-after checks still open, and those that held, for a week after they closed. */
   beforeAfter: BeforeAfterLine[];
