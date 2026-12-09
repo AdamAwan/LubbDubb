@@ -4,6 +4,7 @@ import { validatePrioritiesPolicy } from '../priorities/policy.js';
 import { validateSignalsPolicy } from '../signals/policy.js';
 import { validateSourcesPolicy } from '../sources/sources.js';
 import { validateStandupPolicy } from '../standup/policy.js';
+import { validatePrAnswersPolicy } from '../pr/prAnswersPolicy.js';
 import { validateSupervisorPolicy } from '../supervisor/policy.js';
 
 /** The fleet-wide model turns' own blocks. */
@@ -11,6 +12,7 @@ export function validateTurnPolicies(merged: Config): void {
   validateSupervisorPolicy(merged.supervisor);
   validatePrioritiesPolicy(merged.priorities);
   validateStandupPolicy(merged.standup);
+  validatePrAnswersPolicy(merged.prAnswers);
   validateSignalsPolicy(merged.signals);
   validateSourcesPolicy(merged.sources);
   validateInboxPolicy(merged.inbox);

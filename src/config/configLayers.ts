@@ -23,3 +23,55 @@ export function readFileLayer(text: string, filePath: string): Partial<Config> {
   }
   return parsed as Partial<Config>;
 }
+
+export const DEEP_MERGED_BLOCKS = [
+  'integrations',
+  'planning',
+  'pets',
+  'listen',
+  'supervisor',
+  'priorities',
+  'standup',
+  'prAnswers',
+  'signals',
+  'sources',
+  'inbox',
+  'spendBurn',
+  'runway',
+  'selfUpdate',
+  'validation',
+  'review',
+  'botPrs',
+  'localRun',
+  'localValidation',
+  'localQueue',
+  'lessons',
+  'insights',
+  'remoteValidation',
+  'auth',
+  'ci',
+  'github',
+  'azureDevOps',
+  'pool',
+  'inboxTeams',
+] as const;
+
+const DEEP_MERGED_SUBBLOCKS: Partial<Record<(typeof DEEP_MERGED_BLOCKS)[number], readonly string[]>> = {
+  azureDevOps: ['filters', 'fields'],
+};
+
+export function mergeLayers(lower: Partial<Config>, upper: Partial<Config>): Partial<Config> {
+  const merged: Partial<Config> = { ...lower, ...upper };
+  for (const key of DEEP_MERGED_BLOCKS) {
+    if (lower[key] === undefined && upper[key] === undefined) continue;
+    const block: Record<string, unknown> = { ...lower[key], ...upper[key] };
+    for (const sub of DEEP_MERGED_SUBBLOCKS[key] ?? []) {
+      const below = (lower[key] as Record<string, unknown> | undefined)?.[sub];
+      const above = (upper[key] as Record<string, unknown> | undefined)?.[sub];
+      if (below === undefined && above === undefined) continue;
+      block[sub] = { ...(below as object), ...(above as object) };
+    }
+    (merged as Record<string, unknown>)[key] = block;
+  }
+  return merged;
+}

@@ -46,6 +46,7 @@ type PromptId =
   | 'pr-split'
   | 'pr-describe'
   | 'pr-description-check'
+  | 'pr-answers'
   | 'pr-review'
   | 'pr-review-comment'
   | 'pr-concern-escalation'

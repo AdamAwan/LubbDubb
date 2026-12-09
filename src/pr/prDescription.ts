@@ -1,5 +1,6 @@
 import { issueOriginId } from '../issueOrigins.js';
 import { HUMAN_NOTE } from './prFooter.js';
+import { withoutAnswersBlock } from './prAnswersBlock.js';
 import { withoutPlanBlock } from './prPlanBlock.js';
 import { SIGNOFF_MARKER } from '../sink/signOff.js';
 import type { DescriptionQuestion, PrDescriptionVersion } from '../types.js';
@@ -107,7 +108,7 @@ export function composeDescribedBody(text: string, tail: string): string {
  * → docs/spec/07-pull-requests.md#a-description-written-on-the-provider-is-adopted
  */
 export function descriptionInBody(live: string, tail: string): string | null {
-  const body = normaliseBody(live);
+  const body = normaliseBody(withoutAnswersBlock(live));
   let head = withoutPlanBlock(body.slice(0, footerStart(body, normaliseBody(tail)))).trim();
   if (head.endsWith(HUMAN_NOTE)) head = head.slice(0, -HUMAN_NOTE.length).trim();
   return head === '' ? null : head;

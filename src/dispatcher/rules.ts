@@ -14,6 +14,8 @@ export interface RuleConditions {
   watch: boolean;
   /** `lessons.minGoals` is above 0. */
   lessons: boolean;
+  /** `prAnswers.enabled`. */
+  prAnswers: boolean;
 }
 
 export interface DispatchRule {
@@ -75,6 +77,14 @@ const RULES = [
     name: 'Check the description the operator wrote',
     description:
       'Every description the operator writes on a pull request is read against its diff by one read-only agent, without anybody asking. It reports findings and never text — `contradicted` where the description says something the diff does not do, `gap` where the diff raises something a reviewer would want to know and the description does not — and is told not to be picky, so a check that finds nothing is the ordinary result. What it finds is drawn under the description on the pull request\u2019s page, and raised on the rail only when there is something: a contradiction asks for a change, gaps alone are a low-priority note. One round per version: a rewrite is checked again, a version already checked — by this rule or by the operator\u2019s own Claude Code — is not. Inert where the pull request has merged or closed.',
+  },
+  {
+    id: 'pr-answers',
+    kind: 'rule',
+    name: 'Answer the four questions on a pull request',
+    description:
+      'Every described pull request the fleet watches \u2014 one it opened, or one a person opened and tagged for watching \u2014 gets one read-only agent per head commit to answer the four questions a reviewer must be able to answer: is this what we asked for, what can\u2019t be undone if it is wrong, what is missing, and how far it reaches if it is wrong. Each answer names what it rests on, or is `unknown` with why. It reads the diff always, and the plan, the alignment note and the signal entries where they exist. The harness writes the answers into the body as a marked block, inside the footer of one it opened or at the end of one a person opened, and replaces the block on re-answer. Only after a description exists, so the person writes first. Inert where `prAnswers.enabled` is off. \u2192 docs/spec/41-answers-on-a-pull-request.md',
+    enabled: (c) => c.prAnswers,
   },
   {
     id: 'pr-review',

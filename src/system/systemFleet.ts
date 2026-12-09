@@ -240,6 +240,7 @@ function buildDispatch(
     remoteValidationOn: config.environments.some((env) => env.validate !== undefined),
     checkSets: config.validation.checkSets,
     lessonsOn: config.lessons.minGoals > 0,
+    prAnswers: config.prAnswers,
     validationPlanNote: validationPlanNote(config.environments),
   });
   const supervised = new SupervisedDispatcher({ rules, store, config, menus: supervisorMenus(store), errors });

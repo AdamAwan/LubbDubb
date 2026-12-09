@@ -1,6 +1,7 @@
 export type * from './types/world.js';
 export type * from './types/botPrs.js';
 export type * from './types/prReview.js';
+export type * from './types/prAnswers.js';
 export type * from './types/observability.js';
 export type * from './types/tasks.js';
 export type * from './types/workGraph.js';

@@ -227,7 +227,7 @@ The two questions a reviewer must answer that the diff cannot — how far it rea
 and what it leaves out ([v1 07](../v1/07-pull-requests.md#the-operator-writes-the-description)) —
 turn on who uses the feature, where it runs, and which live bugs and customer asks sit on it. Those
 are signals. So the `pr-review` prompt of a pull request whose issue is known, and the
-`pr-description-check` prompt, get a **What the project's signals say about this work** section
+`pr-description-check` and `pr-answers` prompts, get a **What the project's signals say about this work** section
 (`reviewSignalsNoteFor`, `src/signals/review.ts`), appended after the template — after the alignment
 note on a review — never interpolated, so an operator's override of either prompt still receives it.
 
@@ -252,6 +252,9 @@ What each agent is told to do with them:
   `missing`, at most one per question — the check's "not picky" rule — with a note naming the signal
   and scope, and never a person's name. It still never drafts
   ([v1 07](../v1/07-pull-requests.md#it-contradicts-it-never-drafts)).
+- **The answers agent** ([41](41-answers-on-a-pull-request.md#what-the-agent-reads)) uses them as
+  evidence for how far the change reaches and what is missing, and names the signal and its scope in
+  what an answer rests on — never a person's name, because the answers are posted on the pull request.
 
 The project's skill decides what the entries are; its guidance says that entries now reach review, so
 it splits by feature or module what a reviewer would want ([07](07-project-knowledge.md)).

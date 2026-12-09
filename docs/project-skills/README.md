@@ -24,6 +24,7 @@ and an engineer working by hand in Claude Code use the same ones.
 | `lubbdubb-sources/`    | a supervisor reads a source                   | `sources.json` and scripts keeping [the script contract][contract].           |
 | `lubbdubb-priorities/` | the priorities turn orders work               | Advice only: how much each signal counts.                                     |
 | `lubbdubb-standup/`    | the daily standup                             | Advice only: the update's style and content.                                  |
+| `lubbdubb-pr-answers/` | a described pull request gets a new head      | Advice only: how to answer the four questions for this product.               |
 | `proof-plan/`          | a supervisor plans a goal                     | A proof plan, saying what it cannot check.                                    |
 | `test-local/`          | a goal's branch is ready, before merge        | A verdict per check: `pass`, `fail` or `unknown`, with `seen` ([contract][]). |
 | `test-release/`        | a release reaches an environment              | The same verdict shape, per release test.                                     |
@@ -32,7 +33,7 @@ and an engineer working by hand in Claude Code use the same ones.
 [contract]: ../spec/07-project-knowledge.md#the-script-contract
 
 Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-plan`, `test-local`,
-`test-release`, `watch-release`, then `lubbdubb-signals`, `lubbdubb-priorities` and `lubbdubb-standup`.
+`test-release`, `watch-release`, then `lubbdubb-signals`, `lubbdubb-priorities`, `lubbdubb-standup` and `lubbdubb-pr-answers`.
 
 ## The skills
 
@@ -93,6 +94,18 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 - **Advice:** say who reads it and what they know. Any tool it reads from (chat, tracker) comes from the
   MCP config in `standup.mcpConfig`; nothing else is loaded. Fix the headings and a line limit. Ban harness
   words ("wake", "menu", "pick") so it reads to people who never open the cockpit.
+
+### `lubbdubb-pr-answers`
+
+- **Who reads it:** the read-only agent that answers the four questions on a described pull request
+  the fleet watches, once per head commit ([41](../spec/41-answers-on-a-pull-request.md)). Renamed
+  with `prAnswers.skill`.
+- **What it gets you:** answers that know your product: which changes cannot be undone here (a
+  migration, a message sent to a third party), how far a change in each place reaches, and where to
+  look for what was asked.
+- **Without it:** the built-in prompt's rules, the same for every product.
+- **Advice:** list what is irreversible in your product and where it lives; say how to judge reach
+  by path. No customer's or person's name: the answers are posted on the pull request.
 
 ### `proof-plan`
 
@@ -166,6 +179,7 @@ Every placeholder is written `<LIKE THIS>`. Search for `<` and replace each one,
 6. `lubbdubb-signals/SKILL.md` — your signals, where each is and how long it stays fresh. Only LubbDubb reads it.
 7. `lubbdubb-priorities/SKILL.md` — how much each signal counts. Only LubbDubb reads it.
 8. `lubbdubb-standup/SKILL.md` — how your team's standup update reads. Only LubbDubb reads it.
+9. `lubbdubb-pr-answers/SKILL.md` — what cannot be undone in your product, and how to judge reach.
 
 Write no secret in any of them. Name where a credential comes from instead.
 

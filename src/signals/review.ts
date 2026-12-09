@@ -7,7 +7,7 @@ import { ageText, isStale } from './message.js';
 
 type Deps = Pick<SupervisorDeps, 'store' | 'config'>;
 
-export type SignalsAudience = 'review' | 'description';
+export type SignalsAudience = 'review' | 'description' | 'answers';
 
 /** Where a goal is placed: its feature, and its module by name. */
 function placement(deps: Deps, issue: number): { feature: number | null; module: string | null } {
@@ -34,6 +34,10 @@ const CLOSE: Record<SignalsAudience, string> = {
     'leaves out. A finding raised from one is a `gap` tagged `reach` or `missing`, at most one per question, ' +
     'and its note names the signal and its scope it came from, never a customer’s or a person’s name from ' +
     'it. Still findings only: never suggest wording.',
+  answers:
+    'Use these as evidence for two of the questions: how far the change reaches if it is wrong, and what is ' +
+    'missing. An answer resting on one names the signal and its scope in `restsOn`, never a customer’s or a ' +
+    'person’s name from it: the answers are posted on the pull request.',
 };
 
 /**

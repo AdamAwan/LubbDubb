@@ -1,5 +1,6 @@
 import type { Store } from '../store/store.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
+import { prsOwedAnswers } from '../pr/prAnswers.js';
 import type { DispatchContext } from './dispatcher.js';
 
 // → docs/spec/05-dispatcher.md
@@ -107,9 +108,24 @@ export function buildDispatchInputs(
     prSplits: store.prSplits.listPrSplitVerdicts(),
     descriptionDrafts: store.prDescriptions.pendingDrafts(),
     uncheckedDescriptions: store.prDescriptions.uncheckedDescriptions(),
+    answersOwed: answersOwedOf(store, pulse),
     prReviewedElsewhere: store.prReviewExternals.prsReviewedElsewhere(),
     investigations: store.investigations.list(),
   };
+}
+
+function answersOwedOf(store: Store, pulse: PulseReadings): DispatchContext['answersOwed'] {
+  const prs = pulse.world.pullRequests;
+  return prsOwedAnswers({
+    pullRequests: prs,
+    issues: pulse.world.issues,
+    answeredHeads: store.prReviews.answeredHeads(),
+    bodiesOnRecord: store.prDescriptions.bodiesOnRecord(prs.map((pr) => pr.number)),
+    owed: new Set([
+      ...store.prDescriptions.unpushedDescriptions().map((p) => p.prNumber),
+      ...store.prDescriptions.unpushedDrafts().map((p) => p.prNumber),
+    ]),
+  });
 }
 
 function localQueueRunOf(store: Store, pulse: PulseReadings): DispatchContext['localQueueRun'] {

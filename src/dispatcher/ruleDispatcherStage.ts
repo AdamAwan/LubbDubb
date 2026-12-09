@@ -245,6 +245,7 @@ export function cycleLookups(
   | 'prSplits'
   | 'descriptionDrafts'
   | 'uncheckedDescriptions'
+  | 'answersOwed'
   | 'prReviews'
   | 'prReviewedElsewhere'
   | 'liveLocalRun'
@@ -269,6 +270,7 @@ function decisionLookups(ctx: DispatchContext) {
     prSplits: new Map((ctx.prSplits ?? []).map((v) => [v.prNumber, v])),
     descriptionDrafts: ctx.descriptionDrafts ?? [],
     uncheckedDescriptions: ctx.uncheckedDescriptions ?? [],
+    answersOwed: ctx.answersOwed ?? [],
     prReviews: new Map((ctx.prReviews ?? []).map((review) => [review.prNumber, review])),
     prReviewedElsewhere: ctx.prReviewedElsewhere ?? new Set<number>(),
   };

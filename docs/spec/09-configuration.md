@@ -84,6 +84,11 @@ The `priorities.*` keys are specified with the turn they configure, in
 The `standup.*` keys are specified with the turn they configure, in
 [17](17-standup.md#configuration).
 
+## prAnswers
+
+The `prAnswers.*` keys are specified with the rule they configure, in
+[41](41-answers-on-a-pull-request.md#configuration).
+
 ## signals
 
 The `signals.*` keys are specified with the turn they configure, in

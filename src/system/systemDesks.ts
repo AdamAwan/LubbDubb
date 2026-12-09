@@ -15,6 +15,7 @@ import { trackerCoordinates } from '../mcp/findings.js';
 import { PrNamingDesk } from '../pr/prNamingDesk.js';
 import { PrBodyEditDesk } from '../pr/prBodyEditDesk.js';
 import { PrDescriptionDesk } from '../pr/prDescriptionDesk.js';
+import { PrAnswersDesk, answersBlockFor } from '../pr/prAnswersDesk.js';
 import { DeliveryCloseOutDesk } from '../delivery/closeOutDesk.js';
 import { UnwatchedChildDesk } from '../features/unwatchedDesk.js';
 import { ValidationAskDesk } from '../validation/askDesk.js';
@@ -95,7 +96,13 @@ export function buildIntakeDesks(config: Config, opts: BuildOptions, base: Found
     template: prompts.render('pr-title', {}),
     errors,
   });
-  const prDescriptions = new PrDescriptionDesk({ sink, store, errors });
+  const prDescriptions = new PrDescriptionDesk({
+    sink,
+    store,
+    errors,
+    answersBlock: answersBlockFor(store, config.prAnswers.enabled),
+  });
+  const prAnswers = new PrAnswersDesk({ sink, store, enabled: config.prAnswers.enabled, errors });
   const prBodyEdits = new PrBodyEditDesk({ store });
 
   const prWatch = new PrWatchDesk({
@@ -128,6 +135,7 @@ export function buildIntakeDesks(config: Config, opts: BuildOptions, base: Found
     trackerFields,
     naming,
     prDescriptions,
+    prAnswers,
     prBodyEdits,
     prWatch,
     prWorkItems,
