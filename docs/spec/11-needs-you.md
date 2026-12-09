@@ -411,6 +411,13 @@ except with no chat listening: it no longer says `Open in Claude ↗` and opens 
 first wait takes it. One way to talk anything through, so what was sent shows its strip and the chat
 stays open for the next one. The same holds on the PRs tab and Work, which draw the same button.
 
+The same holds for the two conversations a self-settling ask offers in place of Done and Decline,
+**Stuck? Talk it through** on a validate row and **Not ready? Talk it through** on a close-out.
+v1 drew them as a one-off chat on `/lubbdubb:ask <n>` with the question in the box
+([`docs/v1/17-cockpit.md`](../v1/17-cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal));
+v2 draws them as this button (`TalkAnswers`, `web/src/console/taskAnswers.tsx`), sending the ask
+itself, so the listening chat works it on `/lubbdubb:next <id> only` like any other ask.
+
 ## The listen pill
 
 v1 drew the listener's status only on the Needs you heading

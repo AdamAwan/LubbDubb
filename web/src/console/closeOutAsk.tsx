@@ -43,14 +43,7 @@ export function CloseOutAsk({
   return (
     <>
       {!inPane && <CloseOutSummary page={page} view={view} actions={actions} />}
-      <TalkAnswers
-        task={task}
-        view={view}
-        actions={actions}
-        issueNumber={page.issue.number}
-        question="is this ready to close?"
-        label="Not ready? Talk it through"
-      />
+      <TalkAnswers task={task} view={view} actions={actions} label="Not ready? Talk it through" />
     </>
   );
 }

@@ -140,14 +140,7 @@ function ChecksAsk({
       />
       <RunStrip page={page} view={view} actions={actions} />
       <GoalChecks page={page} view={view} actions={actions} />
-      <TalkAnswers
-        task={task}
-        view={view}
-        actions={actions}
-        issueNumber={page.issue.number}
-        question="what is stopping these checks passing?"
-        label="Stuck? Talk it through"
-      />
+      <TalkAnswers task={task} view={view} actions={actions} label="Stuck? Talk it through" />
     </>
   );
 }
