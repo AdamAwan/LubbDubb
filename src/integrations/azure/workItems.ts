@@ -4,6 +4,7 @@ import type {
   IssueCloseInput,
   IssueFieldInput,
   IssueCommentInput,
+  TrackerSlot,
   IssueCreateInput,
   IssueImageInput,
   IssueImageResult,
@@ -42,6 +43,7 @@ import type {
 import type { AzureDevOpsApi, AzWorkItem, AzWorkItemUpdate } from './azureDevOpsApi.js';
 import { azureRefUrl } from './refUrl.js';
 import { workItemField } from './workItemBody.js';
+import { signOff } from '../../sink/signOff.js';
 import { chunkIds, sameTag } from './restHelpers.js';
 import { sameIdentity } from '../../pr/prOwnership.js';
 import { HydrationCache } from '../hydrationCache.js';
@@ -63,7 +65,11 @@ interface AzureWorkItemsOpts {
   notPlannedState?: string;
   /** The state a reopened work item moves to — the first of `issuePickupStates`. */
   reopenState?: string;
+  /** The work item field each tracker slot is written to instead of a comment. */
+  fields?: ReadonlyMap<TrackerSlot, string>;
 }
+
+const FIELD_REF = 'field:';
 
 export class AzureDevOpsWorkItemsIntegration
   implements
@@ -285,12 +291,30 @@ export class AzureDevOpsWorkItemsIntegration
       .map((c) => ({ id: String(c.id), author: c.author, body: c.text, createdAt: c.createdDate }));
   }
 
+  slotField(slot: TrackerSlot | undefined): string | null {
+    if (slot === undefined || this.opts.api.setWorkItemField === undefined) return null;
+    return this.opts.fields?.get(slot) ?? null;
+  }
+
   async upsertIssueComment(input: IssueCommentInput): Promise<SendResult> {
+    const field = this.slotField(input.slot);
+    if (field !== null) {
+      try {
+        await this.opts.api.setWorkItemField!(input.number, field, input.body);
+        return { ok: true, ref: `${FIELD_REF}${field}` };
+      } catch (err) {
+        this.opts.errors?.record({
+          source: 'provider',
+          message: `writing ${field} on work item ${input.number} failed, so it went to a comment: ${(err as Error).message}`,
+        });
+      }
+    }
+    const body = field === null ? input.body : signOff(input.body, 'html', 'comment');
     const existing = input.commentRef === null ? null : Number(input.commentRef);
     const ref =
       existing !== null && Number.isInteger(existing)
-        ? await this.opts.api.updateWorkItemComment(input.number, existing, input.body)
-        : await this.opts.api.createWorkItemComment(input.number, input.body);
+        ? await this.opts.api.updateWorkItemComment(input.number, existing, body)
+        : await this.opts.api.createWorkItemComment(input.number, body);
     return { ok: true, ref: String(ref.id) };
   }
 

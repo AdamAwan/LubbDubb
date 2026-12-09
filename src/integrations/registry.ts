@@ -14,6 +14,7 @@ import { resolveAzureAuth } from './azure/azureAuth.js';
 import { RestAzureDevOpsApi } from './azure/restAzureDevOpsApi.js';
 import { AzureDevOpsSourceControlIntegration } from './azure/sourceControl.js';
 import { AzureDevOpsWorkItemsIntegration } from './azure/workItems.js';
+import { trackerFieldMap } from './azure/trackerFields.js';
 import { watchLabelFor } from '../watchLabels.js';
 import { compile } from '../botPrs/reader.js';
 import type { WatchedBotOpts } from './watchedBots.js';
@@ -89,6 +90,7 @@ const REGISTRY: Record<WorldCapability, Record<string, ProviderFactory>> = {
         completedState: ctx.config.issueCompletedState,
         notPlannedState: ctx.config.issueNotPlannedState,
         reopenState: ctx.config.issuePickupStates?.[0],
+        fields: trackerFieldMap(az.fields),
       });
     },
   },

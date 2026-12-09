@@ -54,6 +54,7 @@ import {
   isInjectable,
   isIssueCloseCapable,
   isIssueCommentCapable,
+  writesSlotToField,
   isIssueCommentReadable,
   isIssueCreateCapable,
   isIssueImageCapable,
@@ -395,7 +396,12 @@ export class CompositeConnector
   async upsertIssueComment(input: IssueCommentInput): Promise<SendResult> {
     const handler = this.integrations.find(isIssueCommentCapable);
     if (!handler) throw new Error('no integration can comment on issues (no issues provider is IssueCommentCapable)');
-    return handler.upsertIssueComment({ ...input, body: this.signed(handler, input.body) });
+    const body = writesSlotToField(handler, input.slot)
+      ? (handler.bodyFormat ?? 'markdown') === 'html'
+        ? markdownToHtml(input.body)
+        : input.body
+      : this.signed(handler, input.body);
+    return handler.upsertIssueComment({ ...input, body });
   }
 
   canListIssueComments(): boolean {

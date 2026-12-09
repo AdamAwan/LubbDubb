@@ -44,6 +44,8 @@ import { RestPullThreads } from './restPullThreads.js';
 import { mergeStrategyFor } from './sourceControl.js';
 import { parseTags } from './workItems.js';
 import { workItemBodyField } from './workItemBody.js';
+import { trackerFieldMap } from './trackerFields.js';
+import type { TrackerSlot } from '../../sink/actionSink.js';
 import { buildOpenWorkItemQuery, buildTagsQuery, buildWorkItemHistoryQuery } from './wiql.js';
 import { searchIdentities } from './restIdentities.js';
 
@@ -80,12 +82,16 @@ export class RestAzureDevOpsApi implements AzureDevOpsApi {
     this.threads = new RestPullThreads(this.http, this.repoUrl, (id) => this.pullUrl(id));
   }
 
+  private harnessFields: ReadonlySet<string> = new Set();
+
   static create(
-    cfg: { organization: string; project: string; repository: string },
+    cfg: { organization: string; project: string; repository: string; fields?: Partial<Record<TrackerSlot, string>> },
     auth: AzureAuth,
     log?: (message: string) => void,
   ): RestAzureDevOpsApi {
-    return new RestAzureDevOpsApi(cfg.organization, cfg.project, cfg.repository, auth, fetch, log);
+    const api = new RestAzureDevOpsApi(cfg.organization, cfg.project, cfg.repository, auth, fetch, log);
+    api.harnessFields = new Set(trackerFieldMap(cfg.fields).values());
+    return api;
   }
 
   private get orgUrl(): string {
@@ -251,7 +257,8 @@ export class RestAzureDevOpsApi implements AzureDevOpsApi {
         { method: 'POST', body: JSON.stringify({ ids: chunk, $expand: 'Relations', errorPolicy: 'omit' }) },
       );
       for (const w of batch.value)
-        if (w && typeof w.id === 'number') items.push(toWorkItem(w, `${this.projectUrl}/_workitems/edit/${w.id}`));
+        if (w && typeof w.id === 'number')
+          items.push(toWorkItem(w, `${this.projectUrl}/_workitems/edit/${w.id}`, this.harnessFields));
     }
     return items;
   }

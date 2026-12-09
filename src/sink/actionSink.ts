@@ -138,10 +138,14 @@ export interface IssueFieldInput {
   value: string;
 }
 
+/** What a harness comment is for, so a tracker that keeps a dedicated field for it can write there instead. */
+export type TrackerSlot = 'plan' | 'goalCheck' | 'arrival';
+
 export interface IssueCommentInput {
   number: number;
   body: string;
   commentRef: string | null;
+  slot?: TrackerSlot;
 }
 
 /**

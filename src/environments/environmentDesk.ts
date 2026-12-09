@@ -256,6 +256,7 @@ export class EnvironmentDesk {
               at: arrival.arrivedAt,
             }),
             commentRef: null,
+            slot: 'arrival',
           });
         } catch (err) {
           errors?.record({

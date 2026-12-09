@@ -31,7 +31,10 @@ const NEVER_BODY_FIELDS = new Set(['System.Title', 'System.Tags', 'System.Histor
 
 const RICH_TEXT = /<\/?(?:p|div|br|ul|ol|li|h[1-6]|span|table|tr|td|strong|b|em|i|a|pre|code|img)\b[^>]*>/i;
 
-export function composeWorkItemBody(fields: Record<string, unknown>): string {
+export function composeWorkItemBody(
+  fields: Record<string, unknown>,
+  harnessFields: ReadonlySet<string> = new Set(),
+): string {
   const named = new Set(NAMED_BODY_FIELDS.map(([name]) => name));
   const sections: Array<{ heading: string; html: string }> = [];
   for (const [name, heading] of NAMED_BODY_FIELDS) {
@@ -39,7 +42,7 @@ export function composeWorkItemBody(fields: Record<string, unknown>): string {
     if (html !== '') sections.push({ heading, html });
   }
   for (const [name, value] of Object.entries(fields)) {
-    if (named.has(name) || NEVER_BODY_FIELDS.has(name)) continue;
+    if (named.has(name) || NEVER_BODY_FIELDS.has(name) || harnessFields.has(name)) continue;
     const html = text(value);
     if (html !== '' && RICH_TEXT.test(html)) sections.push({ heading: fieldHeading(name), html });
   }

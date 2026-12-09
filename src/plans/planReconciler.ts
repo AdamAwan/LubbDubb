@@ -202,6 +202,7 @@ export class PlanReconciler {
         number: issueNumber,
         body,
         commentRef: plan.statusCommentRef,
+        slot: 'plan',
       });
       if (result.ref && result.ref !== plan.statusCommentRef)
         this.deps.store.plans.setPlanStatusComment(plan.id, result.ref);

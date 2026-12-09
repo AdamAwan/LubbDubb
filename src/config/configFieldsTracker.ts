@@ -91,6 +91,24 @@ export const TRACKER_FIELDS: readonly ConfigField[] = [
     why: 'Which branch-policy kinds become CI checks, and how.',
   },
   {
+    path: 'azureDevOps.fields.plan',
+    type: 'string',
+    access: 'plain',
+    why: 'The work item field the delivery plan is written to, e.g. Custom.Plan. Unset keeps it a comment.',
+  },
+  {
+    path: 'azureDevOps.fields.goalCheck',
+    type: 'string',
+    access: 'plain',
+    why: 'The work item field the goal check is written to, e.g. Custom.GoalCheck. Unset keeps it a comment.',
+  },
+  {
+    path: 'azureDevOps.fields.arrival',
+    type: 'string',
+    access: 'plain',
+    why: 'The work item field that says which environment the work last reached, e.g. Custom.ReachedEnvironment. Unset keeps it a comment.',
+  },
+  {
     path: 'labelPrefix',
     type: 'string',
     access: 'plain',
