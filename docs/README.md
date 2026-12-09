@@ -65,6 +65,7 @@ Read in order; each builds on the ones before it.
 | [41 — The four questions, answered](spec/41-answers-on-a-pull-request.md)       | One agent answers the four questions under a described pull request's description, per head commit               |
 | [42 — Previews](spec/42-previews.md)                                            | Whether a pull request is worth running locally for screenshots and a video, asked and recorded apart from proof |
 | [43 — One review across a goal's pull requests](spec/43-review-across-parts.md) | The supervisor decides each review point once across its parts before any worker answers                         |
+| [44 — Snoozing a goal](spec/44-snooze.md)                                       | Setting a goal aside: no pickup, its asks out of the queue and its wait not counted, dimmed on the line          |
 
 ## What v2 inherits: `v1/`
 

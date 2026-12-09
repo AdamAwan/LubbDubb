@@ -1,6 +1,6 @@
 import type { SendBack, UsageEvent, Vital, Vitals } from '../types.js';
 import type { AllowanceProjection } from './allowanceRunway.js';
-import type { AskRecord } from './askRecords.js';
+import { waitedMs, type AskRecord } from './askRecords.js';
 import { clippedMs, median, quantile, within, type Stretch } from './agentTime.js';
 import { roundUsd } from './issueSpend.js';
 
@@ -62,7 +62,7 @@ export function countWindow(c: Counting, from: number, to: number): WindowCount 
   for (const ask of c.asks) {
     if (ask.settledAt === null) continue;
     const settled = Date.parse(ask.settledAt);
-    if (within(settled, from, to)) waits.push(Math.max(0, settled - Date.parse(ask.openedAt)));
+    if (within(settled, from, to)) waits.push(waitedMs(ask, settled));
   }
   return { shipped: shipped.sort((a, b) => a.goal - b.goal), waits };
 }
@@ -115,8 +115,7 @@ export function buildVitals(input: VitalsInput): Vitals {
   const waitNow = median(now.waits);
   const waitBefore = median(prior.waits);
   const open = counting.asks.filter((a) => a.open && Date.parse(a.openedAt) <= window.to);
-  const oldestOpenMs =
-    open.length === 0 ? null : Math.max(...open.map((a) => Math.max(0, window.to - Date.parse(a.openedAt))));
+  const oldestOpenMs = open.length === 0 ? null : Math.max(...open.map((a) => waitedMs(a, window.to)));
 
   const cleanNow = cleanShare(now);
   const cleanBefore = cleanShare(prior);

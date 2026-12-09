@@ -1,3 +1,4 @@
+import { SnoozeControl } from './goalSnooze.js';
 import { useState, type JSX } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
@@ -260,6 +261,7 @@ function SteerGroup({
       >
         {issue.priority !== null ? 'Priority' : 'Prioritise'}
       </ControlButton>
+      <SnoozeControl issue={issue} now={view.now} actions={actions} />
       {cooling.length > 0 && (
         <ControlButton
           icon="bolt"

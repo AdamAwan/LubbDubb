@@ -228,6 +228,8 @@ export interface CockpitActions {
   setIssueWatched(issueNumber: number, watched: boolean): Promise<void>;
   setIssueState(issueNumber: number, state: string): Promise<void>;
   setGoalPriority(issueNumber: number, priority: boolean): Promise<void>;
+  /** Snoozes a goal until `until`, or until woken where null; `snoozed` false wakes it. → docs/spec/44-snooze.md */
+  snoozeGoal(issueNumber: number, snoozed: boolean, until: string | null): Promise<void>;
   liftCooldown(issueNumber: number, origins: string[]): Promise<void>;
   setIssueProfile(issueNumber: number, profile: string | null): Promise<void>;
   setIssueParent(issueNumber: number, parent: number | null): Promise<void>;

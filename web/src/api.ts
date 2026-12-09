@@ -320,6 +320,8 @@ export const api = {
     post<{ ok: true; state: string }>(`/api/issues/${issueNumber}/state`, { state }),
   setGoalPriority: (issueNumber: number, priority: boolean) =>
     post<{ ok: true; priority: boolean }>(`/api/issues/${issueNumber}/priority`, { priority }),
+  snoozeGoal: (issueNumber: number, snoozed: boolean, until: string | null) =>
+    post<{ ok: true; snoozed: boolean; until: string | null }>(`/api/issues/${issueNumber}/snooze`, { snoozed, until }),
   liftCooldown: (issueNumber: number, origins: string[]) =>
     post<{ ok: true; lifted: string[] }>(`/api/issues/${issueNumber}/lift-cooldown`, { origins }),
   setIssueProfile: (issueNumber: number, profile: string | null) =>

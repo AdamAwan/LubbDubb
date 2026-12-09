@@ -32,7 +32,7 @@ import { countFindings, type FindingsInput, type MissingResource } from './findi
 import { beforeAfterLines, CHECK_MS, countCheck, returnedLine, type CheckCount } from './beforeAfter.js';
 import { applyFilings, type NamedFiling } from './findingFilings.js';
 import { countModule, moduleLook, type ModuleCounts, type ModuleCountsInput } from './moduleCounts.js';
-import type { AskRecord } from './askRecords.js';
+import { waitedMs, type AskRecord } from './askRecords.js';
 import { threadSubject } from './labels.js';
 import { buildSupervisorSpend, type WakeFact } from './supervisorSpend.js';
 
@@ -455,7 +455,7 @@ function asksTable(asks: readonly AskRecord[], inWindow: (iso: string | null) =>
         a.title,
         a.openedAt,
         a.settledAt,
-        a.settledAt === null ? null : Math.max(0, Date.parse(a.settledAt) - Date.parse(a.openedAt)),
+        a.settledAt === null ? null : waitedMs(a, Date.parse(a.settledAt)),
       ])
       .sort((a, b) => String(a[2]).localeCompare(String(b[2]))),
   };

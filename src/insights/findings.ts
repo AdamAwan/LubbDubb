@@ -13,7 +13,7 @@ import type {
   UsageEvent,
 } from '../types.js';
 import type { AllowanceProjection } from './allowanceRunway.js';
-import type { AskRecord } from './askRecords.js';
+import { snoozedWithin, type AskRecord } from './askRecords.js';
 import { clippedMs, within, type Stretch } from './agentTime.js';
 import type { GoalFacts } from './insightsEffort.js';
 import type { Merge } from './insightsVitals.js';
@@ -198,6 +198,12 @@ function goalTime(input: FindingsInput, from: number, to: number): Map<number, n
   return out;
 }
 
+/** The part of `[from, to]` an ask stood open, less the time its goal was snoozed. */
+function parkedWithin(ask: AskRecord, from: number, to: number): number {
+  const span = { from: Date.parse(ask.openedAt), to: ask.settledAt === null ? to : Date.parse(ask.settledAt) };
+  return clippedMs(span, from, to) - snoozedWithin(ask.snoozed ?? [], Math.max(from, span.from), Math.min(to, span.to));
+}
+
 /** Asks wait on you longer than they used to: the median wait up by a quarter and an hour. */
 export function askWait(input: FindingsInput): Detected {
   const { now, before } = input.askWait;
@@ -208,11 +214,7 @@ export function askWait(input: FindingsInput): Detected {
   const parked = new Set<string>();
   for (const ask of input.asks) {
     if (ask.agentId === null) continue;
-    const ms = clippedMs(
-      { from: Date.parse(ask.openedAt), to: ask.settledAt === null ? to : Date.parse(ask.settledAt) },
-      from,
-      to,
-    );
+    const ms = parkedWithin(ask, from, to);
     if (ms <= 0) continue;
     parkedMs += ms;
     parked.add(ask.agentId);

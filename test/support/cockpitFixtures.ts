@@ -37,6 +37,7 @@ type IssueSeed = Omit<
   | 'retrospective'
   | 'scratchpad'
   | 'shortfall'
+  | 'snoozed'
   | 'spend'
   | 'validation'
 > &
@@ -98,6 +99,7 @@ function fixtureIssue(seed: IssueSeed): Issue {
     validation: null,
     localValidation: null,
     priority: null,
+    snoozed: null,
     ...seed,
     ...(parent === undefined ? {} : { parent }),
   };
