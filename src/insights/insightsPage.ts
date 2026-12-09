@@ -24,6 +24,7 @@ import type { AllowanceProjection } from './allowanceRunway.js';
 import { agentStretches, attributeAgents, clippedMs, within } from './agentTime.js';
 import { buildEffortSplit, type GoalFacts } from './insightsEffort.js';
 import { buildTrends, type ReviewThread } from './insightsTrends.js';
+import { buildReviewSplit } from './reviewSplit.js';
 import { buildVitals, firstSendBacks, type Counting, type Merge } from './insightsVitals.js';
 import { roundUsd } from './issueSpend.js';
 import { countFindings, type FindingsInput, type MissingResource } from './findings.js';
@@ -271,6 +272,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
       before,
     ),
     trends,
+    reviewSplit: buildReviewSplit(input),
     fine: counted.fine,
     beforeAfter: beforeAfterLines(input.checks, now, (c) => sinceOf(input, basis, c, now), input.ownerName),
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),

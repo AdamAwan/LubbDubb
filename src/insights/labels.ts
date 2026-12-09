@@ -26,7 +26,18 @@ const CORE_LABELS: Record<LabelQuestion, readonly string[]> = {
   gap: ['requirement', 'decision', 'customer', 'constraint', 'access', 'test-data', 'design', NOTHING_MISSING],
   send_back: ['misread', 'incomplete', 'broken', 'convention', 'proof', 'quality'],
   review_comment: ['bug', 'security', 'performance', 'naming', 'style', 'tests', 'design', 'docs', 'scope'],
-  source: ['ticket', 'module-doc', 'project-skill', 'meeting', 'customer-call', 'chat', 'code', 'nowhere'],
+  source: [
+    'ticket',
+    'module-doc',
+    'plan',
+    'test',
+    'project-skill',
+    'meeting',
+    'customer-call',
+    'chat',
+    'code',
+    'nowhere',
+  ],
 };
 
 const QUESTION_NAME: Record<LabelQuestion, string> = {
@@ -103,10 +114,6 @@ export function labelChoiceFields(question: LabelQuestion, list: string) {
           `the operator. Refused past ${MAX_PROVISIONAL} provisional labels or ${MAX_LABELS} labels in all.`,
       ),
   };
-}
-
-export function labelChoiceSchema(question: LabelQuestion, list: string, describe: string) {
-  return z.object(labelChoiceFields(question, list)).describe(describe);
 }
 
 interface ChoiceArgs {
@@ -304,12 +311,22 @@ export function checkGap(
   if (!nothingMissing && choice.value.label === NOTHING_MISSING)
     return { ok: false, error: `"${NOTHING_MISSING}" is only for a declined plan` };
   if (args.source === undefined) return { ok: true, value: { choice: choice.value, source: null } };
-  const source = args.source.toLowerCase();
+  const source = checkSource(deps, args.source);
+  if (!source.ok) return source;
+  if (choice.value.label === NOTHING_MISSING) return { ok: false, error: `"${NOTHING_MISSING}" takes no source` };
+  return { ok: true, value: { choice: choice.value, source: source.value } };
+}
+
+/** A source named by a caller, checked against its list; never proposed. */
+export function checkSource(
+  deps: LabelDeps,
+  given: string,
+): { ok: true; value: string } | { ok: false; error: string } {
+  const source = given.toLowerCase();
   const names = labelList(deps, 'source').map((l) => l.name);
   if (!names.includes(source))
     return { ok: false, error: `"${source}" is not a source; the list is: ${names.join(', ')}` };
-  if (choice.value.label === NOTHING_MISSING) return { ok: false, error: `"${NOTHING_MISSING}" takes no source` };
-  return { ok: true, value: { choice: choice.value, source } };
+  return { ok: true, value: source };
 }
 
 /** Settles a checked gap's proposal and records it with its source. */

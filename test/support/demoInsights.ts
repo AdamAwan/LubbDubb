@@ -271,6 +271,47 @@ export function demoInsightsPage(now: number): InsightsPage {
         filed: 3,
       },
     ],
+    reviewSplit: {
+      window: { from: iso(now - 2 * WEEK), to: iso(now) },
+      pickyKinds: ['naming', 'style', 'docs'],
+      people: {
+        total: 34,
+        picky: 19,
+        before: { total: 41, picky: 28 },
+        labels: [
+          { label: 'naming', count: 9 },
+          { label: 'style', count: 7 },
+          { label: 'bug', count: 5 },
+          { label: 'design', count: 4 },
+          { label: 'docs', count: 3 },
+          { label: 'scope', count: 2 },
+          { label: 'tests', count: 2 },
+          { label: 'performance', count: 1 },
+          { label: 'security', count: 1 },
+        ],
+      },
+      bots: {
+        total: 50,
+        known: 31,
+        before: { total: 46, known: 24 },
+        labels: [
+          { label: 'bug', count: 18 },
+          { label: 'tests', count: 12 },
+          { label: 'design', count: 6 },
+          { label: 'naming', count: 4 },
+          { label: 'style', count: 3 },
+          { label: 'docs', count: 2 },
+          { label: 'scope', count: 2 },
+          { label: 'security', count: 2 },
+          { label: 'performance', count: 1 },
+        ],
+        sources: [
+          { label: 'module-doc', count: 14 },
+          { label: 'test', count: 11 },
+          { label: 'plan', count: 6 },
+        ],
+      },
+    },
     trends: {
       agentMsPerShippedGoal: {
         verdict: 'better',

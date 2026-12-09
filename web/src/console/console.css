@@ -11326,3 +11326,94 @@ span.cn-gl-dot {
   color: var(--cn-accent);
   font-size: 12px;
 }
+/* Review comments, people and bots apart. → docs/spec/25-insights.md#people-and-bots */
+.cn-ins-rs-card {
+  padding: 14px 18px;
+}
+.cn-ins-rs-big {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 4px 0 2px;
+}
+.cn-ins-rs-picky {
+  color: var(--cn-amber);
+}
+.cn-ins-rs-known {
+  color: var(--cn-red);
+}
+.cn-ins-rs-delta {
+  color: var(--cn-fg-dim);
+  font-size: 12.5px;
+}
+.cn-ins-rs-good {
+  color: var(--cn-green);
+}
+.cn-ins-rs-bad {
+  color: var(--cn-red);
+}
+.cn-ins-rs-top {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 13px;
+}
+.cn-ins-rs-top li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--cn-line-soft);
+  font-variant-numeric: tabular-nums;
+}
+.cn-ins-rs-note {
+  color: var(--cn-fg-dim);
+  font-size: 12.5px;
+  margin: 8px 0 0;
+}
+.cn-ins-rs-mirror {
+  margin-top: 12px;
+  padding: 14px 18px;
+}
+.cn-ins-rs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  margin: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+.cn-ins-rs-head {
+  font-weight: 600;
+  font-size: 13px;
+}
+.cn-ins-rs-head span:first-child {
+  text-align: right;
+}
+.cn-ins-rs-l,
+.cn-ins-rs-r {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cn-ins-rs-l {
+  justify-content: flex-end;
+}
+.cn-ins-rs-m {
+  text-align: center;
+  color: var(--cn-fg-dim);
+}
+.cn-ins-rs-bar {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-xs);
+}
+.cn-ins-rs-person {
+  background: var(--cn-green);
+}
+.cn-ins-rs-bot {
+  background: var(--cn-accent);
+}
+.cn-ins-rs-is-picky .cn-ins-rs-bar {
+  background: var(--cn-amber);
+}

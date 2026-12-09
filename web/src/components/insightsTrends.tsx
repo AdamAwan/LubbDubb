@@ -247,24 +247,6 @@ function AskWaitTrend({ trend }: { trend: Trends['askWaitMs'] }): JSX.Element {
   );
 }
 
-function ReviewTrend({ trend }: { trend: Trends['reviewComments'] }): JSX.Element {
-  const keys = stackKeys(trend.stacks);
-  const threads = last(trend.threadsPerMerge);
-  const spent = last(trend.stacks);
-  const total = spent === undefined ? 0 : Object.values(spent.parts).reduce((sum, v) => sum + v, 0);
-  return (
-    <TrendCard
-      title="Review comments"
-      verdict={trend.verdict}
-      chart={<StackChart stacks={trend.stacks} keys={keys} shares={false} />}
-    >
-      Agent time on review threads {agentTime(total)} this week.{' '}
-      {threads?.value != null && `${threads.value.toFixed(1)} threads per merged pull request.`} <Legend keys={keys} />{' '}
-      {caveats(trend.points, trend.since)}
-    </TrendCard>
-  );
-}
-
 const KINDS = ['feature', 'bug', 'tech_debt', 'rework'];
 const KIND_NAMES: Record<string, string> = {
   feature: 'new features',
@@ -299,7 +281,6 @@ export function TrendsSection({ trends }: { trends: Trends }): JSX.Element {
         <GoalTimeTrend trend={trends.agentMsPerShippedGoal} />
         <MergedCleanTrend trend={trends.mergedClean} />
         <AskWaitTrend trend={trends.askWaitMs} />
-        <ReviewTrend trend={trends.reviewComments} />
         <KindTrend trend={trends.effortByKind} />
       </div>
     </section>
