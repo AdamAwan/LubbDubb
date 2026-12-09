@@ -294,8 +294,13 @@ export function driver(page: Page, base: string) {
   const say = async (html: string) => {
     await page.evaluate(`document.getElementById('vc').classList.add('h')`);
     await wait(450);
-    await page.evaluate(
-      `(() => { const c = document.getElementById('vc'); c.innerHTML = ${JSON.stringify(html)}; c.classList.remove('h'); })()`,
+    await page.$eval(
+      '#vc',
+      (c, h) => {
+        c.innerHTML = h;
+        c.classList.remove('h');
+      },
+      html,
     );
   };
   const scroll = async (dy: number, ms = 1200) => {
@@ -310,8 +315,14 @@ export function driver(page: Page, base: string) {
   const step = async (i: number) => {
     const card = stepCard(i);
     await hush();
-    await page.evaluate(
-      `(() => { sessionStorage.setItem('vs', ${JSON.stringify(card)}); const v = document.getElementById('vs'); v.innerHTML = ${JSON.stringify(card)}; v.classList.add('on'); })()`,
+    await page.$eval(
+      '#vs',
+      (v, h) => {
+        sessionStorage.setItem('vs', h);
+        v.innerHTML = h;
+        v.classList.add('on');
+      },
+      card,
     );
     await wait(3400);
     await openStep(page, base, i);

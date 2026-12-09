@@ -1,4 +1,4 @@
-import { readFile, realpath, stat } from 'node:fs/promises';
+import { open, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { ErrorRecorder } from '../errorLog.js';
@@ -166,16 +166,22 @@ export class ClaudeSessionTranscripts implements SupervisorTranscripts {
     // Claude Code names the folder for its working directory with symlinks resolved.
     this.root ??= realpath(this.cwd).catch(() => this.cwd);
     const path = sessionFile(this.configDir, await this.root, sessionId);
+    let file;
     try {
-      const { mtimeMs, size } = await stat(path);
-      const last = this.last;
-      if (last !== null && last.path === path && last.mtimeMs === mtimeMs && last.size === size) return last.entries;
-      const entries = parseTranscript(await readFile(path, 'utf8'), (lineNo, err) => this.bad(sessionId, lineNo, err));
-      this.last = { path, mtimeMs, size, entries };
-      return entries;
+      file = await open(path, 'r');
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw err;
+    }
+    try {
+      const { mtimeMs, size } = await file.stat();
+      const last = this.last;
+      if (last !== null && last.path === path && last.mtimeMs === mtimeMs && last.size === size) return last.entries;
+      const entries = parseTranscript(await file.readFile('utf8'), (lineNo, err) => this.bad(sessionId, lineNo, err));
+      this.last = { path, mtimeMs, size, entries };
+      return entries;
+    } finally {
+      await file.close();
     }
   }
 
