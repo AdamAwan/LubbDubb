@@ -914,6 +914,20 @@ test('every description the operator writes is checked by an agent without askin
     });
     assert.equal(written.statusCode, 200, written.body);
     const versionId = (written.json() as { version: { id: string } }).version.id;
+    system.store.signals.startRefresh('sig');
+    system.store.signals.endRefresh('sig', {
+      status: 'ok',
+      summary: 's',
+      costUsd: null,
+      signals: [
+        {
+          name: 'live-bugs',
+          summary: 'Bugs',
+          entries: [{ feature: null, module: null, summary: 'Login slow for all' }],
+          freshForMinutes: 60,
+        },
+      ],
+    });
 
     await system.harness.runCycle('manual');
     const task = findTask(system.store, (t) => t.originRef === 'issue:182:describe-check:1');
@@ -921,6 +935,7 @@ test('every description the operator writes is checked by an agent without askin
     assert.equal(task!.rule, 'pr-description-check');
     assert.match(task!.prompt, /restart no longer replays the feed/, 'the agent is given what the operator wrote');
     assert.match(task!.prompt, new RegExp(versionId), 'and the version it is reading');
+    assert.match(task!.prompt, /`live-bugs`[\s\S]*Login slow for all/, 'and the signals on its goal, appended');
 
     const stray = await callTool(system, 'issue:182:describe:1', 'description_review', { id: versionId, findings: [] });
     assert.equal(stray.isError, true, 'only a check dispatch may report one');

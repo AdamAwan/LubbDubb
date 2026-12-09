@@ -306,7 +306,8 @@ approves every plan.
 `alignmentNoteFor` (`src/supervisor/feature/alignment.ts`) is appended to the `plan-part` prompt
 and to the `pr-review` prompt of a pull request whose issue is the goal: the conflicts the plan
 declared, the feature's ruling, its notes and the module's document and notes, each where there is
-one, and nothing at all where there is none. The builder is told to build to them and to `escalate`
+one, and nothing at all where there is none; the review's prompt then carries the signal entries on
+the feature and its module ([20](20-signals.md#who-reads-them-at-review)). The builder is told to build to them and to `escalate`
 a disagreement it finds, which reaches the feature before the operator ([questions](#questions)).
 The reviewer is told to list each place the diff departs from them without saying why in
 `departures` on `review_report`: each is also a finding (`Departs from the plan: …`), so a departure

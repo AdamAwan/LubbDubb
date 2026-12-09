@@ -9,6 +9,7 @@ import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { parseSignals } from '../src/signals/answer.js';
 import type { RefreshInput, SignalsBrain } from '../src/signals/brain.js';
 import { projectSignalLines } from '../src/signals/message.js';
+import { reviewSignalsNoteFor } from '../src/signals/review.js';
 import type { TurnOutcome } from '../src/supervisor/brain.js';
 import type { Issue, SignalEntry } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -265,4 +266,52 @@ test('the ranking and standup section carries headlines and what concerns everyo
   assert.match(lines, /Bugs by area/);
   assert.match(lines, /Login slow for all/);
   assert.doesNotMatch(lines, /Export timeout/);
+});
+
+test('a pull request’s reviewers are handed its feature’s and module’s entries and unscoped ones, never another owner’s', async () => {
+  const bench = await placed();
+  const { system } = bench;
+  await refresh(bench, [
+    { feature: FEATURE, summary: 'Export timeout: 12 customers' },
+    { feature: LONE, summary: 'Search unused' },
+    { module: 'billing', summary: 'Charges failing' },
+    { module: 'search', summary: 'Index stale' },
+    { summary: 'Q4: exports' },
+  ]);
+  const runsBefore = bench.refresher.calls.length;
+  const note = reviewSignalsNoteFor(system.supervisor.deps);
+  const now = new Date().toISOString();
+  const review = note(12, 'review', now);
+  assert.match(review, /## What the project’s signals say about this work/);
+  assert.match(review, /feature #50\*\*: Export timeout/);
+  assert.match(review, /module billing\*\*: Charges failing/);
+  assert.match(review, /everyone\*\*: Q4: exports/);
+  assert.doesNotMatch(review, /Search unused|Index stale/);
+  assert.match(review, /posted on the pull request/);
+  assert.match(note(12, 'description', now), /`gap` tagged `reach` or `missing`/);
+
+  const lone = note(14, 'review', now);
+  assert.match(lone, /Search unused/);
+  assert.doesNotMatch(lone, /Export timeout|Charges failing|Index stale/);
+
+  const unplaced = note(999, 'review', now);
+  assert.match(unplaced, /Q4: exports/);
+  assert.doesNotMatch(unplaced, /Export timeout|Search unused|Charges failing|Index stale/);
+
+  const later = new Date(Date.now() + 2 * 3_600_000).toISOString();
+  assert.match(note(12, 'review', later), /\*\*stale\*\*/);
+  assert.equal(bench.refresher.calls.length, runsBefore, 'review never starts a refresh');
+});
+
+test('with signals off, or nothing stored that applies, the reviewers are handed nothing', async () => {
+  const bench = await placed();
+  const { system } = bench;
+  const deps = system.supervisor.deps;
+  const now = new Date().toISOString();
+  assert.equal(reviewSignalsNoteFor(deps)(12, 'review', now), '');
+  await refresh(bench, [{ feature: LONE, summary: 'Search unused' }]);
+  assert.equal(reviewSignalsNoteFor(deps)(12, 'review', now), '');
+  await refresh(bench, [{ summary: 'Q4: exports' }]);
+  const off = { ...deps, config: { ...deps.config, signals: { ...deps.config.signals, enabled: false } } };
+  assert.equal(reviewSignalsNoteFor(off)(12, 'description', now), '');
 });

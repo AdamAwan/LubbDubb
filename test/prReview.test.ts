@@ -45,6 +45,33 @@ function build(review: Partial<typeof DEFAULT_PR_REVIEW> = {}, repoRoot?: string
   return { system, worktrees };
 }
 
+// → docs/spec/20-signals.md#who-reads-them-at-review
+test('the review is handed the signals stored on its goal, appended after the prompt', async () => {
+  const { system } = build({ enabled: true });
+  system.store.signals.startRefresh('sig');
+  system.store.signals.endRefresh('sig', {
+    status: 'ok',
+    summary: 's',
+    costUsd: null,
+    signals: [
+      {
+        name: 'live-bugs',
+        summary: 'Bugs',
+        entries: [{ feature: null, module: null, summary: 'Login slow for all' }],
+        freshForMinutes: 60,
+      },
+    ],
+  });
+  system.connector.inject({ kind: 'new_issue', number: 30, title: 'Login', body: '' });
+  system.connector.inject({ kind: 'new_pr', number: 7, title: 'A change', branch: 'issue/30/login' });
+  await system.harness.runCycle('manual');
+
+  const task = findTask(system.store, (t) => t.originRef === 'pr:7:review');
+  assert.ok(task);
+  assert.match(task!.prompt, /## What the project’s signals say about this work[\s\S]*Login slow for all/);
+  system.store.close();
+});
+
 test('off by default: an open pull request is not reviewed', async () => {
   const { system } = build();
   system.connector.inject({ kind: 'new_pr', number: 7, title: 'A change', branch: 'feature-7' });

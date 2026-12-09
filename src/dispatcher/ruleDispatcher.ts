@@ -131,6 +131,8 @@ interface RuleDispatcherOptions {
   watchNote?: string;
   /** What a part's builder or reviewer must line the work up with. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
   alignmentNote?: (issueNumber: number, audience: 'build' | 'review') => string;
+  /** The stored signal entries a pull request's reviewers are handed. → docs/spec/20-signals.md#who-reads-them-at-review */
+  signalsNote?: (issueNumber: number, audience: 'review' | 'description', nowIso: string) => string;
   watchPlanNote?: string;
   instrumentationNote?: string;
   localValidation?: () => LocalValidationPolicy;
@@ -413,6 +415,7 @@ type PromptNotes = Pick<
   | 'validationPlanNote'
   | 'stateDeclareNote'
   | 'alignmentNote'
+  | 'signalsNote'
 >;
 
 function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
@@ -425,6 +428,7 @@ function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
     validationPlanNote = '',
     stateDeclareNote = '',
     alignmentNote = () => '',
+    signalsNote = () => '',
   } = opts;
   return {
     watchNote,
@@ -435,6 +439,7 @@ function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
     validationPlanNote,
     stateDeclareNote,
     alignmentNote,
+    signalsNote,
   };
 }
 
