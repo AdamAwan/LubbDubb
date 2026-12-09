@@ -11,7 +11,14 @@ import type { RouteContext } from './context.js';
 const READS_SHOWN = 200;
 
 const HISTORY_MAX = 500;
-const HistoryQuery = z.object({ limit: positiveInteger('limit', HISTORY_MAX) });
+const HistoryQuery = z.object({
+  limit: positiveInteger('limit', HISTORY_MAX),
+  owner: z
+    .string()
+    .regex(/^-?\d+$/, 'owner must be a supervisor key')
+    .transform(Number)
+    .optional(),
+});
 const ReadParams = z.object({ id: integerParam('standing read') });
 const ScriptParams = z.object({ name: z.string().min(1).max(100) });
 
@@ -66,11 +73,12 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
     '/api/source-history',
     checked({ query: HistoryQuery }, ({ query }): SourceHistoryPage => {
       const limit = query.limit ?? 100;
+      const owner = query.owner ?? null;
       return {
-        askedFeature: store.features.recentQuestions(limit),
-        askedModule: store.modules.recentQuestions(limit),
-        askedSource: store.readQuestions.recent(limit),
-        reads: store.reads.recentRuns(limit).map((r) => ({ ...r, rows: null })),
+        askedFeature: store.features.recentQuestions(limit, owner),
+        askedModule: store.modules.recentQuestions(limit, owner),
+        askedSource: store.readQuestions.recent(limit, owner),
+        reads: store.reads.recentRuns(limit, owner).map((r) => ({ ...r, rows: null })),
         modules: store.modules.list(),
       };
     }),

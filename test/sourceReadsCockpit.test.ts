@@ -208,6 +208,30 @@ test('the history lists every question asked up and how it was settled, question
     ).json() as SourceHistoryPage;
     assert.equal(limited.askedFeature.length, 1);
     assert.equal((await app.inject({ method: 'GET', url: '/api/source-history?limit=0' })).statusCode, 400);
+
+    const goal = (await app.inject({ method: 'GET', url: '/api/source-history?owner=52' })).json() as SourceHistoryPage;
+    assert.deepEqual(
+      goal.askedFeature.map((q) => q.id),
+      [waiting.id],
+      'a goal sees only what it asked',
+    );
+    assert.equal(goal.askedModule.length, 1);
+    assert.equal(goal.askedSource.length, 0);
+    assert.equal(goal.reads.length, 0);
+
+    const feature = (
+      await app.inject({ method: 'GET', url: '/api/source-history?owner=50' })
+    ).json() as SourceHistoryPage;
+    assert.equal(feature.askedFeature.length, 2, 'a feature sees what its goals asked it');
+    assert.equal(feature.askedSource.length, 1);
+
+    const mod = (
+      await app.inject({ method: 'GET', url: `/api/source-history?owner=${-module.id}` })
+    ).json() as SourceHistoryPage;
+    assert.equal(mod.askedFeature.length, 0);
+    assert.equal(mod.askedModule.length, 1, 'a module sees what was passed up to it');
+    assert.equal(mod.reads.length, 1);
+    assert.equal((await app.inject({ method: 'GET', url: '/api/source-history?owner=x' })).statusCode, 400);
     await app.close();
   } finally {
     b.close();

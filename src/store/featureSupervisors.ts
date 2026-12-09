@@ -128,11 +128,15 @@ export class FeatureSupervisorStore {
     ).map(questionFrom);
   }
 
-  /** Newest first, settled or not. */
-  recentQuestions(limit: number): FeatureQuestion[] {
-    return (this.ctx.prep(`SELECT * FROM feature_questions ORDER BY id DESC LIMIT ?`).all(limit) as QuestionRow[]).map(
-      questionFrom,
-    );
+  /** Newest first, settled or not; with `key`, only those it asked or was asked. */
+  recentQuestions(limit: number, key: number | null = null): FeatureQuestion[] {
+    const rows =
+      key === null
+        ? this.ctx.prep(`SELECT * FROM feature_questions ORDER BY id DESC LIMIT ?`).all(limit)
+        : this.ctx
+            .prep(`SELECT * FROM feature_questions WHERE goal = ? OR feature = ? ORDER BY id DESC LIMIT ?`)
+            .all(key, key, limit);
+    return (rows as QuestionRow[]).map(questionFrom);
   }
 
   allOpenQuestions(): FeatureQuestion[] {

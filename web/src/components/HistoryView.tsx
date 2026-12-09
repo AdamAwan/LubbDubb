@@ -11,6 +11,17 @@ import { relTime } from './util.js';
 
 const REFRESH_MS = 30_000;
 
+const loaders = new Map<number | null, () => Promise<SourceHistoryPage>>();
+
+function loaderFor(owner: number | null): () => Promise<SourceHistoryPage> {
+  let load = loaders.get(owner);
+  if (load === undefined) {
+    load = () => api.getSourceHistory(owner ?? undefined);
+    loaders.set(owner, load);
+  }
+  return load;
+}
+
 type FeatureAsk = SourceHistoryPage['askedFeature'][number];
 type ModuleAsk = SourceHistoryPage['askedModule'][number];
 type SourceAsk = SourceHistoryPage['askedSource'][number];
@@ -202,8 +213,8 @@ function tally(page: SourceHistoryPage): string {
 }
 
 /** What the supervisors asked up the chain and of the sources, and every read run for them, newest first. */
-export function HistoryView({ now }: { now: number }): JSX.Element {
-  const { reading, failed } = usePolled(api.getSourceHistory, REFRESH_MS);
+export function HistoryView({ now, owner }: { now: number; owner?: number }): JSX.Element {
+  const { reading, failed } = usePolled(loaderFor(owner ?? null), REFRESH_MS);
   const [kind, setKind] = useState<Kind>('all');
   if (failed && reading === null) return <p className="empty">The history could not be read.</p>;
   if (reading === null) return <p className="empty">Reading the history…</p>;
@@ -220,8 +231,9 @@ export function HistoryView({ now }: { now: number }): JSX.Element {
     <div className="su">
       <div className="bp-strip">
         <span>
-          What the supervisors asked and read to find out what they needed: a goal’s question up to its feature or
-          module and how it was settled, a question put to a source, and every read the harness ran.
+          {owner === undefined
+            ? 'What the supervisors asked and read to find out what they needed: a goal’s question up to its feature or module and how it was settled, a question put to a source, and every read the harness ran.'
+            : 'What this supervisor asked up the chain or was asked, and how each was settled; the questions it put to a source; and every read the harness ran for it.'}
         </span>
       </div>
       <p className="sf-faint">{tally(reading)}</p>
