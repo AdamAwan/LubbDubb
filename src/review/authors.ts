@@ -1,4 +1,7 @@
+import type { PrReviewThread } from '../types.js';
+
 // → docs/spec/18-observability.md#telling-a-person-from-a-machine
+// → docs/spec/44-machine-comments.md
 
 /**
  * `bot` where the provider said so or the repository named the author as one; `person` otherwise.
@@ -20,6 +23,10 @@ export function authorKind(
 ): 'bot' | 'person' {
   if (providerSaidBot === true) return 'bot';
   if (author === null) return 'person';
+  return anyMatches(author, patterns) ? 'bot' : 'person';
+}
+
+function anyMatches(text: string, patterns: readonly string[]): boolean {
   for (const source of patterns) {
     let pattern: RegExp;
     try {
@@ -27,7 +34,25 @@ export function authorKind(
     } catch {
       continue;
     }
-    if (pattern.test(author)) return 'bot';
+    if (pattern.test(text)) return true;
   }
-  return 'person';
+  return false;
+}
+
+export interface MachineCommentRules {
+  machineMarkers: readonly string[];
+  machineThreadProperties: readonly string[];
+}
+
+/** True where the thread's opening comment carries a marker, or the thread a property, the project declared. */
+export function threadMarkedMachine(thread: PrReviewThread, rules: MachineCommentRules): boolean {
+  if (anyMatches(thread.body, rules.machineMarkers)) return true;
+  const props = thread.properties;
+  if (props === undefined) return false;
+  return rules.machineThreadProperties.some((entry) => {
+    const eq = entry.indexOf('=');
+    const key = (eq === -1 ? entry : entry.slice(0, eq)).trim();
+    if (key === '' || props[key] === undefined) return false;
+    return eq === -1 || props[key] === entry.slice(eq + 1).trim();
+  });
 }

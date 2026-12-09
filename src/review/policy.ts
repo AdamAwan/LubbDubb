@@ -12,6 +12,8 @@ export interface PrReviewPolicy {
   publishedThreadProperty: string | null;
   publishedThreadRole: string | null;
   machineAuthors: string[];
+  machineMarkers: string[];
+  machineThreadProperties: string[];
   modes: Record<string, PrReviewMode>;
   allowSkip: boolean;
   reviewedElsewhere: string | null;
@@ -28,6 +30,8 @@ export const DEFAULT_PR_REVIEW: PrReviewPolicy = {
   publishedThreadProperty: null,
   publishedThreadRole: null,
   machineAuthors: ['\\[bot\\]$'],
+  machineMarkers: [],
+  machineThreadProperties: [],
   modes: {},
   allowSkip: false,
   reviewedElsewhere: null,

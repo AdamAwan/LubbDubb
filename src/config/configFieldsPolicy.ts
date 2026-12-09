@@ -82,6 +82,18 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'Author names that are machines, as regular expressions over the login the provider reports. The third and last source, for a poster neither of the others can see: a service account on a personal access token, a review bot commenting under an ordinary user. Belongs beside publishedThreadProperty in lubbdubb.project.json — which machines comment on a repository is a fact about that repository.',
   },
   {
+    path: 'review.machineMarkers',
+    type: 'stringList',
+    access: 'fileOnly',
+    why: 'Text that marks a review comment as a machine’s, as regular expressions over the opening comment of a thread — such as "<!-- bot -->" hidden in what an agent posts under a person’s own account. A thread whose opening comment matches counts as a bot on the Insights page. Checked when an agent answers the thread. Works on GitHub and Azure DevOps.',
+  },
+  {
+    path: 'review.machineThreadProperties',
+    type: 'stringList',
+    access: 'fileOnly',
+    why: 'Thread properties that mark a review thread as a machine’s: "Key" for any value, "Key=Value" for one. Set when the thread is posted and invisible in the page. A thread carrying one counts as a bot on the Insights page. Azure DevOps only; GitHub carries no thread properties.',
+  },
+  {
     path: 'botPrs.authors',
     type: 'stringList',
     access: 'plain',

@@ -341,7 +341,8 @@ start and end as [above](#agent-time).
 or a bot left it, as `pr_thread_labels` holds it (`authorKind`): `naming · person`, `bug · bot`. The
 author is kept on a labelled kind too: a review bot's naming nits and a person's are different
 problems with different fixes, and one count that merges them answers a question nobody asked
-([v1 18](../v1/18-observability.md#telling-a-person-from-a-machine)). A thread with no label —
+([v1 18](../v1/18-observability.md#telling-a-person-from-a-machine), and a marker or thread
+property the project declared, [44](44-machine-comments.md)). A thread with no label —
 answered before the kind was required — falls back to its first area from its path under
 `reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule matches)
 (`areasForPath`): `area: web · person`. The `area: ` prefix is what tells the two apart, since an area

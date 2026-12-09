@@ -8,7 +8,7 @@ import { loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { areasForPath } from '../src/review/areas.js';
-import { authorKind } from '../src/review/authors.js';
+import { authorKind, threadMarkedMachine } from '../src/review/authors.js';
 import { threadStamped } from '../src/review/prReviewState.js';
 import { DEFAULT_PR_REVIEW } from '../src/review/policy.js';
 import type { Agent, PrReviewThread, WorldSnapshot } from '../src/types.js';
@@ -37,7 +37,12 @@ function build(overrides: Record<string, unknown> = {}): System {
   });
 }
 
-function worldWithThread(opts: { path?: string; author?: string; properties?: Record<string, string> }): WorldSnapshot {
+function worldWithThread(opts: {
+  path?: string;
+  author?: string;
+  body?: string;
+  properties?: Record<string, string>;
+}): WorldSnapshot {
   return {
     takenAt: new Date().toISOString(),
     issues: [],
@@ -53,7 +58,7 @@ function worldWithThread(opts: { path?: string; author?: string; properties?: Re
           {
             id: 'c-1',
             author: opts.author ?? 'a-reviewer',
-            body: 'This comment is stale.',
+            body: opts.body ?? 'This comment is stale.',
             state: 'open',
             replies: [],
             ...(opts.path === undefined ? {} : { path: opts.path }),
@@ -244,5 +249,43 @@ test('with no stamp declared and nothing from the provider, the record says neit
 
   const [row] = system.store.prThreadLabels.listThreadLabelsSince('');
   assert.equal(row!.authorIsBot, null, 'null is "neither said", and the named list decides at read time');
+  system.store.close();
+});
+
+test('a marker in the opening comment or a declared thread property marks the thread a machine’s', () => {
+  const rules = { machineMarkers: ['<!-- bot -->', '(['], machineThreadProperties: ['PostedBy=claude', 'AgentPosted'] };
+  const thread: PrReviewThread = { id: 't', author: 'a-person', body: 'Rename this.', state: 'open', replies: [] };
+
+  assert.equal(threadMarkedMachine(thread, rules), false, 'a person’s comment with nothing declared');
+  assert.equal(threadMarkedMachine({ ...thread, body: 'Rename this.\n<!-- bot -->' }, rules), true, 'the marker');
+  assert.equal(threadMarkedMachine({ ...thread, properties: { PostedBy: 'claude' } }, rules), true, 'key and value');
+  assert.equal(
+    threadMarkedMachine({ ...thread, properties: { PostedBy: 'dana' } }, rules),
+    false,
+    'the value must match',
+  );
+  assert.equal(
+    threadMarkedMachine({ ...thread, properties: { AgentPosted: 'yes' } }, rules),
+    true,
+    'a bare key: any value',
+  );
+  assert.equal(
+    threadMarkedMachine({ ...thread, body: '<!-- bot -->' }, DEFAULT_PR_REVIEW),
+    false,
+    'nothing declared, nothing claimed',
+  );
+});
+
+test('a marker the project declared is folded in at record time', async () => {
+  const system = build({ review: { ...DEFAULT_PR_REVIEW, enabled: true, machineMarkers: ['<!-- bot -->'] } });
+  system.store.world.setWorldBaseline(
+    worldWithThread({ path: 'src/system.ts', author: 'a-person', body: 'Rename this.\n<!-- bot -->' }),
+  );
+  const agent = reviewAgent(system);
+
+  await callReply(system, agent, { body: 'Done.', thread: 'c-1', about_comment: true, changed_code: true });
+
+  const [row] = system.store.prThreadLabels.listThreadLabelsSince('');
+  assert.equal(row!.authorIsBot, true, 'posted under a person’s own account, caught by the marker');
   system.store.close();
 });
