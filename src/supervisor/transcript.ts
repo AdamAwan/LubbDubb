@@ -166,13 +166,11 @@ export class ClaudeSessionTranscripts implements SupervisorTranscripts {
     // Claude Code names the folder for its working directory with symlinks resolved.
     this.root ??= realpath(this.cwd).catch(() => this.cwd);
     const path = sessionFile(this.configDir, await this.root, sessionId);
-    let file;
-    try {
-      file = await open(path, 'r');
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    const file = await open(path, 'r').catch((err: NodeJS.ErrnoException) => {
+      if (err.code === 'ENOENT') return null;
       throw err;
-    }
+    });
+    if (file === null) return null;
     try {
       const { mtimeMs, size } = await file.stat();
       const last = this.last;

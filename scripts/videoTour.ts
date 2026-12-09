@@ -291,8 +291,9 @@ export function driver(page: Page, base: string) {
     const box = await loc.boundingBox();
     if (box) await glide(box.x + Math.min(box.width / 2, 260), box.y + box.height / 2, ms);
   };
+  const hush = () => page.$eval('#vc', (c) => c.classList.add('h'));
   const say = async (html: string) => {
-    await page.evaluate(`document.getElementById('vc').classList.add('h')`);
+    await hush();
     await wait(450);
     await page.$eval(
       '#vc',
@@ -310,7 +311,6 @@ export function driver(page: Page, base: string) {
       await wait(20);
     }
   };
-  const hush = () => page.evaluate(`document.getElementById('vc').classList.add('h')`);
 
   const step = async (i: number) => {
     const card = stepCard(i);
@@ -327,9 +327,10 @@ export function driver(page: Page, base: string) {
     await wait(3400);
     await openStep(page, base, i);
     await page.mouse.move(mx, my);
-    await page.evaluate(
-      `(() => { sessionStorage.removeItem('vs'); document.getElementById('vs').classList.remove('on'); })()`,
-    );
+    await page.$eval('#vs', (v) => {
+      sessionStorage.removeItem('vs');
+      v.classList.remove('on');
+    });
     await wait(700);
     for (const beat of STORY[i]!.beats) {
       if (beat.wait !== undefined) await wait(beat.wait);
