@@ -138,10 +138,32 @@ export interface IssueFieldInput {
   value: string;
 }
 
+/** What a harness comment is for, so a tracker that keeps a dedicated field for it can write there instead. */
+type CommentSlot = 'plan' | 'goalCheck' | 'arrival';
+
+/** A value the harness keeps on a ticket only where the tracker has a field for it. → docs/spec/40-tracker-fields.md */
+export type ValueSlot =
+  'planStatus' | 'proofPlan' | 'proofResults' | 'watchStatus' | 'nextReading' | 'reachedEnvironment' | 'reachedAt';
+
+export type TrackerSlot = CommentSlot | ValueSlot;
+
 export interface IssueCommentInput {
   number: number;
   body: string;
   commentRef: string | null;
+  slot?: CommentSlot;
+}
+
+/** One value slot replaced whole; null clears it. `proofPlan` and `proofResults` are Markdown, the rest plain. */
+export interface IssueSlotInput {
+  number: number;
+  slot: ValueSlot;
+  value: string | null;
+}
+
+export interface IssueSlotSink {
+  canSetIssueSlot(slot: ValueSlot): boolean;
+  setIssueSlot(input: IssueSlotInput): Promise<SendResult>;
 }
 
 /**

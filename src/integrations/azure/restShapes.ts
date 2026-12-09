@@ -219,13 +219,13 @@ export function toTimelineRecord(r: RawTimelineRecord): AzTimelineRecord {
   };
 }
 
-export function toWorkItem(w: RawWorkItem, url: string): AzWorkItem {
+export function toWorkItem(w: RawWorkItem, url: string, harnessFields: ReadonlySet<string> = new Set()): AzWorkItem {
   const fields = w.fields ?? {};
   const rawTags = String(fields['System.Tags'] ?? '');
   return {
     id: w.id,
     title: String(fields['System.Title'] ?? ''),
-    body: composeWorkItemBody(fields),
+    body: composeWorkItemBody(fields, harnessFields),
     state: String(fields['System.State'] ?? ''),
     tags: rawTags
       .split(';')

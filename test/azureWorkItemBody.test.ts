@@ -88,3 +88,9 @@ test('a suggested change writes the title, the type’s body field, or the accep
   assert.equal(workItemField('description', 'User Story'), 'System.Description');
   assert.equal(workItemField('acceptanceCriteria', 'User Story'), 'Microsoft.VSTS.Common.AcceptanceCriteria');
 });
+
+test('a field the harness writes to is never read back into the body', () => {
+  const fields = { 'System.Description': '<p>the story</p>', 'Custom.Plan': '<p>the plan</p>' };
+  assert.match(composeWorkItemBody(fields), /the plan/);
+  assert.equal(composeWorkItemBody(fields, new Set(['Custom.Plan'])), '<p>the story</p>');
+});

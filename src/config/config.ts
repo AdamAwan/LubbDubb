@@ -5,6 +5,8 @@ import { DEFAULT_CONTAINER_TYPES, DEFAULT_PARENTED_TYPES } from '../issueRelatio
 import { DEFAULT_PLANNING, type PlanningPolicy } from '../plans/planning.js';
 import { DEFAULT_BURN, validateBurnPolicy, type BurnPolicy } from '../insights/spendBurn.js';
 import { DEFAULT_RUNWAY, validateRunwayPolicy, type RunwayPolicy } from '../supply/runway.js';
+import type { TrackerSlot } from '../sink/actionSink.js';
+import { validateTrackerFields } from '../integrations/azure/trackerFields.js';
 import type { SelfUpdatePolicy } from '../selfUpdate/upgradePlan.js';
 import { DEFAULT_VALIDATION, type ValidationPolicy } from '../validation/policy.js';
 import { DEFAULT_PR_REVIEW, type PrReviewPolicy } from '../review/policy.js';
@@ -215,6 +217,7 @@ export interface AzureDevOpsConfig {
     workItemTag?: string;
   };
   policyChecks?: PolicyCheckModes;
+  fields?: Partial<Record<TrackerSlot, string>>;
 }
 
 interface PoolConfig {
@@ -445,7 +448,7 @@ export const DEEP_MERGED_BLOCKS = [
 ] as const;
 
 const DEEP_MERGED_SUBBLOCKS: Partial<Record<(typeof DEEP_MERGED_BLOCKS)[number], readonly string[]>> = {
-  azureDevOps: ['filters'],
+  azureDevOps: ['filters', 'fields'],
 };
 
 function mergeLayers(lower: Partial<Config>, upper: Partial<Config>): Partial<Config> {
@@ -516,6 +519,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   validateCiPolicy(merged.ci);
 
   if (merged.azureDevOps?.policyChecks) validatePolicyCheckModes(merged.azureDevOps.policyChecks);
+  if (merged.azureDevOps?.fields) validateTrackerFields(merged.azureDevOps.fields);
 
   validateAgentModels(merged.agentModels);
 

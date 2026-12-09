@@ -38,6 +38,7 @@ export class AppraisalDesk {
         number: issue.number,
         body,
         commentRef: appraisal.commentRef,
+        slot: 'goalCheck',
       });
       this.lastBody.set(appraisal.originRef, body);
       if (result.ref && result.ref !== appraisal.commentRef)

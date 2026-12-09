@@ -3,6 +3,7 @@ import type { Store } from '../store/store.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { LimitResumeFailure } from '../agents/agentManager.js';
 import type { AppraisalDesk } from '../intake/appraisalDesk.js';
+import type { TrackerFieldsDesk } from '../tickets/trackerFieldsDesk.js';
 import type { AreaPathDirectory } from '../intake/areaPaths.js';
 import type { SpendBurnDesk } from '../insights/spendBurnDesk.js';
 import type { PrReviewPolicy } from '../review/policy.js';
@@ -84,6 +85,7 @@ export interface PulseDeps {
     tidyClosedBlocks(world: WorldSnapshot): unknown[];
   };
   appraisals?: AppraisalDesk;
+  trackerFields?: TrackerFieldsDesk;
   areaPaths?: AreaPathDirectory;
   localValidations?: { sweep(): void };
   localValidationAuto?: { run(world: WorldSnapshot): Promise<void> };
@@ -175,6 +177,7 @@ const ENTRIES = [
     { id: 'supervisorTimers', readWorld: false, run: (d) => d.supervisorTimers?.run() },
     { id: 'supervisorAppErrors', readWorld: false, run: (d) => d.supervisorAppErrors?.run() },
     { id: 'standingReads', readWorld: false, run: (d) => d.standingReads?.run() },
+    { id: 'trackerFields', every: MINUTE, readWorld: false, run: (d) => d.trackerFields?.run() },
   ]),
   ...phase('open', [
     { id: 'parks', uses: 'fleet', readWorld: false, run: (d) => resumeExpiredParks(d) },

@@ -1,5 +1,5 @@
 import { issueOriginRef } from '../issueOrigins.js';
-import type { GoalArrival, GoalLanding } from '../types.js';
+import type { GoalArrival, GoalLanding, HumanTask } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 
 // → docs/spec/04-post-merge.md#the-maximum-watch
@@ -59,4 +59,24 @@ export function raiseWatchLimits(deps: Pick<SupervisorDeps, 'store' | 'events' |
     });
     raised.add(supervisor.goal);
   }
+}
+
+const OUTCOMES = [
+  ['not proven', 'not_proven'],
+  ['regressed', 'regressed'],
+  ['proven', 'proven'],
+] as const;
+
+export type WatchVerdictOutcome = (typeof OUTCOMES)[number][1];
+
+/** The goal's newest standing outcome verdict, read from the `outcome` bench row's title. */
+export function watchVerdict(
+  outcomeTasks: readonly HumanTask[],
+  goalRef: string,
+): { task: HumanTask; outcome: WatchVerdictOutcome } | null {
+  const task = outcomeTasks
+    .filter((t) => t.originRef === goalRef && t.status !== 'declined')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const outcome = task === undefined ? undefined : OUTCOMES.find(([said]) => task.title.includes(`: ${said},`))?.[1];
+  return task === undefined || outcome === undefined ? null : { task, outcome };
 }

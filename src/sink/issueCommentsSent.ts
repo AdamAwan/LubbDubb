@@ -8,7 +8,7 @@ export function recordIssueComments<T extends Pick<ActionSink, 'upsertIssueComme
 ): T {
   const upsert = async (input: IssueCommentInput): Promise<SendResult> => {
     const result = await sink.upsertIssueComment(input);
-    if (result.ref) record(input.number, result.ref);
+    if (result.ref && !result.ref.startsWith('field:')) record(input.number, result.ref);
     return result;
   };
   return new Proxy(sink, {

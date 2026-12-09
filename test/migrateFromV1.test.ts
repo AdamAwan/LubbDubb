@@ -62,6 +62,7 @@ const SUPERVISOR_TABLES = [
   'supervisor_timers',
   'supervisor_wakes',
   'supervisors',
+  'tracker_slots_written',
 ];
 
 interface Migrated {

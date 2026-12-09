@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { threadComments } from '../src/pr/prThreads.js';
 import type { PrComment } from '../src/types.js';
 import { Store } from '../src/store/store.js';
+import { ErrorLog } from '../src/errorLog.js';
+import { CompositeConnector } from '../src/integrations/compositeConnector.js';
 import {
   AzureDevOpsSourceControlIntegration,
   aggregatePolicyCiStatus,
@@ -1668,4 +1670,85 @@ test('postPrReply edits the earlier comment in place when it carries edits', asy
   assert.equal(res.commentRef, '4');
   assert.deepEqual(recorded.threadCommentEdits, [{ prId: 7, threadId: 300, commentId: 4, content: 'corrected' }]);
   assert.equal(recorded.threadReplies.length, 0);
+});
+
+test('a comment for a slot with a field writes the field, unsigned, and never comments', async () => {
+  const { api, recorded } = fakeApi();
+  const written: Array<{ id: number; field: string; value: string | null }> = [];
+  api.setWorkItemField = async (id, field, value) => {
+    written.push({ id, field, value });
+  };
+  const issues = new AzureDevOpsWorkItemsIntegration({ api, fields: new Map([['plan', 'Custom.Plan']]) });
+  const connector = new CompositeConnector([issues]);
+  const res = await connector.upsertIssueComment({ number: 101, body: '**the plan**', commentRef: null, slot: 'plan' });
+  assert.deepEqual(res, { ok: true, ref: 'field:Custom.Plan' });
+  assert.equal(written.length, 1);
+  assert.equal(written[0]!.field, 'Custom.Plan');
+  assert.match(written[0]!.value ?? '', /<strong>the plan<\/strong>/);
+  assert.doesNotMatch(written[0]!.value ?? '', /lubbdubb:signoff/);
+  assert.deepEqual(recorded.comments, []);
+});
+
+test('a slot with no field, or no slot at all, stays a comment', async () => {
+  const { api, recorded } = fakeApi();
+  api.setWorkItemField = async () => assert.fail('no field is configured for this slot');
+  const issues = new AzureDevOpsWorkItemsIntegration({ api, fields: new Map([['plan', 'Custom.Plan']]) });
+  await issues.upsertIssueComment({ number: 101, body: 'reached', commentRef: null, slot: 'arrival' });
+  await issues.upsertIssueComment({ number: 101, body: 'plain', commentRef: null });
+  assert.deepEqual(
+    recorded.comments.map((c) => c.text),
+    ['reached', 'plain'],
+  );
+});
+
+test('a field the tracker refuses falls back to a signed comment and is recorded', async () => {
+  const { api, recorded } = fakeApi();
+  api.setWorkItemField = async () => {
+    throw new Error('TF51535: Cannot find field Custom.Plan.');
+  };
+  const store = new Store(':memory:');
+  const errors: string[] = [];
+  const issues = new AzureDevOpsWorkItemsIntegration({
+    api,
+    fields: new Map([['plan', 'Custom.Plan']]),
+    errors: new ErrorLog(store, (e) => errors.push(e.message)),
+  });
+  const res = await issues.upsertIssueComment({
+    number: 101,
+    body: '<p>plan</p>',
+    commentRef: 'field:Custom.Plan',
+    slot: 'plan',
+  });
+  assert.equal(res.ref, '5101');
+  assert.equal(recorded.comments.length, 1);
+  assert.match(recorded.comments[0]!.text, /lubbdubb:signoff/);
+  assert.match(errors[0]!, /Custom\.Plan/);
+  store.close();
+});
+
+test('a value slot writes its field: Markdown slots as HTML, plain slots as given, null clears', async () => {
+  const { api } = fakeApi();
+  const written: Array<{ field: string; value: string | null }> = [];
+  api.setWorkItemField = async (_id, field, value) => {
+    written.push({ field, value });
+  };
+  const issues = new AzureDevOpsWorkItemsIntegration({
+    api,
+    fields: new Map([
+      ['proofPlan', 'Custom.ProofPlan'],
+      ['watchStatus', 'Custom.WatchStatus'],
+      ['nextReading', 'Custom.NextReading'],
+    ]),
+  });
+  const connector = new CompositeConnector([issues]);
+  assert.equal(connector.canSetIssueSlot('proofPlan'), true);
+  assert.equal(connector.canSetIssueSlot('planStatus'), false);
+  await connector.setIssueSlot({ number: 7, slot: 'proofPlan', value: '**Version 1**' });
+  await connector.setIssueSlot({ number: 7, slot: 'watchStatus', value: 'Watching' });
+  await connector.setIssueSlot({ number: 7, slot: 'nextReading', value: null });
+  assert.match(written[0]!.value ?? '', /<strong>Version 1<\/strong>/);
+  assert.deepEqual(written.slice(1), [
+    { field: 'Custom.WatchStatus', value: 'Watching' },
+    { field: 'Custom.NextReading', value: null },
+  ]);
 });

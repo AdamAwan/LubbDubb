@@ -17,4 +17,21 @@ export class IssueCommentStore {
     }[];
     return new Set(rows.map((r) => r.comment_ref));
   }
+
+  /** → docs/spec/40-tracker-fields.md#the-desk */
+  slotHash(issueNumber: number, slot: string): string | null {
+    const row = this.ctx
+      .prep(`SELECT value_hash FROM tracker_slots_written WHERE issue_number=? AND slot=?`)
+      .get(issueNumber, slot) as { value_hash: string } | undefined;
+    return row?.value_hash ?? null;
+  }
+
+  recordSlotWritten(issueNumber: number, slot: string, valueHash: string): void {
+    this.ctx
+      .prep(
+        `INSERT INTO tracker_slots_written (issue_number, slot, value_hash, written_at) VALUES (?,?,?,?)
+         ON CONFLICT (issue_number, slot) DO UPDATE SET value_hash=excluded.value_hash, written_at=excluded.written_at`,
+      )
+      .run(issueNumber, slot, valueHash, this.ctx.now());
+  }
 }

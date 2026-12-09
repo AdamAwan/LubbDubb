@@ -1,15 +1,10 @@
 import { issueOriginRef } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
 import { readLabel } from '../sources/condition.js';
+import { watchVerdict } from '../supervisor/watch.js';
 import type { WatchFeature, WatchGoal, WatchPayload } from '../wire.js';
 
 // → docs/spec/04-post-merge.md
-
-const OUTCOMES = [
-  ['not proven', 'not_proven'],
-  ['regressed', 'regressed'],
-  ['proven', 'proven'],
-] as const;
 
 const FEATURE_WINDOW_MS = 14 * 86_400_000;
 const FEATURE_RUNS = 400;
@@ -26,10 +21,7 @@ export function watchBoard(store: Store, now: number = Date.now()): WatchPayload
       .map((l) => l.mergedAt ?? l.recordedAt)
       .sort();
     if (supervisor.watchStartedAt === null && merged.length === 0) continue;
-    const task = verdicts
-      .filter((t) => t.originRef === ref && t.status !== 'declined')
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-    const outcome = task === undefined ? undefined : OUTCOMES.find(([said]) => task.title.includes(`: ${said},`))?.[1];
+    const verdict = watchVerdict(verdicts, ref);
     goals.push({
       goal: supervisor.goal,
       feature: store.features.featureOf(supervisor.goal)?.feature ?? null,
@@ -44,9 +36,14 @@ export function watchBoard(store: Store, now: number = Date.now()): WatchPayload
       evidence: store.supervisor.listEvidence(supervisor.goal),
       timers: store.supervisor.pendingTimers(supervisor.goal),
       verdict:
-        task === undefined || outcome === undefined
+        verdict === null
           ? null
-          : { taskId: task.id, outcome, title: task.title, open: task.status === 'open' },
+          : {
+              taskId: verdict.task.id,
+              outcome: verdict.outcome,
+              title: verdict.task.title,
+              open: verdict.task.status === 'open',
+            },
     });
   }
   goals.sort((a, b) => (b.watchStartedAt ?? b.mergedAt ?? '').localeCompare(a.watchStartedAt ?? a.mergedAt ?? ''));
