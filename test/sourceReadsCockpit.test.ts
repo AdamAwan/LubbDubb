@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { handleRequest, type ToolCallResult } from '../src/mcp/protocol.js';
 import { buildApp } from '../src/server/app.js';
 import { buildModuleTools } from '../src/supervisor/module/moduleTools.js';
-import type { SourceReadsPage } from '../src/wire.js';
+import type { SourceHistoryPage, SourceReadsPage } from '../src/wire.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem } from './support/system.js';
@@ -132,6 +132,106 @@ test('Promote queues a worker with the script’s manifest entry and code, and r
     const again = await app.inject({ method: 'POST', url: '/api/source-scripts/error-count/promote' });
     assert.equal(again.statusCode, 409);
     assert.equal((await app.inject({ method: 'POST', url: '/api/source-scripts/nope/promote' })).statusCode, 404);
+    await app.close();
+  } finally {
+    b.close();
+  }
+});
+
+test('the history lists every question asked up and how it was settled, questions of a source, and reads without their rows', async () => {
+  const b = bench();
+  try {
+    await register(b.sys);
+    const { store } = b.sys;
+    const answered = store.features.ask({
+      feature: 50,
+      goal: 51,
+      prompt: 'Who uses export?',
+      options: null,
+      recommend: null,
+      reason: 'scope',
+    });
+    store.features.settle(answered.id, 'answered', 'Finance, weekly', null);
+    const waiting = store.features.ask({
+      feature: 50,
+      goal: 52,
+      prompt: 'Is CSV enough?',
+      options: null,
+      recommend: null,
+      reason: 'format',
+    });
+    const { module } = store.modules.upsert('billing', 'docs/billing.md');
+    store.modules.ask({
+      module: module.id,
+      feature: 50,
+      goal: 52,
+      prompt: 'Is CSV enough?',
+      options: null,
+      recommend: null,
+      reason: 'format',
+      note: null,
+    });
+    store.readQuestions.open({
+      owner: 50,
+      standing: null,
+      question: 'Did a customer ask for scheduled exports?',
+      reason: 'requirements',
+      spec: { kind: 'discussion', issue: 50, sinceMinutes: 1440 },
+    });
+
+    const { app } = await buildApp(b.sys);
+    const page = (await app.inject({ method: 'GET', url: '/api/source-history' })).json() as SourceHistoryPage;
+    assert.deepEqual(
+      page.askedFeature.map((q) => [q.id, q.status, q.answer]),
+      [
+        [waiting.id, 'open', null],
+        [answered.id, 'answered', 'Finance, weekly'],
+      ],
+      'a settled question stays, newest first',
+    );
+    assert.deepEqual(
+      page.askedModule.map((q) => [q.module, q.goal, q.status]),
+      [[module.id, 52, 'open']],
+    );
+    assert.deepEqual(
+      page.modules.map((m) => m.name),
+      ['billing'],
+    );
+    assert.equal(page.askedSource[0]!.question, 'Did a customer ask for scheduled exports?');
+    assert.equal(page.reads.length, 1);
+    assert.equal(page.reads[0]!.owner, MODULE);
+    assert.equal(page.reads[0]!.summary, 'errors 0');
+    assert.equal(page.reads[0]!.rows, null, 'rows stay in the store');
+
+    const limited = (
+      await app.inject({ method: 'GET', url: '/api/source-history?limit=1' })
+    ).json() as SourceHistoryPage;
+    assert.equal(limited.askedFeature.length, 1);
+    assert.equal((await app.inject({ method: 'GET', url: '/api/source-history?limit=0' })).statusCode, 400);
+
+    const goal = (await app.inject({ method: 'GET', url: '/api/source-history?owner=52' })).json() as SourceHistoryPage;
+    assert.deepEqual(
+      goal.askedFeature.map((q) => q.id),
+      [waiting.id],
+      'a goal sees only what it asked',
+    );
+    assert.equal(goal.askedModule.length, 1);
+    assert.equal(goal.askedSource.length, 0);
+    assert.equal(goal.reads.length, 0);
+
+    const feature = (
+      await app.inject({ method: 'GET', url: '/api/source-history?owner=50' })
+    ).json() as SourceHistoryPage;
+    assert.equal(feature.askedFeature.length, 2, 'a feature sees what its goals asked it');
+    assert.equal(feature.askedSource.length, 1);
+
+    const mod = (
+      await app.inject({ method: 'GET', url: `/api/source-history?owner=${-module.id}` })
+    ).json() as SourceHistoryPage;
+    assert.equal(mod.askedFeature.length, 0);
+    assert.equal(mod.askedModule.length, 1, 'a module sees what was passed up to it');
+    assert.equal(mod.reads.length, 1);
+    assert.equal((await app.inject({ method: 'GET', url: '/api/source-history?owner=x' })).statusCode, 400);
     await app.close();
   } finally {
     b.close();

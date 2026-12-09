@@ -4,14 +4,15 @@ import type { ConsoleTab } from './actions.js';
 
 export type OrchView = 'cycles' | 'feed' | 'trace';
 const ORCH_VIEWS: readonly OrchView[] = ['cycles', 'feed', 'trace'];
-export type SourceView = 'inbox' | 'signals' | 'reads';
-const SOURCE_VIEWS: readonly SourceView[] = ['inbox', 'signals', 'reads'];
-export type SupervisorView = 'wakes' | 'transcript' | 'notes';
-export const SUPERVISOR_VIEWS: readonly SupervisorView[] = ['wakes', 'transcript', 'notes'];
+export type SourceView = 'inbox' | 'signals' | 'reads' | 'history';
+const SOURCE_VIEWS: readonly SourceView[] = ['inbox', 'signals', 'reads', 'history'];
+export type SupervisorView = 'wakes' | 'transcript' | 'notes' | 'history';
+export const SUPERVISOR_VIEWS: readonly SupervisorView[] = ['wakes', 'transcript', 'notes', 'history'];
 export const SUPERVISOR_VIEW_LABEL: Record<SupervisorView, string> = {
   wakes: 'Wakes',
   transcript: 'Transcript',
   notes: 'Notes',
+  history: 'History',
 };
 
 /** Where the Orchestrator, Sources and the goal page's Supervisor tabs are: their views, the open cycle and the session read. */

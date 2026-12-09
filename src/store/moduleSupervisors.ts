@@ -207,6 +207,17 @@ export class ModuleSupervisorStore {
     ).map(questionFrom);
   }
 
+  /** Newest first, settled or not; with `key`, only those the supervisor of that key asked, passed up or was asked. */
+  recentQuestions(limit: number, key: number | null = null): ModuleQuestion[] {
+    const rows =
+      key === null
+        ? this.ctx.prep(`SELECT * FROM module_questions ORDER BY id DESC LIMIT ?`).all(limit)
+        : this.ctx
+            .prep(`SELECT * FROM module_questions WHERE goal = ? OR feature = ? OR module = ? ORDER BY id DESC LIMIT ?`)
+            .all(key, key, -key, limit);
+    return (rows as QuestionRow[]).map(questionFrom);
+  }
+
   allOpenQuestions(): ModuleQuestion[] {
     return (
       this.ctx.prep(`SELECT * FROM module_questions WHERE status = 'open' ORDER BY id`).all() as QuestionRow[]

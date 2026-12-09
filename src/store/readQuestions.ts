@@ -110,6 +110,15 @@ export class ReadQuestionStore {
     return row === undefined ? null : questionFrom(row);
   }
 
+  /** Newest first; with `owner`, only that supervisor's. */
+  recent(limit: number, owner: number | null = null): ReadQuestion[] {
+    const rows =
+      owner === null
+        ? this.ctx.prep(`SELECT * FROM read_questions ORDER BY id DESC LIMIT ?`).all(limit)
+        : this.ctx.prep(`SELECT * FROM read_questions WHERE owner = ? ORDER BY id DESC LIMIT ?`).all(owner, limit);
+    return (rows as QuestionRow[]).map(questionFrom);
+  }
+
   /** Questions still waiting on their turn, oldest first; a restart answers them again. */
   asking(): ReadQuestion[] {
     return (

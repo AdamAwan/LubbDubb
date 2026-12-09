@@ -39,6 +39,7 @@ It was proposed as _source scripts_. v1's post-deploy watch keeps running where 
 - **A goal's `watch` item may stand on its feature's standing read** of a check script, named `read:#<id>`, rather than inventing its own; the harness reads a copy for the goal and the feature keeps its read. → [§](#proof-plans) · `test/proofReads.test.ts`
 - **A read is handed up only once the goal's verdict is signed off, and only to its live feature**, which keeps it past the goal's maximum watch until it stops it or retires. → [§](#handing-a-read-up) · `test/proofReads.test.ts`
 - **The operator can stop any standing read, and only the operator promotes a script**; a stopped read's owner hears of it at its next wake. → [§](#in-the-cockpit) · `test/sourceReadsCockpit.test.ts`
+- **The History view shows every question asked up and how it was settled, every question of a source and every read, settled or not**; a read's rows never leave the store through it. Narrowed to one supervisor, it shows only what that supervisor asked, passed up or was asked, and its own reads. → [§](#the-history) · `test/sourceReadsCockpit.test.ts`
 - **A question that cannot be answered is `unknown`**: the read could not tell, no reading turn can run, or the turn failed or gave no answer. An `unknown` answer neither opens nor clears an episode. → [§](#questions) · `test/sourceQuestions.test.ts`
 
 ## A read
@@ -374,6 +375,34 @@ The Sources tab's **Reads** view ([16](16-inbox.md#the-sources-tab)), from
 
 No operator approval is asked before a standing read runs: every one is here with its owner and
 reason, and any can be stopped. A read a proof plan names is covered by the plan's acceptance.
+
+### The history
+
+The Sources tab's **History** view (`web/src/components/HistoryView.tsx`) is how the operator sees
+whether the supervisors are finding out what they need: asking up the chain rather than guessing, and
+reading the sources rather than not. It is a log, not a gate, from `GET /api/source-history?limit=<1..500>`
+(default 100, wire `SourceHistoryPage`), each list newest first. With `owner=<key>` it is narrowed to
+one supervisor — a goal's, a feature's (by its issue number) or a module's (its negative key): the
+questions it asked, passed up or was asked, and its own questions of a source and reads. That is the
+History view of the goal page's Supervisor tab ([06](06-feed.md#in-the-cockpit)).
+
+- **Asked up**: a goal's question to its feature's supervisor (`feature_questions`, [22](22-feature-supervisor.md#questions))
+  and a question passed up to a module's (`module_questions`, [24](24-module-supervisor.md#questions)),
+  with how it was settled — waiting, answered by its owner, passed to the module, or passed to the
+  operator — and the answer, the feature's note and the gap where there is one. A settled question
+  stays, which a supervisor's card, listing only the open ones, does not show.
+- **Asked a source**: each `question_ask` and standing read's question ([questions](#questions)),
+  its answer, why and quotes.
+- **Reads**: each run from [the record](#the-record), now or standing, with its status, summary, row
+  count and `seen`. Its rows are left out: they are up to 64 KB a run.
+- Every module, so a module supervisor's negative key is drawn by name.
+
+The view merges them into one list by time, with a filter by kind and one line of counts: how many
+questions were answered by their owner, passed on, or are waiting. It reads every 30 seconds.
+
+A source a supervisor queries straight through its MCP servers ([22](22-feature-supervisor.md#sources))
+is not in it: those calls go from Claude Code to the server and are seen only in the supervisor's
+transcript.
 
 ### Promoting a script
 
