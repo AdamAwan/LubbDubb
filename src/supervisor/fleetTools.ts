@@ -6,6 +6,7 @@ import { toolSchema } from '../mcp/schema.js';
 import type { AppErrorsPayload } from '../wire.js';
 import type { SupervisorDeps } from './deps.js';
 import { isIssueKey } from './fleet.js';
+import { fleetSuggest } from './fleetLook.js';
 import { askOperator } from './tools/askOperator.js';
 import {
   done,
@@ -29,6 +30,7 @@ export const FLEET_TOOL_NAMES = [
   'timer_set',
   'notes_write',
   'finding_write',
+  'fleet_suggest',
   'hold',
 ] as const;
 
@@ -128,6 +130,7 @@ const FLEET_TOOLS: Record<FleetToolName, SupervisorToolFactory> = {
   timer_set: timerSet,
   notes_write: notesWrite,
   finding_write: findingWrite,
+  fleet_suggest: fleetSuggest,
   hold,
 };
 

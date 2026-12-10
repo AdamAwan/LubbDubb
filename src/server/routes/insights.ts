@@ -1,6 +1,16 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { FindingActedPayload, InsightsPagePayload, LabelDecidedPayload } from '../../wire.js';
+import type {
+  FindingActedPayload,
+  InsightsPagePayload,
+  LabelDecidedPayload,
+  UpstreamSentPayload,
+  UpstreamSuggestionPayload,
+} from '../../wire.js';
+import { FaultReporter } from '../../faultReports/sources.js';
+import { readUpstreamSuggestion, sendUpstreamSuggestion } from '../../faultReports/upstreamSuggestions.js';
+import { failure } from '../../primitives.js';
+import { installRoot } from '../../selfUpdate/buildStanding.js';
 import { actOnFinding } from '../../insights/findingActs.js';
 import { decideLabel, LABEL_QUESTIONS } from '../../insights/labels.js';
 import { readInsightsPage } from '../../insights/readInsights.js';
@@ -15,6 +25,9 @@ const ActBody = z.object({
   action: requiredText('action required'),
 });
 
+const SubjectBody = z.object({ subject: requiredText('subject required') });
+const SubjectQuery = z.object({ subject: requiredText('subject required') });
+
 const DecideBody = z.object({
   question: z.enum(LABEL_QUESTIONS, { error: `question must be one of ${LABEL_QUESTIONS.join(', ')}` }),
   name: requiredText('name required'),
@@ -23,6 +36,7 @@ const DecideBody = z.object({
 });
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
+  registerFleetLook(app, system);
   app.get(
     '/api/insights',
     async () => ({ page: readInsightsPage(system.store, system.config, Date.now()) }) satisfies InsightsPagePayload,
@@ -75,6 +89,52 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
       );
       if (!decided.ok) return reply.code(decided.status).send({ error: decided.error });
       return { ok: true, relabelled: decided.relabelled } satisfies LabelDecidedPayload;
+    }),
+  );
+}
+
+/** The fleet's look now, and its suggestions for LubbDubb. → docs/spec/25-insights.md#raising-it-on-lubbdubb */
+function registerFleetLook(app: FastifyInstance, system: RouteContext['system']): void {
+  const root = installRoot();
+  const reporter = root === null ? null : new FaultReporter(root, system.config);
+  const suggestion = (subject: string) =>
+    readUpstreamSuggestion({ store: system.store, config: system.config, reporter, now: Date.now() }, subject);
+
+  app.post('/api/insights/look', async (_req, reply) => {
+    const started = await system.supervisor.fleetLook.now();
+    if (!started.ok) return reply.code(409).send({ error: started.error });
+    return reply.code(202).send({ ok: true });
+  });
+
+  app.get(
+    '/api/insights/upstream',
+    checked({ query: SubjectQuery }, async ({ query, reply }) => {
+      try {
+        const read = await suggestion(query.subject);
+        if (!read.ok) return reply.code(read.status).send({ error: read.error });
+        return { suggestion: read.suggestion, unavailable: null } satisfies UpstreamSuggestionPayload;
+      } catch (err) {
+        const message = failure(err);
+        system.errors.record({ source: 'server', message: `composing a suggestion for LubbDubb failed: ${message}` });
+        return { suggestion: null, unavailable: `composing it failed: ${message}` } satisfies UpstreamSuggestionPayload;
+      }
+    }),
+  );
+
+  app.post(
+    '/api/insights/upstream',
+    checked({ body: SubjectBody }, async ({ body, reply }) => {
+      const read = await suggestion(body.subject);
+      if (!read.ok) return reply.code(read.status).send({ error: read.error });
+      if (read.suggestion.withheld !== null) return reply.code(409).send({ error: read.suggestion.withheld });
+      try {
+        const url = await sendUpstreamSuggestion(system.upstream, read.suggestion);
+        return { ok: true, url } satisfies UpstreamSentPayload;
+      } catch (err) {
+        const message = failure(err);
+        system.errors.record({ source: 'provider', message: `sending a suggestion to LubbDubb failed: ${message}` });
+        return reply.code(502).send({ error: message });
+      }
     }),
   );
 }

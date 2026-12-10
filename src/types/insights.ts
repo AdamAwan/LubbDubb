@@ -213,7 +213,8 @@ export type FindingCheck =
   | 'module_look'
   | 'advice_declined'
   | 'shipped_unchecked'
-  | 'triage_missed';
+  | 'triage_missed'
+  | 'fleet_look';
 
 /** What a finding's cost counts: agent time spent, workers parked on a person, or slots at risk. */
 type FindingCostKind = 'agent' | 'parked' | 'at_risk';
@@ -227,7 +228,16 @@ export interface FindingCost {
 }
 
 type FindingActionKind =
-  'needs_you' | 'put_first' | 'pause' | 'split' | 'open_goal' | 'module_doc' | 'proof' | 'setup' | 'labels';
+  | 'needs_you'
+  | 'put_first'
+  | 'pause'
+  | 'split'
+  | 'open_goal'
+  | 'module_doc'
+  | 'proof'
+  | 'setup'
+  | 'labels'
+  | 'upstream';
 
 export interface FindingAction {
   /** Unique within its finding, and stable across reads: `put_first:398`, `setup:mcp`. */

@@ -37,6 +37,8 @@ export type {
   EnvironmentHealthReading,
   GoalAgentsPayload,
   InsightsPagePayload,
+  UpstreamSentPayload,
+  UpstreamSuggestionPayload,
   WatchFeature,
   WatchFeatureRead,
   WatchGoal,

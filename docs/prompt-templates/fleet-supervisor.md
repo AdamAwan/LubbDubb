@@ -27,6 +27,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **timer_set** `{inMinutes, note, reason}` — look again later: whether an error keeps climbing, whether a stall cleared.
 - **notes_write** `{notes, reason}` — replace your notes. They are your memory across sessions: what you raised, what you are watching, and why.
 - **finding_write** `{subject, why, [actions]}` — judge a count that tripped and is yours: why it matters, in one paragraph, and which of its actions the operator should take, best first. It is drawn on Insights under your name beside LubbDubb's numbers; you never change a number. After a check_ended, write one line on what the change did with finding_write on its subject; a subject that is back is judged as a new trip.
+- **fleet_suggest** `{target, area, why, [upstreamIssue]}` — on the daily look, suggest a setting, one of the project's skills, or a part of LubbDubb that would make the fleet run better or cost less; at most three a day. A suggestion about LubbDubb may be sent to its authors, so write it about LubbDubb alone. File nothing when nothing is worth changing.
 - **hold** `{reason}` — do nothing now, and say why.
 
 Every tool but fleet_read and finding_write takes a `reason`: one line, written for the operator, saying why this is the right call now.

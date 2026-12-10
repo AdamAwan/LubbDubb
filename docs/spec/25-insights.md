@@ -31,6 +31,9 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A tripped count is told to its owner once per trip**: a goal's feature supervisor, else its module's; a module's own; else the fleet's. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
 - **A supervisor files only on a finding that holds now and is its own**, or a module on itself, with actions the finding offers; who it is comes from its wake, never an argument. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
 - **A resource is missing only once its ask is open and its file is not there**: never before delivery, never an `access` resource, and no longer once the file is. → [§](#findings) · `test/insightsRoute.test.ts`
+- **A fleet suggestion is drawn with LubbDubb's numbers and the one action its target offers**: change a setting, open a goal on a skill, or raise it on LubbDubb. → [§](#the-fleet-look) · `test/fleetLook.test.ts`
+- **Nothing of the project leaves for LubbDubb's tracker**: a harness suggestion's text is fixed words, LubbDubb's counts and a reason cut to words of LubbDubb's source and docs; a reason that still names the install is left out, and text that still does is withheld whole. The server composes what it sends; the cockpit never sends text. → [§](#raising-it-on-lubbdubb) · `test/fleetLook.test.ts`
+- **A suggestion for LubbDubb can always be opened on GitHub or copied**, and is filed or commented only when the operator presses. → [§](#raising-it-on-lubbdubb) · `test/fleetLook.test.ts`
 - **A finding raises no card on Needs you.** → [§](#findings) · `test/insightsFindingsRoute.test.ts`
 - **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
 - **_Split it_ is a goal instruction to the goal's supervisor**, the one the goal page writes; LubbDubb files nothing itself. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
@@ -617,6 +620,8 @@ not offer is refused (400), so nothing is filed or steered from a stale page.
   (409). The cockpit says the suggestion will come as a card.
 - _Open Needs you_, _open setup_, _tighten the proof plan_ and _decide the labels_ only record; the
   cockpit then opens the page, or scrolls to the section, itself.
+- _Raise on LubbDubb_ only records; the cockpit then opens what would be sent
+  ([raising it on LubbDubb](#raising-it-on-lubbdubb)).
 
 Every act is a row in `findings` (`src/store/findings.ts`): the subject, the checks and sentences the
 finding carried then, the action's id and when. A finding drawn again carries its latest act as
@@ -633,7 +638,7 @@ goal, one module, one check) are merged into one, keeping every filer's line (`m
 
 A finding's **subject** says what it is about: `goal:<n>`, `module:<name>`, `asks`, `allowance`,
 `tool:<channel>:<tool>`, `resource:<origin ref>`, `review:<kind>`, `gap:<label>`, `labels:<question>`, `check:<name>`,
-`advice:<level>:<kind>`, `shipped:unchecked`, `triage:<area>`. Merged, the finding keeps every line, the larger of the
+`advice:<level>:<kind>`, `shipped:unchecked`, `triage:<area>`, `fleet:<target>:<area>`. Merged, the finding keeps every line, the larger of the
 costs, and the actions pooled in order to three. A finding left with no action is not drawn. Ties in
 agent time and money fall back to the subject, so a page reads the same twice.
 
@@ -683,6 +688,58 @@ subject that no longer holds is not drawn, but for a module's own look.
 
 A module supervisor with no live feature is retired ([24](24-module-supervisor.md#one-more-supervisor)),
 so a renamed module's old supervisor files nothing.
+
+## The fleet look
+
+The fleet supervisor's [daily look](19-fleet-supervisor.md#the-daily-look) files suggestions no count
+tripped, with `fleet_suggest`. Each is drawn as a finding (`fleetLook`, `src/insights/fleetLook.ts`,
+laid over the rest by `applyFilings` as a module's look is):
+
+- LubbDubb's line, check `fleet_look`: what the supervisors cost this week against the week before,
+  and how much of it went on wakes that did nothing; its cost is that idle money.
+- The fleet supervisor's line: the suggestion's why.
+- One action, by target: a **setting** offers _Change it in setup_ (`setup`, the Values tab); a
+  **skill** offers _Open a goal to change it_ (`open_goal`, a ticket in the project's tracker whose
+  body is the why and LubbDubb's line); **LubbDubb itself** offers _Raise on LubbDubb_ (`upstream`).
+
+A suggestion is drawn for the week after it was filed, the latest per subject.
+
+### Raising it on LubbDubb
+
+A harness suggestion belongs on LubbDubb's own tracker, which other people read, so nothing of the
+project may go with it. It is composed on the server, on every read, by `composeSuggestion`
+(`src/faultReports/suggestion.ts`, read through `readUpstreamSuggestion`,
+`src/faultReports/upstreamSuggestions.ts`), on the same principle as a fault report
+([v1 18](../v1/18-observability.md#reporting-a-fault-to-lubbdubb)):
+
+- **The text is fixed words and LubbDubb's counts**: the area's name and spec, the build, one line per
+  supervisor level (wakes, acted, failed, cost, idle cost, cache share, input a wake), and the reason.
+  The title is _Fleet look: <area>_.
+- **The reason is cut to an allow-list**: a word survives only if it appears in LubbDubb's source or in
+  its own docs (every `.md` under the install's `docs/`). The docs are what let plain English through —
+  _wakes that did nothing should be drawn apart_ — where the source alone would cut a reason to
+  fragments; they are LubbDubb's own published text, so a word from them identifies nothing. Quoted
+  values, URLs, emails, paths and numbers go by kind, as in a fault report.
+- **Then the leak check fails closed.** The instance terms are the fault report's (config, host, home,
+  user) plus the tracker's issue titles and labels, the module names and the project's skill names,
+  each word counted against LubbDubb's **source** alone — so a project word that only LubbDubb's docs
+  also use still counts. A reason that carries one is **left out** and the issue says so; text that
+  carries one even then is **withheld** whole.
+- **A suggestion that names an open LubbDubb issue is a comment on it**, not a new issue.
+
+`GET /api/insights/upstream?subject=` answers the composed suggestion (`UpstreamSuggestion`): its title
+and body, the issue it comments on, a URL — the prefilled new-issue form, or the issue — whether the
+reason was left out, and why it was withheld where it was. It answers 404 for a subject that is not a
+harness suggestion of the fleet this week, and 409 off a git checkout, where there is no source to
+check against. `POST /api/insights/upstream {subject}` composes it again and files it
+(`UpstreamIssues.create`) or comments it (`UpstreamIssues.comment`) through the operator's `gh` login,
+answering the URL; withheld it answers 409, and a refusal by GitHub 502 with its words. The cockpit
+sends the subject only, never text.
+
+**In the cockpit**, pressing _Raise on LubbDubb_ opens what would be sent
+(`web/src/components/UpstreamSuggestionModal.tsx`), with three ways to send it, always offered while
+it is not withheld: _Open as a GitHub issue_ (or _Open #n on GitHub_), _Copy the issue_ (or _the
+comment_), and _File it now_ (or _Post the comment now_).
 
 ## Labels
 
@@ -867,7 +924,7 @@ things are moving, and a before and after says whether what you changed moved th
 - **The count** is one number for the check whose line came first (`countCheck`,
   `src/insights/beforeAfter.ts`), counted from the store like every other: a goal's agent time for a
   goal over its rank, its send-backs for shipped work not holding, a module's bug-fix time, the
-  module's agent time for a look, the median ask wait, the gap from running out to the reset, a review
+  module's agent time for a look, the supervisor wakes that did nothing for a fleet suggestion, the median ask wait, the gap from running out to the reset, a review
   kind's agent time in its latest week, a tool's refused calls, a goal's missing resources, a gap label's uses, a question's
   `other` uses. **Before** is that count over the seven days before acting, kept on the row.
 - **While open** it is drawn under [checked and fine](#checked-and-fine), counted again on every read

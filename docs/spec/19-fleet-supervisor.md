@@ -17,6 +17,8 @@ goal's supervisor: what it can do is the smallest set that routes fleet news to 
 - **It wakes only for news no goal owns**: a moved app error on no goal, a fleet stall, an answer to its own card, its own timer, a count or check of its own, a failing read whose owner is not live. → [§](#what-wakes-it) · `test/fleetSupervisor.test.ts`
 - **Its feed rows are fleet rows** (`goal` null), so no surface draws an issue `#0`. → [§](#in-the-cockpit) · `test/fleetSupervisor.test.ts`
 - **With `supervisor.fleet` off it is never born**: no source enqueues for it. → [§](#configuration) · `test/fleetSupervisor.test.ts`
+- **The daily look runs at most once a day, only once supervisors have more than a day of wakes and one woke in the last day**; the operator can ask for one at any time, but not while `supervisor.fleet` is off. → [§](#the-daily-look) · `test/fleetLook.test.ts`
+- **It files at most three suggestions a day**, each naming a setting that exists, one of the project's skills, or a part of LubbDubb from a fixed list. → [§](#the-daily-look) · `test/fleetLook.test.ts`
 
 ## One more supervisor
 
@@ -45,7 +47,7 @@ What differs:
 | `app_error`         | An error moved in an environment and is put on no goal ([04](04-post-merge.md#an-error-on-the-goal)).                |
 | `fleet_stall`       | The fleet has started nothing for `fleetStallCycles` cycles with work waiting.                                       |
 | `operator_answered` | The operator answered one of its cards.                                                                              |
-| `timer`             | A timer it set came due.                                                                                             |
+| `timer`             | A timer it set came due, or the [daily look](#the-daily-look).                                                       |
 | `count_tripped`     | A count nobody else owns tripped ([25](25-insights.md#who-counts-and-who-judges)).                                   |
 | `check_ended`       | The fortnight after acting on a finding it filed is up ([25](25-insights.md#after-you-act)).                         |
 | `read_failing`      | A standing read answered `unknown` three times in a row and its owner is not live ([26](26-source-reads.md#health)). |
@@ -74,6 +76,7 @@ seam and the channel resolve tools through it, so the token's goal still decides
 | `timer_set`         | Wake me later ([04](04-post-merge.md#timers)); no maximum watch applies.                                                                       |
 | `notes_write`       | Replaces its notes.                                                                                                                            |
 | `finding_write`     | Judges a tripped count it owns: why, and which actions; or a line on an ended check it filed ([25](25-insights.md#who-counts-and-who-judges)). |
+| `fleet_suggest`     | Files a suggestion from the [daily look](#the-daily-look): a setting, a skill or a part of LubbDubb.                                           |
 | `hold`              | Decides to do nothing now.                                                                                                                     |
 
 `notify_supervisor` is the one supervisor tool that takes a goal as an argument. That does not break
@@ -84,6 +87,37 @@ characters.
 
 There is no `open_conversation`, `menu_pick`, `run_agent`, `proof_plan_write`, `verdict_propose` or
 `shelve_worker`: each acts on a goal.
+
+## The daily look
+
+The fleet's eyes on itself: once a day it reads what the supervisors cost and what came of it, and
+says what would make the fleet run better or cost less. It is how waste is found without the overseer
+reading Insights for it. `FleetLook` (`src/supervisor/fleetLook.ts`, threaded through
+`src/system/system.ts`) runs it.
+
+- **When.** At the end of a cycle, once per UTC day, and only when some supervisor other than the
+  fleet's woke in the last day and some wake is older than a day: a fleet that did nothing, or has
+  not yet run a day, has nothing to look at, and the look costs a turn. `POST /api/insights/look` (_Run the fleet's look now_ on Insights' findings) starts one at
+  any time; it answers 202, or 409 while `supervisor.fleet` is off or a look is being started.
+- **What it is handed.** The look is a `timer` event with `payload.look`, keyed `fleet_look:<day>`
+  (or `fleet_look:now:<ms>`). Before it is enqueued the open issues on LubbDubb's own tracker are read
+  (`UpstreamIssues.listOpen`, `src/tickets/upstream.ts`: numbers and titles only, nothing of the
+  project is sent) and carried in the payload; a read that fails is recorded and the look goes on
+  without them. Its wake message adds **The daily look** (`fleetLookLines`,
+  `src/insights/fleetLook.ts`): per level, the week's wakes, how many acted and failed, cost against
+  the week before and the cost of wakes that did nothing, the share of input read from the prompt
+  cache and input tokens a wake; how often a budget held a wake; what became of each kind of advice;
+  what a suggestion may name (the project's skills, LubbDubb's areas); and the open LubbDubb issues
+  (`upstreamLines`).
+- **`fleet_suggest {target, area, why, upstreamIssue?}`** files one suggestion. `target` is `setting`
+  (an `area` that is a value in the loaded config), `skill` (a folder under the project's
+  `.claude/skills`) or `harness` (one of `HARNESS_AREAS`, each a part of LubbDubb with the spec that
+  owns it). `why` is one paragraph of at most 600 characters. `upstreamIssue`, harness only, names the
+  open LubbDubb issue the suggestion adds to or contradicts, so the operator is offered a comment on it
+  rather than a new issue. More than three suggestions by the fleet in a day are refused. A
+  suggestion is a row in `finding_filings` on the subject `fleet:<target>:<area>`, its issue kept as
+  the action `comment:<n>`, and is drawn on Insights ([25](25-insights.md#the-fleet-look)).
+- A quiet look is a good look: the closing line says to file nothing when nothing is worth changing.
 
 ## In the cockpit
 

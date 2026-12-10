@@ -196,6 +196,23 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   },
   'fault.waive': { label: 'Cleared the fault log', blurb: 'Every recorded fault was deleted' },
   'fault.close': { label: 'Closed the fault log', blurb: 'The panel was shut' },
+  'upstream.copy': {
+    label: 'Copied a suggestion for LubbDubb',
+    blurb: 'A scrubbed fleet suggestion was copied to send to LubbDubb’s author',
+  },
+  'upstream.open': {
+    label: 'Opened a suggestion on GitHub',
+    blurb: 'A scrubbed fleet suggestion was opened on LubbDubb’s tracker',
+  },
+  'upstream.send': {
+    label: 'Sent a suggestion to LubbDubb',
+    blurb: 'A scrubbed fleet suggestion was filed, or commented, on LubbDubb’s tracker',
+  },
+  'upstream.close': { label: 'Closed a suggestion for LubbDubb', blurb: 'The panel was shut' },
+  'insights.create': {
+    label: 'Ran the fleet’s look',
+    blurb: 'The fleet supervisor was asked to look across the fleet now',
+  },
   'signal.view': { label: 'Opened world signals', blurb: 'The feed the queue is decided off was reached' },
   'signal.close': { label: 'Closed world signals', blurb: 'The panel was shut' },
   'environment.view': {
