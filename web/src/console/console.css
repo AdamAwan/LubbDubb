@@ -10112,6 +10112,34 @@ span.cn-gl-dot {
 .cn-ins-k3::before {
   background: var(--cn-fg-faint);
 }
+.cn-ins-fill.cn-ins-s4,
+.cn-ins-k4::before {
+  background: var(--cn-green);
+}
+.cn-ins-fill.cn-ins-s5,
+.cn-ins-k5::before {
+  background: var(--cn-fg-dim);
+}
+.cn-ins-layer-bar {
+  height: 16px;
+  overflow: hidden;
+}
+.cn-ins-layer-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+.cn-ins-layer-legend small {
+  color: var(--cn-fg-dim);
+}
+.cn-ins-layer-goals {
+  margin-top: 14px;
+}
+.cn-ins-layer-goals .cn-ins-row {
+  grid-template-columns: 90px minmax(0, 1fr) 120px;
+}
 .cn-ins-chart rect.cn-ins-s0 {
   fill: var(--cn-accent);
 }

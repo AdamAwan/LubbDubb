@@ -13,6 +13,7 @@ import { ReviewSplitSection } from './insightsReview.js';
 import { LABELS_ID, LabelsSection, type LabelDecideHandler } from './insightsLabels.js';
 import { Ref } from './refs.js';
 import { SupervisorsSection } from './insightsSupervisors.js';
+import { LayersSection } from './insightsLayers.js';
 import { AdviceSection } from './insightsAdvice.js';
 import { TriageSection } from './insightsTriage.js';
 import { TimeSection } from './insightsTime.js';
@@ -77,6 +78,7 @@ export function InsightsReading({
       />
       <TimeSection time={page.time} />
       <EffortSection effort={page.effort} />
+      <LayersSection layers={page.layers} />
       <SupervisorsSection levels={page.supervisors} />
       <AdviceSection advice={page.advice} />
       <ReviewSplitSection split={page.reviewSplit} />

@@ -319,6 +319,23 @@ export function demoInsightsPage(now: number): InsightsPage {
       ],
       fallbackMs: h(2),
     },
+    layers: {
+      layers: [
+        { layer: 'workers', costUsd: 187, costBeforeUsd: 171 },
+        { layer: 'goal', costUsd: 42.1, costBeforeUsd: 38.4 },
+        { layer: 'feature', costUsd: 18.6, costBeforeUsd: 11.2 },
+        { layer: 'module', costUsd: 9.4, costBeforeUsd: 9.9 },
+        { layer: 'fleet', costUsd: 6.3, costBeforeUsd: 5.8 },
+        { layer: 'other', costUsd: 4.2, costBeforeUsd: 4 },
+      ],
+      overhead: 80.6 / 187,
+      overheadBefore: 69.3 / 171,
+      goals: [
+        { goal: 398, workerUsd: 24, supervisorUsd: 26.4, ratio: 26.4 / 24 },
+        { goal: 410, workerUsd: 17, supervisorUsd: 5.2, ratio: 5.2 / 17 },
+        { goal: 412, workerUsd: 58, supervisorUsd: 10.5, ratio: 10.5 / 58 },
+      ],
+    },
     supervisors: [
       {
         level: 'goal',

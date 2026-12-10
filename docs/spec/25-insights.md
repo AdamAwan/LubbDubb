@@ -25,6 +25,7 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A trend draws no point for a week with too little to count**, and calls nothing better or worse on fewer than four weeks a side; a missing week is a gap in the line, never a zero. → [§](#trends) · `test/insightsCounting.test.ts`
 - **A check's verdict is recorded against the head commit it ran on, only when it changes**; a flip is red then green on one commit, never across a new one. → [§](#flaky-checks) · `test/insightsFlakyCheck.test.ts`
 - **Findings are ranked by the agent time they cost**, then by money; findings on one subject are one finding. → [§](#ranking) · `test/insightsFindings.test.ts`
+- **Spend by layer counts every dollar of the window once, by who spent it, and overhead is everything but the workers over the workers**: null, never infinite, where no worker spent. A goal's row sets only its own supervisor against its own workers. → [§](#spend-by-layer) · `test/insightsLayerSpend.test.ts`
 - **Supervisor cost is split by level** — goal, feature, module, fleet — as each key stands now, and a level that woke in neither week is not drawn. → [§](#what-the-supervisors-cost) · `test/insightsSupervisorSpend.test.ts`
 - **A goal's kind of work is its appraiser's reading where it has one**; the tracker type and labels decide only for a goal with none, and a goal with neither is a new feature. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
 - **Without the module extension there is no split by module**, and nothing else on the page changes. → [§](#where-the-effort-went) · `test/insightsRoute.test.ts`
@@ -70,18 +71,20 @@ to bottom:
    ([labels](#labels)); not drawn when there is none and no finding sends you there.
 5. **Where the time goes** — a shipped goal's clock, stage by stage ([§](#where-the-time-goes)).
 6. **Where the effort went** — three bars ([§](#where-the-effort-went)).
-7. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
+7. **Spend by layer** — the window's money by who spent it, and each goal's supervisor against its
+   workers ([§](#spend-by-layer)); not drawn when nothing spent this week.
+8. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
    no supervisor woke in either week.
-8. **Is the advice any good?** — what became of the supervisors' suggestions, by kind and by level
+9. **Is the advice any good?** — what became of the supervisors' suggestions, by kind and by level
    ([§](#is-the-advice-any-good)); not drawn when none was settled in either week.
-9. **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
-10. **Did review triage point the right way?** — bug and security threads against where the answers
+10. **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
+11. **Did review triage point the right way?** — bug and security threads against where the answers
     said to read closely, over the last fourteen days ([§](#did-review-triage-point-the-right-way));
     not drawn when there was no such thread in either fortnight.
-11. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
-12. **Checked and fine** — one line per check that ran and did not trip, then each open or held
+12. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
+13. **Checked and fine** — one line per check that ran and did not trip, then each open or held
     [before and after](#after-you-act).
-13. **Records** — folded shut ([records](#records)).
+14. **Records** — folded shut ([records](#records)).
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
@@ -312,6 +315,30 @@ Three bars of the window's agent time, each part with its cost beside it (`build
   has no issue types, and a filed bug sets the type, not a label, so without a reading every bug on
   such a repository counts as a feature. Work on no goal is in none of them. The module bug-fix
   finding counts a goal's time as a bug fix by the same kind.
+
+## Spend by layer
+
+Most of the money goes to the workers; the rest is the supervisors and the other turns that decide
+what the workers do. When that rest grows faster than the work, layers of owners are passing news to
+each other instead of getting work done. This section makes that share a number
+(`buildLayerSpend`, `src/insights/layerSpend.ts`).
+
+- **The layers.** _Workers_ is every worker agent's cost in the window (`usage_events`, the same
+  deltas the effort split counts). _Goal_, _feature_, _module_ and _fleet_ are the supervisor wakes of
+  that [level](#what-the-supervisors-cost). _Other_ is the ranking, standup and signals turns. Each
+  layer carries the week before; a layer that spent in neither week is left out.
+- **Overhead** is every layer but the workers over the workers, now and the week before. With no
+  worker spend it is null, never infinite.
+- **Each goal's row** sets its own goal supervisor's wakes in the window against the workers'
+  cost on that goal (attributed as [agent time](#agent-time) is). A feature's, module's or the
+  fleet's cost is not shared out over goals: a split would be a guess. Rows are the goals whose
+  supervisor spent, a goal whose workers spent nothing first, then the highest ratio; ten at most.
+- **Drawn** (`LayersSection`, `web/src/components/insightsLayers.tsx`) above what the supervisors
+  cost: the total, the coordination share and the overhead with the week before in the heading; one
+  bar split by layer; a legend with each layer's cost and the week before; then the goal rows. An
+  overhead, or a goal's ratio, above 1 — supervision costing more than the work — is in the
+  attention tone, as is a goal with no worker spend.
+- Like the section below, it raises no finding and offers no action: it says where to look.
 
 ## What the supervisors cost
 
