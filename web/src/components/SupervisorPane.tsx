@@ -263,6 +263,16 @@ function WakeFacts({ wake }: { wake: SupervisorWake }): JSX.Element {
   );
 }
 
+function WakeOutcomeTag({ outcome }: { outcome: SupervisorWake['outcome'] }): JSX.Element | null {
+  if (outcome === 'limited') return <Tag tone="amber">usage limit</Tag>;
+  if (outcome !== 'failed' && outcome !== 'unlaunched') return null;
+  return (
+    <Tag tone="red" fill>
+      {outcome === 'failed' ? 'failed' : 'not launched'}
+    </Tag>
+  );
+}
+
 function WakeCard({ group, now }: { group: WakeGroup; now: number }): JSX.Element {
   const { wake } = group;
   const first = group.rows[0];
@@ -273,12 +283,7 @@ function WakeCard({ group, now }: { group: WakeGroup; now: number }): JSX.Elemen
         <b>{wake === null ? 'A row with no wake' : 'Wake'}</b>
         {at !== null && <span className="sf-faint">{relTime(at, now)}</span>}
         {wake !== null && <WakeFacts wake={wake} />}
-        {wake?.outcome === 'failed' && (
-          <Tag tone="red" fill>
-            failed
-          </Tag>
-        )}
-        {wake?.outcome === 'limited' && <Tag tone="amber">usage limit</Tag>}
+        {wake !== null && <WakeOutcomeTag outcome={wake.outcome} />}
       </div>
       <ul className="orc-wake-rows">
         {group.rows.map((row) => (

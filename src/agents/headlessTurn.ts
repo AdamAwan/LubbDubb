@@ -22,7 +22,7 @@ export const DISALLOWED_TOOLS = ['Bash', 'Edit', 'Write', 'NotebookEdit'];
 
 export type TurnOutcome =
   | { kind: 'ok'; usage: AgentUsage | null; text?: string }
-  | { kind: 'failed'; why: string; usage: AgentUsage | null }
+  | { kind: 'failed'; why: string; usage: AgentUsage | null; unlaunched?: true }
   | { kind: 'limited'; resetsAt: string | null; usage: AgentUsage | null };
 
 export interface HeadlessTurnDeps {
@@ -45,7 +45,12 @@ export class HeadlessTurns {
     try {
       child = this.deps.spawn(this.deps.command, args, { cwd: this.deps.cwd, env: inheritableEnv() });
     } catch (err) {
-      return Promise.resolve({ kind: 'failed', why: `could not launch: ${(err as Error).message}`, usage: null });
+      return Promise.resolve({
+        kind: 'failed',
+        why: `could not launch: ${(err as Error).message}`,
+        usage: null,
+        unlaunched: true,
+      });
     }
     this.live.add(child);
     return new OneTurn(child, (c) => this.terminate(c), {

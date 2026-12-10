@@ -106,6 +106,7 @@ export class McpBridgeServer {
     if (!this.listening) return { token, configPath: null };
     const configPath = join(this.opts.configDir, `${token}.json`);
     try {
+      mkdirSync(this.opts.configDir, { recursive: true });
       writeFileSync(configPath, JSON.stringify(this.launchConfig(token, extra)), { mode: 0o600 });
     } catch (err) {
       this.opts.errors?.record({

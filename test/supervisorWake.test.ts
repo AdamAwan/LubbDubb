@@ -124,14 +124,20 @@ test('events that arrive during a wake are delivered together as the next one, o
 test('a failing wake releases its events, and three in a row raise exactly one card', async () => {
   const brain = new ScriptedBrain(() => ({ kind: 'failed', why: 'the process exited', usage: null }));
   const system = supervised(brain);
+  let at = Date.parse('2026-12-10T10:00:00.000Z');
+  system.supervisor.deps.now = () => new Date(at);
   enqueue(system, 'news');
 
   await wake(system);
-  assert.equal(brain.turns.length, 1, 'a failed wake is not retried until the next scan');
+  await wake(system);
+  assert.equal(brain.turns.length, 1, 'a failed wake is not retried until its back-off has passed');
   assert.deepEqual(system.store.supervisor.goalsWithUndeliveredEvents(), [GOAL], 'its events are released');
   assert.equal(system.store.supervisor.get(GOAL)?.status, 'idle');
 
-  for (let i = 0; i < 3; i += 1) await wake(system);
+  for (let i = 0; i < 3; i += 1) {
+    at += 5 * 60_000;
+    await wake(system);
+  }
   assert.equal(brain.turns.length, 4);
   const cards = system.store.escalations
     .listOpenEscalations()
@@ -141,6 +147,7 @@ test('a failing wake releases its events, and three in a row raise exactly one c
   assert.equal(feedKinds(system).filter((k) => k === 'error').length, 4);
 
   brain.set(() => {});
+  at += 5 * 60_000;
   await wake(system);
   assert.equal(system.store.supervisor.get(GOAL)?.failedWakes, 0, 'a wake that succeeds resets the run');
 });
