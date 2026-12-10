@@ -18,6 +18,8 @@ import type { SupervisorDeps } from '../supervisor/deps.js';
 import { SupervisorEvents } from '../supervisor/events.js';
 import { SupervisorFeed } from '../supervisor/feed.js';
 import { FleetStallSource, isFleet } from '../supervisor/fleet.js';
+import { FleetLook } from '../supervisor/fleetLook.js';
+import type { UpstreamIssues } from '../tickets/upstream.js';
 import { supervisorGoalView } from '../supervisor/goalView.js';
 import { supervisorMenus } from '../supervisor/menus.js';
 import { ClaudeSupervisorBrain } from '../supervisor/runner.js';
@@ -66,6 +68,8 @@ export interface SupervisorParts {
   standingReads: StandingReadDesk;
   /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
   transcripts: SupervisorTranscripts;
+  /** The fleet supervisor's daily look, and the operator's look now. → docs/spec/19-fleet-supervisor.md#the-daily-look */
+  fleetLook: FleetLook;
 }
 
 interface SupervisorWiring {
@@ -74,6 +78,7 @@ interface SupervisorWiring {
   channels: { prompts: PromptTemplates };
   runtime: Pick<AgentRuntime, 'spawner' | 'reapTree' | 'realTransport'>;
   envs: Pick<EnvironmentDesks, 'appErrorPayloads' | 'environmentObserver'>;
+  bench: { upstream: Pick<UpstreamIssues, 'listOpen'> };
 }
 
 export function buildSupervisor(
@@ -160,9 +165,11 @@ export function buildSupervisor(
   const checks = new BeforeAfterDesk({ deps, errors });
 
   const standingReads = new StandingReadDesk(deps, errors);
+  const fleetLook = new FleetLook({ deps, upstream: wiring.bench.upstream, errors });
   deps.questions.recover();
 
-  return { feed, events, deps, desk, features, modules, trips, checks, featureOf, channel, transcripts, standingReads };
+  const parts = { feed, events, deps, desk, features, modules, trips, checks, featureOf, channel, transcripts };
+  return { ...parts, standingReads, fleetLook };
 }
 
 /** The supervisor passes in the reconcile phase that are not the timers. */
@@ -270,6 +277,7 @@ export function wireSupervisor(
     parts.modules.run();
     parts.trips.run();
     parts.checks.run();
+    parts.fleetLook.run();
   });
   wireFeatureInbox(base.discussions, { deps: parts.deps, featureOf: parts.featureOf, errors: base.errors });
   wireStoryChanges({

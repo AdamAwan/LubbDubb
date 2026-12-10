@@ -11,9 +11,11 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   and nothing deletes it. Use the real manager only when git behaviour _is_ the subject, pointed at a
   throwaway repo from `test/support/gitRepo.ts`, and with `FakeSlotProcesses` — its default **kills** live processes.
   → [19](../docs/v1/19-development.md#why-a-test-must-not-dispatch-through-the-real-worktree-manager)
-- **A test that touches `GET /api/issues/filing-target` or `POST /api/issues` must inject
-  `upstream`.** The default is the real `gh` CLI against **AdamAwan/LubbDubb** — a test without
-  `FakeUpstreamIssues` files a live issue on the project's tracker and passes while doing it.
+- **`upstream` is a fake only through the test door.** The product's default is the real `gh` CLI
+  against **AdamAwan/LubbDubb**; `buildSystem` in `test/support/system.ts` injects `FakeUpstreamIssues`
+  unless the test passes its own. A test that builds a system any other way files live issues and
+  comments on LubbDubb's tracker (`POST /api/issues`, `POST /api/insights/upstream`) and reads it on
+  every fleet look, and passes while doing it.
   → [15](../docs/v1/15-integrations.md)
 - **A test that configures an environment with a `validate` block must inject `stateReader` _and_
   `tenants`.** The defaults are the real `CommandStateReader`, which spawns the project's own

@@ -32,6 +32,8 @@ export function supervisorWakes(store: Store, since: string): WakeFact[] {
       costUsd: w.costUsd,
       failed: w.outcome === 'failed',
       acted: acted.has(w.wakeId),
+      inputTokens: w.inputTokens,
+      cacheReadTokens: w.cacheReadTokens,
     };
   });
 }

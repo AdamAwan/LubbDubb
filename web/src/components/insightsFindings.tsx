@@ -1,10 +1,12 @@
 import { useState, type JSX } from 'react';
 import { api } from '../api.js';
+import { fleetLookApi } from '../apiFleetLook.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { InsightsPagePayload } from '../types.js';
 import { Button } from './button.js';
 import { agentTime, money } from './insightsText.js';
 import { Ref } from './refs.js';
+import { UpstreamSuggestionModal } from './UpstreamSuggestionModal.js';
 import { relTime } from './util.js';
 
 // → docs/spec/25-insights.md#findings
@@ -64,10 +66,14 @@ function FindingActionButton({
   onAct: FindingActHandler;
 }): JSX.Element {
   const [state, setState] = useState<{ busy: boolean; said: string | null }>({ busy: false, said: null });
+  const [upstream, setUpstream] = useState(false);
   const press = (): void => {
     setState({ busy: true, said: null });
     onAct(finding, action).then(
-      (said) => setState({ busy: false, said }),
+      (said) => {
+        setState({ busy: false, said });
+        if (action.kind === 'upstream') setUpstream(true);
+      },
       (err: unknown) => setState({ busy: false, said: err instanceof Error ? err.message : String(err) }),
     );
   };
@@ -89,6 +95,7 @@ function FindingActionButton({
         </span>
       )}
       {state.said !== null && <span className="cn-ins-quiet">{state.said}</span>}
+      {upstream && <UpstreamSuggestionModal subject={finding.subject} onClose={() => setUpstream(false)} />}
     </span>
   );
 }
@@ -168,7 +175,7 @@ export function FindingsSection({
   return (
     <section>
       <h3 className="cn-ins-h">
-        Findings <small>ranked by the agent time they cost</small>
+        Findings <small>ranked by the agent time they cost</small> <LookNow />
       </h3>
       <div className="cn-ins-card cn-ins-findings">
         {findings.length === 0 && <p className="cn-ins-none">Nothing to change this week.</p>}
@@ -177,5 +184,32 @@ export function FindingsSection({
         ))}
       </div>
     </section>
+  );
+}
+
+/** Asks the fleet supervisor for its daily look now; its suggestions are drawn here when the turn ends. */
+function LookNow(): JSX.Element {
+  const [said, setSaid] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const press = (): void => {
+    setBusy(true);
+    fleetLookApi.lookNow().then(
+      () => {
+        setBusy(false);
+        setSaid('Looking: suggestions appear here when it ends.');
+      },
+      (err: unknown) => {
+        setBusy(false);
+        setSaid(err instanceof Error ? err.message : String(err));
+      },
+    );
+  };
+  return (
+    <span className="cn-ins-act">
+      <Button size="small" ghost usage="insights.create" disabled={busy} onClick={press}>
+        Run the fleet’s look now
+      </Button>
+      {said !== null && <span className="cn-ins-quiet">{said}</span>}
+    </span>
   );
 }

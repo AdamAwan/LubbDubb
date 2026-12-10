@@ -14,14 +14,14 @@ export interface NamedFiling extends FindingFiling {
 
 /**
  * Lays the supervisors' filings over LubbDubb's findings: each filer's latest why on a subject becomes a line
- * under LubbDubb's, and the actions it chose, still offered, become the finding's. A module's filing on its own
- * module with no count tripped is drawn as a look, with LubbDubb's numbers. A filing on anything else that no
- * longer holds is not drawn.
+ * under LubbDubb's, and the actions it chose, still offered, become the finding's. A filing no count tripped is drawn
+ * only where `look` draws it — a module's on its own module, the fleet's suggestions — with LubbDubb's numbers. A
+ * filing on anything else that no longer holds is not drawn.
  */
 export function applyFilings(
   findings: readonly Finding[],
   filings: readonly NamedFiling[],
-  look: (module: string, why: string) => Draft | null,
+  look: (filing: NamedFiling) => Draft | null,
 ): Finding[] {
   const latest = new Map<string, NamedFiling>();
   for (const f of filings) latest.set(`${f.subject}\u0000${f.filer}`, f);
@@ -29,8 +29,7 @@ export function applyFilings(
   for (const filing of latest.values()) {
     let finding = bySubject.get(filing.subject);
     if (finding === undefined) {
-      if (filing.module === null || filing.subject !== `module:${filing.module}`) continue;
-      const drawn = look(filing.module, filing.why);
+      const drawn = look(filing);
       if (drawn === null) continue;
       finding = { ...drawn, lines: [...drawn.lines], acted: null };
       bySubject.set(filing.subject, finding);

@@ -223,7 +223,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     ...buildBenchDesks(config, opts, base, channels, fleet),
     graph: new WorkGraphRecorder({ store: base.store, errors: base.errors }),
   };
-  const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime, envs });
+  const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime, envs, bench });
   const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late, supervisor });
   const pulse = wirePulse(config, base, fleet, harness);
   wireSupervisor(supervisor, base, { pulse, harness, agents: fleet.agents, fleet });

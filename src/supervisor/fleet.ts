@@ -42,6 +42,8 @@ interface FleetWakeInput {
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
+  /** The fleet's counts and LubbDubb's open issues, on the daily look's wake only. */
+  look: readonly string[] | null;
 }
 
 const RENEWED = [
@@ -54,7 +56,7 @@ const RENEWED = [
 
 const CLOSING =
   'Call fleet_read for the state of the fleet. Then choose: tell the supervisor of a goal what it should ' +
-  'know with notify_supervisor, raise a card, set a timer, or hold. Give each a one-line reason for the ' +
+  'know with notify_supervisor, raise a card, set a timer, file a suggestion from a look with fleet_suggest, or hold. Give each a one-line reason for the ' +
   'operator, and end your turn.';
 
 export function renderFleetWakeMessage(input: FleetWakeInput): string {
@@ -79,6 +81,7 @@ export function renderFleetWakeMessage(input: FleetWakeInput): string {
     '',
     input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
     '',
+    ...(input.look === null ? [] : input.look),
     CLOSING,
   ].join('\n');
 }

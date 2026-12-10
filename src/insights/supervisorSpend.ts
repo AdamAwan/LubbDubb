@@ -14,6 +14,9 @@ export interface WakeFact {
   failed: boolean;
   /** Whether the wake chose, asked or decided anything. */
   acted: boolean;
+  /** Every input token the turn read, and of those the ones read from the prompt cache. */
+  inputTokens?: number | null;
+  cacheReadTokens?: number | null;
 }
 
 export function buildSupervisorSpend(

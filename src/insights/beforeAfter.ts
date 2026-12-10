@@ -6,12 +6,16 @@ import { checkFlips } from './flakyChecks.js';
 import { adviceMissed } from './advice.js';
 import { uncheckedCount } from './shippedChecked.js';
 import { outsideIn } from './triageAim.js';
+import type { WakeFact } from './supervisorSpend.js';
 
 // → docs/spec/25-insights.md#after-you-act
 
 const DAY = 24 * 3_600_000;
 export const CHECK_MS = 14 * DAY;
 const HELD_SHOWN_MS = 7 * DAY;
+
+/** What a check is counted over: the detectors' input, and the supervisor wakes a fleet suggestion's check counts. */
+export type CountInput = FindingsInput & { wakes?: readonly WakeFact[] };
 
 /** What a check's count is in: agent time, or a number of things. */
 const UNITS: Record<FindingCheck, { ms: true } | { one: string; many: string }> = {
@@ -29,6 +33,7 @@ const UNITS: Record<FindingCheck, { ms: true } | { one: string; many: string }> 
   advice_declined: { one: 'suggestion turned down', many: 'suggestions turned down' },
   shipped_unchecked: { one: 'unchecked goal', many: 'unchecked goals' },
   triage_missed: { one: 'missed thread', many: 'missed threads' },
+  fleet_look: { one: 'idle supervisor wake', many: 'idle supervisor wakes' },
 };
 
 export interface CheckCount {
@@ -42,7 +47,7 @@ export interface CheckCount {
 
 /** A check's count over `input.window`, by the same detectors that found it. */
 export function countCheck(
-  input: FindingsInput,
+  input: CountInput,
   check: Pick<BeforeAfterCheck, 'subject' | 'checks' | 'check'>,
 ): CheckCount {
   const { from, to } = input.window;
@@ -71,7 +76,7 @@ function allowanceGap(input: FindingsInput): number {
 }
 
 /** Each check's count over the window, for the part of the subject after its kind. */
-const MEASURES: Record<FindingCheck, (input: FindingsInput, name: string, w: Window, kind: string) => number> = {
+const MEASURES: Record<FindingCheck, (input: CountInput, name: string, w: Window, kind: string) => number> = {
   ask_wait: (input) => input.askWait.now ?? 0,
   goal_over_rank: (input, name, w) => goalMs(input, w, (g) => g === Number(name)),
   shipped_not_holding: (input, name, w) =>
@@ -99,9 +104,10 @@ const MEASURES: Record<FindingCheck, (input: FindingsInput, name: string, w: Win
   advice_declined: (input, name) => adviceMissed(input, name),
   shipped_unchecked: (input) => uncheckedCount(input),
   triage_missed: (input, name) => outsideIn(input, name),
+  fleet_look: (input, _name, w) => (input.wakes ?? []).filter((x) => !x.acted && within(x.at, w.from, w.to)).length,
 };
 
-function measure(input: FindingsInput, check: FindingCheck, subject: string): number {
+function measure(input: CountInput, check: FindingCheck, subject: string): number {
   const at = subject.indexOf(':');
   return MEASURES[check](input, subject.slice(at + 1), input.window, subject.slice(0, at));
 }

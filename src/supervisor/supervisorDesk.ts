@@ -18,7 +18,9 @@ import { featureContextFor, isFeature, liveGoalsOf } from './feature/features.js
 import { renderFeatureWakeMessage } from './feature/featureWake.js';
 import { isModuleKey } from './module/moduleKey.js';
 import { moduleCountLines } from '../insights/moduleCounts.js';
-import { readModuleCounts } from '../insights/readInsights.js';
+import { fleetLookLines } from '../insights/fleetLook.js';
+import { lookEvent, projectSkills, upstreamLines } from './fleetLook.js';
+import { readFleetCounts, readModuleCounts } from '../insights/readInsights.js';
 import { liveFeaturesOf, moduleContextFor, moduleFor, readModuleDoc } from './module/modules.js';
 import { renderModuleWakeMessage } from './module/moduleWake.js';
 import { forwardUnhandled } from './module/questions.js';
@@ -278,6 +280,7 @@ export class SupervisorDesk {
         timers: store.supervisor.pendingTimers(wake.goal),
         notes: supervisor?.notes ?? '',
         renewed: wake.renewed,
+        look: this.fleetLookLines(wake),
       });
     if (isEnvironment(wake.goal))
       return renderEnvironmentWakeMessage({
@@ -368,6 +371,16 @@ export class SupervisorDesk {
           ? moduleCountLines(readModuleCounts(store, config, this.d.deps.now().getTime(), module.name))
           : null,
     });
+  }
+
+  private fleetLookLines(wake: Wake): string[] | null {
+    const look = lookEvent(wake.events);
+    if (look === null) return null;
+    const { store, config } = this.d.deps;
+    return [
+      ...fleetLookLines(readFleetCounts(store, config, this.d.deps.now().getTime()), projectSkills(config.repoRoot)),
+      ...upstreamLines(look),
+    ];
   }
 
   private sharedSources(kind: SupervisorKind): { tools: readonly string[]; skill: string } | null {

@@ -18,10 +18,24 @@ export function upstreamIssueUrl(title: string, body: string): string {
   return url.length > MAX_URL ? titled : url;
 }
 
+export function upstreamIssueLink(number: number): string {
+  return `https://github.com/${UPSTREAM_REPO}/issues/${number}`;
+}
+
+/** An open issue on LubbDubb's own tracker, as the fleet's look reads it: its number and title, nothing else. */
+export interface UpstreamIssue {
+  number: number;
+  title: string;
+}
+
 export interface UpstreamIssues {
   describeTarget(): Promise<FilingTarget>;
   create(input: { title: string; body: string; labels: string[] }): Promise<{ number: number; url: string }>;
+  listOpen(): Promise<UpstreamIssue[]>;
+  comment(number: number, body: string): Promise<{ url: string }>;
 }
+
+const OPEN_LIMIT = 200;
 
 export function fleetWorksUpstream(config: Config): boolean {
   const gh = config.github;
@@ -63,6 +77,35 @@ export function ghCliUpstreamIssues(): UpstreamIssues {
       const number = Number(url.split('/').at(-1));
       if (!Number.isInteger(number)) throw new Error(`the GitHub CLI created something but did not say what: "${url}"`);
       return { number, url };
+    },
+    async listOpen(): Promise<UpstreamIssue[]> {
+      const args = ['issue', 'list', '--repo', UPSTREAM_REPO, '--state', 'open', '--limit', String(OPEN_LIMIT)];
+      try {
+        const { stdout } = await execFileAsync('gh', [...args, '--json', 'number,title']);
+        const rows = JSON.parse(stdout) as unknown;
+        if (!Array.isArray(rows)) throw new Error('the GitHub CLI did not answer a list');
+        return rows.flatMap((r: { number?: unknown; title?: unknown }) =>
+          typeof r.number === 'number' && typeof r.title === 'string' ? [{ number: r.number, title: r.title }] : [],
+        );
+      } catch (err) {
+        throw ghFailure(err);
+      }
+    },
+    async comment(number: number, body: string): Promise<{ url: string }> {
+      try {
+        const { stdout } = await execFileAsync('gh', [
+          'issue',
+          'comment',
+          String(number),
+          '--repo',
+          UPSTREAM_REPO,
+          '--body',
+          body,
+        ]);
+        return { url: stdout.trim().split(/\s+/).at(-1) || upstreamIssueLink(number) };
+      } catch (err) {
+        throw ghFailure(err);
+      }
     },
   };
 }
