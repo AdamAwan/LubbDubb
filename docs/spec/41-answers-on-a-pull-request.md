@@ -19,6 +19,7 @@ it first. The answers sit under it.
 - **One block per pull request, replaced on re-answer, never appended.** A new head commit re-answers once. A closed pull request is owed none. → [§](#once-per-head-commit) · `test/prAnswers.test.ts`
 - **A description push keeps the block.** `PrDescriptionDesk` composes the block into every body it writes, so rewriting a description does not drop the answers. → [§](#the-block) · `test/prAnswers.test.ts`
 - **An answer rests on something or is `unknown` with why.** `pr_answers` refuses an answer without what it rests on, and refuses outside its own dispatch. `unknown` is drawn as unknown, so silence never reads as "nothing". → [§](#the-tool) · `test/prAnswers.test.ts`
+- **`lookAt` is a list of repository paths, or nothing**: at most ten, each one file or folder without spaces, cleaned of a leading `./` or `/` and a trailing `/`; anything else refuses the whole call. → [§](#the-tool) · `test/insightsTriageAim.test.ts`
 - **With `prAnswers.enabled` off the body is unchanged**: no dispatch, no block, and a description push writes none. → [§](#configuration) · `test/prAnswers.test.ts`
 
 ## Which pull requests
@@ -84,14 +85,21 @@ provider.
 - an answer without what it rests on;
 - a field past 600 characters.
 
+It also takes `lookAt`, optional: the files or folders, repository-relative, a reviewer should read
+closely — where the change is most likely to be wrong. It is where the answers say where to look
+([mission](../mission.md#principles): review is triaged), as paths rather than prose, so that
+[Insights](25-insights.md#did-review-triage-point-the-right-way) can check it against where review
+found faults. It refuses more than ten (`PR_ANSWERS.maxLookAt`), and an entry that is not a path.
+
 It records the answers in `pr_answers` against the pull request and the head commit the dispatch was
-for, replacing any earlier row.
+for, replacing any earlier row; `lookAt` in its `look_at` column.
 
 ## The block
 
 `renderAnswersBlock` writes the four answers inside `<!-- lubbdubb:answers -->` /
 `<!-- /lubbdubb:answers -->` markers, headed as the harness's and naming the commit it read. An
-`unknown` is drawn **Unknown**, with why. The block never carries a `---` rule, so it cannot be taken
+`unknown` is drawn **Unknown**, with why. Where `lookAt` names paths, a last line **Read closely:**
+lists them as code. The block never carries a `---` rule, so it cannot be taken
 for the footer's.
 
 `withAnswersBlock` puts it:

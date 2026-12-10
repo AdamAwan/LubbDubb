@@ -11,6 +11,8 @@ export interface PrAnswers {
   /** The head commit the answers were written for. */
   headSha: string;
   answers: Readonly<Record<PrAnswerQuestion, PrAnswer>>;
+  /** Paths, files or folders, a reviewer should read closely; empty where the answers named none. */
+  lookAt: string[];
   agentId: string | null;
   answeredAt: string;
   /** When the block went onto the pull request; null while it is owed. */

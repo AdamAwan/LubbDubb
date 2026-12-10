@@ -10,6 +10,9 @@ export const PR_REVIEW_COLUMNS: ColumnMigrations = {
     published_thread: 'TEXT',
     departures: 'TEXT',
   },
+  pr_answers: {
+    look_at: 'TEXT',
+  },
 };
 
 export class PrReviewStore {
@@ -73,16 +76,24 @@ export class PrReviewStore {
     const answeredAt = this.ctx.now();
     this.ctx
       .prep(
-        `INSERT INTO pr_answers (pr_number, head_sha, answers, agent_id, answered_at, pushed_at)
-         VALUES (?, ?, ?, ?, ?, NULL)
+        `INSERT INTO pr_answers (pr_number, head_sha, answers, look_at, agent_id, answered_at, pushed_at)
+         VALUES (?, ?, ?, ?, ?, ?, NULL)
          ON CONFLICT(pr_number) DO UPDATE SET
            head_sha = excluded.head_sha,
            answers = excluded.answers,
+           look_at = excluded.look_at,
            agent_id = excluded.agent_id,
            answered_at = excluded.answered_at,
            pushed_at = NULL`,
       )
-      .run(input.prNumber, input.headSha, JSON.stringify(input.answers), input.agentId, answeredAt);
+      .run(
+        input.prNumber,
+        input.headSha,
+        JSON.stringify(input.answers),
+        JSON.stringify(input.lookAt),
+        input.agentId,
+        answeredAt,
+      );
     return { ...input, answeredAt, pushedAt: null };
   }
 
@@ -163,6 +174,7 @@ function answersFromRow(row: AnswersRow): PrAnswers {
     prNumber: row.pr_number,
     headSha: row.head_sha,
     answers: JSON.parse(row.answers) as Record<PrAnswerQuestion, PrAnswer>,
+    lookAt: row.look_at === null ? [] : (JSON.parse(row.look_at) as string[]),
     agentId: row.agent_id,
     answeredAt: row.answered_at,
     pushedAt: row.pushed_at,
@@ -173,6 +185,7 @@ interface AnswersRow {
   pr_number: number;
   head_sha: string;
   answers: string;
+  look_at: string | null;
   agent_id: string | null;
   answered_at: string;
   pushed_at: string | null;

@@ -49,6 +49,9 @@ function input(checkVerdicts: CheckVerdict[]): FindingsInput {
     missingResources: [],
     reviewStacks: [],
     labelUses: [],
+    advice: [],
+    proof: { inUse: false, arrivals: [], evidence: [] },
+    aimed: [],
     checkVerdicts,
     acted: () => null,
   };

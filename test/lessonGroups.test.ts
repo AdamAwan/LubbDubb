@@ -47,6 +47,7 @@ function thread(over: Partial<PrThreadLabel> & Pick<PrThreadLabel, 'prNumber' | 
     path: 'src/store/tasks.ts',
     author: 'reviewer',
     authorIsBot: false,
+    pointed: null,
     agentId: 'agent',
     answeredAt: '2026-06-20T00:00:00.000Z',
     ...over,

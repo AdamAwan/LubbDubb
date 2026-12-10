@@ -73,6 +73,7 @@ test('a tripped count is a finding on /api/insights, raises no Needs-you card, a
     path: null,
     author: 'alice',
     authorIsBot: false,
+    pointed: null,
     agentId: agent.id,
     taskId: task.id,
   });

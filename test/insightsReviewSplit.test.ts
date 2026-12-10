@@ -24,6 +24,7 @@ function thread(id: string, author: string, isBot: boolean, daysAgo: number): Pr
     path: null,
     author,
     authorIsBot: isBot,
+    pointed: null,
     agentId: 'a',
     taskId: 't',
     answeredAt: new Date(NOW - daysAgo * DAY).toISOString(),

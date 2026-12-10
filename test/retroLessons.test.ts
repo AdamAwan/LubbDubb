@@ -94,6 +94,7 @@ function reviewRound(system: System, issue: number, pr: number): void {
     path: 'services/billing/tax.cs',
     author: 'reviewer',
     authorIsBot: false,
+    pointed: null,
     agentId: 'agent-r',
     taskId,
   });

@@ -2,7 +2,16 @@ import { existsSync } from 'node:fs';
 import type { Config } from '../config/config.js';
 import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
-import type { BeforeAfterCheck, FindingFiling, GoalKind, InsightsPage, Issue, WorkNode } from '../types.js';
+import type {
+  BeforeAfterCheck,
+  Escalation,
+  FindingFiling,
+  GoalKind,
+  InsightsPage,
+  Issue,
+  SupervisorLevel,
+  WorkNode,
+} from '../types.js';
 import { allowanceRunway } from './allowanceRunway.js';
 import { askRecords } from './askRecords.js';
 import { snoozeStretches } from '../goalPause.js';
@@ -19,6 +28,7 @@ import {
   type SupervisorTurn,
 } from './insightsPage.js';
 import { supervisorWakes } from './supervisorWakes.js';
+import { adviceRecords } from './advice.js';
 import type { MissingResource } from './findings.js';
 import { validationResourcePath } from '../validation/resources.js';
 import { TREND_WEEKS, WEEK_MS } from './insightsTrends.js';
@@ -69,6 +79,36 @@ export function readCheckSince(
   return countSince(insightsInput(store, config, now, false), check, to);
 }
 
+/** The supervisors' suggestions and what became of them, and the readings that say a shipped goal was checked. */
+function adviceAndProof(
+  store: Store,
+  escalations: readonly Escalation[],
+  merges: readonly Merge[],
+  now: number,
+): Pick<InsightsPageInput, 'advice' | 'proof'> {
+  const levels = new Map<number, SupervisorLevel>();
+  const levelAt = (key: number): SupervisorLevel => {
+    const level = levels.get(key) ?? levelOf(store, key);
+    levels.set(key, level);
+    return level;
+  };
+  const advice = adviceRecords({ escalations, levelOf: levelAt });
+  const since = now - 3 * CHECK_MS;
+  const shipped = new Set(merges.flatMap((m) => (m.goal !== null && m.at > since ? [m.goal] : [])));
+  const evidence = [...shipped].flatMap((goal) =>
+    store.supervisor
+      .listEvidence(goal)
+      .flatMap((e) => (e.verdict === 'unknown' ? [] : [{ goal, at: Date.parse(e.createdAt) }])),
+  );
+  return {
+    advice,
+    proof: {
+      inUse: advice.some((r) => r.kind === 'proof_plan'),
+      evidence,
+    },
+  };
+}
+
 function insightsInput(store: Store, config: Config, now: number, withFilings: boolean): InsightsPageInput {
   const trendsFrom = new Date(now - TREND_WEEKS * WEEK_MS - WINDOW_MS).toISOString();
   const world = store.world.getWorldBaseline();
@@ -84,6 +124,8 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
   const beforeAt = now - WINDOW_MS;
   const firstSpan = store.agentSpans.firstSpanAt();
   const acts = store.findings.latestActs();
+  const escalations = store.escalations.listEscalations();
+  const merges = mergesOf(store, world?.issues ?? [], nodes);
 
   return {
     now,
@@ -93,10 +135,10 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
     tasks,
     nodes,
     usageEvents: store.agents.listUsageEventsSince(EPOCH),
-    merges: mergesOf(store, world?.issues ?? [], nodes),
+    merges,
     sendBacks: store.sendBacks.list(),
     asks: askRecords({
-      escalations: store.escalations.listEscalations(),
+      escalations,
       humanTasks: store.humanTasks.listHumanTasks(ALL),
       proposals: store.escalations.listProposals(),
       taskOrigin: (id) => taskOrigins.get(id) ?? null,
@@ -126,6 +168,7 @@ function insightsInput(store: Store, config: Config, now: number, withFilings: b
       const goal = issueSubtreeNumber(a.goalRef);
       return goal === null ? [] : [{ goal, at: Date.parse(a.arrivedAt) }];
     }),
+    ...adviceAndProof(store, escalations, merges, now),
     recordsSince: firstSpan === null ? null : Date.parse(firstSpan),
     acted: (subject) => {
       const act = acts.get(subject);

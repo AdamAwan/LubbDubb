@@ -133,6 +133,7 @@ test('the vitals compare the window with the one before and call a quarter the w
     window: { from: now - week, to: now },
     before: { from: now - 2 * week, to: now - week },
     allowance: { now: null, before: null },
+    proof: { inUse: false, arrivals: [], evidence: [] },
   });
   assert.deepEqual(vitals.askWaitMs, { now: 3 * HOUR, before: HOUR, worse: true, oldestOpenMs: null, answered: 1 });
   assert.deepEqual(vitals.mergedClean, { now: 0, before: 1, worse: true, clean: 0, merged: 1 });

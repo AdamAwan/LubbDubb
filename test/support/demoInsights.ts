@@ -152,6 +152,50 @@ function demoFindings(): Finding[] {
       ],
       acted: null,
     },
+    {
+      subject: 'shipped:unchecked',
+      goal: null,
+      lines: [
+        {
+          check: 'shipped_unchecked',
+          filedBy: 'lubbdubb',
+          filer: null,
+          sentence: '3 shipped goals have nothing to show they work.',
+          detail: 'No test or watch reading since the merge: #398, #412, #420. The longest has been due 2 days.',
+          goals: [398, 412, 420],
+        },
+      ],
+      cost: { agentMs: h(6), costUsd: null, kind: 'agent', note: '3 unchecked' },
+      actions: [
+        act('proof', 'Open its Validate pane', { goal: 398 }),
+        act('proof', 'Open its Validate pane', { goal: 412 }),
+      ],
+      acted: null,
+    },
+    {
+      subject: 'advice:feature:story_change',
+      goal: null,
+      lines: [
+        {
+          check: 'advice_declined',
+          filedBy: 'lubbdubb',
+          filer: null,
+          sentence: "Feature supervisors' story changes were turned down 10 of 14 times.",
+          detail: '8 declined, 2 left a week unanswered, 4 accepted.',
+          goals: [],
+        },
+      ],
+      cost: { agentMs: 0, costUsd: null, kind: 'agent', note: '10 turned down' },
+      actions: [
+        act('open_goal', 'Open a goal to find what they lack', {
+          ticket: {
+            title: "Find what feature supervisors' story changes are missing",
+            body: 'Filed from Insights by LubbDubb.',
+          },
+        }),
+      ],
+      acted: null,
+    },
   ];
   return findings.sort((a, b) => b.cost.agentMs - a.cost.agentMs);
 }
@@ -224,6 +268,7 @@ export function demoInsightsPage(now: number): InsightsPage {
       },
       mergedClean: { now: 7 / 11, before: 0.58, worse: false, clean: 7, merged: 11 },
       agentMsPerShippedGoal: { now: h(4.33), before: h(5.08), worse: false, costUsd: 11, shipped: 11 },
+      shippedChecked: { now: 5 / 8, before: 8 / 9, worse: true, checked: 5, due: 8 },
     },
     findings: demoFindings(),
     labels: [
@@ -324,6 +369,32 @@ export function demoInsightsPage(now: number): InsightsPage {
         filed: 3,
       },
     ],
+    advice: {
+      byKind: [
+        { kind: 'story_change', accepted: 4, declined: 8, stale: 2, before: { accepted: 6, declined: 3, stale: 1 } },
+        { kind: 'doc_change', accepted: 4, declined: 2, stale: 0, before: { accepted: 3, declined: 2, stale: 0 } },
+        { kind: 'proof_plan', accepted: 9, declined: 2, stale: 0, before: { accepted: 7, declined: 2, stale: 0 } },
+        { kind: 'recommendation', accepted: 11, declined: 2, stale: 1, before: { accepted: 9, declined: 3, stale: 0 } },
+      ],
+      byLevel: [
+        { level: 'fleet', accepted: 5, declined: 1, stale: 0 },
+        { level: 'module', accepted: 6, declined: 3, stale: 0 },
+        { level: 'feature', accepted: 6, declined: 9, stale: 2 },
+        { level: 'goal', accepted: 11, declined: 1, stale: 1 },
+      ],
+    },
+    triage: {
+      window: { from: iso(now - 2 * WEEK), to: iso(now) },
+      inside: 8,
+      outside: 6,
+      unaimed: 3,
+      before: { inside: 11, outside: 2 },
+      outsideByArea: [
+        { label: 'src/billing', count: 3 },
+        { label: 'src/webhooks', count: 2 },
+        { label: 'web', count: 1 },
+      ],
+    },
     reviewSplit: {
       window: { from: iso(now - 2 * WEEK), to: iso(now) },
       pickyKinds: ['naming', 'style', 'docs'],

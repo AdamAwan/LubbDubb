@@ -24,6 +24,8 @@ export interface Vitals {
   allowanceRunsOut: Vital<string> & { resetsAt: string | null; beforeReset: boolean | null };
   mergedClean: Vital<number> & { clean: number; merged: number };
   agentMsPerShippedGoal: Vital<number> & { costUsd: number | null; shipped: number };
+  /** Of the shipped goals past their grace, the share with a reading after the merge. → docs/spec/25-insights.md#shipped-and-checked */
+  shippedChecked: Vital<number> & { checked: number; due: number };
 }
 
 export interface GoalEffort extends Effort {
@@ -141,6 +143,50 @@ export interface ReviewSplit {
   };
 }
 
+/** What a supervisor suggests that a person accepts or declines. → docs/spec/25-insights.md#is-the-advice-any-good */
+export type AdviceKind = 'story_change' | 'doc_change' | 'proof_plan' | 'recommendation';
+
+type AdviceOutcome = 'accepted' | 'declined' | 'open';
+
+/** One suggestion a supervisor put to a person, and what became of it. */
+export interface AdviceRecord {
+  kind: AdviceKind;
+  level: SupervisorLevel;
+  /** The supervisor's key. */
+  owner: number;
+  /** What it was, in a line. */
+  title: string;
+  raisedAt: string;
+  settledAt: string | null;
+  outcome: AdviceOutcome;
+}
+
+/** Suggestions settled or gone stale in a window: accepted, declined, or left a week unanswered. */
+export interface AdviceTally {
+  accepted: number;
+  declined: number;
+  stale: number;
+}
+
+export interface AdviceSplit {
+  byKind: (AdviceTally & { kind: AdviceKind; before: AdviceTally })[];
+  byLevel: (AdviceTally & { level: SupervisorLevel })[];
+}
+
+/** Bug and security review threads against where the pull request's answers said to read closely. → docs/spec/25-insights.md#did-review-triage-point-the-right-way */
+export interface TriageAim {
+  window: WindowSpan;
+  /** Inside a path the answers named. */
+  inside: number;
+  /** On a pull request whose answers named paths, outside all of them. */
+  outside: number;
+  /** On a pull request whose answers named none, or that had no answers. */
+  unaimed: number;
+  before: { inside: number; outside: number };
+  /** The threads outside, by review area, most first. */
+  outsideByArea: LabelCount[];
+}
+
 export interface FineCheck {
   key: string;
   line: string;
@@ -164,7 +210,10 @@ export type FindingCheck =
   | 'gap_repeats'
   | 'other_overused'
   | 'flaky_check'
-  | 'module_look';
+  | 'module_look'
+  | 'advice_declined'
+  | 'shipped_unchecked'
+  | 'triage_missed';
 
 /** What a finding's cost counts: agent time spent, workers parked on a person, or slots at risk. */
 type FindingCostKind = 'agent' | 'parked' | 'at_risk';
@@ -254,6 +303,8 @@ export interface InsightsPage {
   effort: EffortSplit;
   time: StageTimes;
   supervisors: SupervisorSpend[];
+  advice: AdviceSplit;
+  triage: TriageAim;
   trends: Trends;
   reviewSplit: ReviewSplit;
   fine: FineCheck[];
