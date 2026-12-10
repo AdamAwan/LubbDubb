@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS pr_answers (
   pr_number   INTEGER PRIMARY KEY,
   head_sha    TEXT NOT NULL,
   answers     TEXT NOT NULL,          -- JSON: question -> { kind, answer, restsOn } | { kind, why }
+  look_at     TEXT,                   -- JSON: paths a reviewer should read closely
   agent_id    TEXT,
   answered_at TEXT NOT NULL,
   pushed_at   TEXT

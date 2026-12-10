@@ -52,7 +52,7 @@ test('a field is quoted when it must be, and left alone when it need not be', ()
   assert.equal(toCsv([[null, 'x']]), ',x');
 });
 
-test('the page asks its question over the window, and draws the four vitals', () => {
+test('the page asks its question over the window, and draws the five vitals', () => {
   const html = draw();
   assert.match(html, /<h1 class="pg-title">What should you change\?<\/h1>/);
   assert.match(html, /counted 2m ago/);
@@ -61,12 +61,14 @@ test('the page asks its question over the window, and draws the four vitals', ()
     'Allowance runs out',
     'Merged without a send-back',
     'Agent time per shipped goal',
+    'Shipped with proof',
   ])
     assert.ok(html.includes(label), label);
   assert.match(html, /7 of 11/);
   assert.match(html, /4h 20m/);
   const vitals = html.slice(html.indexOf('cn-ins-vitals'), html.indexOf('</section>', html.indexOf('cn-ins-vitals')));
-  assert.equal(vitals.match(/class="cn-ins-worse"/g)?.length, 2, 'the two vitals that moved the wrong way say so');
+  assert.equal(vitals.match(/class="cn-ins-worse"/g)?.length, 3, 'the three vitals that moved the wrong way say so');
+  assert.match(vitals, /5 of 8/);
 });
 
 test('a vital with nothing to count says so rather than drawing a zero', () => {
@@ -139,7 +141,7 @@ test('findings sit under the vitals, ranked, each with its cost, its actions and
   assert.match(html, /9h agent time<\/div><div class="cn-ins-cost-m">\$58/);
   assert.match(html, /Answer 5 asks<\/button>/);
   assert.match(html, /Open a goal to clean up billing<\/button>/);
-  assert.equal(html.match(/filed by LubbDubb/g)?.length, 5);
+  assert.equal(html.match(/filed by LubbDubb/g)?.length, 7);
   assert.doesNotMatch(html, /class="btn btn[^"]*">[^<]*#\d/, 'no reference inside an action button');
   assert.match(html, />Put first<\/button><span class="cn-refs"><button[^>]*>#405</, 'the reference beside it');
 });
@@ -197,4 +199,38 @@ test('with nothing shipped, where the time goes says so rather than drawing a ze
   });
   assert.match(html, /No goal merged this week, so there is no clock to split\./);
   assert.doesNotMatch(html, /cn-ins-tl-part/);
+});
+
+test('the advice and the triage aim are drawn, and not at all when there is nothing to draw', () => {
+  const html = draw();
+  assert.match(html, /Is the advice any good\?/);
+  assert.match(html, /Story changes<\/span>/);
+  assert.match(html, /week before 60% of 10 accepted/);
+  assert.match(html, /Did review triage point the right way\?/);
+  assert.match(html, /8 of 14/);
+  assert.match(html, /3 more on pull requests whose answers named nowhere to look/);
+  assert.ok(html.indexOf('Is the advice any good?') < html.indexOf('Did review triage point'), 'advice, then triage');
+
+  const empty = draw((page) => {
+    page.advice = {
+      byKind: page.advice.byKind.map((k) => ({
+        ...k,
+        accepted: 0,
+        declined: 0,
+        stale: 0,
+        before: { accepted: 0, declined: 0, stale: 0 },
+      })),
+      byLevel: [],
+    };
+    page.triage = {
+      ...page.triage,
+      inside: 0,
+      outside: 0,
+      unaimed: 0,
+      before: { inside: 0, outside: 0 },
+      outsideByArea: [],
+    };
+  });
+  assert.doesNotMatch(empty, /Is the advice any good\?/);
+  assert.doesNotMatch(empty, /Did review triage point/);
 });

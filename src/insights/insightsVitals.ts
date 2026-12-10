@@ -3,6 +3,7 @@ import type { AllowanceProjection } from './allowanceRunway.js';
 import { waitedMs, type AskRecord } from './askRecords.js';
 import { clippedMs, median, quantile, within, type Stretch } from './agentTime.js';
 import { roundUsd } from './issueSpend.js';
+import { shippedCheckedVital, type ProofFacts } from './shippedChecked.js';
 
 // → docs/spec/25-insights.md#vitals
 
@@ -105,6 +106,7 @@ export interface VitalsInput {
   window: { from: number; to: number };
   before: { from: number; to: number };
   allowance: { now: AllowanceProjection | null; before: AllowanceProjection | null };
+  proof: ProofFacts;
 }
 
 export function buildVitals(input: VitalsInput): Vitals {
@@ -140,6 +142,7 @@ export function buildVitals(input: VitalsInput): Vitals {
       costUsd: bandNow.costUsd,
       shipped: now.shipped.length,
     },
+    shippedChecked: shippedCheckedVital(counting.merges, input.proof, window, before),
   };
 }
 

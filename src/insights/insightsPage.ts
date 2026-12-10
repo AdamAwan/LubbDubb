@@ -3,6 +3,7 @@ import { areasForPath } from '../review/areas.js';
 import { authorKind } from '../review/authors.js';
 import type {
   Agent,
+  AdviceRecord,
   AgentSpan,
   BeforeAfterCheck,
   CheckVerdict,
@@ -35,6 +36,9 @@ import { countModule, moduleLook, type ModuleCounts, type ModuleCountsInput } fr
 import { waitedMs, type AskRecord } from './askRecords.js';
 import { threadSubject } from './labels.js';
 import { buildSupervisorSpend, type WakeFact } from './supervisorSpend.js';
+import { buildAdviceSplit } from './advice.js';
+import type { ProofFacts } from './shippedChecked.js';
+import { aimedThreads, buildTriageAim } from './triageAim.js';
 
 // → docs/spec/25-insights.md
 
@@ -75,6 +79,10 @@ export interface InsightsPageInput {
   described: ReadonlyMap<string, number>;
   /** Each goal's arrivals in an environment. */
   arrivals: readonly { goal: number; at: number }[];
+  /** Every suggestion a supervisor put to a person since the week before the window. */
+  advice: readonly AdviceRecord[];
+  /** When each goal's post-merge readings were recorded, and whether proof plans are written at all. */
+  proof: Omit<ProofFacts, 'arrivals'>;
   recordsSince: number | null;
   acted: (subject: string) => FindingActed | null;
   /** Every label use since the trends' first week. */
@@ -130,7 +138,10 @@ function basisOf(input: InsightsPageInput) {
     firstSendBack: firstSendBacks(input.sendBacks),
     kind: input.facts.kind,
   };
-  return { attribution, stretches, counting, kinds };
+  const proof: ProofFacts = { ...input.proof, arrivals: input.arrivals };
+  const labelUses = input.labelUses.filter((u) => u.question === 'review_comment');
+  const aimed = aimedThreads(input.threadLabels, labelUses, input.reviewAreas);
+  return { attribution, stretches, counting, kinds, proof, aimed };
 }
 
 function trendsAt(input: InsightsPageInput, basis: Basis, now: number) {
@@ -171,6 +182,9 @@ function findingsInput(
     reviewStacks,
     labelUses: input.labelUses.filter((u) => within(Date.parse(u.at), window.from, window.to)),
     checkVerdicts: input.checkVerdicts,
+    advice: input.advice,
+    proof: basis.proof,
+    aimed: basis.aimed,
     acted: input.acted,
   };
 }
@@ -183,7 +197,13 @@ function countSpan(
   window: Span,
   before: Span,
 ): CheckCount {
-  const vitals = buildVitals({ counting: basis.counting, window, before, allowance: input.allowance });
+  const vitals = buildVitals({
+    counting: basis.counting,
+    window,
+    before,
+    allowance: input.allowance,
+    proof: basis.proof,
+  });
   const stacks = trendsAt(input, basis, window.to).reviewComments.stacks;
   return countCheck(
     findingsInput(
@@ -249,7 +269,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     r.costUsd = roundUsd(r.costUsd + e.costUsd);
   }
 
-  const vitals = buildVitals({ counting, window, before, allowance: input.allowance });
+  const vitals = buildVitals({ counting, window, before, allowance: input.allowance, proof: basis.proof });
   const trends = trendsAt(input, basis, now);
   const counted = countFindings(
     findingsInput(
@@ -296,6 +316,8 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
       window,
       before,
     ),
+    advice: buildAdviceSplit(input.advice, window, before),
+    triage: buildTriageAim(basis.aimed, now),
     trends,
     reviewSplit: buildReviewSplit(input),
     fine: counted.fine,

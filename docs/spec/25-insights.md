@@ -6,8 +6,9 @@ what it drew had nothing they could do about it. The overseer is the constraint
 ([mission](../mission.md#what-the-overseer-does)); a page that adds reading without adding a decision
 works against that.
 
-**Insights** is one page headed **What should you change?** over a fixed seven days. It draws four
-vitals, where the fleet's effort went, the **findings** the overseer can act on ranked by what they
+**Insights** is one page headed **What should you change?** over a fixed seven days. It draws five
+vitals, where the fleet's effort went, whether the supervisors' advice is taken, whether review
+triage points at the faults, the **findings** the overseer can act on ranked by what they
 cost, what was checked and is fine, and the raw records one click down. It replaces every tab, window
 and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 
@@ -41,6 +42,10 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A source is only ever recorded beside a gap or a review-comment kind**, on the same subject; one with no judged source has none, never `other`. → [§](#where-it-should-have-come-from) · `test/insightsLabels.test.ts`
 - **Review comments are counted for people and bots apart, over the fortnight**: a person's share is picky (`naming`, `style`, `docs`) or not; a bot's is the threads whose source is anything but `nowhere`. Only labelled threads count. → [§](#people-and-bots) · `test/insightsReviewSplit.test.ts`
 - **A declined plan is labelled once, by its goal's supervisor**: a gap, or `nothing-missing`; a decline already labelled is never listed again. → [§](#from-a-declined-plan) · `test/insightsGapDecline.test.ts`
+- **A suggestion counts in the window it is accepted or declined in, or the window it goes a week unanswered in**, never twice; a card is advice only when it recommends an answer. → [§](#is-the-advice-any-good) · `test/insightsAdvice.test.ts`
+- **A shipped goal is checked only by a reading that answered — `pass` or `fail` — recorded after its first merge**, and is counted only once the grace after its arrival, or its merge where it has none, has run; with no proof plan ever written nothing is counted. → [§](#shipped-and-checked) · `test/insightsShippedChecked.test.ts`
+- **Whether a review thread was pointed at is recorded when the thread is answered**, against the pull request's answers as they stand then; a thread on no file, or on a pull request whose answers named nowhere, is neither inside nor outside. → [§](#did-review-triage-point-the-right-way) · `test/insightsTriageAim.test.ts`
+- **Only `bug` and `security` threads count towards the triage aim.** → [§](#did-review-triage-point-the-right-way) · `test/insightsTriageAim.test.ts`
 - **Acting on a finding opens one fourteen-day check**, owned by the supervisor that filed the finding, else LubbDubb, with the tripped count over the seven days before. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
 - **A check closes held only where its detector no longer trips over the fortnight**; otherwise it returns and the finding, where it holds, is drawn again saying so. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
 - **A check's filer is woken once when it ends, and only a live supervisor**; a check LubbDubb owns wakes nobody. → [§](#after-you-act) · `test/insightsBeforeAfter.test.ts`
@@ -55,7 +60,7 @@ in `web/src/api.ts`, polled every five minutes), built by `src/insights/insights
 to bottom:
 
 1. **What should you change?** — the heading, with the window's dates and when it was counted.
-2. **Vitals** — four tiles ([vitals](#vitals)).
+2. **Vitals** — five tiles ([vitals](#vitals)).
 3. **Findings** — ranked by cost ([findings](#findings)), or one line saying there is nothing to
    change this week.
 4. **Labels to decide** — each provisional label, to approve or fold, and each unused one, to remove
@@ -64,11 +69,16 @@ to bottom:
 6. **Where the effort went** — three bars ([§](#where-the-effort-went)).
 7. **What the supervisors cost** — a row per level ([§](#what-the-supervisors-cost)); not drawn when
    no supervisor woke in either week.
-8. **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
-9. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
-10. **Checked and fine** — one line per check that ran and did not trip, then each open or held
+8. **Is the advice any good?** — what became of the supervisors' suggestions, by kind and by level
+   ([§](#is-the-advice-any-good)); not drawn when none was settled in either week.
+9. **Review comments** — people and bots apart, over the last fourteen days ([§](#people-and-bots)).
+10. **Did review triage point the right way?** — bug and security threads against where the answers
+    said to read closely, over the last fourteen days ([§](#did-review-triage-point-the-right-way));
+    not drawn when there was no such thread in either fortnight.
+11. **Trends** — twelve weeks of the numbers that say whether the fleet is getting better ([trends](#trends)).
+12. **Checked and fine** — one line per check that ran and did not trip, then each open or held
     [before and after](#after-you-act).
-11. **Records** — folded shut ([records](#records)).
+13. **Records** — folded shut ([records](#records)).
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
@@ -176,7 +186,24 @@ wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts
 - **Agent time per shipped goal** — of the same goals, the median of all the agent time each holds
   up to the window's end, with the median cost beside it.
 
+- **Shipped with proof** — of the goals first merged in the window whose grace has run, how many have
+  a reading since the merge ([shipped and checked](#shipped-and-checked)). Worse when the share fell
+  by more than a quarter.
+
 A vital with nothing to count is `null` — _nothing merged this week_ — never a zero.
+
+### Shipped and checked
+
+Merged is not done ([mission](../mission.md): silence never reads as success). A goal is **checked**
+when a reading that answered — `pass` or `fail` in `goal_evidence` ([04](04-post-merge.md#evidence)),
+never `unknown` — was recorded after its first merge. `local` items run before the merge, so only a
+`test` or `watch` reading can check it. A goal is **due** once 48 hours (`GRACE_MS`) have passed since
+its first arrival in an environment after that merge, or since the merge where it has none: a release
+takes time to reach anyone and a watch to see the path run. A goal not yet due counts neither way.
+
+Nothing is counted on a deployment that has never written a proof plan (`proof.inUse`): without
+supervisors there is nothing to read, and every goal would read unchecked
+(`shippedCheckedVital`, `shippedUnchecked`, `src/insights/shippedChecked.ts`).
 
 ### Send-backs
 
@@ -305,6 +332,33 @@ whether each level of owner is worth what it costs (`buildSupervisorSpend`,
 - It draws numbers and no verdict: whether a level is worth it is the overseer's call. It raises no
   finding.
 
+## Is the advice any good?
+
+v2's supervisors suggest: a feature's change to a story ([22](22-feature-supervisor.md#suggesting-a-change)),
+a module's change to its document ([24](24-module-supervisor.md)), a goal's proof plan
+([04](04-post-merge.md#the-proof-plan)), and any card that recommends one of its options
+([05](05-reaching-the-operator.md#a-card)). What became of them says whether that half of the
+[mission](../mission.md) earns its keep: cost alone ([above](#what-the-supervisors-cost)) cannot.
+
+Each is read from its card (`adviceRecords`, `src/insights/advice.ts`), the escalation's supervisor
+mark naming its kind and its supervisor, whose level is `levelOf` as above:
+
+| Kind             | Card mark                       | Accepted when                                      |
+| ---------------- | ------------------------------- | -------------------------------------------------- |
+| `story_change`   | `story_change`                  | the answer starts _accept_                         |
+| `doc_change`     | `doc_change`                    | the answer starts _accept_                         |
+| `proof_plan`     | `proof_plan` (with its version) | the plan of that version is `accepted`             |
+| `recommendation` | `card` with a `recommend`       | the answer is the recommended option, case ignored |
+
+Any other answer, and a dismissal, is **declined**. A card still open a week after it was raised
+(`STALE_MS`) is **stale**: a suggestion nobody answered was not worth their time either. A card with
+no recommendation asks rather than suggests, and is not advice.
+
+A suggestion is counted in the window it was settled in, or, still open, the window it went stale
+in (`buildAdviceSplit`). The section draws, per kind, a bar split accepted, declined and stale, with
+the share accepted and the week before; and the same bar per level that had any. It raises the
+[advice finding](#findings).
+
 ## Trends
 
 Whether things are getting better or worse, over the twelve weeks to now, one point a week
@@ -374,6 +428,32 @@ volume and goal differ too much to compare day by day. Only threads with a
 [kind](#review-comment-kind) count; who left one is `authorKind`, as for the trend. A thread with no
 source counts as not known.
 
+## Did review triage point the right way?
+
+Review is triaged ([mission](../mission.md#principles)): the harness's job is to say where to look. The
+pull request's answers name it, as `lookAt` — the files or folders to read closely
+([41](41-answers-on-a-pull-request.md#the-tool)). This section checks that against where review found
+real faults.
+
+**Recorded when answered.** When a worker answers a review thread, `reply_to_review` records whether
+the thread's path is inside a `lookAt` entry of the pull request's answers as they stand then —
+`pr_thread_labels.pointed`, true or false (`threadPointed`, `src/agents/agentToolDesk.ts`;
+`lookAtCovers`, `src/pr/prAnswers.ts`). A pull request's answers are dropped when it closes, so it is
+recorded at that moment or not at all. It is null where the answers named no path, the pull request
+has none, or the thread is on no file: none of those was a place triage could have pointed.
+
+**Counted** (`buildTriageAim`, `src/insights/triageAim.ts`, shipped as `InsightsPage.triage`; drawn by
+`web/src/components/insightsTriage.tsx`): of the threads answered in the fourteen days to now whose
+[review-comment kind](#review-comment-kind) is `bug` or `security`, how many were **inside** and how
+many **outside**, against the fourteen days before; how many were **unaimed** (null); and the outside
+ones by area — the first [review area](../v1/18-observability.md) whose rule matches the path, else
+its folder two levels down. A taste comment is not a fault triage should have found, so no other kind
+counts. Bugs found after the merge carry no path, and are not counted here.
+
+Drawn as the share inside with a bar split inside and outside, the fortnight before and the unaimed
+count under it, and beside it a bar per area for the ones outside. It raises the
+[triage finding](#findings).
+
 ### Checked and fine
 
 `fine` lists each scripted [finding](#findings)'s check that was counted over the window and did not
@@ -393,6 +473,9 @@ when there was something for it to look at:
 - **The same gap** — a gap was recorded in the window.
 - **`other` used too much** — a label of any question was recorded in the window.
 - **A flaky check** — a check's verdict was recorded in the window.
+- **Advice turned down** — a suggestion was settled or went stale in the window.
+- **Shipped and unchecked** — proof plans are written and a goal merged in the fortnight is due.
+- **Triage missed** — a bug or security thread in the fortnight was inside or outside the answers' paths.
 
 Under them, each [before and after](#after-you-act) still open, and each that held, for a week after
 it closed (`FineSection`, `web/src/components/insightsFine.tsx`): its line, the one line its filer
@@ -405,22 +488,26 @@ something. Each names who filed it: _LubbDubb_ for a scripted one, or a supervis
 this page only: none raises a card on Needs you, since the asks there are the overseer's constraint
 and a finding is a suggestion, not an ask.
 
-| Finding                                        | Trips when                                                                                | Actions                                                                               |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                 | Answer them (Needs you)                                                               |
-| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                | Put the higher one first; pause it; split it                                          |
-| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.             | Open a goal to clean up that code; add it to the module's document                    |
-| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                             | Add it to the ticket template                                                         |
-| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                        | Hold the lowest rank; a cheaper model (setup)                                         |
-| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal. | Fix in setup; for a resource, provide it (Needs you) or open the goal's Validate pane |
-| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                  | Open a goal for a lint rule                                                           |
-| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                            | Tighten the proof plan (the goal's Validate pane)                                     |
-| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                            | Decide the labels                                                                     |
-| A check is flaky                               | A check went red then green with no new commit on two pull requests in the window.        | Hand it to the fleet                                                                  |
+| Finding                                        | Trips when                                                                                  | Actions                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Asks wait on you longer than they used to      | The median wait is up by more than a quarter and an hour.                                   | Answer them (Needs you)                                                               |
+| A goal holds far more agent time than its rank | A goal's share of agent time is over twice that of a goal ranked above it.                  | Put the higher one first; pause it; split it                                          |
+| Bug fixes in one module are rising             | A module's bug-fix time is up by half on the week before, and over two hours.               | Open a goal to clean up that code; add it to the module's document                    |
+| Goals keep asking about the same missing thing | Three gaps with the same label in the window.                                               | Add it to the ticket template                                                         |
+| The allowance runs out before the reset        | The allowance vital reads a time before the reset.                                          | Hold the lowest rank; a cheaper model (setup)                                         |
+| The fleet cannot reach a tool                  | A tool's calls were refused more than half the time, or a resource was missing on a goal.   | Fix in setup; for a resource, provide it (Needs you) or open the goal's Validate pane |
+| One kind of review comment keeps rising        | A kind's agent time rose three weeks running and is over an hour a week.                    | Open a goal for a lint rule                                                           |
+| Shipped work is not holding                    | A goal merged in the last fortnight was sent back or reopened.                              | Tighten the proof plan (the goal's Validate pane)                                     |
+| The `other` label is used too much             | Over a third of a question's labels in the window are `other`.                              | Decide the labels                                                                     |
+| A check is flaky                               | A check went red then green with no new commit on two pull requests in the window.          | Hand it to the fleet                                                                  |
+| One kind of advice keeps being turned down     | One level's suggestions of one kind: five or more settled, two in three declined or stale.  | Open a goal to find what they lack                                                    |
+| Shipped goals have nothing to show they work   | A goal merged in the last fortnight is due and has no reading since its merge.              | Open its Validate pane (up to three goals)                                            |
+| Bugs keep turning up where triage did not look | Three bug or security threads in one area in the fortnight fell outside the answers' paths. | Open a goal to point the answers at it                                                |
 
 The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As built, one detector each
 (`askWait`, `goalOverRank`, `moduleBugs`, `allowance`, `unreachableTool`, `reviewKind`,
-`shippedNotHolding`, `gapRepeats`, `otherOverused`, `flakyCheck`), run by `countFindings` on every read of the page:
+`shippedNotHolding`, `gapRepeats`, `otherOverused`, `flakyCheck`, `adviceDeclined`, `shippedUnchecked`,
+`triageMissed`), run by `countFindings` on every read of the page:
 
 - **Asks** compare the asks vital's median with the week before's. Its cost is the time workers sat
   parked on the asks in the window — an escalation or human task raised by an agent, from raised to
@@ -468,6 +555,21 @@ The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As bui
   reason, naming each pull request and commit it flipped on. A code job from the cockpit is a brief
   that becomes a ticket ([v1 13](../v1/13-jobs-and-tickets.md#briefs-become-tickets--post-apijobs-the-code-arm)),
   so filing the goal is how a check is handed to the fleet as a job.
+- **Advice turned down** is, per level of supervisor and [kind of suggestion](#is-the-advice-any-good),
+  at least five counted in the window with declined and stale together two thirds of them or more;
+  subject `advice:<level>:<kind>`. It costs no agent time and notes how many were turned down. Its
+  action opens a goal to find what those suggestions lacked — a decision, a customer, a constraint —
+  and connect it, naming the last five turned down. That is the overseer's work of
+  [closing gaps](../mission.md#what-the-overseer-does), handed to the fleet.
+- **Shipped and unchecked** is every goal merged in the last fortnight that is
+  [due](#shipped-and-checked) and unchecked, as one finding; subject `shipped:unchecked`, its line
+  naming each goal. Its cost is those goals' agent time in the window, and its actions open the
+  Validate pane of the first three, where the proof plan and its readings are.
+- **Triage missed** is a review area with three or more `bug` or `security` threads in the fortnight
+  outside every path the pull request's answers named ([§](#did-review-triage-point-the-right-way));
+  subject `triage:<area>`. It costs no agent time and notes the threads. Its action opens a goal to
+  say in the project's `lubbdubb-pr-answers` skill what makes that area risky
+  ([41](41-answers-on-a-pull-request.md)): where to look is the project's to define.
 
 An **action** is a control the cockpit already has, never a free instruction: open Needs you; put a
 goal first ([14](14-priorities.md), the goal page's _Prioritise_) or pause it (the goal pause pickup
@@ -530,7 +632,8 @@ goal, one module, one check) are merged into one, keeping every filer's line (`m
 `rankFindings`).
 
 A finding's **subject** says what it is about: `goal:<n>`, `module:<name>`, `asks`, `allowance`,
-`tool:<channel>:<tool>`, `resource:<origin ref>`, `review:<kind>`, `gap:<label>`, `labels:<question>`, `check:<name>`. Merged, the finding keeps every line, the larger of the
+`tool:<channel>:<tool>`, `resource:<origin ref>`, `review:<kind>`, `gap:<label>`, `labels:<question>`, `check:<name>`,
+`advice:<level>:<kind>`, `shipped:unchecked`, `triage:<area>`. Merged, the finding keeps every line, the larger of the
 costs, and the actions pooled in order to three. A finding left with no action is not drawn. Ties in
 agent time and money fall back to the subject, so a page reads the same twice.
 

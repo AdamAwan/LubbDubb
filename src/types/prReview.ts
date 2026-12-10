@@ -59,6 +59,8 @@ export interface PrThreadLabelInput {
   author: string | null;
   /** What the provider said at the time; null where it said nothing. Never a re-derivation. */
   authorIsBot: boolean | null;
+  /** Whether the thread's path was inside where the pull request's answers said to read closely; null where they named nowhere. */
+  pointed: boolean | null;
   agentId: string;
   taskId: string;
 }

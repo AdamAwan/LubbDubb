@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toolSchema } from '../schema.js';
-import { answersTarget, PR_ANSWER_QUESTIONS, PR_ANSWERS } from '../../pr/prAnswers.js';
+import { answersTarget, lookAtPath, PR_ANSWER_QUESTIONS, PR_ANSWERS } from '../../pr/prAnswers.js';
 import { toolError } from '../protocol.js';
 import type { PrAnswer, PrAnswerQuestion } from '../../types.js';
 import type { ToolFactory } from './context.js';
@@ -31,6 +31,13 @@ const PrAnswersInput = z.object({
   undone: Answer.describe('What can’t be undone if this is wrong?'),
   missing: Answer.describe('What’s missing?'),
   reach: Answer.describe('How far does it reach if it’s wrong?'),
+  lookAt: z
+    .array(z.string())
+    .describe(
+      'The files or folders, repository-relative, a reviewer should read closely: where this change is most ' +
+        `likely to be wrong. At most ${PR_ANSWERS.maxLookAt}. Omit when nothing stands out.`,
+    )
+    .optional(),
 });
 
 const FIELDS: Readonly<Record<PrAnswerQuestion, 'askedFor' | 'undone' | 'missing' | 'reach'>> = {
@@ -62,10 +69,13 @@ export const prAnswers: ToolFactory = ({ deps, agent, task, ok }) => ({
         return toolError(`pr_answers rejected: \`${FIELDS[question]}\` ${read} Nothing was recorded.`);
       answers[question] = read;
     }
+    const lookAt = readLookAt(input.lookAt);
+    if (typeof lookAt === 'string') return toolError(`pr_answers rejected: \`lookAt\` ${lookAt} Nothing was recorded.`);
     deps.store.prReviews.recordAnswers({
       prNumber: target.prNumber,
       headSha: target.headSha,
       answers,
+      lookAt,
       agentId: agent.id,
     });
     return ok({
@@ -75,6 +85,18 @@ export const prAnswers: ToolFactory = ({ deps, agent, task, ok }) => ({
     });
   },
 });
+
+/** The paths to read closely, cleaned and without repeats, or why they are refused. */
+function readLookAt(raw: unknown): string[] | string {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw) || raw.some((p) => typeof p !== 'string')) return 'must be a list of paths.';
+  const paths = [...new Set((raw as string[]).map(lookAtPath).filter((p) => p !== ''))];
+  if (paths.length > PR_ANSWERS.maxLookAt)
+    return `names more than ${PR_ANSWERS.maxLookAt} paths. Name the few that matter.`;
+  if (paths.some((p) => p.length > PR_ANSWERS.maxPathChars || /\s/.test(p)))
+    return 'holds something that is not a path: one file or folder each, no spaces.';
+  return paths;
+}
 
 /** The answer, or why it is refused. */
 function readAnswer(raw: unknown): PrAnswer | string {

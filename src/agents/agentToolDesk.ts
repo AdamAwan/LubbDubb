@@ -1,3 +1,4 @@
+import { lookAtCovers } from '../pr/prAnswers.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
 import type {
@@ -360,11 +361,19 @@ export class AgentToolDesk implements AgentToolTarget {
         path: thread?.path ?? null,
         author: thread?.author ?? null,
         authorIsBot: this.threadAuthorIsMachine(thread),
+        pointed: this.threadPointed(input.prNumber, thread?.path ?? null),
         agentId,
         taskId: task.id,
       });
       return { ok: true, label };
     });
+  }
+
+  /** Whether the thread sits where the pull request's answers said to read closely; null where they named nowhere. */
+  private threadPointed(prNumber: number, path: string | null): boolean | null {
+    const lookAt = this.store.prReviews.answersOf(prNumber)?.lookAt ?? [];
+    if (lookAt.length === 0 || path === null) return null;
+    return lookAtCovers(lookAt, path);
   }
 
   /**

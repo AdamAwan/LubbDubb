@@ -8,7 +8,7 @@ import type { Issue, PrAnswer, PrAnswerQuestion, PrAnswers, PrAnswersOwed, PullR
 
 export const PR_ANSWER_QUESTIONS: readonly PrAnswerQuestion[] = ['asked-for', 'undone', 'missing', 'reach'];
 
-export const PR_ANSWERS = { maxChars: 600 } as const;
+export const PR_ANSWERS = { maxChars: 600, maxLookAt: 10, maxPathChars: 200 } as const;
 
 export function answersOrigin(prNumber: number, headSha: string): string {
   return `pr:${prNumber}:answers:${headSha}`;
@@ -29,7 +29,7 @@ export function isAnswersOriginOf(prNumber: number, originRef: string): boolean 
 }
 
 /** The marked block the harness writes into a pull request body. Never carries a `---` rule. */
-export function renderAnswersBlock(record: Pick<PrAnswers, 'headSha' | 'answers'>): string {
+export function renderAnswersBlock(record: Pick<PrAnswers, 'headSha' | 'answers' | 'lookAt'>): string {
   const lines = [
     ANSWERS_START,
     `**The four questions, answered by LubbDubb** — _read from the diff at \`${record.headSha.slice(0, 7)}\`; ` +
@@ -37,6 +37,8 @@ export function renderAnswersBlock(record: Pick<PrAnswers, 'headSha' | 'answers'
     '',
   ];
   for (const question of PR_ANSWER_QUESTIONS) lines.push(answerLine(question, record.answers[question]));
+  if (record.lookAt.length > 0)
+    lines.push(`- **Read closely:** ${record.lookAt.map((p) => `\`${oneLine(p).replace(/`/g, '')}\``).join(', ')}`);
   lines.push('', ANSWERS_END);
   return lines.join('\n');
 }
@@ -45,6 +47,23 @@ function answerLine(question: PrAnswerQuestion, answer: PrAnswer): string {
   const asked = `**${DESCRIPTION_PROMPTS[question]}**`;
   if (answer.kind === 'unknown') return `- ${asked} **Unknown** — ${oneLine(answer.why)}`;
   return `- ${asked} ${oneLine(answer.answer)} _Rests on: ${oneLine(answer.restsOn)}_`;
+}
+
+/** A path the answers named, as a repository-relative file or folder: no leading `./` or `/`, no trailing `/`. */
+export function lookAtPath(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^(\.\/|\/)+/, '')
+    .replace(/\/+$/, '');
+}
+
+/** Whether `path` is one of the named files, or under one of the named folders. */
+export function lookAtCovers(lookAt: readonly string[], path: string): boolean {
+  const file = lookAtPath(path);
+  return lookAt.some((p) => {
+    const named = lookAtPath(p);
+    return named !== '' && (file === named || file.startsWith(`${named}/`));
+  });
 }
 
 function oneLine(text: string): string {

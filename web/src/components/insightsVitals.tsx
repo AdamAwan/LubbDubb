@@ -91,6 +91,17 @@ function goalTimeTile(v: Vitals['agentMsPerShippedGoal']): JSX.Element {
   );
 }
 
+function checkedTile(v: Vitals['shippedChecked']): JSX.Element {
+  return (
+    <Tile
+      label="Shipped with proof"
+      value={v.due === 0 ? 'nothing due' : `${v.checked} of ${v.due}`}
+      worse={v.worse}
+      was={parts(v.now !== null && share(v.now), v.before !== null && `was ${share(v.before)}`)}
+    />
+  );
+}
+
 export function VitalTiles({ vitals }: { vitals: Vitals }): JSX.Element {
   return (
     <div className="cn-ins-vitals">
@@ -98,6 +109,7 @@ export function VitalTiles({ vitals }: { vitals: Vitals }): JSX.Element {
       {allowanceTile(vitals.allowanceRunsOut)}
       {mergedTile(vitals.mergedClean)}
       {goalTimeTile(vitals.agentMsPerShippedGoal)}
+      {checkedTile(vitals.shippedChecked)}
     </div>
   );
 }

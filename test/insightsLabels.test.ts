@@ -394,6 +394,7 @@ test('the review-comments trend stacks a labelled thread by its label, and the r
     path: null,
     author: 'alice',
     authorIsBot: false,
+    pointed: null,
     agentId: agent.id,
     taskId: task.id,
   });

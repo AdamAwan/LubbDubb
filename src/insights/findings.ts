@@ -1,4 +1,5 @@
 import type {
+  AdviceRecord,
   CheckVerdict,
   FineCheck,
   Finding,
@@ -21,6 +22,9 @@ import { roundUsd } from './issueSpend.js';
 import { action, line, type Detected, type Draft } from './findingParts.js';
 import { gapRepeats, otherOverused } from './labelFindings.js';
 import { flakyCheck } from './flakyChecks.js';
+import { adviceDeclined } from './advice.js';
+import { shippedUnchecked, type ProofFacts } from './shippedChecked.js';
+import { triageMissed, type AimedThread } from './triageAim.js';
 
 // → docs/spec/25-insights.md#findings
 
@@ -69,6 +73,11 @@ export interface FindingsInput {
   labelUses: readonly LabelUse[];
   /** Check verdicts from before the window too, so a red before it and a green in it count. */
   checkVerdicts: readonly CheckVerdict[];
+  /** Every suggestion a supervisor put to a person since the week before the window. */
+  advice: readonly AdviceRecord[];
+  proof: ProofFacts;
+  /** Bug and security review threads, with whether the answers pointed at them. */
+  aimed: readonly AimedThread[];
   acted: (subject: string) => FindingActed | null;
 }
 
@@ -112,6 +121,9 @@ const CHECKS: readonly Check[] = [
     detect: flakyCheck,
   },
   { key: 'other_overused', fine: 'The `other` label standing for a reason the lists lack.', detect: otherOverused },
+  { key: 'advice_declined', fine: 'One kind of advice turned down two times in three.', detect: adviceDeclined },
+  { key: 'shipped_unchecked', fine: 'Shipped goals with no reading since their merge.', detect: shippedUnchecked },
+  { key: 'triage_missed', fine: 'Bugs found in review where the answers did not point.', detect: triageMissed },
 ];
 
 /** Every scripted check, counted afresh: what tripped, merged and ranked, and what was counted and did not. */

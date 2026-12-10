@@ -179,6 +179,7 @@ test('with prAnswers.enabled off nothing is dispatched and the body is unchanged
       prNumber: 7,
       headSha: HEAD,
       answers: record().answers,
+      lookAt: [],
       agentId: null,
     });
     await system.harness.runCycle('manual');
@@ -188,9 +189,10 @@ test('with prAnswers.enabled off nothing is dispatched and the body is unchanged
   }
 });
 
-function record(): Pick<PrAnswers, 'headSha' | 'answers'> {
+function record(): Pick<PrAnswers, 'headSha' | 'answers' | 'lookAt'> {
   return {
     headSha: HEAD,
+    lookAt: [],
     answers: {
       'asked-for': { kind: 'answer', answer: 'Yes.', restsOn: 'the plan' },
       undone: { kind: 'answer', answer: 'Nothing.', restsOn: 'the diff' },

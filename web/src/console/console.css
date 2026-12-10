@@ -9988,7 +9988,7 @@ span.cn-gl-dot {
 }
 .cn-ins-vitals {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 12px;
 }
 .cn-ins-vital {
@@ -11483,6 +11483,9 @@ span.cn-gl-dot {
 /* Review comments, people and bots apart. → docs/spec/25-insights.md#people-and-bots */
 .cn-ins-rs-card {
   padding: 14px 18px;
+}
+.cn-ins-aim {
+  margin: 10px 0;
 }
 .cn-ins-rs-big {
   font-size: 26px;
