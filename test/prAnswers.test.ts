@@ -15,6 +15,7 @@ import { prsOwedAnswers, renderAnswersBlock } from '../src/pr/prAnswers.js';
 import { withAnswersBlock, withoutAnswersBlock } from '../src/pr/prAnswersBlock.js';
 import { answersBlockFor } from '../src/pr/prAnswersDesk.js';
 import { PrDescriptionDesk } from '../src/pr/prDescriptionDesk.js';
+import { DEFAULT_PR_ANSWERS, type PrAnswersPolicy } from '../src/pr/prAnswersPolicy.js';
 import type { ActionSink, SendResult } from '../src/sink/actionSink.js';
 import type { PrAnswers, PullRequest, WorldSnapshot } from '../src/types.js';
 
@@ -23,7 +24,7 @@ import type { PrAnswers, PullRequest, WorldSnapshot } from '../src/types.js';
 const HEAD = 'a1b2c3d4e5f6';
 const NEXT = 'f6e5d4c3b2a1';
 
-function systemWith(prAnswers?: { enabled: boolean; skill: string }): System {
+function systemWith(prAnswers?: Partial<PrAnswersPolicy>): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-answers-'));
   return buildSystem(
     loadConfig({
@@ -36,7 +37,7 @@ function systemWith(prAnswers?: { enabled: boolean; skill: string }): System {
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
-      ...(prAnswers ? { prAnswers } : {}),
+      ...(prAnswers ? { prAnswers: { ...DEFAULT_PR_ANSWERS, ...prAnswers } } : {}),
     }),
     { gitObserver: new FakeGitObserver(), worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
@@ -62,10 +63,20 @@ async function callTool(
 }
 
 const ANSWERS = {
-  askedFor: { answer: 'Yes: the login race the ticket names.', restsOn: 'src/auth/login.ts' },
-  undone: { answer: 'Nothing: no migration, nothing sent out. A revert undoes it.', restsOn: 'the diff' },
+  askedFor: {
+    level: 'clear',
+    verdict: 'Yes.',
+    answer: 'The login race the ticket names.',
+    restsOn: 'src/auth/login.ts',
+  },
+  undone: {
+    level: 'clear',
+    verdict: 'Nothing.',
+    answer: 'No migration, nothing sent out. A revert undoes it.',
+    restsOn: 'the diff',
+  },
   missing: { unknown: 'The diff has no test and the ticket names none to compare.' },
-  reach: { answer: 'Tiny — one screen.', restsOn: 'web/src/Login.tsx' },
+  reach: { level: 'look', verdict: 'One screen.', answer: 'Only the login page.', restsOn: 'web/src/Login.tsx' },
 };
 
 function bodiesOf(system: System): Map<number, string> {
@@ -106,7 +117,7 @@ test('a pull request a person opened and the fleet watches is answered under the
     assert.equal(stray.isError, true, 'refused outside its own dispatch');
     const unfounded = await callTool(system, `pr:7:answers:${HEAD}`, {
       ...ANSWERS,
-      reach: { answer: 'Everywhere.' },
+      reach: { level: 'stop', verdict: 'Everywhere.', answer: 'Everywhere.' },
     });
     assert.equal(unfounded.isError, true, 'an answer without what it rests on is refused');
     assert.equal(system.store.prReviews.answersOf(7), null, 'and nothing was recorded');
@@ -118,8 +129,15 @@ test('a pull request a person opened and the fleet watches is answered under the
     const body = bodies.get(7)!;
     assert.match(body, /^Fixes the race where two tabs log in at once\./, 'their text is left first and whole');
     assert.match(body, /<!-- lubbdubb:answers -->[\s\S]*<!-- \/lubbdubb:answers -->$/, 'the block is at the end');
-    assert.match(body, /What’s missing\?\*\* \*\*Unknown\*\* — The diff has no test/, 'unknown is drawn as unknown');
-    assert.match(body, /Rests on: web\/src\/Login\.tsx/);
+    assert.match(
+      body,
+      /\| ⚪ \| \*\*Missing\?\*\* \| \*\*Unknown\.\*\* The diff has no test/,
+      'unknown is drawn ⚪ with why',
+    );
+    assert.match(
+      body,
+      /\| 🟡 \| \*\*Reach\?\*\* \| \*\*One screen\.\*\* Only the login page\. \| web\/src\/Login\.tsx \|/,
+    );
 
     const tasks = system.store.tasks.listTasks().filter((t) => t.rule === 'pr-answers').length;
     await system.harness.runCycle('manual');
@@ -139,7 +157,7 @@ test('a pull request a person opened and the fleet watches is answered under the
     );
     await callTool(system, `pr:7:answers:${NEXT}`, {
       ...ANSWERS,
-      reach: { answer: 'Two screens.', restsOn: 'the diff' },
+      reach: { level: 'look', verdict: 'Two screens.', answer: 'Login and signup.', restsOn: 'the diff' },
     });
     await system.harness.runCycle('manual');
     const replaced = bodies.get(7)!;
@@ -291,6 +309,99 @@ test('a description push carries the answers block, so a rewrite does not drop i
     assert.match(bodies[0]!, /^The cursor is read back at startup\./);
     assert.match(bodies[0]!, /<!-- lubbdubb:answers -->/);
     assert.equal(descriptionInBody(bodies[0]!, TAIL), 'The cursor is read back at startup.');
+  } finally {
+    system.store.close();
+  }
+});
+
+test('the block is a table: the light comes from level, the verdict leads, cells stay one line', () => {
+  const block = renderAnswersBlock({
+    headSha: HEAD,
+    lookAt: ['src/export/rules.ts'],
+    answers: {
+      'asked-for': {
+        kind: 'answer',
+        level: 'look',
+        verdict: 'Yes, one difference.',
+        answer: 'An empty export is skipped | not refused\nas the plan says.',
+        restsOn: 'Plan part `export-rules`',
+      },
+      undone: { kind: 'answer', level: 'stop', verdict: 'A migration.', answer: 'Adds a column.', restsOn: 'the diff' },
+      missing: { kind: 'unknown', why: 'No ticket to compare.' },
+      reach: {
+        kind: 'answer',
+        level: 'clear',
+        verdict: 'Almost none.',
+        answer: 'Nothing calls it.',
+        restsOn: 'rules.ts',
+      },
+    },
+  });
+  assert.match(block, /^\| \| Question \| Answer \| Rests on \|$/m);
+  assert.match(
+    block,
+    /^\| 🟡 \| \*\*Asked for\?\*\* \| \*\*Yes, one difference\.\*\* An empty export is skipped \\\| not refused as the plan says\. \| Plan part `export-rules` \|$/m,
+    'pipes escaped, one line',
+  );
+  assert.match(block, /^\| 🔴 \| \*\*Can’t undo\?\*\*/m);
+  assert.match(block, /^\| ⚪ \| \*\*Missing\?\*\* \| \*\*Unknown\.\*\* No ticket to compare\. \| — \|$/m);
+  assert.match(block, /^\| 🟢 \| \*\*Reach\?\*\*/m);
+  assert.match(block, /^👀 \*\*Read closely:\*\* `src\/export\/rules\.ts`$/m);
+  assert.doesNotMatch(block, /---/, 'never a rule the footer could be mistaken for');
+});
+
+test('a row recorded before level and verdict still renders, without a light', () => {
+  const block = renderAnswersBlock(record());
+  assert.match(block, /^\| {2}\| \*\*Asked for\?\*\* \| Yes\. \| the plan \|$/m);
+});
+
+test('pr_answers refuses a missing level, a level on unknown, and a field past its configured bound', async () => {
+  const system = systemWith({ maxVerdictChars: 12, maxAnswerChars: 60 });
+  try {
+    const origin = `pr:7:answers:${HEAD}`;
+    const noLevel = await callTool(system, origin, { ...ANSWERS, askedFor: { ...ANSWERS.askedFor, level: undefined } });
+    assert.equal(noLevel.isError, true);
+    assert.match(noLevel.text, /level/);
+    const levelled = await callTool(system, origin, { ...ANSWERS, missing: { unknown: 'No ticket.', level: 'look' } });
+    assert.equal(levelled.isError, true, 'an unknown has no level');
+    const noVerdict = await callTool(system, origin, { ...ANSWERS, reach: { ...ANSWERS.reach, verdict: ' ' } });
+    assert.equal(noVerdict.isError, true);
+    const longVerdict = await callTool(system, origin, {
+      ...ANSWERS,
+      reach: { ...ANSWERS.reach, verdict: 'Two whole screens.' },
+    });
+    assert.equal(longVerdict.isError, true, 'refused, not cut');
+    assert.match(longVerdict.text, /past 12 characters/);
+    const longAnswer = await callTool(system, origin, {
+      ...ANSWERS,
+      undone: { ...ANSWERS.undone, answer: 'x'.repeat(61) },
+    });
+    assert.match(longAnswer.text, /past 60 characters/);
+    assert.equal(system.store.prReviews.answersOf(7), null, 'nothing was recorded');
+
+    const ok = await callTool(system, origin, ANSWERS);
+    assert.equal(ok.isError, false, ok.text);
+    const stored = system.store.prReviews.answersOf(7)!.answers.reach;
+    assert.deepEqual(stored, {
+      kind: 'answer',
+      level: 'look',
+      verdict: 'One screen.',
+      answer: 'Only the login page.',
+      restsOn: 'web/src/Login.tsx',
+    });
+  } finally {
+    system.store.close();
+  }
+});
+
+test('how to fill level and verdict is appended to the prompt, with the configured bounds', async () => {
+  const system = systemWith({ maxAnswerChars: 99 });
+  try {
+    openPersonPr(system, 'Fixes the race where two tabs log in at once.');
+    await system.harness.runCycle('manual');
+    const task = findTask(system.store, (t) => t.originRef === `pr:7:answers:${HEAD}`);
+    assert.ok(task);
+    assert.match(task!.prompt, /## Level and verdict[\s\S]*at most 99 characters/);
   } finally {
     system.store.close();
   }

@@ -318,6 +318,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
     reviewPublisher: base.reviewPublisher,
     checkSets: config.validation.checkSets,
     autoUseAgentDescriptions: config.autoUseAgentDescriptions,
+    prAnswerBounds: config.prAnswers,
     repoRoot: config.repoRoot,
     areaPaths: (): AreaPathTree | null => areaPaths.current(),
     permissions: (): PermissionDesk => late.get().permissions,

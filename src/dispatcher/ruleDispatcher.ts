@@ -48,7 +48,7 @@ import { prSplit } from './rules/prSplit.js';
 import { prDescribe } from './rules/prDescribe.js';
 import { prDescriptionCheck } from './rules/prDescriptionCheck.js';
 import { prAnswers } from './rules/prAnswers.js';
-import type { PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
+import { DEFAULT_PR_ANSWERS, type PrAnswerBounds, type PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
 import { workItemInReview } from './rules/workItemInReview.js';
 import { workItemBackToPickup } from './rules/workItemBackToPickup.js';
 import { workItemInProgress } from './rules/workItemInProgress.js';
@@ -182,6 +182,7 @@ export class RuleDispatcher implements Dispatcher {
   private readonly checkSets: boolean;
   private readonly lessonsOn: boolean;
   private readonly prAnswersSkill: string | null;
+  private readonly prAnswerBounds: PrAnswerBounds;
   private readonly review: PrReviewPolicy;
   private readonly reviewCharters: PrReviewCharters;
   private readonly reviewSeams: ReviewSeams;
@@ -203,6 +204,7 @@ export class RuleDispatcher implements Dispatcher {
     } = opts;
     this.lessonsOn = lessonsOn;
     this.prAnswersSkill = answersSkillOf(opts.prAnswers);
+    this.prAnswerBounds = { ...DEFAULT_PR_ANSWERS, ...opts.prAnswers };
     this.remoteValidationOn = remoteValidationOn;
     this.checkSets = checkSets;
     this.notes = promptNotes(opts);
@@ -394,6 +396,7 @@ export class RuleDispatcher implements Dispatcher {
     | 'checkSets'
     | 'lessonsOn'
     | 'prAnswersSkill'
+    | 'prAnswerBounds'
     | 'validationRoot'
     | 'localValidation'
     | 'validationClaimMinutes'
@@ -412,6 +415,7 @@ export class RuleDispatcher implements Dispatcher {
       checkSets: this.checkSets,
       lessonsOn: this.lessonsOn,
       prAnswersSkill: this.prAnswersSkill,
+      prAnswerBounds: this.prAnswerBounds,
       validationRoot: this.validationRoot,
       localValidation: this.localValidation(),
       validationClaimMinutes: this.validation.desktopClaimMinutes,

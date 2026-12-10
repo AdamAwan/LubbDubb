@@ -19,6 +19,11 @@ it first. The answers sit under it.
 - **One block per pull request, replaced on re-answer, never appended.** A new head commit re-answers once. A closed pull request is owed none. → [§](#once-per-head-commit) · `test/prAnswers.test.ts`
 - **A description push keeps the block.** `PrDescriptionDesk` composes the block into every body it writes, so rewriting a description does not drop the answers. → [§](#the-block) · `test/prAnswers.test.ts`
 - **An answer rests on something or is `unknown` with why.** `pr_answers` refuses an answer without what it rests on, and refuses outside its own dispatch. `unknown` is drawn as unknown, so silence never reads as "nothing". → [§](#the-tool) · `test/prAnswers.test.ts`
+- **The light is drawn from `level`, never from the answer's text**, and the agent never types it. → [§](#the-block) · `test/prAnswers.test.ts`
+- **The verdict carries the meaning without the light**: colour is never the only signal. → [§](#the-block) · `test/prAnswers.test.ts`
+- **An answer past a configured bound is refused, not cut.** → [§](#the-tool) · `test/prAnswers.test.ts`
+- **An `unknown` has no level** and is drawn ⚪ with why. → [§](#the-tool) · `test/prAnswers.test.ts`
+- **A row recorded before `level` and `verdict` existed still renders**, without a light, until its next head commit is answered. → [§](#the-block) · `test/prAnswers.test.ts`
 - **`lookAt` is a list of repository paths, or nothing**: at most ten, each one file or folder without spaces, cleaned of a leading `./` or `/` and a trailing `/`; anything else refuses the whole call. → [§](#the-tool) · `test/insightsTriageAim.test.ts`
 - **With `prAnswers.enabled` off the body is unchanged**: no dispatch, no block, and a description push writes none. → [§](#configuration) · `test/prAnswers.test.ts`
 
@@ -70,6 +75,11 @@ The project's part is the `lubbdubb-pr-answers` skill (`prAnswers.skill`): what 
 this product, how to judge reach, where to look. Without it the built-in prompt's rules apply. The
 template is in [`docs/project-skills/`](../project-skills/README.md#lubbdubb-pr-answers).
 
+How to fill `level` and `verdict`, and the configured bounds, are appended to the prompt after the
+template (`answersFormNote`), so an operator's override of `pr-answers` still hears them. The built-in
+default is `stop` for something a revert does not undo or a path every customer uses; when each level
+applies in a product is the project's, in its skill.
+
 The prompt tells the agent an answer is as long as the change deserves — "tiny" with its reason is
 complete — and that `unknown` is for what the diff and the evidence cannot tell, never for a change
 too small to bother with. It names no customer or person, because the block is posted on the
@@ -77,13 +87,21 @@ provider.
 
 ## The tool
 
-`pr_answers` takes four fields — `askedFor`, `undone`, `missing`, `reach` — each either `answer` with
-`restsOn`, or `unknown` with why. It refuses:
+`pr_answers` takes four fields — `askedFor`, `undone`, `missing`, `reach` — each either `level`,
+`verdict`, `answer` and `restsOn`, or `unknown` with why. `level` is `clear` (take it as read), `look`
+(worth a read) or `stop` (read before merge). `verdict` is a few words that stand alone: "Nothing.",
+"Yes, one difference.". It refuses:
 
 - a run not dispatched on a `pr:<n>:answers:<head>` origin;
 - a field with neither, or both an answer and `unknown`;
-- an answer without what it rests on;
-- a field past 600 characters.
+- an answer without what it rests on, without a `level`, or without a `verdict`;
+- an `unknown` with a `level`;
+- a field past its bound: `answer` and `unknown` past `prAnswers.maxAnswerChars`, `verdict` past
+  `prAnswers.maxVerdictChars`, `restsOn` past `prAnswers.maxRestsOnChars`. The refusal names the
+  limit; nothing is cut.
+
+The bounds were a fixed 600 characters a field until answers ran to about 400 words on a real pull
+request and reviewers skipped them. Advice in a skill could not bound them; the refusal does.
 
 It also takes `lookAt`, optional: the files or folders, repository-relative, a reviewer should read
 closely — where the change is most likely to be wrong. It is where the answers say where to look
@@ -96,11 +114,25 @@ for, replacing any earlier row; `lookAt` in its `look_at` column.
 
 ## The block
 
-`renderAnswersBlock` writes the four answers inside `<!-- lubbdubb:answers -->` /
-`<!-- /lubbdubb:answers -->` markers, headed as the harness's and naming the commit it read. An
-`unknown` is drawn **Unknown**, with why. Where `lookAt` names paths, a last line **Read closely:**
-lists them as code. The block never carries a `---` rule, so it cannot be taken
-for the footer's.
+`renderAnswersBlock` writes the answers inside `<!-- lubbdubb:answers -->` /
+`<!-- /lubbdubb:answers -->` markers, headed as the harness's and naming the commit it read, as a
+table, one row a question:
+
+|     | Question        | Answer                                                                                            | Rests on                 |
+| :-: | :-------------- | :------------------------------------------------------------------------------------------------ | :----------------------- |
+| 🟡  | **Asked for?**  | **Yes, one difference.** An empty export is skipped with a warning, not refused as the plan says. | Plan part `export-rules` |
+| 🟢  | **Can’t undo?** | **Nothing.** No migration, stored data or third-party message. A revert undoes it.                | The diff, 7 files        |
+
+The light is drawn from `level` — 🟢 `clear`, 🟡 `look`, 🔴 `stop` — and an `unknown` is ⚪
+**Unknown.** with why. A reviewer reads down the lights to see which of the four needs reading; the
+bold verdict says the same in words, so the table still reads without colour. Questions carry short
+labels (`Asked for?`, `Can’t undo?`, `Missing?`, `Reach?`) so the row stays one line. Each cell is one
+line with pipes escaped. A row recorded before `level` and `verdict` existed is drawn with no light and
+no verdict; it is replaced when the next head commit is answered, not re-answered for its own sake.
+
+Where `lookAt` names paths, a last line 👀 **Read closely:** lists them as code. The block never
+carries a `---` rule (the table's separator row uses `:-:` and `:--`), so it cannot be taken for the
+footer's.
 
 `withAnswersBlock` puts it:
 
@@ -120,12 +152,16 @@ harness's answers as a person's description.
 
 ## Configuration
 
-| Key                 | Default               | Meaning                                                                 |
-| ------------------- | --------------------- | ----------------------------------------------------------------------- |
-| `prAnswers.enabled` | `true`                | Off: rule `pr-answers` is inert and no body gets a block.               |
-| `prAnswers.skill`   | `lubbdubb-pr-answers` | The project skill the agent follows, where the repository supplies one. |
+| Key                         | Default               | Meaning                                                                 |
+| --------------------------- | --------------------- | ----------------------------------------------------------------------- |
+| `prAnswers.enabled`         | `true`                | Off: rule `pr-answers` is inert and no body gets a block.               |
+| `prAnswers.skill`           | `lubbdubb-pr-answers` | The project skill the agent follows, where the repository supplies one. |
+| `prAnswers.maxAnswerChars`  | `240`                 | Longest `answer`, or `unknown`, `pr_answers` accepts.                   |
+| `prAnswers.maxVerdictChars` | `40`                  | Longest `verdict`.                                                      |
+| `prAnswers.maxRestsOnChars` | `120`                 | Longest `restsOn`.                                                      |
 
 ## Not yet built
 
-> **Not yet built:** the cockpit's pull request page does not draw the answers, and the description
-> check does not compare the operator's text against them. Both are open questions on the ticket.
+> **Not yet built:** the cockpit's pull request page does not draw the answers, the description
+> check does not compare the operator's text against them, and neither the cockpit nor Insights reads
+> `level` (for example, how often a `stop` was followed by a review finding). All are open questions.

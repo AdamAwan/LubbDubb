@@ -3,8 +3,16 @@
 /** The four questions a reviewer must be able to answer, in the order the block draws them. */
 export type PrAnswerQuestion = 'asked-for' | 'undone' | 'missing' | 'reach';
 
-/** One question's answer: what it is and what it rests on, or `unknown` with why. */
-export type PrAnswer = { kind: 'answer'; answer: string; restsOn: string } | { kind: 'unknown'; why: string };
+/** How much an answer needs reading: the agent picks it, the harness draws the light. */
+export type PrAnswerLevel = 'clear' | 'look' | 'stop';
+
+/**
+ * One question's answer: what it is and what it rests on, or `unknown` with why. `level` and
+ * `verdict` are absent only on a row recorded before they existed.
+ */
+export type PrAnswer =
+  | { kind: 'answer'; answer: string; restsOn: string; level?: PrAnswerLevel; verdict?: string }
+  | { kind: 'unknown'; why: string };
 
 export interface PrAnswers {
   prNumber: number;

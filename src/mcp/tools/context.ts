@@ -34,6 +34,7 @@ import type { StateQueryDesk } from '../../validation/remote/stateQueries.js';
 import type { RemoteReadingDesk } from '../../validation/remote/readings.js';
 import type { RemoteListingDesk } from '../../validation/remote/listing.js';
 import type { PrRefStyle } from '../../pr/prRef.js';
+import type { PrAnswerBounds } from '../../pr/prAnswersPolicy.js';
 import type { AssessmentVerdict } from '../assessment.js';
 import type { GoalAppraisalVerdictName } from '../goalAppraisal.js';
 import type { AreaPathTree } from '../../intake/placement.js';
@@ -163,6 +164,8 @@ export interface McpToolDeps {
   permissions?: PermissionDesk;
   /** `config.autoUseAgentDescriptions`: the draft is handed over at the open. Absent is off. */
   autoUseAgentDescriptions?: boolean;
+  /** `prAnswers`' length bounds for `pr_answers`. Absent is the defaults. */
+  prAnswerBounds?: PrAnswerBounds;
   openPr?: {
     sink: ActionSink;
     defaultBranch: string;

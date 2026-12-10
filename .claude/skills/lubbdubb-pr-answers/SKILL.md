@@ -32,9 +32,17 @@ built-in prompt's rules.
   change without its spec update is missing something.
 - The tests beside the change (`test/`), at the `buildSystem` seam.
 
+## When each level applies
+
+- `stop` — anything under "What can't be undone here", and a change to `src/dispatcher/` or
+  `src/supervisor/` that alters what the fleet picks.
+- `look` — a behaviour change whose spec or test is missing, or anything under `src/integrations/`.
+- `clear` — a revert undoes it and it reaches one cockpit page, a spec, or a test.
+
 ## Rules
 
 - An answer is as long as the change deserves. "Tiny — undone by a revert" is complete.
+- The `verdict` is a few words that stand alone without the light. Never type a light or emoji.
 - Every answer names what it rests on. Never claim more than the source shows.
 - `unknown`, with why, only when the diff and the evidence cannot tell.
 - Name no customer and no person: the answers are posted on the pull request.

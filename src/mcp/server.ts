@@ -35,6 +35,7 @@ interface McpBridgeServerOptions {
   reviewPublisher?: McpToolDeps['reviewPublisher'];
   checkSets?: boolean;
   autoUseAgentDescriptions?: boolean;
+  prAnswerBounds?: McpToolDeps['prAnswerBounds'];
   areaPaths?: () => AreaPathTree | null;
   permissions?: () => import('../agents/permissionDesk.js').PermissionDesk | undefined;
   openPr?: () => McpToolDeps['openPr'];
@@ -216,6 +217,7 @@ export class McpBridgeServer {
         reviewPublisher: this.opts.reviewPublisher,
         checkSets: this.opts.checkSets,
         autoUseAgentDescriptions: this.opts.autoUseAgentDescriptions,
+        prAnswerBounds: this.opts.prAnswerBounds,
         areaPaths: this.opts.areaPaths,
         permissions: this.opts.permissions?.(),
         openPr: this.opts.openPr?.(),

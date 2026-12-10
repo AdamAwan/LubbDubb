@@ -1,3 +1,4 @@
+import type { PrAnswerBounds } from '../../pr/prAnswersPolicy.js';
 import type { ReviewPublisher, ReviewRouter } from '../../review/extensionReview.js';
 import type { DispatchContext } from '../dispatcher.js';
 import type { AdmissionId, DispatchRuleId } from '../rules.js';
@@ -152,6 +153,8 @@ export interface StageContext {
   lessonsOn: boolean;
   /** `prAnswers.skill`, or null where `prAnswers.enabled` is off. → docs/spec/41-answers-on-a-pull-request.md */
   prAnswersSkill: string | null;
+  /** `prAnswers`' length bounds, stated in the appended level-and-verdict note. */
+  prAnswerBounds: PrAnswerBounds;
   validationRoot: string;
   liveLocalRun: LocalRun | null;
   /** The local queue's running entry, when the queue is on; for a preview, `show` is what to show. → docs/spec/37-the-local-queue.md#running-the-head */

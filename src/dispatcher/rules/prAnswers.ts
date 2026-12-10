@@ -1,6 +1,6 @@
 import { issueOrigin } from '../../plans/planning.js';
 import { currentPlanSummary, liveParts } from '../../plans/parts.js';
-import { answersBranch, answersOrigin, isAnswersOriginOf } from '../../pr/prAnswers.js';
+import { answersBranch, answersFormNote, answersOrigin, isAnswersOriginOf } from '../../pr/prAnswers.js';
 import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { RawAction, StageContext } from './context.js';
 
@@ -40,7 +40,9 @@ export function prAnswers(s: StageContext): void {
               base: pr.baseBranch ?? s.defaultBranch,
               head,
               skill,
-            }) + evidence(s, owed.issueNumber),
+            }) +
+            answersFormNote(s.prAnswerBounds) +
+            evidence(s, owed.issueNumber),
           originRef: origin,
           originTitle: pr.title,
           originSummary: `PR #${pr.number} on branch ${pr.branch} · the four questions at ${head}`,

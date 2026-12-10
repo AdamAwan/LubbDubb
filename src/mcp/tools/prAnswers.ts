@@ -1,17 +1,28 @@
 import { z } from 'zod';
 import { toolSchema } from '../schema.js';
-import { answersTarget, lookAtPath, PR_ANSWER_QUESTIONS, PR_ANSWERS } from '../../pr/prAnswers.js';
+import { answersTarget, lookAtPath, PR_ANSWER_LEVELS, PR_ANSWER_QUESTIONS, PR_ANSWERS } from '../../pr/prAnswers.js';
+import { DEFAULT_PR_ANSWERS, type PrAnswerBounds } from '../../pr/prAnswersPolicy.js';
 import { toolError } from '../protocol.js';
-import type { PrAnswer, PrAnswerQuestion } from '../../types.js';
+import type { PrAnswer, PrAnswerLevel, PrAnswerQuestion } from '../../types.js';
 import type { ToolFactory } from './context.js';
 
 // → docs/spec/41-answers-on-a-pull-request.md#the-tool
 
 const Answer = z
   .object({
+    level: z
+      .enum(['clear', 'look', 'stop'])
+      .describe(
+        'With an answer: `clear` (take it as read), `look` (worth a read) or `stop` (read before merge). The harness draws the light from it.',
+      )
+      .optional(),
+    verdict: z
+      .string()
+      .describe('With an answer: a few words that carry it on their own, e.g. "Nothing." or "Yes, one difference."')
+      .optional(),
     answer: z
       .string()
-      .describe('The answer, in a line or two. "Tiny" with its reason is a complete answer.')
+      .describe('The answer, in a sentence or two. "Tiny" with its reason is a complete answer.')
       .optional(),
     restsOn: z
       .string()
@@ -24,7 +35,7 @@ const Answer = z
       )
       .optional(),
   })
-  .describe('Either `answer` with `restsOn`, or `unknown` alone.');
+  .describe('Either `level`, `verdict`, `answer` and `restsOn`, or `unknown` alone.');
 
 const PrAnswersInput = z.object({
   askedFor: Answer.describe('Is this what we asked for?'),
@@ -50,8 +61,8 @@ const FIELDS: Readonly<Record<PrAnswerQuestion, 'askedFor' | 'undone' | 'missing
 export const prAnswers: ToolFactory = ({ deps, agent, task, ok }) => ({
   description:
     'Report your answers to the four questions about the pull request you were dispatched for. Each is ' +
-    'either an answer with what it rests on, or `unknown` with why the diff and the evidence cannot tell. ' +
-    'The harness writes them into the pull request’s body, marked as its own, and replaces them on the next ' +
+    'either an answer with its level, verdict and what it rests on, or `unknown` with why the diff and the ' +
+    'evidence cannot tell. A field past its length bound is refused, not cut. The harness writes them into the pull request’s body, marked as its own, and replaces them on the next ' +
     'head commit. Name no customer and no person: the body is posted on the provider.',
   inputSchema: toolSchema(PrAnswersInput),
   handler: (args) => {
@@ -62,9 +73,10 @@ export const prAnswers: ToolFactory = ({ deps, agent, task, ok }) => ({
           `was dispatched for ${task.originRef ?? 'no origin'}. Nothing was recorded.`,
       );
     const input = args as Record<string, unknown>;
+    const bounds = deps.prAnswerBounds ?? DEFAULT_PR_ANSWERS;
     const answers = {} as Record<PrAnswerQuestion, PrAnswer>;
     for (const question of PR_ANSWER_QUESTIONS) {
-      const read = readAnswer(input[FIELDS[question]]);
+      const read = readAnswer(input[FIELDS[question]], bounds);
       if (typeof read === 'string')
         return toolError(`pr_answers rejected: \`${FIELDS[question]}\` ${read} Nothing was recorded.`);
       answers[question] = read;
@@ -99,17 +111,36 @@ function readLookAt(raw: unknown): string[] | string {
 }
 
 /** The answer, or why it is refused. */
-function readAnswer(raw: unknown): PrAnswer | string {
+function readAnswer(raw: unknown, bounds: PrAnswerBounds): PrAnswer | string {
   if (typeof raw !== 'object' || raw === null) return 'is missing: every question needs an answer or `unknown`.';
-  const { answer, restsOn, unknown } = raw as { answer?: unknown; restsOn?: unknown; unknown?: unknown };
+  const { answer, restsOn, unknown, level, verdict } = raw as Record<string, unknown>;
   const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
-  const tooLong = [answer, restsOn, unknown].some((v) => text(v).length > PR_ANSWERS.maxChars);
-  if (tooLong) return `runs past ${PR_ANSWERS.maxChars} characters. An answer is a line or two.`;
+  const past = (name: string, v: unknown, max: number): string | null =>
+    text(v).length > max
+      ? `\`${name}\` runs past ${max} characters (${text(v).length}). Shorten it; it is not cut.`
+      : null;
+  const tooLong =
+    past('answer', answer, bounds.maxAnswerChars) ??
+    past('unknown', unknown, bounds.maxAnswerChars) ??
+    past('verdict', verdict, bounds.maxVerdictChars) ??
+    past('restsOn', restsOn, bounds.maxRestsOnChars);
+  if (tooLong !== null) return tooLong;
   if (text(unknown) !== '') {
     if (text(answer) !== '') return 'has both an answer and `unknown`. Send one.';
+    if (level !== undefined)
+      return 'has a `level` with `unknown`. An unknown has no level; the harness draws it as unknown.';
     return { kind: 'unknown', why: text(unknown) };
   }
   if (text(answer) === '') return 'has no answer. Send `answer` with `restsOn`, or `unknown` with why.';
   if (text(restsOn) === '') return 'does not say what it rests on. An answer never claims more than its source.';
-  return { kind: 'answer', answer: text(answer), restsOn: text(restsOn) };
+  if (!PR_ANSWER_LEVELS.includes(level as PrAnswerLevel))
+    return `has no \`level\`. Send one of ${PR_ANSWER_LEVELS.map((l) => `\`${l}\``).join(', ')}.`;
+  if (text(verdict) === '') return 'has no `verdict`: a few words that carry the answer on their own.';
+  return {
+    kind: 'answer',
+    level: level as PrAnswerLevel,
+    verdict: text(verdict),
+    answer: text(answer),
+    restsOn: text(restsOn),
+  };
 }

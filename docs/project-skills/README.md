@@ -105,7 +105,8 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
   look for what was asked.
 - **Without it:** the built-in prompt's rules, the same for every product.
 - **Advice:** list what is irreversible in your product and where it lives; say how to judge reach
-  by path. No customer's or person's name: the answers are posted on the pull request.
+  by path, and when each level (`stop`, `look`, `clear`) applies. The harness draws the light; the
+  skill only says when each applies. No customer's or person's name: the answers are posted on the pull request.
 
 ### `proof-plan`
 

@@ -57,6 +57,24 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'The project\u2019s skill that says how to answer the four questions for this product.',
   },
   {
+    path: 'prAnswers.maxAnswerChars',
+    type: 'number',
+    access: 'advanced',
+    why: 'Longest answer, or reason for `unknown`, `pr_answers` accepts. Past it the call is refused, never cut.',
+  },
+  {
+    path: 'prAnswers.maxVerdictChars',
+    type: 'number',
+    access: 'advanced',
+    why: 'Longest verdict, the few words that open each answer, `pr_answers` accepts.',
+  },
+  {
+    path: 'prAnswers.maxRestsOnChars',
+    type: 'number',
+    access: 'advanced',
+    why: 'Longest statement of what an answer rests on that `pr_answers` accepts.',
+  },
+  {
     path: 'review.blocking',
     type: 'boolean',
     access: 'plain',
