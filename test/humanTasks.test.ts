@@ -182,19 +182,21 @@ test('request_human_task is advertised, and identity is structural', async () =>
   );
   assert.ok(tool, 'the tool is built, so the name and the module agree');
   const schema = tool.inputSchema as { properties: Record<string, unknown> };
-  assert.deepEqual(Object.keys(schema.properties).sort(), ['blocking', 'detail', 'title', 'why_you']);
+  assert.deepEqual(Object.keys(schema.properties).sort(), ['blocking', 'detail', 'situation', 'title', 'why_you']);
 
   const res = await callTool(system, agent, 'request_human_task', {
     title: 'Enable the staging webhook in the Stripe dashboard',
     detail: 'Dashboard → Developers → Webhooks.',
     why_you: 'Needs a Stripe login no agent has',
     blocking: 'The webhook part cannot be tested',
+    situation: 'Payment events never reach staging because no webhook is registered there.',
   });
   assert.equal(res.isError, false);
   const [filed] = system.store.humanTasks.listHumanTasks();
   assert.ok(filed);
   assert.equal(filed!.whyYou, 'Needs a Stripe login no agent has');
   assert.equal(filed!.blocking, 'The webhook part cannot be tested');
+  assert.equal(filed!.situation, 'Payment events never reach staging because no webhook is registered there.');
   assert.equal(filed!.agentId, agent.id);
   assert.equal(filed!.originRef, 'issue:12', 'the origin comes from the credential, not an argument');
   assert.match(res.text, /Nobody is dispatched/);
@@ -220,6 +222,18 @@ test('an ask that does not say why a person is needed is refused, and nothing is
   assert.equal(system.store.humanTasks.listHumanTasks().length, 0);
 });
 
+test('an ask that does not say what the issue is is refused, and nothing is written', async () => {
+  const system = build();
+  const agent = pickupAgent(system);
+  const res = await callTool(system, agent, 'request_human_task', {
+    title: 'Look at the rendered screen',
+    why_you: 'Only a person can judge the layout',
+  });
+  assert.equal(res.isError, true);
+  assert.match(res.text, /situation is required/);
+  assert.equal(system.store.humanTasks.listHumanTasks().length, 0);
+});
+
 test('nothing in the dispatcher reads human tasks — a standalone one blocks nothing', async () => {
   const system = build();
   system.store.world.setWorldBaseline(world([issue(12)]));
@@ -227,6 +241,7 @@ test('nothing in the dispatcher reads human tasks — a standalone one blocks no
   await callTool(system, agent, 'request_human_task', {
     title: 'Look at the rendered screen',
     why_you: 'Only a person can judge the layout',
+    situation: 'The new settings page renders, but no test can say whether it looks right.',
   });
 
   const before = system.store.humanTasks.listHumanTasks();

@@ -81,7 +81,12 @@ function askedIn(input: TurnInput): number | null {
 
 const asks: Script = async (input, call) => {
   if (input.message.includes('[goal_opened]'))
-    await call('ask_operator', { prompt: 'Which customers first?\nThe ticket names none.', reason: 'ticket silent' });
+    await call('ask_operator', {
+      prompt: 'Which customers first?\nThe ticket names none.',
+      reason: 'ticket silent',
+      situation: 'The ticket leaves this open.',
+      expected: 'Pick one',
+    });
   else await call('hold', { reason: 'waiting' });
 };
 

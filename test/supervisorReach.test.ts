@@ -66,6 +66,8 @@ test('ask_operator raises one card with the supervisor mark, one-tap options, an
     options: ['Empty file', 'No file'],
     recommend: 'Empty file',
     reason: 'the ticket does not say',
+    situation: 'Exporting an account with no rows: the ticket does not say what to produce.',
+    expected: 'Pick one',
   });
   assert.equal(raised.isError, false, raised.text);
 
@@ -80,10 +82,14 @@ test('ask_operator raises one card with the supervisor mark, one-tap options, an
     options: ['Empty file', 'No file'],
     recommend: 'Empty file',
     whyYou: 'the ticket does not say',
+    situation: 'Exporting an account with no rows: the ticket does not say what to produce.',
+    expected: 'Pick one',
   });
   const row = askQueue(system).find((r) => r.id === card.id && r.goalRef === 'issue:12');
   assert.ok(row);
   assert.equal(row.frame.why, 'the ticket does not say', 'the reason is the card’s why, not only the feed’s');
+  assert.equal(row.frame.issue, 'Exporting an account with no rows: the ticket does not say what to produce.');
+  assert.equal(row.frame.expected, 'Pick one');
   assert.deepEqual(feedTexts(system, 'asked'), [
     'card: Should an empty account export an empty file? — the ticket does not say',
   ]);
@@ -93,15 +99,32 @@ test('a goal holds at most three open supervisor cards; a fourth is refused, nam
   const system = build();
   const ids: string[] = [];
   for (const n of [1, 2, 3]) {
-    const r = await call(system, 'ask_operator', { prompt: `Question ${n}?`, reason: 'r' });
+    const r = await call(system, 'ask_operator', {
+      prompt: `Question ${n}?`,
+      reason: 'r',
+      situation: 'The ticket leaves this open.',
+      expected: 'Pick one',
+    });
     ids.push(r.json.card);
   }
-  const fourth = await call(system, 'ask_operator', { prompt: 'Question 4?', reason: 'r' });
+  const fourth = await call(system, 'ask_operator', {
+    prompt: 'Question 4?',
+    reason: 'r',
+    situation: 'The ticket leaves this open.',
+    expected: 'Pick one',
+  });
   assert.equal(fourth.isError, true);
   for (const id of ids) assert.match(fourth.text, new RegExp(id));
   assert.equal(system.store.escalations.listOpenEscalations().length, 3);
 
-  const bad = await call(system, 'ask_operator', { prompt: 'Q?', options: ['a'], recommend: 'b', reason: 'r' });
+  const bad = await call(system, 'ask_operator', {
+    prompt: 'Q?',
+    options: ['a'],
+    recommend: 'b',
+    reason: 'r',
+    situation: 'The ticket leaves this open.',
+    expected: 'Pick one',
+  });
   assert.equal(bad.isError, true);
 
   const other = buildSupervisorTools(system.supervisor.deps, { goal: 13, wakeId: 't' });
@@ -110,7 +133,10 @@ test('a goal holds at most three open supervisor cards; a fourth is refused, nam
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: { name: 'ask_operator', arguments: { prompt: 'Q?', reason: 'r' } },
+      params: {
+        name: 'ask_operator',
+        arguments: { prompt: 'Q?', reason: 'r', situation: 'The ticket leaves this open.', expected: 'Pick one' },
+      },
     },
     other,
   );
@@ -125,7 +151,13 @@ test('answering a supervisor card is an operator_answered event, never typed int
     return true;
   };
   system.agents.isLive = () => true;
-  const raised = await call(system, 'ask_operator', { prompt: 'Empty file?', options: ['Yes', 'No'], reason: 'r' });
+  const raised = await call(system, 'ask_operator', {
+    prompt: 'Empty file?',
+    options: ['Yes', 'No'],
+    reason: 'r',
+    situation: 'The ticket leaves this open.',
+    expected: 'Pick one',
+  });
   const result = system.escalations.answer(raised.json.card, 'Yes');
   assert.equal(result.routing, 'settled_by_event');
 
@@ -152,7 +184,12 @@ test('answering a supervisor card is an operator_answered event, never typed int
 
 test('dismissing a supervisor card is an operator_answered event too', async () => {
   const system = build();
-  const raised = await call(system, 'ask_operator', { prompt: 'Empty file?', reason: 'r' });
+  const raised = await call(system, 'ask_operator', {
+    prompt: 'Empty file?',
+    reason: 'r',
+    situation: 'The ticket leaves this open.',
+    expected: 'Pick one',
+  });
   system.escalations.dismiss(raised.json.card, 'not now');
   assert.deepEqual(
     answeredEvents(system).map((e) => [e.summary, e.dedupeKey]),

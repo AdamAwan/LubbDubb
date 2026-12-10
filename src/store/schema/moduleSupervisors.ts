@@ -44,7 +44,9 @@ CREATE TABLE IF NOT EXISTS module_questions (
   gap_label     TEXT,  -- the feature's gap label when it passed the question up → docs/spec/25-insights.md#labels
   gap_line      TEXT,
   gap_source    TEXT,  -- the feature's gap source, where it gave one
-  from_question INTEGER -- the goal's feature_questions row it was passed up from
+  from_question INTEGER, -- the goal's feature_questions row it was passed up from
+  situation     TEXT,  -- what the issue is, as the asker said
+  expected      TEXT   -- what the operator must do, as it said
 );
 CREATE INDEX IF NOT EXISTS module_questions_open ON module_questions (module, id) WHERE status = 'open';
 `;

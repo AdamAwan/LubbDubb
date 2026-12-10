@@ -20,7 +20,7 @@ import { PauseStore, PAUSE_COLUMNS } from './pauses.js';
 import { ListenStore } from './listen.js';
 import { HandledStore } from './handled.js';
 import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
-import { FeatureSupervisorStore } from './featureSupervisors.js';
+import { FeatureSupervisorStore, FEATURE_SUPERVISOR_COLUMNS } from './featureSupervisors.js';
 import { ModuleSupervisorStore, MODULE_SUPERVISOR_COLUMNS } from './moduleSupervisors.js';
 import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
@@ -206,6 +206,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
     APP_ERROR_COLUMNS,
     SUPERVISOR_COLUMNS,
     MODULE_SUPERVISOR_COLUMNS,
+    FEATURE_SUPERVISOR_COLUMNS,
   ]) {
     addedColumns.push(...ensureColumns(db, columns));
   }

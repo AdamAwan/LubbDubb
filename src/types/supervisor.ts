@@ -266,6 +266,9 @@ export interface FeatureQuestion {
   options: string[] | null;
   recommend: string | null;
   reason: string;
+  /** What the issue is and what the operator must do, as the asker said. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  situation: string | null;
+  expected: string | null;
   status: FeatureQuestionStatus;
   answer: string | null;
   escalationId: string | null;
@@ -299,6 +302,9 @@ export interface ModuleQuestion {
   reason: string;
   /** What the feature supervisor added when it passed the question up. */
   note: string | null;
+  /** What the issue is and what the operator must do, as the asker said. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  situation: string | null;
+  expected: string | null;
   status: ModuleQuestionStatus;
   answer: string | null;
   escalationId: string | null;

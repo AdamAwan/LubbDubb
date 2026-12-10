@@ -77,7 +77,7 @@ const bare = (line: string): string => line.trim().replace(/\.$/, '');
 /** The kind's own frame, with the parts held behind the ask said after whatever else waits on it. */
 function frameOf(row: AskDraft, state: AskInputs): AskFrame {
   const said = CARDS[row.kind].frame(row, state);
-  const own = { why: bare(said.why), waiting: said.waiting === null ? null : bare(said.waiting) };
+  const own = { ...said, why: bare(said.why), waiting: said.waiting === null ? null : bare(said.waiting) };
   if (row.holding === 0) return own;
   const held = `${row.holding} later part${row.holding === 1 ? '' : 's'} of the plan can’t start until then`;
   return { ...own, waiting: own.waiting === null ? held : `${own.waiting}; ${held}` };

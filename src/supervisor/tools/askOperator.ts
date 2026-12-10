@@ -16,13 +16,32 @@ import type { ToolCallResult } from '../../mcp/protocol.js';
 
 // → docs/spec/05-reaching-the-operator.md#a-card, docs/spec/22-feature-supervisor.md#questions
 
-const schema = z.object({
+export const askOperatorSchema = z.object({
   prompt: z.string().trim().min(1).describe('The question, answerable in one tap.'),
   options: z.array(z.string().trim().min(1)).max(4).optional().describe('Up to four short answers.'),
   recommend: z.string().optional().describe('The option you would choose.'),
   reason: reasonField.describe(
     'Required. One line, written for the operator, saying why a person has to decide this. The card shows it under the prompt, and the feed shows it for this call.',
   ),
+  situation: z
+    .string()
+    .trim()
+    .min(1)
+    .max(600)
+    .describe(
+      'Required. What the issue is, for an operator who has not read your notes: what you were looking at, what you ' +
+        'found, and what is at stake. Two or three plain sentences. The card shows it as "The issue".',
+    ),
+  expected: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .refine((s) => !s.includes('\n'), 'expected must be one line')
+    .describe(
+      'Required. One line saying what the operator must do: "Pick one of the options", "Confirm the cut-off date". ' +
+        'The card shows it as "From you".',
+    ),
   blocking: z
     .string()
     .trim()
@@ -31,7 +50,7 @@ const schema = z.object({
     .describe('One line on what waits on the answer. The card shows it. Omit it when nothing does.'),
 });
 
-type Ask = z.output<typeof schema>;
+type Ask = z.output<typeof askOperatorSchema>;
 
 /** A goal under a live feature supervisor asks it first; only what it cannot answer reaches the operator. */
 function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): ToolCallResult {
@@ -47,6 +66,8 @@ function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): Tool
     options: ask.options ?? null,
     recommend: ask.recommend ?? null,
     reason: ask.reason,
+    situation: ask.situation,
+    expected: ask.expected,
   });
   deps.events.enqueue({
     goal: feature,
@@ -58,6 +79,8 @@ function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): Tool
       ...(ask.options === undefined ? {} : { options: ask.options }),
       ...(ask.recommend === undefined ? {} : { recommend: ask.recommend }),
       why: ask.reason,
+      situation: ask.situation,
+      expected: ask.expected,
     },
     dedupeKey: `feature_question:${question.id}`,
   });
@@ -75,11 +98,11 @@ export const askOperator: SupervisorToolFactory = (ctx) => ({
     'Raise one card for the operator on your goal. The answer reaches you as an operator_answered event. ' +
     'Where your goal belongs to a feature with a supervisor, the question goes to that supervisor first and ' +
     'its answer reaches you as feature_answered. A goal holds at most three open cards and questions together.',
-  inputSchema: toolSchema(schema),
+  inputSchema: toolSchema(askOperatorSchema),
   handler: (args) => {
-    const parsed = parseArgs(ctx, 'ask_operator', schema, args);
+    const parsed = parseArgs(ctx, 'ask_operator', askOperatorSchema, args);
     if (!parsed.ok) return parsed.result;
-    const { prompt, options, recommend, reason, blocking } = parsed.value;
+    const { prompt, options, recommend, reason, blocking, situation, expected } = parsed.value;
     const feature = liveFeatureOf(ctx.deps, ctx.caller.goal);
     if (feature !== null && feature !== ctx.caller.goal) return askFeature(ctx, feature, parsed.value);
     const card = raiseCard(ctx, {
@@ -90,6 +113,8 @@ export const askOperator: SupervisorToolFactory = (ctx) => ({
       ...(recommend === undefined ? {} : { recommend }),
       reason,
       ...(blocking === undefined ? {} : { blocking }),
+      situation,
+      expected,
       feedText: `card: ${oneLine(prompt)}`,
     });
     if (!card.ok) return card.result;

@@ -13,6 +13,8 @@ export interface HumanTask {
   whyYou: string | null;
   /** What waits on it being done, as its author said; null where nothing does. */
   blocking: string | null;
+  /** What the issue is, as its author said. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  situation?: string | null;
   originRef: string | null;
   partId: string | null;
   kind: HumanTaskKind;
@@ -26,7 +28,8 @@ export interface HumanTask {
   dismissedAt: string | null;
 }
 
-export type HumanTaskInput = Pick<HumanTask, 'title' | 'detail'> & Partial<Pick<HumanTask, 'whyYou' | 'blocking'>>;
+export type HumanTaskInput = Pick<HumanTask, 'title' | 'detail'> &
+  Partial<Pick<HumanTask, 'whyYou' | 'blocking' | 'situation'>>;
 
 export type EscalationType = 'approve_change' | 'answer_question' | 'resolve_ambiguity' | 'review_reply';
 
@@ -40,6 +43,10 @@ export interface AgentAsk {
   whyYou?: string;
   /** What else waits on the answer, beyond the asking agent itself. */
   blocking?: string;
+  /** What the issue is. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  situation?: string;
+  /** What the person is expected to do. */
+  expected?: string;
 }
 
 export interface AgentAskQuestion {
@@ -69,6 +76,8 @@ export interface EscalationContext {
   /** The author's own frame for the card. → docs/spec/11-needs-you.md#one-card */
   whyYou?: string;
   blocking?: string;
+  situation?: string;
+  expected?: string;
   [key: string]: unknown;
 }
 

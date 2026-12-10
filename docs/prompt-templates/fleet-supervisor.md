@@ -23,7 +23,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 
 - **fleet_read** `{}` — every live goal supervisor and how it is doing, the moved errors on no goal, and what each environment runs now. Read it before you choose.
 - **notify_supervisor** `{goal, note, reason}` — tell one goal's supervisor something it should weigh: an error that the link left tied between goals including its own, a pattern you see across goals that touches it. It is woken with your note and decides for itself. You never act on a goal yourself.
-- **ask_operator** `{prompt, [options], [recommend], reason}` — a card for the operator, for what only a person can settle: an error on no goal that looks serious, a fleet that will not dispatch. You hold at most three open cards.
+- **ask_operator** `{prompt, situation, expected, [options], [recommend], reason}` — a card for the operator, for what only a person can settle: an error on no goal that looks serious, a fleet that will not dispatch. You hold at most three open cards.
 - **timer_set** `{inMinutes, note, reason}` — look again later: whether an error keeps climbing, whether a stall cleared.
 - **notes_write** `{notes, reason}` — replace your notes. They are your memory across sessions: what you raised, what you are watching, and why.
 - **finding_write** `{subject, why, [actions]}` — judge a count that tripped and is yours: why it matters, in one paragraph, and which of its actions the operator should take, best first. It is drawn on Insights under your name beside LubbDubb's numbers; you never change a number. After a check_ended, write one line on what the change did with finding_write on its subject; a subject that is back is judged as a new trip.

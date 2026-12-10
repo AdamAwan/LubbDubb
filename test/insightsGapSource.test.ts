@@ -96,7 +96,12 @@ function asked(input: TurnInput, kind: string): number | null {
 
 const goalAsks: Script = async (input, call) => {
   if (input.message.includes('[goal_opened]'))
-    await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' });
+    await call('ask_operator', {
+      prompt: 'Retry a failed charge?',
+      reason: 'ticket silent',
+      situation: 'The ticket leaves this open.',
+      expected: 'Pick one',
+    });
   else await call('hold', { reason: 'waiting' });
 };
 

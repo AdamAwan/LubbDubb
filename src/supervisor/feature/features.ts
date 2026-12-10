@@ -75,6 +75,17 @@ export function featureContextFor(
   };
 }
 
+/** The asker's brief, for the card a passed-on question becomes. → docs/spec/11-needs-you.md#what-an-author-must-say */
+export function briefOf(question: { situation: string | null; expected: string | null }): {
+  situation?: string;
+  expected?: string;
+} {
+  return {
+    ...(question.situation === null ? {} : { situation: question.situation }),
+    ...(question.expected === null ? {} : { expected: question.expected }),
+  };
+}
+
 type ForwardDeps = Pick<SupervisorDeps, 'store' | 'feed' | 'escalations'>;
 
 /** Puts a goal's question to the operator as the goal's own card, which the goal hears answered, and records its gap. */
@@ -103,6 +114,7 @@ export function forwardQuestion(
       feature: question.feature,
       ...(options === undefined ? {} : { options }),
       ...(question.recommend === null ? {} : { recommend: question.recommend }),
+      ...briefOf(question),
     },
   });
   if (!deps.store.features.settle(question.id, 'forwarded', null, escalation.id)) return false;

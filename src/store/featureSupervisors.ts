@@ -1,7 +1,12 @@
 import type { FeatureQuestion, FeatureQuestionStatus } from '../types.js';
 import type { StoreContext } from './context.js';
+import type { ColumnMigrations } from './migrate.js';
 
 // → docs/spec/22-feature-supervisor.md
+
+export const FEATURE_SUPERVISOR_COLUMNS: ColumnMigrations = {
+  feature_questions: { situation: 'TEXT', expected: 'TEXT' },
+};
 
 interface QuestionRow {
   id: number;
@@ -16,6 +21,8 @@ interface QuestionRow {
   escalation_id: string | null;
   created_at: string;
   settled_at: string | null;
+  situation: string | null;
+  expected: string | null;
 }
 
 function questionFrom(row: QuestionRow): FeatureQuestion {
@@ -27,6 +34,8 @@ function questionFrom(row: QuestionRow): FeatureQuestion {
     options: row.options === null ? null : (JSON.parse(row.options) as string[]),
     recommend: row.recommend,
     reason: row.reason,
+    situation: row.situation ?? null,
+    expected: row.expected ?? null,
     status: row.status,
     answer: row.answer,
     escalationId: row.escalation_id,
@@ -42,6 +51,8 @@ interface AskInput {
   options: string[] | null;
   recommend: string | null;
   reason: string;
+  situation?: string | null;
+  expected?: string | null;
 }
 
 export class FeatureSupervisorStore {
@@ -92,8 +103,8 @@ export class FeatureSupervisorStore {
   ask(input: AskInput): FeatureQuestion {
     const row = this.ctx
       .prep(
-        `INSERT INTO feature_questions (feature, goal, prompt, options, recommend, reason, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO feature_questions (feature, goal, prompt, options, recommend, reason, situation, expected, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         input.feature,
@@ -102,6 +113,8 @@ export class FeatureSupervisorStore {
         input.options === null ? null : JSON.stringify(input.options),
         input.recommend,
         input.reason,
+        input.situation ?? null,
+        input.expected ?? null,
         this.ctx.now(),
       ) as QuestionRow;
     return questionFrom(row);

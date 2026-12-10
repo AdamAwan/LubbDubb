@@ -31,7 +31,7 @@ A project's judgement skill can sharpen it ([07](07-project-knowledge.md#the-jud
 
 ## A card
 
-`ask_operator { prompt, options?, recommend?, reason }` (`src/supervisor/tools/askOperator.ts`)
+`ask_operator { prompt, situation, expected, options?, recommend?, reason, blocking? }` (`src/supervisor/tools/askOperator.ts`)
 raises one escalation of type `answer_question` on the goal, through the escalation inbox every other
 ask uses (`raiseCard`, `src/supervisor/cards.ts`). It appears on Needs you like any other ask, under
 the goal, since its context's `originRef` is the goal's root origin.

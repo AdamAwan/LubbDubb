@@ -49,6 +49,10 @@ export interface AskFrame {
   why: string;
   /** What stands still until it is answered, or null where nothing does. One line. */
   waiting: string | null;
+  /** What the issue is, where the author said. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  issue?: string;
+  /** What the person is expected to do, where the author said. One line. */
+  expected?: string;
 }
 
 /** One kind of card: how it is named and drawn, where it sorts, and how it says why it is yours. */
@@ -83,13 +87,21 @@ export function taskOf(row: AskDraft, inputs: AskInputs): HumanTask | undefined 
   return subject.type === 'human_task' ? (inputs.humanTasks ?? []).find((t) => t.id === subject.taskId) : undefined;
 }
 
+const said = (text: string | null | undefined): string => text?.trim() ?? '';
+
 /** What the author of an escalation or task said for themselves, where they said it. */
 export function authoredFrame(
-  source: { whyYou?: string | null; blocking?: string | null } | undefined,
+  source:
+    | { whyYou?: string | null; blocking?: string | null; situation?: string | null; expected?: string | null }
+    | undefined,
 ): Partial<AskFrame> {
-  const why = source?.whyYou?.trim() ?? '';
-  const waiting = source?.blocking?.trim() ?? '';
-  return { ...(why === '' ? {} : { why }), ...(waiting === '' ? {} : { waiting }) };
+  const lines = {
+    why: said(source?.whyYou),
+    waiting: said(source?.blocking),
+    issue: said(source?.situation),
+    expected: said(source?.expected),
+  };
+  return Object.fromEntries(Object.entries(lines).filter(([, v]) => v !== '')) as Partial<AskFrame>;
 }
 
 /** "The agent on “…” is parked until you answer", or the bare form where the agent has no task title. */

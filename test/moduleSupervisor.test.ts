@@ -145,7 +145,14 @@ function askAndPassUp(): Record<number, Script> {
   return {
     [GOAL]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+        json(
+          await call('ask_operator', {
+            prompt: 'Retry a failed charge?',
+            reason: 'ticket silent',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'waiting' });
     },
     [FEATURE]: async (input, call) => {
@@ -284,7 +291,14 @@ test('a goal’s question its feature cannot answer goes to the module, whose an
     ...askAndPassUp(),
     [GOAL]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+        json(
+          await call('ask_operator', {
+            prompt: 'Retry a failed charge?',
+            reason: 'ticket silent',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'heard' });
     },
     [MODULE]: async (input, call) => {
@@ -324,6 +338,8 @@ test('a question the module passes on, or leaves open, is the goal’s card, and
   assert.equal(card.context.feature, FEATURE);
   assert.equal(card.context.module, MODULE);
   assert.match(card.prompt, /From the supervisor of feature #50: requirements say nothing/);
+  assert.equal(card.context.situation, 'The ticket leaves this open.', 'the asker’s brief survives the pass-on');
+  assert.equal(card.context.expected, 'Pick one');
   const gap = system.store.labels.useOf('gap', `escalation:${card.id}`);
   assert.deepEqual(
     [gap?.label, gap?.by],
@@ -372,7 +388,15 @@ test('a feature in no module passes a goal’s question straight to the operator
   const { system, brain } = await placed();
   scripted(brain, {
     [LONE_GOAL]: async (input, call) => {
-      if (heard(input, 'goal_opened')) json(await call('ask_operator', { prompt: 'Which format?', reason: 'unclear' }));
+      if (heard(input, 'goal_opened'))
+        json(
+          await call('ask_operator', {
+            prompt: 'Which format?',
+            reason: 'unclear',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'waiting' });
     },
     [LONE]: async (input, call) => {
@@ -402,7 +426,16 @@ test('a feature’s own question goes to its module first', async () => {
   scripted(brain, {
     [FEATURE]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        assert.ok(json(await call('ask_operator', { prompt: 'Split refunds out?', reason: 'scope' })).question);
+        assert.ok(
+          json(
+            await call('ask_operator', {
+              prompt: 'Split refunds out?',
+              reason: 'scope',
+              situation: 'The ticket leaves this open.',
+              expected: 'Pick one',
+            }),
+          ).question,
+        );
       else await call('hold', { reason: 'nothing' });
     },
   });
@@ -411,6 +444,8 @@ test('a feature’s own question goes to its module first', async () => {
   assert.ok(card, 'the module held, so its turn end passed the question on');
   assert.equal(card.context.originRef, 'issue:50');
   assert.deepEqual(card.context.supervisor, { goal: FEATURE, kind: 'card' });
+  assert.equal(card.context.situation, 'The ticket leaves this open.', 'the asker’s brief survives the pass-on');
+  assert.equal(card.context.expected, 'Pick one');
   assert.ok(
     brain.turns.some((t) => t.goal === MODULE && /Question \d+ from feature #50: Split refunds out\?/.test(t.message)),
   );
@@ -723,7 +758,14 @@ test('a goal placed in a module with no Feature is not its module supervisor’s
     },
     [ORPHAN]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+        json(
+          await call('ask_operator', {
+            prompt: 'Retry a failed charge?',
+            reason: 'ticket silent',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'waiting' });
     },
   });
