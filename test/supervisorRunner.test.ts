@@ -52,7 +52,7 @@ function harness() {
     effort: 'medium',
     systemPrompt: () => 'You are the supervisor.',
     channel: {
-      open: (caller) => ({ token: `tok-${caller.goal}`, configPath: `/tmp/tok-${caller.goal}.json` }),
+      open: (caller) => ({ token: `tok-${caller.goal}`, configPath: `/tmp/tok-${caller.goal}.json`, why: null }),
       release: (token) => released.push(token),
     },
     spawn,

@@ -134,8 +134,17 @@ left, it:
    local cycle if a pick was added during the wake. If any goal has events waiting, the desk runs
    again at once, which is how events that arrived during the wake are delivered as the next one.
 5. On a failure: writes an `error` feed row, releases the events so the next wake carries them,
-   counts the failure and marks the supervisor `idle`. It is not retried until the desk next runs. A
-   goal whose wakes keep failing raises one card ([budget](#budget)).
+   counts the failure and marks the supervisor `idle`. It is not retried until a back-off has passed:
+   30 seconds after the first failure in a row, doubling with each one after it, capped at five
+   minutes, and cleared by a wake that does not fail. A goal whose wakes keep failing raises one card
+   ([budget](#budget)).
+
+A wake that fails before a turn was launched (the tool channel is not listening, its launch config
+could not be written, `sources.mcpConfig` is refused, or the process could not be spawned) ends with
+outcome `unlaunched` rather than `failed`, and its `error` row names which of those it was, with the
+underlying message for a launch config that could not be written. Each channel (`SupervisorChannel`
+and the workers' `McpBridgeServer`) makes its config folder again before every launch config it
+writes, so a folder removed under a running harness costs no wake.
 
 A wake runs beside the cycle that started it and is never awaited by it, and nothing a turn does can
 fail a cycle. On boot, a supervisor a crash left `waking` is set `idle` and every claimed but
@@ -184,7 +193,8 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
   says so. It is not counted as a failed wake.
 
 `SupervisorBrain` (`src/supervisor/brain.ts`) is the seam: `runTurn({ goal, wakeId, message,
-sessionId, resume, tools }) → Promise<TurnOutcome>`, where the outcome is `ok`, `failed` with why, or
+sessionId, resume, tools }) → Promise<TurnOutcome>`, where the outcome is `ok`, `failed` with why
+(and `unlaunched` when no turn was started), or
 `limited` with the reset when known, each with its usage. The real brain is the process above, and
 reaches the tools through the channel; `tools` are the same tools built for the wake, which a test's
 scripted brain (`test/support/scriptedBrain.ts`, injected as the `supervisorBrain` build option)
@@ -295,9 +305,12 @@ and the evidence for it, not a transcript. They never copy the goal's ticket or 
 - `supervisor.maxWakes` turns run at once across the fleet. More wait.
 - A goal gets `supervisor.wakesPerHour` wakes in any hour (a feature's supervisor
   `supervisor.featureWakesPerHour`, [22](22-feature-supervisor.md); a module's
-  `supervisor.moduleWakesPerHour`, [24](24-module-supervisor.md)), counted from `supervisor_wakes`. Past that
+  `supervisor.moduleWakesPerHour`, [24](24-module-supervisor.md)), counted from `supervisor_wakes`,
+  leaving out `unlaunched` wakes, which spent no tokens: a fault that stops every launch must not
+  silence the goal for an hour after it is fixed. Past that
   its events queue and one `refused` feed row says so, and no further one until it wakes again.
-- The fleet gets `supervisor.fleetWakesPerHour` wakes in any hour, every goal's counted together.
+- The fleet gets `supervisor.fleetWakesPerHour` wakes in any hour, every goal's counted together,
+  `unlaunched` ones left out.
   Past that no goal wakes, every goal's events stay queued, and one `refused` feed row with no goal
   says so, with no further one until the count falls back under the budget. It is what keeps a first
   boot on many watched tickets from spending a model turn on each at once.

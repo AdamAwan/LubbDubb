@@ -224,12 +224,16 @@ export class SupervisorStore {
     return rows.map(timerFrom);
   }
 
+  /** Wakes that never launched a turn are not counted. */
   countWakesSince(goal: number | null, sinceIso: string): number {
+    const launched = `(outcome IS NULL OR outcome != 'unlaunched')`;
     const row = (
       goal === null
-        ? this.ctx.prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE started_at >= ?`).get(sinceIso)
+        ? this.ctx
+            .prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE started_at >= ? AND ${launched}`)
+            .get(sinceIso)
         : this.ctx
-            .prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE goal = ? AND started_at >= ?`)
+            .prep(`SELECT COUNT(*) AS n FROM supervisor_wakes WHERE goal = ? AND started_at >= ? AND ${launched}`)
             .get(goal, sinceIso)
     ) as { n: number };
     return row.n;

@@ -34,6 +34,8 @@ const DEBOUNCE_MS = 2_000;
 const HOUR_MS = 60 * 60_000;
 const UNKNOWN_RESET_PAUSE_MS = HOUR_MS;
 const FAILURES_BEFORE_CARD = 3;
+const RETRY_BASE_MS = 30_000;
+const RETRY_CAP_MS = 5 * 60_000;
 const UNLABELLED_SHOWN = 10;
 
 interface DeskDeps {
@@ -58,6 +60,7 @@ export class SupervisorDesk {
   private readonly waking = new Set<number>();
   private readonly inflight = new Set<Promise<void>>();
   private readonly budgetHeld = new Set<number>();
+  private readonly retryAt = new Map<number, number>();
   private fleetHeld = false;
   private pausedUntil: number | null = null;
   private timer: NodeJS.Timeout | null = null;
@@ -138,6 +141,7 @@ export class SupervisorDesk {
     const { store, now } = this.d.deps;
     const supervisor = store.supervisor.get(goal);
     if (!supervisor || supervisor.status !== 'idle' || this.waking.has(goal)) return;
+    if (now().getTime() < (this.retryAt.get(goal) ?? 0)) return;
     const since = new Date(now().getTime() - HOUR_MS).toISOString();
     if (store.supervisor.countWakesSince(goal, since) >= this.perHour(goal)) {
       this.holdForBudget(goal);
@@ -391,7 +395,12 @@ export class SupervisorDesk {
 
   private finish(wake: Wake, outcome: TurnOutcome): void {
     const store = this.d.deps.store.supervisor;
-    store.endWake(wake.wakeId, outcome.kind, outcome.usage);
+    store.endWake(
+      wake.wakeId,
+      outcome.kind === 'failed' && outcome.unlaunched === true ? 'unlaunched' : outcome.kind,
+      outcome.usage,
+    );
+    if (outcome.kind !== 'failed') this.retryAt.delete(wake.goal);
     if (outcome.kind === 'ok') this.succeeded(wake);
     else if (outcome.kind === 'limited') this.limited(wake, outcome.resetsAt);
     else this.failed(wake, outcome.why);
@@ -451,6 +460,8 @@ export class SupervisorDesk {
     store.supervisor.setStatus(goal, 'idle');
     if (wake.resume) store.supervisor.setSession(goal, null);
     const inARow = store.supervisor.recordWakeFailure(goal);
+    const delay = Math.min(RETRY_BASE_MS * 2 ** (inARow - 1), RETRY_CAP_MS);
+    this.retryAt.set(goal, this.d.deps.now().getTime() + delay);
     feed.append({ goal, wakeId: wake.wakeId, kind: 'error', text: `the wake failed: ${why}` });
     if (inARow === FAILURES_BEFORE_CARD) {
       this.d.deps.escalations.create({
