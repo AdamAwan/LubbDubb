@@ -1,6 +1,7 @@
 import { buildAskQueue } from '../../src/wire.js';
 import type { Finding, InboxDrop } from '../../src/types.js';
-import type { InboxPayload, InsightsPagePayload, SupervisorGoalPayload } from '../../src/wire.js';
+import type { InboxPayload, InsightsPagePayload, LocalQueuePayload, SupervisorGoalPayload } from '../../src/wire.js';
+import { demoLocalQueue, GUEST_SAVE_CAPTURES } from './demoLocal.js';
 import type { AppState, StandupsPage } from '../../web/src/types.js';
 
 // → docs/spec/10-development.md#the-story
@@ -249,8 +250,15 @@ const STEPS_STATE: Record<number, StateStep> = {
       );
     },
   },
-  /** 8 · Release: all three parts merged. */
+  /** 8 · Local: the first part's branch run on this machine, with the integration branch merged in. */
   8: {
+    change: (state, now) => {
+      STEPS_STATE[7]!.change(state, now);
+      state.localQueue = { running: GOAL.number, waiting: 2, paused: false };
+    },
+  },
+  /** 9 · Release: all three parts merged. */
+  9: {
     change: (state, now) => {
       building(state, now, 3);
       const template = state.world.pullRequests.find((p) => p.number === 412)!;
@@ -265,8 +273,8 @@ const STEPS_STATE: Record<number, StateStep> = {
         );
     },
   },
-  /** 9 · Proof: the verdict waiting on a person's sign-off. */
-  9: {
+  /** 10 · Proof: the verdict waiting on a person's sign-off. */
+  10: {
     first: { id: 'hum-story', why: 'the watch has read clean for a day' },
     change: (state, now) => {
       building(state, now, 3);
@@ -323,7 +331,49 @@ function inbox(url: URL, body: unknown): unknown {
   return { ...page, drops };
 }
 
-/** 9 · Proof: #333's proof plan and what was read against it. */
+/** 8 · Local: #333's first part running on this machine, its screenshots saved as it goes. */
+function local(url: URL, body: unknown, now: number): unknown {
+  if (url.pathname !== '/api/local-queue') return body;
+  const at = (mins: number) => ago(now, mins);
+  const page: LocalQueuePayload = demoLocalQueue(now, {
+    id: 'lq-333',
+    goal: GOAL.number,
+    title: GOAL.title,
+    kind: 'test',
+    items: ['guest-save-local'],
+    ref: 'issue/333/list',
+    askedBy: 'supervisor',
+    why: 'Try a guest saving a book, then signing up, before the first part merges',
+    position: 0,
+    orderReason: 'Its pull request is waiting on a review',
+    status: 'running',
+    commit: 'e3b0c44298',
+    head: '9f86d08188',
+    integration: '2c26b46b68',
+    kills: 0,
+    steps: [
+      { name: 'Check out', at: at(6), detail: null },
+      { name: 'App answering', at: at(5), detail: null },
+      { name: 'Signed in', at: at(4), detail: null },
+      { name: 'Driving the plan', at: at(3), detail: null },
+      { name: 'Report', at: at(0), detail: 'guest-save-local passed: the book is on the new account’s list, once' },
+    ],
+    requestedAt: at(20),
+    startedAt: at(6),
+    dispatchedAt: at(6),
+    endedAt: null,
+    endReason: null,
+    limit: null,
+    runId: 'run-333',
+    captures: [...GUEST_SAVE_CAPTURES],
+    answering: true,
+    costUsd: 0.48,
+    turns: 11,
+  });
+  return page;
+}
+
+/** 10 · Proof: #333's proof plan and what was read against it. */
 function proof(url: URL, body: unknown, now: number): unknown {
   if (url.pathname !== `/api/supervisor/goal/${GOAL.number}`) return body;
   const page = body as SupervisorGoalPayload;
@@ -339,6 +389,13 @@ function proof(url: URL, body: unknown, now: number): unknown {
       doneWhen: 'A guest saves a book, signs up and finds it; and guests are seen saving books in production.',
       createdAt: at(30 * 60),
       items: [
+        {
+          id: 'guest-save-local',
+          kind: 'local',
+          what: 'On this machine, a guest saves a book, signs up, and finds it',
+          how: 'skill: test-local',
+          passWhen: 'The book is on the new account’s list, once',
+        },
         {
           id: 'guest-save',
           kind: 'test',
@@ -358,6 +415,21 @@ function proof(url: URL, body: unknown, now: number): unknown {
       ],
     },
     evidence: [
+      {
+        id: 90,
+        goal: GOAL.number,
+        item: 'guest-save-local',
+        environment: 'local',
+        verdict: 'pass',
+        seen: 1,
+        summary: 'Run before merge, with v2 merged in: saved as a guest, signed up, found once',
+        detail: '$ test-local --item guest-save-local\n3 screenshots · passed in 5m 40s',
+        capture: null,
+        byAgent: 'agent_7f3e',
+        createdAt: at(30 * 60 - 20),
+        captureUrl: null,
+        captureKind: null,
+      },
       {
         id: 91,
         goal: GOAL.number,
@@ -403,7 +475,7 @@ const STANDUP = `**Inkwell Books — standup**
 **Needs a person**
 - Nothing on #${GOAL.number}: its verdict is signed off.`;
 
-/** 10 · Standup: today's update leads with #333. */
+/** 11 · Standup: today's update leads with #333. */
 function standup(url: URL, body: unknown): unknown {
   if (url.pathname !== '/api/standups') return body;
   const page = body as StandupsPage;
@@ -430,7 +502,7 @@ const GAP: Finding = {
   acted: null,
 };
 
-/** 11 · Insights: the questions #333 asked, traced to a source nobody had connected. */
+/** 12 · Insights: the questions #333 asked, traced to a source nobody had connected. */
 function insights(url: URL, body: unknown): unknown {
   if (url.pathname !== '/api/insights') return body;
   const { page } = body as InsightsPagePayload;
@@ -445,12 +517,13 @@ const chain =
 const STEPS: Record<number, Step> = {
   1: inbox,
   ...Object.fromEntries(Object.entries(STEPS_STATE).map(([n, s]) => [n, stateStep(s)])),
-  9: chain(stateStep(STEPS_STATE[9]!), proof),
-  10: chain(stateStep({ change: (state, now) => building(state, now, 3) }), standup),
-  11: chain(stateStep({ change: (state, now) => building(state, now, 3) }), insights),
+  8: chain(stateStep(STEPS_STATE[8]!), local),
+  10: chain(stateStep(STEPS_STATE[10]!), proof),
+  11: chain(stateStep({ change: (state, now) => building(state, now, 3) }), standup),
+  12: chain(stateStep({ change: (state, now) => building(state, now, 3) }), insights),
 };
 
-/** The demo world with #333 at story step `step` (1–11), for the demo video's tour. */
+/** The demo world with #333 at story step `step` (1–12), for the demo video's tour. */
 export function demoStory(step: number, url: URL, body: unknown, now: number): unknown {
   const at = STEPS[step];
   return at === undefined ? body : at(url, body, now);

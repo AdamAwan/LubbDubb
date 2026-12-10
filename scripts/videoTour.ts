@@ -9,8 +9,8 @@ import { chromium, type Browser, type Locator, type Page } from 'playwright';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
-/** Something on the page: its visible text, or a button by its name. */
-type Target = string | { button: string };
+/** Something on the page: its visible text, a button by its name, or an image by its alt text. */
+type Target = string | { button: string } | { alt: string };
 
 /** One moment of a step: a caption, then the cursor to a target, a scroll, a key or a pause. */
 type Beat = { say?: string; to?: Target; click?: boolean; scroll?: number; key?: string; wait?: number };
@@ -124,6 +124,25 @@ export const STORY: readonly StoryStep[] = [
       { wait: 1000, to: 'A guest’s list has no expiry' },
       { wait: 1400, to: 'their list is copied into the account' },
       { wait: 2000 },
+    ],
+  },
+  {
+    label: 'Local',
+    icon: '🧪',
+    title: 'Before it merges, it’s tried for real.',
+    line: 'Run on this machine with the latest code merged in, and recorded.',
+    opens: { tab: 'Local' },
+    beats: [
+      { say: 'One environment, <b>one run at a time</b>, in order.', to: 'Now running' },
+      { wait: 900, say: 'Its branch, with <b>the latest code merged in</b>.', to: 'merged in' },
+      { wait: 1000, say: 'Every step <b>reported as it happens</b>.', to: 'guest-save-local passed' },
+      {
+        wait: 1200,
+        say: 'What it saw, <b>saved as screenshots</b>.',
+        to: { alt: 'Screenshot guest-save/3-list-moved.png' },
+      },
+      { wait: 1400, say: 'The queue’s order, <b>with a reason for each</b>.', to: 'A customer escalation is waiting' },
+      { wait: 1800 },
     ],
   },
   {
@@ -247,9 +266,9 @@ function stepCard(i: number): string {
 }
 
 export function locate(page: Page, target: Target): Locator {
-  return typeof target === 'string'
-    ? page.getByText(target).first()
-    : page.getByRole('button', { name: target.button }).first();
+  if (typeof target === 'string') return page.getByText(target).first();
+  if ('alt' in target) return page.getByAltText(target.alt).first();
+  return page.getByRole('button', { name: target.button }).first();
 }
 
 function tab(page: Page, name: string): Locator {
@@ -270,8 +289,8 @@ export async function openStep(page: Page, base: string, i: number): Promise<voi
   await page.waitForTimeout(900);
 }
 
-/** The cursor, captions and step cards, driven over a page the overlay is installed on. */
-export function driver(page: Page, base: string) {
+/** The cursor, captions and step cards, driven over a page the overlay is installed on. `loading` brackets each reload. */
+export function driver(page: Page, base: string, loading: (on: boolean) => void = () => {}) {
   let mx = 960;
   let my = 600;
   const wait = (ms: number) => page.waitForTimeout(ms);
@@ -325,8 +344,11 @@ export function driver(page: Page, base: string) {
       card,
     );
     await wait(3400);
+    loading(true);
     await openStep(page, base, i);
     await page.mouse.move(mx, my);
+    await page.waitForFunction(() => document.querySelector('#vs.on') !== null);
+    loading(false);
     await page.$eval('#vs', (v) => {
       sessionStorage.removeItem('vs');
       v.classList.remove('on');

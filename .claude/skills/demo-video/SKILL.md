@@ -22,7 +22,7 @@ npm run video
 ```
 
 - `npm ci` once per fresh clone (`better-sqlite3` is native).
-- `video:steps` takes about a minute: it screenshots all 11 steps to `dist-video/steps/` and fails
+- `video:steps` takes about a minute: it screenshots all 12 steps to `dist-video/steps/` and fails
   naming any target it can't find. Fix those first (see [Changing it](#changing-it)); a full render
   with a missing target dies halfway.
 - `video` takes 4–5 minutes and writes `dist-video/lubbdubb-demo.mp4` (1080p, no sound, about 3:00).
@@ -36,7 +36,7 @@ npm run video
 
 The video lives on a public claude.ai artifact, **LubbDubb demo video**:
 https://claude.ai/artifact/Bm3dr3fmW9ZResCAZUqtXq (slug `5721bc8c-b9db-4858-8a36-7748dde44118`). Its
-page is `scripts/video/share.html`: the player, the eleven steps (each jumps the video to its start),
+page is `scripts/video/share.html`: the player, the twelve steps (each jumps the video to its start),
 and how to remake it. `npm run video` fills in the step times, the length and the date.
 
 After a render, republish it from `dist-video/share/` with the claude-artifacts `publish_files` tool:
@@ -85,7 +85,7 @@ console: `document.cookie = 'lubbdubb-story=7'`, then reload. Clear it to get th
   `scripts/videoTour.ts`. `opens` is a top-bar tab (`{ tab: 'Needs you' }`) or a cockpit address
   (`{ query: '?goal=issue%3A333', then: 'Supervisor' }`). Each beat may `wait` (ms), press a `key`,
   `say` a caption (HTML, `<b>` for the accent), `scroll` (px), and move `to` a target: visible text,
-  or `{ button: 'Name' }`. Keep a caption to one line.
+  `{ button: 'Name' }`, or an image by its alt text (`{ alt: '…' }`). Keep a caption to one line.
 - **What a step shows** (the data): edit `test/support/demoStory.ts`. Step `n` is
   `STEPS_STATE[n]` (a change to `/api/state`) or a function over one route's answer. A state step
   that needs Needs you to open on a particular ask names it in `first`; the asks are rebuilt with
@@ -149,4 +149,9 @@ call `seek(t)` before each screenshot. Check the length with `ffprobe` too.
 - **No release name is drawn in the cockpit** ([18](../../../docs/spec/18-releases.md) keeps it in
   the tracker and the store), so the Release step shows the goal's parts all merged instead. When the
   cockpit draws a release, point that step at it.
+- **A reload flashes white.** Between steps the page reloads, and Chromium paints a blank page before
+  the overlay puts the step card back. `recordTour` drops screencast frames while `driver`'s
+  `loading` is on (from `openStep` until `#vs.on` is drawn again), so the card simply holds.
+- **The Local step's screenshots are drawn SVGs** (`test/support/demoLocal.ts`), since the demo
+  serves no files. The plain world's Local tab runs #390; step 8 puts #333 at the head.
 - **The MP4 isn't committed** (`dist-video/` is ignored). Share it as a release asset, not in git.
