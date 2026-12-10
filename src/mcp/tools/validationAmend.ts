@@ -60,7 +60,7 @@ const ValidationAmendInput = z.object({
           .boolean()
           .describe(
             'Your nomination that an agent could run this rather than a person. A suggestion for whoever ' +
-              'decides — it dispatches nothing, and you cannot know what logins this deployment has.',
+              'decides. It makes the check the fleet’s only where the configuration gives the fleet every step — you cannot know what logins this deployment has.',
           )
           .optional(),
         steps: validationStepsSchema,

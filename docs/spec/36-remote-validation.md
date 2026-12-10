@@ -271,12 +271,12 @@ operator's reason, drawn distinctly on the goal page.
 
 ### What a row can come back as
 
-| Outcome    | Means                                                                                                       | Writes on the check                                                                                                                                                             |
-| ---------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `passed`   | The run satisfied what was declared. A **retried pass is a pass**, and the row records that it was retried. | `passed`, `resultBy: 'spec'` — see [What a spec reading is worth](#what-a-spec-reading-is-worth)                                                                                |
-| `failed`   | The run did not satisfy what was declared.                                                                  | `failed`, `resultBy: 'spec'`                                                                                                                                                    |
-| `blocked`  | **No reading was taken.** Nothing was learned about the goal.                                               | Nothing at all                                                                                                                                                                  |
-| `captured` | A `screenshot` step handed a **screen** back on a check that asserts nothing else. Nothing is green.        | `captured` plus the image, `resultBy` the assertion's instrument or `agent` where nothing asserted — see [A screen from the sheet's own run](#a-screen-from-the-sheets-own-run) |
+| Outcome    | Means                                                                                                       | Writes on the check                                                                                                                                                  |
+| ---------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `passed`   | The run satisfied what was declared. A **retried pass is a pass**, and the row records that it was retried. | `passed`, `resultBy: 'spec'` — see [What a spec reading is worth](#what-a-spec-reading-is-worth)                                                                     |
+| `failed`   | The run did not satisfy what was declared.                                                                  | `failed`, `resultBy: 'spec'`                                                                                                                                         |
+| `blocked`  | **No reading was taken.** Nothing was learned about the goal.                                               | Nothing at all                                                                                                                                                       |
+| `captured` | A `screenshot` step handed a **screen** back on a check that asserts nothing else. Nothing is green.        | `captured` plus the image, `resultBy` `agent`; a fleet check is handed back to a person — see [A screen from the sheet's own run](#a-screen-from-the-sheets-own-run) |
 
 Twelve things produce `blocked`, and the number of roads into it is the point:
 
@@ -1790,7 +1790,7 @@ hands a screen back is recorded `agent` — the fleet took the picture — and a
 asserts keeps the assertion's own word. Reading the capture as an instrument would fold the two the
 design keeps apart, by the far door.
 
-Three rules decide what such a row comes back as, and each is one this design already holds:
+Four rules decide what such a row comes back as, and each is one this design already holds:
 
 - **A red the product earned is never withheld.** A row whose assertion failed stays `failed`, and
   the screen rides it as evidence for the failure.
@@ -1805,7 +1805,7 @@ Three rules decide what such a row comes back as, and each is one this design al
 **A check that measures and also wants a person's eye is two checks.** Letting the screen turn an
 asserting row `captured` put every measurable check in front of a person, which is the journey the
 run exists to remove. The measured half belongs to a check the run decides, and the judgement to a
-`screenshot`-only check a person settles; the planner's prompt says so. `RemoteRowOutcome` gains that value beside
+`screenshot`-only check a person settles; the planner's prompt says so. `RemoteRowOutcome` gains `captured` beside
 `passed`, `failed` and `blocked`; it is a value on an existing column, written only by new code, so
 no database from before it holds one and nothing is migrated. It is counted apart from both on the
 Environments card's fold line: a captured row is neither a red somebody must act on nor a row
@@ -1856,7 +1856,7 @@ beyond running the suite, and it is why the denominator moved here.
   deliberately last of every rule that produces work, because validation's standing promise is that it
   blocks nothing, and this has exactly that standing-obligation character — so it belongs in that
   region rather than above the work the fleet is actually doing. Below `validate-check` rather than
-  above it because a handed-over check is one an operator explicitly assigned to the fleet and is the
+  above it because a fleet check is one an operator handed over or the planner's nomination assigned, and is the
   older obligation. Above `validation-failed` because this rule **produces that rule's input**: the
   other way round reads as backwards and delays every diagnosis by a pulse.
   Not beside `local-validation`, which ranks second for a reason that does not hold here: that is a
@@ -3107,7 +3107,7 @@ record the commits they straddled; a later run **supersedes rather than deletes*
 carries the run's `started_sha` and `ended_sha`; a `spec` reading lands on an `unrun` check and again
 on one whose last reading was a `spec`, and **does not** land on one an `operator`, an `agent` or a
 `desktop` session settled — asserted in all four directions, with the sheet saying whose reading it
-is not replacing and the row still running; a `blocked` row writes nothing on the check at all, and
+is not replacing and the row still running; a `blocked` row writes no reading on the check, and gives a fleet check back to a person with the reason, and
 a check naming **no area** takes no reading and settles the run anyway; a `failed` row reaches rule
 `validation-failed` through the ordinary reading and nothing new routes it; a failed row is **no
 shortfall, no issue verdict, no `WorldEvent` and nothing in `watch_readings`** — asserted against the

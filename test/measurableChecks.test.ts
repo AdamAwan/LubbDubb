@@ -14,6 +14,7 @@ import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { FakeEnvironmentObserver } from '../src/environments/fakeObserver.js';
 import { remoteValidationRunDir } from '../src/validation/remote/origin.js';
 import { mergeCheck } from '../src/validation/checkMerge.js';
+import { foldRowOutcome, parseRunReport } from '../src/validation/remote/report.js';
 import { fleetHolds, fleetWillRun, stepCapabilities } from '../src/validation/steps.js';
 import { validationCheckSetInputs } from '../src/validation/checkDocument.js';
 import { commentSink } from './support/commentSink.js';
@@ -174,6 +175,12 @@ test('an assertion whose data the tenant lacks is blocked, names the gap, and ke
   assert.match(blocked?.detail ?? '', /no Low, Medium or Critical risk/, 'the missing data is named');
   assert.match(blocked?.capture ?? '', /^capture-/, 'the screen rides along as evidence');
   assert.equal(checkOf(b, 'label-contrast')?.state, 'unrun', 'a blocked row writes nothing on the check');
+  assert.equal(
+    checkOf(b, 'label-contrast')?.actor,
+    'human',
+    'a fleet check the run could not decide is a person’s again',
+  );
+  assert.match(checkOf(b, 'label-contrast')?.handbackNote ?? '', /no Low, Medium or Critical risk/);
 
   const passed = checkOf(b, 'chip-contrast');
   assert.equal(passed?.state, 'passed', 'a screen beside a passing assertion does not demote it');
@@ -298,4 +305,25 @@ test('the planner’s own path lands a nominated browser-and-screenshot check on
     'human',
     'with no browser declared the nomination alone assigns nobody',
   );
+});
+
+test('one assertion taken and one it could not take is blocked, never a pass', () => {
+  for (const instrument of ['agent', 'script'] as const) {
+    const report = parseRunReport(
+      JSON.stringify([
+        { selector: 'label-contrast', status: 'passed' },
+        { selector: 'label-contrast', status: 'blocked', note: 'the tenant holds no Critical risk' },
+      ]),
+    );
+    const row = foldRowOutcome({
+      environment: 'acceptance',
+      area: 'label-contrast',
+      matched: null,
+      instrument,
+      report,
+    });
+    assert.equal(row.outcome, 'blocked', instrument);
+    assert.equal(row.executed, 1, 'a blocked assertion was never executed');
+    assert.match(row.detail ?? '', /no Critical risk/);
+  }
 });

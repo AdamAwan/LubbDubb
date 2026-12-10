@@ -183,9 +183,21 @@ export class RemoteReadingDesk {
       folded.outcome === 'blocked'
         ? null
         : this.writeCheck(pass.run, check, folded, instrument, folded.capture ?? null);
+    this.handBackUndecided(pass.run.environment, check, folded);
     const kept = settling?.kept ?? null;
     this.recordReading(pass, row, folded, kept);
     return { outcome: folded.outcome, wrote: settling?.wrote === true, kept };
+  }
+
+  private handBackUndecided(environment: string, check: ValidationCheck, folded: RowOutcome): void {
+    if (check.actor !== 'fleet' || (folded.outcome !== 'blocked' && folded.outcome !== 'captured')) return;
+    this.deps.store.validation.recordValidationHandback(
+      check.originRef,
+      check.id,
+      folded.outcome === 'captured'
+        ? `The ${environment} run handed back a screen for a person to judge.`
+        : `The ${environment} run could not decide this check: ${folded.detail ?? 'it took no reading'}`,
+    );
   }
 
   private assertRow(

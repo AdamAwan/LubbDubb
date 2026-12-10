@@ -271,5 +271,5 @@ export function fleetHolds(check: Pick<ValidationCheck, 'actor' | 'state' | 'ste
 
 /** Whether rule `validate-check` will take this check, so the bench does not have to. */
 export function fleetWillRun(check: Pick<ValidationCheck, 'actor' | 'state' | 'steps'>): boolean {
-  return fleetHolds(check) && !sheetCarries(check.steps);
+  return fleetHolds(check) && !sheetCarries(check.steps.filter((step) => step.actor === 'fleet'));
 }

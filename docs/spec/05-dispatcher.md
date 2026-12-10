@@ -1564,8 +1564,7 @@ half is:
   reason — it runs after the work is over, which is when a delivering PR has closed the ticket). A
   check is executed against the delivered goal; run mid-flight it reports a failure about something
   that does not exist yet.
-- **The hand-over is the whole gate.** `fleetCandidate` is the planner's nomination and dispatches
-  nothing: whether an agent _can_ run a check depends on what logins and browsers this deployment
+- **Nothing else makes a check the fleet's.** `fleetCandidate` alone dispatches nothing: whether an agent _can_ run a check depends on what logins and browsers this deployment
   has, which a planner reading the repository cannot know. `actor` is written by the operator's
   hand-over, or at ingestion where the planner nominated a check and the configuration gives the fleet
   every step. A check the remote sheet carries is never dispatched here
