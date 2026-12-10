@@ -159,17 +159,17 @@ export const PLAN_DOCUMENT_SHAPE = {
             fleetCandidate: z
               .boolean()
               .describe(
-                'Your nomination that an agent could run this rather than a person. A suggestion for ' +
-                  'whoever decides — it dispatches nothing.',
+                'Your nomination that an agent could run this rather than a person. It makes the check the ' +
+                  'fleet’s only where every step is one this deployment gives to the fleet.',
               )
               .optional(),
             why: z.string().describe('Why an agent could run it. Kept only with the nomination.').optional(),
           }),
         )
         .describe(
-          'The checks themselves. Who runs each one is not yours to say — the fleet has no browser, no ' +
-            'interactive login and no account on whatever environment this deployment tests against, and you ' +
-            'cannot know that from the repository. A check carrying an "actor" is refused.',
+          'The checks themselves. You do not name who runs each one — what logins and browsers this ' +
+            'deployment has cannot be known from the repository, so your nomination and the steps decide it ' +
+            'against its configuration. A check carrying an "actor" is refused.',
         )
         .optional(),
     })

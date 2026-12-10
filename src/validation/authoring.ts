@@ -6,6 +6,7 @@ import { ValidationCheckSchema, ValidationResourceSchema } from './checkDocument
 import type { ValidationCheck, ValidationPlanRecord } from '../types.js';
 import { harnessReadable } from '../environments/watchSource.js';
 import { declaresTenant } from '../environments/policy.js';
+import { plannerAssignsFleet } from './steps.js';
 
 // → docs/spec/20-validation.md#when-the-check-set-is-written
 
@@ -79,7 +80,9 @@ export function checkSetAuthored(input: {
  */
 function planTimeCheckIsUnderway(check: ValidationCheck): boolean {
   if (check.supersededReason !== null) return false;
-  return check.state !== 'unrun' || check.claimedBy !== null || check.actor !== 'human';
+  return (
+    check.state !== 'unrun' || check.claimedBy !== null || (check.actor !== 'human' && !plannerAssignsFleet(check))
+  );
 }
 
 /**
@@ -292,8 +295,9 @@ have captured it is a bench row that did not have to exist, and the row above it
 stops reading.
 
 A \`screenshot\` step and a \`proof\` are not the same thing and do not do the same job. A
-\`screenshot\` step **asserts nothing**: the row reaches *captured, waiting to be looked at*, and a
-person decides what it means. A \`proof\` rides a check that **did** assert — the agent says it
+\`screenshot\` step **asserts nothing**: on a check with nothing else to decide it, the row reaches
+*captured, waiting to be looked at*, and a person decides what it means; beside an assertion it is
+evidence only, and the assertion decides. A \`proof\` rides a check that **did** assert — the agent says it
 passed and hands over the evidence, and nobody is put back in front of it. Reach for the first where
 the judgement is genuinely somebody's; reach for the second everywhere else.
 

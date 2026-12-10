@@ -10,7 +10,7 @@ import type {
   StateQuery,
   ValidationCheck,
 } from '../../types.js';
-import { handsBackAScreen, stepArea, stepDriven, stepScript } from '../steps.js';
+import { sheetCarries, stepArea, stepScript } from '../steps.js';
 import { liveChecks } from '../verdict.js';
 import { selectorFault } from './runner.js';
 
@@ -161,12 +161,7 @@ function areaFault(area: string | null): string | null {
  */
 function idleReason(check: ValidationCheck, environment: EnvironmentConfig): string | null {
   const runnable = environment.validate?.browser?.runner !== undefined;
-  const names =
-    stepArea(check.steps) !== null ||
-    stepScript(check.steps) !== null ||
-    handsBackAScreen(check.steps) ||
-    stepDriven(check.steps);
-  if (runnable && names) return null;
+  if (runnable && sheetCarries(check.steps)) return null;
   if (check.steps.length === 0)
     return (
       'this check declares no test plan, so nothing names an instrument to run it with: a `suite` step names ' +

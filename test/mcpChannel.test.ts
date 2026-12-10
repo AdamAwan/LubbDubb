@@ -652,7 +652,7 @@ test('plan_submit hands back the reason for a malformed check, and writes nothin
     },
   });
   assert.equal(res.isError, true);
-  assert.match(res.text, /who runs it is not yours to say/);
+  assert.match(res.text, /who runs it follows from its steps/);
   assert.equal(system.store.plans.getPlanByOrigin('issue:285'), null);
 
   const fixed = await callTool(system, agent, 'plan_submit', {

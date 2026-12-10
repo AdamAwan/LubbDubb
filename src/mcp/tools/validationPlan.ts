@@ -75,7 +75,7 @@ const ValidationPlanInput = z.object({
           .boolean()
           .describe(
             'Your nomination that an agent could run this rather than a person. A suggestion for whoever ' +
-              'decides — it dispatches nothing, and the hand-over is an operator’s press.',
+              'decides. It makes the check the fleet’s only where the configuration gives the fleet every step; otherwise an operator hands it over.',
           )
           .optional(),
         steps: validationStepsSchema,

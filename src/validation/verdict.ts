@@ -40,7 +40,7 @@ export function outstandingChecks(checks: readonly ValidationCheck[]): string[] 
 }
 
 function whoOwesIt(check: ValidationCheck): string {
-  if (check.actor === 'fleet') return ' (handed to the fleet)';
+  if (check.actor === 'fleet') return ' (with the fleet)';
   if (check.handbackNote !== null) return ` (handed back — ${check.handbackNote})`;
   return '';
 }

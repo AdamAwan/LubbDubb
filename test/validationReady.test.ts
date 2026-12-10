@@ -501,3 +501,26 @@ test('a row standing on a set that goes back to proposed is retracted, and retur
   desk.run({ issues: [issue(12)] });
   assert.equal(system.store.humanTasks.getHumanTask(filed[0]!.id)!.status, 'open');
 });
+
+test('an unrun fleet check the remote sheet carries is off the bench, though validate-check never takes it', () => {
+  const browser = {
+    kind: 'browser' as const,
+    do: 'Read the contrast of each risk label',
+    area: null,
+    expects: null,
+    when: 'inline' as const,
+    script: null,
+    scriptSweptAt: null,
+    actor: 'fleet' as const,
+    why: null,
+  };
+  const carried = check({ actor: 'fleet', steps: [browser] });
+  assert.deepEqual(pass({ issues: [issue(12)], deliveries: [delivery(12)], checks: checksOn(carried) }), []);
+
+  const failed = pass({
+    issues: [issue(12)],
+    deliveries: [delivery(12)],
+    checks: checksOn({ ...carried, state: 'failed' }),
+  });
+  assert.equal(failed.length, 1, 'a fleet check the run failed comes back to a person');
+});

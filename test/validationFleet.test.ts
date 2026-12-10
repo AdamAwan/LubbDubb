@@ -212,6 +212,22 @@ test('a check the operator handed over is run; one merely nominated is not', asy
   assert.deepEqual(validateDispatches(nominated.actions), [], 'a nomination dispatches nothing');
 });
 
+test('a fleet check the remote sheet carries is never sent to the browserless agent', async () => {
+  const step = {
+    kind: 'browser' as const,
+    do: 'Read the label contrast on the transactions page',
+    area: null,
+    expects: null,
+    when: 'inline' as const,
+    script: null,
+    scriptSweptAt: null,
+    actor: 'fleet' as const,
+    why: null,
+  };
+  const plan = await runner().decide(ctx({ validationChecks: [check({ actor: 'fleet', steps: [step] })] }));
+  assert.deepEqual(validateDispatches(plan.actions), [], 'the sheet reads it against the environment instead');
+});
+
 test('it is a code agent on its own branch, cut from the default branch', async () => {
   const plan = await runner().decide(ctx({ validationChecks: [check({ actor: 'fleet' })] }));
   const action = plan.actions.find((a) => 'originRef' in a && a.originRef === 'issue:12:validate:csv-opens');
@@ -487,10 +503,7 @@ test('handing a check over again briefs the next agent with the last attempt’s
   assert.equal(again.actor, 'fleet');
   assert.match(checkBriefing(again), /gave this back before[\s\S]*no login for staging/);
 
-  assert.match(
-    outstandingChecks(system.store.validation.listValidationChecks(planId)).join('\n'),
-    /handed to the fleet/,
-  );
+  assert.match(outstandingChecks(system.store.validation.listValidationChecks(planId)).join('\n'), /with the fleet/);
 });
 
 test('the close-out line says who owes the check, and the ticket says who recorded it', async () => {
@@ -500,7 +513,7 @@ test('the close-out line says who owes the check, and the ticket says who record
   system.store.validation.recordValidationHandback(goal, 'pdf-prints', 'the printer is not reachable from here');
 
   const lines = outstandingChecks(system.store.validation.listValidationChecks(goal));
-  assert.match(lines.join('\n'), /handed to the fleet/);
+  assert.match(lines.join('\n'), /with the fleet/);
   assert.match(lines.join('\n'), /handed back.*printer is not reachable/);
 
   system.store.validation.recordValidationResult(goal, 'csv-opens', {

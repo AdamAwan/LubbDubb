@@ -178,14 +178,26 @@ export class RemoteReadingDesk {
     // untouched by it. → docs/spec/20-validation.md#proof
     const owes = instrument !== null && demandsProof(check);
     const folded =
-      screen || owes ? await this.withScreen(pass.run, check, asserted, pass.report, screen) : (asserted as RowOutcome);
+      screen || owes ? await this.withScreen(pass.run, check, asserted, pass.report) : (asserted as RowOutcome);
     const settling =
       folded.outcome === 'blocked'
         ? null
         : this.writeCheck(pass.run, check, folded, instrument, folded.capture ?? null);
+    this.handBackUndecided(pass.run.environment, check, folded);
     const kept = settling?.kept ?? null;
     this.recordReading(pass, row, folded, kept);
     return { outcome: folded.outcome, wrote: settling?.wrote === true, kept };
+  }
+
+  private handBackUndecided(environment: string, check: ValidationCheck, folded: RowOutcome): void {
+    if (check.actor !== 'fleet' || (folded.outcome !== 'blocked' && folded.outcome !== 'captured')) return;
+    this.deps.store.validation.recordValidationHandback(
+      check.originRef,
+      check.id,
+      folded.outcome === 'captured'
+        ? `The ${environment} run handed back a screen for a person to judge.`
+        : `The ${environment} run could not decide this check: ${folded.detail ?? 'it took no reading'}`,
+    );
   }
 
   private assertRow(
@@ -236,17 +248,15 @@ export class RemoteReadingDesk {
   }
 
   /**
-   * The row a `screenshot` step's check comes back as, once the screen it handed back is folded in
-   * beside whatever else the row asserted. Three rules, and each is one this design already holds
-   * somewhere else:
+   * The row a check comes back as once the screen it handed back is folded in beside whatever else
+   * it asserted. Three rules:
    *
-   * - **A red the product earned is never withheld.** A row whose assertion failed stays `failed`,
-   *   and the screen rides it as evidence for the failure rather than replacing it.
-   * - **A screen that never arrived is `blocked`, even where the assertion passed.** Handing the
-   *   screen back is the whole of what a `screenshot` step is for, so a run that came back without
-   *   one has not carried the check out — and a `passed` here would be green about something else,
-   *   which is the thing this reading exists to refuse.
-   * - **Otherwise the row is `captured`**, never `passed`: nobody has looked yet, and a result is
+   * - **Where the check asserts, the assertion decides**, and the screen rides beside it as evidence
+   *   — a pass, a failure or a `blocked` assertion alike. A screen nobody has looked at never holds
+   *   back a reading a machine took, and never stands in for one it did not take.
+   * - **A screen that never arrived is `blocked`, even where the assertion passed** — unless the
+   *   assertion failed, because a red the product earned is never withheld.
+   * - **Only a check that asserts nothing is `captured`**: nobody has looked yet, and a result is
    *   declared and never derived. → 20-validation.md#states
    */
   private async withScreen(
@@ -254,40 +264,32 @@ export class RemoteReadingDesk {
     check: ValidationCheck,
     asserted: RowOutcome | null,
     report: RunReport,
-    screen: boolean,
   ): Promise<RowOutcome> {
-    const base: RowOutcome = asserted ?? {
-      outcome: 'captured',
-      detail: null,
-      executed: 0,
-      retries: 0,
-      durationMs: null,
-    };
     const found = foldCapture(check.id, report);
     const kept = found.ok ? await this.keepCapture(run, check.id, found.capture) : found;
     if (!kept.ok) {
       if (asserted?.outcome === 'failed') return { ...asserted, detail: joined(asserted.detail, kept.detail) };
-      return { ...base, outcome: 'blocked', detail: joined(asserted?.detail ?? null, kept.detail) };
-    }
-    const waiting = `A screen was handed back for somebody to look at: \`${kept.capture}\`.`;
-    if (asserted?.outcome === 'failed')
-      return { ...asserted, capture: kept.capture, detail: joined(asserted.detail, waiting) };
-    // A `screenshot` step asserts nothing, so its row waits for a person whatever else it carries.
-    // A `proof` demand is the other way round: the row **did** assert, and the evidence is what the
-    // author required before the assertion would be believed — so the outcome the instrument reached
-    // stands, with the image beside it. Folding the two would put a person back in front of every
-    // goal, which is the thing a driven check exists to remove.
-    if (screen)
       return {
-        ...base,
+        ...(asserted ?? { executed: 0, retries: 0, durationMs: null }),
+        outcome: 'blocked',
+        detail: joined(asserted?.detail ?? null, kept.detail),
+      };
+    }
+    if (asserted === null)
+      return {
         outcome: 'captured',
         capture: kept.capture,
-        detail: joined(asserted?.detail ?? null, `${waiting} Nothing here says it is right — a person judges that.`),
+        detail:
+          `A screen was handed back for somebody to look at: \`${kept.capture}\`. ` +
+          'Nothing here says it is right — a person judges that.',
+        executed: 0,
+        retries: 0,
+        durationMs: null,
       };
     return {
-      ...base,
+      ...asserted,
       capture: kept.capture,
-      detail: joined(asserted?.detail ?? null, `The evidence this check asked for: \`${kept.capture}\`.`),
+      detail: joined(asserted.detail, `A screen was handed back beside it: \`${kept.capture}\`.`),
     };
   }
 

@@ -705,9 +705,11 @@ every goal with a standing delivery whose checks include one a **person** still 
 — no `part_id` — so it blocks nothing, which is also what validation itself promises
 ([20](20-validation.md)): a row on a list starts nothing and holds nothing.
 
-**What counts as a person's.** Everything outstanding except a check an operator handed to the fleet
-and which has not come back: rule `validate-check` is about to dispatch that one, and a bench row
-asking a person for it is a row that answers itself. A **failed** check counts, because somebody has
+**What counts as a person's.** Everything outstanding except an unrun check the fleet holds
+(`fleetHolds`) — handed over by an operator, or the planner's nomination over steps the fleet carries:
+rule `validate-check` or the goal's sheet run is about to read that one, and a bench row asking a
+person for it is a row that answers itself. A sheet run that could not decide it, or handed back a
+screen to judge, gives it back to a person. A **failed** check counts, because somebody has
 to do something about it, and a **deferred** one counts, because letting deferral take a check off
 the bench would make it the quiet exit the verdict already refuses to let it be. A hand-back puts the
 check straight back on, with the agent's own sentence about what stopped it.

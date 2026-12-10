@@ -209,8 +209,9 @@ export function sweptScripts(steps: readonly ValidationStep[], at: string): Vali
 
 /**
  * Whether this check hands a screen back — a `screenshot` step, which captures and asserts nothing.
- * A check carrying one reaches `captured` rather than `passed`, and it is a person who says which of
- * the two it becomes. → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+ * Where the check asserts nothing else it reaches `captured`, and a person says what it becomes;
+ * where it also asserts, the assertion decides and the screen rides as evidence.
+ * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
  */
 export function handsBackAScreen(steps: readonly ValidationStep[]): boolean {
   return steps.some((step) => step.kind === 'screenshot');
@@ -244,7 +245,31 @@ export function fleetCanStart(steps: readonly ValidationStep[]): boolean | null 
   return steps[0]?.actor === 'fleet';
 }
 
+/**
+ * Whether the planner's own nomination makes the check the fleet's when it is written: it nominated
+ * it, and every step it declares is one the configuration gives to the fleet. A check with no steps
+ * never qualifies — there is only prose to go on, and the operator's press still settles it.
+ * → docs/spec/20-validation.md#who-runs-a-check
+ */
+export function plannerAssignsFleet(check: Pick<ValidationCheck, 'fleetCandidate' | 'steps'>): boolean {
+  return check.fleetCandidate && check.steps.length > 0 && check.steps.every((step) => step.actor === 'fleet');
+}
+
+/**
+ * Whether a remote sheet run carries this check: one of its steps names an instrument the
+ * environment's runner holds. Rule `validate-check`'s agent has no browser, so a check the sheet
+ * carries is never sent to it. → docs/spec/36-remote-validation.md#a-row-no-press-can-read
+ */
+export function sheetCarries(steps: readonly ValidationStep[]): boolean {
+  return stepArea(steps) !== null || stepScript(steps) !== null || handsBackAScreen(steps) || stepDriven(steps);
+}
+
+/** Whether the fleet holds this check, unrun, so no person owes it a reading. */
+export function fleetHolds(check: Pick<ValidationCheck, 'actor' | 'state' | 'steps'>): boolean {
+  return check.actor === 'fleet' && check.state === 'unrun' && fleetCanStart(check.steps) !== false;
+}
+
 /** Whether rule `validate-check` will take this check, so the bench does not have to. */
 export function fleetWillRun(check: Pick<ValidationCheck, 'actor' | 'state' | 'steps'>): boolean {
-  return check.actor === 'fleet' && check.state === 'unrun' && fleetCanStart(check.steps) !== false;
+  return fleetHolds(check) && !sheetCarries(check.steps.filter((step) => step.actor === 'fleet'));
 }
