@@ -243,10 +243,13 @@ function CheckTags({ check }: { check: ValidationCheckView }) {
           the body's meta line instead, where a reader who wants the handle can read it.
           → docs/spec/17-cockpit.md */}
       <Tag tone={stateTone(check.state)}>{CHECK_STATE_WORDS[check.state]}</Tag>
-      {/* The operator's own decision, drawn ahead of the planner's suggestion
-          about it — one is what will happen, the other is an argument. */}
+      {/* Who holds the check, drawn ahead of the planner's suggestion about it —
+          one is what will happen, the other is an argument. */}
       {check.actor === 'fleet' && (
-        <Tag tone="amber" title="You handed this to the fleet; an agent will run it">
+        <Tag
+          tone="amber"
+          title="With the fleet: an agent runs it, or the goal's validation sheet where it needs a browser. If neither can decide it, it comes back to you"
+        >
           with the fleet
         </Tag>
       )}
@@ -410,7 +413,7 @@ function CantRunNow({
           <AsyncButton
             ghost
             size="small"
-            title="Stop waiting for an agent and take this check back"
+            title="Take this check back from the fleet"
             usage="validation.edit"
             onClick={() => onHandover('human')}
           >
@@ -420,7 +423,7 @@ function CantRunNow({
           <AsyncButton
             ghost
             size="small"
-            title="Let the harness put an agent on this check once the goal is delivered"
+            title="Give this check to the fleet once the goal is delivered: an agent runs it, or the validation sheet where it needs a browser"
             usage="validation.edit"
             onClick={() => onHandover('fleet')}
           >

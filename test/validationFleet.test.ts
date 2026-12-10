@@ -503,10 +503,7 @@ test('handing a check over again briefs the next agent with the last attempt’s
   assert.equal(again.actor, 'fleet');
   assert.match(checkBriefing(again), /gave this back before[\s\S]*no login for staging/);
 
-  assert.match(
-    outstandingChecks(system.store.validation.listValidationChecks(planId)).join('\n'),
-    /handed to the fleet/,
-  );
+  assert.match(outstandingChecks(system.store.validation.listValidationChecks(planId)).join('\n'), /with the fleet/);
 });
 
 test('the close-out line says who owes the check, and the ticket says who recorded it', async () => {
@@ -516,7 +513,7 @@ test('the close-out line says who owes the check, and the ticket says who record
   system.store.validation.recordValidationHandback(goal, 'pdf-prints', 'the printer is not reachable from here');
 
   const lines = outstandingChecks(system.store.validation.listValidationChecks(goal));
-  assert.match(lines.join('\n'), /handed to the fleet/);
+  assert.match(lines.join('\n'), /with the fleet/);
   assert.match(lines.join('\n'), /handed back.*printer is not reachable/);
 
   system.store.validation.recordValidationResult(goal, 'csv-opens', {
