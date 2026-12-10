@@ -2,7 +2,7 @@ import { HARNESS_AREAS, levelLines, type FleetCounts, type HarnessArea } from '.
 import { upstreamIssueLink, upstreamIssueUrl } from '../tickets/upstream.js';
 import type { UpstreamSuggestion } from '../wire.js';
 import { findLeak } from './compose.js';
-import { scrubText } from './scrub.js';
+import { numbersIn, scrubText } from './scrub.js';
 
 // → docs/spec/25-insights.md#raising-it-on-lubbdubb
 
@@ -25,12 +25,12 @@ export interface SuggestionContext {
 
 /**
  * A harness suggestion as it may leave the machine: fixed words, LubbDubb's numbers, and the supervisor's reason
- * cut to LubbDubb's own words. A reason that still names something of the install is left out; text that does
+ * cut to LubbDubb's own words and the numbers already in its counts. A reason that still names something of the install is left out; text that does
  * even without it is withheld whole.
  */
 export function composeSuggestion(input: SuggestionInput, ctx: SuggestionContext): UpstreamSuggestion {
   const head = { subject: input.subject, issue: input.issue };
-  const reason = scrubText(input.why, ctx.vocabulary);
+  const reason = scrubText(input.why, ctx.vocabulary, numbersIn(levelLines(input.counts).join('\n')));
   const first = compose(input, ctx, reason);
   if (findLeak(`${first.title}\n${first.body}`, ctx.leaks) === null)
     return { ...head, ...first, url: urlOf(input, first), reasonLeftOut: false, withheld: null };

@@ -32,7 +32,7 @@ and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
 - **A supervisor files only on a finding that holds now and is its own**, or a module on itself, with actions the finding offers; who it is comes from its wake, never an argument. → [§](#who-counts-and-who-judges) · `test/insightsJudging.test.ts`
 - **A resource is missing only once its ask is open and its file is not there**: never before delivery, never an `access` resource, and no longer once the file is. → [§](#findings) · `test/insightsRoute.test.ts`
 - **A fleet suggestion is drawn with LubbDubb's numbers and the one action its target offers**: change a setting, open a goal on a skill, or raise it on LubbDubb. → [§](#the-fleet-look) · `test/fleetLook.test.ts`
-- **Nothing of the project leaves for LubbDubb's tracker**: a harness suggestion's text is fixed words, LubbDubb's counts and a reason cut to words of LubbDubb's source and docs; a reason that still names the install is left out, and text that still does is withheld whole. The server composes what it sends; the cockpit never sends text. → [§](#raising-it-on-lubbdubb) · `test/fleetLook.test.ts`
+- **Nothing of the project leaves for LubbDubb's tracker**: a harness suggestion's text is fixed words, LubbDubb's counts and a reason cut to words of LubbDubb's source and docs and the numbers of those counts; a reason that still names the install is left out, and text that still does is withheld whole. The server composes what it sends; the cockpit never sends text. → [§](#raising-it-on-lubbdubb) · `test/fleetLook.test.ts`
 - **A suggestion for LubbDubb can always be opened on GitHub or copied**, and is filed or commented only when the operator presses. → [§](#raising-it-on-lubbdubb) · `test/fleetLook.test.ts`
 - **A finding raises no card on Needs you.** → [§](#findings) · `test/insightsFindingsRoute.test.ts`
 - **A goal opened from a finding is filed through `ticketFiler` with the watch label**, so the fleet dispatches for it; acting on a finding is recorded on it. → [§](#acting-on-a-finding) · `test/insightsFindingsRoute.test.ts`
@@ -719,7 +719,10 @@ project may go with it. It is composed on the server, on every read, by `compose
   its own docs (every `.md` under the install's `docs/`). The docs are what let plain English through —
   _wakes that did nothing should be drawn apart_ — where the source alone would cut a reason to
   fragments; they are LubbDubb's own published text, so a word from them identifies nothing. Quoted
-  values, URLs, emails, paths and numbers go by kind, as in a fault report.
+  values, URLs, emails and paths go by kind, as in a fault report. A number survives only if it is one
+  of the counts printed above it (`$` and `%` kept beside it): those are already in the text, so
+  quoting them reveals nothing. Any other number — an issue, a port, a figure the supervisor worked
+  out — goes as `‹n›`.
 - **Then the leak check fails closed.** The instance terms are the fault report's (config, host, home,
   user) plus the tracker's issue titles and labels, the module names and the project's skill names,
   each word counted against LubbDubb's **source** alone — so a project word that only LubbDubb's docs

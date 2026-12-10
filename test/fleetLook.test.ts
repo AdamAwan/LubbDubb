@@ -53,6 +53,12 @@ test('a suggestion keeps the words LubbDubb knows, leaves out a reason naming th
   assert.match(kept.body, /Feature wakes mostly do nothing; lower the cap for ‹…›/);
   assert.doesNotMatch(kept.body, /acme/);
   assert.match(kept.body, /- feature: 40 wakes, 10 acted, 1 failed/);
+
+  const numbered = composeSuggestion(
+    { ...input, why: 'Feature wakes cost $4.00 at 20000 input tokens, 80% cached; lower the cap for 7 days.' },
+    { vocabulary: VOCAB, leaks: [], build: 'abc123' },
+  );
+  assert.match(numbered.body, /Feature wakes ‹…› \$4\.00 ‹…› 20000 ‹…›, 80% ‹…›; lower the cap for ‹n›/);
   assert.match(kept.url!, /^https:\/\/github\.com\/AdamAwan\/LubbDubb\/issues\/new\?title=/);
 
   const leaked = composeSuggestion(

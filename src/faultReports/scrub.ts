@@ -23,10 +23,30 @@ const STANDARD_ERRORS = new Set([
   'SqliteError',
 ]);
 
-const KEPT_PUNCTUATION = new Set([':', ',', '.', ';', '(', ')', '[', ']', '=', '<', '>', '!', '?', '-', '—', '–', '#']);
+const KEPT_PUNCTUATION = new Set([
+  ':',
+  ',',
+  '.',
+  ';',
+  '(',
+  ')',
+  '[',
+  ']',
+  '=',
+  '<',
+  '>',
+  '!',
+  '?',
+  '-',
+  '—',
+  '–',
+  '#',
+  '$',
+  '%',
+]);
 
 const TOKEN =
-  /("[^"]*"|(?<![A-Za-z])'[^']*'|`[^`]*`|“[^”]*”|‘[^’]*’)|([A-Za-z][A-Za-z0-9+.-]*:\/\/\S+)|(\S+@\S+)|([\w.~-]*(?:[\\/][\w.~@-]+)+[\\/]?)|([A-Za-z_$][\w$]*(?:[.-][A-Za-z_$][\w$]*)*)|(\d[\w.,:]*)|(\s+)|(.)/gsu;
+  /("[^"]*"|(?<![A-Za-z])'[^']*'|`[^`]*`|“[^”]*”|‘[^’]*’)|([A-Za-z][A-Za-z0-9+.-]*:\/\/\S+)|(\S+@\S+)|([\w.~-]*(?:[\\/][\w.~@-]+)+[\\/]?)|((?:[A-Za-z_]|\$(?!\d))[\w$]*(?:[.-][A-Za-z_$][\w$]*)*)|(\d[\w.,:]*)|(\s+)|(.)/gsu;
 
 export function wordsOf(text: string): string[] {
   return text.match(/[A-Za-z_$][A-Za-z0-9_$]*/g) ?? [];
@@ -36,7 +56,19 @@ export function isKnown(word: string, vocabulary: ReadonlySet<string>): boolean 
   return vocabulary.has(word.toLowerCase());
 }
 
-export function scrubText(text: string, vocabulary: ReadonlySet<string>): string {
+export function numbersIn(text: string): Set<string> {
+  return new Set((text.match(/\d[\d.,]*/g) ?? []).map(numberKey));
+}
+
+function numberKey(number: string): string {
+  return number.replace(/[.,:]+$/, '').replace(/,/g, '');
+}
+
+export function scrubText(
+  text: string,
+  vocabulary: ReadonlySet<string>,
+  keptNumbers: ReadonlySet<string> = new Set(),
+): string {
   let out = '';
   for (const m of text.matchAll(TOKEN)) {
     const [, quoted, url, email, path, word, number, space, other] = m;
@@ -45,7 +77,7 @@ export function scrubText(text: string, vocabulary: ReadonlySet<string>): string
     else if (email !== undefined) out += '‹email›';
     else if (path !== undefined) out += '‹path›';
     else if (word !== undefined) out += word.split(/[.-]/).every((w) => isKnown(w, vocabulary)) ? word : WITHHELD;
-    else if (number !== undefined) out += '‹n›';
+    else if (number !== undefined) out += keptNumbers.has(numberKey(number)) ? number : '‹n›';
     else if (space !== undefined) out += ' ';
     else if (other !== undefined && KEPT_PUNCTUATION.has(other)) out += other;
   }
