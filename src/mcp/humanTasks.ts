@@ -5,6 +5,7 @@ import type { HumanTaskInput } from '../types.js';
 const MAX_TITLE_LENGTH = 160;
 const MAX_DETAIL_LENGTH = 2000;
 const MAX_FRAME_LENGTH = 200;
+const MAX_SITUATION_LENGTH = 600;
 
 /**
  * What is wrong with one of a card's frame lines, or null. Shared by every tool that raises a card,
@@ -16,6 +17,11 @@ function frameLineError(field: 'why_you' | 'blocking', value: string, required: 
   if (value.includes('\n')) return `${field} must be one line — it is drawn on the card under the headline.`;
   if (value.length > MAX_FRAME_LENGTH) return `${field} must be at most ${MAX_FRAME_LENGTH} characters.`;
   return null;
+}
+
+function situationOf(raw: Record<string, unknown>): { situation?: string } {
+  const situation = typeof raw.situation === 'string' ? raw.situation.trim() : '';
+  return situation === '' ? {} : { situation };
 }
 
 export function validateHumanTask(args: unknown): { ok: true; input: HumanTaskInput } | { ok: false; error: string } {
@@ -42,7 +48,7 @@ export function validateHumanTask(args: unknown): { ok: true; input: HumanTaskIn
 
   const frame = readFrameLines(raw, false);
   if (!frame.ok) return frame;
-  return { ok: true, input: { title, detail, whyYou: frame.whyYou, blocking: frame.blocking } };
+  return { ok: true, input: { title, detail, whyYou: frame.whyYou, blocking: frame.blocking, ...situationOf(raw) } };
 }
 
 /** A tool's `why_you` and `blocking`, trimmed and checked; an absent one is null. */
@@ -55,4 +61,40 @@ export function readFrameLines(
   const error = frameLineError('why_you', whyYou, whyRequired) ?? frameLineError('blocking', blocking, false);
   if (error !== null) return { ok: false, error };
   return { ok: true, whyYou: whyYou === '' ? null : whyYou, blocking: blocking === '' ? null : blocking };
+}
+
+/**
+ * An agent's ask must say what the issue is, and, where it asks for a decision, what the person is
+ * expected to do. → docs/spec/11-needs-you.md#what-an-author-must-say
+ */
+export function readBrief(
+  raw: Record<string, unknown>,
+  expectedRequired: boolean,
+): { ok: true; situation: string; expected: string | null } | { ok: false; error: string } {
+  const situation = typeof raw.situation === 'string' ? raw.situation.trim() : '';
+  const expected = typeof raw.expected === 'string' ? raw.expected.trim() : '';
+  if (situation === '')
+    return {
+      ok: false,
+      error:
+        'situation is required — say what the issue is: what you were doing, what you found, and what is at stake, ' +
+        'for a reader who has not seen your transcript.',
+    };
+  if (situation.length > MAX_SITUATION_LENGTH)
+    return {
+      ok: false,
+      error: `situation must be at most ${MAX_SITUATION_LENGTH} characters. Put the rest in detail.`,
+    };
+  if (expected === '') {
+    if (!expectedRequired) return { ok: true, situation, expected: null };
+    return {
+      ok: false,
+      error:
+        'expected is required — say in one line what the person must do: "Pick A or B", "Reply with the staging URL".',
+    };
+  }
+  if (expected.includes('\n')) return { ok: false, error: 'expected must be one line — it is drawn on the card.' };
+  if (expected.length > MAX_FRAME_LENGTH)
+    return { ok: false, error: `expected must be at most ${MAX_FRAME_LENGTH} characters.` };
+  return { ok: true, situation, expected };
 }

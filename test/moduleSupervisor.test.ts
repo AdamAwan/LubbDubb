@@ -145,7 +145,14 @@ function askAndPassUp(): Record<number, Script> {
   return {
     [GOAL]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+        json(
+          await call('ask_operator', {
+            prompt: 'Retry a failed charge?',
+            reason: 'ticket silent',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'waiting' });
     },
     [FEATURE]: async (input, call) => {
@@ -284,7 +291,14 @@ test('a goal’s question its feature cannot answer goes to the module, whose an
     ...askAndPassUp(),
     [GOAL]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+        json(
+          await call('ask_operator', {
+            prompt: 'Retry a failed charge?',
+            reason: 'ticket silent',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'heard' });
     },
     [MODULE]: async (input, call) => {
@@ -372,7 +386,15 @@ test('a feature in no module passes a goal’s question straight to the operator
   const { system, brain } = await placed();
   scripted(brain, {
     [LONE_GOAL]: async (input, call) => {
-      if (heard(input, 'goal_opened')) json(await call('ask_operator', { prompt: 'Which format?', reason: 'unclear' }));
+      if (heard(input, 'goal_opened'))
+        json(
+          await call('ask_operator', {
+            prompt: 'Which format?',
+            reason: 'unclear',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'waiting' });
     },
     [LONE]: async (input, call) => {
@@ -402,7 +424,16 @@ test('a feature’s own question goes to its module first', async () => {
   scripted(brain, {
     [FEATURE]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        assert.ok(json(await call('ask_operator', { prompt: 'Split refunds out?', reason: 'scope' })).question);
+        assert.ok(
+          json(
+            await call('ask_operator', {
+              prompt: 'Split refunds out?',
+              reason: 'scope',
+              situation: 'The ticket leaves this open.',
+              expected: 'Pick one',
+            }),
+          ).question,
+        );
       else await call('hold', { reason: 'nothing' });
     },
   });
@@ -723,7 +754,14 @@ test('a goal placed in a module with no Feature is not its module supervisor’s
     },
     [ORPHAN]: async (input, call) => {
       if (heard(input, 'goal_opened'))
-        json(await call('ask_operator', { prompt: 'Retry a failed charge?', reason: 'ticket silent' }));
+        json(
+          await call('ask_operator', {
+            prompt: 'Retry a failed charge?',
+            reason: 'ticket silent',
+            situation: 'The ticket leaves this open.',
+            expected: 'Pick one',
+          }),
+        );
       else await call('hold', { reason: 'waiting' });
     },
   });

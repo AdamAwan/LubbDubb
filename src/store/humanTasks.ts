@@ -9,7 +9,13 @@ import { RowList, type HeldRow } from './rowList.js';
 // → docs/spec/14-persistence.md
 
 export const HUMAN_TASK_COLUMNS: ColumnMigrations = {
-  human_tasks: { kind: `TEXT NOT NULL DEFAULT 'ask'`, dismissed_at: `TEXT`, why_you: `TEXT`, blocking: `TEXT` },
+  human_tasks: {
+    kind: `TEXT NOT NULL DEFAULT 'ask'`,
+    dismissed_at: `TEXT`,
+    why_you: `TEXT`,
+    blocking: `TEXT`,
+    situation: `TEXT`,
+  },
 };
 
 export function indexHumanTasksByKind(db: Database.Database): void {
@@ -58,12 +64,13 @@ export class HumanTaskStore {
     if (existing) {
       const whyYou = input.whyYou ?? existing.why_you;
       const blocking = input.blocking ?? existing.blocking;
+      const situation = input.situation ?? existing.situation;
       this.ctx
-        .prep(`UPDATE human_tasks SET detail=?, why_you=?, blocking=?, updated_at=? WHERE id=?`)
-        .run(input.detail, whyYou, blocking, ts, existing.id);
+        .prep(`UPDATE human_tasks SET detail=?, why_you=?, blocking=?, situation=?, updated_at=? WHERE id=?`)
+        .run(input.detail, whyYou, blocking, situation, ts, existing.id);
       this.all.changed(existing.id);
       return {
-        task: { ...rowToHumanTask(existing), detail: input.detail, whyYou, blocking, updatedAt: ts },
+        task: { ...rowToHumanTask(existing), detail: input.detail, whyYou, blocking, situation, updatedAt: ts },
         created: false,
       };
     }
@@ -73,6 +80,7 @@ export class HumanTaskStore {
       detail: input.detail,
       whyYou: input.whyYou ?? null,
       blocking: input.blocking ?? null,
+      situation: input.situation ?? null,
       originRef: input.originRef,
       partId: input.partId ?? null,
       kind,
@@ -87,8 +95,8 @@ export class HumanTaskStore {
     };
     this.ctx
       .prep(
-        `INSERT INTO human_tasks (id, title, detail, why_you, blocking, origin_ref, part_id, kind, agent_id, task_id, status, resolution, created_at, updated_at, resolved_at, dismissed_at)
-         VALUES (@id, @title, @detail, @whyYou, @blocking, @originRef, @partId, @kind, @agentId, @taskId, @status, @resolution, @createdAt, @updatedAt, @resolvedAt, @dismissedAt)`,
+        `INSERT INTO human_tasks (id, title, detail, why_you, blocking, situation, origin_ref, part_id, kind, agent_id, task_id, status, resolution, created_at, updated_at, resolved_at, dismissed_at)
+         VALUES (@id, @title, @detail, @whyYou, @blocking, @situation, @originRef, @partId, @kind, @agentId, @taskId, @status, @resolution, @createdAt, @updatedAt, @resolvedAt, @dismissedAt)`,
       )
       .run(task);
     this.all.changed(task.id);
@@ -177,6 +185,7 @@ interface HumanTaskRow {
   detail: string | null;
   why_you: string | null;
   blocking: string | null;
+  situation: string | null;
   origin_ref: string | null;
   part_id: string | null;
   kind: string;
@@ -197,6 +206,7 @@ function rowToHumanTask(r: HumanTaskRow): HumanTask {
     detail: r.detail,
     whyYou: r.why_you ?? null,
     blocking: r.blocking ?? null,
+    situation: r.situation ?? null,
     originRef: r.origin_ref,
     partId: r.part_id,
     kind: r.kind as HumanTaskKind,

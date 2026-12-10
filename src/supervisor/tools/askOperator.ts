@@ -23,6 +23,25 @@ const schema = z.object({
   reason: reasonField.describe(
     'Required. One line, written for the operator, saying why a person has to decide this. The card shows it under the prompt, and the feed shows it for this call.',
   ),
+  situation: z
+    .string()
+    .trim()
+    .min(1)
+    .max(600)
+    .describe(
+      'Required. What the issue is, for an operator who has not read your notes: what you were looking at, what you ' +
+        'found, and what is at stake. Two or three plain sentences. The card shows it as "The issue".',
+    ),
+  expected: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .refine((s) => !s.includes('\n'), 'expected must be one line')
+    .describe(
+      'Required. One line saying what the operator must do: "Pick one of the options", "Confirm the cut-off date". ' +
+        'The card shows it as "From you".',
+    ),
   blocking: z
     .string()
     .trim()
@@ -58,6 +77,8 @@ function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): Tool
       ...(ask.options === undefined ? {} : { options: ask.options }),
       ...(ask.recommend === undefined ? {} : { recommend: ask.recommend }),
       why: ask.reason,
+      situation: ask.situation,
+      expected: ask.expected,
     },
     dedupeKey: `feature_question:${question.id}`,
   });
@@ -79,7 +100,7 @@ export const askOperator: SupervisorToolFactory = (ctx) => ({
   handler: (args) => {
     const parsed = parseArgs(ctx, 'ask_operator', schema, args);
     if (!parsed.ok) return parsed.result;
-    const { prompt, options, recommend, reason, blocking } = parsed.value;
+    const { prompt, options, recommend, reason, blocking, situation, expected } = parsed.value;
     const feature = liveFeatureOf(ctx.deps, ctx.caller.goal);
     if (feature !== null && feature !== ctx.caller.goal) return askFeature(ctx, feature, parsed.value);
     const card = raiseCard(ctx, {
@@ -90,6 +111,8 @@ export const askOperator: SupervisorToolFactory = (ctx) => ({
       ...(recommend === undefined ? {} : { recommend }),
       reason,
       ...(blocking === undefined ? {} : { blocking }),
+      situation,
+      expected,
       feedText: `card: ${oneLine(prompt)}`,
     });
     if (!card.ok) return card.result;

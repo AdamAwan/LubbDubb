@@ -49,5 +49,7 @@ export function askContext(ask: AgentAsk | undefined): Partial<EscalationContext
     ...(ask.questions ? { questions: ask.questions } : {}),
     ...(ask.whyYou ? { whyYou: ask.whyYou } : {}),
     ...(ask.blocking ? { blocking: ask.blocking } : {}),
+    ...(ask.situation ? { situation: ask.situation } : {}),
+    ...(ask.expected ? { expected: ask.expected } : {}),
   };
 }

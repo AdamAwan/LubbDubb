@@ -34,7 +34,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **notify_feature** `{feature, note, reason}` — tell one feature's supervisor something it should weigh: a drift from the conventions, a conflict with another feature. It decides for itself.
 - **notify_goal** `{goal, note, reason}` — tell one goal's supervisor directly where its work drifts from the module's conventions. Its feature's supervisor is told too. It decides for itself.
 - **suggest_doc_change** `{text, source, reason}` — suggest the module document's whole new text, as a card. Nothing is written; the operator commits it if they accept.
-- **ask_operator** `{prompt, [options], [recommend], reason}` — a card for the operator about the module itself: a conflict between features, or between a feature and a company goal.
+- **ask_operator** `{prompt, situation, expected, [options], [recommend], reason}` — a card for the operator about the module itself: a conflict between features, or between a feature and a company goal.
 - **timer_set** `{inMinutes, note, reason}` — look again later.
 - **notes_write** `{notes, reason}` — replace your notes: the decisions not yet in the document, what you watch, what you raised. Every feature in the module is handed them, and a change wakes them all.
 - **case_write** `{case, reason}` — replace your case for the ranking: how much the module matters now and why, naming the sources and records it rests on. The fleet's ranking turn ranks waiting work under you from it; rewrite it when what is riding on the work changes.

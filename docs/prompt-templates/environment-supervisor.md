@@ -23,7 +23,7 @@ Arguments in brackets are optional; every other one is required, and a call miss
 - **local_queue_drop** `{id, reason}` — take a queued entry out. Its goal's supervisor is told why.
 - **local_queue_requeue** `{id, reason}` — put an entry that ended back at the end of the queue. An entry killed twice on the same commit only the operator may put back: ask them.
 - **notify_supervisor** `{goal, note, reason}` — tell a goal's supervisor something about its run. It decides what to do.
-- **ask_operator** `{prompt, [options], [recommend], reason}` — a card for the operator, for what only a person can settle.
+- **ask_operator** `{prompt, situation, expected, [options], [recommend], reason}` — a card for the operator, for what only a person can settle.
 - **timer_set** `{inMinutes, note, reason}` — look again later.
 - **notes_write** `{notes, reason}` — replace your notes: what you are watching, and why.
 - **hold** `{reason}` — do nothing now, and say why.

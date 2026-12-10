@@ -723,6 +723,8 @@ test('escalate parks the agent with structure the sentinel could never carry', a
     detail: 'The repo has stubs for two of these.',
     why_you: 'The spec names no provider and both are wired',
     blocking: 'Parts B and C build on the auth module',
+    situation: 'Login needs a provider and the repo has stubs for Auth0 and Cognito.',
+    expected: 'Pick a provider',
   });
   assert.equal(res.isError, false);
   assert.equal((JSON.parse(res.text) as { parked: boolean }).parked, true);
@@ -736,6 +738,8 @@ test('escalate parks the agent with structure the sentinel could never carry', a
   assert.equal(esc!.context.originRef, 'issue:12');
   assert.equal(esc!.context.whyYou, 'The spec names no provider and both are wired');
   assert.equal(esc!.context.blocking, 'Parts B and C build on the auth module');
+  assert.equal(esc!.context.situation, 'Login needs a provider and the repo has stubs for Auth0 and Cognito.');
+  assert.equal(esc!.context.expected, 'Pick a provider');
   assert.equal(system.store.agents.getAgent(agent.id)?.status, 'waiting');
   system.store.close();
 });
@@ -756,6 +760,8 @@ test('escalate and the WAITING sentinel converge on one park, in either order', 
         question: 'Which auth provider?',
         options: ['Auth0', 'Cognito'],
         why_you: 'The spec does not say',
+        situation: 'The spec leaves this open.',
+        expected: 'Pick one',
       });
 
     if (toolFirst) {
@@ -776,12 +782,22 @@ test('answering releases the park, so the next question is a fresh one', async (
   const system = build();
   const agent = spawnAgent(system, 'issue:12');
 
-  await callTool(system, agent, 'escalate', { question: 'First?', why_you: 'The spec does not say' });
+  await callTool(system, agent, 'escalate', {
+    question: 'First?',
+    why_you: 'The spec does not say',
+    situation: 'The spec leaves this open.',
+    expected: 'Pick one',
+  });
   const first = system.store.escalations.listOpenEscalations()[0]!;
   system.escalations.answer(first.id, 'yes');
   assert.equal(system.store.agents.getAgent(agent.id)?.status, 'running');
 
-  await callTool(system, agent, 'escalate', { question: 'Second?', why_you: 'The spec does not say' });
+  await callTool(system, agent, 'escalate', {
+    question: 'Second?',
+    why_you: 'The spec does not say',
+    situation: 'The spec leaves this open.',
+    expected: 'Pick one',
+  });
   const open = system.store.escalations.listOpenEscalations();
   assert.equal(open.length, 1);
   assert.equal(open[0]!.prompt, 'Second?', 'the latch does not swallow a later, genuinely new ask');
@@ -798,6 +814,8 @@ test('a whitelisted escalate is auto-answered and says so rather than implying a
   const res = await callTool(system, agent, 'escalate', {
     question: 'May I run the tests?',
     why_you: 'The spec does not say',
+    situation: 'The spec leaves this open.',
+    expected: 'Pick one',
   });
   const payload = JSON.parse(res.text) as { parked: boolean; escalationId: string | null };
   assert.equal(payload.parked, false);
@@ -827,6 +845,21 @@ test('escalate refuses a question that does not say why a person is needed, or r
   assert.equal(long.isError, true);
   assert.match(long.text, /one line/);
   assert.deepEqual(system.store.escalations.listOpenEscalations(), []);
+  system.store.close();
+});
+
+test('escalate refuses a question that does not say what the issue is or what the person must do', async () => {
+  const system = build();
+  const agent = spawnAgent(system, 'issue:12');
+  const why = { question: 'Which provider?', why_you: 'Spec is silent' };
+  const noIssue = await callTool(system, agent, 'escalate', why);
+  assert.equal(noIssue.isError, true);
+  assert.match(noIssue.text, /situation is required/);
+  const noAsk = await callTool(system, agent, 'escalate', { ...why, situation: 'Login needs a provider.' });
+  assert.equal(noAsk.isError, true);
+  assert.match(noAsk.text, /expected is required/);
+  assert.deepEqual(system.store.escalations.listOpenEscalations(), []);
+  assert.equal(system.store.agents.getAgent(agent.id)?.status, 'running');
   system.store.close();
 });
 

@@ -3,7 +3,7 @@ import { toolError } from '../protocol.js';
 import { toolSchema } from '../schema.js';
 import type { AgentAsk, AgentAskQuestion } from '../../types.js';
 import type { ToolFactory } from './context.js';
-import { readFrameLines } from '../humanTasks.js';
+import { readBrief, readFrameLines } from '../humanTasks.js';
 
 // → docs/spec/11-mcp-tools.md, docs/spec/11-needs-you.md#what-an-author-must-say
 
@@ -32,6 +32,19 @@ function readQuestions(value: unknown): AgentAskQuestion[] {
 
 const SCHEMA = z.object({
   question: z.string().describe('One line, at most 160 characters: what you need decided. It is the card headline.'),
+  situation: z
+    .string()
+    .describe(
+      'Required. What the issue is, for a reader who has not seen your transcript: what you were doing, ' +
+        'what you found, and what is at stake. Two or three plain sentences, at most 600 characters. ' +
+        'Drawn on the card as "The issue".',
+    ),
+  expected: z
+    .string()
+    .describe(
+      'Required. One line saying what the person must do: "Pick A or B", "Approve the new schema", ' +
+        '"Reply with the staging URL". Drawn on the card as "From you".',
+    ),
   why_you: z
     .string()
     .describe(
@@ -88,6 +101,8 @@ function readAsk(args: Record<string, unknown>): { ok: true; ask: AgentAsk } | {
     };
   const frame = readFrameLines(args, true);
   if (!frame.ok) return frame;
+  const brief = readBrief(args, true);
+  if (!brief.ok) return brief;
   const options = readOptions(args.options);
   const questions = readQuestions(args.questions);
   return {
@@ -100,6 +115,8 @@ function readAsk(args: Record<string, unknown>): { ok: true; ask: AgentAsk } | {
       questions: questions.length > 0 ? questions : undefined,
       ...(frame.whyYou === null ? {} : { whyYou: frame.whyYou }),
       ...(frame.blocking === null ? {} : { blocking: frame.blocking }),
+      situation: brief.situation,
+      ...(brief.expected === null ? {} : { expected: brief.expected }),
     },
   };
 }

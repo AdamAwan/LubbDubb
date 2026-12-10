@@ -25,6 +25,7 @@ requests that page drew beside the asks have [a tab of their own](#pull-requests
 - **Beside the ask, the page says only what the harness already knows**: the supervisor's own last reason on the goal, what the line says a yes moves, and who is out on the goal — never a guess. → [§](#beside-the-ask) · `test/askContext.test.ts`
 - **Every card says why it is yours and what waits on it**, in the same two lines in the same place, whatever its kind; a kind cannot exist without saying how. → [§](#one-card) · `test/askCards.test.ts`
 - **An agent cannot raise a card without saying why a person is needed**: `escalate` and `request_human_task` refuse one with no `why_you`, and the author's words win over the kind's default. → [§](#what-an-author-must-say) · `test/mcpChannel.test.ts`
+- **An agent cannot raise a card without saying what the issue is and what it wants from you**: `escalate` and `ask_operator` refuse one with no `situation` or no `expected`, and `request_human_task` one with no `situation` (its title already says what to do). The card draws them as **The issue** and **From you**. → [§](#what-an-author-must-say) · `test/mcpChannel.test.ts`
 - **No key answers an ask**: keys only move between asks, fold the one in front and close its callout, and none fires while the operator is typing. → [§](#keys) · `test/needsKeys.test.ts`
 - **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **A goal or pull request page opened from Needs you is drawn over it, never in its place.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
@@ -344,7 +345,27 @@ the kind's default:
   line, and it takes an optional `blocking`.
 
 Each line is one line of at most 200 characters (`frameLineError`, `src/mcp/humanTasks.ts`), which
-every tool refuses the same way. This changes v1's tools ([`docs/v1/11-mcp-tools.md`](../v1/11-mcp-tools.md)):
+every tool refuses the same way.
+
+A headline and a reason were not enough: operators met cards that said what was asked but not what
+had happened or what answer would do. So an ask also carries a **brief** (`readBrief`,
+`src/mcp/humanTasks.ts`):
+
+- `situation` — **The issue**: what the author was doing, what it found and what is at stake, for a
+  reader who has not seen its transcript. Required on `escalate`, `ask_operator` and
+  `request_human_task`; at most 600 characters.
+- `expected` — **From you**: one line of at most 200 characters saying what the person must do
+  ("Pick A or B", "Reply with the staging URL"). Required on `escalate` and `ask_operator`; a human
+  task's title already is that instruction.
+
+They are kept on the escalation's context (`situation`, `expected`) and on the task
+(`human_tasks.situation`, an additive column), and the frame carries them as `issue` and `expected`
+above **Why you**, on Needs you, the goal band and the row `ask_next` hands Claude Code. A card the
+harness raises itself, or one an operator files, has neither and draws without those lines.
+
+Not yet built: a goal's question that its feature supervisor passes on to the operator, or up to a
+module supervisor, does not keep the brief; `feature_questions` and `module_questions` have no
+column for it, so the forwarded card shows only the prompt, the reason and the notes. This changes v1's tools ([`docs/v1/11-mcp-tools.md`](../v1/11-mcp-tools.md)):
 a call without `why_you` that v1 accepted is now refused, with a refusal saying what to add.
 
 ## The orchestrator strip
