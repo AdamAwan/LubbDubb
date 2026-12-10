@@ -10568,6 +10568,7 @@ span.cn-gl-dot {
   .cfg-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+  .cn-ins-grid2,
   .cn-ins-grid3 {
     grid-template-columns: minmax(0, 1fr);
   }
