@@ -9,7 +9,7 @@ import { checkGap, gapLabelsText, settleChoice, type LabelDeps } from '../../ins
 import { cardLimitRefusal } from '../cards.js';
 import { gapSchema, labelDepsOf } from '../labelling.js';
 import type { SupervisorDeps } from '../deps.js';
-import { askOperator } from '../tools/askOperator.js';
+import { askOperator, askOperatorSchema } from '../tools/askOperator.js';
 import {
   done,
   feedRow,
@@ -353,13 +353,6 @@ const featureNotesWrite: SupervisorToolFactory = (ctx) => ({
   },
 });
 
-const askSchema = z.object({
-  prompt: z.string().trim().min(1).describe('The question, answerable in one tap.'),
-  options: z.array(z.string().trim().min(1)).max(4).optional().describe('Up to four short answers.'),
-  recommend: z.string().optional().describe('The option you would choose.'),
-  reason: reasonField,
-});
-
 /** A feature under a live module supervisor asks it first; without one, a card as any supervisor raises. */
 const featureAskOperator: SupervisorToolFactory = (ctx) => {
   const card = askOperator(ctx);
@@ -372,9 +365,9 @@ const featureAskOperator: SupervisorToolFactory = (ctx) => {
     handler: (args) => {
       const module = liveModuleOf(ctx.deps, ctx.caller.goal);
       if (module === null) return card.handler(args);
-      const parsed = parseArgs(ctx, 'ask_operator', askSchema, args);
+      const parsed = parseArgs(ctx, 'ask_operator', askOperatorSchema, args);
       if (!parsed.ok) return parsed.result;
-      const { prompt, options, recommend, reason } = parsed.value;
+      const { prompt, options, recommend, reason, situation, expected } = parsed.value;
       if (recommend !== undefined && options !== undefined && !options.includes(recommend))
         return refuse(ctx, 'ask_operator', `recommend "${recommend}" is not one of the options`);
       const full = cardLimitRefusal(ctx.deps, ctx.caller.goal);
@@ -384,6 +377,8 @@ const featureAskOperator: SupervisorToolFactory = (ctx) => {
         options: options ?? null,
         recommend: recommend ?? null,
         reason,
+        situation,
+        expected,
       });
       feedRow(ctx, 'asked', `question to its module: ${oneLine(prompt)} — ${reason}`);
       return done({ question: question.id, means: 'Put to the module’s supervisor first; its answer reaches you.' });

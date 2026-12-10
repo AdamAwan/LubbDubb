@@ -338,6 +338,8 @@ test('a question the module passes on, or leaves open, is the goal’s card, and
   assert.equal(card.context.feature, FEATURE);
   assert.equal(card.context.module, MODULE);
   assert.match(card.prompt, /From the supervisor of feature #50: requirements say nothing/);
+  assert.equal(card.context.situation, 'The ticket leaves this open.', 'the asker’s brief survives the pass-on');
+  assert.equal(card.context.expected, 'Pick one');
   const gap = system.store.labels.useOf('gap', `escalation:${card.id}`);
   assert.deepEqual(
     [gap?.label, gap?.by],
@@ -442,6 +444,8 @@ test('a feature’s own question goes to its module first', async () => {
   assert.ok(card, 'the module held, so its turn end passed the question on');
   assert.equal(card.context.originRef, 'issue:50');
   assert.deepEqual(card.context.supervisor, { goal: FEATURE, kind: 'card' });
+  assert.equal(card.context.situation, 'The ticket leaves this open.', 'the asker’s brief survives the pass-on');
+  assert.equal(card.context.expected, 'Pick one');
   assert.ok(
     brain.turns.some((t) => t.goal === MODULE && /Question \d+ from feature #50: Split refunds out\?/.test(t.message)),
   );

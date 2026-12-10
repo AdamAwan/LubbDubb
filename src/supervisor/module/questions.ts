@@ -3,7 +3,7 @@ import { recordGap, type GapLabel } from '../../insights/labels.js';
 import { issueOriginRef } from '../../issueOrigins.js';
 import type { FeatureQuestion, ModuleQuestion, SupervisorEvent } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
-import { forwardQuestion } from '../feature/features.js';
+import { briefOf, forwardQuestion } from '../feature/features.js';
 import { liveModuleOf, moduleFor } from './modules.js';
 
 // → docs/spec/24-module-supervisor.md#questions
@@ -27,6 +27,7 @@ function enqueueQuestion(deps: QuestionDeps, question: ModuleQuestion, key: numb
       ...(question.goal === null ? {} : { goal: question.goal }),
       why: question.reason,
       ...(question.note === null ? {} : { note: question.note }),
+      ...briefOf(question),
     },
     dedupeKey: `module_question:${question.id}`,
   });
@@ -53,6 +54,8 @@ function passQuestionUp(
     note: note === undefined || note.trim() === '' ? null : note.trim(),
     gap: gap === null ? null : { label: gap.label, line: gap.line, source: gap.source ?? null },
     fromQuestion: question.id,
+    situation: question.situation,
+    expected: question.expected,
   });
   enqueueQuestion(deps, asked, key);
   deps.feed.append({
@@ -81,7 +84,14 @@ export function askModule(
   deps: QuestionDeps,
   key: number,
   feature: number,
-  ask: { prompt: string; options: string[] | null; recommend: string | null; reason: string },
+  ask: {
+    prompt: string;
+    options: string[] | null;
+    recommend: string | null;
+    reason: string;
+    situation: string | null;
+    expected: string | null;
+  },
 ): ModuleQuestion {
   const question = deps.store.modules.ask({ module: -key, feature, goal: null, note: null, ...ask });
   enqueueQuestion(deps, question, key);
@@ -125,6 +135,7 @@ export function forwardModuleQuestion(
       module: key,
       ...(question.options === null ? {} : { options: question.options }),
       ...(question.recommend === null ? {} : { recommend: question.recommend }),
+      ...briefOf(question),
     },
   });
   if (!deps.store.modules.settle(question.id, 'forwarded', null, escalation.id)) return false;

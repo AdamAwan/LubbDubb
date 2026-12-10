@@ -242,6 +242,8 @@ test('a question the feature passes on is the goal’s card; the operator’s an
   assert.deepEqual(card.context.supervisor, { goal: GOAL, kind: 'card' });
   assert.equal(card.context.feature, FEATURE);
   assert.match(card.prompt, /From the supervisor of feature #50: no date in the notes/);
+  assert.equal(card.context.situation, 'The ticket leaves this open.', 'the asker’s brief survives the pass-on');
+  assert.equal(card.context.expected, 'Pick one');
 
   system.escalations.answer(card.id, 'No');
   const goalHeard = system.store.supervisor.undeliveredEvents(GOAL).find((e) => e.kind === 'operator_answered');

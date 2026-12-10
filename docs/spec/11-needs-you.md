@@ -363,9 +363,11 @@ They are kept on the escalation's context (`situation`, `expected`) and on the t
 above **Why you**, on Needs you, the goal band and the row `ask_next` hands Claude Code. A card the
 harness raises itself, or one an operator files, has neither and draws without those lines.
 
-Not yet built: a goal's question that its feature supervisor passes on to the operator, or up to a
-module supervisor, does not keep the brief; `feature_questions` and `module_questions` have no
-column for it, so the forwarded card shows only the prompt, the reason and the notes. This changes v1's tools ([`docs/v1/11-mcp-tools.md`](../v1/11-mcp-tools.md)):
+A goal's question its feature supervisor passes on to the operator, or up to a module supervisor,
+keeps the brief: `feature_questions` and `module_questions` carry `situation` and `expected`
+(additive columns), and the card the question becomes (`forwardQuestion`, `forwardModuleQuestion`)
+carries them on its context like any other. A feature supervisor's own question to its module needs
+the same two fields as any `ask_operator`. This changes v1's tools ([`docs/v1/11-mcp-tools.md`](../v1/11-mcp-tools.md)):
 a call without `why_you` that v1 accepted is now refused, with a refusal saying what to add.
 
 ## The orchestrator strip
