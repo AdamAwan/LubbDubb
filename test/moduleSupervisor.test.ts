@@ -298,6 +298,12 @@ test('a goal’s question its feature cannot answer goes to the module, whose an
   await wakeAll(system);
 
   assert.equal(system.store.escalations.listOpenEscalations().length, 0, 'no card reached the operator');
+  const [passed] = system.store.modules.recentQuestions(10);
+  assert.equal(
+    system.store.features.question(passed!.fromQuestion!)?.status,
+    'passed_up',
+    'the module’s question names the goal’s question it was passed up from',
+  );
   const goalTurns = brain.turns.filter((t) => t.goal === GOAL);
   assert.match(
     goalTurns.at(-1)!.message,

@@ -161,7 +161,7 @@ test('the history lists every question asked up and how it was settled, question
       reason: 'format',
     });
     const { module } = store.modules.upsert('billing', 'docs/billing.md');
-    store.modules.ask({
+    const passed = store.modules.ask({
       module: module.id,
       feature: 50,
       goal: 52,
@@ -170,7 +170,14 @@ test('the history lists every question asked up and how it was settled, question
       recommend: null,
       reason: 'format',
       note: null,
+      fromQuestion: waiting.id,
     });
+    const card = b.sys.escalations.create({
+      type: 'answer_question',
+      prompt: 'Is CSV enough?',
+      context: { originRef: 'issue:52:root' },
+    });
+    store.modules.settle(passed.id, 'forwarded', null, card.id);
     store.readQuestions.open({
       owner: 50,
       standing: null,
@@ -190,8 +197,14 @@ test('the history lists every question asked up and how it was settled, question
       'a settled question stays, newest first',
     );
     assert.deepEqual(
-      page.askedModule.map((q) => [q.module, q.goal, q.status]),
-      [[module.id, 52, 'open']],
+      page.askedModule.map((q) => [q.module, q.goal, q.status, q.fromQuestion]),
+      [[module.id, 52, 'forwarded', waiting.id]],
+      'a question passed up names the goal question it came from',
+    );
+    assert.deepEqual(
+      page.cards.map((c) => c.id),
+      [card.id],
+      'the card a question was passed to comes with it, so its answer is drawn on the thread',
     );
     assert.deepEqual(
       page.modules.map((m) => m.name),

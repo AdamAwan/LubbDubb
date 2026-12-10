@@ -184,10 +184,13 @@ note. `module_note` and `module_answered` are in `FEATURE_EVENT_KINDS`.
 A feature supervisor in a live module passes on a goal's question — with `forward_question`, at the
 end of its turn, or by `FeatureDesk` after `QUESTION_WAIT_MS` — to the module, not the operator
 (`passOnQuestion`, `src/supervisor/module/questions.ts`). The feature's question is settled
-`passed_up`, a row is stored in `module_questions` with the goal, the feature and the feature's note,
+`passed_up`, a row is stored in `module_questions` with the goal, the feature, the feature's note and
+`from_question`, the feature question's id, so the two read as one thread ([26](26-source-reads.md#the-history)),
 and a `feature_question` event goes to the module. The goal's feed reads `question passed up by
 feature #N to module …`; its wake message lists the question under what is waiting, and it counts
-toward the goal's three open cards and questions (`cardLimitRefusal`).
+toward the goal's three open cards and questions (`cardLimitRefusal`). A row from before the column is
+linked on the boot that adds it to the `passed_up` feature question with the same goal, feature and
+prompt settled last before it; one with no such question stays unlinked.
 
 A feature's own `ask_operator`, in a live module, is put to the module the same way, with no goal;
 it counts toward the feature's three.

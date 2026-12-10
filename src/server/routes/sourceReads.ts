@@ -74,9 +74,13 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
     checked({ query: HistoryQuery }, ({ query }): SourceHistoryPage => {
       const limit = query.limit ?? 100;
       const owner = query.owner ?? null;
+      const askedFeature = store.features.recentQuestions(limit, owner);
+      const askedModule = store.modules.recentQuestions(limit, owner);
+      const cardIds = new Set([...askedFeature, ...askedModule].flatMap((q) => q.escalationId ?? []));
       return {
-        askedFeature: store.features.recentQuestions(limit, owner),
-        askedModule: store.modules.recentQuestions(limit, owner),
+        askedFeature,
+        askedModule,
+        cards: [...cardIds].flatMap((id) => store.escalations.getEscalation(id) ?? []),
         askedSource: store.readQuestions.recent(limit, owner),
         reads: store.reads.recentRuns(limit, owner).map((r) => ({ ...r, rows: null })),
         modules: store.modules.list(),

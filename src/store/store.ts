@@ -148,6 +148,17 @@ const CLAIM_FOLD_RETIRED_SHAPES: readonly RetiredShape[] = [
   { table: 'findings', detect: (columns) => columns.includes('agent_id') && !columns.includes('subject') },
 ];
 
+/** Links each goal's question passed up before the column to the feature question it was copied from. */
+function linkPassedUpQuestions(db: Database.Database): void {
+  db.exec(`UPDATE module_questions SET from_question = (
+    SELECT f.id FROM feature_questions f
+    WHERE f.feature = module_questions.feature AND f.goal = module_questions.goal
+      AND f.prompt = module_questions.prompt AND f.status = 'passed_up'
+      AND f.settled_at <= module_questions.created_at
+    ORDER BY f.settled_at DESC, f.id DESC LIMIT 1
+  ) WHERE goal IS NOT NULL AND from_question IS NULL`);
+}
+
 function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
   moveTextOutOfTables(db, files);
   renameTables(db, ISSUE_VERDICT_RENAMES);
@@ -204,6 +215,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
   if (addedColumns.includes('validation_plans.released_at')) releaseValidationPlansFromBeforeTheGate(db);
   if (addedColumns.includes('local_runs.interrupted_at')) dateInterruptionsFromBeforeTheStamp(db, clock());
   if (addedColumns.includes('local_validations.fix_ticket_ref')) settleTicketsFromBeforeTheColumn(db);
+  if (addedColumns.includes('module_questions.from_question')) linkPassedUpQuestions(db);
   deleteRetiredWatchProposals(db);
   if (intentsAreNew)
     consumeIntentsForExistingSheets(

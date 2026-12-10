@@ -39,7 +39,7 @@ It was proposed as _source scripts_. v1's post-deploy watch keeps running where 
 - **A goal's `watch` item may stand on its feature's standing read** of a check script, named `read:#<id>`, rather than inventing its own; the harness reads a copy for the goal and the feature keeps its read. → [§](#proof-plans) · `test/proofReads.test.ts`
 - **A read is handed up only once the goal's verdict is signed off, and only to its live feature**, which keeps it past the goal's maximum watch until it stops it or retires. → [§](#handing-a-read-up) · `test/proofReads.test.ts`
 - **The operator can stop any standing read, and only the operator promotes a script**; a stopped read's owner hears of it at its next wake. → [§](#in-the-cockpit) · `test/sourceReadsCockpit.test.ts`
-- **The History view shows every question asked up and how it was settled, every question of a source and every read, settled or not**; a read's rows never leave the store through it. Narrowed to one supervisor, it shows only what that supervisor asked, passed up or was asked, and its own reads. → [§](#the-history) · `test/sourceReadsCockpit.test.ts`
+- **The History view shows each question asked up as one thread, from the goal to whoever settled it, the operator's answer included, every question of a source and every read, settled or not**; a read's rows never leave the store through it. Narrowed to one supervisor, it shows only what that supervisor asked, passed up or was asked, and its own reads. → [§](#the-history) · `test/sourceReadsCockpit.test.ts`
 - **A question that cannot be answered is `unknown`**: the read could not tell, no reading turn can run, or the turn failed or gave no answer. An `unknown` answer neither opens nor clears an episode. → [§](#questions) · `test/sourceQuestions.test.ts`
 
 ## A read
@@ -391,11 +391,19 @@ History view of the goal page's Supervisor tab ([06](06-feed.md#in-the-cockpit))
   with how it was settled — waiting, answered by its owner, passed to the module, or passed to the
   operator — and the answer, the feature's note and the gap where there is one. A settled question
   stays, which a supervisor's card, listing only the open ones, does not show.
+- **Cards**: the operator's card (`Escalation`) for each question above that was passed to them, so
+  the operator's answer, or dismissal, is drawn where the question ends.
 - **Asked a source**: each `question_ask` and standing read's question ([questions](#questions)),
   its answer, why and quotes.
 - **Reads**: each run from [the record](#the-record), now or standing, with its status, summary, row
   count and `seen`. Its rows are left out: they are up to 64 KB a run.
 - Every module, so a module supervisor's negative key is drawn by name.
+
+**A question asked up is one thread.** A goal's question, the module question it was passed up as
+(joined by `ModuleQuestion.fromQuestion`), the card it reached and the operator's answer are drawn as
+one entry, each hop a step under it, tagged with where it ended: answered by the feature, the module
+or the operator, dismissed, or waiting on one of them. A module question whose goal question is not
+on the page — a feature's own, or one whose start fell past the limit — starts its own thread.
 
 The view merges them into one list by time, with a filter by kind and one line of counts: how many
 questions were answered by their owner, passed on, or are waiting. It reads every 30 seconds.

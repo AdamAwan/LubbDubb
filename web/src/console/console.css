@@ -9742,6 +9742,19 @@ span.cn-gl-dot {
 .su-body {
   font-size: 13.5px;
 }
+.hv-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-left: 2px solid var(--cn-line);
+  font-size: 12px;
+}
+.hv-thread p {
+  margin: 2px 0 0;
+}
 .sg-summary {
   white-space: pre-wrap;
 }

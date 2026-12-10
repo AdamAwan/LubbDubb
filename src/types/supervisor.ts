@@ -306,4 +306,6 @@ export interface ModuleQuestion {
   settledAt: string | null;
   /** The gap the feature labelled it with when it passed it up. → docs/spec/25-insights.md#labels */
   gap: { label: string; line: string; source: string | null } | null;
+  /** The goal's `FeatureQuestion` it was passed up from; null for a feature's own. */
+  fromQuestion: number | null;
 }

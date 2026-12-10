@@ -53,19 +53,6 @@ function specName(spec: Run['spec']): string {
   return `a query on ${spec.source}`;
 }
 
-const FEATURE_STATUS: Record<FeatureAsk['status'], [string, TagTone]> = {
-  open: ['waiting', 'amber'],
-  answered: ['answered by the feature', 'green'],
-  passed_up: ['passed to the module', 'blue'],
-  forwarded: ['passed to you', 'violet'],
-};
-
-const MODULE_STATUS: Record<ModuleAsk['status'], [string, TagTone]> = {
-  open: ['waiting', 'amber'],
-  answered: ['answered by the module', 'green'],
-  forwarded: ['passed to you', 'violet'],
-};
-
 function Row({
   head,
   tag,
@@ -94,55 +81,207 @@ function Row({
   );
 }
 
-function featureItem(q: FeatureAsk, now: number): Item {
+type Card = SourceHistoryPage['cards'][number];
+type Step = { key: string; head: JSX.Element; lines: (string | null)[] };
+
+function youSettled(card: Card | undefined, now: number): { step: Step; tag: [string, TagTone] } {
+  if (card === undefined || card.status === 'open')
+    return { step: { key: 'you', head: <>Waiting on you</>, lines: [] }, tag: ['waiting on you', 'violet'] };
+  const when = card.answeredAt === null ? '' : ` · ${relTime(card.answeredAt, now)}`;
+  if (card.status === 'dismissed')
+    return { step: { key: 'you', head: <>You dismissed it{when}</>, lines: [] }, tag: ['dismissed by you', 'grey'] };
   return {
-    key: `f${q.id}`,
-    kind: 'up',
-    at: q.createdAt,
-    node: (
-      <Row
-        head={
-          <>
-            <Ref to={`issue:${q.goal}`} /> asked feature <Ref to={`issue:${q.feature}`} /> · {relTime(q.createdAt, now)}
-          </>
-        }
-        tag={FEATURE_STATUS[q.status]}
-        body={q.prompt}
-        foot={[q.answer === null ? null : `Answer: ${q.answer}`, `Why it asked: ${q.reason}`]}
-      />
-    ),
+    step: {
+      key: 'you',
+      head: <>You answered{when}</>,
+      lines: [card.response === null ? null : `Answer: ${card.response}`],
+    },
+    tag: ['answered by you', 'green'],
   };
 }
 
-function moduleItem(q: ModuleAsk, now: number, modules: Map<number, string>): Item {
+function moduleSteps(
+  q: ModuleAsk,
+  now: number,
+  modules: Map<number, string>,
+  cards: Map<string, Card>,
+): { steps: Step[]; tag: [string, TagTone] } {
+  const who = <Who owner={-q.module} modules={modules} />;
+  if (q.status === 'open') return { steps: [], tag: ['waiting on the module', 'amber'] };
+  if (q.status === 'answered')
+    return {
+      steps: [
+        {
+          key: 'm-answer',
+          head: (
+            <>
+              {who} answered{q.settledAt === null ? '' : ` · ${relTime(q.settledAt, now)}`}
+            </>
+          ),
+          lines: [q.answer === null ? null : `Answer: ${q.answer}`],
+        },
+      ],
+      tag: ['answered by the module', 'green'],
+    };
+  const you = youSettled(q.escalationId === null ? undefined : cards.get(q.escalationId), now);
+  return {
+    steps: [
+      {
+        key: 'm-fwd',
+        head: (
+          <>
+            {who} passed it to you{q.settledAt === null ? '' : ` · ${relTime(q.settledAt, now)}`}
+          </>
+        ),
+        lines: [q.gap === null ? null : `Gap: ${q.gap.label} — ${q.gap.line}`],
+      },
+      you.step,
+    ],
+    tag: you.tag,
+  };
+}
+
+function Thread({ steps, tag, body }: { steps: Step[]; tag: [string, TagTone]; body: string }): JSX.Element {
+  const [first, ...rest] = steps;
+  return (
+    <article className="su-update">
+      <header className="su-head">
+        <span>{first?.head}</span>
+        <Tag tone={tag[1]}>{tag[0]}</Tag>
+      </header>
+      <div className="su-body">{body}</div>
+      {first?.lines
+        .filter((l): l is string => l !== null)
+        .map((l) => (
+          <p key={l} className="sf-faint">
+            {l}
+          </p>
+        ))}
+      {rest.length > 0 && (
+        <ol className="hv-thread">
+          {rest.map((s) => (
+            <li key={s.key}>
+              <span>{s.head}</span>
+              {s.lines
+                .filter((l): l is string => l !== null)
+                .map((l) => (
+                  <p key={l} className="sf-faint">
+                    {l}
+                  </p>
+                ))}
+            </li>
+          ))}
+        </ol>
+      )}
+    </article>
+  );
+}
+
+/** A goal's question and every hop it took up the chain, and how it was settled, as one thread. */
+function featureThread(
+  q: FeatureAsk,
+  passed: ModuleAsk | undefined,
+  now: number,
+  modules: Map<number, string>,
+  cards: Map<string, Card>,
+): Item {
+  const steps: Step[] = [
+    {
+      key: 'asked',
+      head: (
+        <>
+          <Ref to={`issue:${q.goal}`} /> asked feature <Ref to={`issue:${q.feature}`} /> · {relTime(q.createdAt, now)}
+        </>
+      ),
+      lines: [`Why it asked: ${q.reason}`],
+    },
+  ];
+  const settled = q.settledAt === null ? '' : ` · ${relTime(q.settledAt, now)}`;
+  const feature = <Ref to={`issue:${q.feature}`} />;
+  let tag: [string, TagTone] = ['waiting on the feature', 'amber'];
+  if (q.status === 'answered') {
+    steps.push({
+      key: 'f-answer',
+      head: (
+        <>
+          Feature {feature} answered{settled}
+        </>
+      ),
+      lines: [q.answer === null ? null : `Answer: ${q.answer}`],
+    });
+    tag = ['answered by the feature', 'green'];
+  } else if (q.status === 'forwarded') {
+    steps.push({
+      key: 'f-fwd',
+      head: (
+        <>
+          Feature {feature} passed it to you{settled}
+        </>
+      ),
+      lines: [],
+    });
+    const you = youSettled(q.escalationId === null ? undefined : cards.get(q.escalationId), now);
+    steps.push(you.step);
+    tag = you.tag;
+  } else if (q.status === 'passed_up') {
+    steps.push({
+      key: 'f-up',
+      head: (
+        <>
+          Feature {feature} passed it to{' '}
+          {passed === undefined ? 'its module' : <Who owner={-passed.module} modules={modules} />}
+          {settled}
+        </>
+      ),
+      lines: [passed?.note == null ? null : `The feature added: ${passed.note}`],
+    });
+    if (passed === undefined) tag = ['passed to the module', 'blue'];
+    else {
+      const up = moduleSteps(passed, now, modules, cards);
+      steps.push(...up.steps);
+      tag = up.tag;
+    }
+  }
+  return { key: `f${q.id}`, kind: 'up', at: q.createdAt, node: <Thread steps={steps} tag={tag} body={q.prompt} /> };
+}
+
+/** A module question with no goal question listed to hang it on: a feature's own, or one whose start fell off the page. */
+function moduleThread(q: ModuleAsk, now: number, modules: Map<number, string>, cards: Map<string, Card>): Item {
+  const up = moduleSteps(q, now, modules, cards);
+  const asked: Step = {
+    key: 'asked',
+    head: (
+      <>
+        <Ref to={`issue:${q.goal ?? q.feature}`} /> asked <Who owner={-q.module} modules={modules} />
+        {q.goal !== null && (
+          <>
+            {' '}
+            through feature <Ref to={`issue:${q.feature}`} />
+          </>
+        )}{' '}
+        · {relTime(q.createdAt, now)}
+      </>
+    ),
+    lines: [`Why it asked: ${q.reason}`, q.note === null ? null : `The feature added: ${q.note}`],
+  };
   return {
     key: `m${q.id}`,
     kind: 'up',
     at: q.createdAt,
-    node: (
-      <Row
-        head={
-          <>
-            <Ref to={`issue:${q.goal ?? q.feature}`} /> asked <Who owner={-q.module} modules={modules} />
-            {q.goal !== null && (
-              <>
-                {' '}
-                through feature <Ref to={`issue:${q.feature}`} />
-              </>
-            )}{' '}
-            · {relTime(q.createdAt, now)}
-          </>
-        }
-        tag={MODULE_STATUS[q.status]}
-        body={q.prompt}
-        foot={[
-          q.note === null ? null : `The feature added: ${q.note}`,
-          q.answer === null ? null : `Answer: ${q.answer}`,
-          q.gap === null ? null : `Gap: ${q.gap.label} — ${q.gap.line}`,
-        ]}
-      />
-    ),
+    node: <Thread steps={[asked, ...up.steps]} tag={up.tag} body={q.prompt} />,
   };
+}
+
+function upItems(page: SourceHistoryPage, now: number, modules: Map<number, string>): Item[] {
+  const cards = new Map(page.cards.map((c) => [c.id, c]));
+  const byFrom = new Map(page.askedModule.flatMap((m) => (m.fromQuestion === null ? [] : [[m.fromQuestion, m]])));
+  const listed = new Set(page.askedFeature.map((f) => f.id));
+  return [
+    ...page.askedFeature.map((f) => featureThread(f, byFrom.get(f.id), now, modules, cards)),
+    ...page.askedModule
+      .filter((m) => m.fromQuestion === null || !listed.has(m.fromQuestion))
+      .map((m) => moduleThread(m, now, modules, cards)),
+  ];
 }
 
 function sourceItem(q: SourceAsk, now: number, modules: Map<number, string>): Item {
@@ -220,8 +359,7 @@ export function HistoryView({ now, owner }: { now: number; owner?: number }): JS
   if (reading === null) return <p className="empty">Reading the history…</p>;
   const modules = new Map(reading.modules.map((m) => [m.id, m.name]));
   const items = [
-    ...reading.askedFeature.map((q) => featureItem(q, now)),
-    ...reading.askedModule.map((q) => moduleItem(q, now, modules)),
+    ...upItems(reading, now, modules),
     ...reading.askedSource.map((q) => sourceItem(q, now, modules)),
     ...reading.reads.map((r) => readItem(r, now, modules)),
   ]

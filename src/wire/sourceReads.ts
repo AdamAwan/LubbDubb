@@ -1,4 +1,5 @@
 import type {
+  Escalation,
   FeatureQuestion,
   ModuleQuestion,
   ReadQuestion,
@@ -45,6 +46,8 @@ export interface SourceHistoryPage {
   /** A `question_ask` of a source. */
   askedSource: ReadQuestion[];
   reads: ReadRun[];
+  /** The operator's card for each question above passed to them, so its answer is drawn on the thread. */
+  cards: Escalation[];
   /** Every module, so a negative supervisor key can be named. */
   modules: SupervisedModule[];
 }
