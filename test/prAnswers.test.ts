@@ -484,3 +484,17 @@ test('pr_answers refuses a fix on a clear answer or an unknown', async () => {
     system.store.close();
   }
 });
+
+test('a backslash in an answer is escaped, so it cannot unescape the cell’s pipe', () => {
+  const block = renderAnswersBlock({
+    headSha: HEAD,
+    lookAt: [],
+    answers: {
+      'asked-for': { kind: 'answer', level: 'clear', verdict: 'Yes.', answer: 'Ends in a\\|b', restsOn: 'C:\\repo' },
+      undone: { kind: 'unknown', why: 'n/a' },
+      missing: { kind: 'unknown', why: 'n/a' },
+      reach: { kind: 'unknown', why: 'n/a' },
+    },
+  });
+  assert.match(block, /Ends in a\\\\\\\|b \| C:\\\\repo \|/);
+});

@@ -123,9 +123,13 @@ export function lookAtCovers(lookAt: readonly string[], path: string): boolean {
   });
 }
 
-/** One table cell: a single line, pipes escaped, no `---` rule. */
+/** One table cell: a single line, backslashes and pipes escaped, no `---` rule. */
 function cell(text: string): string {
-  return text.replace(/\s+/g, ' ').replace(/---+/g, '—').replace(/\|/g, '\\|').trim();
+  return text
+    .replace(/\s+/g, ' ')
+    .replace(/---+/g, '—')
+    .replace(/[\\|]/g, (c) => `\\${c}`)
+    .trim();
 }
 
 /**
