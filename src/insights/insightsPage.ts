@@ -11,6 +11,7 @@ import type {
   FindingActed,
   InsightsPage,
   LabelToDecide,
+  LayerSpend,
   LabelUse,
   McpCall,
   PrThreadLabel,
@@ -44,6 +45,7 @@ import { countFleet, fleetLook } from './fleetLook.js';
 import { waitedMs, type AskRecord } from './askRecords.js';
 import { threadSubject } from './labels.js';
 import { buildSupervisorSpend, type WakeFact } from './supervisorSpend.js';
+import { buildLayerSpend } from './layerSpend.js';
 import { buildAdviceSplit } from './advice.js';
 import type { ProofFacts } from './shippedChecked.js';
 import { aimedThreads, buildTriageAim } from './triageAim.js';
@@ -319,6 +321,7 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
       Array.from({ length: TREND_WEEKS }, (_, i) => now - (TREND_WEEKS - i) * WEEK_MS),
       WEEK_MS,
     ),
+    layers: layersOf(input, byGoal, window, before),
     supervisors: buildSupervisorSpend(
       input.wakes,
       (level) => input.filings.filter((f) => f.filedBy === level).length,
@@ -333,6 +336,27 @@ export function buildInsightsPage(input: InsightsPageInput): InsightsPage {
     beforeAfter: beforeAfterLines(input.checks, now, (c) => sinceOf(input, basis, c, now), input.ownerName),
     records: records(input, { stretches, goalOfAgent: attribution.goalOfAgent, window }),
   };
+}
+
+/** Spend by layer, from the window's worker cost on each goal. */
+function layersOf(
+  input: InsightsPageInput,
+  byGoal: ReadonlyMap<number | null, { costUsd: number }>,
+  window: Span,
+  before: Span,
+): LayerSpend {
+  return buildLayerSpend(
+    {
+      usageEvents: input.usageEvents,
+      wakes: input.wakes,
+      otherTurns: input.turns
+        .filter((t) => t.kind === 'ranking' || t.kind === 'standup' || t.kind === 'signals')
+        .map((t) => ({ at: Date.parse(t.startedAt), costUsd: t.costUsd })),
+      workerUsdByGoal: new Map([...byGoal].map(([goal, r]) => [goal, r.costUsd])),
+    },
+    window,
+    before,
+  );
 }
 
 /** A finding whose last check came back says so. */

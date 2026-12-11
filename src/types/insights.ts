@@ -302,6 +302,33 @@ export interface SupervisorSpend {
   filed: number;
 }
 
+/** A part of the fleet that spends: the workers, a level of supervisor, or the other turns (ranking, standup, signals). */
+export type SpendLayer = 'workers' | SupervisorLevel | 'other';
+
+export interface LayerCost {
+  layer: SpendLayer;
+  costUsd: number;
+  costBeforeUsd: number;
+}
+
+/** One goal's own supervisor against the workers on that goal, over the window. */
+export interface GoalOverhead {
+  goal: number;
+  workerUsd: number;
+  supervisorUsd: number;
+  /** Supervisor cost over worker cost; null where no worker spent on the goal. */
+  ratio: number | null;
+}
+
+/** Where the window's money went, by layer, and how much of it was coordination. */
+export interface LayerSpend {
+  layers: LayerCost[];
+  /** Everything but the workers, over the workers; null where no worker spent. */
+  overhead: number | null;
+  overheadBefore: number | null;
+  goals: GoalOverhead[];
+}
+
 export interface InsightsPage {
   window: WindowSpan;
   before: WindowSpan;
@@ -312,6 +339,7 @@ export interface InsightsPage {
   labels: LabelToDecide[];
   effort: EffortSplit;
   time: StageTimes;
+  layers: LayerSpend;
   supervisors: SupervisorSpend[];
   advice: AdviceSplit;
   triage: TriageAim;
