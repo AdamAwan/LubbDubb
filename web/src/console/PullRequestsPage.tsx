@@ -9,7 +9,7 @@ import { goalPrCards, PrCards } from './PrCards.js';
 import { ClaudeButton, ListenerStatus, SentLine } from './listenControls.js';
 import { Page } from '../components/Page.js';
 
-// → docs/spec/11-needs-you.md#pull-requests
+// → docs/spec/needs-you.md#pull-requests
 
 export function PullRequestsPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const pullRequests = view.state.world.pullRequests;

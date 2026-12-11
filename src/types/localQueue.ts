@@ -1,6 +1,6 @@
 import type { ValidationMediaKind } from './localRuns.js';
 
-// → docs/spec/37-the-local-queue.md#the-entry
+// → docs/spec/local-queue.md#the-entry
 
 export type LocalQueueKind = 'test' | 'preview' | 'look';
 

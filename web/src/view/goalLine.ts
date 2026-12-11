@@ -4,7 +4,7 @@ import { goalsOfWork, inFlight, waitingStory, workParts, NO_GOAL, type GoalWork,
 import { standsFor } from './goalRefs.js';
 import type { Agent } from '../types.js';
 
-// → docs/spec/11-needs-you.md#the-line
+// → docs/spec/needs-you.md#the-line
 
 export const LINE_STATIONS = ['Intake', 'Plan', 'Build', 'Review', 'Validate', 'Close', 'Watch'] as const;
 
@@ -51,7 +51,7 @@ export interface LineGoal extends LineTrain {
   urgent: boolean;
   /** Whether the operator has marked the goal a priority. */
   priority: boolean;
-  /** The operator's snooze on the goal, its own or its feature's; null when none. → docs/spec/44-snooze.md#on-the-line */
+  /** The operator's snooze on the goal, its own or its feature's; null when none. → docs/spec/snooze.md#on-the-line */
   snoozed: { until: string | null } | null;
   /** The asks the snooze took out of the queue, which the line still counts. */
   snoozedAsks: NeedRow[];
@@ -233,7 +233,7 @@ function grouped(goals: readonly LineGoal[]): LineGoal[] {
 const onTheLine = (work: GoalWork, issue: NonNullable<GoalWork['issue']>, asleep: readonly NeedRow[]): boolean =>
   inFlight(work) || work.asks.length > 0 || asleep.length > 0 || waitingStory(issue);
 
-/** The asks a snooze took out of the queue, by the goal they are on. → docs/spec/44-snooze.md#its-asks */
+/** The asks a snooze took out of the queue, by the goal they are on. → docs/spec/snooze.md#its-asks */
 function snoozedByGoal(view: CockpitView): Map<string, NeedRow[]> {
   const out = new Map<string, NeedRow[]>();
   for (const row of view.state.asks ?? [])

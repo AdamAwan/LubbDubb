@@ -40,7 +40,7 @@ interface Sent {
   sentAt: number;
 }
 
-/** What the listener keeps across a restart: the queue and the sent list. → docs/spec/11-needs-you.md#the-listen-loop-across-a-restart */
+/** What the listener keeps across a restart: the queue and the sent list. → docs/spec/needs-you.md#the-listen-loop-across-a-restart */
 export interface ListenerMemo {
   queue: Sent[];
   sent: Sent[];

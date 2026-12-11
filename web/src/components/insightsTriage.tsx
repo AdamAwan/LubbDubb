@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { share } from './insightsText.js';
 
-// → docs/spec/25-insights.md#did-review-triage-point-the-right-way
+// → docs/spec/insights.md#did-review-triage-point-the-right-way
 
 type Triage = InsightsPagePayload['page']['triage'];
 

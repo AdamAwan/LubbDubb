@@ -3,12 +3,12 @@ import { isAbsolute, join } from 'node:path';
 import { MCP_SERVER_ID } from '../mcp/names.js';
 import { validateRepoFolder, validateSkillName } from '../skills/projectSkills.js';
 
-// → docs/spec/22-feature-supervisor.md#sources, docs/spec/24-module-supervisor.md#sources
+// → docs/spec/feature-supervisor.md#sources, docs/spec/module-supervisor.md#sources
 
 export interface SourcesPolicy {
   mcpConfig: string;
   tools: string[];
-  /** Standing reads one supervisor may hold. → docs/spec/26-source-reads.md#standing-reads */
+  /** Standing reads one supervisor may hold. → docs/spec/source-reads.md#standing-reads */
   readsPerOwner: number;
   /** Standing reads run in one pulse, oldest due first; the rest wait for the next. */
   readsPerPulse: number;

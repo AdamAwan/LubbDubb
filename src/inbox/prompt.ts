@@ -1,6 +1,6 @@
 import type { TemplateDef } from '../dispatcher/promptTemplates.js';
 
-// → docs/spec/16-inbox.md#sorting-a-drop
+// → docs/spec/inbox.md#sorting-a-drop
 
 const INBOX_SORT_TEMPLATE = `You sort the operator's inbox. They paste in what turns up in conversations — notes from a call, a chat, a meeting transcript, screenshots — so that the work in it is not forgotten. Nothing you find is started now. Your one job is to pull out what is worth keeping and say where each piece belongs.
 
@@ -103,7 +103,7 @@ export const INBOX_PROMPTS = {
     placeholders: [],
     template: INBOX_SORT_TEMPLATE,
     doc:
-      'The system prompt of the inbox sorting turn (docs/spec/16-inbox.md#sorting-a-drop), which splits one ' +
+      'The system prompt of the inbox sorting turn (docs/spec/inbox.md#sorting-a-drop), which splits one ' +
       'drop into items and suggests a home for each. The drop is sent after it as the turn’s user message, never ' +
       'interpolated. No placeholders.',
   },
@@ -111,7 +111,7 @@ export const INBOX_PROMPTS = {
     placeholders: [],
     template: INBOX_TEAMS_SCAN_TEMPLATE,
     doc:
-      'The system prompt of the Teams scan (docs/spec/16-inbox.md#teams), which reads the named chats through the ' +
+      'The system prompt of the Teams scan (docs/spec/inbox.md#teams), which reads the named chats through the ' +
       'Teams MCP server and returns what is worth keeping as drops. The chats and the time to read from are sent ' +
       'after it as the turn’s user message, never interpolated. No placeholders.',
   },
@@ -119,7 +119,7 @@ export const INBOX_PROMPTS = {
     placeholders: [],
     template: INBOX_MATCH_TEMPLATE,
     doc:
-      'The system prompt of the inbox match turn (docs/spec/16-inbox.md#coming-back), which judges which parked ' +
+      'The system prompt of the inbox match turn (docs/spec/inbox.md#coming-back), which judges which parked ' +
       'Later items belong with one goal. The goal and the items are sent after it as the turn’s user message, ' +
       'never interpolated. No placeholders.',
   },

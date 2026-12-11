@@ -1,7 +1,7 @@
 import type { Store } from '../store/store.js';
 import type { Agent } from '../types.js';
 
-// → docs/spec/25-insights.md#agent-time
+// → docs/spec/insights.md#agent-time
 
 type AgentPatch = Partial<Pick<Agent, 'status' | 'pid' | 'waitingReason' | 'endedAt'>>;
 

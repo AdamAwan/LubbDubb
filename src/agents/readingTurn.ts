@@ -4,7 +4,7 @@ import type { ProcessReaper } from './processTree.js';
 import type { Spawner } from './streamJsonSession.js';
 import { mcpConfigPath, mcpServersIn } from '../sources/sources.js';
 
-// → docs/spec/14-priorities.md#the-turn, docs/spec/17-standup.md#the-turn
+// → docs/spec/priorities.md#the-turn, docs/spec/standup.md#the-turn
 
 interface ArgsDeps {
   cwd: string;

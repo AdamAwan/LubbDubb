@@ -1,6 +1,6 @@
 import type { SupervisorToolContext } from './context.js';
 
-// → docs/spec/03-moves.md#picks
+// → docs/spec/moves.md#picks
 
 const MAX_PENDING_PICKS = 5;
 

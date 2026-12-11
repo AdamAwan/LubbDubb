@@ -1,5 +1,5 @@
 export const FEATURE_SUPERVISORS_SCHEMA = `
--- Which supervisor rows are a feature's, keyed by the Feature work item. → docs/spec/22-feature-supervisor.md
+-- Which supervisor rows are a feature's, keyed by the Feature work item. → docs/spec/feature-supervisor.md
 CREATE TABLE IF NOT EXISTS feature_supervisors (
   feature    INTEGER PRIMARY KEY,
   created_at TEXT NOT NULL
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS feature_goals (
 CREATE INDEX IF NOT EXISTS feature_goals_feature ON feature_goals (feature);
 
 -- A goal's question, put to its feature supervisor before the operator.
--- → docs/spec/22-feature-supervisor.md#questions
+-- → docs/spec/feature-supervisor.md#questions
 CREATE TABLE IF NOT EXISTS feature_questions (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   feature       INTEGER NOT NULL,

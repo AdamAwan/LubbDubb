@@ -6,7 +6,7 @@ import { AsyncButton } from '../components/AsyncButton.js';
 import { Button, ButtonRow } from '../components/button.js';
 import { Discuss, Edges } from '../components/featureOrder.js';
 
-// → docs/spec/38-unanswered-story-order.md#on-needs-you
+// → docs/spec/story-order-holds.md#on-needs-you
 
 export function orderBody(row: NeedRow, view: CockpitView, actions: CockpitActions): ReactNode {
   if (row.subject.type !== 'feature_order') return null;

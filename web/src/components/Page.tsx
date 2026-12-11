@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 
-// → docs/spec/12-look.md#the-page
+// → docs/spec/look.md#the-page
 
 /** How wide a page may grow before it centres in the window. */
 type PageWidth = 'reading' | 'wide' | 'full';

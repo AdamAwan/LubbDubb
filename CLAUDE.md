@@ -13,9 +13,9 @@ run it.
 
 Everything v2 does not respecify behaves as the **frozen v1 specification** in
 [`docs/v1/`](docs/v1/README.md) says. That folder is **never edited**: a change to inherited
-behaviour is written into `docs/spec/` ([10](docs/spec/10-development.md)). A `→ docs/spec/NN-…`
-comment in the source that names no file in `docs/spec/` is citing the file of that name in
-`docs/v1/`.
+behaviour is written into `docs/spec/` ([development](docs/spec/development.md)). Specs in `docs/spec/` are
+named by slug (`→ docs/spec/supervisor.md`); a citation of a numbered file, `→ docs/spec/NN-…`, is
+citing the file of that name in `docs/v1/`.
 
 **When you change behaviour, update the spec document that owns it in the same change.** That is
 the repo's one documentation rule, and it is not optional bookkeeping: the specs are where the
@@ -78,7 +78,7 @@ tripped from anywhere.
   so an override that never learned your new `{token}` silently drops it — on exactly the
   deployments that customised most. → [09](docs/v1/09-execution.md), [05](docs/v1/05-dispatcher.md#prompt-templates)
 - **A removed `PromptId` breaks any deployment that overrode it** — the loader refuses an override
-  for an unknown id, so v2 says so in [09](docs/spec/09-configuration.md#old-keys). A withdrawn
+  for an unknown id, so v2 says so in [configuration](docs/spec/configuration.md#old-keys). A withdrawn
   **tool name** is different: it is added to `RETIRED_TOOL_NAMES` (`src/mcp/names.ts`) and answers
   with a refusal that points at what replaced it, because a name that is simply gone comes back as an
   unknown method — a broken channel rather than an out-of-date prompt, appearing in no reading at all.
@@ -98,7 +98,7 @@ tripped from anywhere.
   once that goal's supervisor has picked it. The test suite's `loadConfig` (`test/support/config.ts`)
   passes every action type through, so a rule test there has not exercised the pick; a test of the
   supervisor uses `loadSupervisedConfig`.
-  → [03](docs/spec/03-moves.md#the-menu)
+  → [moves](docs/spec/moves.md#the-menu)
 
 ### Dispatch
 
@@ -145,6 +145,6 @@ Each holds the sharp edges for the code beside it. Read the one for a directory 
 
 ## Where to read further
 
-[`docs/README.md`](docs/README.md) is the index: one spec per subsystem, numbered by the order they
-build on each other. Start there rather than grepping. `docs/workflow.md` describes the end-to-end
+[`docs/README.md`](docs/README.md) is the index: one spec per subsystem, named by slug and grouped by
+area. Start there rather than grepping. `docs/workflow.md` describes the end-to-end
 workflow the harness runs; `docs/prompt-templates/` holds copies of the built-in prompt bodies.

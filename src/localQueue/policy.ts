@@ -1,4 +1,4 @@
-// → docs/spec/37-the-local-queue.md#configuration
+// → docs/spec/local-queue.md#configuration
 
 export interface LocalQueuePolicy {
   on: boolean;

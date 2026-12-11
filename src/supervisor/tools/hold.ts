@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { done, feedRow, parseArgs, reasonField, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/03-moves.md#picking
+// → docs/spec/moves.md#picking
 
 const schema = z.object({ reason: reasonField });
 

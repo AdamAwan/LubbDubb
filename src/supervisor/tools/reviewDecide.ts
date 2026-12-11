@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/43-review-across-parts.md#deciding
+// → docs/spec/review-across-parts.md#deciding
 
 const schema = z.object({
   decisions: z

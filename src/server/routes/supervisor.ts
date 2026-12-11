@@ -16,7 +16,7 @@ import { watchBoard } from '../watchBoard.js';
 import { evidenceCaptureSignerFor, localCaptureSignerFor } from './artifacts.js';
 import { goalSessions, SECTION_FEED_ROWS, supervisorGoal } from '../stateSupervisor.js';
 
-// → docs/spec/06-feed.md#streaming
+// → docs/spec/feed.md#streaming
 
 const FeedQuery = z.object({
   goal: positiveInteger('goal'),

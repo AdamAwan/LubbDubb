@@ -168,7 +168,7 @@ function listenWaiting(view: CockpitView): string | null {
   return parts.length === 0 ? null : parts.join(' and ');
 }
 
-/** The listen loop's state on the top bar, on every page. → docs/spec/11-needs-you.md#the-listen-pill */
+/** The listen loop's state on the top bar, on every page. → docs/spec/needs-you.md#the-listen-pill */
 export function ListenPill({ view }: { view: CockpitView }): JSX.Element {
   const [open, setOpen] = useState(false);
   const { listener, config } = view.state;
@@ -251,7 +251,7 @@ function writeSnoozed(): void {
   }
 }
 
-/** Under the top bar while nobody listens and something is waiting. → docs/spec/11-needs-you.md#the-listen-band */
+/** Under the top bar while nobody listens and something is waiting. → docs/spec/needs-you.md#the-listen-band */
 export function ListenBand({ view }: { view: CockpitView }): JSX.Element | null {
   const [snoozed, setSnoozed] = useState(readSnoozed);
   const waiting = listenWaiting(view);

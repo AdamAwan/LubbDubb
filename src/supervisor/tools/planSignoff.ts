@@ -5,7 +5,7 @@ import { planProposalRef } from '../../proposals/proposals.js';
 import { awaitsSignoff, signedOff } from '../../plans/supervisorSignoff.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/03-moves.md#a-plan-goes-straight-to-the-operator
+// → docs/spec/moves.md#a-plan-goes-straight-to-the-operator
 
 const schema = z.object({
   verdict: z.enum(['endorse', 'concerns']),

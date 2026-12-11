@@ -2,7 +2,7 @@ import type { Store } from '../store/store.js';
 import type { FeedKind, SupervisorLevel } from '../types.js';
 import type { WakeFact } from './supervisorSpend.js';
 
-// → docs/spec/25-insights.md#what-the-supervisors-cost
+// → docs/spec/insights.md#what-the-supervisors-cost
 
 const ACTED: readonly FeedKind[] = ['action', 'asked', 'decided'];
 const FEED_ROWS = 100_000;

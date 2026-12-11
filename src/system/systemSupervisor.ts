@@ -50,7 +50,7 @@ import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.
 import type { EnvironmentDesks } from './systemDesks.js';
 import type { FleetStallWatch } from '../fleetStall.js';
 
-// → docs/spec/02-supervisor.md
+// → docs/spec/supervisor.md
 
 export interface SupervisorParts {
   feed: SupervisorFeed;
@@ -58,19 +58,19 @@ export interface SupervisorParts {
   deps: SupervisorDeps;
   desk: SupervisorDesk;
   featureOf: FeatureOf;
-  /** Places goals under their features and passes on questions left too long. → docs/spec/22-feature-supervisor.md */
+  /** Places goals under their features and passes on questions left too long. → docs/spec/feature-supervisor.md */
   features: FeatureDesk;
-  /** Places features in their modules, keeps the weekly look, passes on questions left too long. → docs/spec/24-module-supervisor.md */
+  /** Places features in their modules, keeps the weekly look, passes on questions left too long. → docs/spec/module-supervisor.md */
   modules: ModuleDesk;
-  /** Tells a tripped count's owner, at most every half hour. → docs/spec/25-insights.md#who-counts-and-who-judges */
+  /** Tells a tripped count's owner, at most every half hour. → docs/spec/insights.md#who-counts-and-who-judges */
   trips: CountTripDesk;
   checks: BeforeAfterDesk;
   channel: SupervisorChannel;
-  /** Runs the standing reads that are due. → docs/spec/26-source-reads.md#standing-reads */
+  /** Runs the standing reads that are due. → docs/spec/source-reads.md#standing-reads */
   standingReads: StandingReadDesk;
-  /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
+  /** Where the cockpit reads a supervisor's saved conversation. → docs/spec/feed.md#the-transcript */
   transcripts: SupervisorTranscripts;
-  /** The fleet supervisor's daily look, and the operator's look now. → docs/spec/19-fleet-supervisor.md#the-daily-look */
+  /** The fleet supervisor's daily look, and the operator's look now. → docs/spec/fleet-supervisor.md#the-daily-look */
   fleetLook: FleetLook;
 }
 
@@ -225,7 +225,7 @@ export function launchableSpawner(
   return runtime.spawner;
 }
 
-/** The reading turn a source question is asked in, on the signals model. → docs/spec/26-source-reads.md#questions */
+/** The reading turn a source question is asked in, on the signals model. → docs/spec/source-reads.md#questions */
 function realQuestionBrain(config: Config, wiring: SupervisorWiring): QuestionBrain | null {
   const spawn = launchableSpawner({}, wiring.runtime);
   if (spawn === null) return null;

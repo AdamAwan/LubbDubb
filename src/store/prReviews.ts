@@ -168,7 +168,7 @@ function parseFindings(raw: string): string[] {
   }
 }
 
-// → docs/spec/41-answers-on-a-pull-request.md
+// → docs/spec/pull-request-answers.md
 function answersFromRow(row: AnswersRow): PrAnswers {
   return {
     prNumber: row.pr_number,

@@ -3,7 +3,7 @@ import { join, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import type { ScriptArg, ScriptKind, SourceScript } from '../types.js';
 
-// → docs/spec/26-source-reads.md#scripts
+// → docs/spec/source-reads.md#scripts
 
 const PROJECT_MANIFEST = 'sources.json';
 

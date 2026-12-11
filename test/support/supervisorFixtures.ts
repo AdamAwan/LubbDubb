@@ -22,7 +22,7 @@ import type {
 } from '../../web/src/types.js';
 import { LAST_WORD_KINDS } from '../../src/store/rows/supervisor.js';
 
-// → docs/spec/06-feed.md, docs/spec/19-development.md#the-demo-cockpit
+// → docs/spec/feed.md, docs/spec/19-development.md#the-demo-cockpit
 
 type Script = [minsAgo: number, goal: number | null, kind: FeedKind, text: string][];
 

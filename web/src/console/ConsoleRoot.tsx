@@ -58,7 +58,7 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
       <PluginBand actions={actions} />
       <ListenBand view={view} />
       {recoveryBand(view, actions)}
-      {/* No queue rail: Needs you is the queue. → docs/spec/06-feed.md#navigation */}
+      {/* No queue rail: Needs you is the queue. → docs/spec/feed.md#navigation */}
       <div className="cn-body cn-body-railless">
         <main className="cn-sit">{beside ? tabBody(view.tab, view, actions) : situationOf(view, actions)}</main>
       </div>
@@ -68,7 +68,7 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
   );
 }
 
-/** A goal or pull request opened from Needs you is drawn over it. → docs/spec/11-needs-you.md#opening-in-place */
+/** A goal or pull request opened from Needs you is drawn over it. → docs/spec/needs-you.md#opening-in-place */
 function opensBeside(view: CockpitView): boolean {
   return view.tab === 'needs' && (view.selectedGoal !== null || view.selectedPr !== null);
 }

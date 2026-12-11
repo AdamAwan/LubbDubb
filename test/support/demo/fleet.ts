@@ -2,7 +2,7 @@ import type { SupervisorFeedPage } from '../../../src/wire.js';
 import { fixtureSupervisorSection } from '../supervisorFixtures.js';
 import { fixtureSignals, fixtureStandups } from './fleetDesk.js';
 
-// → docs/spec/10-development.md#the-hosted-demo
+// → docs/spec/development.md#the-hosted-demo
 
 const FEED_ROWS = 200;
 

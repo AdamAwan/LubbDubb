@@ -6,7 +6,7 @@ import { supervisorTree, type SupervisorNode, type WakeState } from '../view/orc
 import { BareButton } from './button.js';
 import { Ref } from './refs.js';
 
-// → docs/spec/06-feed.md#the-orchestrator-tab
+// → docs/spec/feed.md#the-orchestrator-tab
 
 const STATE_WORD: Record<WakeState, string> = {
   waking: 'waking',

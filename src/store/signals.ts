@@ -2,7 +2,7 @@ import { entryScope } from '../signals/entries.js';
 import type { ProjectSignal, SignalEntry, SignalRefresh, SignalRefreshStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/20-signals.md#the-record
+// → docs/spec/signals.md#the-record
 
 interface SignalRow {
   name: string;

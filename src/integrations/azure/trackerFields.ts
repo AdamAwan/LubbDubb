@@ -1,6 +1,6 @@
 import type { TrackerSlot } from '../../sink/actionSink.js';
 
-// → docs/spec/40-tracker-fields.md
+// → docs/spec/tracker-fields.md
 
 const SLOTS: readonly TrackerSlot[] = [
   'plan',

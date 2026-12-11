@@ -7,7 +7,7 @@ import { recordProofReading, setUpProofReads } from './proofReads.js';
 import { isFeature } from './feature/features.js';
 import { isModuleKey } from './module/moduleKey.js';
 
-// → docs/spec/26-source-reads.md#standing-reads
+// → docs/spec/source-reads.md#standing-reads
 
 /** `unknown` readings in a row before the read is news as failing. */
 const FAILING_STREAK = 3;

@@ -25,7 +25,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
     }),
   );
 
-  /** → docs/spec/16-inbox.md#private-until-shared */
+  /** → docs/spec/inbox.md#private-until-shared */
   app.post(
     '/api/discussions/:number/entries/:id/share',
     checked({ params: EntryParams }, ({ params, reply }) => {

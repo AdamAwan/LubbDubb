@@ -2,7 +2,7 @@ import type { ModuleQuestion, ModuleQuestionStatus, SupervisedModule } from '../
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/24-module-supervisor.md
+// → docs/spec/module-supervisor.md
 
 export const MODULE_SUPERVISOR_COLUMNS: ColumnMigrations = {
   module_questions: {

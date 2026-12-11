@@ -13,7 +13,7 @@ import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 import { buildSystem } from './support/system.js';
 
-// → docs/spec/19-fleet-supervisor.md#the-daily-look, docs/spec/25-insights.md#the-fleet-look
+// → docs/spec/fleet-supervisor.md#the-daily-look, docs/spec/insights.md#the-fleet-look
 
 const COUNTS: FleetCounts = {
   levels: [

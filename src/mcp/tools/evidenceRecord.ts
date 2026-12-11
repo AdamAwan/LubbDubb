@@ -8,7 +8,7 @@ import { toolError } from '../protocol.js';
 import { toolSchema } from '../schema.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/04-post-merge.md#evidence
+// → docs/spec/post-merge.md#evidence
 
 const DETAIL_MAX = 64 * 1024;
 

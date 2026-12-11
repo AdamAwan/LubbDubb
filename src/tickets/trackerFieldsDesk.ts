@@ -8,7 +8,7 @@ import { looksFor } from '../supervisor/proofPlans.js';
 import { watchVerdict, type WatchVerdictOutcome } from '../supervisor/watch.js';
 import type { GoalArrival, GoalEvidence, HumanTask, PlanStatus, ProofPlan, Supervisor } from '../types.js';
 
-// → docs/spec/40-tracker-fields.md#the-desk
+// → docs/spec/tracker-fields.md#the-desk
 
 const VALUE_SLOTS: readonly ValueSlot[] = [
   'planStatus',

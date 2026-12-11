@@ -40,7 +40,7 @@ export interface RemoteRunView extends RemoteRun {
 /**
  * What the gate draws about a tenant. It carries the tenant's own name whichever shape named it — a
  * literal `tenant`, a `tenantEnv`'s trimmed value, the operator's own config entry, or a provisioned
- * one. → docs/spec/30-remote-validation.md
+ * one. → docs/spec/remote-validation.md
  */
 export interface RemoteTenantView extends TenantStanding {
   /** Whether the environment declares an `ensureTenant` or a `reseed` for the gate's own control. */

@@ -11,7 +11,7 @@ import type { Decline } from './declines.js';
 import { briefLines, type GoalBrief } from './goalBrief.js';
 import type { SlotReading } from '../worktree/slots.js';
 
-// → docs/spec/02-supervisor.md#the-wake
+// → docs/spec/supervisor.md#the-wake
 
 const PAYLOAD_MAX = 400;
 const FEED_EVENT_MAX = 80;
@@ -33,10 +33,10 @@ const OWN_CARD_KINDS: ReadonlySet<string> = new Set([
 
 interface WakeMessageInput {
   goal: number;
-  /** The feature the goal belongs to: its ticket and its supervisor's notes. → docs/spec/22-feature-supervisor.md#the-record-and-the-notes */
+  /** The feature the goal belongs to: its ticket and its supervisor's notes. → docs/spec/feature-supervisor.md#the-record-and-the-notes */
   feature?: FeatureContext | null;
   questions?: readonly FeatureQuestion[];
-  /** Its questions its feature passed up to the feature's module. → docs/spec/24-module-supervisor.md#questions */
+  /** Its questions its feature passed up to the feature's module. → docs/spec/module-supervisor.md#questions */
   passedUp?: readonly ModuleQuestion[];
   brief: GoalBrief;
   events: readonly SupervisorEvent[];
@@ -54,9 +54,9 @@ interface WakeMessageInput {
   renewed: boolean;
   /** The session already holds an earlier wake of this one, so what only changes with an event is not sent again. */
   resumed?: boolean;
-  /** Its send-backs no label says the reason for yet, and the list to label them from. → docs/spec/25-insights.md#labels */
+  /** Its send-backs no label says the reason for yet, and the list to label them from. → docs/spec/insights.md#labels */
   unlabelled?: { sendBacks: readonly SendBack[]; labels: string };
-  /** Its declined plans no gap label says what was missing for yet. → docs/spec/25-insights.md#from-a-declined-plan */
+  /** Its declined plans no gap label says what was missing for yet. → docs/spec/insights.md#from-a-declined-plan */
   declines?: { declines: readonly Decline[]; labels: string };
 }
 

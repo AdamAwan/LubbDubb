@@ -4,7 +4,7 @@ import type { Store } from '../store/store.js';
 import { prGoals } from '../supervisor/sources.js';
 import type { GoalLanding, GoalPullRequest, LocalQueueEntry, ProofItem, PullRequest, WorldSnapshot } from '../types.js';
 
-// → docs/spec/37-the-local-queue.md#which-branch
+// → docs/spec/local-queue.md#which-branch
 
 /** The goal's pull requests that are open or have merged; a closed, unmerged one is no branch to test. */
 export function goalPullRequests(store: Store, goal: number, world: WorldSnapshot | null): GoalPullRequest[] {
@@ -87,7 +87,7 @@ export function queueRefFor(input: {
 
 /**
  * One line for a worker's brief: whether the goal's change is expected in its checkout, and why.
- * → docs/spec/37-the-local-queue.md#running-the-head
+ * → docs/spec/local-queue.md#running-the-head
  */
 export function checkoutBasis(input: {
   entry: Pick<LocalQueueEntry, 'goal' | 'ref' | 'askedBy'>;

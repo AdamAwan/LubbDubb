@@ -12,7 +12,7 @@ import type {
 import type { InsightsPagePayload } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
 
-// → docs/spec/10-development.md#the-hosted-demo
+// → docs/spec/development.md#the-hosted-demo
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

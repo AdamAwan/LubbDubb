@@ -4,7 +4,7 @@ import { launchBrowser, locate, openStep, startDemo, STORY } from './videoTour.j
 
 // Checks the demo video's tour in seconds, without rendering it: each step's page as the tour
 // opens it, a screenshot with every beat's target outlined, and every target it cannot find.
-// → docs/spec/10-development.md#the-demo-video
+// → docs/spec/development.md#the-demo-video
 
 const OUT = resolve(import.meta.dirname, '..', 'dist-video', 'steps');
 const only = process.argv.slice(2).map(Number);

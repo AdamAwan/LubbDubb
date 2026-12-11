@@ -2,7 +2,7 @@ import { isContainerIssue } from '../issueRelations.js';
 import { issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import type { DispatchContext } from './dispatcher.js';
 
-// → docs/spec/03-moves.md#the-menu
+// → docs/spec/moves.md#the-menu
 
 type Act = Record<string, unknown>;
 

@@ -1,4 +1,4 @@
-// → docs/spec/06-feed.md#the-trace
+// → docs/spec/feed.md#the-trace
 
 /** Who acted at a step of the trace: a rule, a goal's supervisor, the executor or the worker. */
 export type TraceActor = 'rules' | 'supervisor' | 'executor' | 'worker';

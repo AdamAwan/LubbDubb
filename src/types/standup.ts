@@ -1,4 +1,4 @@
-// → docs/spec/17-standup.md#the-record
+// → docs/spec/standup.md#the-record
 
 export type StandupStatus = 'running' | 'ok' | 'failed' | 'limited';
 

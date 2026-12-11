@@ -11,7 +11,7 @@ import { CHECK_MS } from './beforeAfter.js';
 import { WINDOW_MS } from './insightsPage.js';
 import { readCheckBefore } from './readInsights.js';
 
-// → docs/spec/25-insights.md#acting-on-a-finding
+// → docs/spec/insights.md#acting-on-a-finding
 
 export interface FindingActDeps {
   store: Store;

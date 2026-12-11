@@ -1,6 +1,6 @@
 import type { ConsoleTab } from './actions.js';
 
-// → docs/spec/06-feed.md#the-orchestrator-tab
+// → docs/spec/feed.md#the-orchestrator-tab
 
 export type OrchView = 'cycles' | 'feed' | 'trace';
 const ORCH_VIEWS: readonly OrchView[] = ['cycles', 'feed', 'trace'];
@@ -17,7 +17,7 @@ export const SUPERVISOR_VIEW_LABEL: Record<SupervisorView, string> = {
 
 /** Where the Orchestrator, Sources and the goal page's Supervisor tabs are: their views, the open cycle and the session read. */
 export interface OrchPlace {
-  /** The supervisor the Orchestrator tab has open, by its key (an issue's number, `0` the fleet, a module's negative), or null for all. → docs/spec/06-feed.md#the-orchestrator-tab */
+  /** The supervisor the Orchestrator tab has open, by its key (an issue's number, `0` the fleet, a module's negative), or null for all. → docs/spec/feed.md#the-orchestrator-tab */
   feedGoal: number | null;
   orchView: OrchView;
   /** The cycle the Orchestrator tab has open, by id, or null for the newest. */
@@ -27,7 +27,7 @@ export interface OrchPlace {
   supervisorView: SupervisorView;
   /** The saved session the transcript draws, or null for the one in use. */
   supervisorSession: string | null;
-  /** The Sources tab's view, or null for its first. → docs/spec/16-inbox.md#the-sources-tab */
+  /** The Sources tab's view, or null for its first. → docs/spec/inbox.md#the-sources-tab */
   sourceView: SourceView | null;
 }
 
@@ -65,7 +65,7 @@ const RETIRED_VIEWS = new Map<string, { tab: ConsoleTab; sourceView: SourceView 
   ['reads', { tab: 'inbox', sourceView: 'reads' }],
 ]);
 
-/** Where a saved link to an Orchestrator view that moved now lands. → docs/spec/06-feed.md#the-orchestrator-tab */
+/** Where a saved link to an Orchestrator view that moved now lands. → docs/spec/feed.md#the-orchestrator-tab */
 export function retiredOrchView(query: URLSearchParams): { tab: ConsoleTab; sourceView: SourceView | null } | null {
   if (query.get('tab') !== 'feed') return null;
   return RETIRED_VIEWS.get(query.get('ov') ?? '') ?? null;

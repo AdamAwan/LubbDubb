@@ -10,7 +10,7 @@ import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 import { relTime } from './util.js';
 
-// → docs/spec/06-feed.md#the-trace
+// → docs/spec/feed.md#the-trace
 
 const REFRESH_MS = 30_000;
 

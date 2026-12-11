@@ -1,7 +1,7 @@
 import type { FamilyCards } from './card.js';
 import type { AskDraft } from '../queue.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 const prOf = (row: AskDraft): string => (row.prNumber === undefined ? 'The PR' : `PR #${row.prNumber}`);
 

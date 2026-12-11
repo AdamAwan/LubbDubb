@@ -12,7 +12,7 @@ import type { Store } from '../store/store.js';
 import type { AgentRuntime, BuildOptions, Foundation, LateBinding } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
 
-// → docs/spec/14-priorities.md
+// → docs/spec/priorities.md
 
 export function buildPriorities(
   config: Config,
@@ -54,7 +54,7 @@ export function buildPriorities(
   return desk;
 }
 
-/** → docs/spec/14-priorities.md#the-owners-case */
+/** → docs/spec/priorities.md#the-owners-case */
 function ownersOf(deps: { store: Store; config: Config }, goal: number): QueueOwner[] {
   const { store } = deps;
   const owners: QueueOwner[] = [];

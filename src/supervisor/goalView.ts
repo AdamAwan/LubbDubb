@@ -8,7 +8,7 @@ import { escalationOnGoal } from './goalBrief.js';
 import { prGoals } from './sources.js';
 import type { WorldSnapshot } from '../types.js';
 
-// → docs/spec/02-supervisor.md#tools
+// → docs/spec/supervisor.md#tools
 
 function goalPrs(store: Store, world: WorldSnapshot, goal: number): Record<string, unknown>[] {
   const goalOf = prGoals(store, world);

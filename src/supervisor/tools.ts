@@ -30,7 +30,7 @@ import { verdictPropose } from './tools/verdictPropose.js';
 import { previewDecide } from './tools/previewDecide.js';
 import { reviewDecide } from './tools/reviewDecide.js';
 
-// → docs/spec/02-supervisor.md#tools
+// → docs/spec/supervisor.md#tools
 
 export const SUPERVISOR_TOOL_NAMES = [
   'goal_read',
@@ -95,7 +95,7 @@ export function supervisorKind(deps: SupervisorDeps, goal: number): SupervisorKi
   return isFeature(deps, goal) ? 'feature' : 'goal';
 }
 
-/** The tools a wake is served: the fleet supervisor's own, a module's, a feature's, or a goal's. → docs/spec/19-fleet-supervisor.md#tools */
+/** The tools a wake is served: the fleet supervisor's own, a module's, a feature's, or a goal's. → docs/spec/fleet-supervisor.md#tools */
 export function toolsFor(deps: SupervisorDeps, caller: SupervisorCaller): McpTool[] {
   if (isFleet(caller.goal)) return buildFleetTools(deps, caller);
   if (isEnvironment(caller.goal)) return buildEnvironmentTools(deps, caller);

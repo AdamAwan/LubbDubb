@@ -6,7 +6,7 @@ import { toolError } from '../protocol.js';
 import type { PrAnswer, PrAnswerLevel, PrAnswerQuestion } from '../../types.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/41-answers-on-a-pull-request.md#the-tool
+// → docs/spec/pull-request-answers.md#the-tool
 
 const Answer = z
   .object({

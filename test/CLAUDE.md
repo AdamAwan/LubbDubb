@@ -36,7 +36,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   (`test/support/fakeStream.ts`) unless the test passes its own. A test that drives a worker passes
   `streamSpawner: spawner.spawn` and scripts it — `print`, `wait`, `finish`, `exit`, `rateLimit`;
   `writes` holds each message sent to it, the task prompt first. `test/defaultTransport.test.ts`
-  refuses a test that imports the product's `buildSystem`. → [08](../docs/spec/08-runtime.md#fakes)
+  refuses a test that imports the product's `buildSystem`. → [runtime](../docs/spec/runtime.md#fakes)
 - **Tests build a whole `System`** with fakes injected (`streamSpawner`, `sink`, `gitObserver`,
   `worktrees`, `errorMirror`) and `dbPath: ':memory:'`. Prefer that seam. New tests go in
   `test/*.test.ts`; do not edit unrelated test files.

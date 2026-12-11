@@ -78,7 +78,7 @@ export interface DispatchContext {
   openEscalations: Escalation[];
   queuedJobs: Job[];
   standingJobs?: Job[];
-  /** Open shelves; a `shelved` one holds its origin. → docs/spec/15-shelving.md */
+  /** Open shelves; a `shelved` one holds its origin. → docs/spec/shelving.md */
   shelves?: Shelf[];
   plans?: Plan[];
   planParts?: PlanPart[];
@@ -92,7 +92,7 @@ export interface DispatchContext {
   /** Answers on plans' `watch` caveat, which reach the watch author with the hint. */
   watchTickAnswers?: PlanCaveatAnswer[];
   localRun?: LocalRun | null;
-  /** The local queue's running entry, when the queue is on. → docs/spec/37-the-local-queue.md#running-the-head */
+  /** The local queue's running entry, when the queue is on. → docs/spec/local-queue.md#running-the-head */
   localQueueRun?: LocalQueueRunInput | null;
   localValidations?: LocalValidation[];
   /** Merge commits per goal, read for a local validation running on the integration branch. */
@@ -106,7 +106,7 @@ export interface DispatchContext {
   lessonDraft?: PendingLessonDraft | null;
   priorityOverrides?: PriorityOverride[];
   goalPriorities?: GoalPriority[];
-  /** The current priorities ranking's entries. → docs/spec/14-priorities.md#applying-the-order */
+  /** The current priorities ranking's entries. → docs/spec/priorities.md#applying-the-order */
   priorityRanking?: RankingEntry[];
   goalPauses?: GoalPause[];
   profileOverrides?: ProfileOverride[];
@@ -150,7 +150,7 @@ export interface DispatchResult extends ParseResult {
 
 /**
  * What a supervised cycle does to the rule pipeline's output before ranking: adds its own candidates
- * after a stage, then keeps in `s.raw` and `s.candidates` only what is admitted. → docs/spec/03-moves.md#the-arbiter
+ * after a stage, then keeps in `s.raw` and `s.candidates` only what is admitted. → docs/spec/moves.md#the-arbiter
  */
 export interface DispatchGate {
   afterStage(rule: OwnStageRuleId, s: StageContext): void;

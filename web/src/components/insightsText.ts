@@ -1,4 +1,4 @@
-// → docs/spec/25-insights.md
+// → docs/spec/insights.md
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

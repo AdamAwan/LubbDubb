@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, dayAndTime, money, share } from './insightsText.js';
 
-// → docs/spec/25-insights.md#vitals
+// → docs/spec/insights.md#vitals
 
 type Vitals = InsightsPagePayload['page']['vitals'];
 

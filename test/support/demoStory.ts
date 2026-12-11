@@ -3,7 +3,7 @@ import type { Finding, InboxDrop } from '../../src/types.js';
 import type { InboxPayload, InsightsPagePayload, SupervisorGoalPayload } from '../../src/wire.js';
 import type { AppState, StandupsPage } from '../../web/src/types.js';
 
-// → docs/spec/10-development.md#the-story
+// → docs/spec/development.md#the-story
 
 const GOAL = { number: 333, title: 'Let customers save books for later' };
 const ORIGIN = `issue:${GOAL.number}`;

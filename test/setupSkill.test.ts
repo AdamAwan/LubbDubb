@@ -14,7 +14,7 @@ import { buildSystem } from './support/system.js';
 import { repoPath } from './support/paths.js';
 import type { CockpitActions } from '../web/src/cockpit/actions.js';
 
-// → docs/spec/31-setup-health.md#the-setup-skill
+// → docs/spec/setup.md#the-setup-skill
 
 test('the setup skill is offered from an install that carries it', () => {
   assert.deepEqual(setupSkillIn(repoPath('.')), { folder: repoPath('.'), prompt: '/setup-lubbdubb ' });

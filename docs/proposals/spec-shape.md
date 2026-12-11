@@ -1,7 +1,7 @@
 # Proposal — what a spec is, and keeping it true
 
 **Status: agreed, not yet built.** The open questions are settled ([Decisions](#decisions)). When it lands, what is still load-bearing moves
-into [10 — Development](../spec/10-development.md) and this proposal is deleted by that change.
+into [10 — Development](../spec/development.md) and this proposal is deleted by that change.
 
 ## The problem
 

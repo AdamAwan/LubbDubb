@@ -16,7 +16,7 @@ import {
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
 
-// → docs/spec/16-inbox.md
+// → docs/spec/inbox.md
 
 export function buildInbox(
   config: Config,

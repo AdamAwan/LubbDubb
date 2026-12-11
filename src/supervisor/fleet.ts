@@ -5,7 +5,7 @@ import { isEnvironment } from './environment.js';
 import { isModuleKey, moduleIdOf } from './module/moduleKey.js';
 import { eventLines, timerLines } from './wakeMessage.js';
 
-// → docs/spec/19-fleet-supervisor.md
+// → docs/spec/fleet-supervisor.md
 
 /** The fleet supervisor's row in every supervisor table: no issue is numbered 0. */
 export const FLEET_GOAL = 0;

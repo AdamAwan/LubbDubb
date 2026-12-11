@@ -4,7 +4,7 @@ import { toolSchema } from '../../mcp/schema.js';
 import { labelDepsOf } from '../labelling.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/25-insights.md#labels
+// → docs/spec/insights.md#labels
 
 export const labelSendBack: SupervisorToolFactory = (ctx) => {
   const labels = labelDepsOf(ctx.deps);

@@ -7,7 +7,7 @@ import type { LocalQueueEntry, ProofItem } from '../../types.js';
 import type { RawAction, StageContext } from './context.js';
 import { readOnlyDispatch } from './readOnlyDispatch.js';
 
-// → docs/spec/37-the-local-queue.md#running-the-head, docs/spec/42-previews.md#running-it
+// → docs/spec/local-queue.md#running-the-head, docs/spec/previews.md#running-it
 
 export function localQueueRun(s: StageContext): void {
   const run = s.localQueueRun;

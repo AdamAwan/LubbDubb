@@ -9,7 +9,7 @@ import type { SupervisorCredential } from '../mcp/supervisorChannel.js';
 import type { SupervisorBrain, TurnInput } from './brain.js';
 import type { SupervisorCaller } from './tools/context.js';
 
-// → docs/spec/02-supervisor.md#the-turn
+// → docs/spec/supervisor.md#the-turn
 
 interface ChannelPort {
   open(caller: SupervisorCaller): SupervisorCredential;
@@ -25,7 +25,7 @@ interface RunnerDeps {
   systemPrompt: (goal: number) => string;
   /** The tool names a supervisor's turn is allowed; a goal's or the fleet's where left out. */
   toolNames?: (goal: number) => readonly string[];
-  /** The project's sources a supervisor's turn may read; none where left out. → docs/spec/22-feature-supervisor.md#sources */
+  /** The project's sources a supervisor's turn may read; none where left out. → docs/spec/feature-supervisor.md#sources */
   sources?: (goal: number) => ProjectSources | null;
   channel: ChannelPort;
   spawn: Spawner;

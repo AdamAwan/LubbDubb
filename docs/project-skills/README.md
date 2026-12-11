@@ -3,7 +3,7 @@
 This is the one place to check what LubbDubb wants **your product's repository** to supply: which
 skills, what each one gets you, what happens without it, and how to write it well. Each skill below
 has a copyable starting version in this folder. The specification is
-[07 — Project knowledge](../spec/07-project-knowledge.md).
+[07 — Project knowledge](../spec/project-knowledge.md).
 
 LubbDubb ships none of these skills and installs nothing in your repository: it decides **when**
 each runs and what shape it must answer in; your project decides **how**. The folders here are
@@ -30,7 +30,7 @@ and an engineer working by hand in Claude Code use the same ones.
 | `test-release/`        | a release reaches an environment              | The same verdict shape, per release test.                                     |
 | `watch-release/`       | the supervisor's watch timer, after a release | The same verdict shape, per reading; never `pass` with `seen` at `0`.         |
 
-[contract]: ../spec/07-project-knowledge.md#the-script-contract
+[contract]: ../spec/project-knowledge.md#the-script-contract
 
 Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-plan`, `test-local`,
 `test-release`, `watch-release`, then `lubbdubb-signals`, `lubbdubb-priorities`, `lubbdubb-standup` and `lubbdubb-pr-answers`.
@@ -64,7 +64,7 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 ### `lubbdubb-sources`
 
 - **Who reads it:** feature and module supervisors choosing or writing a read, and every goal,
-  feature and module supervisor registering a standing read ([26](../spec/26-source-reads.md)). Its
+  feature and module supervisor registering a standing read ([source-reads](../spec/source-reads.md)). Its
   `sources.json` lists the project's scripts, which every developer's harness loads. Renamed with
   `sources.skill`; `sources.json` and its scripts are read from `sources.folder`, by default this
   skill's folder, and may sit anywhere in the repository.
@@ -100,7 +100,7 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 ### `lubbdubb-pr-answers`
 
 - **Who reads it:** the read-only agent that answers the four questions on a described pull request
-  the fleet watches, once per head commit ([41](../spec/41-answers-on-a-pull-request.md)). Renamed
+  the fleet watches, once per head commit ([pull-request-answers](../spec/pull-request-answers.md)). Renamed
   with `prAnswers.skill`.
 - **What it gets you:** answers that know your product: which changes cannot be undone here (a
   migration, a message sent to a third party), how far a change in each place reaches, and where to
@@ -133,7 +133,7 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 ### `preview`
 
 - **Who reads it:** a goal's supervisor deciding whether an open pull request is worth previewing
-  locally ([42](../spec/42-previews.md)); an engineer with `/preview`. Renamed with
+  locally ([previews](../spec/previews.md)); an engineer with `/preview`. Renamed with
   `supervisor.previewSkill`.
 - **What it gets you:** screenshots and a video of interface changes while the pull request is open,
   and a stated reason for every one that is not previewed.
@@ -181,7 +181,7 @@ to run your own instead:
 ### From a plugin instead
 
 A team that wants its skills used by developers who do not run LubbDubb can ship them as a Claude
-Code plugin in its own marketplace instead of as folders ([07](../spec/07-project-knowledge.md#a-skill-plugin)):
+Code plugin in its own marketplace instead of as folders ([project-knowledge](../spec/project-knowledge.md#a-skill-plugin)):
 
 1. Put the skills in the plugin's `skills/` folder.
 2. Declare the plugin in `lubbdubb.project.json`:

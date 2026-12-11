@@ -262,7 +262,7 @@ export class DiscussionFiles {
     return shared;
   }
 
-  /** Called with each inbox entry the operator shares with agents. → docs/spec/22-feature-supervisor.md#inbox-entries */
+  /** Called with each inbox entry the operator shares with agents. → docs/spec/feature-supervisor.md#inbox-entries */
   onShared(listener: (number: number, entry: DiscussionEntry) => void): void {
     this.sharedListeners.push(listener);
   }

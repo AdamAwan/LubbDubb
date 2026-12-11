@@ -2,7 +2,7 @@ import type { Config } from '../config/config.js';
 import type { SetupCheck } from './reading.js';
 import type { SetupProbes } from './probes.js';
 
-// → docs/spec/31-setup-health.md
+// → docs/spec/setup.md
 
 export async function agentCheck(config: Config, probes: SetupProbes): Promise<SetupCheck> {
   const base = { id: 'agent', label: 'Agent runtime' } as const;

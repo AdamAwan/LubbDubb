@@ -6,7 +6,7 @@ import type { FeatureOf } from './featureOf.js';
 import { liveModuleOf } from '../module/modules.js';
 import { featureLive } from './features.js';
 
-// → docs/spec/22-feature-supervisor.md#inbox-entries, docs/spec/24-module-supervisor.md#what-wakes-it
+// → docs/spec/feature-supervisor.md#inbox-entries, docs/spec/module-supervisor.md#what-wakes-it
 
 const BODY_MAX = 2000;
 

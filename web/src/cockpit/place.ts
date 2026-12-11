@@ -73,7 +73,7 @@ export interface Place extends OrchPlace {
   featureMode: FeatureMode;
   /** Which goals the Watch tab draws. */
   watchFilter: WatchFilter;
-  /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/11-needs-you.md#the-ask-in-front */
+  /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/needs-you.md#the-ask-in-front */
   needsAsk: string | null;
   /** Whether the operator folded the ask in front. */
   needsFolded: boolean;

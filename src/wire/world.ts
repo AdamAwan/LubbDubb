@@ -91,7 +91,7 @@ export interface Issue extends WorldIssue {
   investigationHold: InvestigationStanding['hold'];
   modelPin: { profile: string | null; ignoredTags: string[] };
   priority: { since: string } | null;
-  /** The operator's snooze (goal pause) holding it, its own or a container's; null when none. → docs/spec/44-snooze.md */
+  /** The operator's snooze (goal pause) holding it, its own or a container's; null when none. → docs/spec/snooze.md */
   snoozed: GoalPause | null;
   retrospective: { summary: string; hasDocument: boolean; updatedAt: string } | null;
   scratchpad: { entries: number; updatedAt: string } | null;

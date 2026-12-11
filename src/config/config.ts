@@ -55,11 +55,11 @@ export interface Config {
   supervisor: SupervisorPolicy;
   priorities: PrioritiesPolicy;
   standup: StandupPolicy;
-  /** The four questions answered on a pull request. → docs/spec/41-answers-on-a-pull-request.md */
+  /** The four questions answered on a pull request. → docs/spec/pull-request-answers.md */
   prAnswers: PrAnswersPolicy;
   signals: SignalsPolicy;
   sources: SourcesPolicy;
-  /** The inbox's sorting turn. → docs/spec/16-inbox.md#sorting-a-drop */
+  /** The inbox's sorting turn. → docs/spec/inbox.md#sorting-a-drop */
   inbox: InboxPolicy;
   heartbeatIntervalMs: number;
   idleHeartbeatIntervalMs: number;
@@ -112,9 +112,9 @@ export interface Config {
   botPrs: BotPrPolicy;
   localRun: LocalRunPolicy;
   localValidation: LocalValidationPolicy;
-  /** → docs/spec/37-the-local-queue.md#configuration */
+  /** → docs/spec/local-queue.md#configuration */
   localQueue: LocalQueuePolicy;
-  /** The Claude Code plugin the project's skills come from. → docs/spec/07-project-knowledge.md#a-skill-plugin */
+  /** The Claude Code plugin the project's skills come from. → docs/spec/project-knowledge.md#a-skill-plugin */
   skillPlugin: SkillPluginPolicy;
   lessons: LessonPolicy;
   insights: InsightsPolicy;
@@ -156,11 +156,11 @@ export interface Config {
   deskRoot: string;
   attachmentRoot: string;
   validationRoot: string;
-  /** Where supervisors' own scripts are kept. → docs/spec/26-source-reads.md#scripts */
+  /** Where supervisors' own scripts are kept. → docs/spec/source-reads.md#scripts */
   scriptsDir: string;
   localRunRoot: string;
   discussionsDir?: string;
-  /** Teams as an inbox source, read through an MCP server. → docs/spec/16-inbox.md#teams */
+  /** Teams as an inbox source, read through an MCP server. → docs/spec/inbox.md#teams */
   inboxTeams?: InboxTeamsConfig;
   repoRoot: string;
   defaultBranch: string;

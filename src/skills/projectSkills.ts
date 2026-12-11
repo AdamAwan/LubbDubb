@@ -3,7 +3,7 @@ import { isAbsolute, join, normalize, resolve } from 'node:path';
 import { firstLine } from '../primitives.js';
 import type { PluginCli } from '../plugin/desk.js';
 
-// → docs/spec/07-project-knowledge.md#where-a-skill-lives
+// → docs/spec/project-knowledge.md#where-a-skill-lives
 
 export interface SkillPluginPolicy {
   /** The Claude Code plugin the project's skills come from; empty for none. */
@@ -117,7 +117,7 @@ interface ListedPlugin {
 
 /**
  * Where the project declares a skill plugin, finds it installed for the user the harness and its agents run
- * as, and throws a refusal naming the install command when it is not. → docs/spec/07-project-knowledge.md#a-skill-plugin
+ * as, and throws a refusal naming the install command when it is not. → docs/spec/project-knowledge.md#a-skill-plugin
  */
 export async function resolveProjectSkills(
   repoRoot: string,

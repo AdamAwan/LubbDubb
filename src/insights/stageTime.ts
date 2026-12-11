@@ -4,7 +4,7 @@ import { quantile, type Stretch } from './agentTime.js';
 import { issueBehind } from './issueSpend.js';
 import type { Merge } from './insightsVitals.js';
 
-// → docs/spec/25-insights.md#where-the-time-goes
+// → docs/spec/insights.md#where-the-time-goes
 
 const WORSE_BY = 0.25;
 const TOO_FEW = 3;

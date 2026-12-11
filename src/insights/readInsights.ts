@@ -43,7 +43,7 @@ import type { ModuleCounts } from './moduleCounts.js';
 import { moduleKey } from '../supervisor/module/moduleKey.js';
 import { moduleLive } from '../supervisor/module/modules.js';
 
-// → docs/spec/25-insights.md
+// → docs/spec/insights.md
 
 const EPOCH = new Date(0).toISOString();
 const RUNWAY_LOOKBACK_MS = 3 * 24 * 3_600_000;

@@ -1,6 +1,6 @@
 import type { TurnOutcome } from '../agents/headlessTurn.js';
 
-// → docs/spec/17-standup.md#the-turn
+// → docs/spec/standup.md#the-turn
 
 export interface StandupInput {
   standupId: string;

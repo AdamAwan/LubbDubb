@@ -1,4 +1,4 @@
-// → docs/spec/16-inbox.md
+// → docs/spec/inbox.md
 
 export type InboxItemKind = 'work' | 'feedback' | 'decision' | 'preference';
 

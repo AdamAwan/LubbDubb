@@ -25,6 +25,6 @@ process.stdin.on("data", (d) => (s += d)).on("end", () => {
   }
   if (!missing.length) return;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse",
-    additionalContext: `docs/project-skills/README.md does not list ${missing.join(", ")}. Add it there (who reads it, what it gets you, without it, advice) and to docs/spec/07-project-knowledge.md in this change; test/projectSkillsReadme.test.ts fails until you do.` } }));
+    additionalContext: `docs/project-skills/README.md does not list ${missing.join(", ")}. Add it there (who reads it, what it gets you, without it, advice) and to docs/spec/project-knowledge.md in this change; test/projectSkillsReadme.test.ts fails until you do.` } }));
 });
 '

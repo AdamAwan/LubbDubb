@@ -8,7 +8,7 @@ import type { Store } from '../store/store.js';
 import type { Escalation, HumanTask, IssueInstruction } from '../types.js';
 import type { SupervisorEvents } from './events.js';
 
-// → docs/spec/05-reaching-the-operator.md#the-answer
+// → docs/spec/reaching-the-operator.md#the-answer
 
 const VERDICT_WORD: Record<HumanTask['status'], string> = {
   done: 'signed off',
@@ -61,7 +61,7 @@ function escalationSettled(
   moduleHears(events, escalation, mark.goal, how);
 }
 
-/** A question its module passed on: the module hears the operator's answer too. → docs/spec/24-module-supervisor.md#questions */
+/** A question its module passed on: the module hears the operator's answer too. → docs/spec/module-supervisor.md#questions */
 function moduleHears(
   events: SupervisorEvents,
   escalation: Escalation,
@@ -83,7 +83,7 @@ function moduleHears(
   });
 }
 
-/** A goal's question its feature passed on: the feature hears the operator's answer too. → docs/spec/22-feature-supervisor.md#questions */
+/** A goal's question its feature passed on: the feature hears the operator's answer too. → docs/spec/feature-supervisor.md#questions */
 function featureHears(
   events: SupervisorEvents,
   escalation: Escalation,

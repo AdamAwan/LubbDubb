@@ -14,7 +14,7 @@ export type EnvironmentReachStatus = 'reached' | 'absent' | 'unknown';
  * `observedAt` is "last probed" — what `due()` and the arrival freshness guard read. `statusSince`
  * is when `status` last changed (including through `unknown`); a pre-migration row with no stored
  * value reads it as `observedAt`, the honest answer for a status nobody tracked separately before
- * now. → docs/spec/18-releases.md#a-readings-status-since
+ * now. → docs/spec/releases.md#a-readings-status-since
  */
 export interface EnvironmentReading {
   sha: string;
@@ -53,7 +53,7 @@ export interface DeployedHead {
 
 /**
  * One deploy: a head the environment moved to, and the release it went out as where the probe named
- * one. `deployedAt` is null for the first head ever read, which is no deploy. → docs/spec/18-releases.md
+ * one. `deployedAt` is null for the first head ever read, which is no deploy. → docs/spec/releases.md
  */
 export interface EnvironmentDeploy {
   environment: string;

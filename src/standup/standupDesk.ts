@@ -11,7 +11,7 @@ import type { StandupBrain } from './brain.js';
 import { renderStandupMessage, STANDUP_FEED_KINDS } from './message.js';
 import { standupMinuteOfDay, type StandupPolicy } from './policy.js';
 
-// → docs/spec/17-standup.md#when-it-is-written
+// → docs/spec/standup.md#when-it-is-written
 
 const HOUR_MS = 60 * 60_000;
 const DAY_MS = 24 * HOUR_MS;

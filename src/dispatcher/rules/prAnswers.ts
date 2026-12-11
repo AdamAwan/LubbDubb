@@ -4,7 +4,7 @@ import { answersBranch, answersFormNote, answersOrigin, isAnswersOriginOf } from
 import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/41-answers-on-a-pull-request.md
+// → docs/spec/pull-request-answers.md
 
 export function prAnswers(s: StageContext): void {
   const { ctx } = s;

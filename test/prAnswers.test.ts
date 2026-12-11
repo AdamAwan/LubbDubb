@@ -19,7 +19,7 @@ import { DEFAULT_PR_ANSWERS, type PrAnswersPolicy } from '../src/pr/prAnswersPol
 import type { ActionSink, SendResult } from '../src/sink/actionSink.js';
 import type { PrAnswers, PullRequest, WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/41-answers-on-a-pull-request.md
+// → docs/spec/pull-request-answers.md
 
 const HEAD = 'a1b2c3d4e5f6';
 const NEXT = 'f6e5d4c3b2a1';

@@ -19,7 +19,7 @@ type SettledListener = (task: HumanTask) => void;
 
 const settledListeners = new WeakMap<object, SettledListener[]>();
 
-/** Hears every task `settleHumanTask` settles on this store. → docs/spec/05-reaching-the-operator.md#the-answer */
+/** Hears every task `settleHumanTask` settles on this store. → docs/spec/reaching-the-operator.md#the-answer */
 export function onHumanTaskSettled(store: Store, listener: SettledListener): void {
   settledListeners.set(store, [...(settledListeners.get(store) ?? []), listener]);
 }

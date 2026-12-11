@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { agentTime, dayMonth, money, share } from './insightsText.js';
 
-// → docs/spec/25-insights.md#trends
+// → docs/spec/insights.md#trends
 
 type Trends = InsightsPagePayload['page']['trends'];
 type Verdict = Trends['mergedClean']['verdict'];

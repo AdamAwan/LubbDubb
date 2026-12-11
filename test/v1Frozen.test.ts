@@ -26,6 +26,6 @@ test('docs/v1 is frozen: no file in it is added, removed or edited', () => {
   assert.equal(
     digestOfV1(),
     FROZEN_DIGEST,
-    'docs/v1/ changed. It is a frozen record: specify a change to inherited behaviour in docs/spec/ instead (docs/spec/10-development.md#where-a-change-is-specified)',
+    'docs/v1/ changed. It is a frozen record: specify a change to inherited behaviour in docs/spec/ instead (docs/spec/development.md#where-a-change-is-specified)',
   );
 });

@@ -31,7 +31,7 @@ import { liveFeatureOf } from '../feature/features.js';
 import { liveFeaturesOf, liveModuleOf, moduleFor, readModuleDoc } from './modules.js';
 import { forwardModuleQuestion } from './questions.js';
 
-// → docs/spec/24-module-supervisor.md#tools
+// → docs/spec/module-supervisor.md#tools
 
 export const MODULE_TOOL_NAMES = [
   'module_read',

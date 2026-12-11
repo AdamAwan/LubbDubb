@@ -3,7 +3,7 @@ import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Escalation, ProofItem, ProofLooksFor, ProofPlanStatus } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 
-// → docs/spec/04-post-merge.md#the-proof-plan
+// → docs/spec/post-merge.md#the-proof-plan
 
 export function looksFor(item: Pick<ProofItem, 'looksFor'>): ProofLooksFor {
   return item.looksFor ?? 'harm';

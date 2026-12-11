@@ -4,7 +4,7 @@ import { action, line, type Draft } from './findingParts.js';
 import { roundUsd } from './issueSpend.js';
 import type { WakeFact } from './supervisorSpend.js';
 
-// → docs/spec/25-insights.md#the-fleet-look
+// → docs/spec/insights.md#the-fleet-look
 
 const LEVELS: readonly SupervisorLevel[] = ['goal', 'feature', 'module', 'fleet'];
 const TITLE_MAX = 80;
@@ -16,25 +16,25 @@ export const FLEET_TARGETS: readonly FleetTarget[] = ['setting', 'skill', 'harne
 
 /** The parts of LubbDubb a harness suggestion may name, each with the spec that owns it. Fixed, so naming one can carry nothing of the project. */
 export const HARNESS_AREAS = {
-  'supervisor-wakes': { label: 'supervisor wakes and their budget', spec: 'docs/spec/02-supervisor.md' },
-  moves: { label: 'the moves a supervisor picks from', spec: 'docs/spec/03-moves.md' },
-  'post-merge': { label: 'proof plans and watching a release', spec: 'docs/spec/04-post-merge.md' },
-  'reaching-the-operator': { label: 'cards and conversations', spec: 'docs/spec/05-reaching-the-operator.md' },
-  feed: { label: 'the feed and transcripts', spec: 'docs/spec/06-feed.md' },
-  'project-knowledge': { label: 'project skills', spec: 'docs/spec/07-project-knowledge.md' },
-  runtime: { label: 'how a supervisor turn is launched', spec: 'docs/spec/08-runtime.md' },
-  configuration: { label: 'configuration and defaults', spec: 'docs/spec/09-configuration.md' },
-  'needs-you': { label: 'the Needs you page', spec: 'docs/spec/11-needs-you.md' },
-  priorities: { label: 'ordering the work', spec: 'docs/spec/14-priorities.md' },
-  shelving: { label: 'shelving a waiting worker', spec: 'docs/spec/15-shelving.md' },
-  inbox: { label: 'the inbox', spec: 'docs/spec/16-inbox.md' },
-  standup: { label: 'the standup', spec: 'docs/spec/17-standup.md' },
-  'fleet-supervisor': { label: 'the fleet supervisor', spec: 'docs/spec/19-fleet-supervisor.md' },
-  signals: { label: 'signals', spec: 'docs/spec/20-signals.md' },
-  'feature-supervisor': { label: 'feature supervisors', spec: 'docs/spec/22-feature-supervisor.md' },
-  'module-supervisor': { label: 'module supervisors', spec: 'docs/spec/24-module-supervisor.md' },
-  insights: { label: 'Insights', spec: 'docs/spec/25-insights.md' },
-  'source-reads': { label: 'reading the sources', spec: 'docs/spec/26-source-reads.md' },
+  'supervisor-wakes': { label: 'supervisor wakes and their budget', spec: 'docs/spec/supervisor.md' },
+  moves: { label: 'the moves a supervisor picks from', spec: 'docs/spec/moves.md' },
+  'post-merge': { label: 'proof plans and watching a release', spec: 'docs/spec/post-merge.md' },
+  'reaching-the-operator': { label: 'cards and conversations', spec: 'docs/spec/reaching-the-operator.md' },
+  feed: { label: 'the feed and transcripts', spec: 'docs/spec/feed.md' },
+  'project-knowledge': { label: 'project skills', spec: 'docs/spec/project-knowledge.md' },
+  runtime: { label: 'how a supervisor turn is launched', spec: 'docs/spec/runtime.md' },
+  configuration: { label: 'configuration and defaults', spec: 'docs/spec/configuration.md' },
+  'needs-you': { label: 'the Needs you page', spec: 'docs/spec/needs-you.md' },
+  priorities: { label: 'ordering the work', spec: 'docs/spec/priorities.md' },
+  shelving: { label: 'shelving a waiting worker', spec: 'docs/spec/shelving.md' },
+  inbox: { label: 'the inbox', spec: 'docs/spec/inbox.md' },
+  standup: { label: 'the standup', spec: 'docs/spec/standup.md' },
+  'fleet-supervisor': { label: 'the fleet supervisor', spec: 'docs/spec/fleet-supervisor.md' },
+  signals: { label: 'signals', spec: 'docs/spec/signals.md' },
+  'feature-supervisor': { label: 'feature supervisors', spec: 'docs/spec/feature-supervisor.md' },
+  'module-supervisor': { label: 'module supervisors', spec: 'docs/spec/module-supervisor.md' },
+  insights: { label: 'Insights', spec: 'docs/spec/insights.md' },
+  'source-reads': { label: 'reading the sources', spec: 'docs/spec/source-reads.md' },
 } as const;
 
 export type HarnessArea = keyof typeof HARNESS_AREAS;

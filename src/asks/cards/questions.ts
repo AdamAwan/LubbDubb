@@ -1,7 +1,7 @@
 import { agentParked, authoredFrame, escalationOf, goalTag, type AskFrame, type FamilyCards } from './card.js';
 import type { AskDraft, AskInputs } from '../queue.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 const parkedOrNull = (row: AskDraft): string | null => agentParked(row);
 

@@ -24,7 +24,7 @@ export interface Vitals {
   allowanceRunsOut: Vital<string> & { resetsAt: string | null; beforeReset: boolean | null };
   mergedClean: Vital<number> & { clean: number; merged: number };
   agentMsPerShippedGoal: Vital<number> & { costUsd: number | null; shipped: number };
-  /** Of the shipped goals past their grace, the share with a reading after the merge. → docs/spec/25-insights.md#shipped-and-checked */
+  /** Of the shipped goals past their grace, the share with a reading after the merge. → docs/spec/insights.md#shipped-and-checked */
   shippedChecked: Vital<number> & { checked: number; due: number };
 }
 
@@ -123,7 +123,7 @@ export interface LabelCount {
   count: number;
 }
 
-/** Review comments over a fortnight, people and bots apart. → docs/spec/25-insights.md#people-and-bots */
+/** Review comments over a fortnight, people and bots apart. → docs/spec/insights.md#people-and-bots */
 export interface ReviewSplit {
   window: WindowSpan;
   /** The kinds counted as picky: a reviewer's taste rather than a fault. */
@@ -143,7 +143,7 @@ export interface ReviewSplit {
   };
 }
 
-/** What a supervisor suggests that a person accepts or declines. → docs/spec/25-insights.md#is-the-advice-any-good */
+/** What a supervisor suggests that a person accepts or declines. → docs/spec/insights.md#is-the-advice-any-good */
 export type AdviceKind = 'story_change' | 'doc_change' | 'proof_plan' | 'recommendation';
 
 type AdviceOutcome = 'accepted' | 'declined' | 'open';
@@ -173,7 +173,7 @@ export interface AdviceSplit {
   byLevel: (AdviceTally & { level: SupervisorLevel })[];
 }
 
-/** Bug and security review threads against where the pull request's answers said to read closely. → docs/spec/25-insights.md#did-review-triage-point-the-right-way */
+/** Bug and security review threads against where the pull request's answers said to read closely. → docs/spec/insights.md#did-review-triage-point-the-right-way */
 export interface TriageAim {
   window: WindowSpan;
   /** Inside a path the answers named. */

@@ -22,7 +22,7 @@ import { prOnYouReasons } from './needsYouPage.js';
 import { PR_REASON_LABEL } from './prsOnYou.js';
 import { WORK_IN_FLIGHT } from './pickup.js';
 
-// → docs/spec/11-needs-you.md#the-line
+// → docs/spec/needs-you.md#the-line
 
 /** The row that collects what belongs to no goal: ticketless pull requests, and asks raised on none. */
 export const NO_GOAL = 'none';

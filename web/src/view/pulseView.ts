@@ -1,6 +1,6 @@
 import type { AppState } from '../types.js';
 
-// → docs/spec/23-pulse.md#in-the-cockpit
+// → docs/spec/pulse.md#in-the-cockpit
 
 type Pulse = AppState['pulse'];
 type Pass = Pulse['passes'][number];

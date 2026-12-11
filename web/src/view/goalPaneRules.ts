@@ -2,7 +2,7 @@ import type { AppState, SupervisorLine } from '../types.js';
 import type { GoalPageView, GoalTab, ObligationTab } from './goalPage.js';
 import type { GoalStage } from './goalStages.js';
 
-// → docs/spec/17-cockpit.md#the-panes, docs/spec/06-feed.md#in-the-cockpit
+// → docs/spec/17-cockpit.md#the-panes, docs/spec/feed.md#in-the-cockpit
 
 /** What the goal page knows of its supervisor. */
 export interface GoalSupervision {

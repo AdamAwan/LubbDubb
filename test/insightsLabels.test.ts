@@ -24,7 +24,7 @@ import { loadSupervisedConfig, loadConfig } from './support/config.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/25-insights.md#labels
+// → docs/spec/insights.md#labels
 
 const FEATURE = 50;
 const GOAL = 12;

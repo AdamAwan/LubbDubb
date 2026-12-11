@@ -44,7 +44,7 @@ export interface LabelDecidedPayload {
   relabelled: number;
 }
 
-/** A fleet suggestion about LubbDubb itself, as it may leave the machine. → docs/spec/25-insights.md#raising-it-on-lubbdubb */
+/** A fleet suggestion about LubbDubb itself, as it may leave the machine. → docs/spec/insights.md#raising-it-on-lubbdubb */
 export interface UpstreamSuggestion {
   subject: string;
   /** The open LubbDubb issue it is a comment on; null where it is a new issue. */

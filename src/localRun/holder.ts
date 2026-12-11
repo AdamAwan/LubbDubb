@@ -1,7 +1,7 @@
 import type { Store } from '../store/store.js';
 import type { PortLister } from './ports.js';
 
-// → docs/spec/37-the-local-queue.md#a-stack-nobody-owns
+// → docs/spec/local-queue.md#a-stack-nobody-owns
 
 /** The ports processes started in `dir` listen on; null when the harness cannot tell. */
 export function heldPorts(ports: PortLister | undefined, dir: string): Promise<number[] | null> {

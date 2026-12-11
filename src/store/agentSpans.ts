@@ -1,7 +1,7 @@
 import type { AgentSpan, AgentStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/25-insights.md#agent-time
+// → docs/spec/insights.md#agent-time
 
 const RUNNING: readonly AgentStatus[] = ['starting', 'running'];
 

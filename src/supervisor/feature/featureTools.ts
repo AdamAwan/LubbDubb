@@ -35,7 +35,7 @@ import { liveGoalsOf } from './features.js';
 import { changedFields, fieldList } from './storyChanges.js';
 import { judgeGoal, reviewPlan } from './featureReviewTools.js';
 
-// → docs/spec/22-feature-supervisor.md#tools
+// → docs/spec/feature-supervisor.md#tools
 
 export const FEATURE_TOOL_NAMES = [
   'feature_read',

@@ -133,7 +133,7 @@
   --feat-10: #d6a86a;
   --feat-11: #8fb0e8;
 
-  /* Rounded, everywhere: the calm look. → docs/spec/12-look.md#shape */
+  /* Rounded, everywhere: the calm look. → docs/spec/look.md#shape */
   --r-xs: 3px;
   --r-sm: 6px;
   --r-md: 10px;
@@ -467,7 +467,7 @@ body {
    rail's `\u21b5`, a count's dot — that the alternative is a margin invented at the
    call site.
 
-   One tag means one corner, from a token. → docs/spec/12-look.md#shape */
+   One tag means one corner, from a token. → docs/spec/look.md#shape */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -1157,7 +1157,7 @@ select:disabled {
   padding: 8px 0;
 }
 
-/* ---------- the page: every tab's frame → docs/spec/12-look.md#the-page ---------- */
+/* ---------- the page: every tab's frame → docs/spec/look.md#the-page ---------- */
 .pg {
   display: flex;
   flex-direction: column;

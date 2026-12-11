@@ -4,7 +4,7 @@ import { toolError, toolJson } from '../protocol.js';
 import { toolSchema } from '../schema.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/37-the-local-queue.md#running-the-head
+// → docs/spec/local-queue.md#running-the-head
 
 export const NOT_YOURS =
   'This tool belongs to the worker running the head of the local queue, and you are not it — or your run has ' +

@@ -21,7 +21,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { desktopDeps } from './support/desktop.js';
 
-/* → docs/spec/05-reaching-the-operator.md */
+/* → docs/spec/reaching-the-operator.md */
 
 const GOAL = 12;
 

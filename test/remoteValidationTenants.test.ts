@@ -357,7 +357,7 @@ test('an environment declaring no tenant of any shape presses anyway, on no tena
 /*
  * The cockpit draws a `tenantEnv`'s value, because a tenant's name is its name. The negative that
  * survives is narrower and is the one that matters: it still reaches no prompt note built from the
- * environment list, and no committed project layer. → docs/spec/30-remote-validation.md
+ * environment list, and no committed project layer. → docs/spec/remote-validation.md
  */
 test('a tenantEnv’s value is drawn in the cockpit, and still reaches no prompt note or committed layer', async () => {
   const TENANT = 'per-operator-tenant-77';

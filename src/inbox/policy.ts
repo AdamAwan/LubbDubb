@@ -1,6 +1,6 @@
 import { validateModelArgs } from '../agents/agentProtocol.js';
 
-// → docs/spec/16-inbox.md#sorting-a-drop
+// → docs/spec/inbox.md#sorting-a-drop
 
 export interface InboxPolicy {
   model: string;
@@ -12,7 +12,7 @@ export const DEFAULT_INBOX: InboxPolicy = {
   effort: 'low',
 };
 
-/** → docs/spec/16-inbox.md#teams */
+/** → docs/spec/inbox.md#teams */
 export interface InboxTeamsConfig {
   /** An MCP config file (`{ "mcpServers": … }`) naming the Teams server; relative to repoRoot. */
   mcpConfig?: string;

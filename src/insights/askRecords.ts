@@ -1,7 +1,7 @@
 import type { Escalation, HumanTask, Proposal } from '../types.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 
-// → docs/spec/25-insights.md#vitals
+// → docs/spec/insights.md#vitals
 
 interface Datum {
   openedAt: string;
@@ -27,7 +27,7 @@ export interface AskRecord {
   agentId: string | null;
   /** The work it is about, where it names it. */
   originRef: string | null;
-  /** When the operator had its goal snoozed, merged and in order; that time is not a wait. → docs/spec/44-snooze.md */
+  /** When the operator had its goal snoozed, merged and in order; that time is not a wait. → docs/spec/snooze.md */
   snoozed?: Stretch[];
 }
 

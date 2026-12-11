@@ -184,7 +184,7 @@ For each skill, in the README's suggested order (`lubbdubb-supervisor`, `proof-p
    - `watch-release/scripts/reading.mjs` — replace `runQuery()` with a real query against their
      telemetry. Until then every reading is `unknown`, which is honest; say so.
 5. Run each script once by hand where you can, and show its JSON. It must keep the contract:
-   `pass` / `fail` / `unknown`, and never `pass` with `seen` at 0. → `docs/spec/07-project-knowledge.md#the-script-contract`
+   `pass` / `fail` / `unknown`, and never `pass` with `seen` at 0. → `docs/spec/project-knowledge.md#the-script-contract`
 
 LubbDubb's own filled-in copies in this clone's `.claude/skills/` are worked examples.
 

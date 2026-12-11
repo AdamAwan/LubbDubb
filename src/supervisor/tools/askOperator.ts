@@ -15,7 +15,7 @@ import {
 } from './context.js';
 import type { ToolCallResult } from '../../mcp/protocol.js';
 
-// → docs/spec/05-reaching-the-operator.md#a-card, docs/spec/22-feature-supervisor.md#questions
+// → docs/spec/reaching-the-operator.md#a-card, docs/spec/feature-supervisor.md#questions
 
 export const askOperatorSchema = z.object({
   prompt: z.string().trim().min(1).describe('The question, answerable in one tap.'),

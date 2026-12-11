@@ -10,7 +10,7 @@ import type { LocalValidationAutoPress } from '../validation/local/auto.js';
 import type { BuildOptions, Foundation, LateBinding } from './systemFoundation.js';
 import type { SupervisorParts } from './systemSupervisor.js';
 
-// → docs/spec/37-the-local-queue.md
+// → docs/spec/local-queue.md
 
 const PROBE_TIMEOUT_MS = 5_000;
 

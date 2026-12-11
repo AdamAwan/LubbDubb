@@ -4,7 +4,7 @@ import { recordGap, type GapLabel } from '../../insights/labels.js';
 import type { FeatureQuestion, SupervisorEventKind } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 
-// → docs/spec/22-feature-supervisor.md
+// → docs/spec/feature-supervisor.md
 
 /** The only events a feature supervisor hears; any other source's news for its number is dropped. */
 export const FEATURE_EVENT_KINDS: ReadonlySet<SupervisorEventKind> = new Set([
@@ -75,7 +75,7 @@ export function featureContextFor(
   };
 }
 
-/** The asker's brief, for the card a passed-on question becomes. → docs/spec/11-needs-you.md#what-an-author-must-say */
+/** The asker's brief, for the card a passed-on question becomes. → docs/spec/needs-you.md#what-an-author-must-say */
 export function briefOf(question: { situation: string | null; expected: string | null }): {
   situation?: string;
   expected?: string;

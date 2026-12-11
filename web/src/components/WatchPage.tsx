@@ -10,7 +10,7 @@ import { Page } from './Page.js';
 import { Ref } from './refs.js';
 import { relTime } from './util.js';
 
-// → docs/spec/04-post-merge.md
+// → docs/spec/post-merge.md
 
 const REFRESH_MS = 60_000;
 const DAY = 86_400_000;

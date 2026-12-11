@@ -14,7 +14,7 @@ import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/19-fleet-supervisor.md
+// → docs/spec/fleet-supervisor.md
 
 const GOAL = 7;
 

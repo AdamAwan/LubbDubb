@@ -8,7 +8,7 @@ import { featureLive } from './feature/features.js';
 import { moduleKey } from './module/moduleKey.js';
 import { moduleLive } from './module/modules.js';
 
-// → docs/spec/20-signals.md#who-it-wakes
+// → docs/spec/signals.md#who-it-wakes
 
 type Deps = { store: Store; config: Config; events: SupervisorEvents };
 type LiveDeps = Omit<Deps, 'events'>;

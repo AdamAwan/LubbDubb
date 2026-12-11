@@ -1,4 +1,4 @@
-// → docs/spec/41-answers-on-a-pull-request.md
+// → docs/spec/pull-request-answers.md
 
 /** The four questions a reviewer must be able to answer, in the order the block draws them. */
 export type PrAnswerQuestion = 'asked-for' | 'undone' | 'missing' | 'reach';

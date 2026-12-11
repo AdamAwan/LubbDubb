@@ -30,7 +30,7 @@ export function recentOutputExcerpt(transcript: string, maxLines = 12, maxChars 
 
 /**
  * The supervisor an escalation was raised for, when one was: its answer is an event for that
- * supervisor and never reaches a worker. → docs/spec/05-reaching-the-operator.md#the-answer
+ * supervisor and never reaches a worker. → docs/spec/reaching-the-operator.md#the-answer
  */
 export function supervisorMark(context: EscalationContext): { goal: number; kind: string } | null {
   const mark = context.supervisor;

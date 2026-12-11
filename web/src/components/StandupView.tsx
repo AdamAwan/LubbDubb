@@ -6,7 +6,7 @@ import { AsyncButton } from './AsyncButton.js';
 import { renderMarkdown } from './markdown.js';
 import { copyText, relTime } from './util.js';
 
-// → docs/spec/17-standup.md#in-the-cockpit
+// → docs/spec/standup.md#in-the-cockpit
 
 const REFRESH_MS = 30_000;
 const EARLIER = 4;

@@ -1,7 +1,7 @@
 import type { FeatureQuestion, Issue, SupervisorEvent, SupervisorTimer } from '../../types.js';
 import { eventLines, timerLines } from '../wakeMessage.js';
 
-// → docs/spec/22-feature-supervisor.md#the-wake
+// → docs/spec/feature-supervisor.md#the-wake
 
 const BODY_MAX = 1500;
 
@@ -17,9 +17,9 @@ interface FeatureWakeInput {
   renewed: boolean;
   /** The project's sources it may read, and the skill that describes them; null where none is shared. */
   sources: { tools: readonly string[]; skill: string } | null;
-  /** The module the feature belongs to, where it has a live supervisor. → docs/spec/24-module-supervisor.md#context-flows-down */
+  /** The module the feature belongs to, where it has a live supervisor. → docs/spec/module-supervisor.md#context-flows-down */
   module?: { name: string; doc: string; notes: string } | null;
-  /** The plans and built wholes waiting on its review. → docs/spec/22-feature-supervisor.md#the-plan */
+  /** The plans and built wholes waiting on its review. → docs/spec/feature-supervisor.md#the-plan */
   reviews?: readonly string[];
 }
 
@@ -37,7 +37,7 @@ const CLOSING =
   'what the feature’s ticket does not hold, never a copy of it. Suggest a change to a story only with its source. You never ' +
   'dispatch work or choose a goal’s move. Give each choice a one-line reason for the operator, and end your turn.';
 
-/** What a supervisor above a goal may read of the project's sources, and the privacy rule. → docs/spec/22-feature-supervisor.md#sources */
+/** What a supervisor above a goal may read of the project's sources, and the privacy rule. → docs/spec/feature-supervisor.md#sources */
 export function sourceLines(
   sources: { tools: readonly string[]; skill: string },
   scope: 'feature' | 'module',
@@ -60,7 +60,7 @@ export function sourceLines(
   ];
 }
 
-/** What a source_changed event is, where the wake carries one. → docs/spec/20-signals.md#who-it-wakes */
+/** What a source_changed event is, where the wake carries one. → docs/spec/signals.md#who-it-wakes */
 export function sourceChangedLines(
   events: readonly SupervisorEvent[],
   shared: boolean,

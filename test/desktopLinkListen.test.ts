@@ -11,7 +11,7 @@ import { decode } from './support/html.js';
 const { DesktopLink } = await import('../web/src/components/DesktopLink.js');
 const { ListenRouteProvider } = await import('../web/src/components/listenRoute.js');
 
-/* → docs/spec/11-needs-you.md#every-claude-button */
+/* → docs/spec/needs-you.md#every-claude-button */
 
 const LINK = {
   usage: 'plan.open',

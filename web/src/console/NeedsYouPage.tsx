@@ -26,7 +26,7 @@ import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
 import { SupervisorLinks } from '../components/segmented.js';
 import { Page } from '../components/Page.js';
 
-// → docs/spec/11-needs-you.md
+// → docs/spec/needs-you.md
 
 export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const listener = view.state.listener;
@@ -156,7 +156,7 @@ function Stepper({ count, step }: { count: number; step: (by: number) => void })
   );
 }
 
-// → docs/spec/11-needs-you.md#the-callout
+// → docs/spec/needs-you.md#the-callout
 interface CalloutState {
   closed: boolean;
   enlarged: boolean;
@@ -207,7 +207,7 @@ function WhyFirst({ row }: { row: NeedRow | undefined }): JSX.Element | null {
 
 const indexOfAsk = (asks: readonly NeedRow[], id: string | null): number => asks.findIndex((row) => row.id === id);
 
-// → docs/spec/11-needs-you.md
+// → docs/spec/needs-you.md
 function Signals({
   view,
   actions,

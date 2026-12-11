@@ -126,7 +126,7 @@ export interface IssueCloseInput {
   reason: 'completed' | 'not_planned';
 }
 
-/** The parts of a ticket a suggested change may replace. → docs/spec/22-feature-supervisor.md#suggesting-a-change */
+/** The parts of a ticket a suggested change may replace. → docs/spec/feature-supervisor.md#suggesting-a-change */
 export type IssueField = 'title' | 'description' | 'acceptanceCriteria';
 
 /** One field of a ticket replaced whole, on the operator's accept. */
@@ -141,7 +141,7 @@ export interface IssueFieldInput {
 /** What a harness comment is for, so a tracker that keeps a dedicated field for it can write there instead. */
 type CommentSlot = 'plan' | 'goalCheck' | 'arrival';
 
-/** A value the harness keeps on a ticket only where the tracker has a field for it. → docs/spec/40-tracker-fields.md */
+/** A value the harness keeps on a ticket only where the tracker has a field for it. → docs/spec/tracker-fields.md */
 export type ValueSlot =
   'planStatus' | 'proofPlan' | 'proofResults' | 'watchStatus' | 'nextReading' | 'reachedEnvironment' | 'reachedAt';
 

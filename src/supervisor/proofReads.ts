@@ -3,7 +3,7 @@ import type { SupervisorDeps } from './deps.js';
 import { isIssueKey } from './fleet.js';
 import { isFeature, liveFeatureOf } from './feature/features.js';
 
-// → docs/spec/26-source-reads.md#proof-plans
+// → docs/spec/source-reads.md#proof-plans
 
 /** How often the harness reads a proof plan's `watch` item that names a check script. */
 const PROOF_EVERY_MINUTES = 60;

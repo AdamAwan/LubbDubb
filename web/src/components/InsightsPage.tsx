@@ -22,7 +22,7 @@ import { parts, VitalTiles } from './insightsVitals.js';
 import { findingAct, FindingsSection, type FindingActHandler } from './insightsFindings.js';
 import { Page } from './Page.js';
 
-// → docs/spec/25-insights.md#the-page
+// → docs/spec/insights.md#the-page
 
 type Reading = InsightsPagePayload['page'];
 type Effort = Reading['effort'];

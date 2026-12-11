@@ -239,7 +239,7 @@ export class EscalationStore {
     return row ? rowToProposal(row) : null;
   }
 
-  /** Plan proposals the operator rejected, decided at or after `since`, newest first. → docs/spec/25-insights.md#from-a-declined-plan */
+  /** Plan proposals the operator rejected, decided at or after `since`, newest first. → docs/spec/insights.md#from-a-declined-plan */
   rejectedPlanProposals(since: string): Proposal[] {
     const rows = this.ctx
       .prep(

@@ -16,7 +16,7 @@ import { localRunChoices, type LocalRunChoices } from '../localRun/ref.js';
 import { bySlug, partBase, planIssueNumber } from '../plans/parts.js';
 import type { BuildOptions, Foundation, AgentRuntime } from './systemFoundation.js';
 
-// → docs/spec/01-overview.md
+// → docs/spec/overview.md
 
 export type LocalRuns = ReturnType<typeof buildLocalRuns>;
 

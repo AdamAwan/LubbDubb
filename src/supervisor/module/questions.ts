@@ -6,7 +6,7 @@ import type { SupervisorDeps } from '../deps.js';
 import { briefOf, forwardQuestion } from '../feature/features.js';
 import { liveModuleOf, moduleFor } from './modules.js';
 
-// → docs/spec/24-module-supervisor.md#questions
+// → docs/spec/module-supervisor.md#questions
 
 type QuestionDeps = Pick<SupervisorDeps, 'store' | 'config' | 'feed' | 'escalations' | 'events'>;
 

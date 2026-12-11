@@ -6,7 +6,7 @@ import type { NeedRow } from '../web/src/view/needsYou.js';
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
 const { quickAsks, homeAttention } = await import('../web/src/view/home.js');
 
-// → docs/spec/11-needs-you.md#rattle-through
+// → docs/spec/needs-you.md#rattle-through
 
 function stateWithShortlist(pr: number): AppState {
   const base = buildFixtureState();

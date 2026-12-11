@@ -56,7 +56,7 @@ export function Header({
       <GoalIdent page={page} view={view} />
       <GoalProblems goalRef={`issue:${issue.number}`} view={view} actions={actions} />
       {/* One row of what an operator reaches for; the rest waits behind More.
-          → docs/spec/12-look.md#the-goal-page */}
+          → docs/spec/look.md#the-goal-page */}
       <MainRow
         issue={issue}
         view={view}

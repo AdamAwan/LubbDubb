@@ -17,7 +17,7 @@ import { proposedCaveats } from '../src/plans/planCaveats.js';
 // One goal walked the whole way, at the buildSystem seam: the fake
 // provider for the tracker, fake worker processes at the streamSpawner seam, and a scripted brain for
 // the supervisor. Each step names what wakes the supervisor, what it chooses, and what that does.
-// → docs/spec/02-supervisor.md, docs/spec/03-moves.md, docs/spec/04-post-merge.md
+// → docs/spec/supervisor.md, docs/spec/moves.md, docs/spec/post-merge.md
 
 const GOAL = 12;
 

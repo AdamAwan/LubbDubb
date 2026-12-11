@@ -1,7 +1,7 @@
 import type { LaterItem, LaterJudgement, LaterMatch } from '../types.js';
 import { isFresh, MAX_MATCHES, namedFor, type RelatedGoal } from './matchJudge.js';
 
-// → docs/spec/16-inbox.md#coming-back
+// → docs/spec/inbox.md#coming-back
 
 const MIN_SHARED = 2;
 

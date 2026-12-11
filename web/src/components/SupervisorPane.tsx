@@ -29,7 +29,7 @@ import { Segmented } from './segmented.js';
 import { Tag, type TagTone } from './tag.js';
 import { elapsed, fmtTokens, fmtUsd, relTime } from './util.js';
 
-// → docs/spec/06-feed.md#in-the-cockpit
+// → docs/spec/feed.md#in-the-cockpit
 
 const REFRESH_MS = 30_000;
 
@@ -89,7 +89,7 @@ function Plan({ plan }: { plan: ProofPlan | null }): JSX.Element {
   );
 }
 
-/** A watch item that stands on its feature's read names it as `read:#<id>`. → docs/spec/26-source-reads.md#proof-plans */
+/** A watch item that stands on its feature's read names it as `read:#<id>`. → docs/spec/source-reads.md#proof-plans */
 function howText(how: string): string {
   const read = /^read:#?(\d+)$/.exec(how.trim());
   return read === null ? how : `its feature’s standing read #${read[1] ?? ''}`;
@@ -187,7 +187,7 @@ function PreviewRun({ run }: { run: NonNullable<PreviewView['run']> }): JSX.Elem
   );
 }
 
-/** Whether each pull request is worth previewing locally, and what its preview saved. → docs/spec/42-previews.md#in-the-cockpit */
+/** Whether each pull request is worth previewing locally, and what its preview saved. → docs/spec/previews.md#in-the-cockpit */
 function Previews({ rows, now }: { rows: readonly PreviewView[]; now: number }): JSX.Element {
   if (rows.length === 0) return <p className="muted">No pull request to preview yet.</p>;
   return (

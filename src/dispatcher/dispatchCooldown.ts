@@ -55,7 +55,7 @@ function isAttempt(a: Action, origin: string): boolean {
   return ATTEMPT_TYPES.has(a.type) && a.originRef === origin;
 }
 
-/** The no-op the operator's Lift cooldown records for one origin. → docs/spec/03-moves.md#lifting-a-cooldown */
+/** The no-op the operator's Lift cooldown records for one origin. → docs/spec/moves.md#lifting-a-cooldown */
 export function cooldownLift(origin: string, goal: number): Action {
   return { type: 'no_op', reason: `the operator lifted the cooldown on ${origin}`, liftsCooldown: origin, goal };
 }

@@ -3,7 +3,7 @@ import type { PrioritiesPolicy } from '../priorities/policy.js';
 import type { StandupPolicy } from '../standup/policy.js';
 import { dueToday } from '../standup/standupDesk.js';
 
-// → docs/spec/20-signals.md#when-it-wakes
+// → docs/spec/signals.md#when-it-wakes
 
 const SOON_MS = 60 * 60_000;
 

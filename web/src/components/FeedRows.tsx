@@ -5,7 +5,7 @@ import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 import { relTime } from './util.js';
 
-// → docs/spec/06-feed.md#in-the-cockpit
+// → docs/spec/feed.md#in-the-cockpit
 
 const KIND_MARK: Record<FeedKind, { label: string; tone: TagTone; fill?: boolean; dashed?: boolean; title: string }> = {
   woke: { label: 'woke', tone: 'blue', title: 'A wake started, and these are the events it woke for' },

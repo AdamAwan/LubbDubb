@@ -9,7 +9,7 @@ import type { UpstreamSuggestion } from '../wire.js';
 import type { FaultReporter } from './sources.js';
 import { composeSuggestion } from './suggestion.js';
 
-// → docs/spec/25-insights.md#raising-it-on-lubbdubb
+// → docs/spec/insights.md#raising-it-on-lubbdubb
 
 const WEEK_MS = 7 * 24 * 3_600_000;
 

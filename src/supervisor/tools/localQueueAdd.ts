@@ -11,7 +11,7 @@ import {
   type SupervisorToolFactory,
 } from './context.js';
 
-// → docs/spec/37-the-local-queue.md#the-entry
+// → docs/spec/local-queue.md#the-entry
 
 const schema = z.object({
   items: z
@@ -32,7 +32,7 @@ const schema = z.object({
 
 type Chosen = { ok: true; ref: string; pr: number | null; moved: string | null } | { ok: false; why: string };
 
-/** The branch the items run on, refused rather than guessed. → docs/spec/37-the-local-queue.md#which-branch */
+/** The branch the items run on, refused rather than guessed. → docs/spec/local-queue.md#which-branch */
 function chosenRef(ctx: SupervisorToolContext, asked: readonly string[], pr: number | null): Chosen {
   const { goal } = ctx.caller;
   const { store, config } = ctx.deps;

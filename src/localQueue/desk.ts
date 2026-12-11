@@ -17,7 +17,7 @@ import type {
 import type { LocalQueuePolicy } from './policy.js';
 import type { Prepare } from './prepare.js';
 
-// → docs/spec/37-the-local-queue.md
+// → docs/spec/local-queue.md
 
 const PAUSED_KEY = 'localQueue.paused';
 const SINCE_KEY = 'localQueue.autoSince';
@@ -198,7 +198,7 @@ export class LocalQueueDesk extends EventEmitter {
   /**
    * The goal's `local` items with no passing reading whose work is on the integration branch: an item that names
    * its pull request's branch once that pull request has landed there, and one that names none once the goal has no
-   * pull request left open. The rest are left to the goal's supervisor. → docs/spec/37-the-local-queue.md#the-entry
+   * pull request left open. The rest are left to the goal's supervisor. → docs/spec/local-queue.md#the-entry
    */
   private landedItems(goal: number, landings: readonly GoalLanding[]): string[] {
     const { supervisor } = this.d.store;
@@ -287,7 +287,7 @@ export class LocalQueueDesk extends EventEmitter {
 
   /**
    * What holds the environment before a `test` or `preview` starts: a known holder, or else anything already
-   * answering at the URL. → docs/spec/37-the-local-queue.md#before-a-run-starts
+   * answering at the URL. → docs/spec/local-queue.md#before-a-run-starts
    */
   private async holderOf(): Promise<{ holder: string; stoppable: boolean } | null> {
     const known = (await this.d.holder?.()) ?? null;
@@ -372,7 +372,7 @@ export class LocalQueueDesk extends EventEmitter {
     this.end(entry, 'blocked', 'the worker ended without reporting a result');
   }
 
-  /** Every hard limit, checked against the running entry. → docs/spec/37-the-local-queue.md#hard-limits */
+  /** Every hard limit, checked against the running entry. → docs/spec/local-queue.md#hard-limits */
   async checkLimits(): Promise<void> {
     if (!this.isOn()) return;
     try {

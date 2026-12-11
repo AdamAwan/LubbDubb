@@ -288,7 +288,7 @@ function buildRemoteSheets(
     const environment = environments.find((e) => e.name === sheet.environment);
     const validate = environment?.validate;
     // The standing is passed straight through, the `tenantEnv` value included: a tenant's name is
-    // its name, and this is where an operator reads it. → 30-remote-validation.md
+    // its name, and this is where an operator reads it. → docs/spec/remote-validation.md
     const standing =
       environment === undefined
         ? noStanding()

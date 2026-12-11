@@ -100,7 +100,7 @@ import {
   buildBenchDesks,
 } from './systemDesks.js';
 
-// → docs/spec/01-overview.md
+// → docs/spec/overview.md
 
 export interface System {
   config: Config;
@@ -158,7 +158,7 @@ export interface System {
   cloneUpkeep?: Foundation['cloneUpkeep'];
   /** Ages old transcripts, decisions and task prompts out. → docs/spec/14-persistence.md#history-retention */
   retention: Foundation['retention'];
-  /** What each pulse pass did when a cycle last reached it. → docs/spec/23-pulse.md */
+  /** What each pulse pass did when a cycle last reached it. → docs/spec/pulse.md */
   pulseLedger: Foundation['pulseLedger'];
   runtimeControl: RuntimeControl;
   pets: PetKeeper;
@@ -191,20 +191,20 @@ export interface System {
   runtimeHealth: Foundation['runtimeHealth'];
   configFile: string;
   projectConfigFile: string;
-  /** The supervisor's feed, its event queue and the bag every supervisor tool receives. → docs/spec/02-supervisor.md */
+  /** The supervisor's feed, its event queue and the bag every supervisor tool receives. → docs/spec/supervisor.md */
   supervisor: SupervisorParts;
-  /** Orders the work waiting for a slot; null where no ranking turn may launch. → docs/spec/14-priorities.md */
+  /** Orders the work waiting for a slot; null where no ranking turn may launch. → docs/spec/priorities.md */
   priorities: PrioritiesDesk | null;
-  /** Writes the daily standup update; null where no standup turn may launch. → docs/spec/17-standup.md */
+  /** Writes the daily standup update; null where no standup turn may launch. → docs/spec/standup.md */
   standup: StandupDesk | null;
-  /** Keeps the project signals' summaries current; null where no signals turn may launch. → docs/spec/20-signals.md */
+  /** Keeps the project signals' summaries current; null where no signals turn may launch. → docs/spec/signals.md */
   signals: SignalsDesk | null;
-  /** The inbox's drops and Later file. → docs/spec/16-inbox.md */
+  /** The inbox's drops and Later file. → docs/spec/inbox.md */
   inbox: InboxFiles;
   /** Sorts new drops; null where no sorting turn may launch or the inbox is off. */
   inboxSorter: InboxSortDesk | null;
   inboxMatcher: ReturnType<typeof buildInbox>['inboxMatcher'];
-  /** Reads the Teams chats for the inbox; `off` says why a configured one cannot run; null where none is. → docs/spec/16-inbox.md#teams */
+  /** Reads the Teams chats for the inbox; `off` says why a configured one cannot run; null where none is. → docs/spec/inbox.md#teams */
   teams: TeamsScanDesk | { off: string } | null;
 }
 

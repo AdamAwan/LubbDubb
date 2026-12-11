@@ -3,7 +3,7 @@ import type { Shelf, ShelfStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/15-shelving.md
+// → docs/spec/shelving.md
 
 export const SHELF_COLUMNS: ColumnMigrations = {
   shelves: {},

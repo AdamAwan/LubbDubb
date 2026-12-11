@@ -9,7 +9,7 @@ import { Ref } from './refs.js';
 import { UpstreamSuggestionModal } from './UpstreamSuggestionModal.js';
 import { relTime } from './util.js';
 
-// → docs/spec/25-insights.md#findings
+// → docs/spec/insights.md#findings
 
 type Page = InsightsPagePayload['page'];
 type Finding = Page['findings'][number];

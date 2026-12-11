@@ -10,7 +10,7 @@ import { tellFeatureChanged } from './bossNotes.js';
 import { featureLive } from './feature/features.js';
 import { tellModuleOfGoal } from './module/modules.js';
 
-// → docs/spec/02-supervisor.md#events
+// → docs/spec/supervisor.md#events
 
 interface WorldSource {
   on(event: 'world:events', listener: (payload: { events: WorldEvent[] }) => void): unknown;

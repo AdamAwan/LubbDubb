@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { repoPath } from './support/paths.js';
 
-// → docs/spec/10-development.md#test-temp-files
+// → docs/spec/development.md#test-temp-files
 
 const RUNNER = repoPath('scripts', 'runTests.ts');
 const CHILD = `const { mkdtempSync, writeFileSync } = require('node:fs');

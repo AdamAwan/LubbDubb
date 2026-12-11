@@ -10,7 +10,7 @@ import type { Reads } from './stateSnapshot.js';
 import { once } from './stateReads.js';
 import { withOffered } from '../supervisor/menus.js';
 
-/** The current ranking's urgent asks; none while priorities is off. → docs/spec/14-priorities.md#urgent-asks */
+/** The current ranking's urgent asks; none while priorities is off. → docs/spec/priorities.md#urgent-asks */
 export function urgentAskReasons(system: Pick<System, 'config' | 'store'>): Map<string, string> {
   return system.config.priorities.enabled ? system.store.rankings.urgentAsks() : new Map();
 }
@@ -101,7 +101,7 @@ export function askInputs(r: Reads, want: ReadonlySet<StateSection>, out: Partia
   return inputs as AskInputs;
 }
 
-/** The `asks` and `listener` sections, as `want` names them. → docs/spec/44-needs-you.md#the-wait, docs/spec/05-reaching-the-operator.md#a-conversation */
+/** The `asks` and `listener` sections, as `want` names them. → docs/spec/44-needs-you.md#the-wait, docs/spec/reaching-the-operator.md#a-conversation */
 export function askSections(
   system: System,
   r: Reads,

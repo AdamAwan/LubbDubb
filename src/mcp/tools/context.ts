@@ -197,7 +197,7 @@ export interface McpToolDeps {
    */
   remoteListings?: () => RemoteListingDesk;
   localRun?: () => { runner: LocalRunner; watch: LocalRunWatch };
-  /** The local queue's desk, which the queue's worker reports its steps and result to. → docs/spec/37-the-local-queue.md */
+  /** The local queue's desk, which the queue's worker reports its steps and result to. → docs/spec/local-queue.md */
   localQueue?: () => LocalQueueDesk;
   repoRoot?: string;
   /**
@@ -223,9 +223,9 @@ export interface McpToolDeps {
   /** What `lesson_conclude` does. → docs/spec/41-repo-lessons.md#the-outcome */
   lessons?: () => LessonOutcomeDesk;
   errors?: ErrorRecorder;
-  /** Where `evidence_record` tells a goal's supervisor. → docs/spec/04-post-merge.md#evidence */
+  /** Where `evidence_record` tells a goal's supervisor. → docs/spec/post-merge.md#evidence */
   postMerge?: Pick<PostMerge, 'events' | 'validationRoot'>;
-  /** `insights.labels`: the project's labels beyond the core list. → docs/spec/25-insights.md#labels */
+  /** `insights.labels`: the project's labels beyond the core list. → docs/spec/insights.md#labels */
   projectLabels?: ProjectLabels;
 }
 

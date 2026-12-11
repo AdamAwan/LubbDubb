@@ -5,7 +5,7 @@ import type { LocalQueueCapture, LocalQueueEntry } from '../types.js';
 import { mediaKind } from '../validation/media.js';
 import { validationGoalDir } from '../validation/resources.js';
 
-// → docs/spec/37-the-local-queue.md#what-a-run-records
+// → docs/spec/local-queue.md#what-a-run-records
 
 const MAX_DEPTH = 3;
 const MAX_FILES = 60;

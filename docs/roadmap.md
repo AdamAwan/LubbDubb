@@ -14,7 +14,7 @@ deciding what belongs on it.
 | [6 — Earn autonomy](#6--earn-autonomy)                 | acts without sign-off where it has proven it can     | Not started |
 
 [`feature-timeline.md`](feature-timeline.md) has the detail of what landed when. The cockpit draws this roadmap
-under **Roadmap** in the bar's menu ([21](spec/21-roadmap.md)); a change here is made there too.
+under **Roadmap** in the bar's menu ([roadmap](spec/roadmap.md)); a change here is made there too.
 
 ## 1 — Work through the list
 
@@ -39,23 +39,23 @@ under **Roadmap** in the bar's menu ([21](spec/21-roadmap.md)); a change here is
 moves into the product's repository.
 
 - **A supervisor per goal** chooses each move from what the rules offer, inside the same guard rails.
-  → [02](spec/02-supervisor.md), [03](spec/03-moves.md)
+  → [supervisor](spec/supervisor.md), [moves](spec/moves.md)
 - **Proof, not completion.** Each goal has a proof plan run through the project's own skills —
   on the branch before merge, with video, and after release, looking for good and usage as well as
-  harm. → [04](spec/04-post-merge.md)
+  harm. → [post-merge](spec/post-merge.md)
 - **Project knowledge.** How to test, watch and prioritise a product lives in the product's own
   skills, usable without LubbDubb. LubbDubb runs the starting set on itself.
-  → [07](spec/07-project-knowledge.md)
+  → [project-knowledge](spec/project-knowledge.md)
 - **Priorities.** One fleet-wide turn orders the waiting work from each feature's and module's case
   for it, checked against whatever signals the project's skill names — customer insights, logs,
-  company objectives. → [14](spec/14-priorities.md)
+  company objectives. → [priorities](spec/priorities.md)
 - **The inbox.** Calls, chats, Teams and screenshots captured, split into items, and placed on the
-  story they belong to or parked for later. → [16](spec/16-inbox.md)
+  story they belong to or parked for later. → [inbox](spec/inbox.md)
 - **Reaching the overseer.** Needs you as the home page, the feed of every decision, shelving a
   worker left waiting, a daily standup, releases named and tagged, and a fleet supervisor for news no
-  goal owns. → [05](spec/05-reaching-the-operator.md), [06](spec/06-feed.md),
-  [11](spec/11-needs-you.md), [15](spec/15-shelving.md), [17](spec/17-standup.md),
-  [18](spec/18-releases.md), [19](spec/19-fleet-supervisor.md)
+  goal owns. → [reaching-the-operator](spec/reaching-the-operator.md), [feed](spec/feed.md),
+  [needs-you](spec/needs-you.md), [shelving](spec/shelving.md), [standup](spec/standup.md),
+  [releases](spec/releases.md), [fleet-supervisor](spec/fleet-supervisor.md)
 
 ## 3 — Suggest what
 
@@ -64,16 +64,16 @@ suggestions to validate. Agreed work still comes from the tracker; anything new 
 
 Built: priorities that read the project's sources, the inbox capturing conversations onto stories
 (a parked item comes back on the goal a model judges it belongs with,
-[16](spec/16-inbox.md#the-match-turn)), and suggested changes to stories from a feature's supervisor.
+[inbox](spec/inbox.md#the-match-turn)), and suggested changes to stories from a feature's supervisor.
 
 - **More sources** — partly built. Company goals and usage logs are standing sources: the signals
-  turn keeps a summary of each for the priorities and standup turns ([20](spec/20-signals.md)).
+  turn keeps a summary of each for the priorities and standup turns ([signals](spec/signals.md)).
   Meeting transcripts come in by pasting them into the inbox: the official Teams MCP server reads
   chats, not transcripts. Still to build: email into the inbox.
-  → [16](spec/16-inbox.md#not-built-yet)
+  → [inbox](spec/inbox.md#not-built-yet)
 - **Suggested changes to stories** — started. A feature's supervisor suggests a story's new
   description with its source, as a card; accepted, the tracker is updated and a comment says why
-  ([22](spec/22-feature-supervisor.md#suggesting-a-change)). Suggestions from other sources, and
+  ([feature-supervisor](spec/feature-supervisor.md#suggesting-a-change)). Suggestions from other sources, and
   changes beyond the description, are still to build.
 
 To build:
@@ -84,7 +84,7 @@ To build:
 
 ## 4 — Owners at every level
 
-**Started.** → [22](spec/22-feature-supervisor.md), [24](spec/24-module-supervisor.md), [proposals/bosses.md](proposals/bosses.md)
+**Started.** → [feature-supervisor](spec/feature-supervisor.md), [module-supervisor](spec/module-supervisor.md), [proposals/bosses.md](proposals/bosses.md)
 
 A **FeatureBoss** owns a feature's requirements and keeps its goals on course; a **ModuleBoss** owns a
 module's architecture so its features stay consistent. Context flows down to the goals, questions
@@ -96,7 +96,7 @@ placeholders.
   goal's question goes to it first, a shared inbox entry on one of its stories reaches it, it
   suggests story changes, and it queries the sources the operator shares with it. The operator can
   correct its notes from the cockpit.
-  → [22](spec/22-feature-supervisor.md)
+  → [feature-supervisor](spec/feature-supervisor.md)
 - **Who owns what** — the feature is an extension slot, the parent Feature by default. The module
   comes only from a project's extension, the `moduleOf` slot: no extension, no modules.
 - **ModuleBoss** — first slice built, as the module supervisor: the module's document in the
@@ -108,15 +108,15 @@ placeholders.
   long it has waited, and the overseer can answer it there; a feature or goal in no module says so on
   its card; it may tell a goal directly where its work drifts, its feature hearing it too. An accepted
   document change stays the overseer's commit, by decision.
-  → [24](spec/24-module-supervisor.md)
+  → [module-supervisor](spec/module-supervisor.md)
 - **Source reads** — done: a supervisor reads a source through a query, a script or a question the
   harness runs and records, now or on a cadence, with no model turn per reading; a proof plan's watch
   item that names a check script, or its feature's standing read, is read by the harness; a goal hands a read up to its feature once
   signed off. The cockpit lists every read and script, stops any, and promotes a local script into
-  the project. → [26](spec/26-source-reads.md)
+  the project. → [source-reads](spec/source-reads.md)
 - **Signals as the watcher** — done: a signal splits into entries by feature or module, and a
   refresh that changes one wakes its owner with a `source_changed` cue, and the turn is handed the live features and modules to scope by; an unscoped entry wakes every
-  module supervisor. → [20](spec/20-signals.md#who-it-wakes)
+  module supervisor. → [signals](spec/signals.md#who-it-wakes)
 - The bosses above a goal suggest and advise; they never dispatch.
 
 Next, in order:
@@ -126,7 +126,7 @@ Next, in order:
 
 ## 5 — Close the gaps
 
-**Started.** → [25](spec/25-insights.md#labels) Every correction the overseer makes is treated as a missing source.
+**Started.** → [insights](spec/insights.md#labels) Every correction the overseer makes is treated as a missing source.
 
 - **Record a correction as a gap**: what the agent did not know, and where it should have come from.
   Built first: a question a feature or module supervisor passes on to the overseer carries a gap
@@ -140,7 +140,7 @@ Next, in order:
   week and offers a goal to put it on the ticket template.
 - **Check a gap is closed**: a correction made twice for the same reason is surfaced, not repeated.
   Built first: acting on a finding opens a fortnight's before and after; a count that did not move
-  brings the finding back, saying what was tried ([25](spec/25-insights.md#after-you-act)).
+  brings the finding back, saying what was tried ([insights](spec/insights.md#after-you-act)).
 
 ## 6 — Earn autonomy
 

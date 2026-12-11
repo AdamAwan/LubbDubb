@@ -21,7 +21,7 @@ export function autoSendWhy(pr: OpenPullRequest): AutoSendWhy | null {
   return yoursIdle ? 'ready' : null;
 }
 
-/** What auto-send keeps across a restart. → docs/spec/11-needs-you.md#the-listen-loop-across-a-restart */
+/** What auto-send keeps across a restart. → docs/spec/needs-you.md#the-listen-loop-across-a-restart */
 export interface AutoSendMemo {
   primed: boolean;
   seen: [number, AutoSendWhy[]][];

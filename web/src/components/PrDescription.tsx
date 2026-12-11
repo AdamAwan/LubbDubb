@@ -118,7 +118,7 @@ interface Reading {
   /**
    * How many versions this pull request has had. Counted here rather than read off
    * `current.version`, which counts the part's whole chain across its pull requests.
-   * → docs/spec/27-pull-request-descriptions.md#the-chain
+   * → docs/spec/pull-request-descriptions.md#the-chain
    */
   rewrites: number;
   /** The body the agent sent to `open_pr`, kept as a draft, or null where it sent none. */

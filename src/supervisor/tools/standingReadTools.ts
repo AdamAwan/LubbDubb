@@ -16,7 +16,7 @@ import { questionField } from './questionAsk.js';
 import { isFeature } from '../feature/features.js';
 import { isModuleKey } from '../module/moduleKey.js';
 
-// → docs/spec/26-source-reads.md#standing-reads
+// → docs/spec/source-reads.md#standing-reads
 
 const MAX_EVERY_MINUTES = 7 * 24 * 60;
 const MAX_FOR_HOURS = 90 * 24;

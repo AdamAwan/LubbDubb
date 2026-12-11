@@ -6,7 +6,7 @@ import { ButtonRow } from './button.js';
 import { INBOX_KIND } from './inboxLater.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/16-inbox.md#coming-back
+// → docs/spec/inbox.md#coming-back
 
 export function LaterMatches({ number, world }: { number: number; world: WorldSnapshot }): JSX.Element | null {
   const [matches, setMatches] = useState<LaterMatch[]>([]);

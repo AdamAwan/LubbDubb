@@ -172,7 +172,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
 
   /**
    * A supervisor worker's capture, a screenshot or a video. The file name is read off the evidence
-   * row, so a caller names only a goal and a row. → docs/spec/04-post-merge.md#evidence
+   * row, so a caller names only a goal and a row. → docs/spec/post-merge.md#evidence
    */
   app.get(
     '/validation-captures/evidence/:goal/:id',
@@ -193,7 +193,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
   /**
    * A local queue run's video or screenshot. The name must be one the run's own capture folder lists,
    * which holds only media, so nothing else in the goal's directory can be named.
-   * → docs/spec/37-the-local-queue.md#what-a-run-records
+   * → docs/spec/local-queue.md#what-a-run-records
    */
   app.get(
     '/validation-captures/local/:entry/:name',

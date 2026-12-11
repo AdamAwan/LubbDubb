@@ -16,7 +16,7 @@ import {
 import type { ScriptLibrary } from './library.js';
 import { unknownReading, type ScriptRunner } from './scriptRunner.js';
 
-// → docs/spec/26-source-reads.md#running-a-read
+// → docs/spec/source-reads.md#running-a-read
 
 /** How long a query's answer may be reused; a script says its own. */
 const QUERY_FRESH_MINUTES = 15;

@@ -1,4 +1,4 @@
-// → docs/spec/14-priorities.md#the-answer
+// → docs/spec/priorities.md#the-answer
 
 export function lastJsonObject(text: string): unknown {
   const fences = [...text.matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)].map((m) => m[1]!);

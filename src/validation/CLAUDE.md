@@ -28,7 +28,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   the command or variable that would provide one** — but a `tenantEnv`'s _value_ **is** the tenant's
   name, so the lock, the cockpit and every prompt carry it, trimmed. Set a variable and the tenant is
   what it says; the harness still invents nothing where nothing is set.
-  → [30](../../docs/spec/30-remote-validation.md)
+  → [remote-validation](../../docs/spec/remote-validation.md)
 
 ## Remote validation
 

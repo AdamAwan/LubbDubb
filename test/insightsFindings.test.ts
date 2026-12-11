@@ -17,7 +17,7 @@ import { gapRepeats, otherOverused } from '../src/insights/labelFindings.js';
 import type { Stretch } from '../src/insights/agentTime.js';
 import type { Finding, LabelQuestion, LabelUse, McpCall } from '../src/types.js';
 
-// → docs/spec/25-insights.md#findings
+// → docs/spec/insights.md#findings
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

@@ -9,7 +9,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadConfig } from './support/config.js';
 import { buildSystem } from './support/system.js';
 
-// → docs/spec/25-insights.md#people-and-bots
+// → docs/spec/insights.md#people-and-bots
 
 const DAY = 24 * 3_600_000;
 const NOW = Date.parse('2026-12-09T12:00:00Z');

@@ -5,7 +5,7 @@ import { classes } from '../components/classes.js';
 import { plural } from '../view/plural.js';
 import { BareButton } from '../components/button.js';
 
-// → docs/spec/11-needs-you.md#owners-on-the-line
+// → docs/spec/needs-you.md#owners-on-the-line
 
 export interface Head {
   kind: 'module' | 'feature';

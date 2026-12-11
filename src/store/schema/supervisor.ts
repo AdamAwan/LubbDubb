@@ -2,7 +2,7 @@ import { LAST_WORD_SQL } from '../rows/supervisor.js';
 
 export const SUPERVISOR_SCHEMA = `
 -- One supervisor per goal: a saved conversation, woken for one turn on news.
--- → docs/spec/02-supervisor.md
+-- → docs/spec/supervisor.md
 CREATE TABLE IF NOT EXISTS supervisors (
   goal             INTEGER PRIMARY KEY,
   session_id       TEXT,
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS supervisors (
   created_at       TEXT NOT NULL
 );
 
--- A feature's or module's case for its work, read by the ranking. → docs/spec/14-priorities.md#the-owners-case
+-- A feature's or module's case for its work, read by the ranking. → docs/spec/priorities.md#the-owners-case
 CREATE TABLE IF NOT EXISTS owner_cases (
   owner      INTEGER PRIMARY KEY,
   text       TEXT NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS supervisor_wakes (
 CREATE INDEX IF NOT EXISTS supervisor_wakes_goal ON supervisor_wakes (goal, started_at);
 CREATE INDEX IF NOT EXISTS supervisor_wakes_started ON supervisor_wakes (started_at);
 
--- What a supervisor chose, standing until it is executed or dropped. → docs/spec/03-moves.md#picks
+-- What a supervisor chose, standing until it is executed or dropped. → docs/spec/moves.md#picks
 CREATE TABLE IF NOT EXISTS supervisor_picks (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   goal       INTEGER NOT NULL,
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS supervisor_picks (
 );
 CREATE INDEX IF NOT EXISTS supervisor_picks_pending ON supervisor_picks (goal, id) WHERE status = 'pending';
 
--- Wake me later. → docs/spec/04-post-merge.md#timers
+-- Wake me later. → docs/spec/post-merge.md#timers
 CREATE TABLE IF NOT EXISTS supervisor_timers (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   goal       INTEGER NOT NULL,
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS supervisor_timers (
 CREATE INDEX IF NOT EXISTS supervisor_timers_pending ON supervisor_timers (due_at) WHERE fired_at IS NULL;
 
 -- Every wake and decision, in plain lines; append-only, removed only by retention.
--- → docs/spec/06-feed.md
+-- → docs/spec/feed.md
 CREATE TABLE IF NOT EXISTS supervisor_feed (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   at      TEXT NOT NULL,
@@ -100,7 +100,7 @@ CREATE INDEX IF NOT EXISTS supervisor_feed_at ON supervisor_feed (at);
 CREATE INDEX IF NOT EXISTS supervisor_feed_word ON supervisor_feed (goal, id) WHERE kind IN (${LAST_WORD_SQL});
 
 -- A goal's proof plan, one row per version; only the newest counts.
--- → docs/spec/04-post-merge.md#the-proof-plan
+-- → docs/spec/post-merge.md#the-proof-plan
 CREATE TABLE IF NOT EXISTS proof_plans (
   goal       INTEGER NOT NULL,
   version    INTEGER NOT NULL,
@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS proof_plans (
   PRIMARY KEY (goal, version)
 );
 
--- Append-only: a later reading never overwrites an earlier one. → docs/spec/04-post-merge.md#evidence
+-- Append-only: a later reading never overwrites an earlier one. → docs/spec/post-merge.md#evidence
 CREATE TABLE IF NOT EXISTS goal_evidence (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   goal        INTEGER NOT NULL,

@@ -1,4 +1,4 @@
-/** The questions a label answers. → docs/spec/25-insights.md#labels */
+/** The questions a label answers. → docs/spec/insights.md#labels */
 export type LabelQuestion = 'gap' | 'send_back' | 'review_comment' | 'source';
 
 /** `core` and `project` are never stored; a proposal is `provisional` until the overseer decides. */

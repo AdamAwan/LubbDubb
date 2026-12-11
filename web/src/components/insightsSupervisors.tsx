@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { InsightsPagePayload } from '../types.js';
 import { money, share } from './insightsText.js';
 
-// → docs/spec/25-insights.md#what-the-supervisors-cost
+// → docs/spec/insights.md#what-the-supervisors-cost
 
 type Level = InsightsPagePayload['page']['supervisors'][number];
 

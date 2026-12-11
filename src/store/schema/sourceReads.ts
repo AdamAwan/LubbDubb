@@ -1,6 +1,6 @@
 export const SOURCE_READS_SCHEMA = `
 -- Every read the harness ran for a supervisor: a query or a script, now or standing.
--- → docs/spec/26-source-reads.md#the-record
+-- → docs/spec/source-reads.md#the-record
 CREATE TABLE IF NOT EXISTS read_runs (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   owner       INTEGER NOT NULL,
@@ -24,7 +24,7 @@ CREATE INDEX IF NOT EXISTS read_runs_key ON read_runs (read_key, started_at);
 CREATE INDEX IF NOT EXISTS read_runs_standing ON read_runs (standing_id, id) WHERE standing_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS read_runs_script ON read_runs (script) WHERE script IS NOT NULL;
 
--- A read an owner registered to run on a cadence. → docs/spec/26-source-reads.md#standing-reads
+-- A read an owner registered to run on a cadence. → docs/spec/source-reads.md#standing-reads
 CREATE TABLE IF NOT EXISTS standing_reads (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
   owner          INTEGER NOT NULL,
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS standing_reads (
 CREATE INDEX IF NOT EXISTS standing_reads_due ON standing_reads (next_due_at) WHERE status = 'active';
 CREATE INDEX IF NOT EXISTS standing_reads_owner ON standing_reads (owner, status);
 
--- A fixed question a reading turn asked of what a read found. → docs/spec/26-source-reads.md#questions
+-- A fixed question a reading turn asked of what a read found. → docs/spec/source-reads.md#questions
 CREATE TABLE IF NOT EXISTS read_questions (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   owner       INTEGER NOT NULL,

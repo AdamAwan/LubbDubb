@@ -7,7 +7,7 @@ import type { ScriptPromoteStarted, SourceHistoryPage, SourceReadsPage } from '.
 import { checked, integerParam, positiveInteger } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/26-source-reads.md#in-the-cockpit
+// → docs/spec/source-reads.md#in-the-cockpit
 
 const READS_SHOWN = 200;
 

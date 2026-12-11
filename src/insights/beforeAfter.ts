@@ -8,7 +8,7 @@ import { uncheckedCount } from './shippedChecked.js';
 import { outsideIn } from './triageAim.js';
 import type { WakeFact } from './supervisorSpend.js';
 
-// → docs/spec/25-insights.md#after-you-act
+// → docs/spec/insights.md#after-you-act
 
 const DAY = 24 * 3_600_000;
 export const CHECK_MS = 14 * DAY;

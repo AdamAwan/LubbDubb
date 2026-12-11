@@ -9,7 +9,7 @@ import type { SupervisorDeps } from './deps.js';
 import { FLEET_GOAL } from './fleet.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './tools/context.js';
 
-// → docs/spec/19-fleet-supervisor.md#the-daily-look
+// → docs/spec/fleet-supervisor.md#the-daily-look
 
 /** Suggestions the fleet may file in any day. */
 const SUGGESTIONS_PER_DAY = 3;

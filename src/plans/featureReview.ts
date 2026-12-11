@@ -1,6 +1,6 @@
 import type { FeatureReview, FeatureReviewStatus, Plan, PlanCaveat } from '../types.js';
 
-// → docs/spec/22-feature-supervisor.md#the-plan
+// → docs/spec/feature-supervisor.md#the-plan
 
 /** How long a plan's approval ask waits on its feature supervisor's review before it goes to the operator unreviewed. */
 export const REVIEW_WAIT_MS = 30 * 60_000;
@@ -64,7 +64,7 @@ export function featureReviewCaveat(plan: Pick<Plan, 'featureReview'>): PlanCave
 
 /**
  * Appended to the planner's prompt, never interpolated: a doubt the planner settles alone is buried either way.
- * → docs/spec/22-feature-supervisor.md#the-plan
+ * → docs/spec/feature-supervisor.md#the-plan
  */
 export function conflictsNote(): string {
   return [

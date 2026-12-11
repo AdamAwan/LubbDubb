@@ -8,7 +8,7 @@ import { Ref } from '../components/refs.js';
 import { relTime } from '../components/util.js';
 import { standsFor } from '../view/goalRefs.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 export function recoveryBody(row: NeedRow, view: CockpitView, actions: CockpitActions): ReactNode {
   const ids = row.subject.type === 'recovery' ? row.subject.taskIds : [];
