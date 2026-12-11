@@ -28,7 +28,7 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 - **Hard limits kill a run in code, never by a model's judgment.** Each kill names the limit that tripped and is written to the feed. → [§](#hard-limits) · `test/localQueue.test.ts`
 - **An entry killed twice on the same commit is not run again until the operator puts it back.** → [§](#hard-limits) · `test/localQueue.test.ts`
 - **The environment supervisor orders and drops entries; it never runs one, picks a goal's move or changes code.** Every change it makes to the order carries a one-line reason, which the page shows. → [§](#the-environment-supervisor) · _no test_
-- **A goal has at most one open entry of each kind.** Asking again updates the items on the open entry and keeps its place. → [§](#the-entry) · `test/localQueue.test.ts`
+- **A goal has at most one open entry of each kind.** Asking again updates the open entry and keeps its place; a running entry keeps the items its worker was given. → [§](#the-entry) · `test/localQueue.test.ts`
 - **A reading is an `evidence` event on the goal**, the same as any other proof item's, and gates nothing. The run ends only when its worker calls `local_queue_report`, or a limit or the operator ends it; a worker that ends without reporting leaves the entry `blocked`. → [§](#what-a-run-records) · `test/localQueue.test.ts`
 - **A run's videos and screenshots are what its own capture folder holds, and only those are served.** The route takes a name, but serves it only if the folder's listing has it, and the listing holds only media, so nothing else in the goal's validation directory can be named. → [§](#what-a-run-records) · `test/localQueueCaptures.test.ts`
 - **With `localQueue.on` set, nothing else starts the environment.** The automatic press and rule `local-validation` are not run, the old start route queues a `look`, and a v1 run already live when the queue came on is a holder the queue waits behind. → [§](#what-it-replaces) · `test/localQueueHolds.test.ts`
@@ -55,7 +55,7 @@ _Table `local_queue`_. One row per request:
 
 An entry is added three ways, and a preview a fourth ([42](42-previews.md#running-it)):
 
-- **By a goal's supervisor**, with the free move _`local_queue_add { items, pr?, why }`_. It replaces
+- **By a goal's supervisor**, with the free move _`local_queue_add { items, pr?, reason }`_, whose `reason` is stored as the entry's `why`. It replaces
   `run_agent { readOnly: true }` for `local` items ([03](03-moves.md#free-moves)). Its reply carries
   the `ref` it chose and a line saying why, which the supervisor is told to check.
 - **By the harness**, for a goal whose work has landed on the integration branch
@@ -67,8 +67,11 @@ An entry is added three ways, and a preview a fourth ([42](42-previews.md#runnin
   the goal's open pull request's branch, else the integration branch; `show` is accepted only with
   kind `preview` ([42](42-previews.md#an-operators-recording)).
 
-A goal with an open entry (`queued` or `running`) of the same kind that asks again updates its items
-and `why`, and while it is queued its `ref`. The entry keeps its place. A goal may have one open entry
+A goal with an open entry (`queued` or `running`) of the same kind that asks again updates its `why`,
+and while it is queued its items and `ref`. The entry keeps its place. A running entry keeps its items:
+its worker's brief named them when it was dispatched, so new items would make the entry claim work its
+worker was never asked to do, and its readings would be judged against the wrong list. Items wanted
+after a run has started are asked for once it ends. A goal may have one open entry
 of each kind. `local_queue_add` for another branch while the goal's `test` entry is running is refused;
 while it is queued the entry moves, and the reply says from where.
 

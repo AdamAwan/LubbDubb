@@ -101,6 +101,31 @@ test('a second ask for a goal updates its entry and keeps its place', () => {
   assert.equal(h.store.localQueue.queued()[0]?.goal, 1);
 });
 
+test('a second ask while the entry runs keeps the items its worker was given', async () => {
+  const h = build();
+  const first = h.desk.request({
+    goal: 1,
+    kind: 'test',
+    items: ['a'],
+    ref: 'feat/1',
+    askedBy: 'supervisor',
+    why: 'first',
+  });
+  await h.desk.run();
+  assert.equal(h.store.localQueue.running()?.id, first.entry.id);
+  const again = h.desk.request({
+    goal: 1,
+    kind: 'test',
+    items: ['b'],
+    ref: 'feat/1',
+    askedBy: 'supervisor',
+    why: 'again',
+  });
+  assert.equal(again.created, false);
+  assert.deepEqual(again.entry.items, ['a']);
+  assert.equal(again.entry.why, 'again');
+});
+
 test('the run is on the merge commit, and starts with the environment found free, then a Check out step', async () => {
   const h = build();
   ask(h, 1);
