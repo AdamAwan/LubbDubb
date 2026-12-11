@@ -1,6 +1,6 @@
 import type { TaskSummary } from './types.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 const ACTIVE_TASK_STATUSES: readonly TaskSummary['status'][] = ['queued', 'running', 'waiting'];
 

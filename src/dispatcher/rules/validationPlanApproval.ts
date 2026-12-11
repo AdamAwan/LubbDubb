@@ -9,7 +9,7 @@ import {
 import { liveChecks } from '../../validation/verdict.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `validation-plan-approval`)
+// → docs/spec/dispatch.md (rule `validation-plan-approval`)
 
 export function validationPlanApproval(s: StageContext): void {
   const { ctx } = s;

@@ -4,7 +4,7 @@ import { goalFingerprint } from '../intake/appraisal.js';
 import { handoverSource, issueOriginRef } from '../issueOrigins.js';
 import { agentsOnOrigin } from './retryResume.js';
 
-// → docs/spec/09-execution.md#handing-a-conversation-on
+// → docs/spec/worktrees.md#handing-a-conversation-on
 
 export interface HandoverResume {
   previous: Agent;

@@ -14,7 +14,7 @@ import { ciGateConcern } from './prConcerns/ciGate.js';
 import { baseUpdateConcern } from './prConcerns/baseUpdate.js';
 import { answersFixConcern } from './prConcerns/answersFix.js';
 
-// → docs/spec/05-dispatcher.md (the PR concern pass)
+// → docs/spec/dispatch.md (the PR concern pass)
 
 type ReviewReading = ReturnType<typeof reviewReading>;
 

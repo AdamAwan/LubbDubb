@@ -29,25 +29,32 @@ Specs are named by slug and grouped by area; none depends on being read in order
 
 ### Core
 
-| Spec                                                   | What it specifies                                                                                                       |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| [Configuration](spec/configuration.md)                 | The `supervisor.*` keys, the v2 database                                                                                |
-| [Development](spec/development.md)                     | Where a change is specified, and what keeps the documents honest                                                        |
-| [The local queue](spec/local-queue.md)                 | One queue for the one local environment, its supervisor, hard limits and tab                                            |
-| [Moves](spec/moves.md)                                 | The menu the rules offer, free moves, picks, and the arbiter                                                            |
-| [Overview](spec/overview.md)                           | What v2 changes, the three parts, the fence, what is inherited                                                          |
-| [After the merge](spec/post-merge.md)                  | The proof plan, evidence, timers, the maximum watch, the verdict                                                        |
-| [Project knowledge](spec/project-knowledge.md)         | The skills and scripts a project supplies, with or without LubbDubb                                                     |
-| [The pulse](spec/pulse.md)                             | Per-pass cadence, what each pass did, and the scan countdown's card                                                     |
-| [Reaching the operator](spec/reaching-the-operator.md) | A card or a conversation, chosen by the supervisor                                                                      |
-| [Review across parts](spec/review-across-parts.md)     | The supervisor decides each review point once across its parts before any worker answers                                |
-| [The agent runtime](spec/runtime.md)                   | One stream-JSON runtime; the terminal runtime removed                                                                   |
-| [Setup](spec/setup.md)                                 | The agent runtime check and its four outcomes, and where the harness points a new operator at `/setup-lubbdubb`         |
-| [Shelving](spec/shelving.md)                           | A supervisor frees a slot a worker holds waiting on an unanswered ask                                                   |
-| [Snooze](spec/snooze.md)                               | Setting a goal aside: no pickup, its asks out of the queue and its wait not counted, dimmed on the line                 |
-| [The store](spec/store.md)                             | The database: reads kept off the loop, transcripts and briefs as files, the connection, retention, and retiring a table |
-| [Story order holds](spec/story-order-holds.md)         | A story a proposed order would hold waits for the answer: no planning, plan ask or dispatch                             |
-| [The supervisor](spec/supervisor.md)                   | One saved conversation per goal: its life, events, wakes and budget                                                     |
+| Spec                                                      | What it specifies                                                                                                                      |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [Configuration](spec/configuration.md)                    | The `supervisor.*` keys, the v2 database                                                                                               |
+| [Development](spec/development.md)                        | Where a change is specified, and what keeps the documents honest                                                                       |
+| [Dispatch](spec/dispatch.md)                              | The rule pipeline: the context, the action vocabulary, origins, rules, admission, ranking, cooldown, prompts                           |
+| [Execution](spec/execution.md)                            | The executor: outcomes, the dispatch gates, authorizing an outbound act, what a dispatch prompt carries                                |
+| [Git](spec/git.md)                                        | The git shell-out corner: deadlines, the read-only observer, bounded fetches, the clone upkeep                                         |
+| [Issue pickup](spec/issue-pickup.md)                      | The watch tag, the pickup policy and verdict, hierarchy, conclusions, delivery and the goal appraisal                                  |
+| [Jobs, tickets and human tasks](spec/jobs-and-tickets.md) | Jobs and schedules, filing a tracker item, and human tasks on the bench                                                                |
+| [The local queue](spec/local-queue.md)                    | One queue for the one local environment, its supervisor, hard limits and tab                                                           |
+| [Moves](spec/moves.md)                                    | The menu the rules offer, free moves, picks, and the arbiter                                                                           |
+| [Overview](spec/overview.md)                              | What v2 changes, the three parts, the fence, the loop and its components, the standing invariants, boot                                |
+| [After the merge](spec/post-merge.md)                     | The proof plan, evidence, timers, the maximum watch, the verdict                                                                       |
+| [Project knowledge](spec/project-knowledge.md)            | The skills and scripts a project supplies, with or without LubbDubb                                                                    |
+| [The pulse](spec/pulse.md)                                | The harness cycle: the heartbeat, ordering and the pass registry, local cycles, hot and cold reads, cadence, the scan countdown's card |
+| [Reaching the operator](spec/reaching-the-operator.md)    | A card or a conversation, chosen by the supervisor                                                                                     |
+| [Review across parts](spec/review-across-parts.md)        | The supervisor decides each review point once across its parts before any worker answers                                               |
+| [The agent runtime](spec/runtime.md)                      | One stream-JSON runtime; the terminal runtime removed                                                                                  |
+| [Setup](spec/setup.md)                                    | The agent runtime check and its four outcomes, and where the harness points a new operator at `/setup-lubbdubb`                        |
+| [Shelving](spec/shelving.md)                              | A supervisor frees a slot a worker holds waiting on an unanswered ask                                                                  |
+| [Snooze](spec/snooze.md)                                  | Setting a goal aside: no pickup, its asks out of the queue and its wait not counted, dimmed on the line                                |
+| [The store](spec/store.md)                                | The database: reads kept off the loop, transcripts and briefs as files, the connection, retention, and retiring a table                |
+| [Story order holds](spec/story-order-holds.md)            | A story a proposed order would hold waits for the answer: no planning, plan ask or dispatch                                            |
+| [The supervisor](spec/supervisor.md)                      | One saved conversation per goal: its life, events, wakes and budget                                                                    |
+| [Worktrees](spec/worktrees.md)                            | The slot pool: leases, read-only checkouts, hand-overs, warming, exhaustion, salvage and release                                       |
+| [World model](spec/world-model.md)                        | The world snapshot, pull requests and issues, the ref vocabulary, world events, the closed-PR window                                   |
 
 ### Cockpit
 

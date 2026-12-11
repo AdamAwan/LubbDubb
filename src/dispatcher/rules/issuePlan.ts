@@ -13,7 +13,7 @@ import type { RuleHeld } from '../admission.js';
 import type { Issue, Plan } from '../../types.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `issue-plan`)
+// → docs/spec/dispatch.md (rule `issue-plan`)
 
 function planHold(
   s: StageContext,

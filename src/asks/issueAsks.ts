@@ -84,7 +84,7 @@ export function questionRows(state: AskInputs): AskDraft[] {
 }
 
 // The findings hold planning and pickup, so the ask blocks. It stands exactly while the findings
-// are unanswered and hold the goal. → docs/spec/06-issue-pickup.md
+// are unanswered and hold the goal. → docs/spec/issue-pickup.md
 export function findingsRows(state: AskInputs): AskDraft[] {
   const rows: AskDraft[] = [];
   for (const issue of state.world.issues) {

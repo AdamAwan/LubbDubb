@@ -1,6 +1,6 @@
 import type { Job } from '../types.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 export function jobBranch(job: Job): string | null {
   return job.kind === 'code' ? (job.branch ?? `job/${job.id}`) : null;

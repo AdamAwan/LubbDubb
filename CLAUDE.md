@@ -76,13 +76,13 @@ tripped from anywhere.
 - **Anything new an agent must read is _appended_ to the rendered prompt, never interpolated.**
   Templates are operator-overridable and `loadPromptTemplates` rejects only _unknown_ placeholders,
   so an override that never learned your new `{token}` silently drops it — on exactly the
-  deployments that customised most. → [09](docs/v1/09-execution.md), [05](docs/v1/05-dispatcher.md#prompt-templates)
+  deployments that customised most. → [execution](docs/spec/execution.md), [dispatch](docs/spec/dispatch.md#prompt-templates)
 - **A removed `PromptId` breaks any deployment that overrode it** — the loader refuses an override
   for an unknown id, so v2 says so in [configuration](docs/spec/configuration.md#old-keys). A withdrawn
   **tool name** is different: it is added to `RETIRED_TOOL_NAMES` (`src/mcp/names.ts`) and answers
   with a refusal that points at what replaced it, because a name that is simply gone comes back as an
   unknown method — a broken channel rather than an out-of-date prompt, appearing in no reading at all.
-  → [05](docs/v1/05-dispatcher.md#prompt-templates), [11](docs/v1/11-mcp-tools.md#retired-tools)
+  → [dispatch](docs/spec/dispatch.md#prompt-templates), [11](docs/v1/11-mcp-tools.md#retired-tools)
 
 ### Filing a tracker item
 
@@ -90,7 +90,7 @@ tripped from anywhere.
   Type, labels, assignee and the bug/story relation are arguments to `ActionSink.createIssue`,
   resolved by `ticketFiler` (`src/tickets/filing.ts`). Told to an agent instead, each failure is
   silent: a ticket without the watch label is created, linked, shown complete, and **never dispatched
-  for**. → [13](docs/v1/13-jobs-and-tickets.md#filing-a-ticket), [15](docs/v1/15-integrations.md)
+  for**. → [jobs-and-tickets](docs/spec/jobs-and-tickets.md#filing-a-ticket), [15](docs/v1/15-integrations.md)
 
 ### The decider
 
@@ -103,7 +103,7 @@ tripped from anywhere.
 ### Dispatch
 
 - **A new `issue:<n>:…` origin is a family in `src/issueOrigins.ts`**; lint catches a template literal, not a
-  concatenation. → [05](docs/v1/05-dispatcher.md#the-issue-origin-vocabulary)
+  concatenation. → [dispatch](docs/spec/dispatch.md#the-issue-origin-vocabulary)
 
 ### Agent launch
 

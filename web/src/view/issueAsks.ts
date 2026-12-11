@@ -39,6 +39,6 @@ const FINDINGS_ANSWER: Record<InvestigationResolution, { label: string; title: s
   },
 };
 
-/** The three answers to an investigation, in the order the ask draws them. → docs/spec/06-issue-pickup.md */
+/** The three answers to an investigation, in the order the ask draws them. → docs/spec/issue-pickup.md */
 export const FINDINGS_ANSWERS: readonly { resolution: InvestigationResolution; label: string; title: string }[] =
   INVESTIGATION_RESOLUTIONS.map((resolution) => ({ resolution, ...FINDINGS_ANSWER[resolution] }));

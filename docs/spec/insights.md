@@ -601,7 +601,7 @@ detector that has its own (`labelFindings.ts`, `flakyChecks.ts`, `advice.ts`, `s
   window; subject `check:<name>`. It costs no agent time and notes the flips, so it ranks with the
   tool finding. Its action, _Hand it to the fleet_, opens a goal to make the check pass or fail for a
   reason, naming each pull request and commit it flipped on. A code job from the cockpit is a brief
-  that becomes a ticket ([v1 13](../v1/13-jobs-and-tickets.md#briefs-become-tickets--post-apijobs-the-code-arm)),
+  that becomes a ticket ([jobs-and-tickets](jobs-and-tickets.md#briefs-become-tickets--post-apijobs-the-code-arm)),
   so filing the goal is how a check is handed to the fleet as a job.
 - **Advice turned down** is, per level of supervisor and [kind of suggestion](#is-the-advice-any-good),
   at least five counted in the window with declined and stale together two thirds of them or more;
@@ -621,7 +621,7 @@ detector that has its own (`labelFindings.ts`, `flakyChecks.ts`, `advice.ts`, `s
 
 An **action** is a control the cockpit already has, never a free instruction: open Needs you; put a
 goal first ([priorities](priorities.md), the goal page's _Prioritise_) or pause it (the goal pause pickup
-honours, [06](../v1/06-issue-pickup.md)); tell a goal's supervisor to split it (the goal page's
+honours, [issue-pickup](issue-pickup.md)); tell a goal's supervisor to split it (the goal page's
 instruction); ask a module's supervisor to suggest a change to its document; open a goal, filed through `ticketFiler`
 (`src/tickets/filing.ts`) with the watch label so it is dispatched for; open setup — the Config
 page's MCP tab for a tool, its values for a model; open the goal's Validate pane, where its proof
@@ -657,7 +657,7 @@ not offer is refused (400), so nothing is filed or steered from a stale page.
 - _Split it_ writes a goal instruction on the goal, as `POST /api/issues/:number/instruction` does
   (`writeGoalInstruction`): to split the goal, put first what must ship now, file the rest as goals of
   their own, or say why it cannot be split. The text is LubbDubb's, naming the finding; the goal's
-  supervisor and its next worker read it ([v1 06](../v1/06-issue-pickup.md)).
+  supervisor and its next worker read it ([issue-pickup](issue-pickup.md)).
 - _Add it to the module's document_ enqueues `doc_change_asked` for the module's supervisor, carrying
   the finding's sentence and detail. It reads the document and, where it should change, suggests the
   new text with `suggest_doc_change` ([module-supervisor](module-supervisor.md#suggesting-a-document-change)): a

@@ -1,6 +1,6 @@
 import type { AgentAsk, EscalationContext, EscalationType } from '../types.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const SENTINEL = /@@LUBBDUBB_(?:DONE|WAITING:[^@]*)@@/g;
 

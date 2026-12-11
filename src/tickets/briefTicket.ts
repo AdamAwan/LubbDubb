@@ -1,4 +1,4 @@
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 const MAX_TITLE = 80;
 

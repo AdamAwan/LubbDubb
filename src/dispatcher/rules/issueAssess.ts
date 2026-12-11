@@ -9,7 +9,7 @@ import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { Plan } from '../../types.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `issue-assess`)
+// → docs/spec/dispatch.md (rule `issue-assess`)
 
 /**
  * The assessor's second output, on `validation.checkSets` and while nobody has authored a check set

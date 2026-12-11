@@ -97,7 +97,7 @@ carrying `shelf: { id }`. The resumed task takes the worker's own rule, not the 
 
 The pick is ranked and cut to headroom with everything else, so it waits in Up next while the fleet
 is full. **To have it first, the operator flags the goal** — the same priority flag that puts any of a
-goal's work first ([`docs/v1/05-dispatcher.md`](../v1/05-dispatcher.md)) — which covers the resume
+goal's work first ([`docs/spec/dispatch.md`](dispatch.md)) — which covers the resume
 because it is the goal's work.
 
 The executor resumes it (`resumeShelved`, `src/executor/shelfResume.ts`) rather than dispatching

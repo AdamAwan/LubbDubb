@@ -12,7 +12,7 @@ function planUnderway(s: StageContext, issue: Issue): boolean {
   return (s.ctx.planParts ?? []).some((p) => p.planId === plan.id && STARTED.has(p.status));
 }
 
-// → docs/spec/05-dispatcher.md (rule `work-item-in-review`)
+// → docs/spec/dispatch.md (rule `work-item-in-review`)
 
 export function workItemInReview(s: StageContext): void {
   if (!s.workItemStates) return;

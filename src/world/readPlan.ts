@@ -2,7 +2,7 @@ import { issueOriginRef } from '../issueOrigins.js';
 import type { PullRequest, TaskSummary, WorldEvent, WorldSnapshot } from '../types.js';
 import { isActiveTask } from '../tasks.js';
 
-// → docs/spec/03-world-model.md
+// → docs/spec/world-model.md
 
 export interface ReadPlan {
   hot: ReadonlySet<string> | 'all';

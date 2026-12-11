@@ -3,7 +3,7 @@ import { workItemBodyField } from './integrations/azure/workItemBody.js';
 import type { Store } from './store/store.js';
 import type { IssueInstruction } from './types.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 export const MAX_INSTRUCTION = 4000;
 

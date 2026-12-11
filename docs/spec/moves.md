@@ -64,7 +64,7 @@ move whose cooldown runs out, or whose sequence or question hold ends, wakes the
 else would, and a supervisor that set a long timer would otherwise sleep past the moment its move
 became runnable.
 
-The rules therefore still own what they owned in v1 except the decision: the worker's prompt
+The rules therefore own everything about a move except the decision: the worker's prompt
 template, its tools, its model profile, its preconditions, cooldown and attempt caps. A move a rule
 would not have proposed is not on the menu.
 
@@ -198,7 +198,7 @@ with a reason, as before.
 
 ## Validation
 
-Every move ends as an action in the v1 vocabulary (`src/dispatcher/actions.ts`) and goes through
+Every move ends as an action in the dispatcher's vocabulary ([dispatch](dispatch.md#the-action-vocabulary)) and goes through
 `parseActions` and the executor. Nothing about authorization changes: a reply or a merge still needs
 the operator's approval or a standing authority, a plan is still proposed to a person, and every
 outcome is still a decision row.

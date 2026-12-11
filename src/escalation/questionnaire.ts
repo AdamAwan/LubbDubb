@@ -1,6 +1,6 @@
 import type { AgentAskQuestion } from '../types.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const UNANSWERED = '(no answer — use your own judgement)';
 

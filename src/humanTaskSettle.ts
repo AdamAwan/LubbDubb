@@ -3,7 +3,7 @@ import type { Store } from './store/store.js';
 import type { HumanTask, PlanPart } from './types.js';
 import { goalValidation } from './validation/goal.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 type HumanTaskSettleInput = {
   id: string;

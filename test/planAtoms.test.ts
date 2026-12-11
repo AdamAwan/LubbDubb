@@ -411,7 +411,7 @@ function planningConfig() {
 }
 
 // The note is a pure function of a part and the plan's atoms — every assertion below
-// derives it without dispatching anything. → docs/spec/09-execution.md
+// derives it without dispatching anything. → docs/spec/execution.md
 const PRE_ATOMS_NOTE =
   '\n\n---\n\n**The paths this part owns**, as its planner declared them:\n- packages/jobs/src/catalog.ts\n\n' +
   'Writing outside them is not blocked, and sometimes it is right — but it is recorded and shown to the ' +

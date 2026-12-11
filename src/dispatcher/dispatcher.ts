@@ -54,7 +54,7 @@ import type { DispatchRuleId, OwnStageRuleId } from './rules.js';
 import type { LocalQueueRunInput, StageContext } from './rules/context.js';
 import type { DiscussionReader } from '../discussions/reader.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export interface DispatchContext {
   world: WorldSnapshot;

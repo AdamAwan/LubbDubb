@@ -10,7 +10,7 @@ import {
 } from '../../review/prReview.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `pr-review-triage`)
+// → docs/spec/dispatch.md (rule `pr-review-triage`)
 
 export function prReviewTriage(s: StageContext): void {
   const { ctx } = s;

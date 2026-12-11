@@ -49,7 +49,7 @@ import type {
 import type { PlanRouteVerdict } from '../../plans/planning.js';
 import type { PrRefStyle } from '../../pr/prRef.js';
 
-// → docs/spec/05-dispatcher.md (the rule book)
+// → docs/spec/dispatch.md (the rule book)
 
 export interface IssueHold {
   held: LiftableHold;
@@ -112,7 +112,7 @@ export interface StageContext {
    * The cooldown gate every proposing rule shares: reads `dispatchVerdict` for the candidate's
    * origin, queues it as `held: 'cooldown'` inside the gap, and drops it once the cap is spent.
    * Returns whether it was proposed, for a rule that must record having claimed the origin.
-   * → docs/spec/05-dispatcher.md#the-re-dispatch-cooldown
+   * → docs/spec/dispatch.md#the-re-dispatch-cooldown
    */
   consider: (candidate: Candidate, opts?: ConsiderOptions) => boolean;
 

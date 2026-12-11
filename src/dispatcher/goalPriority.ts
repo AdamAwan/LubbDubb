@@ -5,7 +5,7 @@ import { markedNumbers } from '../goalPause.js';
 import { cascadeToChildren } from '../issueRelations.js';
 import { prOriginNumber } from '../primitives.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 interface GoalWorld {
   openPrs: readonly PullRequest[];

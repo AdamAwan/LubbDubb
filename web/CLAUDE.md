@@ -16,7 +16,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   recovery's requeue is dispatched at `job:<id>` and keeps the work it redoes on `Job.originRef`, so a
   surface reading `task.originRef` literally draws an opaque job id — and, silently, `goalOfOrigin`
   answers null, which leaves the goal whose work is out on the fleet reading as unstaffed.
-  → [17](../docs/v1/17-cockpit.md#a-job-origin-stands-in-for-other-work), [13](../docs/v1/13-jobs-and-tickets.md#standing-in-for-another-origin)
+  → [17](../docs/v1/17-cockpit.md#a-job-origin-stands-in-for-other-work), [jobs-and-tickets](../docs/spec/jobs-and-tickets.md#standing-in-for-another-origin)
 - **A new piece of "where am I" state goes on `Place` (`web/src/cockpit/place.ts`), never a
   `useState` in `useCockpit`.** The cockpit's place is the query string; state held outside it
   breaks on the back button and on reload. → [17](../docs/v1/17-cockpit.md#the-address-bar)

@@ -7,7 +7,7 @@ import {
 import { dispatchDeliveredAuthor } from './deliveredAuthor.js';
 import type { StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `validation-plan`)
+// → docs/spec/dispatch.md (rule `validation-plan`)
 
 export function validationPlan(s: StageContext): void {
   dispatchDeliveredAuthor(s, {

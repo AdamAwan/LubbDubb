@@ -9,7 +9,7 @@ import { liveChecks } from '../../validation/verdict.js';
 import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `validate-check`)
+// → docs/spec/dispatch.md (rule `validate-check`)
 
 export function validateCheck(s: StageContext): void {
   const { ctx } = s;

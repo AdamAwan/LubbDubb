@@ -8,7 +8,7 @@ import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { Decision, ValidationCheck } from '../../types.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `validation-failed`)
+// → docs/spec/dispatch.md (rule `validation-failed`)
 
 export function validationFailed(s: StageContext): void {
   const { ctx } = s;

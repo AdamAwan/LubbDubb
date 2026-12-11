@@ -1,4 +1,4 @@
-// → docs/spec/09-execution.md#exhaustion
+// → docs/spec/worktrees.md#exhaustion
 
 export interface ControlState {
   cap: number;

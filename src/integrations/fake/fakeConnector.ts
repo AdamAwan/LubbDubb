@@ -38,7 +38,7 @@ import { FakeWorldStore } from './fakeWorld.js';
 import { FakeGitHubIntegration } from './fakeGitHub.js';
 import { FakeIssuesIntegration } from './fakeIssues.js';
 
-// → docs/spec/03-world-model.md
+// → docs/spec/world-model.md
 
 export class FakeConnector implements Connector, ActionSink, IssueImageSink, IssueKeySink, PrAssignSink {
   private readonly composite: CompositeConnector;

@@ -2,7 +2,7 @@ import { issueOriginRef } from '../issueOrigins.js';
 import { prState } from '../pr/prHealth.js';
 import type { CiStatus, Issue, PullRequest, WorldEventInput, WorldSnapshot } from '../types.js';
 
-// → docs/spec/03-world-model.md
+// → docs/spec/world-model.md
 
 function ciSummary(number: number, status: CiStatus): string {
   return `PR #${number} CI ${status}`;

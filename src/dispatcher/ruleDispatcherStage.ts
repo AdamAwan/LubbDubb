@@ -32,7 +32,7 @@ import { sequenceableFeatures as sequenceable, DEFAULT_SEQUENCE_MAX_CHILDREN } f
 import { isActive, type Candidate, type ConsiderOptions, type StageContext } from './rules/context.js';
 import { blockedGoals } from '../escalation/blocked.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export function activeOriginsOf(ctx: DispatchContext): Set<string> {
   const activeOrigins = new Set(ctx.tasks.filter((t) => isActive(t) && t.originRef).map((t) => t.originRef as string));

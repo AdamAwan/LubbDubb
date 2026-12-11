@@ -90,7 +90,7 @@ export interface FeatureRollup {
   lastLandingAt: string | null;
   landings: FeatureLandingRow[];
   standingKey: string;
-  /** The summary was refiled unchanged until rule `feature-summary` stopped re-dispatching. → docs/spec/05-dispatcher.md */
+  /** The summary was refiled unchanged until rule `feature-summary` stopped re-dispatching. → docs/spec/dispatch.md */
   summaryHeld: boolean;
   paused: GoalPause | null;
   priority: GoalPriority | null;

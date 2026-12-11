@@ -1,4 +1,4 @@
-// → docs/spec/05-dispatcher.md#the-issue-origin-vocabulary
+// → docs/spec/dispatch.md#the-issue-origin-vocabulary
 
 type IssueOriginRole = 'work' | 'evidence' | 'deliberation' | 'unrecognised';
 

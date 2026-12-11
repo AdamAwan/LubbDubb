@@ -6,7 +6,7 @@ import { featureReviewNote, reviewHolds } from '../../plans/featureReview.js';
 import { liveParts, planIssueNumber } from '../../plans/parts.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `plan-approval`)
+// → docs/spec/dispatch.md (rule `plan-approval`)
 
 export function planApproval(s: StageContext): void {
   const { ctx } = s;

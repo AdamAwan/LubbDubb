@@ -44,18 +44,18 @@ const SERVER_GUARDS = [
   {
     selector: "ArrayExpression > Literal[value='switch'] ~ Literal[value=/^(-C|--force-create)$/]",
     message:
-      '`git switch -C` rewinds a branch that already has commits and loses them. Check the ref exists and `switch` to it; reach `switch -c` only for one that does not. → docs/spec/09-execution.md#handing-a-slot-over',
+      '`git switch -C` rewinds a branch that already has commits and loses them. Check the ref exists and `switch` to it; reach `switch -c` only for one that does not. → docs/spec/worktrees.md#handing-a-slot-over',
   },
   {
     selector: "ArrayExpression > Literal[value=/^(checkout|worktree)$/] ~ Literal[value='-B']",
     message:
-      '`-B` rewinds a branch that already has commits and loses them. Check the ref exists first; only create one that does not, with `-b`. → docs/spec/09-execution.md#handing-a-slot-over',
+      '`-B` rewinds a branch that already has commits and loses them. Check the ref exists first; only create one that does not, with `-b`. → docs/spec/worktrees.md#handing-a-slot-over',
   },
   {
     selector:
       "CallExpression[callee.name='runGit'] Property[key.name='timeoutMs']:matches([value.value=0], [value.name='Infinity'])",
     message:
-      'A git with no deadline is a promise that may never settle, and it stalls the whole cycle silently. A legitimately long subcommand goes in SLOW_SUBCOMMANDS (src/git/gitCli.ts). → docs/spec/09-execution.md#a-git-that-never-exits',
+      'A git with no deadline is a promise that may never settle, and it stalls the whole cycle silently. A legitimately long subcommand goes in SLOW_SUBCOMMANDS (src/git/gitCli.ts). → docs/spec/git.md#a-git-that-never-exits',
   },
   {
     selector:
@@ -67,7 +67,7 @@ const SERVER_GUARDS = [
     selector:
       'TemplateLiteral:has(> TemplateElement[value.raw=/(^|[^\\w])issue:$/]) > TemplateElement[value.raw=/^:(?!comment:)/]',
     message:
-      'An issue:<n>:… origin built by hand is in no family, reads `unrecognised` and files its spend under "other". Declare the family in src/issueOrigins.ts and mint the ref through it. → docs/spec/05-dispatcher.md#the-issue-origin-vocabulary',
+      'An issue:<n>:… origin built by hand is in no family, reads `unrecognised` and files its spend under "other". Declare the family in src/issueOrigins.ts and mint the ref through it. → docs/spec/dispatch.md#the-issue-origin-vocabulary',
   },
   {
     selector: 'Literal[value=/^--(session-id|resume)$/]',

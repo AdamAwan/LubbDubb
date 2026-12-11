@@ -158,7 +158,7 @@ export interface CockpitState {
   world: CockpitWorld;
   recovery: OrphanedWork[];
   build: BuildReading;
-  /** → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching */
+  /** → docs/spec/pulse.md#when-the-fleet-stops-dispatching */
   fleetStall: FleetStall | null;
   /** What each pulse pass did on the last cycle that reached it. → docs/spec/pulse.md#in-the-cockpit */
   pulse: PulseReading;

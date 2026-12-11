@@ -12,7 +12,7 @@ import { buildAskQueue } from '../src/asks/queue.js';
 import { validateConclusion } from '../src/mcp/conclusion.js';
 import type { Agent } from '../src/types.js';
 
-// → docs/spec/06-issue-pickup.md#blocked-parks-the-goal-for-you
+// → docs/spec/issue-pickup.md#blocked-parks-the-goal-for-you
 
 function build(): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-blocked-'));
