@@ -406,3 +406,81 @@ test('how to fill level and verdict is appended to the prompt, with the configur
     system.store.close();
   }
 });
+
+test('answers that name fixes send one agent to the branch of a pull request the harness opened, never a person’s', async () => {
+  const system = systemWith();
+  try {
+    openPersonPr(system, 'Fixes the race where two tabs log in at once.');
+    await system.harness.runCycle('manual');
+    const answered = await callTool(system, `pr:7:answers:${HEAD}`, {
+      ...ANSWERS,
+      missing: {
+        level: 'look',
+        verdict: 'A spec update.',
+        answer: 'The login spec does not name the race.',
+        restsOn: 'docs/login.md',
+        fix: 'Add the race to docs/login.md.',
+      },
+      reach: {
+        level: 'stop',
+        verdict: 'Every login.',
+        answer: 'Every customer logs in through it.',
+        restsOn: 'src/auth/login.ts',
+        fix: 'Put the new path behind the loginRace flag.',
+      },
+    });
+    assert.equal(answered.isError, false, answered.text);
+    for (const t of system.store.tasks.listTasks()) system.store.tasks.updateTask(t.id, { status: 'done' });
+
+    await system.harness.runCycle('manual');
+    assert.equal(
+      findTask(system.store, (t) => t.originRef === 'pr:7:answers-fix'),
+      undefined,
+      'a pull request a person opened is theirs to push to',
+    );
+
+    system.store.prDescriptions.recordPrBody({ originRef: 'issue:182:part:login', prNumber: 7, tail: 'tail' });
+    await system.harness.runCycle('manual');
+    const fix = findTask(system.store, (t) => t.originRef === 'pr:7:answers-fix');
+    assert.ok(fix, 'the harness’s own pull request gets one agent for the fixes');
+    assert.equal(fix!.rule, 'pr-answers-fix');
+    assert.equal(fix!.branch, 'fix/login-race', 'on the pull request’s own branch');
+    assert.match(fix!.prompt, /Add the race to docs\/login\.md\./);
+    assert.match(fix!.prompt, /loginRace flag/, 'reach is fixable too');
+    assert.match(fix!.prompt, /Aim for green, not for perfect/);
+    assert.doesNotMatch(fix!.prompt, /The login race the ticket names/, 'a clear answer is not sent');
+
+    system.store.tasks.updateTask(fix!.id, { status: 'done' });
+    system.connector.inject({ kind: 'pr_pushed', prNumber: 7, headSha: NEXT });
+    await system.harness.runCycle('manual');
+    assert.equal(
+      system.store.tasks.listTasks().filter((t) => t.originRef === 'pr:7:answers-fix').length,
+      1,
+      'answers on an older head send nothing: the new head is answered first',
+    );
+  } finally {
+    system.store.close();
+  }
+});
+
+test('pr_answers refuses a fix on a clear answer or an unknown', async () => {
+  const system = systemWith();
+  try {
+    openPersonPr(system, 'Described.');
+    await system.harness.runCycle('manual');
+    const clear = await callTool(system, `pr:7:answers:${HEAD}`, {
+      ...ANSWERS,
+      askedFor: { ...ANSWERS.askedFor, fix: 'Nothing to do.' },
+    });
+    assert.equal(clear.isError, true);
+    assert.match(clear.text, /`fix` on a `clear` answer/);
+    const unknown = await callTool(system, `pr:7:answers:${HEAD}`, {
+      ...ANSWERS,
+      missing: { ...ANSWERS.missing, fix: 'Write a test.' },
+    });
+    assert.equal(unknown.isError, true);
+    assert.match(unknown.text, /`fix` with `unknown`/);
+  } finally {
+    system.store.close();
+  }
+});

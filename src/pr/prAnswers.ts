@@ -6,6 +6,8 @@ import type { PrAnswerBounds } from './prAnswersPolicy.js';
 import type {
   Issue,
   PrAnswer,
+  PrAnswerGap,
+  PrAnswerGaps,
   PrAnswerLevel,
   PrAnswerQuestion,
   PrAnswers,
@@ -35,6 +37,11 @@ const QUESTION_LABELS: Readonly<Record<PrAnswerQuestion, string>> = {
 
 export function answersOrigin(prNumber: number, headSha: string): string {
   return `pr:${prNumber}:answers:${headSha}`;
+}
+
+/** Per pull request, not per head: every round of fixes counts toward one attempt cap. */
+export function answersFixOrigin(prNumber: number): string {
+  return `pr:${prNumber}:answers-fix`;
 }
 
 export function answersBranch(prNumber: number): string {
@@ -85,6 +92,12 @@ export function answersFormNote(bounds: PrAnswerBounds): string {
     '- `level` — `clear` when a reviewer can take the answer as read, `look` when it is worth a reviewer’s ' +
     'read, `stop` when it must be read before merge. Unless the project’s skill says otherwise, `stop` is ' +
     'for something a revert does not undo or a path every customer uses.\n' +
+    '- `fix` — optional, with a `look` or `stop` answer: a small change on this branch that would make it ' +
+    '`clear`. The missing test or spec update, a difference from the plan the plan settles, a feature flag ' +
+    'that bounds the reach, a down migration that makes it undoable. Aim for green, not for perfect: name a ' +
+    'fix only where it is cheap next to what it buys and stays inside what was asked. A difference that is a ' +
+    'decision for a person, or a reach that is the point of the change, gets no fix. On a pull request the ' +
+    'harness opened, an agent may be sent to make it.\n' +
     `- \`verdict\` — a few words, at most ${bounds.maxVerdictChars} characters, that carry the answer on ` +
     'their own, without the light: "Nothing.", "Yes, one difference.", "A test for the largest file".\n\n' +
     `An \`answer\` is at most ${bounds.maxAnswerChars} characters and \`restsOn\` at most ` +
@@ -148,4 +161,40 @@ export function prsOwedAnswers(input: {
     });
   }
   return out;
+}
+
+/**
+ * The pull requests the harness opened whose answers on their current head name fixes. One a person
+ * opened is theirs to push to, so it is never listed.
+ */
+export function answerGaps(input: {
+  pullRequests: readonly PullRequest[];
+  answers: readonly PrAnswers[];
+  harnessOpened: ReadonlySet<number>;
+}): PrAnswerGaps[] {
+  const byPr = new Map(input.answers.map((a) => [a.prNumber, a]));
+  const out: PrAnswerGaps[] = [];
+  for (const pr of input.pullRequests) {
+    if (prState(pr) !== 'open' || !input.harnessOpened.has(pr.number)) continue;
+    const record = byPr.get(pr.number);
+    if (record === undefined || record.headSha !== pr.headSha) continue;
+    const gaps: PrAnswerGap[] = [];
+    for (const question of PR_ANSWER_QUESTIONS) {
+      const a = record.answers[question];
+      if (a.kind !== 'answer' || a.fix === undefined || a.level === undefined || a.level === 'clear') continue;
+      gaps.push({ question, level: a.level, verdict: a.verdict ?? '', answer: a.answer, fix: a.fix });
+    }
+    if (gaps.length > 0) out.push({ prNumber: pr.number, headSha: record.headSha, gaps });
+  }
+  return out;
+}
+
+/** The gaps, one line each, for the fixing agent's prompt. */
+export function answerGapsNote(gaps: readonly PrAnswerGap[]): string {
+  return (
+    '\n\n## What the answers say would make this green\n\n' +
+    gaps
+      .map((g) => `- **${QUESTION_LABELS[g.question]}** (${g.level}) ${g.verdict} ${g.answer}\n  Fix: ${g.fix}`)
+      .join('\n')
+  );
 }

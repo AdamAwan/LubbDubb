@@ -32,6 +32,7 @@ import type {
   PrDescriptionDraft,
   DescriptionAwaitingCheck,
   PrAnswersOwed,
+  PrAnswerGaps,
   PrSplitVerdict,
   PullRequest,
   RemoteRunBrief,
@@ -129,6 +130,8 @@ export interface StageContext {
   uncheckedDescriptions: readonly DescriptionAwaitingCheck[];
   /** Watched, described pull requests with no answers on their head. → docs/spec/41-answers-on-a-pull-request.md */
   answersOwed: readonly PrAnswersOwed[];
+  /** Fixes the answers name on the harness's own pull requests. → docs/spec/41-answers-on-a-pull-request.md#striving-for-green */
+  answerGaps: ReadonlyMap<number, PrAnswerGaps>;
   prReviewedElsewhere: ReadonlySet<number>;
   defaultBranch: string;
   prRefStyle: PrRefStyle;

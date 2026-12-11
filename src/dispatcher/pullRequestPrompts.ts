@@ -154,6 +154,14 @@ export const PULL_REQUEST_PROMPTS = {
       'For each thread, decide whether to fix the code or defend the current approach, and reply to that thread saying which you did — a thread you fix silently is still open in front of the reviewer, and the fleet is sent back to it.',
     doc: "Sent to a code agent to address the unhandled review comments on a PR — all of them, in one dispatch, since comments from a single review are related and answering them one at a time produces contradictory fixes. The threads themselves are appended after this text rather than interpolated, so an override cannot silently drop them, and after those the instruction to re-read them with world_read before finishing — a reviewer can add a thread or reword one while the agent works. {author} is the comma-joined list of thread authors and {comment} the first thread's body; both are kept filled so an override written against the older single-comment prompt still renders something true. Placeholders: {number} {branch} {author} {comment}.",
   },
+  'pr-answers-fix': {
+    placeholders: ['number', 'title', 'branch'],
+    template:
+      'The four questions on PR #{number} ("{title}", branch {branch}) were answered from its diff, and some answers are short of green with a fix named for each. They are listed below. Make those fixes on {branch} and push.\n\n' +
+      'Aim for green, not for perfect. Make each fix as small as it can be and keep it inside what the pull request was for. Where a fix turns out bigger than the answer thought, or would change what was asked for rather than finish it, leave it and say so in your last message: an answer that stays amber is fine, a pull request that grows to chase it is not.\n\n' +
+      'The answers are read again from the next push, so do not edit the answers block in the body.',
+    doc: 'Sent to a code agent on a pull request the harness opened when its answers to the four questions name fixes (rule `pr-answers-fix`). The answers that named them, each with its fix, are appended after this text rather than interpolated, so an override cannot silently drop them. Placeholders: {number} {title} {branch}.',
+  },
   'pr-concern-escalation': {
     placeholders: ['number', 'title', 'attempts'],
     template:

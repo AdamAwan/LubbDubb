@@ -25,6 +25,9 @@ it first. The answers sit under it.
 - **An `unknown` has no level** and is drawn ⚪ with why. → [§](#the-tool) · `test/prAnswers.test.ts`
 - **A row recorded before `level` and `verdict` existed still renders**, without a light, until its next head commit is answered. → [§](#the-block) · `test/prAnswers.test.ts`
 - **`lookAt` is a list of repository paths, or nothing**: at most ten, each one file or folder without spaces, cleaned of a leading `./` or `/` and a trailing `/`; anything else refuses the whole call. → [§](#the-tool) · `test/insightsTriageAim.test.ts`
+- **A `fix` is accepted only on an answer short of `clear`**, never on `unknown`. → [§](#the-tool) · `test/prAnswers.test.ts`
+- **Fixes the answers name on the current head send one code agent to the branch of a pull request the harness opened**, never to one a person opened; answers on an older head send nothing. → [§](#striving-for-green) · `test/prAnswers.test.ts`
+- **Every round of fixes on a pull request counts toward one attempt cap**: the origin is `pr:<n>:answers-fix`, not per head, so the loop escalates once and stops. → [§](#striving-for-green) · `test/prAnswers.test.ts`
 - **With `prAnswers.enabled` off the body is unchanged**: no dispatch, no block, and a description push writes none. → [§](#configuration) · `test/prAnswers.test.ts`
 
 ## Which pull requests
@@ -88,14 +91,16 @@ provider.
 ## The tool
 
 `pr_answers` takes four fields — `askedFor`, `undone`, `missing`, `reach` — each either `level`,
-`verdict`, `answer` and `restsOn`, or `unknown` with why. `level` is `clear` (take it as read), `look`
+`verdict`, `answer` and `restsOn`, or `unknown` with why. An answer short of `clear` may also carry
+`fix`: a small change on the branch that would make it `clear` ([striving for green](#striving-for-green)). `level` is `clear` (take it as read), `look`
 (worth a read) or `stop` (read before merge). `verdict` is a few words that stand alone: "Nothing.",
 "Yes, one difference.". It refuses:
 
 - a run not dispatched on a `pr:<n>:answers:<head>` origin;
 - a field with neither, or both an answer and `unknown`;
 - an answer without what it rests on, without a `level`, or without a `verdict`;
-- an `unknown` with a `level`;
+- an `unknown` with a `level`, or with a `fix`;
+- a `fix` on a `clear` answer;
 - a field past its bound: `answer` and `unknown` past `prAnswers.maxAnswerChars`, `verdict` past
   `prAnswers.maxVerdictChars`, `restsOn` past `prAnswers.maxRestsOnChars`. The refusal names the
   limit; nothing is cut.
@@ -150,15 +155,41 @@ answers. A closed or merged pull request's row is dropped.
 ([v1 07](../v1/07-pull-requests.md#a-description-written-on-the-provider-is-adopted)) never adopts the
 harness's answers as a person's description.
 
+## Striving for green
+
+The answers say where a pull request falls short; on one the harness opened, it can often close the
+gap itself. So an answer at `look` or `stop` may name a `fix`: the missing test or spec update, a
+difference from the plan the plan settles, a feature flag that bounds the reach, a down migration
+that makes it undoable. Any of the four questions can carry one: reach and what can't be undone are
+often the change's nature, but not always.
+
+The aim is green, not perfect. The answers agent names a fix only where it is cheap next to what it
+buys and stays inside what was asked; a difference that is a decision for a person, or a reach that
+is the point of the change, gets none, and an answer with no fix is left amber. The fixing agent's
+prompt says the same: a fix bigger than it looked is left and reported, not chased.
+
+Rule `pr-answers-fix` is a PR concern, last of them: review, CI and the base come first. It fires
+when the answers recorded for a pull request's **current** head name a fix (`answerGaps`,
+`src/pr/prAnswers.ts`), and dispatches one code agent on the pull request's branch with the answers
+that named them appended (`answerGapsNote`). Its push is a new head, which is answered again; answers
+that come back green end it. Answers on an older head send nothing, so a push is always answered
+before it is fixed again.
+
+The origin is `pr:<n>:answers-fix`, per pull request rather than per head, so every round counts
+toward one attempt cap and the loop escalates once and stops. A pull request a person opened has no
+body on record and is never sent a fixing agent: its branch is theirs. Like every PR concern on a
+goal, the move goes on the goal's menu and waits for its supervisor's pick
+([03](03-moves.md#the-menu)).
+
 ## Configuration
 
-| Key                         | Default               | Meaning                                                                 |
-| --------------------------- | --------------------- | ----------------------------------------------------------------------- |
-| `prAnswers.enabled`         | `true`                | Off: rule `pr-answers` is inert and no body gets a block.               |
-| `prAnswers.skill`           | `lubbdubb-pr-answers` | The project skill the agent follows, where the repository supplies one. |
-| `prAnswers.maxAnswerChars`  | `240`                 | Longest `answer`, or `unknown`, `pr_answers` accepts.                   |
-| `prAnswers.maxVerdictChars` | `40`                  | Longest `verdict`.                                                      |
-| `prAnswers.maxRestsOnChars` | `120`                 | Longest `restsOn`.                                                      |
+| Key                         | Default               | Meaning                                                                          |
+| --------------------------- | --------------------- | -------------------------------------------------------------------------------- |
+| `prAnswers.enabled`         | `true`                | Off: rules `pr-answers` and `pr-answers-fix` are inert and no body gets a block. |
+| `prAnswers.skill`           | `lubbdubb-pr-answers` | The project skill the agent follows, where the repository supplies one.          |
+| `prAnswers.maxAnswerChars`  | `240`                 | Longest `answer`, or `unknown`, `pr_answers` accepts.                            |
+| `prAnswers.maxVerdictChars` | `40`                  | Longest `verdict`.                                                               |
+| `prAnswers.maxRestsOnChars` | `120`                 | Longest `restsOn`.                                                               |
 
 ## Not yet built
 
