@@ -143,6 +143,25 @@ test('a goal holds at most three open supervisor cards; a fourth is refused, nam
   assert.equal((answer?.result as ToolCallResult).isError, undefined, 'another goal has its own three');
 });
 
+test('ask_operator holds reason and blocking to one line of at most 200 characters, as every tool does', async () => {
+  const system = build();
+  const ask = { prompt: 'Q?', situation: 'The ticket leaves this open.', expected: 'Pick one' };
+  const cases: [Record<string, unknown>, string][] = [
+    [{ reason: 'first line\nsecond line' }, 'reason must be one line'],
+    [{ reason: 'x'.repeat(201) }, 'reason must be at most 200 characters'],
+    [{ reason: 'r', blocking: 'a\nb' }, 'blocking must be one line'],
+    [{ reason: 'r', blocking: 'x'.repeat(201) }, 'blocking must be at most 200 characters'],
+  ];
+  for (const [frame, refusal] of cases) {
+    const r = await call(system, 'ask_operator', { ...ask, ...frame });
+    assert.equal(r.isError, true, refusal);
+    assert.match(r.text, new RegExp(`^ask_operator refused: ${refusal}`));
+  }
+  assert.equal(system.store.escalations.listOpenEscalations().length, 0);
+  const fine = await call(system, 'ask_operator', { ...ask, reason: 'x'.repeat(200), blocking: 'the release' });
+  assert.equal(fine.isError, false, fine.text);
+});
+
 test('answering a supervisor card is an operator_answered event, never typed into an agent or queued', async () => {
   const system = build();
   const typed: string[] = [];

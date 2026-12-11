@@ -79,9 +79,8 @@ here too; moving an ask the operator finds needs thought out of the list.
 
 - A cockpit address that names no tab opens Home, and so does one naming a tab that does not
   exist. A goal or pull request opened from a tab that lists neither returns to Needs you.
-- The top bar offers Home, Needs you, PRs, Work, Orchestrator, Tickets, Sources and Insights
-  ([06](06-feed.md#navigation), [16](16-inbox.md#the-sources-tab)). There is no overview page;
-  `?tab=overview` opens Home ([06](06-feed.md#navigation)).
+- The top bar's tabs are listed in [06](06-feed.md#navigation), which owns them. There is no
+  overview page; `?tab=overview` opens Home ([06](06-feed.md#navigation)).
 
 ## The line
 
@@ -345,7 +344,8 @@ the kind's default:
   line, and it takes an optional `blocking`.
 
 Each line is one line of at most 200 characters (`frameLineError`, `src/mcp/humanTasks.ts`), which
-every tool refuses the same way.
+every tool refuses the same way — `ask_operator` included, naming its field `reason`, whether the
+card is raised or the question goes to a feature's or module's supervisor first.
 
 A headline and a reason were not enough: operators met cards that said what was asked but not what
 had happened or what answer would do. So an ask also carries a **brief** (`readBrief`,
@@ -437,7 +437,7 @@ except with no chat listening: it no longer says `Open in Claude ↗` and opens 
 `/lubbdubb:next <id> only` or `/lubbdubb:pr <n>`. It says **`Talk it through ↗`**, sends the item
 (`POST /api/listen/send`, so it waits in the queue) and opens a new chat on `/lubbdubb:listen`, whose
 first wait takes it. One way to talk anything through, so what was sent shows its strip and the chat
-stays open for the next one. The same holds on the PRs tab and Work, which draw the same button.
+stays open for the next one. The same holds on the PRs tab, which draws the same button.
 
 The same holds for the two conversations a self-settling ask offers in place of Done and Decline,
 **Stuck? Talk it through** on a validate row and **Not ready? Talk it through** on a close-out.
@@ -562,5 +562,5 @@ ticket and pull request a link, Claude's view set apart and never the harness's.
 
 `npm run demo` cuts the fixture world's queue down to nine asks and adds a reviewer ask for #411, puts its merge ask on the part
 whose pull request it names, sends one more agent out on another part and moves #396's pull request
-onto a person's branch (`scripts/demo.ts`), so the page opens on a tree with a signal and a worker on
+onto a person's branch (`scripts/demoWorld.ts`), so the page opens on a tree with a signal and a worker on
 its branches, and a goal the harness only watches.

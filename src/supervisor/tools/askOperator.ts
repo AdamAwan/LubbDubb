@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { toolSchema } from '../../mcp/schema.js';
 import { oneLine } from '../../asks/lines.js';
+import { frameLineError } from '../../mcp/humanTasks.js';
 import { cardLimitRefusal, raiseCard } from '../cards.js';
 import { liveFeatureOf } from '../feature/features.js';
 import {
@@ -59,6 +60,10 @@ export const askOperatorSchema = z.object({
 
 type Ask = z.output<typeof askOperatorSchema>;
 
+export function askFrameError(ask: Ask): string | null {
+  return frameLineError('reason', ask.reason, true) ?? frameLineError('blocking', ask.blocking ?? '', false);
+}
+
 /** A goal under a live feature supervisor asks it first; only what it cannot answer reaches the operator. */
 function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): ToolCallResult {
   const { deps, caller } = ctx;
@@ -111,6 +116,8 @@ export const askOperator: SupervisorToolFactory = (ctx) => ({
   handler: (args) => {
     const parsed = parseArgs(ctx, 'ask_operator', askOperatorSchema, args);
     if (!parsed.ok) return parsed.result;
+    const frame = askFrameError(parsed.value);
+    if (frame !== null) return refuse(ctx, 'ask_operator', frame);
     const { prompt, options, recommend, reason, blocking, situation, expected } = parsed.value;
     const feature = liveFeatureOf(ctx.deps, ctx.caller.goal);
     if (feature !== null && feature !== ctx.caller.goal) return askFeature(ctx, feature, parsed.value);
