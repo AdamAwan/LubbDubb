@@ -310,6 +310,7 @@ export class SupervisorDesk {
       timers: store.supervisor.pendingTimers(wake.goal),
       notes: supervisor?.notes ?? '',
       renewed: wake.renewed,
+      resumed: wake.resume,
       unlabelled: {
         sendBacks: store.sendBacks
           .listForGoal(wake.goal)

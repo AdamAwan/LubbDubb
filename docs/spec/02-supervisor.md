@@ -164,6 +164,15 @@ its standing reads and the scripts and sources it may read through the harness (
 detail. It is the turn's user message, sent after the supervisor prompt
 and never interpolated into it.
 
+**A resumed wake sends only what may have changed.** When the turn resumes a session that already
+holds an earlier wake of this goal (`--resume`, and not a [renewal](#life)), the session has the
+earlier messages, so two parts are not sent again: the supervisor's own notes, which only its
+`notes_write` changes and `goal_read` returns, and its feature's ticket and notes, which are shown
+again in full whenever a `feature_note` event is in the wake — the event every change to either
+sends — and otherwise cut to the feature's number and title. The goal summary is always sent in full,
+so every wake still carries what was asked for. A goal's supervisor only: a feature's, a module's, the
+fleet's and an environment's wake messages are unchanged.
+
 ## The turn
 
 One headless Claude Code turn (`src/supervisor/runner.ts`):

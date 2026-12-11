@@ -37,6 +37,8 @@ interface WakeMessageInput {
   timers: readonly SupervisorTimer[];
   notes: string;
   renewed: boolean;
+  /** The session already holds an earlier wake of this one, so what only changes with an event is not sent again. */
+  resumed?: boolean;
   /** Its send-backs no label says the reason for yet, and the list to label them from. → docs/spec/25-insights.md#labels */
   unlabelled?: { sendBacks: readonly SendBack[]; labels: string };
   /** Its declined plans no gap label says what was missing for yet. → docs/spec/25-insights.md#from-a-declined-plan */
@@ -158,8 +160,16 @@ function ticketLines(ticket: FeatureContext['ticket']): string[] {
   ];
 }
 
-function featureSection(feature: FeatureContext | null): string[] {
+function featureSection(feature: FeatureContext | null, unchanged: boolean): string[] {
   if (feature === null) return [];
+  if (unchanged)
+    return [
+      `## Your feature: #${feature.feature}${feature.ticket === null ? '' : ` "${feature.ticket.title}"`}`,
+      '',
+      'Its ticket and its supervisor’s notes are as this session last showed them; a change to either arrives ' +
+        'as a `feature_note` event.',
+      '',
+    ];
   const notes = feature.notes.trim();
   return [
     `## Your feature: #${feature.feature}`,
@@ -236,6 +246,7 @@ function signoffLines(proposal: string | null): string[] {
 }
 
 export function renderWakeMessage(input: WakeMessageInput): string {
+  const resumed = input.resumed === true && !input.renewed;
   return [
     `# Wake: #${input.goal}`,
     '',
@@ -261,12 +272,16 @@ export function renderWakeMessage(input: WakeMessageInput): string {
     '',
     ...timerLines(input.timers),
     '',
-    ...featureSection(input.feature ?? null),
+    ...featureSection(input.feature ?? null, resumed && !input.events.some((e) => e.kind === 'feature_note')),
     ...sendBackSection(input.unlabelled),
     ...declineSection(input.declines),
     '## Your notes',
     '',
-    input.notes.trim() === '' ? '(none yet)' : input.notes.trim(),
+    resumed
+      ? 'As you last wrote them in this session; goal_read has them.'
+      : input.notes.trim() === ''
+        ? '(none yet)'
+        : input.notes.trim(),
     '',
     CLOSING,
   ].join('\n');

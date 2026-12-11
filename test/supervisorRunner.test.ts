@@ -282,6 +282,38 @@ test('the wake message carries the goal, the events, the menu, picks, cards, tim
   );
 });
 
+test('a resumed wake keeps the goal summary and drops the notes and the feature ticket the session already holds', () => {
+  const base = {
+    goal: 7,
+    brief: BRIEF,
+    menu: [],
+    picks: [],
+    cards: [],
+    timers: [],
+    notes: 'zqx-my-notes',
+    renewed: false,
+    feature: { feature: 9, ticket: { title: 'Exports', body: 'zqx-feature-body' }, notes: 'zqx-feature-notes' },
+  };
+  const first = renderWakeMessage({ ...base, events: [] });
+  assert.match(first, /zqx-my-notes/);
+  assert.match(first, /zqx-feature-body[\s\S]*zqx-feature-notes/);
+
+  const resumed = renderWakeMessage({ ...base, events: [], resumed: true });
+  assert.match(resumed, /## The goal\n\n- #7 /);
+  assert.doesNotMatch(resumed, /zqx-my-notes|zqx-feature-body|zqx-feature-notes/);
+  assert.match(resumed, /## Your feature: #9 "Exports"/);
+
+  const changed = renderWakeMessage({
+    ...base,
+    events: [event(1, 'feature_note', 'feature #9 changed')],
+    resumed: true,
+  });
+  assert.match(changed, /zqx-feature-body[\s\S]*zqx-feature-notes/);
+  assert.doesNotMatch(changed, /zqx-my-notes/);
+
+  assert.match(renderWakeMessage({ ...base, events: [], resumed: true, renewed: true }), /zqx-my-notes/);
+});
+
 test('the woke row names each event in a few words', () => {
   assert.equal(
     eventsInBrief([event(1, 'world', 'PR #41 merged'), event(2, 'timer', 'look again')]),
