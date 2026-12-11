@@ -9,7 +9,7 @@ import type {
   SupervisedModule,
 } from '../types.js';
 
-// → docs/spec/26-source-reads.md#in-the-cockpit
+// → docs/spec/source-reads.md#in-the-cockpit
 
 /** A script in the library, with how often it ran and answered `unknown`. */
 interface ScriptListing extends SourceScript {

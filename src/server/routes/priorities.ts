@@ -4,7 +4,7 @@ import { checked, positiveInteger } from '../validation.js';
 import type { RouteContext } from './context.js';
 import type { PrioritiesPage } from '../../wire.js';
 
-// → docs/spec/14-priorities.md#the-record
+// → docs/spec/priorities.md#the-record
 
 const MAX_RANKINGS = 50;
 

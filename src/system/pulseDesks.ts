@@ -40,7 +40,7 @@ import type { CloneUpkeepDesk } from '../git/cloneUpkeep.js';
 import type { DiscussionPullDesk } from '../discussions/pullDesk.js';
 import type { PulseLedger } from './pulseLedger.js';
 
-// → docs/spec/23-pulse.md
+// → docs/spec/pulse.md
 
 const MINUTE = 60_000;
 
@@ -91,7 +91,7 @@ export interface PulseDeps {
   areaPaths?: AreaPathDirectory;
   localValidations?: { sweep(): void };
   localValidationAuto?: { run(world: WorldSnapshot): Promise<void> };
-  /** → docs/spec/37-the-local-queue.md#running-the-head */
+  /** → docs/spec/local-queue.md#running-the-head */
   localQueue?: { run(): Promise<void> };
   /** `localQueue.on`: the queue's run is dispatched and rule `local-validation` stands down. */
   localQueueOn?: () => boolean;

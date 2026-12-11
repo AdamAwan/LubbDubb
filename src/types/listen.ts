@@ -6,7 +6,7 @@ export type AutoSendWhy = 'review' | 'ready';
 /**
  * What is handed to a listening Claude chat: one ask or one pull request from the Needs you page, a
  * goal its supervisor wants to talk through, or the prompt any other Claude button in the cockpit opens
- * with. → docs/spec/05-reaching-the-operator.md#a-conversation, docs/spec/11-needs-you.md#every-claude-button
+ * with. → docs/spec/reaching-the-operator.md#a-conversation, docs/spec/needs-you.md#every-claude-button
  */
 export type ListenItem =
   | { kind: 'ask'; id: string }

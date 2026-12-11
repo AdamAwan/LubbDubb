@@ -16,7 +16,7 @@ import { loadConfig } from './support/config.js';
 import { workedAsOnePart } from './support/plans.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/14-priorities.md
+// → docs/spec/priorities.md
 
 const item = (origin: string, rule: DispatchRuleId) => ({ origin, rule });
 
@@ -357,7 +357,7 @@ test('a ranking turn that failed after seeing a refresh does not wake again for 
   assert.equal(brain.calls.length, 2, 'the failed turn already saw the refresh');
 });
 
-// → docs/spec/14-priorities.md#urgent-asks
+// → docs/spec/priorities.md#urgent-asks
 
 test('an answer marks only asks it was shown, and an empty queue needs no order', () => {
   const parsed = parseRanking(

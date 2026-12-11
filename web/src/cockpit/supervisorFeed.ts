@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { SupervisorFeedRow } from '../types.js';
 
-// → docs/spec/06-feed.md#in-the-cockpit
+// → docs/spec/feed.md#in-the-cockpit
 
 const ROWS_KEPT = 2_000;
 

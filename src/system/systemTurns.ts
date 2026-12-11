@@ -7,7 +7,7 @@ import { buildPriorities } from './systemPriorities.js';
 import { buildSignals } from './systemSignals.js';
 import { buildStandup } from './systemStandup.js';
 
-// → docs/spec/14-priorities.md, docs/spec/17-standup.md, docs/spec/20-signals.md
+// → docs/spec/priorities.md, docs/spec/standup.md, docs/spec/signals.md
 
 /** The fleet-wide model turns that run beside the cycle. */
 export function fleetTurns(

@@ -61,7 +61,7 @@ function supervisorGoal(escalation: Escalation): number | null {
 
 /**
  * The intake hold, drawn under the supervisor's own card on a goal held at intake: the queue raises
- * no separate intake ask while that card is open. → docs/spec/05-reaching-the-operator.md#a-card
+ * no separate intake ask while that card is open. → docs/spec/reaching-the-operator.md#a-card
  */
 export function heldAtIntake(escalation: Escalation, view: CockpitView, actions: CockpitActions): ReactNode {
   const goal = supervisorGoal(escalation);

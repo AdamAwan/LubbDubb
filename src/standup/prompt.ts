@@ -1,6 +1,6 @@
 import type { TemplateDef } from '../dispatcher/promptTemplates.js';
 
-// → docs/spec/17-standup.md#the-turn
+// → docs/spec/standup.md#the-turn
 
 const STANDUP_TEMPLATE = `You write the daily standup update for a team of coding agents. LubbDubb runs the team: it finds the work, a supervisor per goal chooses each goal's next step, and a fleet-wide turn orders the work waiting for an agent. The operator reads your update at standup and shares it with their team, as it is.
 
@@ -27,7 +27,7 @@ export const STANDUP_PROMPTS = {
     placeholders: ['skill'],
     template: STANDUP_TEMPLATE,
     doc:
-      'The system prompt of the standup turn (docs/spec/17-standup.md#the-turn), which writes the daily update ' +
+      'The system prompt of the standup turn (docs/spec/standup.md#the-turn), which writes the daily update ' +
       'an operator shares at standup. What happened is sent after it as the turn’s user message, never ' +
       'interpolated. Placeholders: {skill} (the project’s standup skill, `standup.skill`).',
   },

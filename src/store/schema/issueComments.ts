@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS issue_comments_sent (
   PRIMARY KEY (issue_number, comment_ref)
 );
 
--- → docs/spec/40-tracker-fields.md
+-- → docs/spec/tracker-fields.md
 CREATE TABLE IF NOT EXISTS tracker_slots_written (
   issue_number INTEGER NOT NULL,
   slot         TEXT NOT NULL,

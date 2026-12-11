@@ -346,7 +346,7 @@ test('a hand-edited fold list drops a section that does not exist', () => {
 });
 
 /* Insights is one page with no window and no scope, so a link saved from the
-   tabs it replaced lands on that page. → docs/spec/25-insights.md#the-page */
+   tabs it replaced lands on that page. → docs/spec/insights.md#the-page */
 test('an old Insights link lands on the one page and writes none of its old parameters', () => {
   for (const search of [
     '?tab=insights&view=causes',

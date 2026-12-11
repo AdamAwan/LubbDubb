@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { anyLayerOpen } from '../components/Modal.js';
 
-// → docs/spec/11-needs-you.md#keys
+// → docs/spec/needs-you.md#keys
 
 const STEP: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, k: -1, j: 1 };
 

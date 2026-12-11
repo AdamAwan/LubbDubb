@@ -4,7 +4,7 @@ import { timerRefusal } from '../timers.js';
 import { awaitingArrival } from '../watch.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/04-post-merge.md#timers
+// → docs/spec/post-merge.md#timers
 
 const schema = z.object({
   inMinutes: z

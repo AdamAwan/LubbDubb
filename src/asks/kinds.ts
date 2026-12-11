@@ -2,7 +2,7 @@ import { byKind } from './cards/index.js';
 
 export { FAMILY_ORDER, familyOf } from './cards/index.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 /** The word the kind is named by, wherever an ask is drawn — the cockpit, and the card `ask_next` hands Claude Code. */
 export const KIND_LABEL = byKind((card) => card.label);

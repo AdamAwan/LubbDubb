@@ -1,6 +1,6 @@
 import type { DispatchRuleId } from './rules.js';
 
-// → docs/v1/05-dispatcher.md, docs/spec/14-priorities.md#applying-the-order
+// → docs/v1/05-dispatcher.md, docs/spec/priorities.md#applying-the-order
 
 interface Rankable {
   origin: string;

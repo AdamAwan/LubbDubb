@@ -65,7 +65,7 @@ import { BotPrRiskDesk } from '../botPrs/riskDesk.js';
 import type { Fleet } from './systemFleet.js';
 import type { Channels } from './system.js';
 
-// → docs/spec/01-overview.md
+// → docs/spec/overview.md
 
 export type IntakeDesks = ReturnType<typeof buildIntakeDesks>;
 

@@ -151,7 +151,7 @@ export type RemoteRunStatus = 'pending' | 'dispatched' | 'ended' | 'abandoned';
  * readable afterwards.
  *
  * `tenant` is the *key* the lock is enforced on, and it is the tenant's own name whichever shape
- * supplied it — see 30-remote-validation.md.
+ * supplied it — see docs/spec/remote-validation.md.
  */
 export type RemoteRunIntentState = 'given' | 'withdrawn' | 'consumed' | 'not_here';
 
@@ -292,7 +292,7 @@ export interface RemoteTenant {
 /**
  * What the lock, the sheet and the gate know about an environment's tenant. It carries the tenant's
  * own name, a `tenantEnv`'s trimmed value included. `stale` is a qualifier on a reading and never a
- * fourth outcome. → docs/spec/30-remote-validation.md
+ * fourth outcome. → docs/spec/remote-validation.md
  */
 export interface TenantStanding {
   /** The lock's key, and what a surface draws. Null where no shape supplied one. */

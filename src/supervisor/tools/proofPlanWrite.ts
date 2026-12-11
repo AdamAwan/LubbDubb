@@ -6,7 +6,7 @@ import { featureReadRefusal } from '../proofReads.js';
 import { openProofPlanCards, proofPlanProblems, proofPlanPrompt } from '../proofPlans.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/04-post-merge.md#the-proof-plan
+// → docs/spec/post-merge.md#the-proof-plan
 
 const item = z.object({
   id: z

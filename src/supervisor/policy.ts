@@ -1,7 +1,7 @@
 import { validateModelArgs } from '../agents/agentProtocol.js';
 import { validateSkillName } from '../skills/projectSkills.js';
 
-// → docs/spec/09-configuration.md
+// → docs/spec/configuration.md
 
 export interface SupervisorPolicy {
   model: string;

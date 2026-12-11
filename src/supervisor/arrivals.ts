@@ -4,7 +4,7 @@ import type { GoalArrival, GoalLanding } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 import { tellModuleOfGoal } from './module/modules.js';
 
-// → docs/spec/04-post-merge.md#arrival
+// → docs/spec/post-merge.md#arrival
 
 interface ArrivedEvent {
   goal: number;

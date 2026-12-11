@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Button, ButtonRow } from './button.js';
 
-// → docs/spec/22-feature-supervisor.md#in-the-cockpit, docs/spec/24-module-supervisor.md#in-the-cockpit
+// → docs/spec/feature-supervisor.md#in-the-cockpit, docs/spec/module-supervisor.md#in-the-cockpit
 
 const NOTES_MAX = 4000;
 

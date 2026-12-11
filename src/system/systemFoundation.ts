@@ -90,7 +90,7 @@ import type { TeamsScanner } from '../inbox/teams.js';
 import type { SupervisorTranscripts } from '../supervisor/transcript.js';
 import type { SupervisorBrain } from '../supervisor/brain.js';
 
-// → docs/spec/01-overview.md
+// → docs/spec/overview.md
 
 export interface BuildOptions {
   sink?: ActionSink;
@@ -99,7 +99,7 @@ export interface BuildOptions {
   reapProcessTree?: ProcessReaper;
   gitObserver?: GitObserver;
   portLister?: PortLister;
-  /** How the local queue prepares a run's checkout; a test injects one. → docs/spec/37-the-local-queue.md#up-to-date */
+  /** How the local queue prepares a run's checkout; a test injects one. → docs/spec/local-queue.md#up-to-date */
   localQueuePrepare?: Prepare;
   /** Whether the product answers at `localQueue.url`; a test injects one. */
   localQueueProbe?: (url: string) => Promise<boolean>;
@@ -114,7 +114,7 @@ export interface BuildOptions {
   appErrorDetailRunner?: AppErrorDetailRunner;
   reviewProber?: ReviewProber;
   environmentObserver?: EnvironmentObserver;
-  /** Runs a supervisor's source script; the default runs it with `node`. → docs/spec/26-source-reads.md */
+  /** Runs a supervisor's source script; the default runs it with `node`. → docs/spec/source-reads.md */
   scriptRunner?: ScriptRunner;
   questionBrain?: QuestionBrain;
   stateReader?: StateReader;
@@ -142,18 +142,18 @@ export interface BuildOptions {
   supervisorBrain?: SupervisorBrain;
   /**
    * What launches the real brain's `claude`. Left out, it is the agent spawner only where nothing is
-   * faked and no test runner is present; anywhere else a launch is refused. → docs/spec/08-runtime.md#fakes
+   * faked and no test runner is present; anywhere else a launch is refused. → docs/spec/runtime.md#fakes
    */
   supervisorSpawner?: Spawner;
-  /** What runs the priorities turn; a headless `claude` where one may launch. → docs/spec/14-priorities.md#the-turn */
+  /** What runs the priorities turn; a headless `claude` where one may launch. → docs/spec/priorities.md#the-turn */
   prioritiesBrain?: PrioritiesBrain;
-  /** What writes the standup update; a headless `claude` where one may launch. → docs/spec/17-standup.md#the-turn */
+  /** What writes the standup update; a headless `claude` where one may launch. → docs/spec/standup.md#the-turn */
   standupBrain?: StandupBrain;
-  /** What refreshes the project signals; a headless `claude` where one may launch. → docs/spec/20-signals.md#the-turn */
+  /** What refreshes the project signals; a headless `claude` where one may launch. → docs/spec/signals.md#the-turn */
   signalsBrain?: SignalsBrain;
-  /** What runs the inbox sorting turn; a headless `claude` where one may launch. → docs/spec/16-inbox.md#sorting-a-drop */
+  /** What runs the inbox sorting turn; a headless `claude` where one may launch. → docs/spec/inbox.md#sorting-a-drop */
   inboxBrain?: InboxBrain;
-  /** What reads Teams for the inbox; a headless `claude` with the Teams MCP server where one may launch. → docs/spec/16-inbox.md#teams */
+  /** What reads Teams for the inbox; a headless `claude` with the Teams MCP server where one may launch. → docs/spec/inbox.md#teams */
   teamsScanner?: TeamsScanner;
   /** Where a supervisor's saved conversation is read; Claude Code's own session files unless a test injects one. */
   supervisorTranscripts?: SupervisorTranscripts;

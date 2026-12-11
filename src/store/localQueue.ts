@@ -11,7 +11,7 @@ import type {
   Preview,
 } from '../types.js';
 
-// → docs/spec/37-the-local-queue.md#the-entry, docs/spec/42-previews.md#the-decision
+// → docs/spec/local-queue.md#the-entry, docs/spec/previews.md#the-decision
 
 const OPEN_SQL = `('queued', 'running')`;
 
@@ -35,7 +35,7 @@ export const LOCAL_QUEUE_COLUMNS: ColumnMigrations = {
 };
 
 export class LocalQueueStore {
-  /** Each preview decision, and the entry a yes asked for. → docs/spec/42-previews.md */
+  /** Each preview decision, and the entry a yes asked for. → docs/spec/previews.md */
   readonly previews: PreviewStore;
 
   constructor(private readonly ctx: StoreContext) {

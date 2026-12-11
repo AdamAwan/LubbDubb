@@ -4,7 +4,7 @@ import { FLEET_GOAL } from '../fleet.js';
 import { moduleKey } from '../module/moduleKey.js';
 import { moduleLive } from '../module/modules.js';
 
-// → docs/spec/25-insights.md#who-counts-and-who-judges
+// → docs/spec/insights.md#who-counts-and-who-judges
 
 type Deps = Pick<SupervisorDeps, 'store' | 'config'>;
 

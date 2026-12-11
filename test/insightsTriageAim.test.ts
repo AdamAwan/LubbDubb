@@ -11,7 +11,7 @@ import { aimedThreads, buildTriageAim, triageMissed, type AimedThread } from '..
 import type { FindingsInput } from '../src/insights/findings.js';
 import type { LabelUse, PrAnswer, PrAnswerQuestion, PrThreadLabel, WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/25-insights.md#did-review-triage-point-the-right-way
+// → docs/spec/insights.md#did-review-triage-point-the-right-way
 
 const DAY = 24 * 3_600_000;
 const NOW = Date.parse('2026-12-09T12:00:00.000Z');

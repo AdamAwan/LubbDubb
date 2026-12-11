@@ -3,7 +3,7 @@ import type { InsightsPagePayload } from '../types.js';
 import { money, share } from './insightsText.js';
 import { Ref } from './refs.js';
 
-// → docs/spec/25-insights.md#spend-by-layer
+// → docs/spec/insights.md#spend-by-layer
 
 type Layers = InsightsPagePayload['page']['layers'];
 type Layer = Layers['layers'][number]['layer'];

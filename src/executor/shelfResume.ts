@@ -7,7 +7,7 @@ import type { DispatchAction } from './dispatchBriefing.js';
 import { quote } from '../escalation/questionnaire.js';
 import type { RecordOutcome } from './proposalActs.js';
 
-// → docs/spec/15-shelving.md#resuming
+// → docs/spec/shelving.md#resuming
 
 interface ResumeDeps {
   store: Store;

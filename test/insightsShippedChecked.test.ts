@@ -4,7 +4,7 @@ import { shippedCheckedVital, shippedUnchecked, type ProofFacts } from '../src/i
 import type { FindingsInput } from '../src/insights/findings.js';
 import type { Merge } from '../src/insights/insightsVitals.js';
 
-// → docs/spec/25-insights.md#shipped-and-checked
+// → docs/spec/insights.md#shipped-and-checked
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

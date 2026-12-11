@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 
-// → docs/spec/13-store-reads.md#held-lists
+// → docs/spec/store.md#held-lists
 
 /** One row of a held list: its id, its rowid for the tie-break, and what the store hands out. */
 export interface HeldRow<T> {

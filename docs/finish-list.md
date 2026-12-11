@@ -27,7 +27,7 @@ An item is ticked only when every box is true:
 
 1. **Prove sources on a real `claude`.** Two `--mcp-config` files, and an unlisted tool refused
    under `--permission-mode dontAsk`, are tested only against a fake. Needs an environment with a
-   logged-in `claude`. → [26](spec/26-source-reads.md), [07](spec/07-project-knowledge.md)
+   logged-in `claude`. → [source-reads](spec/source-reads.md), [project-knowledge](spec/project-knowledge.md)
 
 ## 2 — Finish stage 4 (Owners at every level)
 
@@ -35,19 +35,19 @@ An item is ticked only when every box is true:
    `claude`.** Built: `suggest_change` takes the feature's own ticket and a title, description or
    acceptance criteria, tested against a fake. Left: one real feature supervisor suggesting one, and
    the write on a real tracker. Also one real module supervisor telling a goal with `notify_goal`.
-   → [22](spec/22-feature-supervisor.md#suggesting-a-change), [24](spec/24-module-supervisor.md#telling-a-goal)
+   → [feature-supervisor](spec/feature-supervisor.md#suggesting-a-change), [module-supervisor](spec/module-supervisor.md#telling-a-goal)
 
 ## 3 — Finish what is started in stages 3 and 5
 
 3. **Prove gaps from conversations and declined plans on a real `claude`.** Built: `goal_instruct`
    and `label_gap` record a gap with its source, and `forward_question` takes a source, tested
-   against fakes. Left: one real conversation and one real supervisor labelling a declined plan. → [25](spec/25-insights.md#from-a-conversation),
-   [25](spec/25-insights.md#from-a-declined-plan), [25](spec/25-insights.md#where-it-should-have-come-from)
+   against fakes. Left: one real conversation and one real supervisor labelling a declined plan. → [insights](spec/insights.md#from-a-conversation),
+   [insights](spec/insights.md#from-a-declined-plan), [insights](spec/insights.md#where-it-should-have-come-from)
 4. **Prove better matching on a real `claude`.** Built: a match turn judges which Later items
    belong with a goal, keeps its verdict in `matches.json`, and the goal page shows its reason,
-   tested against a fake. Left: one real match turn. → [16](spec/16-inbox.md#the-match-turn)
+   tested against a fake. Left: one real match turn. → [inbox](spec/inbox.md#the-match-turn)
 5. **Email into the inbox.** _Paused by the owner; picked up after the rest of this list._
-   → [16](spec/16-inbox.md#not-built-yet)
+   → [inbox](spec/inbox.md#not-built-yet)
 
 ## After this list
 

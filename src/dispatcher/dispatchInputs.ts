@@ -36,7 +36,7 @@ type PulseReadings = Pick<
 
 /**
  * `watched`: some environment declares a `watch`. Where none does, the watch's three reads are skipped.
- * `localQueueOn`: the queue's run is dispatched, and rule `local-validation` stands down. → docs/spec/37-the-local-queue.md
+ * `localQueueOn`: the queue's run is dispatched, and rule `local-validation` stands down. → docs/spec/local-queue.md
  */
 export function buildDispatchInputs(
   store: Store,

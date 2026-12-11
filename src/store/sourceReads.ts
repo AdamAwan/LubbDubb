@@ -9,7 +9,7 @@ import type {
 } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/26-source-reads.md#the-record
+// → docs/spec/source-reads.md#the-record
 
 interface RunRow {
   id: number;

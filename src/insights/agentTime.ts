@@ -1,7 +1,7 @@
 import type { Agent, AgentSpan, TaskSummary, UsageEvent } from '../types.js';
 import { issueBehind, roundUsd } from './issueSpend.js';
 
-// → docs/spec/25-insights.md#agent-time
+// → docs/spec/insights.md#agent-time
 
 export interface Stretch {
   agentId: string;

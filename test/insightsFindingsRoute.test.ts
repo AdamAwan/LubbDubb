@@ -11,7 +11,7 @@ import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { CockpitState, FindingActedPayload, InsightsPagePayload } from '../src/wire.js';
 import type { IssueCreateInput, SendResult } from '../src/sink/actionSink.js';
 
-// → docs/spec/25-insights.md#findings
+// → docs/spec/insights.md#findings
 
 const HOUR = 3_600_000;
 const WEEK = 7 * 24 * HOUR;

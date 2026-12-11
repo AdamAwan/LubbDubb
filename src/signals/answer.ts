@@ -3,7 +3,7 @@ import type { KeptSignal } from '../store/signals.js';
 import type { SignalEntry } from '../types.js';
 import { entryScope, scopeLabel } from './entries.js';
 
-// → docs/spec/20-signals.md#the-answer
+// → docs/spec/signals.md#the-answer
 
 const SUMMARY_MAX = 2_000;
 const LINE_MAX = 300;

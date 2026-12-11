@@ -8,7 +8,7 @@ import { resolveProjectSkills, validateSkillName } from '../src/skills/projectSk
 import { ScriptLibrary } from '../src/sources/library.js';
 import { loadConfig } from './support/config.js';
 
-// → docs/spec/07-project-knowledge.md#where-a-skill-lives, docs/spec/07-project-knowledge.md#a-skill-plugin
+// → docs/spec/project-knowledge.md#where-a-skill-lives, docs/spec/project-knowledge.md#a-skill-plugin
 
 const PLUGIN = { name: 'acme-skills', marketplace: 'acme', source: 'acme/claude-plugins' };
 

@@ -3,7 +3,7 @@ import { isUrgent, type NeedRow } from './needsYou.js';
 import { quickAnswer } from './quickAnswer.js';
 import { assignAskOf } from './askGroups.js';
 
-// → docs/spec/11-needs-you.md#home
+// → docs/spec/needs-you.md#home
 
 type AttentionOpen = { kind: 'ask'; id: string } | { kind: 'supervisor'; key: number } | { kind: 'needs' };
 

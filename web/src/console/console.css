@@ -483,7 +483,7 @@
   align-items: center;
   gap: 5px;
 }
-/* → docs/spec/12-look.md#the-top-bar */
+/* → docs/spec/look.md#the-top-bar */
 .cn-cap .btn.btn,
 .cn-asks .btn.btn {
   min-height: 26px;
@@ -2721,7 +2721,7 @@ a.cn-qbody {
    `font: inherit` at one specificity higher than a bare class, so for as long as
    this rule was `.cn-tgl` the toggles that are *buttons* drew at the console's
    13px while the two that are *links* drew at 11.5px — one row, two sizes, and
-   nothing red. → docs/spec/12-look.md#the-goal-page */
+   nothing red. → docs/spec/look.md#the-goal-page */
 .cn .cn-tgl {
   /* Inline-flex on the class itself, not only on the anchors: every one of these
      now carries a glyph beside its label, and an inline box would set them on the
@@ -3824,7 +3824,7 @@ button.cn-grow {
   margin-left: auto;
 }
 
-/* → docs/spec/11-needs-you.md#opening-in-place */
+/* → docs/spec/needs-you.md#opening-in-place */
 .cn-side-backdrop {
   place-items: stretch end;
   padding: 0;
@@ -3877,7 +3877,7 @@ button.cn-grow {
    on the surface. The two shapes want opposite things, and what the card brought
    with it was a second frame, a second statement of the kind, a second reading of
    the age, and its own sentence at the same size as the evidence under it.
-   → docs/spec/06-feed.md#navigation */
+   → docs/spec/feed.md#navigation */
 
 /* Narrower than the panel's own 900px. Nothing in an ask is a table: it is one
    sentence, the evidence for it and the controls that answer it, all of which
@@ -7180,7 +7180,7 @@ button.cn-grow {
   text-decoration: line-through;
 }
 
-/* ---------- needs you → docs/spec/11-needs-you.md ---------- */
+/* ---------- needs you → docs/spec/needs-you.md ---------- */
 .cn-ny-status {
   margin-left: auto;
   display: flex;
@@ -7225,7 +7225,7 @@ button.cn-grow {
   color: var(--cn-on-accent);
 }
 /* ---------- Pull requests: one readable column, the short Assigned list on top ----------
-   → docs/spec/11-needs-you.md#pull-requests */
+   → docs/spec/needs-you.md#pull-requests */
 .cn-prs-cols {
   display: flex;
   flex-direction: column;
@@ -7330,7 +7330,7 @@ button.cn-grow {
   display: flex;
   flex-direction: column;
 }
-/* → docs/spec/11-needs-you.md#keys */
+/* → docs/spec/needs-you.md#keys */
 .cn-kbd {
   margin-left: 6px;
   padding: 0 5px;
@@ -7339,7 +7339,7 @@ button.cn-grow {
   font: 600 11px/16px var(--cn-mono);
   color: var(--cn-fg-dim);
 }
-/* → docs/spec/11-needs-you.md#beside-the-ask */
+/* → docs/spec/needs-you.md#beside-the-ask */
 .cn-ny-item.cn-ny-front {
   gap: 10px;
 }
@@ -7483,7 +7483,7 @@ button.cn-grow {
   font-size: 12px;
   color: var(--cn-fg-faint);
 }
-/* → docs/spec/11-needs-you.md#one-card */
+/* → docs/spec/needs-you.md#one-card */
 .cn-ask-frame {
   display: grid;
   gap: 2px;
@@ -8106,7 +8106,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* The supervisor feed: the Feed tab and the goal page's Supervisor pane. → docs/spec/06-feed.md#in-the-cockpit */
+/* The supervisor feed: the Feed tab and the goal page's Supervisor pane. → docs/spec/feed.md#in-the-cockpit */
 .sf {
   max-width: 1040px;
 }
@@ -8277,7 +8277,7 @@ button.cn-grow {
   white-space: pre-wrap;
 }
 
-/* The line → docs/spec/11-needs-you.md#the-line */
+/* The line → docs/spec/needs-you.md#the-line */
 .cn-gl {
   padding: 12px 16px;
 }
@@ -8437,7 +8437,7 @@ button.cn-grow {
   stroke: var(--grey);
 }
 /* A person's pull request the harness only watches: a calm dashed track to an eye, never the fleet's green.
-   → docs/spec/11-needs-you.md#the-line */
+   → docs/spec/needs-you.md#the-line */
 .cn-gl-run.cn-gl-watching {
   stroke: var(--blue);
   stroke-dasharray: 2 7;
@@ -8458,7 +8458,7 @@ button.cn-grow {
 .cn-gl-label em.cn-gl-watching {
   color: var(--cn-blue-ink);
 }
-/* A snoozed goal: dimmed, with a sleeping mark in place of its signal. → docs/spec/44-snooze.md#on-the-line */
+/* A snoozed goal: dimmed, with a sleeping mark in place of its signal. → docs/spec/snooze.md#on-the-line */
 .cn-gl-run.cn-gl-snoozed {
   stroke: var(--grey);
   stroke-dasharray: 4 6;
@@ -8496,7 +8496,7 @@ button.cn-grow {
   color: var(--cn-amber-ink);
 }
 /* Where an agent is out, its run breathes and a comet runs along it toward the train.
-   → docs/spec/11-needs-you.md#the-line */
+   → docs/spec/needs-you.md#the-line */
 .cn-gl-glow {
   --cn-gl-tone: var(--green);
   stroke: var(--cn-gl-tone);
@@ -8574,7 +8574,7 @@ span.cn-gl-dot {
   border-color: var(--cn-amber);
 }
 /* The agents out on a train: the logo in a ringed badge on its node, pinging.
-   → docs/spec/11-needs-you.md#the-line */
+   → docs/spec/needs-you.md#the-line */
 .cn .cn-gl-worker {
   --cn-gl-tone: var(--green);
   position: absolute;
@@ -8697,7 +8697,7 @@ span.cn-gl-dot {
   border-color: var(--amber-line);
 }
 
-/* The ask in front reads as the one question on the page. → docs/spec/12-look.md#the-ask-in-front */
+/* The ask in front reads as the one question on the page. → docs/spec/look.md#the-ask-in-front */
 :is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-about {
   margin-top: 8px;
   font-size: 24px;
@@ -8717,7 +8717,7 @@ span.cn-gl-dot {
   background: var(--cn-panel-2);
 }
 
-/* Home → docs/spec/11-needs-you.md#home */
+/* Home → docs/spec/needs-you.md#home */
 .home-card {
   gap: 0;
 }
@@ -8847,7 +8847,7 @@ span.cn-gl-dot {
   }
 }
 
-/* The Orchestrator tab → docs/spec/06-feed.md#the-orchestrator-tab */
+/* The Orchestrator tab → docs/spec/feed.md#the-orchestrator-tab */
 .orc-top {
   display: flex;
   align-items: flex-start;
@@ -9263,7 +9263,7 @@ span.cn-gl-dot {
   }
 }
 
-/* Needs you's way into the orchestrator → docs/spec/11-needs-you.md#the-orchestrator-strip */
+/* Needs you's way into the orchestrator → docs/spec/needs-you.md#the-orchestrator-strip */
 .cn-ny-orc {
   flex-direction: row;
   flex-wrap: wrap;
@@ -9343,7 +9343,7 @@ span.cn-gl-dot {
   }
 }
 
-/* The Orchestrator tab's Trace view. → docs/spec/06-feed.md#the-trace */
+/* The Orchestrator tab's Trace view. → docs/spec/feed.md#the-trace */
 .orc-trace {
   list-style: none;
   margin: 0;
@@ -9535,7 +9535,7 @@ span.cn-gl-dot {
   text-decoration: underline;
 }
 
-/* ---------- inbox → docs/spec/16-inbox.md#in-the-cockpit ---------- */
+/* ---------- inbox → docs/spec/inbox.md#in-the-cockpit ---------- */
 .ib {
   display: flex;
   flex-direction: column;
@@ -9771,7 +9771,7 @@ span.cn-gl-dot {
   font-weight: 600;
 }
 
-/* ---------- the roadmap panel ---------- → docs/spec/21-roadmap.md */
+/* ---------- the roadmap panel ---------- → docs/spec/roadmap.md */
 
 .cn-rm-lede {
   margin: 0 0 14px;
@@ -9979,7 +9979,7 @@ span.cn-gl-dot {
 }
 
 /* ============================ Insights ============================
-   One page, top to bottom. → docs/spec/25-insights.md#the-page */
+   One page, top to bottom. → docs/spec/insights.md#the-page */
 .cn-ins-h {
   font-size: 15px;
   margin: 20px 0 10px;
@@ -10526,7 +10526,7 @@ span.cn-gl-dot {
    Nothing may be wider than the screen: the tabs scroll sideways in their own
    strip, the readings drop under them, and the goal line's ask opens as a sheet
    at the foot of the screen. The page scrolls as one, so the bar scrolls
-   away rather than holding a third of a phone. → docs/spec/12-look.md#phone */
+   away rather than holding a third of a phone. → docs/spec/look.md#phone */
 .cn-bar > .cn-bar-more {
   display: none;
 }
@@ -10758,7 +10758,7 @@ span.cn-gl-dot {
   }
 }
 
-/* The Watch tab. → docs/spec/04-post-merge.md */
+/* The Watch tab. → docs/spec/post-merge.md */
 .wt-key {
   display: flex;
   flex-wrap: wrap;
@@ -11059,7 +11059,7 @@ span.cn-gl-dot {
   }
 }
 
-/* The listen pill and band. → docs/spec/11-needs-you.md#the-listen-pill */
+/* The listen pill and band. → docs/spec/needs-you.md#the-listen-pill */
 .cn-listen {
   position: relative;
   display: inline-flex;
@@ -11331,7 +11331,7 @@ span.cn-gl-dot {
   }
 }
 
-/* The Local tab → docs/spec/37-the-local-queue.md#in-the-cockpit */
+/* The Local tab → docs/spec/local-queue.md#in-the-cockpit */
 .lq-cols {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -11525,7 +11525,7 @@ span.cn-gl-dot {
   color: var(--cn-accent);
   font-size: 12px;
 }
-/* Review comments, people and bots apart. → docs/spec/25-insights.md#people-and-bots */
+/* Review comments, people and bots apart. → docs/spec/insights.md#people-and-bots */
 .cn-ins-rs-card {
   padding: 14px 18px;
 }

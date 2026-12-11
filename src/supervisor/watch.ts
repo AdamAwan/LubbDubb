@@ -2,7 +2,7 @@ import { issueOriginRef } from '../issueOrigins.js';
 import type { GoalArrival, GoalLanding, HumanTask } from '../types.js';
 import type { SupervisorDeps } from './deps.js';
 
-// → docs/spec/04-post-merge.md#the-maximum-watch
+// → docs/spec/post-merge.md#the-maximum-watch
 
 export function watchStart(input: {
   arrivals: readonly Pick<GoalArrival, 'arrivedAt'>[];

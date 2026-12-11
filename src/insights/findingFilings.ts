@@ -2,7 +2,7 @@ import type { Finding, FindingFiledBy, FindingFiling, FindingLine } from '../typ
 import { rankFindings } from './findings.js';
 import type { Draft } from './findingParts.js';
 
-// → docs/spec/25-insights.md#who-counts-and-who-judges
+// → docs/spec/insights.md#who-counts-and-who-judges
 
 /** A filing with who filed it, as the page names them. */
 export interface NamedFiling extends FindingFiling {

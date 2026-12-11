@@ -4,7 +4,7 @@ import { issueSubtreeNumber } from '../issueOrigins.js';
 import { ageText, projectSignalLines } from '../signals/message.js';
 import type { OwnerCase, PriorityRanking, ProjectSignal } from '../types.js';
 
-// → docs/spec/14-priorities.md#what-it-is-shown
+// → docs/spec/priorities.md#what-it-is-shown
 
 export interface QueueView {
   waiting: readonly QueueItem[];
@@ -85,7 +85,7 @@ function ownerLine(item: QueueItem, view: QueueView): string[] {
   return [`   Under: ${names.join('; ')}.`];
 }
 
-// → docs/spec/14-priorities.md#the-owners-case
+// → docs/spec/priorities.md#the-owners-case
 function caseLines(view: QueueView): string[] {
   const cases = new Map<number, { label: string; case: OwnerCase }>();
   for (const item of view.waiting)
@@ -111,7 +111,7 @@ function goalText(origin: string, view: QueueView): string {
   return title === null ? ` (goal #${goal})` : ` (goal #${goal}: ${title})`;
 }
 
-// → docs/spec/14-priorities.md#urgent-asks
+// → docs/spec/priorities.md#urgent-asks
 function askLines(asks: readonly AskRow[]): string[] {
   const lines = ['', `## Waiting on the operator (${asks.length})`, ''];
   if (asks.length === 0) lines.push('- Nothing.');

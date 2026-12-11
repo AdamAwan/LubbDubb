@@ -77,14 +77,14 @@ export interface StageContext {
   appraisalParked: (issue: Issue) => boolean;
   /**
    * The sequence hold, then an unanswered order's hold, then the open-question hold; `sequence: false`
-   * for a planned part, which skips only the first. → docs/spec/38-unanswered-story-order.md
+   * for a planned part, which skips only the first. → docs/spec/story-order-holds.md
    */
   issueHold: (issueNumber: number, opts?: { sequence: boolean }) => IssueHold | null;
   /** The appended Discussion section, or ''. → docs/spec/40-discussions.md#what-agents-read */
   discussionNote: (issueNumber: number) => string;
-  /** What a part's builder or its reviewer must line the work up with, or ''. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
+  /** What a part's builder or its reviewer must line the work up with, or ''. → docs/spec/feature-supervisor.md#building-to-the-ruling */
   alignmentNote: (issueNumber: number, audience: 'build' | 'review') => string;
-  /** The stored signal entries on the goal's feature, module and everyone, or ''. → docs/spec/20-signals.md#who-reads-them-at-review */
+  /** The stored signal entries on the goal's feature, module and everyone, or ''. → docs/spec/signals.md#who-reads-them-at-review */
   signalsNote: (issueNumber: number, audience: 'review' | 'description' | 'answers', nowIso: string) => string;
   pinFor: (originRef: string | null) => string | null;
   profileOverrides: ReadonlyMap<string, string>;
@@ -92,7 +92,7 @@ export interface StageContext {
   parentCandidates: IssueRelative[];
   routes: Map<number, PlanRouteVerdict>;
   sequenceWaits: ReadonlyMap<number, SequenceWait>;
-  /** Stories an order nobody has answered would hold. → docs/spec/38-unanswered-story-order.md */
+  /** Stories an order nobody has answered would hold. → docs/spec/story-order-holds.md */
   unansweredOrderWaits: ReadonlyMap<number, UnansweredOrderWait>;
   sequenceableFeatures: readonly SequenceableFeature[];
   sequences: ReadonlyMap<string, FeatureSequence>;
@@ -130,9 +130,9 @@ export interface StageContext {
   prSplits: ReadonlyMap<number, PrSplitVerdict>;
   descriptionDrafts: readonly PrDescriptionDraft[];
   uncheckedDescriptions: readonly DescriptionAwaitingCheck[];
-  /** Watched, described pull requests with no answers on their head. → docs/spec/41-answers-on-a-pull-request.md */
+  /** Watched, described pull requests with no answers on their head. → docs/spec/pull-request-answers.md */
   answersOwed: readonly PrAnswersOwed[];
-  /** Fixes the answers name on the harness's own pull requests. → docs/spec/41-answers-on-a-pull-request.md#striving-for-green */
+  /** Fixes the answers name on the harness's own pull requests. → docs/spec/pull-request-answers.md#striving-for-green */
   answerGaps: ReadonlyMap<number, PrAnswerGaps>;
   prReviewedElsewhere: ReadonlySet<number>;
   defaultBranch: string;
@@ -156,13 +156,13 @@ export interface StageContext {
   checkSets: boolean;
   /** `lessons.minGoals` is on: the remedy ask says what a repeat miss can turn into. → 41-repo-lessons.md */
   lessonsOn: boolean;
-  /** `prAnswers.skill`, or null where `prAnswers.enabled` is off. → docs/spec/41-answers-on-a-pull-request.md */
+  /** `prAnswers.skill`, or null where `prAnswers.enabled` is off. → docs/spec/pull-request-answers.md */
   prAnswersSkill: string | null;
   /** `prAnswers`' length bounds, stated in the appended level-and-verdict note. */
   prAnswerBounds: PrAnswerBounds;
   validationRoot: string;
   liveLocalRun: LocalRun | null;
-  /** The local queue's running entry, when the queue is on; for a preview, `show` is what to show. → docs/spec/37-the-local-queue.md#running-the-head */
+  /** The local queue's running entry, when the queue is on; for a preview, `show` is what to show. → docs/spec/local-queue.md#running-the-head */
   localQueueRun: LocalQueueRunInput | null;
   /** Every live run row, with what the agent must read already rendered. → 36-remote-validation.md */
   remoteRuns: readonly RemoteRunBrief[];

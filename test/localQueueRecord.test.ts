@@ -10,7 +10,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/37-the-local-queue.md#the-entry, docs/spec/42-previews.md#an-operators-recording
+// → docs/spec/local-queue.md#the-entry, docs/spec/previews.md#an-operators-recording
 
 function queued(): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-local-record-'));

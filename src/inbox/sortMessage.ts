@@ -1,7 +1,7 @@
 import { resolveSubject } from '../discussions/subject.js';
 import type { InboxDrop, Issue } from '../types.js';
 
-// → docs/spec/16-inbox.md#sorting-a-drop
+// → docs/spec/inbox.md#sorting-a-drop
 
 const MAX_HOMES = 300;
 

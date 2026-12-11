@@ -14,7 +14,7 @@ import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { FakeStreamSpawner, type FakeStreamChild } from './support/fakeStream.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/22-feature-supervisor.md#sources
+// → docs/spec/feature-supervisor.md#sources
 
 const FEATURE = 50;
 const GOAL = 12;

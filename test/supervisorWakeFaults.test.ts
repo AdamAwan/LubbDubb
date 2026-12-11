@@ -11,7 +11,7 @@ import { SupervisorChannel } from '../src/mcp/supervisorChannel.js';
 import { McpBridgeServer } from '../src/mcp/server.js';
 import { ClaudeSupervisorBrain } from '../src/supervisor/runner.js';
 
-// → docs/spec/02-supervisor.md#budget (#1361)
+// → docs/spec/supervisor.md#budget (#1361)
 
 const GOAL = 7;
 

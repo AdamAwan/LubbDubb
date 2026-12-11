@@ -42,7 +42,7 @@ import type { AgentUsage } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/02-supervisor.md, docs/spec/03-moves.md, docs/spec/04-post-merge.md, docs/spec/06-feed.md
+// → docs/spec/supervisor.md, docs/spec/moves.md, docs/spec/post-merge.md, docs/spec/feed.md
 
 export const SUPERVISOR_COLUMNS: ColumnMigrations = {
   supervisor_wakes: {
@@ -67,7 +67,7 @@ export const SUPERVISOR_COLUMNS: ColumnMigrations = {
 };
 
 export class SupervisorStore {
-  /** Each goal's decisions on the review across its pull requests. → docs/spec/43-review-across-parts.md */
+  /** Each goal's decisions on the review across its pull requests. → docs/spec/review-across-parts.md */
   readonly reviewDecisions: ReviewDecisionStore;
 
   constructor(private readonly ctx: StoreContext) {
@@ -429,7 +429,7 @@ export class SupervisorStore {
     return rows.map(feedFrom);
   }
 
-  /** Oldest first: rows of these kinds written at or after `iso`, at most `limit` of the newest. → docs/spec/17-standup.md#what-it-is-shown */
+  /** Oldest first: rows of these kinds written at or after `iso`, at most `limit` of the newest. → docs/spec/standup.md#what-it-is-shown */
   listFeedSince(iso: string, kinds: readonly FeedKind[], limit: number): FeedRow[] {
     const rows = this.ctx
       .prep(
@@ -541,7 +541,7 @@ export class SupervisorStore {
   }
 }
 
-// → docs/spec/43-review-across-parts.md#deciding
+// → docs/spec/review-across-parts.md#deciding
 
 interface ReviewDecisionRow {
   id: number;

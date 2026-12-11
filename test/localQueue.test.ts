@@ -9,7 +9,7 @@ import { localQueueRun } from '../src/dispatcher/rules/localQueueRun.js';
 import type { StageContext } from '../src/dispatcher/rules/context.js';
 import type { LocalQueueEntry } from '../src/types.js';
 
-// → docs/spec/37-the-local-queue.md
+// → docs/spec/local-queue.md
 
 interface Told {
   goal: number;

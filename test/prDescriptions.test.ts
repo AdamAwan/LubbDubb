@@ -1173,7 +1173,7 @@ test('the check cap counts attempts on this version, not on every version of the
   );
 });
 
-// → docs/spec/27-pull-request-descriptions.md#a-part-with-a-second-pull-request
+// → docs/spec/pull-request-descriptions.md#a-part-with-a-second-pull-request
 test('a part’s second pull request starts undescribed, and the first one’s text is never read as its', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-desc-'));
   const sink = recordingSink();

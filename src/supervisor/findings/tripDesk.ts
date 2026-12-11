@@ -4,7 +4,7 @@ import type { Finding, FindingCheck } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 import { findingOwner } from './owner.js';
 
-// → docs/spec/25-insights.md#who-counts-and-who-judges
+// → docs/spec/insights.md#who-counts-and-who-judges
 
 /** How often the findings are counted for trips: the page's count is not cheap, and a week's numbers move slowly. */
 const TRIP_EVERY_MS = 30 * 60_000;

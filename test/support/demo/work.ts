@@ -12,7 +12,7 @@ import {
 } from './workReadings.js';
 import { fixtureWorld } from './workShared.js';
 
-// → docs/spec/10-development.md#the-hosted-demo
+// → docs/spec/development.md#the-hosted-demo
 
 type Route = { pattern: RegExp; answer: (now: number, url: URL, m: readonly string[]) => unknown };
 

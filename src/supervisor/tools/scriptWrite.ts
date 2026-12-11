@@ -3,7 +3,7 @@ import { toolSchema } from '../../mcp/schema.js';
 import { SCRIPT_NAME, scriptArgSchema } from '../../sources/library.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/26-source-reads.md#scripts
+// → docs/spec/source-reads.md#scripts
 
 const CODE_MAX = 64 * 1024;
 

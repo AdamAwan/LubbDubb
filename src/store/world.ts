@@ -27,7 +27,7 @@ export class WorldStore {
     return rows.map(rowToWorldEvent);
   }
 
-  /** The events that expire a hold on these refs: every kind but an edit to a ticket. → docs/spec/22-feature-supervisor.md#the-record-and-the-notes */
+  /** The events that expire a hold on these refs: every kind but an edit to a ticket. → docs/spec/feature-supervisor.md#the-record-and-the-notes */
   listWorldEventsSince(since: string, refs: string[]): WorldEvent[] {
     if (refs.length === 0) return [];
     const rows = this.ctx.db

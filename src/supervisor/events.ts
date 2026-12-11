@@ -8,7 +8,7 @@ import { FEATURE_EVENT_KINDS } from './feature/features.js';
 import { isModuleKey } from './module/moduleKey.js';
 import { MODULE_EVENT_KINDS } from './module/modules.js';
 
-// → docs/spec/02-supervisor.md#events
+// → docs/spec/supervisor.md#events
 
 interface SupervisorEventsEvents {
   enqueued: [number];

@@ -132,9 +132,9 @@ interface RuleDispatcherOptions {
   reviewRouter?: ReviewRouter;
   reviewPublisher?: ReviewPublisher;
   watchNote?: string;
-  /** What a part's builder or reviewer must line the work up with. → docs/spec/22-feature-supervisor.md#building-to-the-ruling */
+  /** What a part's builder or reviewer must line the work up with. → docs/spec/feature-supervisor.md#building-to-the-ruling */
   alignmentNote?: (issueNumber: number, audience: 'build' | 'review') => string;
-  /** The stored signal entries a pull request's reviewers are handed. → docs/spec/20-signals.md#who-reads-them-at-review */
+  /** The stored signal entries a pull request's reviewers are handed. → docs/spec/signals.md#who-reads-them-at-review */
   signalsNote?: (issueNumber: number, audience: 'review' | 'description' | 'answers', nowIso: string) => string;
   watchPlanNote?: string;
   instrumentationNote?: string;
@@ -147,7 +147,7 @@ interface RuleDispatcherOptions {
   validationPlanNote?: string;
   /** `lessons.minGoals` is on: rule `repo-lesson` is inert where it is not. */
   lessonsOn?: boolean;
-  /** `prAnswers`: rule `pr-answers` is inert where it is off or absent. → docs/spec/41-answers-on-a-pull-request.md */
+  /** `prAnswers`: rule `pr-answers` is inert where it is off or absent. → docs/spec/pull-request-answers.md */
   prAnswers?: PrAnswersPolicy;
 }
 

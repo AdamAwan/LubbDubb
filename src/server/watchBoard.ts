@@ -4,7 +4,7 @@ import { readLabel } from '../sources/condition.js';
 import { watchVerdict } from '../supervisor/watch.js';
 import type { WatchFeature, WatchGoal, WatchPayload } from '../wire.js';
 
-// → docs/spec/04-post-merge.md
+// → docs/spec/post-merge.md
 
 const FEATURE_WINDOW_MS = 14 * 86_400_000;
 const FEATURE_RUNS = 400;

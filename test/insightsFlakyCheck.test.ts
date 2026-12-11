@@ -15,7 +15,7 @@ import { recordCheckVerdicts } from '../src/insights/checkSightings.js';
 import { Store } from '../src/store/store.js';
 import type { CheckVerdict, PullRequest, WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/25-insights.md#flaky-checks
+// → docs/spec/insights.md#flaky-checks
 
 const HOUR = 3_600_000;
 const WEEK = 7 * 24 * HOUR;

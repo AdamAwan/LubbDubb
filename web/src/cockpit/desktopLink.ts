@@ -59,7 +59,7 @@ export function descriptionPrompt(issueNumber: number, slug: string): string {
   return skillPrompt('describe', `${issueNumber}:${slug}`);
 }
 
-/** → docs/spec/16-inbox.md#checking-what-it-found */
+/** → docs/spec/inbox.md#checking-what-it-found */
 export function inboxTicketPrompt(title: string, detail: string): string {
   return skillPrompt('file', [title, detail].filter((t) => t.trim() !== '').join('\n\n'));
 }

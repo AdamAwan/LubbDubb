@@ -7,7 +7,7 @@ import { BareButton } from './button.js';
 import { FeedList, SupervisorLineView } from './FeedRows.js';
 import { Ref } from './refs.js';
 
-// → docs/spec/06-feed.md#in-the-cockpit
+// → docs/spec/feed.md#in-the-cockpit
 
 function Strip({
   section,

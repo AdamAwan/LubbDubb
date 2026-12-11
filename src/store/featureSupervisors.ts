@@ -2,7 +2,7 @@ import type { FeatureQuestion, FeatureQuestionStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/22-feature-supervisor.md
+// → docs/spec/feature-supervisor.md
 
 export const FEATURE_SUPERVISOR_COLUMNS: ColumnMigrations = {
   feature_questions: { situation: 'TEXT', expected: 'TEXT', operator_only: 'INTEGER' },

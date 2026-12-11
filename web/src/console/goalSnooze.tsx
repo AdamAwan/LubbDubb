@@ -5,7 +5,7 @@ import { ControlButton, ControlSelect } from '../components/controls.js';
 import { logControl } from '../cockpit/usage.js';
 import { SNOOZE_LENGTHS, snoozeUntil, snoozeWords, type SnoozeLength } from '../view/snooze.js';
 
-// → docs/spec/44-snooze.md#the-goal-page
+// → docs/spec/snooze.md#the-goal-page
 
 export function SnoozeControl({
   issue,

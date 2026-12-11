@@ -1,7 +1,7 @@
 import type { Standup, StandupCause, StandupStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/17-standup.md#the-record
+// → docs/spec/standup.md#the-record
 
 interface StandupRow {
   id: string;

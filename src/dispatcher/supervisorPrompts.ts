@@ -1,6 +1,6 @@
 import type { TemplateDef } from './promptTemplates.js';
 
-// → docs/spec/02-supervisor.md#the-prompt
+// → docs/spec/supervisor.md#the-prompt
 
 const SUPERVISOR_TEMPLATE = `You are the supervisor of one goal: a single tracker issue that LubbDubb is working. You own it from the moment it is watched until it is closed and nothing more is owed on it. You are not a worker. You do not write code, edit files or run commands — you cannot, and you are not meant to. You read, and you choose what happens next.
 
@@ -234,7 +234,7 @@ export const SUPERVISOR_PROMPTS = {
     placeholders: ['skill'],
     template: SUPERVISOR_TEMPLATE,
     doc:
-      "The system prompt of every goal's supervisor (docs/spec/02-supervisor.md#the-prompt), appended to Claude " +
+      "The system prompt of every goal's supervisor (docs/spec/supervisor.md#the-prompt), appended to Claude " +
       "Code's own for each one-turn wake. The wake message — the events, the menu, the picks, the timers and the " +
       'notes — is sent after it as the turn’s user message, never interpolated, so an override that leaves ' +
       'out a section of it cannot drop what the supervisor was woken for. Placeholders: {skill} (the project’s ' +
@@ -243,21 +243,21 @@ export const SUPERVISOR_PROMPTS = {
   'feature-supervisor': {
     placeholders: ['skill'],
     template: FEATURE_SUPERVISOR_TEMPLATE,
-    doc: "The system prompt of a feature's supervisor (docs/spec/22-feature-supervisor.md#the-prompt), appended to Claude Code's own for each one-turn wake. The wake message — the feature, its goals, the events, the questions, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
+    doc: "The system prompt of a feature's supervisor (docs/spec/feature-supervisor.md#the-prompt), appended to Claude Code's own for each one-turn wake. The wake message — the feature, its goals, the events, the questions, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
   },
   'module-supervisor': {
     placeholders: ['skill'],
     template: MODULE_SUPERVISOR_TEMPLATE,
-    doc: "The system prompt of a module's supervisor (docs/spec/24-module-supervisor.md#the-wake), appended to Claude Code's own for each one-turn wake. The wake message — the module's document, its features and their notes, the events, the questions, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
+    doc: "The system prompt of a module's supervisor (docs/spec/module-supervisor.md#the-wake), appended to Claude Code's own for each one-turn wake. The wake message — the module's document, its features and their notes, the events, the questions, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
   },
   'fleet-supervisor': {
     placeholders: ['skill'],
     template: FLEET_SUPERVISOR_TEMPLATE,
-    doc: "The system prompt of the fleet supervisor (docs/spec/19-fleet-supervisor.md#the-prompt), appended to Claude Code's own for each one-turn wake. The wake message — the events, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
+    doc: "The system prompt of the fleet supervisor (docs/spec/fleet-supervisor.md#the-prompt), appended to Claude Code's own for each one-turn wake. The wake message — the events, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
   },
   'environment-supervisor': {
     placeholders: ['skill'],
     template: ENVIRONMENT_SUPERVISOR_TEMPLATE,
-    doc: "The system prompt of the environment supervisor (docs/spec/37-the-local-queue.md#the-environment-supervisor), appended to Claude Code's own for each one-turn wake. The wake message — the events, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
+    doc: "The system prompt of the environment supervisor (docs/spec/local-queue.md#the-environment-supervisor), appended to Claude Code's own for each one-turn wake. The wake message — the events, the cards, the timers and the notes — is sent after it as the turn’s user message, never interpolated. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).",
   },
 } satisfies Record<string, TemplateDef>;

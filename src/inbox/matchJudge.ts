@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { lastJsonObject } from '../agents/jsonAnswer.js';
 import type { LaterItem, LaterJudgement } from '../types.js';
 
-// → docs/spec/16-inbox.md#coming-back
+// → docs/spec/inbox.md#coming-back
 
 const MAX_SHOWN = 100;
 const BODY_MAX = 600;

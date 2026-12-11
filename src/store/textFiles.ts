@@ -3,7 +3,7 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, unlin
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
-// → docs/spec/13-store-reads.md#the-files
+// → docs/spec/store.md#the-files
 
 /** Large write-once text kept beside the database, one gzip file per id. */
 export interface TextFiles {

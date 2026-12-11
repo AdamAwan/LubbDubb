@@ -10,7 +10,7 @@ import type { InboxPayload, LaterMatchesPayload } from '../../wire.js';
 import { checked, IdParams, IssueNumberParams, optionalText } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md, docs/spec/16-inbox.md
+// → docs/spec/16-http-api.md, docs/spec/inbox.md
 
 const DropBody = z.object({
   text: z.string({ error: 'text must be a string' }).max(200_000, 'the text is over 200,000 characters').optional(),

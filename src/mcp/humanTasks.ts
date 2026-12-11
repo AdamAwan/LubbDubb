@@ -1,6 +1,6 @@
 import type { HumanTaskInput } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md, docs/spec/11-needs-you.md#what-an-author-must-say
+// → docs/spec/11-mcp-tools.md, docs/spec/needs-you.md#what-an-author-must-say
 
 const MAX_TITLE_LENGTH = 160;
 const MAX_DETAIL_LENGTH = 2000;
@@ -9,7 +9,7 @@ const MAX_SITUATION_LENGTH = 600;
 
 /**
  * What is wrong with one of a card's frame lines, or null. Shared by every tool that raises a card,
- * so each refuses the same way. → docs/spec/11-needs-you.md#what-an-author-must-say
+ * so each refuses the same way. → docs/spec/needs-you.md#what-an-author-must-say
  */
 export function frameLineError(
   field: 'why_you' | 'reason' | 'blocking',
@@ -69,7 +69,7 @@ export function readFrameLines(
 
 /**
  * An agent's ask must say what the issue is, and, where it asks for a decision, what the person is
- * expected to do. → docs/spec/11-needs-you.md#what-an-author-must-say
+ * expected to do. → docs/spec/needs-you.md#what-an-author-must-say
  */
 export function readBrief(
   raw: Record<string, unknown>,

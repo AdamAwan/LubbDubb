@@ -61,7 +61,7 @@ export interface AskRow {
    */
   standing: boolean;
   title: string;
-  /** Why it is yours and what waits on it: every card carries both. → docs/spec/11-needs-you.md#one-card */
+  /** Why it is yours and what waits on it: every card carries both. → docs/spec/needs-you.md#one-card */
   frame: AskFrame;
   /** The ask without the goal `title` appends, where the row was built by `askTitle`. */
   summary?: string;
@@ -84,6 +84,6 @@ export interface AskRow {
   refusal?: AskRefusal;
   /** Why this ask should be handled before the rest; absent for an ordinary ask. */
   priority?: { reason: string };
-  /** The snooze on its goal, which takes it out of the queue (`standing` false) but leaves it on the goal's train. → docs/spec/44-snooze.md */
+  /** The snooze on its goal, which takes it out of the queue (`standing` false) but leaves it on the goal's train. → docs/spec/snooze.md */
   snoozed?: { until: string | null };
 }

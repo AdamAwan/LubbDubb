@@ -220,7 +220,7 @@ function Scan({ view, actions }: { view: CockpitView; actions: CockpitActions })
   );
 }
 
-/* With the local queue on, the chip is the queue's and opens its tab. → docs/spec/37-the-local-queue.md#in-the-cockpit */
+/* With the local queue on, the chip is the queue's and opens its tab. → docs/spec/local-queue.md#in-the-cockpit */
 function LocalChip({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const queue = view.state.localQueue;
   return queue === null ? (

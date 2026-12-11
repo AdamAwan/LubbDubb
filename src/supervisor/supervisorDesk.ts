@@ -30,7 +30,7 @@ import { passOnUnreviewed, reviewLines } from './feature/featureReviews.js';
 import { sourcesFor, type SupervisorKind } from '../sources/sources.js';
 import { catchStranded, unsignedPlanId } from './stranded.js';
 
-// → docs/spec/02-supervisor.md#the-wake
+// → docs/spec/supervisor.md#the-wake
 
 const DEBOUNCE_MS = 2_000;
 const HOUR_MS = 60 * 60_000;

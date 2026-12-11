@@ -4,7 +4,7 @@ import type { SupervisorEvents } from './events.js';
 import { listenForProofPlanAnswers } from './proofPlans.js';
 import { TimerDesk } from './timers.js';
 
-// → docs/spec/04-post-merge.md
+// → docs/spec/post-merge.md
 
 export interface PostMerge {
   events: SupervisorEvents;

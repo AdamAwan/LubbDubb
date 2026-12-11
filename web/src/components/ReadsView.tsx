@@ -7,7 +7,7 @@ import { Ref } from './refs.js';
 import { Tag } from './tag.js';
 import { relTime } from './util.js';
 
-// → docs/spec/26-source-reads.md#in-the-cockpit
+// → docs/spec/source-reads.md#in-the-cockpit
 
 const REFRESH_MS = 30_000;
 

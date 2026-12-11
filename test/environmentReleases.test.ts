@@ -14,7 +14,7 @@ import { Store } from '../src/store/store.js';
 import type { ActionSink, IssueCommentInput, IssueLabelInput, SendResult } from '../src/sink/actionSink.js';
 import type { WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/18-releases.md
+// → docs/spec/releases.md
 
 function clockAt(start: string): { clock: () => string; set(at: string): void } {
   let now = start;

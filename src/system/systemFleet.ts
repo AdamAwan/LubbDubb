@@ -40,7 +40,7 @@ import { LiveConfig } from '../config/configApply.js';
 import type { BuildOptions, LateBinding, Foundation, AgentRuntime } from './systemFoundation.js';
 import type { Channels } from './system.js';
 
-// → docs/spec/01-overview.md
+// → docs/spec/overview.md
 
 export type Fleet = ReturnType<typeof buildFleet>;
 

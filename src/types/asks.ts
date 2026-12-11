@@ -9,11 +9,11 @@ export interface HumanTask {
   id: string;
   title: string;
   detail: string | null;
-  /** Why only a person can do it, as its author said. → docs/spec/11-needs-you.md#one-card */
+  /** Why only a person can do it, as its author said. → docs/spec/needs-you.md#one-card */
   whyYou: string | null;
   /** What waits on it being done, as its author said; null where nothing does. */
   blocking: string | null;
-  /** What the issue is, as its author said. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  /** What the issue is, as its author said. → docs/spec/needs-you.md#what-an-author-must-say */
   situation?: string | null;
   originRef: string | null;
   partId: string | null;
@@ -39,11 +39,11 @@ export interface AgentAsk {
   options?: string[];
   detail?: string;
   questions?: AgentAskQuestion[];
-  /** Why a person has to decide it. → docs/spec/11-needs-you.md#one-card */
+  /** Why a person has to decide it. → docs/spec/needs-you.md#one-card */
   whyYou?: string;
   /** What else waits on the answer, beyond the asking agent itself. */
   blocking?: string;
-  /** What the issue is. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  /** What the issue is. → docs/spec/needs-you.md#what-an-author-must-say */
   situation?: string;
   /** What the person is expected to do. */
   expected?: string;
@@ -73,7 +73,7 @@ export interface EscalationContext {
   issueNumber?: number;
   permission?: PermissionRequest;
   blocked?: GoalBlock;
-  /** The author's own frame for the card. → docs/spec/11-needs-you.md#one-card */
+  /** The author's own frame for the card. → docs/spec/needs-you.md#one-card */
   whyYou?: string;
   blocking?: string;
   situation?: string;

@@ -14,7 +14,7 @@ import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/26-source-reads.md#standing-reads
+// → docs/spec/source-reads.md#standing-reads
 
 const GOAL = 12;
 const START = Date.parse('2026-12-04T09:00:00.000Z');

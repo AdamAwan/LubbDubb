@@ -9,7 +9,7 @@ import { Segmented } from './segmented.js';
 import { SignalsView } from './SignalsView.js';
 import { Page } from '../components/Page.js';
 
-// → docs/spec/16-inbox.md#the-sources-tab
+// → docs/spec/inbox.md#the-sources-tab
 
 const LABEL: Record<SourceView, string> = { inbox: 'Inbox', signals: 'Signals', reads: 'Reads', history: 'History' };
 

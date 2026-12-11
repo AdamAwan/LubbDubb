@@ -51,7 +51,7 @@ Three ways to start one, converging on the same path:
   deliberate: work started from a sentence you typed is then as recoverable, reviewable and reportable
   as work started from the tracker.
 - **Accept a suggestion.** An item the inbox pulled from a call or a chat becomes a ticket when you
-  press **Make a ticket** ([16](spec/16-inbox.md#checking-what-it-found)). Suggestions the harness
+  press **Make a ticket** ([inbox](spec/inbox.md#checking-what-it-found)). Suggestions the harness
   makes from its own reading of the sources are the direction ([roadmap](roadmap.md)).
 
 A **desk** job is the exception — a question, a report, a sweep. It runs as asked, with no ticket and
@@ -195,7 +195,7 @@ send-back, agent time per shipped goal), then the findings, ranked by the agent 
 with the one to three things you can do about it. Press one and it is done through the cockpit's own
 controls, then checked for a fortnight: under _Checked and fine_ you see whether the count moved, and
 a finding whose count did not move comes back saying what was tried. A quiet page reads _Nothing to
-change this week_. → [25](spec/25-insights.md)
+change this week_. → [insights](spec/insights.md)
 
 **Check Up next.** It is the dispatcher's ranked plan with a cut-line at your current headroom, each
 row carrying its reason verbatim. If the order is wrong, drag it; the override persists. If the
@@ -297,6 +297,6 @@ you try to work around them:
 | What gets picked up, and why one didn't        | [06 — Issue pickup and labels](v1/06-issue-pickup.md)         |
 | Plans, parts and approval                      | [08 — The planning funnel](v1/08-planning.md)                 |
 | Jobs, findings, schedules and human tasks      | [13 — Jobs, findings, human tasks](v1/13-jobs-and-tickets.md) |
-| What to change, and what it cost               | [25 — Insights](spec/25-insights.md)                          |
+| What to change, and what it cost               | [25 — Insights](spec/insights.md)                          |
 | The fault log                                  | [18 — Observability](v1/18-observability.md)                  |
 | Every config key and its default               | [02 — Configuration](v1/02-configuration.md)                  |

@@ -1,6 +1,6 @@
 import type { Standup } from '../types.js';
 
-// → docs/spec/17-standup.md#the-record
+// → docs/spec/standup.md#the-record
 
 /** `GET /api/standups`: the newest standup updates, newest first. */
 export interface StandupsPage {

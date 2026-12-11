@@ -9,7 +9,7 @@ import { roundCovered } from '../dispatcher/reviewRounds.js';
 import { supervisorMenus } from './menus.js';
 import { prGoals } from './sources.js';
 
-// → docs/spec/02-supervisor.md#the-wake
+// → docs/spec/supervisor.md#the-wake
 
 const BODY_MAX = 700;
 const ASK_MAX = 120;
@@ -28,9 +28,9 @@ export interface GoalBrief {
   proofPlan: { version: number; status: string; items: number } | null;
   evidence: number;
   watch: { startedAt: string; limitAt: string | null } | null;
-  /** Each open pull request's newest preview decision. → docs/spec/42-previews.md#when-it-is-asked */
+  /** Each open pull request's newest preview decision. → docs/spec/previews.md#when-it-is-asked */
   previews?: PreviewBrief[];
-  /** The review round across the goal's open pull requests, where it has one. → docs/spec/43-review-across-parts.md#the-wake */
+  /** The review round across the goal's open pull requests, where it has one. → docs/spec/review-across-parts.md#the-wake */
   review?: { prs: number[]; threads: number; covered: boolean } | null;
 }
 

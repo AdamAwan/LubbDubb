@@ -5,7 +5,7 @@ import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFacto
 import { readLabel } from '../../sources/condition.js';
 import { readField, readSpecOf } from './readSpec.js';
 
-// → docs/spec/26-source-reads.md#read-now
+// → docs/spec/source-reads.md#read-now
 
 const ROWS_SHOWN = 50;
 const DEFAULT_SINCE_MINUTES = 24 * 60;

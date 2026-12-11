@@ -12,7 +12,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { InsightsPagePayload } from '../src/wire.js';
 
-// → docs/spec/25-insights.md#spend-by-layer
+// → docs/spec/insights.md#spend-by-layer
 
 const DAY = 24 * 3_600_000;
 const NOW = 100 * DAY;

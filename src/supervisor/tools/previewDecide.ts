@@ -13,7 +13,7 @@ import {
   type SupervisorToolFactory,
 } from './context.js';
 
-// → docs/spec/42-previews.md#the-decision
+// → docs/spec/previews.md#the-decision
 
 const schema = z.object({
   pr: z.number().int().positive().describe('The pull request it is for: one of your goal’s open pull requests.'),

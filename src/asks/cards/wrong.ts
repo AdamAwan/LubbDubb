@@ -1,6 +1,6 @@
 import { authoredFrame, goalTag, taskOf, type FamilyCards } from './card.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 export const WRONG_CARDS: FamilyCards<'wrong'> = {
   watch: {

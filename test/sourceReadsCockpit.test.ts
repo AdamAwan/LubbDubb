@@ -11,7 +11,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem } from './support/system.js';
 
-// → docs/spec/26-source-reads.md#in-the-cockpit
+// → docs/spec/source-reads.md#in-the-cockpit
 
 const MODULE = -1;
 

@@ -50,7 +50,7 @@ import { buildAdviceSplit } from './advice.js';
 import type { ProofFacts } from './shippedChecked.js';
 import { aimedThreads, buildTriageAim } from './triageAim.js';
 
-// → docs/spec/25-insights.md
+// → docs/spec/insights.md
 
 export const WINDOW_MS = 7 * 24 * 3_600_000;
 

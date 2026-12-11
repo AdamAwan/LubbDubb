@@ -23,7 +23,7 @@ import { gitRepo } from './support/gitRepo.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/24-module-supervisor.md
+// → docs/spec/module-supervisor.md
 
 const FEATURE = 50;
 const LONE = 60;

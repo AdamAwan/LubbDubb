@@ -1,6 +1,6 @@
 import type { DiscussionEntry } from '../types.js';
 
-// → docs/spec/40-discussions.md#what-agents-read, docs/spec/16-inbox.md#private-until-shared
+// → docs/spec/40-discussions.md#what-agents-read, docs/spec/inbox.md#private-until-shared
 
 export const INBOX_PRIVATE_AUTHOR = 'operator (via the inbox)';
 

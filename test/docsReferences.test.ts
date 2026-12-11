@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { isStub } from '../scripts/specMap.js';
 import { REPO_ROOT as ROOT } from './support/paths.js';
 
 const CHECKED_PREFIXES = ['src/', 'web/', 'test/', 'scripts/', 'docs/spec/'];
@@ -73,7 +74,7 @@ test('every relative link in a CLAUDE.md resolves, and the root lists every dire
 test('every spec document the index lists exists, and every spec is listed', () => {
   const index = readFileSync(join(ROOT, 'docs/README.md'), 'utf8');
   const listed = new Set([...index.matchAll(/\(spec\/([0-9a-z-]+\.md)\)/g)].map((m) => m[1]!));
-  const present = readdirSync(join(ROOT, 'docs/spec')).filter((f) => f.endsWith('.md'));
+  const present = readdirSync(join(ROOT, 'docs/spec')).filter((f) => f.endsWith('.md') && !isStub(f));
 
   assert.deepEqual(
     present.filter((f) => !listed.has(f)),
@@ -116,7 +117,7 @@ const INVARIANT = /^- \*\*.+\*\*.* → \[§\]\(#([^)]+)\) · (?:`(test\/[A-Za-z0
 
 test('every spec opens with an Invariants list, each line linking its section and its test or _no test_', () => {
   const problems: string[] = [];
-  for (const file of readdirSync(join(ROOT, 'docs/spec')).filter((f) => f.endsWith('.md'))) {
+  for (const file of readdirSync(join(ROOT, 'docs/spec')).filter((f) => f.endsWith('.md') && !isStub(f))) {
     const text = readFileSync(join(ROOT, 'docs/spec', file), 'utf8');
     const lines = text.split(/\r?\n/);
     const first = lines.findIndex((l) => l.startsWith('## '));

@@ -2,7 +2,7 @@ import type { Escalation, HumanTask } from '../../types.js';
 import type { AskUrgency } from '../askRow.js';
 import type { AskDraft, AskInputs } from '../queue.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 /** Every kind, by the family Needs you draws it in. Adding a kind here is the whole of declaring it. */
 export const FAMILY_KINDS = {
@@ -49,7 +49,7 @@ export interface AskFrame {
   why: string;
   /** What stands still until it is answered, or null where nothing does. One line. */
   waiting: string | null;
-  /** What the issue is, where the author said. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  /** What the issue is, where the author said. → docs/spec/needs-you.md#what-an-author-must-say */
   issue?: string;
   /** What the person is expected to do, where the author said. One line. */
   expected?: string;

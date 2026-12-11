@@ -1,7 +1,7 @@
 import { supervisorMark } from '../escalation/context.js';
 import type { SupervisorDeps } from './deps.js';
 
-// → docs/spec/02-supervisor.md#the-wake
+// → docs/spec/supervisor.md#the-wake
 
 export function openCards(
   deps: Pick<SupervisorDeps, 'store'>,

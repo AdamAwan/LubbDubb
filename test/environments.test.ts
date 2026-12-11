@@ -312,7 +312,7 @@ test('a landing the clone placed off the integration branch leaves the goal’s 
 test('every goal is read off one pass, and says what reading that goal alone would', () => {
   /* The cockpit read every goal's reach by re-walking the whole work graph once per goal: seconds a
      build on a months-old graph. One pass must still answer each goal as its own read did.
-     → docs/spec/13-store-reads.md#a-cold-read-is-not-the-only-slow-part */
+     → docs/spec/store.md#a-cold-read-is-not-the-only-slow-part */
   const renumber = (nodes: WorkNode[], goal: number, offset: number): WorkNode[] =>
     nodes.map((n) => {
       const swap = (ref: string | null) =>

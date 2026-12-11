@@ -10,7 +10,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/04-post-merge.md#the-proof-plan, docs/spec/07-project-knowledge.md#what-the-project-supplies
+// → docs/spec/post-merge.md#the-proof-plan, docs/spec/project-knowledge.md#what-the-project-supplies
 
 const GOAL = 12;
 

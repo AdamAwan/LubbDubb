@@ -1,4 +1,4 @@
-// → docs/spec/17-standup.md#the-answer
+// → docs/spec/standup.md#the-answer
 
 const TEXT_MAX = 20_000;
 

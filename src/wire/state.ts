@@ -160,14 +160,14 @@ export interface CockpitState {
   build: BuildReading;
   /** → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching */
   fleetStall: FleetStall | null;
-  /** What each pulse pass did on the last cycle that reached it. → docs/spec/23-pulse.md#in-the-cockpit */
+  /** What each pulse pass did on the last cycle that reached it. → docs/spec/pulse.md#in-the-cockpit */
   pulse: PulseReading;
   retainedRuns: Issue[];
   archivedPullRequests: PullRequest[];
   plans: PlanView[];
   pets: PetState | null;
   localRun: LocalRunView | null;
-  /** The local queue at a glance, for the top bar's chip; null where the queue is off. → docs/spec/37-the-local-queue.md#in-the-cockpit */
+  /** The local queue at a glance, for the top bar's chip; null where the queue is off. → docs/spec/local-queue.md#in-the-cockpit */
   localQueue: LocalQueueGlance | null;
   localRunTargets: LocalRunTargetView[];
   /**
@@ -265,7 +265,7 @@ export interface CockpitState {
   handledOpen: number;
   /** Whether a Claude chat is running `/lubbdubb:listen`, and what it was sent. → docs/spec/44-needs-you.md */
   listener: ListenerView;
-  /** Every supervisor's line and the newest feed rows. → docs/spec/06-feed.md#streaming */
+  /** Every supervisor's line and the newest feed rows. → docs/spec/feed.md#streaming */
   supervisor: SupervisorSection;
 }
 

@@ -7,7 +7,7 @@ import { Segmented } from './segmented.js';
 import { Tag, type TagTone } from './tag.js';
 import { relTime } from './util.js';
 
-// → docs/spec/26-source-reads.md#the-history
+// → docs/spec/source-reads.md#the-history
 
 const REFRESH_MS = 30_000;
 

@@ -8,7 +8,7 @@ import { aheadOf } from '../components/FeedRows.js';
 import { Ref } from '../components/refs.js';
 import { age, relTime } from '../components/util.js';
 
-// → docs/spec/11-needs-you.md#the-orchestrator-strip
+// → docs/spec/needs-you.md#the-orchestrator-strip
 
 function Cell({
   label,

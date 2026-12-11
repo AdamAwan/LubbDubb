@@ -24,7 +24,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 - **`StreamJsonSession.kill()` sets status `killed` _before_ signalling the child.** An exit that
   arrives synchronously — the test fake delivers one — would otherwise read as a crash, and a crash
   of a resumable session is auto-resumed: the kill would relaunch the agent it meant to stop.
-  → [08](../../docs/spec/08-runtime.md#one-runtime)
+  → [runtime](../../docs/spec/runtime.md#one-runtime)
 - **The account's 5h/weekly windows are read off `rate_limit_event` beside the park, by a second
   function that must stay one.** It fires on **every ordinary turn**, so folded into `rateLimitPark`
   it is one edit from parking the fleet on a reading that says there is room. Freshest wins by

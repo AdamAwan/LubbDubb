@@ -3,7 +3,7 @@ import { answerGapsNote, answersFixOrigin } from '../../../pr/prAnswers.js';
 import type { StageContext } from '../context.js';
 import type { PrConcern } from './concern.js';
 
-// → docs/spec/41-answers-on-a-pull-request.md#striving-for-green
+// → docs/spec/pull-request-answers.md#striving-for-green
 
 export function answersFixConcern(pr: PullRequest, s: StageContext): PrConcern | null {
   if (s.prAnswersSkill === null) return null;

@@ -72,7 +72,7 @@ export class HistoryRetentionDesk {
     void this.sweep();
   }
 
-  /** → docs/spec/06-feed.md#retention @returns how many feed rows were removed. */
+  /** → docs/spec/feed.md#retention @returns how many feed rows were removed. */
   sweepFeed(): number {
     if (!this.feedWindow.enabled || !this.deps.store.open) return 0;
     try {
@@ -87,7 +87,7 @@ export class HistoryRetentionDesk {
     }
   }
 
-  /** → docs/spec/14-priorities.md#the-record, 17-standup.md#the-record, 20-signals.md#the-record */
+  /** → docs/spec/priorities.md#the-record, docs/spec/standup.md#the-record, docs/spec/signals.md#the-record */
   private sweepHistory(label: string, deleteBefore: (iso: string) => number): void {
     if (!this.feedWindow.enabled || !this.deps.store.open) return;
     try {

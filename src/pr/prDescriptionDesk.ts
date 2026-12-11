@@ -11,7 +11,7 @@ interface PrDescriptionDeskDeps {
   sink: ActionSink;
   store: Store;
   errors?: ErrorRecorder;
-  /** The answers block a pull request carries, composed into every body pushed. → docs/spec/41-answers-on-a-pull-request.md#the-block */
+  /** The answers block a pull request carries, composed into every body pushed. → docs/spec/pull-request-answers.md#the-block */
   answersBlock?: (prNumber: number) => string | null;
 }
 

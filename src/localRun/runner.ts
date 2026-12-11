@@ -349,7 +349,7 @@ ${RESUME_RULES}`);
     this.emit('changed');
   }
 
-  /** What holds the environment, as far as the local run knows. → docs/spec/37-the-local-queue.md#a-stack-nobody-owns */
+  /** What holds the environment, as far as the local run knows. → docs/spec/local-queue.md#a-stack-nobody-owns */
   holder(): Promise<string | null> {
     return localRunHolder(this.deps.store, this.deps.ports, this.checkoutDir());
   }
@@ -366,7 +366,7 @@ ${RESUME_RULES}`);
     });
   }
 
-  /** Runs the stop instruction where a run nobody holds left its stack. → docs/spec/37-the-local-queue.md#a-stack-nobody-owns */
+  /** Runs the stop instruction where a run nobody holds left its stack. → docs/spec/local-queue.md#a-stack-nobody-owns */
   private async freeCheckout(dir: string, runId: string | null, why: string): Promise<void> {
     try {
       const before = await heldPorts(this.deps.ports, dir);

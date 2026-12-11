@@ -470,7 +470,7 @@ export const GOAL_TAB_OF: Record<GoalSection, GoalTab> = {
  * the one obligation nothing owes unless an environment declares a `watch` block, and a tab
  * for a window that can never open is a stage the goal can never reach. `supervisor` is drawn only
  * where supervisors decide, and is a place rather than an obligation.
- * → docs/spec/17-cockpit.md#the-panes, docs/spec/06-feed.md#in-the-cockpit
+ * → docs/spec/17-cockpit.md#the-panes, docs/spec/feed.md#in-the-cockpit
  */
 export function goalPanes(page: GoalPageView): GoalTab[] {
   return GOAL_TABS.filter((tab) => paneDrawn(page, tab));

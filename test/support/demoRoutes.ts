@@ -9,7 +9,7 @@ import { workReading } from './demo/work.js';
 
 export { demoStory } from './demoStory.js';
 
-// → docs/spec/10-development.md#the-hosted-demo
+// → docs/spec/development.md#the-hosted-demo
 
 /** The demo's answer to one page's read, keyed by exact pathname; built per request so relative times stay fresh. */
 export type DemoRoutes = Readonly<Record<string, (url: URL, now: number) => unknown>>;

@@ -15,7 +15,7 @@ import type {
   PullRequest,
 } from '../types.js';
 
-// → docs/spec/41-answers-on-a-pull-request.md
+// → docs/spec/pull-request-answers.md
 
 export const PR_ANSWER_QUESTIONS: readonly PrAnswerQuestion[] = ['asked-for', 'undone', 'missing', 'reach'];
 

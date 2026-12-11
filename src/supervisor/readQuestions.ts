@@ -8,7 +8,7 @@ import type { Store } from '../store/store.js';
 import type { QuestionAnswer, QuestionQuote, ReadQuestion, ReadRow, ReadRun, ReadSpec } from '../types.js';
 import type { SupervisorEvents } from './events.js';
 
-// → docs/spec/26-source-reads.md#questions
+// → docs/spec/source-reads.md#questions
 
 /** What a question's turn is handed at most; the items past it are named, not sent. */
 const MESSAGE_MAX = 60_000;

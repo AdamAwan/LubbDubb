@@ -3,7 +3,7 @@ import { enqueueArrivals } from './arrivals.js';
 import type { SupervisorDeps } from './deps.js';
 import { raiseWatchLimits, startWatches, watchLimitReached } from './watch.js';
 
-// → docs/spec/04-post-merge.md#timers
+// → docs/spec/post-merge.md#timers
 
 const MIN_MINUTES = 5;
 const MAX_MINUTES = 14 * 24 * 60;

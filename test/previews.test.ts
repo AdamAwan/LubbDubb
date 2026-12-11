@@ -14,7 +14,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/42-previews.md
+// → docs/spec/previews.md
 
 const GOAL = 12;
 const PR = 40;

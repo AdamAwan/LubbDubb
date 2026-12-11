@@ -15,7 +15,7 @@ import { checked, optionalText } from '../validation.js';
 import { localCaptureSignerFor } from './artifacts.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/37-the-local-queue.md#in-the-cockpit
+// → docs/spec/local-queue.md#in-the-cockpit
 
 const RECENT = 20;
 

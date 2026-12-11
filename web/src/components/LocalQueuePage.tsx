@@ -9,7 +9,7 @@ import { Page } from './Page.js';
 import { Ref } from './refs.js';
 import { relTime } from './util.js';
 
-// → docs/spec/37-the-local-queue.md#in-the-cockpit
+// → docs/spec/local-queue.md#in-the-cockpit
 
 const REFRESH_MS = 5_000;
 

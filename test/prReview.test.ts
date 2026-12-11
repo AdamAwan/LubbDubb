@@ -45,7 +45,7 @@ function build(review: Partial<typeof DEFAULT_PR_REVIEW> = {}, repoRoot?: string
   return { system, worktrees };
 }
 
-// → docs/spec/20-signals.md#who-reads-them-at-review
+// → docs/spec/signals.md#who-reads-them-at-review
 test('the review is handed the signals stored on its goal, appended after the prompt', async () => {
   const { system } = build({ enabled: true });
   system.store.signals.startRefresh('sig');

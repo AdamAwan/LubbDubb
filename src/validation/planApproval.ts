@@ -51,7 +51,7 @@ export interface CheckSetStanding {
    * Whether `accepted: false` means a live record — authored, or sent back and carrying the
    * planner's `note` — rather than no check-set record ever existing for this goal. A caller
    * refusing on "not accepted" reads this, not `authoredAt` alone: a reject clears the stamp but
-   * the operator still has not accepted the set. → docs/spec/04-post-merge.md#a-sent-back-check-set-is-not-accepted
+   * the operator still has not accepted the set. → docs/spec/post-merge.md#a-sent-back-check-set-is-not-accepted
    */
   awaitingAccept?: boolean;
 }

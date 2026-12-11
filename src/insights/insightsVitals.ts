@@ -5,7 +5,7 @@ import { clippedMs, median, quantile, within, type Stretch } from './agentTime.j
 import { roundUsd } from './issueSpend.js';
 import { shippedCheckedVital, type ProofFacts } from './shippedChecked.js';
 
-// → docs/spec/25-insights.md#vitals
+// → docs/spec/insights.md#vitals
 
 const WORSE_BY = 0.25;
 

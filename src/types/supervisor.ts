@@ -1,4 +1,4 @@
-// → docs/spec/02-supervisor.md, docs/spec/03-moves.md, docs/spec/04-post-merge.md, docs/spec/06-feed.md
+// → docs/spec/supervisor.md, docs/spec/moves.md, docs/spec/post-merge.md, docs/spec/feed.md
 
 export type SupervisorStatus = 'idle' | 'waking' | 'retired';
 
@@ -16,7 +16,7 @@ export interface Supervisor {
   createdAt: string;
 }
 
-/** A feature's or module's claim for its work, read by the ranking. → docs/spec/14-priorities.md#the-owners-case */
+/** A feature's or module's claim for its work, read by the ranking. → docs/spec/priorities.md#the-owners-case */
 export interface OwnerCase {
   owner: number;
   text: string;
@@ -25,7 +25,7 @@ export interface OwnerCase {
 
 export type SupervisorWakeOutcome = 'ok' | 'failed' | 'unlaunched' | 'limited';
 
-/** One wake: when it ran, in which session, how it ended and what it cost. → docs/spec/02-supervisor.md#the-turn */
+/** One wake: when it ran, in which session, how it ended and what it cost. → docs/spec/supervisor.md#the-turn */
 export interface SupervisorWake {
   wakeId: string;
   goal: number;
@@ -101,7 +101,7 @@ export interface SupervisorEvent {
   createdAt: string;
   wakeId: string | null;
   deliveredAt: string | null;
-  /** Held for the next wake without causing one. → docs/spec/02-supervisor.md#events */
+  /** Held for the next wake without causing one. → docs/spec/supervisor.md#events */
   held: boolean;
 }
 
@@ -154,7 +154,7 @@ export interface ProofItem {
   passWhen: string;
   seenWhen?: string;
   environment?: string;
-  /** A `local` item's pull request, by branch, for a goal with more than one. → docs/spec/37-the-local-queue.md#the-entry */
+  /** A `local` item's pull request, by branch, for a goal with more than one. → docs/spec/local-queue.md#the-entry */
   branch?: string;
 }
 
@@ -216,7 +216,7 @@ export interface TranscriptUsage {
 
 export type TranscriptRole = 'wake' | 'assistant' | 'thinking' | 'tool_call' | 'tool_result' | 'compaction';
 
-/** One entry of a supervisor's saved conversation. → docs/spec/06-feed.md#the-transcript */
+/** One entry of a supervisor's saved conversation. → docs/spec/feed.md#the-transcript */
 export interface TranscriptEntry {
   at: string | null;
   role: TranscriptRole;
@@ -234,7 +234,7 @@ export type ShelfStatus = 'shelved' | 'answered' | 'resumed' | 'dropped';
 /**
  * A worker its supervisor stopped while it waited on the operator, so its slot could go to other work.
  * Holds the origin, the branch and the worktree until it is resumed or dropped.
- * → docs/spec/15-shelving.md
+ * → docs/spec/shelving.md
  */
 export interface Shelf {
   id: string;
@@ -259,7 +259,7 @@ export interface Shelf {
 /** `passed_up`: its feature supervisor put it to its module supervisor, where it now waits. */
 export type FeatureQuestionStatus = 'open' | 'answered' | 'forwarded' | 'passed_up';
 
-/** A goal supervisor's question, put to its feature supervisor before the operator. → docs/spec/22-feature-supervisor.md#questions */
+/** A goal supervisor's question, put to its feature supervisor before the operator. → docs/spec/feature-supervisor.md#questions */
 export interface FeatureQuestion {
   id: number;
   feature: number;
@@ -268,10 +268,10 @@ export interface FeatureQuestion {
   options: string[] | null;
   recommend: string | null;
   reason: string;
-  /** What the issue is and what the operator must do, as the asker said. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  /** What the issue is and what the operator must do, as the asker said. → docs/spec/needs-you.md#what-an-author-must-say */
   situation: string | null;
   expected: string | null;
-  /** The goal said only the operator can settle it: its feature passes it on and never answers it. → docs/spec/22-feature-supervisor.md#questions */
+  /** The goal said only the operator can settle it: its feature passes it on and never answers it. → docs/spec/feature-supervisor.md#questions */
   operatorOnly: boolean;
   status: FeatureQuestionStatus;
   answer: string | null;
@@ -280,7 +280,7 @@ export interface FeatureQuestion {
   settledAt: string | null;
 }
 
-/** A module a project's extension named; its supervisor's key is `-id`. → docs/spec/24-module-supervisor.md#one-more-supervisor */
+/** A module a project's extension named; its supervisor's key is `-id`. → docs/spec/module-supervisor.md#one-more-supervisor */
 export interface SupervisedModule {
   id: number;
   name: string;
@@ -293,7 +293,7 @@ export type ModuleQuestionStatus = 'open' | 'answered' | 'forwarded';
 
 /**
  * A question put to a module supervisor by a feature's: a goal's it could not answer (`goal` set), or
- * its own (`goal` null). → docs/spec/24-module-supervisor.md#questions
+ * its own (`goal` null). → docs/spec/module-supervisor.md#questions
  */
 export interface ModuleQuestion {
   id: number;
@@ -306,7 +306,7 @@ export interface ModuleQuestion {
   reason: string;
   /** What the feature supervisor added when it passed the question up. */
   note: string | null;
-  /** What the issue is and what the operator must do, as the asker said. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  /** What the issue is and what the operator must do, as the asker said. → docs/spec/needs-you.md#what-an-author-must-say */
   situation: string | null;
   expected: string | null;
   status: ModuleQuestionStatus;
@@ -314,7 +314,7 @@ export interface ModuleQuestion {
   escalationId: string | null;
   createdAt: string;
   settledAt: string | null;
-  /** The gap the feature labelled it with when it passed it up. → docs/spec/25-insights.md#labels */
+  /** The gap the feature labelled it with when it passed it up. → docs/spec/insights.md#labels */
   gap: { label: string; line: string; source: string | null } | null;
   /** The goal's `FeatureQuestion` it was passed up from; null for a feature's own. */
   fromQuestion: number | null;

@@ -2,7 +2,7 @@ import { basename } from 'node:path';
 import { runGit } from '../git/gitCli.js';
 import { shortBranch, type Blocked, type SlotReading, type WorktreeEntry } from './slots.js';
 
-// → docs/v1/09-execution.md#exhaustion, docs/spec/02-supervisor.md#the-wake
+// → docs/v1/09-execution.md#exhaustion, docs/spec/supervisor.md#the-wake
 
 const SALVAGE_REFS = 'refs/lubbdubb/salvage';
 

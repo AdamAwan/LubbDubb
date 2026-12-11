@@ -10,7 +10,7 @@ import { Held, MoreParts, PartName } from './goalLineBits.js';
 import { Star, gold } from './goalLinePriority.js';
 import { OwnerLabel, type Head } from './goalLineOwners.js';
 
-// → docs/spec/11-needs-you.md#the-line
+// → docs/spec/needs-you.md#the-line
 
 export const HEAD = 26;
 export const ROW = 30;

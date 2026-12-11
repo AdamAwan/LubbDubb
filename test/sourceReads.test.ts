@@ -15,7 +15,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/26-source-reads.md
+// → docs/spec/source-reads.md
 
 const FEATURE = 50;
 

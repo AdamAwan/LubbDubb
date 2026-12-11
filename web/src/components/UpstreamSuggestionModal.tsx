@@ -5,7 +5,7 @@ import { Button, ButtonRow } from './button.js';
 import { Modal } from './Modal.js';
 import { copyText, ExtLink } from './util.js';
 
-// → docs/spec/25-insights.md#raising-it-on-lubbdubb
+// → docs/spec/insights.md#raising-it-on-lubbdubb
 
 type Suggestion = NonNullable<UpstreamSuggestionPayload['suggestion']>;
 

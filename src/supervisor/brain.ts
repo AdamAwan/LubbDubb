@@ -3,7 +3,7 @@ import type { TurnOutcome } from '../agents/headlessTurn.js';
 
 export type { TurnOutcome };
 
-// → docs/spec/02-supervisor.md#the-turn
+// → docs/spec/supervisor.md#the-turn
 
 export interface TurnInput {
   goal: number;

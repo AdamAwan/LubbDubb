@@ -9,7 +9,7 @@ import { Ref } from './refs.js';
 import { relTime } from './util.js';
 import { WaitingQuestions } from './waitingQuestions.js';
 
-// → docs/spec/22-feature-supervisor.md#in-the-cockpit
+// → docs/spec/feature-supervisor.md#in-the-cockpit
 
 /** A feature's supervisor: what it holds as the feature's requirements, and the goals it speaks for. */
 export function FeatureSupervisorCard({ line, view }: { line: FeatureSupervisorLine; view: CockpitView }): JSX.Element {

@@ -3,7 +3,7 @@ import { toolSchema } from '../../mcp/schema.js';
 import { shelveWorker as shelve, waitingWorkers } from '../shelves.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
-// → docs/spec/15-shelving.md#shelving
+// → docs/spec/shelving.md#shelving
 
 const schema = z.object({
   agent: z

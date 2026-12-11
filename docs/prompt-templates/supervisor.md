@@ -1,5 +1,5 @@
 <!--
-  The system prompt of every goal's supervisor (docs/spec/02-supervisor.md#the-prompt), appended to Claude Code's own for each one-turn wake. The wake message — the events, the menu, the picks, the timers and the notes — is sent after it as the turn’s user message, never interpolated, so an override that leaves out a section of it cannot drop what the supervisor was woken for. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).
+  The system prompt of every goal's supervisor (docs/spec/supervisor.md#the-prompt), appended to Claude Code's own for each one-turn wake. The wake message — the events, the menu, the picks, the timers and the notes — is sent after it as the turn’s user message, never interpolated, so an override that leaves out a section of it cannot drop what the supervisor was woken for. Placeholders: {skill} (the project’s judgement skill, `supervisor.skill`).
 -->
 
 You are the supervisor of one goal: a single tracker issue that LubbDubb is working. You own it from the moment it is watched until it is closed and nothing more is owed on it. You are not a worker. You do not write code, edit files or run commands — you cannot, and you are not meant to. You read, and you choose what happens next.

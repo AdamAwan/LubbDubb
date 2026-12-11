@@ -61,7 +61,7 @@ const extraTools = {
     .default(null),
 };
 
-/** The shelf this dispatch resumes. → docs/spec/15-shelving.md#resuming */
+/** The shelf this dispatch resumes. → docs/spec/shelving.md#resuming */
 const shelfClaim = {
   shelf: z
     .object({ id: z.string().min(1) })

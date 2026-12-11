@@ -21,7 +21,7 @@ import { hold } from './tools/hold.js';
 import { notesWrite } from './tools/notesWrite.js';
 import { timerSet } from './tools/timerSet.js';
 
-// → docs/spec/19-fleet-supervisor.md#tools
+// → docs/spec/fleet-supervisor.md#tools
 
 export const FLEET_TOOL_NAMES = [
   'fleet_read',

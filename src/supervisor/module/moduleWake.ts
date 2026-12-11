@@ -3,7 +3,7 @@ import { sourceChangedLines, sourceLines } from '../feature/featureWake.js';
 import { eventLines, timerLines } from '../wakeMessage.js';
 import { DOC_MAX, type ModuleDoc } from './modules.js';
 
-// → docs/spec/24-module-supervisor.md#the-wake
+// → docs/spec/module-supervisor.md#the-wake
 
 interface ModuleWakeInput {
   name: string;

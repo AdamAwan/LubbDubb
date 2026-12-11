@@ -24,7 +24,7 @@ import { Callout, type CalloutControl } from './goalLineCallout.js';
 import { Express, Halo, Sparks, gold } from './goalLinePriority.js';
 import { OwnerStop, featureKey, moduleKey, type Head } from './goalLineOwners.js';
 
-// → docs/spec/11-needs-you.md#the-line
+// → docs/spec/needs-you.md#the-line
 
 const WIDTH = 1000;
 /** The owner stations, Module and Feature, stand upstream of Plan. */

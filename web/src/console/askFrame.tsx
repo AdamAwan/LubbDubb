@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import type { AskFrame } from '../types.js';
 
-// → docs/spec/11-needs-you.md#one-card
+// → docs/spec/needs-you.md#one-card
 
 /** The lines every card carries, in the same place and the same words whatever its kind. */
 export function AskFrameLines({ frame }: { frame: AskFrame }): JSX.Element | null {

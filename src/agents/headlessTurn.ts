@@ -11,7 +11,7 @@ import {
 } from './streamJsonSession.js';
 import type { AgentUsage } from '../types.js';
 
-// → docs/spec/02-supervisor.md#the-turn, docs/spec/14-priorities.md#the-turn
+// → docs/spec/supervisor.md#the-turn, docs/spec/priorities.md#the-turn
 
 const TURN_LIMIT_MS = 10 * 60_000;
 const EXIT_GRACE_MS = 30_000;

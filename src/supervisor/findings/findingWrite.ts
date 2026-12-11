@@ -9,7 +9,7 @@ import type { BeforeAfterCheck } from '../../types.js';
 import type { SupervisorDeps } from '../deps.js';
 import { findingOwner } from './owner.js';
 
-// → docs/spec/25-insights.md#who-counts-and-who-judges
+// → docs/spec/insights.md#who-counts-and-who-judges
 
 const WHY_MAX = 600;
 const ACTIONS_MAX = 3;

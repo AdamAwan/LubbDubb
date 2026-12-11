@@ -3,7 +3,7 @@ import { within } from './agentTime.js';
 import { action, line, type Detected, type Draft } from './findingParts.js';
 import type { FindingsInput } from './findings.js';
 
-// → docs/spec/25-insights.md#flaky-checks
+// → docs/spec/insights.md#flaky-checks
 
 const FLAKY_MIN_PRS = 2;
 

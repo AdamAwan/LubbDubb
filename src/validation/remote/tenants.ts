@@ -191,7 +191,7 @@ interface ResolvedTenant {
   /**
    * The identifier a project-supplied command receives as `LUBBDUBB_TENANT`. It is the same string as
    * `standing.tenant` wherever a shape supplied one, and it never reaches a committed project layer.
-   * → docs/spec/30-remote-validation.md
+   * → docs/spec/remote-validation.md
    */
   value: string | null;
 }
@@ -202,7 +202,7 @@ interface ResolvedTenant {
  * Whichever shape answers, the `key` a run is locked on is the tenant's own name — a `tenantEnv`'s
  * trimmed value included, because a tenant's name is its name. An environment declaring no shape at
  * all locks on the empty string, which is the absence rather than a name the harness made up.
- * → docs/spec/30-remote-validation.md
+ * → docs/spec/remote-validation.md
  */
 export function resolveTenant(input: {
   environment: EnvironmentConfig;
@@ -250,7 +250,7 @@ export function resolveTenant(input: {
  * A per-operator tenant: the variable where it is set, else the operator's own config entry. Either
  * way the name is drawn as itself. A variable set to whitespace alone falls through to the config
  * entry rather than resolving to a blank tenant.
- * → docs/spec/30-remote-validation.md
+ * → docs/spec/remote-validation.md
  */
 function fromTenantEnv(input: {
   environment: EnvironmentConfig;

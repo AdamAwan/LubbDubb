@@ -6,7 +6,7 @@ import { buildVitals, countWindow, firstSendBacks, type Counting } from '../src/
 import { verdictOf } from '../src/insights/insightsTrends.js';
 import type { Agent, AgentSpan, TaskSummary } from '../src/types.js';
 
-// → docs/spec/25-insights.md
+// → docs/spec/insights.md
 
 const HOUR = 3_600_000;
 const T0 = Date.parse('2026-12-01T00:00:00.000Z');

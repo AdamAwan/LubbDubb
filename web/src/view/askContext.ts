@@ -6,7 +6,7 @@ import { goalNumber } from './goalRefs.js';
 import { capitalise } from './capitalise.js';
 import { plural } from './plural.js';
 
-// → docs/spec/11-needs-you.md#beside-the-ask
+// → docs/spec/needs-you.md#beside-the-ask
 
 /** The feed kinds that carry the supervisor's own reason for what it did. */
 const THINKING = new Set(['asked', 'decided', 'action']);

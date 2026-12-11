@@ -9,7 +9,7 @@ import { Ref } from './refs.js';
 import { relTime } from './util.js';
 import { WaitingQuestions } from './waitingQuestions.js';
 
-// → docs/spec/24-module-supervisor.md#in-the-cockpit
+// → docs/spec/module-supervisor.md#in-the-cockpit
 
 /** A module's supervisor: its decisions not yet in the module's document, and the features it speaks for. */
 export function ModuleSupervisorCard({ line, view }: { line: ModuleSupervisorLine; view: CockpitView }): JSX.Element {

@@ -1,5 +1,5 @@
 <!--
-  Sent to the worker the cockpit’s Promote press dispatches (docs/spec/26-source-reads.md#promoting-a-script), which moves a local source script into the project’s sources folder (`sources.folder`) and opens a pull request. The folder, the sources skill, the manifest entry and the code are appended after it, never interpolated. Placeholders: {name} (the script).
+  Sent to the worker the cockpit’s Promote press dispatches (docs/spec/source-reads.md#promoting-a-script), which moves a local source script into the project’s sources folder (`sources.folder`) and opens a pull request. The folder, the sources skill, the manifest entry and the code are appended after it, never interpolated. Placeholders: {name} (the script).
 -->
 
 Promote the local source script `{name}` into this project's sources skill, so every developer's LubbDubb loads it and a reviewer can read it.

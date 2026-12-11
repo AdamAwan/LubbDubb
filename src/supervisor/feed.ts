@@ -3,7 +3,7 @@ import type { Store } from '../store/store.js';
 import type { FeedKind, FeedRow } from '../types.js';
 import { isReserved } from './fleet.js';
 
-// → docs/spec/06-feed.md
+// → docs/spec/feed.md
 
 interface SupervisorFeedEvents {
   appended: [FeedRow];

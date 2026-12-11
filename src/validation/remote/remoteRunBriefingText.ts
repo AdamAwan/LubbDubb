@@ -171,7 +171,7 @@ interface BriefingInput {
  *
  * The tenant is named here as itself, a `tenantEnv`'s trimmed value included, so `LUBBDUBB_TENANT`
  * reads as the literal name rather than as a `$VARIABLE` the agent's shell would expand.
- * → docs/spec/30-remote-validation.md
+ * → docs/spec/remote-validation.md
  */
 export function briefing(input: BriefingInput): string {
   return [

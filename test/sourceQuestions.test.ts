@@ -13,7 +13,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/26-source-reads.md#questions
+// → docs/spec/source-reads.md#questions
 
 const MODULE = -1;
 const GOAL = 12;

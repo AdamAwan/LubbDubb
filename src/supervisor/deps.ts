@@ -14,7 +14,7 @@ import type { ShelfAgents } from './shelves.js';
 import type { SlotReading } from '../worktree/slots.js';
 import type { ProjectSkills } from '../skills/projectSkills.js';
 
-// → docs/spec/02-supervisor.md#tools
+// → docs/spec/supervisor.md#tools
 
 export interface MenuReader {
   menuFor(goal: number): MenuItem[];
@@ -35,15 +35,15 @@ export interface SupervisorDeps {
   agents: ShelfAgents;
   /** The linked app errors, as the Errors tab reads them; what the fleet supervisor reads. */
   appErrors: { read(now: number): Promise<AppErrorsPayload> };
-  /** Reads the project's sources for a supervisor, guarded and recorded. → docs/spec/26-source-reads.md */
+  /** Reads the project's sources for a supervisor, guarded and recorded. → docs/spec/source-reads.md */
   reads: SourceReads;
   questions: ReadQuestions;
   /** Whether the tracker can write this part of a ticket, so a change it cannot make is never put to the operator. */
   canSetIssueField: (field: IssueField) => boolean;
-  /** The worktree pool as a dispatch would find it now. → docs/spec/02-supervisor.md#the-wake */
+  /** The worktree pool as a dispatch would find it now. → docs/spec/supervisor.md#the-wake */
   slots: () => Promise<SlotReading>;
-  /** The local queue's desk, built after the supervisor and bound in by `buildSystem`. → docs/spec/37-the-local-queue.md */
+  /** The local queue's desk, built after the supervisor and bound in by `buildSystem`. → docs/spec/local-queue.md */
   localQueue: () => LocalQueueDesk;
-  /** The project's skills, its own folders and its declared plugin's. → docs/spec/07-project-knowledge.md#where-a-skill-lives */
+  /** The project's skills, its own folders and its declared plugin's. → docs/spec/project-knowledge.md#where-a-skill-lives */
   skills: ProjectSkills;
 }

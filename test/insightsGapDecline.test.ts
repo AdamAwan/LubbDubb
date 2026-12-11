@@ -8,7 +8,7 @@ import { loadSupervisedConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/25-insights.md#from-a-declined-plan
+// → docs/spec/insights.md#from-a-declined-plan
 
 const GOAL = 12;
 const OTHER = 99;

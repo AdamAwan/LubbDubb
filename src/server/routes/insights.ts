@@ -18,7 +18,7 @@ import { watchLabelFor } from '../../watchLabels.js';
 import { checked, optionalText, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/25-insights.md
+// → docs/spec/insights.md
 
 const ActBody = z.object({
   subject: requiredText('subject required'),
@@ -93,7 +93,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
   );
 }
 
-/** The fleet's look now, and its suggestions for LubbDubb. → docs/spec/25-insights.md#raising-it-on-lubbdubb */
+/** The fleet's look now, and its suggestions for LubbDubb. → docs/spec/insights.md#raising-it-on-lubbdubb */
 function registerFleetLook(app: FastifyInstance, system: RouteContext['system']): void {
   const root = installRoot();
   const reporter = root === null ? null : new FaultReporter(root, system.config);

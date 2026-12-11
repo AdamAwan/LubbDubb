@@ -1,4 +1,4 @@
-// → docs/spec/43-review-across-parts.md
+// → docs/spec/review-across-parts.md
 
 /** A goal's open pull requests and the unhandled review threads across them, while it has two or more. */
 export interface ReviewRound {

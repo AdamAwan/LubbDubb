@@ -11,7 +11,7 @@ import { anyBossLive, liveOwners, tellSourceChanged } from '../supervisor/source
 import type { AgentRuntime, BuildOptions, Foundation } from './systemFoundation.js';
 import { launchableSpawner } from './systemSupervisor.js';
 
-// → docs/spec/20-signals.md
+// → docs/spec/signals.md
 
 export function buildSignals(
   config: Config,

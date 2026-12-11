@@ -1,7 +1,7 @@
 import type { QuestionAnswer, QuestionQuote, ReadQuestion, ReadSpec } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/26-source-reads.md#questions
+// → docs/spec/source-reads.md#questions
 
 interface QuestionRow {
   id: number;

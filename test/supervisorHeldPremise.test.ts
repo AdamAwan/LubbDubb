@@ -6,7 +6,7 @@ import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 import type { MenuItem } from '../src/types.js';
 
-// → docs/spec/02-supervisor.md#the-wake, docs/spec/02-supervisor.md#budget
+// → docs/spec/supervisor.md#the-wake, docs/spec/supervisor.md#budget
 
 const GOAL = 7;
 

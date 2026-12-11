@@ -3,7 +3,7 @@ import { within } from './agentTime.js';
 import { roundUsd } from './issueSpend.js';
 import type { WakeFact } from './supervisorSpend.js';
 
-// → docs/spec/25-insights.md#spend-by-layer
+// → docs/spec/insights.md#spend-by-layer
 
 const LAYERS: readonly SpendLayer[] = ['workers', 'goal', 'feature', 'module', 'fleet', 'other'];
 const GOAL_ROWS = 10;

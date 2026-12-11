@@ -1,6 +1,6 @@
 import type { LocalQueueCapture, LocalQueueEntry, LocalQueueHeld } from '../types.js';
 
-// → docs/spec/37-the-local-queue.md#in-the-cockpit
+// → docs/spec/local-queue.md#in-the-cockpit
 
 export interface LocalQueueEntryView extends LocalQueueEntry {
   title: string | null;

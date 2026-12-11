@@ -17,7 +17,7 @@ import { MCP_SERVER_ID } from './names.js';
 import { BRIDGE_PATH } from './server.js';
 import { SocketChannel } from './socketChannel.js';
 
-// → docs/spec/02-supervisor.md#tools
+// → docs/spec/supervisor.md#tools
 
 interface SupervisorChannelOptions {
   socketPath: string;

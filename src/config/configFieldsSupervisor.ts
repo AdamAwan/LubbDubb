@@ -1,6 +1,6 @@
 import type { ConfigField } from './configFields.js';
 
-// → docs/spec/09-configuration.md
+// → docs/spec/configuration.md
 
 export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
   { path: 'supervisor.model', type: 'string', access: 'plain', why: 'The model a supervisor’s turn runs on.' },

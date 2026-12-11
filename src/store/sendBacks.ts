@@ -1,7 +1,7 @@
 import type { SendBack, SendBackInput, SendBackKind } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/25-insights.md#send-backs
+// → docs/spec/insights.md#send-backs
 
 export class SendBackStore {
   constructor(private readonly ctx: StoreContext) {}

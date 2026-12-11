@@ -7,7 +7,7 @@ import { withAnswersBlock } from './prAnswersBlock.js';
 import { normaliseBody } from './prDescription.js';
 import { prState } from './prHealth.js';
 
-// → docs/spec/41-answers-on-a-pull-request.md#the-block
+// → docs/spec/pull-request-answers.md#the-block
 
 interface PrAnswersDeskDeps {
   sink: ActionSink;

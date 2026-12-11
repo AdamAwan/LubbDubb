@@ -361,7 +361,7 @@ export interface IssueCommentCapable {
   upsertIssueComment(input: IssueCommentInput): Promise<SendResult>;
 }
 
-/** A provider that writes some of the harness's comments to dedicated fields instead. → docs/spec/40-tracker-fields.md */
+/** A provider that writes some of the harness's comments to dedicated fields instead. → docs/spec/tracker-fields.md */
 export interface TrackerSlotCapable {
   slotField(slot: TrackerSlot | undefined): string | null;
   setIssueSlot(input: IssueSlotInput): Promise<SendResult>;

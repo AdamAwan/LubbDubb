@@ -24,7 +24,7 @@ npm start
 No config yet? Open Claude Code in the clone and run `/setup-lubbdubb`: it writes one with you.
 
 Your existing `lubbdubb.config.json` is used as it is. One key matters on day one
-([09](spec/09-configuration.md)):
+([configuration](spec/configuration.md)):
 
 | Key                | Default   | What it does                                                    |
 | ------------------ | --------- | --------------------------------------------------------------- |
@@ -45,7 +45,7 @@ Your existing `lubbdubb.config.json` is used as it is. One key matters on day on
 - A watched ticket gets a supervisor the first time the rules offer a move for it, and it wakes then
   to read its goal. A ticket whose next step is yours or a running worker's (a pull request in
   review, a close-out) gets one later, when a move is offered. Wakes are budgeted
-  ([02](spec/02-supervisor.md#budget)), so a large backlog fills in over a while rather than all at
+  ([supervisor](spec/supervisor.md#budget)), so a large backlog fills in over a while rather than all at
   once.
 - Nothing is dispatched for a goal until its supervisor picks it. A goal that looks idle is either
   waiting on its supervisor's next wake or waiting on you.
@@ -54,7 +54,7 @@ Your existing `lubbdubb.config.json` is used as it is. One key matters on day on
 ## Migrating in-flight work from v1
 
 v2 can start on a copy of v1's database and carry on from where v1 stopped
-([09](spec/09-configuration.md#migrating-from-v1)). Tested on a v1 database with goals at every
+([configuration](spec/configuration.md#migrating-from-v1)). Tested on a v1 database with goals at every
 stage (`test/migrateFromV1.test.ts`):
 
 1. **Stop v1 with Ctrl-C** and let it finish shutting down. Its running workers are stopped and
@@ -99,7 +99,7 @@ Code for teammates who do not run LubbDubb.
 
 A supervisor opens a conversation only when a Claude chat is running the listen loop
 (`/lubbdubb:listen`). With none listening it raises a card instead, so nothing is lost
-([05](spec/05-reaching-the-operator.md)).
+([reaching-the-operator](spec/reaching-the-operator.md)).
 
 ## If something looks wrong
 

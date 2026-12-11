@@ -1,4 +1,4 @@
-// → docs/spec/14-priorities.md
+// → docs/spec/priorities.md
 
 export type RankingStatus = 'running' | 'ok' | 'failed' | 'limited';
 

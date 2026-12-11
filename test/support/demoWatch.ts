@@ -2,7 +2,7 @@ import type { GoalEvidence, ProofItem, ProofPlan, SupervisorTimer } from '../../
 import type { WatchFeature, WatchFeatureReading, WatchGoal, WatchPayload } from '../../src/wire.js';
 import type { DemoRoutes } from './demoRoutes.js';
 
-// → docs/spec/10-development.md#the-hosted-demo
+// → docs/spec/development.md#the-hosted-demo
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

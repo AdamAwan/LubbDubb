@@ -57,7 +57,7 @@ export interface CycleTiming {
 /**
  * What became of one pulse pass on the cycle that last met it. `notDue`: its cadence had not come
  * round. `noRead`: it needs a fresh read and this cycle made none. `off`: the desk it drives is not
- * built on this deployment. → docs/spec/23-pulse.md#what-each-pass-did
+ * built on this deployment. → docs/spec/pulse.md#what-each-pass-did
  */
 export type PulsePassOutcome = 'ran' | 'notDue' | 'noRead' | 'off';
 

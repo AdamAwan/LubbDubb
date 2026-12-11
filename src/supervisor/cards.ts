@@ -12,7 +12,7 @@ import type { ModuleToolName } from './module/moduleTools.js';
 import type { SupervisorToolName } from './tools.js';
 import { feedRow, refuse, type SupervisorToolContext } from './tools/context.js';
 
-// → docs/spec/05-reaching-the-operator.md#a-card
+// → docs/spec/reaching-the-operator.md#a-card
 
 const MAX_OPEN_CARDS = 3;
 
@@ -27,9 +27,9 @@ interface CardInput {
   options?: string[];
   recommend?: string;
   reason: string;
-  /** What else waits on the answer; drawn on the card. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  /** What else waits on the answer; drawn on the card. → docs/spec/needs-you.md#what-an-author-must-say */
   blocking?: string;
-  /** What the issue is, and what the operator must do. → docs/spec/11-needs-you.md#what-an-author-must-say */
+  /** What the issue is, and what the operator must do. → docs/spec/needs-you.md#what-an-author-must-say */
   situation?: string;
   expected?: string;
   feedText: string;

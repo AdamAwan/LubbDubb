@@ -13,7 +13,7 @@ import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 
 // → docs/spec/07-pull-requests.md#the-operator-writes-the-description
-// → docs/spec/27-pull-request-descriptions.md
+// → docs/spec/pull-request-descriptions.md
 
 /**
  * `pushed_at` is when the version reached the pull request it describes. Null means
@@ -26,7 +26,7 @@ import type { StoreContext } from './context.js';
  * `pr_number` is which pull request of the part a version was written for, null for
  * the part's current one — which is what every row from before the column was, and why
  * it needs no backfill against this directory's usual rule.
- * → docs/spec/27-pull-request-descriptions.md#no-backfill
+ * → docs/spec/pull-request-descriptions.md#no-backfill
  */
 export const PR_DESCRIPTION_COLUMNS: ColumnMigrations = {
   pr_descriptions: {
@@ -59,7 +59,7 @@ export const DESCRIPTION_QUESTIONS = [
  * yet. Spliced into a query that LEFT JOINs `pr_description_bodies` as `b` — the left
  * join and that spelling of the alias are the helper's contract, and the first clause
  * is what keeps a part with no body row readable.
- * → docs/spec/27-pull-request-descriptions.md#which-pull-request-a-version-is-for
+ * → docs/spec/pull-request-descriptions.md#which-pull-request-a-version-is-for
  */
 function inScope(alias: string): string {
   return `(b.pr_number IS NULL OR ${alias}.pr_number IS NULL OR ${alias}.pr_number = b.pr_number)`;
@@ -88,7 +88,7 @@ export class PrDescriptionStore {
    * counts the part's whole chain because the unique index is over the part;
    * `supersedes` points at the newest version for *this* pull request, so it is null
    * for the first of each. Both are taken inside the write, so two presses cannot mint
-   * the same number. → docs/spec/27-pull-request-descriptions.md#the-chain
+   * the same number. → docs/spec/pull-request-descriptions.md#the-chain
    */
   appendDescription(input: {
     originRef: string;
@@ -171,7 +171,7 @@ export class PrDescriptionStore {
     return rows.map((r) => r.authored_at);
   }
 
-  /** When each part's first version was written, by part. → docs/spec/25-insights.md#where-the-time-goes */
+  /** When each part's first version was written, by part. → docs/spec/insights.md#where-the-time-goes */
   firstDescribed(): Map<string, number> {
     const rows = this.ctx
       .prep(`SELECT origin_ref, MIN(authored_at) AS at FROM pr_descriptions GROUP BY origin_ref`)
@@ -434,7 +434,7 @@ export class PrDescriptionStore {
    * one's state to the first one: its versions are pinned to it and its draft dropped
    * (`open_pr` records the new one straight after). A repeat open of the same pull
    * request does none of that.
-   * → docs/spec/27-pull-request-descriptions.md#a-part-with-a-second-pull-request
+   * → docs/spec/pull-request-descriptions.md#a-part-with-a-second-pull-request
    */
   recordPrBody(input: { originRef: string; prNumber: number; tail: string }): void {
     const write = this.ctx.db.transaction((): void => {

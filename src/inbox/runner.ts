@@ -4,11 +4,11 @@ import type { ProcessReaper } from '../agents/processTree.js';
 import type { Spawner } from '../agents/streamJsonSession.js';
 import type { InboxPolicy } from './policy.js';
 
-// → docs/spec/16-inbox.md#sorting-a-drop
+// → docs/spec/inbox.md#sorting-a-drop
 
 export interface InboxBrain {
   sort(input: { message: string; readable: string }): Promise<TurnOutcome>;
-  /** → docs/spec/16-inbox.md#coming-back */
+  /** → docs/spec/inbox.md#coming-back */
   judge(input: { message: string }): Promise<TurnOutcome>;
   stop?(): void;
 }

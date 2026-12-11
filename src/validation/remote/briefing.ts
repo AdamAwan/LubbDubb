@@ -85,7 +85,7 @@ function runBrief(input: BriefInput, run: RemoteRun, rows: readonly RemoteSheetR
   const browserServer = browserServerFor(input, run, runDir);
   // The run's own key, not a fresh resolve: the variable can be changed or unset while a run is
   // pending, and a brief naming a tenant the run is not locked on points the agent at another
-  // tenant. '' is the absence. → docs/spec/30-remote-validation.md#the-brief-names-the-runs-own-tenant
+  // tenant. '' is the absence. → docs/spec/remote-validation.md#the-brief-names-the-runs-own-tenant
   const tenant = run.tenant === '' ? null : run.tenant;
 
   return {

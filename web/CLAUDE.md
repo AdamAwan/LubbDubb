@@ -7,7 +7,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 ## Cockpit
 
 - **A new colour is a `:root` token registered in `web/src/cockpit/tokens.ts`** (a derived tint in `tokenTints.ts`);
-  `test/cockpitTheme.test.ts` refuses a literal anywhere else. → [12](../docs/spec/12-look.md#palette), [17](../docs/v1/17-cockpit.md#tokens)
+  `test/cockpitTheme.test.ts` refuses a literal anywhere else. → [look](../docs/spec/look.md#palette), [17](../docs/v1/17-cockpit.md#tokens)
 - **A reference is drawn with `<Ref to={ref}/>` (`web/src/components/refs.tsx`), never as text.** A
   surface that names a goal or PR with no way there is a dead end that renders correctly. A
   reference **never goes inside a button**: draw the name as the control and the refs beside it in a

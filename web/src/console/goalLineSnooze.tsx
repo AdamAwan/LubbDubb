@@ -4,7 +4,7 @@ import { BareButton } from '../components/button.js';
 import { plural } from '../view/plural.js';
 import { snoozeWords } from '../view/snooze.js';
 
-// → docs/spec/44-snooze.md#on-the-line
+// → docs/spec/snooze.md#on-the-line
 
 /** A snoozed goal's train: a sleeping mark in place of its dot or signal, which opens the goal. */
 export function Asleep({

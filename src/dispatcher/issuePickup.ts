@@ -159,7 +159,7 @@ export interface IssuePickupContext {
 
 type HeldStatus = IssuePickupStatus | null;
 
-// → docs/spec/13-store-reads.md#one-pass-per-build-not-one-per-goal
+// → docs/spec/store.md#one-pass-per-build-not-one-per-goal
 const indexes = new WeakMap<object, Map<string, { length: number; value: unknown }>>();
 
 function indexOn<T, V>(rows: readonly T[], kind: string, build: (rows: readonly T[]) => V): V {

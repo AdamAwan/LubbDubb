@@ -1,6 +1,6 @@
 export const MODULE_SUPERVISORS_SCHEMA = `
 -- Each module a project's extension named. Its supervisor's row in every supervisor table is -id,
--- so it never meets a tracker item's number or the fleet's 0. → docs/spec/24-module-supervisor.md
+-- so it never meets a tracker item's number or the fleet's 0. → docs/spec/module-supervisor.md
 CREATE TABLE IF NOT EXISTS modules (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   name       TEXT NOT NULL UNIQUE,
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS module_features (
 CREATE INDEX IF NOT EXISTS module_features_module ON module_features (module);
 
 -- The module a goal with no Feature was placed in, by name, as last answered; null is none. Read by the
--- cockpit's line alone. → docs/spec/24-module-supervisor.md#a-goal-with-no-feature
+-- cockpit's line alone. → docs/spec/module-supervisor.md#a-goal-with-no-feature
 CREATE TABLE IF NOT EXISTS module_goals (
   goal     INTEGER PRIMARY KEY,
   module   TEXT,
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS module_goals (
 );
 
 -- A question a feature supervisor put to its module supervisor before the operator; goal null is the feature's own.
--- → docs/spec/24-module-supervisor.md#questions
+-- → docs/spec/module-supervisor.md#questions
 CREATE TABLE IF NOT EXISTS module_questions (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   module        INTEGER NOT NULL,
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS module_questions (
   escalation_id TEXT,
   created_at    TEXT NOT NULL,
   settled_at    TEXT,
-  gap_label     TEXT,  -- the feature's gap label when it passed the question up → docs/spec/25-insights.md#labels
+  gap_label     TEXT,  -- the feature's gap label when it passed the question up → docs/spec/insights.md#labels
   gap_line      TEXT,
   gap_source    TEXT,  -- the feature's gap source, where it gave one
   from_question INTEGER, -- the goal's feature_questions row it was passed up from

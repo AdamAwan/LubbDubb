@@ -2,7 +2,7 @@ import type { Store } from '../store/store.js';
 import type { Decision, SupervisorPick, Task } from '../types.js';
 import type { TracePayload, TraceStep } from '../wire.js';
 
-// → docs/spec/06-feed.md#the-trace
+// → docs/spec/feed.md#the-trace
 
 const SUBJECT = /^(task|decision|pick):(.+)$/;
 const EVENTS_SHOWN = 4;

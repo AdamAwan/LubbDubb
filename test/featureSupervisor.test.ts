@@ -20,7 +20,7 @@ import { gitRepo } from './support/gitRepo.js';
 import { ScriptedBrain, type ToolCaller } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/22-feature-supervisor.md
+// → docs/spec/feature-supervisor.md
 
 const FEATURE = 50;
 const GOAL = 12;

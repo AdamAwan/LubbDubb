@@ -75,7 +75,7 @@ type InstructionListener = (instruction: IssueInstruction) => void;
 
 const instructionListeners = new WeakMap<object, InstructionListener[]>();
 
-/** Hears every instruction `writeGoalInstruction` writes on this store. → docs/spec/05-reaching-the-operator.md#the-answer */
+/** Hears every instruction `writeGoalInstruction` writes on this store. → docs/spec/reaching-the-operator.md#the-answer */
 export function onGoalInstruction(store: GoalInstructionStore, listener: InstructionListener): void {
   instructionListeners.set(store, [...(instructionListeners.get(store) ?? []), listener]);
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { gapChoiceFields, type LabelDeps } from '../insights/labels.js';
 import type { SupervisorDeps } from './deps.js';
 
-// → docs/spec/25-insights.md#labels
+// → docs/spec/insights.md#labels
 
 export function labelDepsOf(deps: Pick<SupervisorDeps, 'store' | 'config'>): LabelDeps {
   return { store: deps.store, projectLabels: deps.config.insights.labels };

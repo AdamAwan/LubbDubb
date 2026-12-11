@@ -4,7 +4,7 @@ import type { UpstreamSuggestion } from '../wire.js';
 import { findLeak } from './compose.js';
 import { numbersIn, scrubText } from './scrub.js';
 
-// → docs/spec/25-insights.md#raising-it-on-lubbdubb
+// → docs/spec/insights.md#raising-it-on-lubbdubb
 
 export interface SuggestionInput {
   subject: string;

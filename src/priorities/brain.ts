@@ -1,6 +1,6 @@
 import type { TurnOutcome } from '../agents/headlessTurn.js';
 
-// → docs/spec/14-priorities.md#the-turn
+// → docs/spec/priorities.md#the-turn
 
 export interface RankInput {
   rankingId: string;

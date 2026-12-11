@@ -1,4 +1,4 @@
-// → docs/spec/41-answers-on-a-pull-request.md#configuration
+// → docs/spec/pull-request-answers.md#configuration
 
 export interface PrAnswersPolicy {
   enabled: boolean;

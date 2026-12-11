@@ -1,7 +1,7 @@
 import { projectSignalLines } from '../signals/message.js';
 import type { FeedKind, FeedRow, ProjectSignal } from '../types.js';
 
-// → docs/spec/17-standup.md#what-it-is-shown
+// → docs/spec/standup.md#what-it-is-shown
 
 export const STANDUP_FEED_KINDS: readonly FeedKind[] = ['action', 'asked', 'decided', 'refused', 'error'];
 const ROWS_PER_GOAL = 20;

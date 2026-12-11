@@ -54,8 +54,8 @@ the three commands above, fixing whatever `video:steps` names, and republishing 
 
 ## How it is built
 
-How it works is in [10 — The demo video](../../../docs/spec/10-development.md#the-demo-video) and
-[the story](../../../docs/spec/10-development.md#the-story). Read those before changing it.
+How it works is in [10 — The demo video](../../../docs/spec/development.md#the-demo-video) and
+[the story](../../../docs/spec/development.md#the-story). Read those before changing it.
 
 | Part        | File                          | What it holds                                                        |
 | ----------- | ----------------------------- | -------------------------------------------------------------------- |
@@ -146,7 +146,7 @@ call `seek(t)` before each screenshot. Check the length with `ffprobe` too.
 - **Keep the claims true to [`docs/mission.md`](../../../docs/mission.md).** The harness suggests and
   a person decides; it does not "do it all for you". Names come from the demo world (Inkwell Books,
   Sam in product, Priya in support).
-- **No release name is drawn in the cockpit** ([18](../../../docs/spec/18-releases.md) keeps it in
+- **No release name is drawn in the cockpit** ([releases](../../../docs/spec/releases.md) keeps it in
   the tracker and the store), so the Release step shows the goal's parts all merged instead. When the
   cockpit draws a release, point that step at it.
 - **The MP4 isn't committed** (`dist-video/` is ignored). Share it as a release asset, not in git.

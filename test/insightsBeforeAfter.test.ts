@@ -12,7 +12,7 @@ import { loadSupervisedConfig } from './support/config.js';
 import { ScriptedBrain } from './support/scriptedBrain.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/25-insights.md#after-you-act
+// → docs/spec/insights.md#after-you-act
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

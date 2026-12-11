@@ -16,7 +16,7 @@ import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { FakeStreamSpawner } from './support/fakeStream.js';
 import { buildSystem, type System } from './support/system.js';
 
-// → docs/spec/37-the-local-queue.md
+// → docs/spec/local-queue.md
 
 const GOAL = 12;
 const URL = 'http://localhost:4999';

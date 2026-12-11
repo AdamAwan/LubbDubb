@@ -2,7 +2,7 @@ import { issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
 import type { ValidationCheck } from '../types.js';
 
-// → docs/spec/25-insights.md#send-backs
+// → docs/spec/insights.md#send-backs
 
 export function noteFailedReading(store: Store, originRef: string, check: ValidationCheck | null): void {
   if (check === null || check.state !== 'failed' || check.resultAt === null) return;
