@@ -1,5 +1,3 @@
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { z } from 'zod';
 import type { ErrorRecorder } from '../errorLog.js';
 import { fleetSubject, FLEET_TARGETS, HARNESS_AREAS, isHarnessArea } from '../insights/fleetLook.js';
@@ -28,19 +26,6 @@ interface LookPayload {
 export function lookEvent(events: readonly SupervisorEvent[]): LookPayload | null {
   const event = events.find((e) => e.kind === 'timer' && e.payload.look === true);
   return event === undefined ? null : (event.payload as unknown as LookPayload);
-}
-
-/** The project's own skills, by folder name under `.claude/skills`. */
-export function projectSkills(repoRoot: string): string[] {
-  try {
-    return readdirSync(join(repoRoot, '.claude', 'skills'), { withFileTypes: true })
-      .filter((e) => e.isDirectory())
-      .map((e) => e.name)
-      .sort();
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
-    throw err;
-  }
 }
 
 /** The open issues on LubbDubb's tracker, as the look's wake carries them, so a suggestion adds to one rather than repeating it. */
@@ -187,7 +172,7 @@ export const fleetSuggest: SupervisorToolFactory = (ctx) => ({
     if (/\n\s*\n/.test(why)) return refuse(ctx, 'fleet_suggest', 'why is one paragraph');
     if (target === 'setting' && !isSetting(deps.config, area))
       return refuse(ctx, 'fleet_suggest', `${area} is not a setting in this install's config`);
-    if (target === 'skill' && !projectSkills(deps.config.repoRoot).includes(area))
+    if (target === 'skill' && !deps.skills.has(area))
       return refuse(ctx, 'fleet_suggest', `${area} is not one of this project's skills`);
     if (target === 'harness' && !isHarnessArea(area))
       return refuse(ctx, 'fleet_suggest', `${area} is not a part of LubbDubb; name one of the look's list`);

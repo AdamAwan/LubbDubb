@@ -5,8 +5,6 @@ import type { ScriptArg, ScriptKind, SourceScript } from '../types.js';
 
 // → docs/spec/26-source-reads.md#scripts
 
-/** Where a project lists its scripts, relative to `repoRoot`. */
-const PROJECT_SOURCES_DIR = '.claude/skills/lubbdubb-sources';
 const PROJECT_MANIFEST = 'sources.json';
 
 export const SCRIPT_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -48,12 +46,13 @@ export interface ScriptDraft {
 
 /**
  * The scripts this harness may run: its own, written under `scriptsDir`, and the project's, listed in
- * `lubbdubb-sources/sources.json`. A project script replaces a local one of its name.
+ * `sources.json` in `sources.folder`. A project script replaces a local one of its name.
  */
 export class ScriptLibrary {
   constructor(
     private readonly scriptsDir: string,
     private readonly repoRoot: string,
+    private readonly projectFolder: () => string,
     private readonly onBad: (what: string) => void,
   ) {}
 
@@ -107,7 +106,8 @@ export class ScriptLibrary {
   }
 
   private project(): SourceScript[] {
-    const dir = resolve(this.repoRoot, PROJECT_SOURCES_DIR);
+    const folder = this.projectFolder();
+    const dir = resolve(this.repoRoot, folder);
     const file = join(dir, PROJECT_MANIFEST);
     if (!existsSync(file)) return [];
     let listed: unknown;
@@ -127,7 +127,7 @@ export class ScriptLibrary {
       if (entry === null) continue;
       const path = resolve(dir, entry.path ?? `scripts/${entry.name}.mjs`);
       if (!path.startsWith(dir + sep) || !existsSync(path)) {
-        this.onBad(`${file}: ${entry.name} names no script inside ${PROJECT_SOURCES_DIR}`);
+        this.onBad(`${file}: ${entry.name} names no script inside ${folder}`);
         continue;
       }
       out.push({ ...entry, author: null, origin: 'project', path });

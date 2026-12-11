@@ -112,7 +112,9 @@ test('Promote queues a worker with the script’s manifest entry and code, and r
     assert.equal(res.statusCode, 202);
     const job = b.sys.store.jobs.getJob((res.json() as { job: string }).job)!;
     assert.equal(job.kind, 'code');
-    assert.match(job.prompt, /\.claude\/skills\/lubbdubb-sources\/scripts\/error-count\.mjs/);
+    assert.match(job.prompt, /`scripts\/error-count\.mjs` in the sources folder/);
+    assert.match(job.prompt, /sources folder: `\.claude\/skills\/lubbdubb-sources` \(`sources\.folder`\)/);
+    assert.match(job.prompt, /sources skill: `lubbdubb-sources`/);
     assert.match(job.prompt, /"path": "scripts\/error-count\.mjs"/);
     assert.match(job.prompt, /count checkout errors/);
     assert.ok(job.prompt.includes(SCRIPT));

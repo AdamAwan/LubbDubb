@@ -90,6 +90,7 @@ export function wireLocalQueue(
 export function localQueueHarnessDeps(config: Config, late: LateBinding) {
   return {
     localQueueOn: () => config.localQueue.on,
+    localQueueSkill: () => config.localQueue.skill,
     localValidationAuto: {
       run: (world: Parameters<LocalValidationAutoPress['run']>[0]) =>
         config.localQueue.on ? Promise.resolve() : late.get().localValidationAuto.run(world),

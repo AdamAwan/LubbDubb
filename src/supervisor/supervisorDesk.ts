@@ -21,7 +21,7 @@ import { renderFeatureWakeMessage } from './feature/featureWake.js';
 import { isModuleKey } from './module/moduleKey.js';
 import { moduleCountLines } from '../insights/moduleCounts.js';
 import { fleetLookLines } from '../insights/fleetLook.js';
-import { lookEvent, projectSkills, upstreamLines } from './fleetLook.js';
+import { lookEvent, upstreamLines } from './fleetLook.js';
 import { readFleetCounts, readModuleCounts } from '../insights/readInsights.js';
 import { liveFeaturesOf, moduleContextFor, moduleFor, readModuleDoc } from './module/modules.js';
 import { renderModuleWakeMessage } from './module/moduleWake.js';
@@ -408,7 +408,7 @@ export class SupervisorDesk {
     if (look === null) return null;
     const { store, config } = this.d.deps;
     return [
-      ...fleetLookLines(readFleetCounts(store, config, this.d.deps.now().getTime()), projectSkills(config.repoRoot)),
+      ...fleetLookLines(readFleetCounts(store, config, this.d.deps.now().getTime()), this.d.deps.skills.list()),
       ...upstreamLines(look),
     ];
   }

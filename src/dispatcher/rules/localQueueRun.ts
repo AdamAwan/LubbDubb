@@ -11,7 +11,7 @@ import { readOnlyDispatch } from './readOnlyDispatch.js';
 export function localQueueRun(s: StageContext): void {
   const run = s.localQueueRun;
   if (run === null) return;
-  const { entry, items, title, show } = run;
+  const { entry, items, title, show, skill } = run;
   const origin = localQueueOrigin(entry);
   if (s.activeOrigins.has(origin) || entry.commit === null) return;
   const branch = `local/issue/${entry.goal}/${entry.runId ?? entry.id}`;
@@ -30,7 +30,7 @@ export function localQueueRun(s: StageContext): void {
       type: 'dispatch_code_agent',
       ...readOnlyDispatch(branch, entry.commit),
       title: name,
-      prompt: preview ? previewBrief(entry, show, captures) : localQueueBrief(entry, items, captures),
+      prompt: preview ? previewBrief(entry, show, skill, captures) : localQueueBrief(entry, items, skill, captures),
       originRef: origin,
       originTitle: title,
       rule: 'local-queue-run',
@@ -50,7 +50,7 @@ const REPORT_STEPS =
   '- Report each step as you reach it with `local_queue_step` (check out, start, sign in, driving the plan, report). ' +
   'The harness kills a run that goes quiet, so a long wait is a step worth reporting.';
 
-function previewBrief(entry: LocalQueueEntry, show: string | null, captures: string): string {
+function previewBrief(entry: LocalQueueEntry, show: string | null, skill: string, captures: string): string {
   const id = entry.runId ?? entry.id;
   return [
     `You are previewing goal #${entry.goal} on this machine's one local environment, for LubbDubb's local queue.`,
@@ -59,7 +59,7 @@ function previewBrief(entry: LocalQueueEntry, show: string | null, captures: str
     '',
     checkoutLine(entry),
     '',
-    "Use the project's `test-local` skill to start and drive the product, and show this:",
+    `Use the project's \`${skill}\` skill to start and drive the product, and show this:`,
     '',
     show === null || show.trim() === '' ? '- What the diff changes that a person can see.' : `- ${show.trim()}`,
     '',
@@ -67,7 +67,7 @@ function previewBrief(entry: LocalQueueEntry, show: string | null, captures: str
     '',
     ONE_ENVIRONMENT,
     REPORT_STEPS,
-    `- Save the video and screenshots under \`${join(captures, id, 'preview')}\` (the \`test-local\` script's \`--out\`; create it). ` +
+    `- Save the video and screenshots under \`${join(captures, id, 'preview')}\` (the \`${skill}\` script's \`--out\`; create it). ` +
       'Record one video of the flow, and take a screenshot at each point worth seeing: each page, each state, the end.',
     '- Do not call `evidence_record`: a preview records no evidence.',
     '- Finish with `local_queue_report`: `passed` when you showed what was asked, `failed` when the product would not ' +
@@ -75,7 +75,7 @@ function previewBrief(entry: LocalQueueEntry, show: string | null, captures: str
   ].join('\n');
 }
 
-function localQueueBrief(entry: LocalQueueEntry, items: readonly ProofItem[], captures: string): string {
+function localQueueBrief(entry: LocalQueueEntry, items: readonly ProofItem[], skill: string, captures: string): string {
   const id = entry.runId ?? entry.id;
   const list =
     items.length === 0
@@ -86,7 +86,7 @@ function localQueueBrief(entry: LocalQueueEntry, items: readonly ProofItem[], ca
     '',
     checkoutLine(entry),
     '',
-    "Run the project's `test-local` skill against these items:",
+    `Run the project's \`${skill}\` skill against these items:`,
     '',
     ...list,
     '',
@@ -95,7 +95,7 @@ function localQueueBrief(entry: LocalQueueEntry, items: readonly ProofItem[], ca
     ONE_ENVIRONMENT,
     REPORT_STEPS,
     '- Record each item with `evidence_record`, one call per item, whether it passed or not.',
-    `- Save each item's video and screenshots under \`${join(captures, id, '<item id>')}\` (the \`test-local\` script's \`--out\`; create it). ` +
+    `- Save each item's video and screenshots under \`${join(captures, id, '<item id>')}\` (the \`${skill}\` script's \`--out\`; create it). ` +
       'The Local tab shows everything saved there, so take a screenshot at each point worth seeing, not only the end.',
     `- Pass the item's video, named relative to \`${captures}\` (\`${id}/<item id>/<file>\`), as \`capture\`.`,
     '- Finish with `local_queue_report`: `passed`, `failed`, or `skipped` when nothing a user can see changed. Then stop what you started and end your turn.',

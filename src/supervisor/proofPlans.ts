@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Escalation, ProofItem, ProofLooksFor, ProofPlanStatus } from '../types.js';
@@ -32,12 +30,6 @@ export function proofPlanProblems(items: readonly ProofItem[]): string[] {
       'every item looks for harm: add at least one that looks for the good the change should do (effect) or how much it is used (usage)',
     );
   return out;
-}
-
-const PROOF_PLAN_SKILL = join('.claude', 'skills', 'proof-plan', 'SKILL.md');
-
-export function hasProofPlanSkill(repoRoot: string): boolean {
-  return existsSync(join(repoRoot, PROOF_PLAN_SKILL));
 }
 
 export function proofPlanPrompt(input: {

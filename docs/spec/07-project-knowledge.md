@@ -8,11 +8,16 @@ same ones a supervisor does.
 
 - **A check script reports that the changed path was not seen, as a field of its output, and never says `pass` with it at zero**, so the guard against a silent pass holds for an engineer running it by hand. → [§](#the-script-contract) · `test/projectSkillsScripts.test.ts`
 - **`docs/project-skills/README.md` is the one list of what a project supplies: every starting-set skill has a section there, and every skill config key is named in it.** → [§](#the-starting-set) · `test/projectSkillsReadme.test.ts`
+- **Every project skill the harness names is a config key that takes a plain name or `plugin:skill`, defaulting to the name the starting set uses**, so a project with its skills under `.claude/skills` under those names configures nothing. → [§](#where-a-skill-lives) · `test/projectSkillPlugin.test.ts`
+- **A project that declares a skill plugin does not start unless that plugin is installed and enabled for the user LubbDubb runs as**, and the refusal names the install command. → [§](#a-skill-plugin) · `test/projectSkillPlugin.test.ts`
+- **Whether the project has a skill is answered in one place, `ProjectSkills`, from its `.claude/skills` folders and the declared plugin's**: the proof plan check, the fleet look and `fleet_suggest` all ask it. → [§](#where-a-skill-lives) · `test/proofPlanCannotCheck.test.ts`
 - **LubbDubb's own `.claude/skills/` holds every starting-set skill with no placeholder left, runs `record.mjs` and `smoke.mjs` byte for byte as the starting set ships them, and its `watch-release` and `lubbdubb-sources` scripts read a running instance's own database and never pass on nothing seen.** → [§](#lubbdubbs-own) · `test/ownProjectSkills.test.ts`
 
 ## What the project supplies
 
-All optional, all in the project repository:
+All optional. Each lives in the project repository under `.claude/skills/`, or in a Claude Code
+plugin the project declares ([a skill plugin](#a-skill-plugin)); the names below are the defaults
+of the keys that name them ([where a skill lives](#where-a-skill-lives)):
 
 | Path                                  | What it is                                                                                                      |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -37,9 +42,67 @@ it. LubbDubb owns **when** a skill runs (before merge, after a release, on the w
 **how**: what the skill does, against which environment, and where its results go. A supervisor
 names a project skill and a worker runs it. A project that supplies nothing still works: the supervisor falls back to the
 built-in prompt, and its proof plan says what it cannot check: `proof_plan_write` refuses a plan
-with an empty `cannotCheck` when the project has no `.claude/skills/proof-plan/SKILL.md`
+with an empty `cannotCheck` when the project has no proof plan skill
 ([04](04-post-merge.md#the-proof-plan)). How good the fallback plan is stays judged by what an agent
 does with the prompt, not by code.
+
+## Where a skill lives
+
+Every project skill the harness names, whether in a prompt, a brief or a check, is named by a
+config key, and the default is the starting set's name:
+
+| Key                         | Default               | Named where                                                             |
+| --------------------------- | --------------------- | ----------------------------------------------------------------------- |
+| `supervisor.skill`          | `lubbdubb-supervisor` | Every supervisor's prompt ([the judgement skill](#the-judgement-skill)) |
+| `supervisor.proofPlanSkill` | `proof-plan`          | `proof_plan_write`: without it, a plan must fill `cannotCheck`          |
+| `supervisor.previewSkill`   | `preview`             | `preview_decide` ([42](42-previews.md))                                 |
+| `localQueue.skill`          | `test-local`          | A local queue run's brief ([37](37-the-local-queue.md))                 |
+| `sources.skill`             | `lubbdubb-sources`    | The promote prompt ([26](26-source-reads.md#promoting-a-script))        |
+| `signals.skill`             | `lubbdubb-signals`    | The signals turn ([20](20-signals.md))                                  |
+| `priorities.skill`          | `lubbdubb-priorities` | The priorities turn ([14](14-priorities.md))                            |
+| `standup.skill`             | `lubbdubb-standup`    | The standup turn ([17](17-standup.md))                                  |
+| `prAnswers.skill`           | `lubbdubb-pr-answers` | The answers rule ([41](41-answers-on-a-pull-request.md))                |
+
+Each takes a plain name, a folder `.claude/skills/<name>/` with a `SKILL.md` in the project's
+repository, or `plugin:skill`, a skill of the [declared plugin](#a-skill-plugin), as Claude Code
+names it. A plugin's skill is only ever found by its `plugin:skill` name; a folder of the same
+plain name does not stand in for it. The five added here are checked at load: a name, or two joined
+by one colon, of letters, digits, `.`, `_` and `-`.
+
+`test-release` and `watch-release` are named by the supervisor in each proof plan item's `how`, not
+by the harness, so they have no key.
+
+`ProjectSkills` (`src/skills/projectSkills.ts`) is the one answer to which skills the project has:
+the folders under `.claude/skills` that hold a `SKILL.md`, and the declared plugin's as
+`plugin:skill`. `proof_plan_write`'s check, the fleet look's list and `fleet_suggest`'s `skill`
+target ask it, so a skill that lives in the plugin counts everywhere a folder does.
+
+The sources manifest is not a skill but a folder: `sources.folder`, default
+`.claude/skills/lubbdubb-sources`, relative to the repository root and refused if it leaves it
+([26](26-source-reads.md#scripts)). It stays in the repository, because the harness runs the
+scripts it lists from there, and need not sit inside a skill named for the harness.
+
+### A skill plugin
+
+A project whose skills should be useful to engineers who do not run LubbDubb can ship them as a
+Claude Code plugin in its own marketplace rather than as loose folders. It declares the plugin in
+`skillPlugin` ([09](09-configuration.md#skillplugin)): `name`, `marketplace` and, optionally, the
+`source` that `claude plugin marketplace add` takes.
+
+At start-up, before the system is built, the harness runs `claude plugin list --json` as the user it
+runs as, which is the user its agents run as, and looks for `<name>@<marketplace>`. It refuses to
+start, naming the install command (`claude plugin marketplace add <source> && claude plugin install
+<name>@<marketplace> --scope user`), when:
+
+- the plugin is not listed, or listed only at `local` scope, which is tied to one folder and so does
+  not reach the worktrees the agents run in;
+- it is listed but disabled;
+- `claude plugin list` fails, or does not say where the plugin is installed.
+
+Its skills are read from the install path the list gives: its `skills/` folder, and any folder its
+`.claude-plugin/plugin.json` names under `skills`. The path is read once, at start-up; a plugin
+updated while the harness runs is seen at the next restart. With no `skillPlugin.name`, nothing is
+asked of `claude` and only the folders count.
 
 ## The starting set
 
@@ -122,7 +185,7 @@ wants decided without asking, what must always be asked, when a conversation bea
 cautious to be after a release. The supervisor prompt tells every supervisor to follow it when it is
 present ([02](02-supervisor.md#the-prompt)).
 
-`supervisor.skill` names a different skill ([09](09-configuration.md#supervisor)).
+`supervisor.skill` names a different skill, a folder or a plugin's ([where a skill lives](#where-a-skill-lives)).
 
 It is advice: nothing in it can widen what the harness allows ([01](01-overview.md#the-fence)).
 

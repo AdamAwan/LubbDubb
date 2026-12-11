@@ -63,7 +63,7 @@ export const previewDecide: SupervisorToolFactory = (ctx) => ({
   description:
     'Decide whether an open pull request of your goal is worth previewing: run from a checkout on the local ' +
     'environment for screenshots and a video, for whoever reviews and describes it. This is separate from the ' +
-    'proof plan and proves nothing. Use the project’s `preview` skill to decide where it has one; otherwise ' +
+    `proof plan and proves nothing. Use the project’s \`${ctx.deps.config.supervisor.previewSkill}\` skill to decide where it has one; otherwise ` +
     'preview a change a person can see or click through, and skip one with nothing to see or whose changed path ' +
     'needs something the local environment cannot run. A yes joins the local queue. Decide again after a push ' +
     'only if it changed what a person would see.',

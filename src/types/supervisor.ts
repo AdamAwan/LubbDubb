@@ -163,7 +163,7 @@ export interface ProofPlan {
   version: number;
   items: ProofItem[];
   doneWhen: string;
-  /** What the plan cannot check, said when the project supplies no `proof-plan` skill. */
+  /** What the plan cannot check, said when the project supplies no proof plan skill (`supervisor.proofPlanSkill`). */
   cannotCheck: string | null;
   status: ProofPlanStatus;
   note: string | null;

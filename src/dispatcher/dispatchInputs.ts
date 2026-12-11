@@ -40,7 +40,7 @@ type PulseReadings = Pick<
 export function buildDispatchInputs(
   store: Store,
   pulse: PulseReadings,
-  flags: { watched?: boolean; localQueueOn?: () => boolean } = {},
+  flags: { watched?: boolean; localQueueOn?: () => boolean; localQueueSkill?: () => string } = {},
 ): DispatchContext {
   const watched = flags.watched ?? false;
   const localQueueOn = flags.localQueueOn?.() ?? false;
@@ -73,7 +73,7 @@ export function buildDispatchInputs(
         }
       : {}),
     localRun: store.localRuns.liveLocalRun(),
-    localQueueRun: localQueueOn ? localQueueRunOf(store, pulse) : null,
+    localQueueRun: localQueueOn ? localQueueRunOf(store, pulse, flags.localQueueSkill) : null,
     botPrRiskRun: store.botPrRisks.pendingRun(),
     appErrorTriageRun: store.appErrorTriage.pendingRun(),
     lessonDraft: store.lessons.pendingDraft(),
@@ -139,14 +139,25 @@ function answersOwedOf(store: Store, pulse: PulseReadings): DispatchContext['ans
   });
 }
 
-function localQueueRunOf(store: Store, pulse: PulseReadings): DispatchContext['localQueueRun'] {
+function localQueueRunOf(
+  store: Store,
+  pulse: PulseReadings,
+  skillOf: (() => string) | undefined,
+): DispatchContext['localQueueRun'] {
+  const skill = skillOf?.() ?? 'test-local';
   const entry = store.localQueue.running();
   if (entry === null || entry.kind === 'look' || entry.dispatchedAt !== null || entry.commit === null) return null;
   const title = pulse.world.issues.find((i) => i.number === entry.goal)?.title ?? null;
   if (entry.kind === 'preview')
-    return { entry, items: [], title, show: entry.show ?? store.localQueue.previews.forEntry(entry.id)?.show ?? null };
+    return {
+      entry,
+      items: [],
+      title,
+      show: entry.show ?? store.localQueue.previews.forEntry(entry.id)?.show ?? null,
+      skill,
+    };
   const plan = store.supervisor.newestProofPlan(entry.goal);
   const wanted = new Set(entry.items);
   const items = (plan?.items ?? []).filter((i) => i.kind === 'local' && (wanted.size === 0 || wanted.has(i.id)));
-  return { entry, items, title, show: null };
+  return { entry, items, title, show: null, skill };
 }

@@ -1,4 +1,5 @@
 import { validateModelArgs } from '../agents/agentProtocol.js';
+import { validateSkillName } from '../skills/projectSkills.js';
 
 // → docs/spec/09-configuration.md
 
@@ -10,6 +11,8 @@ export interface SupervisorPolicy {
   fleetWakesPerHour: number;
   turnsPerSession: number;
   skill: string;
+  proofPlanSkill: string;
+  previewSkill: string;
   conversationSkill: string;
   passThrough: string[];
   maxWatchMs: number;
@@ -32,6 +35,8 @@ export const DEFAULT_SUPERVISOR: SupervisorPolicy = {
   fleetWakesPerHour: 60,
   turnsPerSession: 40,
   skill: 'lubbdubb-supervisor',
+  proofPlanSkill: 'proof-plan',
+  previewSkill: 'preview',
   conversationSkill: '',
   passThrough: ['set_work_item_state', 'respond_to_agent', 'no_op'],
   maxWatchMs: 21 * 24 * 60 * 60 * 1000,
@@ -66,6 +71,8 @@ export function validateSupervisorPolicy(policy: SupervisorPolicy): void {
   validateModelArgs('supervisor', policy);
   if (typeof policy.skill !== 'string' || policy.skill.trim() === '')
     throw new Error(`supervisor.skill: must be a non-empty string. Got ${JSON.stringify(policy.skill)}.`);
+  validateSkillName('supervisor.proofPlanSkill', policy.proofPlanSkill);
+  validateSkillName('supervisor.previewSkill', policy.previewSkill);
   if (!Number.isInteger(policy.shelveAfterMinutes) || policy.shelveAfterMinutes < 0)
     throw new Error(
       `supervisor.shelveAfterMinutes: must be a whole number of minutes, 0 to never offer a shelf. Got ${JSON.stringify(policy.shelveAfterMinutes)}.`,

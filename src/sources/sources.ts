@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { MCP_SERVER_ID } from '../mcp/names.js';
+import { validateRepoFolder, validateSkillName } from '../skills/projectSkills.js';
 
 // → docs/spec/22-feature-supervisor.md#sources, docs/spec/24-module-supervisor.md#sources
 
@@ -13,6 +14,10 @@ export interface SourcesPolicy {
   readsPerPulse: number;
   /** The shortest cadence a standing read may have. */
   minEveryMinutes: number;
+  /** The project's skill that says how to read its sources. */
+  skill: string;
+  /** Where the project keeps `sources.json` and its promoted scripts, relative to the repository. */
+  folder: string;
 }
 
 export const DEFAULT_SOURCES: SourcesPolicy = {
@@ -21,6 +26,8 @@ export const DEFAULT_SOURCES: SourcesPolicy = {
   readsPerOwner: 10,
   readsPerPulse: 20,
   minEveryMinutes: 15,
+  skill: 'lubbdubb-sources',
+  folder: '.claude/skills/lubbdubb-sources',
 };
 
 const ONE_MCP_TOOL = /^mcp__([^*_][^*]*?)__[^*_][^*]*$/;
@@ -35,6 +42,8 @@ export function validateSourcesPolicy(policy: SourcesPolicy): void {
     if (!Number.isInteger(value) || value < 1)
       throw new Error(`sources.${key}: must be a whole number of at least 1. Got ${JSON.stringify(value)}.`);
   }
+  validateSkillName('sources.skill', policy.skill);
+  validateRepoFolder('sources.folder', policy.folder);
   const seen = new Set<string>();
   for (const tool of policy.tools) {
     const server = typeof tool === 'string' ? ONE_MCP_TOOL.exec(tool)?.[1] : undefined;

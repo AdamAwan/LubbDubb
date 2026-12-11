@@ -45,6 +45,7 @@ export const DEEP_MERGED_BLOCKS = [
   'localRun',
   'localValidation',
   'localQueue',
+  'skillPlugin',
   'lessons',
   'insights',
   'remoteValidation',

@@ -36,6 +36,8 @@ the product default for a test of the supervisor.
 | `supervisor.fleetWakesPerHour`   | `60`                                                 | Wakes every supervisor together may have in any hour ([02](02-supervisor.md#budget)).                                              |
 | `supervisor.turnsPerSession`     | `40`                                                 | Turns before a session is renewed from its notes.                                                                                  |
 | `supervisor.skill`               | `"lubbdubb-supervisor"`                              | The project's judgement skill ([07](07-project-knowledge.md)).                                                                     |
+| `supervisor.proofPlanSkill`      | `"proof-plan"`                                       | The project's proof plan skill ([07](07-project-knowledge.md#where-a-skill-lives)).                                                |
+| `supervisor.previewSkill`        | `"preview"`                                          | The project's preview skill ([42](42-previews.md)).                                                                                |
 | `supervisor.conversationSkill`   | `""`                                                 | The skill line a conversation runs ([05](05-reaching-the-operator.md)).                                                            |
 | `supervisor.passThrough`         | `["set_work_item_state","respond_to_agent","no_op"]` | Action types executed without a supervisor ([03](03-moves.md#pass-through)).                                                       |
 | `supervisor.maxWatchMs`          | 21 days                                              | The longest a goal may be watched ([04](04-post-merge.md)).                                                                        |
@@ -57,7 +59,7 @@ magnitude more per wake.
 All are read at boot. None carries a credential: a supervisor's turn uses the same Claude login the
 workers do. `supervisor` is deep-merged across layers, so a file may set one key of it alone. The
 whole numbers must be at least 1, except `shelveAfterMinutes`, which may be 0, and `model` and `skill`
-may not be empty. `effort` may be; set, it must be a known level (`low`, `medium`, `high`, `xhigh`,
+may not be empty; `proofPlanSkill` and `previewSkill` must be a skill name or `plugin:skill`. `effort` may be; set, it must be a known level (`low`, `medium`, `high`, `xhigh`,
 `max`), refused at boot like an `agentModels` profile's.
 
 ### Effort
@@ -96,6 +98,18 @@ The `signals.*` keys are specified with the turn they configure, in
 question's reading turn runs on `signals.model` and `signals.effort` too, with its own prompt id,
 `read-question` ([26](26-source-reads.md#questions)).
 
+## skillPlugin
+
+| Key                       | Default | Meaning                                                                                                |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `skillPlugin.name`        | `""`    | The Claude Code plugin the project's skills come from. Empty: none, and nothing is checked.            |
+| `skillPlugin.marketplace` | `""`    | The marketplace it is installed from. Required when `name` is set.                                     |
+| `skillPlugin.source`      | `""`    | What `claude plugin marketplace add` takes for that marketplace, so a refusal names the whole install. |
+
+Deep-merged across layers, and belongs in the team's `lubbdubb.project.json`. Set, LubbDubb refuses
+to start until the plugin is installed for the user it runs as
+([07](07-project-knowledge.md#a-skill-plugin)). Read at start-up only.
+
 ## scriptsDir
 
 `scriptsDir`, default `.lubbdubb/scripts`, resolved against `repoRoot` as the other `.lubbdubb/`
@@ -105,7 +119,10 @@ to this checkout ([26](26-source-reads.md#scripts)).
 ## sources
 
 The `sources.*` keys — the MCP config naming the project's sources, and the tools on it a feature
-or module supervisor may call — are specified in [22](22-feature-supervisor.md#configuration). The signals
+or module supervisor may call — are specified in [22](22-feature-supervisor.md#configuration).
+`sources.skill` (default `"lubbdubb-sources"`) names the project's sources skill and
+`sources.folder` (default `".claude/skills/lubbdubb-sources"`) the repository folder holding
+`sources.json` and the scripts it lists ([07](07-project-knowledge.md#where-a-skill-lives)). The signals
 turn uses the same file ([20](20-signals.md#the-turn)).
 
 ## inbox

@@ -65,7 +65,9 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 
 - **Who reads it:** feature and module supervisors choosing or writing a read, and every goal,
   feature and module supervisor registering a standing read ([26](../spec/26-source-reads.md)). Its
-  `sources.json` lists the project's scripts, which every developer's harness loads.
+  `sources.json` lists the project's scripts, which every developer's harness loads. Renamed with
+  `sources.skill`; `sources.json` and its scripts are read from `sources.folder`, by default this
+  skill's folder, and may sit anywhere in the repository.
 - **What it gets you:** a source read the same way by every supervisor and every developer, with no
   model turn per reading; a script a supervisor wrote locally (under `scriptsDir`) can be promoted
   here by pull request.
@@ -110,7 +112,8 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 
 ### `proof-plan`
 
-- **Who reads it:** a supervisor when it plans a goal; an engineer with `/proof-plan`.
+- **Who reads it:** a supervisor when it plans a goal; an engineer with `/proof-plan`. Renamed with
+  `supervisor.proofPlanSkill`.
 - **What it gets you:** every goal gets a plan saying how you will know it works — before merge,
   after release, and in telemetry — with a pass you can check and proof the changed path ran.
 - **Without it:** the supervisor writes a generic plan and says what it could not check.
@@ -121,7 +124,7 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 ### `test-local`
 
 - **Who reads it:** a worker whose brief names it, on the goal's branch before merge; an engineer
-  with `/test-local`.
+  with `/test-local`. Renamed with `localQueue.skill`.
 - **What it gets you:** a broken change caught before merge, and a video a reviewer can watch.
 - **Without it:** `local` proof-plan items are recorded `unknown`.
 - **Advice:** fill in how your app installs and starts and the variable it reads its port from.
@@ -130,7 +133,8 @@ Suggested order if you add them one at a time: `lubbdubb-supervisor`, `proof-pla
 ### `preview`
 
 - **Who reads it:** a goal's supervisor deciding whether an open pull request is worth previewing
-  locally ([42](../spec/42-previews.md)); an engineer with `/preview`.
+  locally ([42](../spec/42-previews.md)); an engineer with `/preview`. Renamed with
+  `supervisor.previewSkill`.
 - **What it gets you:** screenshots and a video of interface changes while the pull request is open,
   and a stated reason for every one that is not previewed.
 - **Without it:** the supervisor uses the built-in guidance: preview what a person can see, skip
@@ -173,6 +177,24 @@ to run your own instead:
 
 1. Copy the folders you want into your product repository's `.claude/skills/`.
 2. Commit them. Everyone who opens the repository in Claude Code now has them.
+
+### From a plugin instead
+
+A team that wants its skills used by developers who do not run LubbDubb can ship them as a Claude
+Code plugin in its own marketplace instead of as folders ([07](../spec/07-project-knowledge.md#a-skill-plugin)):
+
+1. Put the skills in the plugin's `skills/` folder.
+2. Declare the plugin in `lubbdubb.project.json`:
+   `"skillPlugin": { "name": "acme-skills", "marketplace": "acme", "source": "acme/claude-plugins" }`.
+3. Name each skill you moved as `plugin:skill` in its key, for example
+   `"supervisor": { "proofPlanSkill": "acme-skills:proof-plan" }`. Every key named above takes either
+   form.
+4. Install it as the user LubbDubb runs as:
+   `claude plugin marketplace add acme/claude-plugins` then `claude plugin install acme-skills@acme --scope user`.
+   LubbDubb refuses to start until it is installed, and names the command.
+
+Scripts `sources.json` lists are run from the repository, so keep `sources.folder` there, not in the
+plugin.
 
 The scripts need Node 18 or later and nothing else, so they run on Windows, macOS and Linux.
 `record.mjs` also needs Playwright in your project (`npm i -D playwright`) to drive a browser.

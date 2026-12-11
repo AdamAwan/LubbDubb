@@ -4,6 +4,8 @@ import { loadDeploymentConfig, type Config } from '../config/config.js';
 import { watchConfigFile } from '../config/configWatch.js';
 import { UPGRADE_EXIT_CODE } from '../selfUpdate/handoff.js';
 import { buildSystem, type System } from '../system/system.js';
+import { ClaudePluginCli } from '../plugin/desk.js';
+import { resolveProjectSkills } from '../skills/projectSkills.js';
 import { loadExtensions } from '../extensions/load.js';
 import { EXTENSION_SLOTS } from '../extensions/slots.js';
 import { browserPreflight } from '../validation/local/ffmpeg.js';
@@ -131,10 +133,16 @@ function startWatching(system: System): void {
   system.runtimeHealth.start();
 }
 
+async function bootSystem(config: Config): Promise<System> {
+  const extensions = await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS });
+  const cli = new ClaudePluginCli(config.claudeCommand);
+  const projectSkills = await resolveProjectSkills(config.repoRoot, config.skillPlugin, cli);
+  return buildSystem(config, { extensions, projectSkills });
+}
+
 async function main(): Promise<void> {
   const config = loadDeploymentConfig();
-  const extensions = await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS });
-  const system = buildSystem(config, { extensions });
+  const system = await bootSystem(config);
   process.on('uncaughtException', (err) => {
     try {
       if (system.extensions.contain(err)) return;

@@ -98,7 +98,10 @@ function registerFleetLook(app: FastifyInstance, system: RouteContext['system'])
   const root = installRoot();
   const reporter = root === null ? null : new FaultReporter(root, system.config);
   const suggestion = (subject: string) =>
-    readUpstreamSuggestion({ store: system.store, config: system.config, reporter, now: Date.now() }, subject);
+    readUpstreamSuggestion(
+      { store: system.store, config: system.config, reporter, skills: system.supervisor.deps.skills, now: Date.now() },
+      subject,
+    );
 
   app.post('/api/insights/look', async (_req, reply) => {
     const started = await system.supervisor.fleetLook.now();

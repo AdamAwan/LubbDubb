@@ -209,4 +209,6 @@ export interface LocalQueueRunInput {
   items: ProofItem[];
   title: string | null;
   show: string | null;
+  /** `localQueue.skill`: the project's skill the run is told to use. */
+  skill: string;
 }

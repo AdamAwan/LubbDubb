@@ -33,6 +33,7 @@ import { DEFAULT_STANDUP, type StandupPolicy } from '../standup/policy.js';
 import { DEFAULT_PR_ANSWERS, type PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
 import { DEFAULT_SIGNALS, type SignalsPolicy } from '../signals/policy.js';
 import { DEFAULT_SOURCES, type SourcesPolicy } from '../sources/sources.js';
+import { DEFAULT_SKILL_PLUGIN, type SkillPluginPolicy } from '../skills/projectSkills.js';
 import { DEFAULT_INBOX, type InboxPolicy, type InboxTeamsConfig } from '../inbox/policy.js';
 import { envLayer, mergeLayers, readFileLayer } from './configLayers.js';
 import {
@@ -113,6 +114,8 @@ export interface Config {
   localValidation: LocalValidationPolicy;
   /** → docs/spec/37-the-local-queue.md#configuration */
   localQueue: LocalQueuePolicy;
+  /** The Claude Code plugin the project's skills come from. → docs/spec/07-project-knowledge.md#a-skill-plugin */
+  skillPlugin: SkillPluginPolicy;
   lessons: LessonPolicy;
   insights: InsightsPolicy;
   closedPrWindowMs: number;
@@ -301,6 +304,7 @@ const DEFAULTS: Config = {
   localRun: DEFAULT_LOCAL_RUN,
   localValidation: DEFAULT_LOCAL_VALIDATION,
   localQueue: DEFAULT_LOCAL_QUEUE,
+  skillPlugin: DEFAULT_SKILL_PLUGIN,
   lessons: DEFAULT_LESSONS,
   insights: DEFAULT_INSIGHTS,
   closedPrWindowMs: 6 * 60 * 60 * 1000,
@@ -406,6 +410,7 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.localRun = { ...DEFAULTS.localRun, ...overrides.localRun };
   merged.localValidation = { ...DEFAULTS.localValidation, ...overrides.localValidation };
   merged.localQueue = { ...DEFAULTS.localQueue, ...overrides.localQueue };
+  merged.skillPlugin = { ...DEFAULTS.skillPlugin, ...overrides.skillPlugin };
   merged.lessons = { ...DEFAULTS.lessons, ...overrides.lessons };
   merged.insights = { ...DEFAULTS.insights, ...overrides.insights };
   merged.remoteValidation = { ...DEFAULTS.remoteValidation, ...overrides.remoteValidation };

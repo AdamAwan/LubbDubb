@@ -9,7 +9,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 
 - **A proof plan looks for good as well as harm**: one with every item looking for `harm` is refused, so a goal cannot be signed off knowing only that nothing broke. → [§](#what-an-item-looks-for) · `test/supervisorVerdict.test.ts`
 - **A verdict of `proven` is refused unless every `harm` and `effect` item of the accepted proof plan has evidence that passed, every `usage` item has a reading that answered (`pass` or `fail`), and every watch saw the changed path run**; silence is never a pass. → [§](#the-verdict) · `test/supervisorVerdict.test.ts`
-- **A proof plan written without the project's `proof-plan` skill says what it cannot check**: `proof_plan_write` refuses an empty `cannotCheck` when `.claude/skills/proof-plan/SKILL.md` is missing from the project, and the operator's card shows it. → [§](#the-proof-plan) · `test/proofPlanCannotCheck.test.ts`
+- **A proof plan written without the project's proof plan skill says what it cannot check**: `proof_plan_write` refuses an empty `cannotCheck` when the skill `supervisor.proofPlanSkill` names (`proof-plan` by default) is not one of the project's skills, a `.claude/skills` folder or the declared plugin's ([07](07-project-knowledge.md#where-a-skill-lives)), and the operator's card shows it. → [§](#the-proof-plan) · `test/proofPlanCannotCheck.test.ts`
 - **A supervisor cannot record evidence**; evidence is recorded by a worker or by the harness, with the raw output it rests on. → [§](#evidence) · `test/proofReads.test.ts`
 - **A `local` item names no environment**: it runs on the goal's branch, in a checkout, before the merge. → [§](#local-items) · `test/supervisorLocalProof.test.ts`
 - **A capture is served only by naming a goal and an evidence row**, never a file name. → [§](#evidence) · `test/supervisorLocalProof.test.ts`
@@ -41,7 +41,8 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 | `environment` | Where, when the project has more than one. Never on a `local` item.                                          |
 
 `cannotCheck` says what the plan cannot check, and why. It is required when the project has no
-`.claude/skills/proof-plan/SKILL.md`: without the project's own knowledge the plan is generic, and
+proof plan skill, the one `supervisor.proofPlanSkill` names wherever it lives
+([07](07-project-knowledge.md#where-a-skill-lives)): without the project's own knowledge the plan is generic, and
 the operator must read what it leaves unproven before accepting it
 ([07](07-project-knowledge.md#what-the-project-supplies)).
 

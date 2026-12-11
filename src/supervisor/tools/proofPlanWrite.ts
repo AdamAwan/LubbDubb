@@ -3,7 +3,7 @@ import { toolSchema } from '../../mcp/schema.js';
 import { issueOriginRef } from '../../issueOrigins.js';
 import type { ProofItem } from '../../types.js';
 import { featureReadRefusal } from '../proofReads.js';
-import { hasProofPlanSkill, openProofPlanCards, proofPlanProblems, proofPlanPrompt } from '../proofPlans.js';
+import { openProofPlanCards, proofPlanProblems, proofPlanPrompt } from '../proofPlans.js';
 import { done, feedRow, parseArgs, reasonField, refuse, type SupervisorToolFactory } from './context.js';
 
 // → docs/spec/04-post-merge.md#the-proof-plan
@@ -43,18 +43,19 @@ const item = z.object({
     .describe('Where, when the project has more than one environment. Never on a `local` item.'),
 });
 
-const schema = z.object({
-  items: z.array(item).min(1),
-  doneWhen: z.string().trim().min(1).describe('When the goal counts as proven, in one sentence.'),
-  cannotCheck: z
-    .string()
-    .optional()
-    .describe(
-      'What this plan cannot check, and why. Required when the project has no `proof-plan` skill, so the ' +
-        'operator knows what a generic plan leaves unproven.',
-    ),
-  reason: reasonField,
-});
+const schemaFor = (skill: string) =>
+  z.object({
+    items: z.array(item).min(1),
+    doneWhen: z.string().trim().min(1).describe('When the goal counts as proven, in one sentence.'),
+    cannotCheck: z
+      .string()
+      .optional()
+      .describe(
+        `What this plan cannot check, and why. Required when the project has no \`${skill}\` skill, so the ` +
+          'operator knows what a generic plan leaves unproven.',
+      ),
+    reason: reasonField,
+  });
 
 function cleanItem(raw: z.output<typeof item>): ProofItem {
   const seenWhen = raw.seenWhen?.trim();
@@ -71,54 +72,58 @@ function cleanItem(raw: z.output<typeof item>): ProofItem {
   };
 }
 
-export const proofPlanWrite: SupervisorToolFactory = (ctx) => ({
-  description:
-    "Propose your goal's proof plan: what must be shown on its branch before merge and once it is released, " +
-    'and how. Look for good as well as harm: at least one item must look for the effect the change should ' +
-    'have or how much it is used. A new call is a new version, and only the newest counts. The operator accepts it or sends it back.',
-  inputSchema: toolSchema(schema),
-  handler: (args) => {
-    const parsed = parseArgs(ctx, 'proof_plan_write', schema, args);
-    if (!parsed.ok) return parsed.result;
-    const items = parsed.value.items.map(cleanItem);
-    const { deps, caller } = ctx;
-    const problems = [
-      ...proofPlanProblems(items),
-      ...items.flatMap((i) => featureReadRefusal(deps, caller.goal, i) ?? []),
-    ];
-    if (problems.length > 0) return refuse(ctx, 'proof_plan_write', problems.join('; '));
-    const cannotCheck = parsed.value.cannotCheck?.trim() || null;
-    if (cannotCheck === null && !hasProofPlanSkill(deps.config.repoRoot))
-      return refuse(
+export const proofPlanWrite: SupervisorToolFactory = (ctx) => {
+  const skill = ctx.deps.config.supervisor.proofPlanSkill;
+  const schema = schemaFor(skill);
+  return {
+    description:
+      "Propose your goal's proof plan: what must be shown on its branch before merge and once it is released, " +
+      'and how. Look for good as well as harm: at least one item must look for the effect the change should ' +
+      'have or how much it is used. A new call is a new version, and only the newest counts. The operator accepts it or sends it back.',
+    inputSchema: toolSchema(schema),
+    handler: (args) => {
+      const parsed = parseArgs(ctx, 'proof_plan_write', schema, args);
+      if (!parsed.ok) return parsed.result;
+      const items = parsed.value.items.map(cleanItem);
+      const { deps, caller } = ctx;
+      const problems = [
+        ...proofPlanProblems(items),
+        ...items.flatMap((i) => featureReadRefusal(deps, caller.goal, i) ?? []),
+      ];
+      if (problems.length > 0) return refuse(ctx, 'proof_plan_write', problems.join('; '));
+      const cannotCheck = parsed.value.cannotCheck?.trim() || null;
+      if (cannotCheck === null && !deps.skills.has(skill))
+        return refuse(
+          ctx,
+          'proof_plan_write',
+          `this project has no ${skill} skill, so the plan is generic: say in cannotCheck what it cannot check, and why`,
+        );
+      const goal = caller.goal;
+      const older = openProofPlanCards(deps.store.escalations.listOpenEscalations(), goal);
+      const plan = deps.store.supervisor.writeProofPlan({ goal, items, doneWhen: parsed.value.doneWhen, cannotCheck });
+      for (const card of older)
+        deps.escalations.dismiss(card.id, `Superseded by version ${plan.version} of the proof plan.`);
+      const card = deps.escalations.create({
+        type: 'approve_change',
+        prompt: proofPlanPrompt({
+          goal,
+          version: plan.version,
+          items,
+          doneWhen: plan.doneWhen,
+          cannotCheck: plan.cannotCheck,
+        }),
+        context: {
+          originRef: issueOriginRef('root', goal),
+          supervisor: { goal, kind: 'proof_plan', version: plan.version },
+          options: ['Accept', 'Send back'],
+        },
+      });
+      feedRow(
         ctx,
-        'proof_plan_write',
-        'this project has no proof-plan skill, so the plan is generic: say in cannotCheck what it cannot check, and why',
+        'decided',
+        `proof plan v${plan.version} proposed, ${items.length} item${items.length === 1 ? '' : 's'}: ${parsed.value.reason}`,
       );
-    const goal = caller.goal;
-    const older = openProofPlanCards(deps.store.escalations.listOpenEscalations(), goal);
-    const plan = deps.store.supervisor.writeProofPlan({ goal, items, doneWhen: parsed.value.doneWhen, cannotCheck });
-    for (const card of older)
-      deps.escalations.dismiss(card.id, `Superseded by version ${plan.version} of the proof plan.`);
-    const card = deps.escalations.create({
-      type: 'approve_change',
-      prompt: proofPlanPrompt({
-        goal,
-        version: plan.version,
-        items,
-        doneWhen: plan.doneWhen,
-        cannotCheck: plan.cannotCheck,
-      }),
-      context: {
-        originRef: issueOriginRef('root', goal),
-        supervisor: { goal, kind: 'proof_plan', version: plan.version },
-        options: ['Accept', 'Send back'],
-      },
-    });
-    feedRow(
-      ctx,
-      'decided',
-      `proof plan v${plan.version} proposed, ${items.length} item${items.length === 1 ? '' : 's'}: ${parsed.value.reason}`,
-    );
-    return done({ version: plan.version, status: plan.status, card: card.id });
-  },
-});
+      return done({ version: plan.version, status: plan.status, card: card.id });
+    },
+  };
+};

@@ -39,7 +39,7 @@ const RULES = [
     kind: 'rule',
     name: 'Test the head of the local queue',
     description:
-      "The local queue has started its head entry: the harness prepared a detached checkout of the goal's branch with the integration branch merged in, and this puts one read-only code agent on it to run the project's `test-local` skill against the goal's `local` proof items, report each step with `local_queue_step`, record each item with `evidence_record` and end with `local_queue_report`. It passes through with no supervisor pick, because the environment supervisor already put the queue in order, and ranks straight after operator-launched jobs: the machine's one environment is waiting on it. Hard limits in code kill a run that does not start, runs too long or goes quiet. → docs/spec/37-the-local-queue.md",
+      "The local queue has started its head entry: the harness prepared a detached checkout of the goal's branch with the integration branch merged in, and this puts one read-only code agent on it to run the project's local test skill (`localQueue.skill`, `test-local` by default) against the goal's `local` proof items, report each step with `local_queue_step`, record each item with `evidence_record` and end with `local_queue_report`. It passes through with no supervisor pick, because the environment supervisor already put the queue in order, and ranks straight after operator-launched jobs: the machine's one environment is waiting on it. Hard limits in code kill a run that does not start, runs too long or goes quiet. → docs/spec/37-the-local-queue.md",
   },
   {
     id: 'local-validation',

@@ -1,3 +1,5 @@
+import type { ErrorRecorder } from '../errorLog.js';
+import { ProjectSkills } from '../skills/projectSkills.js';
 import { isEnvironment } from '../supervisor/environment.js';
 import type { Spawner } from '../agents/streamJsonSession.js';
 import type { Config } from '../config/config.js';
@@ -81,11 +83,25 @@ interface SupervisorWiring {
   bench: { upstream: Pick<UpstreamIssues, 'listOpen'> };
 }
 
+function scriptLibrary(config: Config, errors: ErrorRecorder): ScriptLibrary {
+  return new ScriptLibrary(
+    config.scriptsDir,
+    config.repoRoot,
+    () => config.sources.folder,
+    (what) => errors.record({ source: 'cycle', message: `a source script could not be read: ${what}` }),
+  );
+}
+
 export function buildSupervisor(
   config: Config,
   opts: Pick<
     BuildOptions,
-    'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts' | 'scriptRunner' | 'questionBrain'
+    | 'supervisorBrain'
+    | 'supervisorSpawner'
+    | 'supervisorTranscripts'
+    | 'scriptRunner'
+    | 'questionBrain'
+    | 'projectSkills'
   >,
   base: Pick<Foundation, 'store' | 'errors' | 'extensions' | 'discussions' | 'connector' | 'worktrees'>,
   wiring: SupervisorWiring,
@@ -95,9 +111,7 @@ export function buildSupervisor(
   const events = new SupervisorEvents({ store, errors });
   const reads = new SourceReads({
     store,
-    library: new ScriptLibrary(config.scriptsDir, config.repoRoot, (what) =>
-      errors.record({ source: 'cycle', message: `a source script could not be read: ${what}` }),
-    ),
+    library: scriptLibrary(config, errors),
     scripts: opts.scriptRunner ?? new NodeScriptRunner(config.repoRoot),
     observer: wiring.envs.environmentObserver,
     environments: () => config.environments,
@@ -112,7 +126,6 @@ export function buildSupervisor(
     events,
 
     now: () => new Date(),
-
     menu: supervisorMenus(store),
 
     triggerCycle: () => {},
@@ -140,6 +153,7 @@ export function buildSupervisor(
     canSetIssueField: (field) => base.connector.canSetIssueField(field),
 
     slots: () => base.worktrees.reading(),
+    skills: opts.projectSkills ?? new ProjectSkills(config.repoRoot),
 
     localQueue: () => {
       throw new Error('The local queue was read before buildSystem bound it.');

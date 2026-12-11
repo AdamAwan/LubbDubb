@@ -31,6 +31,18 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     why: 'The project’s judgement skill every supervisor is told to follow.',
   },
   {
+    path: 'supervisor.proofPlanSkill',
+    type: 'string',
+    access: 'plain',
+    why: 'The project’s skill that says how to write a proof plan for this product. Without it, a plan must say what it cannot check.',
+  },
+  {
+    path: 'supervisor.previewSkill',
+    type: 'string',
+    access: 'plain',
+    why: 'The project’s skill that says which pull requests are worth previewing locally, and what to show.',
+  },
+  {
     path: 'supervisor.conversationSkill',
     type: 'string',
     access: 'plain',
@@ -200,6 +212,36 @@ export const SUPERVISOR_FIELDS: readonly ConfigField[] = [
     type: 'stringList',
     access: 'plain',
     why: 'The tools on those servers a feature or module supervisor may call, as mcp__<server>__<tool>. Listing one shares that source with it; every other tool is refused.',
+  },
+  {
+    path: 'sources.skill',
+    type: 'string',
+    access: 'plain',
+    why: 'The project’s skill that says how to read each of its sources.',
+  },
+  {
+    path: 'sources.folder',
+    type: 'string',
+    access: 'plain',
+    why: 'Where the project keeps sources.json and the scripts it lists, relative to the repository. A promoted script goes here.',
+  },
+  {
+    path: 'skillPlugin.name',
+    type: 'string',
+    access: 'plain',
+    why: 'The Claude Code plugin the project’s skills come from, named in skill keys as plugin:skill. LubbDubb refuses to start when it is not installed. Empty: none.',
+  },
+  {
+    path: 'skillPlugin.marketplace',
+    type: 'string',
+    access: 'plain',
+    why: 'The marketplace that plugin is installed from.',
+  },
+  {
+    path: 'skillPlugin.source',
+    type: 'string',
+    access: 'plain',
+    why: 'Where that marketplace is added from, as claude plugin marketplace add takes it, so a refusal can name the whole install. Empty: the marketplace is already known.',
   },
   {
     path: 'sources.readsPerOwner',

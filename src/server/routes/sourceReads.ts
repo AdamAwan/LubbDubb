@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { readLabel } from '../../sources/condition.js';
+import { promotionPlace } from '../../sources/promotePrompt.js';
 import type { SourceScript } from '../../types.js';
 import type { ScriptPromoteStarted, SourceHistoryPage, SourceReadsPage } from '../../wire.js';
 import { checked, integerParam, positiveInteger } from '../validation.js';
@@ -117,6 +118,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
         return reply.code(409).send({ error: `${script.name} is already the project’s` });
       const prompt = [
         system.prompts.render('source-script-promote', { name: script.name }),
+        promotionPlace(system.config.sources),
         promotion(script, reads.library.code(script)),
       ].join('\n\n');
       const job = store.jobs.createJob({ title: `Promote the ${script.name} source script`, prompt, kind: 'code' });

@@ -59,7 +59,14 @@ function bench(queueOn = true): Bench {
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       validationRoot: join(dir, 'validation'),
-      localQueue: { on: queueOn, url: '', startLimitMs: 300_000, runLimitMs: 1_200_000, stallLimitMs: 300_000 },
+      localQueue: {
+        on: queueOn,
+        url: '',
+        startLimitMs: 300_000,
+        runLimitMs: 1_200_000,
+        stallLimitMs: 300_000,
+        skill: 'test-local',
+      },
     }),
     { worktrees: new FakeWorktreeManager(), projectConfigFile: join(dir, 'absent.json'), errorMirror: () => {} },
   );
@@ -136,7 +143,13 @@ test('a yes queues a preview on the branch beside a test entry, and its run reco
     const started = b.sys.store.localQueue.get(entry.id)!;
     const candidates: { action: { prompt?: string } }[] = [];
     localQueueRun({
-      localQueueRun: { entry: started, items: [], title: 'x', show: 'Settings, empty then saved' },
+      localQueueRun: {
+        entry: started,
+        items: [],
+        title: 'x',
+        show: 'Settings, empty then saved',
+        skill: 'acme-skills:drive',
+      },
       activeOrigins: new Set(),
       candidates,
       validationRoot: b.sys.config.validationRoot,
@@ -145,6 +158,8 @@ test('a yes queues a preview on the branch beside a test entry, and its run reco
     assert.match(prompt, /previewing goal #12/);
     assert.match(prompt, /Settings, empty then saved/);
     assert.match(prompt, /Do not call `evidence_record`/);
+    assert.match(prompt, /the project's `acme-skills:drive` skill/, 'the brief names localQueue.skill');
+    assert.doesNotMatch(prompt, /test-local/);
 
     const origin = `issue:${GOAL}:local:${started.runId ?? ''}`;
     assert.ok(b.sys.localQueue.report(origin, 'passed', 'showed the page'));

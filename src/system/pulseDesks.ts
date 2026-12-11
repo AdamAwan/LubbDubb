@@ -95,6 +95,8 @@ export interface PulseDeps {
   localQueue?: { run(): Promise<void> };
   /** `localQueue.on`: the queue's run is dispatched and rule `local-validation` stands down. */
   localQueueOn?: () => boolean;
+  /** `localQueue.skill`, named in the queue's briefs. */
+  localQueueSkill?: () => string;
   localValidationTickets?: { run(): Promise<void> };
   tickets?: { run(): Promise<void> };
   supervisorTimers?: { run(): void };

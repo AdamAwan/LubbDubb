@@ -256,6 +256,12 @@ export const POLICY_FIELDS: readonly ConfigField[] = [
     why: 'Where the product answers once it is up. A run whose product has not answered here within the start limit is killed. Empty skips that limit.',
   },
   {
+    path: 'localQueue.skill',
+    type: 'string',
+    access: 'plain',
+    why: 'The project’s skill a queued run is told to start and drive the product with.',
+  },
+  {
     path: 'localQueue.startLimitMs',
     type: 'number',
     access: 'advanced',

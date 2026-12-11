@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { handleRequest, type ToolCallResult } from '../src/mcp/protocol.js';
 import { buildSupervisorTools } from '../src/supervisor/tools.js';
+import { ProjectSkills } from '../src/skills/projectSkills.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { buildSystem, type System } from './support/system.js';
@@ -19,11 +20,16 @@ const PLAN = {
   reason: 'r',
 };
 
-function withSystem(skill: boolean, run: (sys: System) => Promise<void>): Promise<void> {
+function withSystem(skill: boolean | 'plugin', run: (sys: System) => Promise<void>): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-cannot-check-'));
-  if (skill) {
+  if (skill === true) {
     mkdirSync(join(dir, '.claude', 'skills', 'proof-plan'), { recursive: true });
     writeFileSync(join(dir, '.claude', 'skills', 'proof-plan', 'SKILL.md'), '# proof plan\n');
+  }
+  const pluginRoot = join(dir, 'plugin');
+  if (skill === 'plugin') {
+    mkdirSync(join(pluginRoot, 'skills', 'plans'), { recursive: true });
+    writeFileSync(join(pluginRoot, 'skills', 'plans', 'SKILL.md'), '# proof plan\n');
   }
   const sys = buildSystem(
     loadConfig({
@@ -32,8 +38,14 @@ function withSystem(skill: boolean, run: (sys: System) => Promise<void>): Promis
       dbPath: ':memory:',
       repoRoot: dir,
       heartbeatIntervalMs: 999_999,
+      ...(skill === 'plugin' ? { supervisor: { proofPlanSkill: 'acme-skills:plans' } as never } : {}),
     }),
-    { worktrees: new FakeWorktreeManager(), projectConfigFile: join(dir, 'absent.json'), errorMirror: () => {} },
+    {
+      worktrees: new FakeWorktreeManager(),
+      projectConfigFile: join(dir, 'absent.json'),
+      errorMirror: () => {},
+      projectSkills: new ProjectSkills(dir, { name: 'acme-skills', root: pluginRoot }),
+    },
   );
   return run(sys).finally(() => {
     sys.store.close();
@@ -70,4 +82,18 @@ test('with the project’s proof-plan skill, cannotCheck is optional', () =>
     assert.equal(ok.isError, undefined, ok.content[0]?.text);
     assert.equal(sys.store.supervisor.newestProofPlan(GOAL)?.cannotCheck, null);
     assert.doesNotMatch(sys.store.escalations.listOpenEscalations()[0]?.prompt ?? '', /Cannot check/);
+  }));
+
+test('a proof plan skill named plugin:skill is found in the declared plugin', () =>
+  withSystem('plugin', async (sys) => {
+    const ok = await write(sys, PLAN);
+    assert.equal(ok.isError, undefined, ok.content[0]?.text);
+  }));
+
+test('a plain proof-plan folder does not stand in for a configured plugin skill', () =>
+  withSystem(true, async (sys) => {
+    sys.config.supervisor.proofPlanSkill = 'acme-skills:plans';
+    const bare = await write(sys, PLAN);
+    assert.equal(bare.isError, true);
+    assert.match(bare.content[0]?.text ?? '', /no acme-skills:plans skill/);
   }));

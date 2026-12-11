@@ -51,7 +51,7 @@ _`preview_decide { pr, worth, show, reason }`_ is a free move of a goal's superv
 | `reason` | One line: why it is or is not worth it, e.g. _needs a real Azure queue to run_. Stored as `why`. |
 | `show`   | For a _yes_: what to show, in a sentence or two: the pages, the flow, the states.                |
 
-The supervisor decides with the project's `preview` skill when the project has one, and otherwise by
+The supervisor decides with the project's preview skill, `supervisor.previewSkill` (`preview` by default), when the project has one, and otherwise by
 the built-in guidance: preview a change a person can see or click through; skip one with nothing to
 see, or one whose changed path needs something the local environment cannot run.
 
@@ -80,7 +80,7 @@ environment supervisor orders it with the rest; the harness runs it as it runs a
 brought up to date with the integration branch, one read-only worker under rule `local-queue-run`,
 held to the same hard limits.
 
-The brief differs. It names the `test-local` skill for starting and driving the product, and the
+The brief differs. It names the local test skill, `localQueue.skill`, for starting and driving the product, and the
 decision's `show` for what to drive. The worker takes screenshots at each point worth seeing and
 records a video of the flow, saved in the run's capture folder, and ends with `local_queue_report`:
 `passed` when it showed what it was asked to, `failed` when the product would not show it (the page

@@ -83,7 +83,7 @@ Each pulse, when nothing is running and the queue is not paused, the harness sta
 position 1:
 
 - **`test`** and **`preview`**: one read-only `code` worker under rule _`local-queue-run`_, at the commit above. Its
-  brief names the project's `test-local` skill ([07](07-project-knowledge.md#the-starting-set)) and
+  brief names the project's local test skill, `localQueue.skill` ([07](07-project-knowledge.md#the-starting-set)), and
   the entry's items. The skill says how to start and drive the product; it starts it on the port the
   project uses, since there is only ever one. The rule passes through
   ([03](03-moves.md#pass-through)), ranked straight after `manual-job`, and takes a fleet slot like
@@ -206,10 +206,11 @@ With it off, all of these behave as before.
 
 ## Configuration
 
-| Key                       | Default   | What it does                                                       |
-| ------------------------- | --------- | ------------------------------------------------------------------ |
-| `localQueue.on`           | `false`   | Turns the queue and its supervisor on.                             |
-| `localQueue.url`          | `''`      | Where the product answers once it is up. The start limit reads it. |
-| `localQueue.startLimitMs` | `300000`  | Five minutes for the product to answer.                            |
-| `localQueue.runLimitMs`   | `1200000` | Twenty minutes for a whole run.                                    |
-| `localQueue.stallLimitMs` | `300000`  | Five minutes with no output and no step.                           |
+| Key                       | Default      | What it does                                                                                                                 |
+| ------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `localQueue.on`           | `false`      | Turns the queue and its supervisor on.                                                                                       |
+| `localQueue.url`          | `''`         | Where the product answers once it is up. The start limit reads it.                                                           |
+| `localQueue.startLimitMs` | `300000`     | Five minutes for the product to answer.                                                                                      |
+| `localQueue.runLimitMs`   | `1200000`    | Twenty minutes for a whole run.                                                                                              |
+| `localQueue.stallLimitMs` | `300000`     | Five minutes with no output and no step.                                                                                     |
+| `localQueue.skill`        | `test-local` | The project's skill a run's brief names, a plain name or `plugin:skill` ([07](07-project-knowledge.md#where-a-skill-lives)). |

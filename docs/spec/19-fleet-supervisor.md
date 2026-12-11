@@ -110,8 +110,8 @@ reading Insights for it. `FleetLook` (`src/supervisor/fleetLook.ts`, threaded th
   what a suggestion may name (the project's skills, LubbDubb's areas); and the open LubbDubb issues
   (`upstreamLines`).
 - **`fleet_suggest {target, area, why, upstreamIssue?}`** files one suggestion. `target` is `setting`
-  (an `area` that is a value in the loaded config), `skill` (a folder under the project's
-  `.claude/skills`) or `harness` (one of `HARNESS_AREAS`, each a part of LubbDubb with the spec that
+  (an `area` that is a value in the loaded config), `skill` (one of the project's skills: a folder under its
+  `.claude/skills`, or `plugin:skill` from its declared plugin, [07](07-project-knowledge.md#where-a-skill-lives)) or `harness` (one of `HARNESS_AREAS`, each a part of LubbDubb with the spec that
   owns it). `why` is one paragraph of at most 600 characters. `upstreamIssue`, harness only, names the
   open LubbDubb issue the suggestion adds to or contradicts, so the operator is offered a comment on it
   rather than a new issue. More than three suggestions by the fleet in a day are refused. A

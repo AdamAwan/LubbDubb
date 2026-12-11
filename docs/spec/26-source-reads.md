@@ -99,7 +99,8 @@ never a row, so a transcript pasted into the inbox reaches no read until the ope
   is ignored by git and local to this checkout. The manifest records the supervisor that wrote it
   and why. A later write of the same name replaces it. From then on every supervisor of this harness
   sees it.
-- **Project.** Listed in `.claude/skills/lubbdubb-sources/sources.json` in the product's repository
+- **Project.** Listed in `sources.json` in `sources.folder` (default `.claude/skills/lubbdubb-sources`, a
+  folder of the product's repository, relative to its root, that need not be a skill's), in the product's repository
   (`{ "scripts": [ … ] }`, each entry's `path` relative to that folder, `scripts/<name>.mjs` when left
   out). Reviewed, versioned and runnable by hand ([07](07-project-knowledge.md#without-lubbdubb)),
   and loaded by every developer's harness. A project script replaces a local one of its name, and
@@ -416,9 +417,11 @@ transcript.
 
 Promotion is the operator's press only. `POST /api/source-scripts/:name/promote` queues a `code` job
 whose prompt is `source-script-promote` ([09](09-configuration.md)) with the script's manifest entry
-— its author and reason beside it — and its code appended, never interpolated. The worker copies the
-script into `.claude/skills/lubbdubb-sources/scripts/`, adds its entry to `sources.json` (creating
-the skill where there is none, [07](07-project-knowledge.md)), and opens a pull request. Once merged,
+— its author and reason beside it — and its code appended, never interpolated, after the project's
+`sources.folder` and `sources.skill`, appended the same way so an override written before them still
+gets them. The worker copies the script into `scripts/` in that folder, adds its entry to its
+`sources.json` (creating the skill where there is none, [07](07-project-knowledge.md)), and opens a
+pull request. Once merged,
 the project's copy replaces the local one by name ([scripts](#scripts)). A project script is refused
 (409), an unknown name is 404.
 

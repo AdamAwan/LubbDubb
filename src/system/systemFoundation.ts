@@ -1,3 +1,4 @@
+import type { ProjectSkills } from '../skills/projectSkills.js';
 import type { Prepare } from '../localQueue/prepare.js';
 import type { LocalQueueDesk } from '../localQueue/desk.js';
 import { tmpdir } from 'node:os';
@@ -121,6 +122,8 @@ export interface BuildOptions {
   /** What `loadExtensions` read from `config.extensions`. */
   extensions?: readonly LoadedExtension[];
   pluginCli?: PluginCli;
+  /** The project's skills as boot found them; with none given, only its `.claude/skills` folders. */
+  projectSkills?: ProjectSkills;
   errorMirror?: (entry: ErrorLogEntry) => void;
   /** The event-loop delay histogram the runtime watch reads; `perf_hooks`' own unless a test injects one. */
   loopDelaySampler?: LoopDelaySampler;

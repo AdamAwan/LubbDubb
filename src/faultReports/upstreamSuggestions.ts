@@ -2,7 +2,7 @@ import type { Config } from '../config/config.js';
 import { isHarnessArea, parseFleetSubject } from '../insights/fleetLook.js';
 import { readFleetCounts } from '../insights/readInsights.js';
 import type { Store } from '../store/store.js';
-import { projectSkills } from '../supervisor/fleetLook.js';
+import type { ProjectSkills } from '../skills/projectSkills.js';
 import { FLEET_GOAL } from '../supervisor/fleet.js';
 import type { UpstreamIssues } from '../tickets/upstream.js';
 import type { UpstreamSuggestion } from '../wire.js';
@@ -17,16 +17,17 @@ interface Deps {
   store: Store;
   config: Config;
   reporter: FaultReporter | null;
+  skills: ProjectSkills;
   now: number;
 }
 
 /** Words of this install beyond its config: its tracker's titles and labels, its modules and its skills. */
-function installTerms(store: Store, config: Config): string[] {
+function installTerms(store: Store, skills: ProjectSkills): string[] {
   const issues = store.world.getWorldBaseline()?.issues ?? [];
   return [
     ...issues.flatMap((i) => [i.title, ...i.labels]),
     ...store.modules.list().map((m) => m.name),
-    ...projectSkills(config.repoRoot),
+    ...skills.list(),
   ];
 }
 
@@ -50,7 +51,7 @@ export async function readUpstreamSuggestion(
     .at(-1);
   if (filing === undefined) return { ok: false, status: 404, error: 'no such suggestion this week' };
   const comment = filing.actions.map((a) => /^comment:(\d+)$/.exec(a)?.[1]).find((n) => n !== undefined);
-  const ctx = await deps.reporter.suggestionContext(installTerms(deps.store, deps.config));
+  const ctx = await deps.reporter.suggestionContext(installTerms(deps.store, deps.skills));
   return {
     ok: true,
     suggestion: composeSuggestion(
