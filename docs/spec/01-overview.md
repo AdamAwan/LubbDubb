@@ -1,3 +1,11 @@
+---
+summary: 'What v2 changes, the three parts, the fence, what is inherited'
+owns:
+  - src/system/system.ts
+  - src/system/systemFoundation.ts
+  - src/system/systemDesks.ts
+---
+
 # 01 — Overview
 
 LubbDubb v2 changes who decides. In v1 a pipeline of rules decided every step of a goal. In v2 **one

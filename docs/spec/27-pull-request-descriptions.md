@@ -1,3 +1,12 @@
+---
+summary: "A description belongs to the pull request it describes, so a part's second one starts undescribed"
+owns:
+  - src/store/prDescriptions.ts
+  - src/store/schema/prDescriptions.ts
+  - src/server/routes/prDescriptions.ts
+  - web/src/components/{PrDescription,partDescriptions}.tsx
+---
+
 # 27 — Pull request descriptions belong to a pull request
 
 A description belongs to **the pull request it describes**, not to the part that opened it.

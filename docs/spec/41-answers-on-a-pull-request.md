@@ -1,3 +1,13 @@
+---
+summary: "One agent answers the four questions under a described pull request's description, per head commit"
+owns:
+  - src/pr/prAnswers*.ts
+  - src/mcp/tools/prAnswers.ts
+  - src/dispatcher/rules/prAnswers.ts
+  - src/dispatcher/rules/prConcerns/answersFix.ts
+  - src/types/prAnswers.ts
+---
+
 # 41 — The four questions, answered on a pull request
 
 v1 put the four questions a reviewer must be able to answer beside the description field as hints

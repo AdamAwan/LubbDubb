@@ -1,3 +1,17 @@
+---
+summary: 'One fleet-wide turn that orders the work waiting for a slot, and why'
+owns:
+  - src/priorities/**
+  - src/system/systemPriorities.ts
+  - src/store/rankings.ts
+  - src/store/schema/rankings.ts
+  - src/dispatcher/priorityOverride.ts
+  - src/supervisor/tools/caseWrite.ts
+  - src/types/priorities.ts
+  - src/wire/priorities.ts
+  - src/server/routes/priorities.ts
+---
+
 # 14 — Priorities
 
 The rule pipeline orders work by fixed tiers. That is not how a lead developer decides what the team

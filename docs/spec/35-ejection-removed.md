@@ -1,3 +1,8 @@
+---
+summary: "v1's ejection, its holds, routes, tools, table and config keys, gone"
+owns: []
+---
+
 # 35 — Ejection is removed
 
 v1's ejection ([v1 35](../v1/35-ejection.md)) let an operator stop a running agent, take its worktree

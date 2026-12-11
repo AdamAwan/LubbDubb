@@ -1,3 +1,12 @@
+---
+summary: 'Every deploy kept, its release name, and work items tagged with it'
+owns:
+  - src/store/environments.ts
+  - src/store/schema/environments.ts
+  - src/environments/stuck.ts
+  - src/dispatcher/rules/workItemRelease.ts
+---
+
 # 18 — Releases
 
 A team that releases by hand — merge every approved change to a development branch, then promote that

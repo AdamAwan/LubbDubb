@@ -1,3 +1,10 @@
+---
+summary: 'A card or a conversation, chosen by the supervisor'
+owns:
+  - src/supervisor/{cards,conversation,answers}.ts
+  - src/supervisor/tools/{askOperator,openConversation}.ts
+---
+
 # 05 — Reaching the operator
 
 When a goal needs a person, its supervisor chooses how to reach them: a card for something answered

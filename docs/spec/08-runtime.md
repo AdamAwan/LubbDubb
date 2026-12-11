@@ -1,3 +1,10 @@
+---
+summary: 'One stream-JSON runtime; the terminal runtime removed'
+owns:
+  - src/agents/**
+  - src/plugin/desk.ts
+---
+
 # 08 — The agent runtime
 
 v2 has one way to run a model: a headless Claude Code process speaking stream-JSON. The terminal

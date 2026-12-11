@@ -1,3 +1,13 @@
+---
+summary: 'Where a change is specified, and what keeps the documents honest'
+owns:
+  - scripts/{runTests,supervisorSmoke,demo,demoBrowser,demoBuild,demoWorld,video,videoSteps,videoTour,specMap,check,tsc,testBuild,audit,checkLock,installFfmpeg,smoke}.ts
+  - scripts/video/**
+  - .claude/hooks/{spec-reminder,mission-guard,mission-start,review-reminder,session-start}.sh
+  - .claude/settings.json
+  - .github/workflows/**
+---
+
 # 10 — Development
 
 How a change to v2 is made and checked. The mechanics of `npm run check`, the guards and the test
@@ -9,6 +19,7 @@ v2 changes.
 - **A document in `docs/v1/` is never edited, added or removed.** A change to inherited behaviour is specified here instead. → [§](#where-a-change-is-specified) · `test/v1Frozen.test.ts`
 - **A spec owns a subsystem, not a change: its title names a thing that exists, and a change edits the spec that owns the behaviour rather than adding one.** → [§](#what-a-spec-is) · _no test_
 - **Each fact has one owner; every other spec links to it.** → [§](#what-a-spec-is) · _no test_
+- **Every spec declares a `summary` and the paths it `owns:` in its frontmatter, every glob there matches a path, and the index in `docs/README.md` is the one that frontmatter generates.** → [§](#the-ownership-map) · `test/specMap.test.ts`
 - **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A backticked repository path in a specification exists; a path not yet written is in italics, and an italic path does not exist.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
@@ -28,10 +39,43 @@ v2 changes.
 5. **Each fact has one owner.** Other specs link to it. Where two systems meet, the spec on the side
    that defines the contract owns the handoff and the other links.
 
-> **Not yet built:** specs named by slug instead of number, each declaring the paths it owns as
-> `owns:` frontmatter, the index and ownership map generated from that, a Stop hook and CI check
-> that ask per owning spec, and tests for lists that mirror code and for a spec's shape. The
+> **Not yet built:** specs named by slug instead of number, a Stop hook and CI check that ask per
+> owning spec, and tests for lists that mirror code and for a spec's shape. The
 > [spec-shape proposal](../proposals/spec-shape.md) holds the plan until each lands.
+
+## The ownership map
+
+Each spec opens with YAML frontmatter, the only copy of what it owns:
+
+```yaml
+---
+summary: 'One line for the index'
+owns:
+  - src/supervisor/**
+  - src/supervisor/tools/{askOperator,openConversation}.ts
+---
+```
+
+`summary` is a one-line string, quoted as YAML allows; `owns` is a list of globs (`*` within a
+segment, `**` across segments, `{a,b}` alternatives), or `owns: []`. A path is owned by the spec whose matching glob is
+most specific: an exact path beats any wildcard, and otherwise the longer literal prefix before the
+first wildcard wins. Paths mapped are those under `src/`, `web/src/`, `scripts/`, `.claude/` and
+`.github/`.
+
+Ownership is by behaviour; the map is its best guess in paths. It exists to ask the question, not
+to answer it: a path that keeps prompting the wrong spec is a sign the map, the code or the spec is
+cut in the wrong place.
+
+`scripts/specMap.ts` reads the frontmatter and generates the rest:
+
+- `npm run spec:index` rewrites the spec table in `docs/README.md` between its markers, from each
+  spec's title and `summary`. A spec added, renamed or re-summarised is followed by this command;
+  `test/specMap.test.ts` fails while the table is stale.
+- `npm run spec:map [path…]` prints each path and its owner, `-` for none.
+- `npm run spec:report` prints the consolidation report: paths two specs claim equally, globs that
+  match nothing, specs that own nothing, specs worth folding together (small ones, and ones most of
+  whose paths another spec's broader glob would take without them), and the unowned paths by
+  directory.
 
 ## Where a change is specified
 

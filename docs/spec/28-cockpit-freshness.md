@@ -1,3 +1,9 @@
+---
+summary: 'Cache headers for the bundle and the open tab reloading onto a new build'
+owns:
+  - web/src/cockpit/buildCheck.ts
+---
+
 # 28 — A fresh cockpit after an upgrade
 
 An upgrade rebuilds `web/dist` and restarts the server

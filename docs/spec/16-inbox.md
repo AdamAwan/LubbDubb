@@ -1,3 +1,14 @@
+---
+summary: 'Capture now, work later: drops, sorting, Later, and coming back'
+owns:
+  - src/inbox/**
+  - src/system/systemInbox.ts
+  - src/types/inbox.ts
+  - src/wire/inbox.ts
+  - src/server/routes/inbox.ts
+  - web/src/components/{InboxPage,LaterMatches,SourcesPage,inboxLater}.tsx
+---
+
 # 16 — The inbox
 
 Work turns up in conversations long before anyone wants to start it: a call, a chat, a meeting

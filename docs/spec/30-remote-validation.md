@@ -1,3 +1,9 @@
+---
+summary: "A `tenantEnv`'s value is the tenant's name: the lock, the cockpit and the brief all carry it"
+owns:
+  - src/validation/remote/{tenants,extensionTenants,tenantLog,fakeTenantKeeper}.ts
+---
+
 # 30 — A tenant's name is its name
 
 v1 treated a `tenantEnv`'s value as too private to draw. Config named an environment variable, the

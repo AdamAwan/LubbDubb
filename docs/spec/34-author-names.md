@@ -1,3 +1,9 @@
+---
+summary: 'Azure authors read as display names, never email addresses; identity still compares `uniqueName`'
+owns:
+  - src/integrations/azure/botPulls.ts
+---
+
 # 34 — An author reads as a name
 
 Every author the Azure DevOps provider reports — a pull request's, a review thread's and each of its

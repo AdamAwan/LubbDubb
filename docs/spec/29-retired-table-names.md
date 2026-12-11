@@ -1,3 +1,9 @@
+---
+summary: "A guarded drop before a retired table's name is reused; the old `findings` and `lessons` dropped"
+owns:
+  - src/store/migrate.ts
+---
+
 # 29 — Reusing a retired table's name
 
 A table whose `CREATE TABLE IF NOT EXISTS` is deleted stays in every database from before the

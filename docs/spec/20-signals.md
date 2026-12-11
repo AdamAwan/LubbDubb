@@ -1,3 +1,17 @@
+---
+summary: "One turn that keeps summaries of the project's slow-moving signals"
+owns:
+  - src/signals/**
+  - src/system/systemSignals.ts
+  - src/store/signals.ts
+  - src/store/schema/signals.ts
+  - src/supervisor/sourceChanged.ts
+  - src/types/signals.ts
+  - src/wire/signals.ts
+  - src/server/routes/signals.ts
+  - web/src/components/{SignalsView,SignalRow,SignalsSection}.tsx
+---
+
 # 20 — Signals
 
 The priorities turn ([14](14-priorities.md)) and the standup turn ([17](17-standup.md)) weigh the

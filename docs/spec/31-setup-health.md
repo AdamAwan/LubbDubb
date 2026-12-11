@@ -1,3 +1,10 @@
+---
+summary: 'Four outcomes for `claude --version` instead of one `null`, resolved the way the launcher does'
+owns:
+  - src/setup/{agentCheck,probes}.ts
+  - src/agents/resolveCommand.ts
+---
+
 # 31 — Setup's agent runtime check
 
 v1's `agent` row ([26](../v1/26-setup.md#the-checks)) and its description of `SetupProbes` under

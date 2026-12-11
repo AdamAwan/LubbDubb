@@ -1,3 +1,11 @@
+---
+summary: 'How the cockpit is drawn: rounded corners, the calm palette, spacing'
+owns:
+  - web/src/console/console.css
+  - web/src/components/Page.tsx
+  - web/src/cockpit/{tokens,tokenTints,theme}.ts
+---
+
 # 12 — The look
 
 How the cockpit is drawn: calm and rounded rather than square and dense. It replaces the

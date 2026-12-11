@@ -1,3 +1,12 @@
+---
+summary: 'Whether a pull request is worth running locally for screenshots and a video, asked and recorded apart from proof'
+owns:
+  - src/types/previews.ts
+  - src/store/schema/previews.ts
+  - src/supervisor/tools/previewDecide.ts
+  - .claude/skills/preview/**
+---
+
 # 42 — Previews
 
 A proof plan ([04](04-post-merge.md)) says how we will know a change works on the environments it

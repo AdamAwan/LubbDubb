@@ -1,3 +1,11 @@
+---
+summary: 'The skills and scripts a project supplies, with or without LubbDubb'
+owns:
+  - src/skills/**
+  - .claude/skills/**
+  - .claude/hooks/project-skills-reminder.sh
+---
+
 # 07 — Project knowledge
 
 How to test and watch a product belongs to that product. It lives in the project's repository as

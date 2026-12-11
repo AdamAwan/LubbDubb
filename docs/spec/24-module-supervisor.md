@@ -1,3 +1,14 @@
+---
+summary: "One supervisor per module: its conventions, its features' questions"
+owns:
+  - src/supervisor/module/**
+  - src/store/moduleSupervisors.ts
+  - src/store/schema/moduleSupervisors.ts
+  - src/insights/moduleCounts.ts
+  - src/supervisor/tools/questionAsk.ts
+  - web/src/components/{moduleSupervisorCard,waitingQuestions}.tsx
+---
+
 # 24 — The module supervisor
 
 A feature supervisor ([22](22-feature-supervisor.md)) owns one feature's requirements. Nothing owned
