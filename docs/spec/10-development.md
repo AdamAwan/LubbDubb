@@ -116,7 +116,8 @@ already answers.
   read; 409 for any write.
 - **Every tab has something to show.** `test/support/demoRoutes.ts` merges one module per area —
   `demoInbox.ts`, `demoTickets.ts`, `demoDesks.ts` (bots, handled, app errors), `demoInsights.ts`,
-  `demoSettings.ts` (features, pets, config) — each a map from a read's path to its payload, typed
+  `demoSettings.ts` (features, pets, config), `demoLocal.ts` (the local queue: #390 running, two waiting,
+  a pass and a kill) — each a map from a read's path to its payload, typed
   with the wire type the route ships. A path whose last segment is a number is also looked up with
   that segment as `:n`. The reads no exact path names — signals, standups, the supervisor feed, the
   filing target, and the per-agent and per-goal panels (transcripts, files, a goal's agents and work
@@ -138,16 +139,18 @@ running it again. The MP4 itself is not committed.
 - **The intro** is `scripts/video/story.html`: one page holding every scene, drawn by `seek(t)` for
   any time `t`, and the end card by `seek(t, true)`. The script screenshots it frame by frame at 30
   fps, so the animation is smooth however slow the machine is. `DUR` and `OUTRO_DUR` set the lengths;
-  `SCENES` sets when each scene starts and ends. It ends on the goal and its eleven steps, and the
+  `SCENES` sets when each scene starts and ends. It ends on the goal and its twelve steps, and the
   tour picks up from there.
 - **The tour** (`scripts/videoTour.ts`) follows one goal from the demo world, #333 "Let customers
   save books for later", through its whole life on the real cockpit: the inbox, the ranking, the
   feature owner's suggestion, the enough-information check, the plan, the build, the review, the
-  release, the proof, standup and insights. `STORY` holds one entry per step: the card that names it,
+  local run before merge, the release, the proof, standup and insights. `STORY` holds one entry per step: the card that names it,
   the page it opens, and its beats — a caption, the cursor to a target, a scroll, a key. A step a
   person decides carries a "You …" badge, so the video shows where the harness suggests and where the
   operator decides. Between steps a full-screen card covers the page while the demo world moves on
-  ([the story](#the-story)) and the page reloads.
+  ([the story](#the-story)) and the page reloads. No frame is kept while a step's page loads: the
+  screencast drops frames from the reload until the card is drawn again, so the card holds and a
+  half-loaded page never flashes white.
 - The tour starts `npm run demo` on a free port and drives it with a drawn cursor and a caption bar
   laid over the page. It records through Chromium's screencast, keeping each frame's time, and speeds
   the result up by `TOUR_SPEED`. A beat finds its target by the text on the page, so a change to the
@@ -177,7 +180,8 @@ cookie nothing changes.
 - Each step is a change to one read: the inbox drop sorted onto #333; #333 ranked first in Up next;
   a story-change escalation from Finding a book's supervisor; an appraisal held at intake; the plan
   ask (already in the world); the plan accepted with a part out with an agent; the first part's pull
-  request with a fleet review; all three parts merged; a proof plan, evidence and a verdict to sign
+  request with a fleet review; that part's branch running at the head of the local queue, with its
+  steps and screenshots ([37](37-the-local-queue.md)); all three parts merged; a proof plan (with its `local` item), evidence and a verdict to sign
   off; today's standup; a missing-source finding in Insights.
 - A step that changes `/api/state` rebuilds the asks with `buildAskQueue` over the changed state,
   keeps the showcase's cut and puts the step's ask first, with its reason, so Needs you opens on it.

@@ -52,7 +52,7 @@ const out=x=>1-Math.pow(1-clamp(x),3);
 const win=(t,a,b,fi=.6,fo=.5)=>Math.min(out((t-a)/fi),1-ease((t-(b-fo))/fo));
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const rise=(el,v,d=30)=>{el.style.opacity=v;el.style.transform=`translateY(${(1-v)*d}px)`};
-const LABELS=['Inbox','Ranked','Owner','Ready?','Plan','Build','Review','Release','Proof','Standup','Insights'];
+const LABELS=['Inbox','Ranked','Owner','Ready?','Plan','Build','Review','Local','Release','Proof','Standup','Insights'];
 const L0=9.6,LEND=16;
 const SCENES={s1:[0,4.2],s2:[4.2,9.6],life:[L0,LEND+1]};
 window.DUR=LEND; window.OUTRO_DUR=5;

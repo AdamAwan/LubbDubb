@@ -58,8 +58,8 @@ async function renderStory(page: Page, outro: boolean, dir: string): Promise<str
 }
 
 /** Plays every step; returns the wall-clock second each step's card went up. */
-async function tour(page: Page, url: string): Promise<number[]> {
-  const { step, hush, wait } = driver(page, url);
+async function tour(page: Page, url: string, loading: (on: boolean) => void): Promise<number[]> {
+  const { step, hush, wait } = driver(page, url, loading);
   const marks: number[] = [];
   for (let i = 0; i < STORY.length; i++) {
     marks.push(Date.now() / 1000);
@@ -77,8 +77,16 @@ async function recordTour(page: Page, url: string, dir: string): Promise<{ mp4: 
   const frames = join(dir, 'tour');
   mkdirSync(frames);
   const stamps: number[] = [];
+  let loading = false;
   const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 14, g: 15, b: 19, a: 1 } });
   cdp.on('Page.screencastFrame', (f) => {
+    if (loading) {
+      void cdp
+        .send('Page.screencastFrameAck', { sessionId: f.sessionId })
+        .catch((err: unknown) => console.warn(`[video] frame ack failed: ${String(err)}`));
+      return;
+    }
     writeFileSync(join(frames, `${String(stamps.length).padStart(5, '0')}.jpg`), Buffer.from(f.data, 'base64'));
     stamps.push(f.metadata.timestamp ?? 0);
     void cdp
@@ -87,7 +95,7 @@ async function recordTour(page: Page, url: string, dir: string): Promise<{ mp4: 
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 1080 });
   await page.waitForTimeout(300);
-  const wall = await tour(page, url);
+  const wall = await tour(page, url, (on) => (loading = on));
   await cdp.send('Page.stopScreencast');
   await page.waitForTimeout(300);
   const list = stamps.flatMap((s, i) => [
