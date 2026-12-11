@@ -6,7 +6,7 @@ import { modelLabelsFor, resolveModelTag } from '../modelLabels.js';
 import type { IssueLabelInput, SendResult } from '../sink/actionSink.js';
 import type { Store } from '../store/store.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 interface ProfilePinContext {
   store: Pick<Store, 'verdicts' | 'world' | 'tickets'>;

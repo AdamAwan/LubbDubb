@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs
 import { hostname } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 
-// → docs/spec/09-execution.md#the-clones-object-store
+// → docs/spec/git.md#the-clones-object-store
 
 export interface PackStore {
   packs: number;

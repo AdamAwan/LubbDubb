@@ -27,13 +27,13 @@ import type { GoalIntake } from './discussions/subject.js';
 import { dispatchView, type CycleReadings } from './harnessCycleReadings.js';
 import { CycleStopwatch, type TimingLedger } from './runtimeHealth.js';
 
-// → docs/spec/04-harness-cycle.md
+// → docs/spec/pulse.md
 
 const READ_PLAN_EVENTS = 200;
 
 /**
  * How long a cycle may be in flight before the watchdog calls it stuck: whichever is longer of ten
- * heartbeats and five minutes. → docs/spec/04-harness-cycle.md#when-a-cycle-does-not-come-back
+ * heartbeats and five minutes. → docs/spec/pulse.md#when-a-cycle-does-not-come-back
  */
 const STUCK_CYCLE_HEARTBEATS = 10;
 const STUCK_CYCLE_FLOOR_MS = 5 * 60_000;
@@ -118,7 +118,7 @@ export class Harness extends EventEmitter {
 
   /**
    * The cycle in flight, if there is one, and where in it the harness is sitting. Null between
-   * cycles. → docs/spec/04-harness-cycle.md#when-a-cycle-does-not-come-back
+   * cycles. → docs/spec/pulse.md#when-a-cycle-does-not-come-back
    *
    * @public — read by the `fleet_status` MCP tool.
    */
@@ -208,7 +208,7 @@ export class Harness extends EventEmitter {
   /**
    * A cycle that never returns takes the heartbeat with it: `Heartbeat` re-arms its timer only once
    * `onTick` settles, so nothing else is left to notice. The watchdog is the one thing that still
-   * fires. → docs/spec/04-harness-cycle.md#when-a-cycle-does-not-come-back
+   * fires. → docs/spec/pulse.md#when-a-cycle-does-not-come-back
    */
   private armWatchdog(): void {
     const flight = this.inFlight;
@@ -292,7 +292,7 @@ export class Harness extends EventEmitter {
     if (!this.cycleInFlight) this.settleIdle();
   }
 
-  /** → docs/spec/04-harness-cycle.md#a-route-starts-its-cycle-and-replies */
+  /** → docs/spec/pulse.md#a-route-starts-its-cycle-and-replies */
   startCycle(source: CycleSource = 'manual'): void {
     this.runCycle(source).catch((err: unknown) => {
       this.deps.errors.record({
@@ -303,7 +303,7 @@ export class Harness extends EventEmitter {
     });
   }
 
-  /** → docs/spec/04-harness-cycle.md#a-route-starts-its-cycle-and-replies */
+  /** → docs/spec/pulse.md#a-route-starts-its-cycle-and-replies */
   idle(): Promise<void> {
     if (!this.cycleInFlight) return Promise.resolve();
     return new Promise((resolve) => this.idleWaiters.push(resolve));

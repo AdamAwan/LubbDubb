@@ -52,36 +52,36 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 
 ### Taking work in
 
-| Feature                | What it is                                                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Opt-in watching**    | One `${labelPrefix}-watch` tag decides what is acted on, on issues and pull requests alike. Nothing outside it is acted on. → [06][s06]      |
-| **Two providers**      | GitHub and Azure DevOps behind per-capability seams, plus a `fake` provider the whole suite runs on. → [15][s15]                             |
-| **Tracker states**     | Where the provider has workflow states, pickup is gated on them and the harness moves the item to in-progress and in-review. → [06][s06]     |
-| **Priority and order** | Priority labels weight pickup; the ranked plan ships as **Up next** with a cut-line at current headroom, re-orderable by you. → [05][s05]    |
-| **Tickets board**      | Every open and closed item, as a table or a column-per-state board you drag cards across — the drop's cost said before it lands. → [17][s17] |
-| **Attachments**        | Images attached to a brief follow the issue to whichever agent works it, stored outside every worktree. → [12][s12]                          |
+| Feature                | What it is                                                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Opt-in watching**    | One `${labelPrefix}-watch` tag decides what is acted on, on issues and pull requests alike. Nothing outside it is acted on. → [issue-pickup][s06]  |
+| **Two providers**      | GitHub and Azure DevOps behind per-capability seams, plus a `fake` provider the whole suite runs on. → [15][s15]                                   |
+| **Tracker states**     | Where the provider has workflow states, pickup is gated on them and the harness moves the item to in-progress and in-review. → [issue-pickup][s06] |
+| **Priority and order** | Priority labels weight pickup; the ranked plan ships as **Up next** with a cut-line at current headroom, re-orderable by you. → [dispatch][s05]    |
+| **Tickets board**      | Every open and closed item, as a table or a column-per-state board you drag cards across — the drop's cost said before it lands. → [17][s17]       |
+| **Attachments**        | Images attached to a brief follow the issue to whichever agent works it, stored outside every worktree. → [12][s12]                                |
 
 ### Deciding
 
-| Feature                  | What it is                                                                                                                                          |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A rule pipeline**      | Two dozen named rules walked in a declared order, each proposing work from the world. The order is data, not numbers on a comment. → [05][s05]      |
-| **A bounded vocabulary** | The dispatcher can only ever ask for one of eleven validated actions; anything malformed is rejected and audited, never executed. → [05][s05]       |
-| **Per-check CI policy**  | What to do about _which_ check went red — fix it, fix it with guidance, hold it because it is not ours, or escalate once. → [02][s02]               |
-| **The decision log**     | Executed, deferred, rejected and skipped alike, each with its reason and the rule that produced it, expandable to why that rule exists. → [18][s18] |
-| **Cooldowns and caps**   | Per-origin attempt caps and cooldowns, so a dispatch that keeps failing escalates instead of looping. → [05][s05]                                   |
+| Feature                  | What it is                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A rule pipeline**      | Two dozen named rules walked in a declared order, each proposing work from the world. The order is data, not numbers on a comment. → [dispatch][s05] |
+| **A bounded vocabulary** | The dispatcher can only ever ask for one of eleven validated actions; anything malformed is rejected and audited, never executed. → [dispatch][s05]  |
+| **Per-check CI policy**  | What to do about _which_ check went red — fix it, fix it with guidance, hold it because it is not ours, or escalate once. → [02][s02]                |
+| **The decision log**     | Executed, deferred, rejected and skipped alike, each with its reason and the rule that produced it, expandable to why that rule exists. → [18][s18]  |
+| **Cooldowns and caps**   | Per-origin attempt caps and cooldowns, so a dispatch that keeps failing escalates instead of looping. → [dispatch][s05]                              |
 
 ### Doing the work
 
-| Feature                   | What it is                                                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Agents in worktrees**   | A bounded pool of checkouts leased to branches and switched rather than recreated, so a branch that comes back starts warm. → [09][s09]        |
-| **A typed tool channel**  | An MCP server agents call back on — read the world, raise what they learned, open a pull request, report a check. → [11][s11]                  |
-| **A permission backstop** | An agent hitting a command outside the allow-list asks you rather than hanging. → [11][s11]                                                    |
-| **Models per rule**       | Named profiles — a model and the depth it runs at — assigned per dispatch rule, so a conflict fix and a plan are not priced alike. → [02][s02] |
-| **Jobs and schedules**    | An ad-hoc prompt queued from the cockpit, or queued for you on a cron expression. Both wait for a slot like everything else. → [13][s13]       |
-| **Crash recovery**        | Agents orphaned by a restart are parked, and the pulse is held, until you restore, requeue or remove each one. → [10][s10]                     |
-| **Live transcripts**      | Click an agent and read what it is doing, type into it, and see what it produced mid-run. → [10][s10], [12][s12]                               |
+| Feature                   | What it is                                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Agents in worktrees**   | A bounded pool of checkouts leased to branches and switched rather than recreated, so a branch that comes back starts warm. → [worktrees][s09]         |
+| **A typed tool channel**  | An MCP server agents call back on — read the world, raise what they learned, open a pull request, report a check. → [11][s11]                          |
+| **A permission backstop** | An agent hitting a command outside the allow-list asks you rather than hanging. → [11][s11]                                                            |
+| **Models per rule**       | Named profiles — a model and the depth it runs at — assigned per dispatch rule, so a conflict fix and a plan are not priced alike. → [02][s02]         |
+| **Jobs and schedules**    | An ad-hoc prompt queued from the cockpit, or queued for you on a cron expression. Both wait for a slot like everything else. → [jobs-and-tickets][s13] |
+| **Crash recovery**        | Agents orphaned by a restart are parked, and the pulse is held, until you restore, requeue or remove each one. → [10][s10]                             |
+| **Live transcripts**      | Click an agent and read what it is doing, type into it, and see what it produced mid-run. → [10][s10], [12][s12]                                       |
 
 ### Pull requests
 
@@ -95,16 +95,16 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 
 ### The funnel, per goal
 
-| Feature            | What it is                                                                                                                                                |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Goal appraisal** | Is there a goal here to work from? A refusal says what is missing, on the ticket, and lifts when the goal text changes. → [08][s08]                       |
-| **Planning**       | One pull request, or a dependency-chained decomposition into parts each with its own branch and scope — or "this is already done". → [08][s08]            |
-| **Plan approval**  | Always. A plan carries risks, scope-outs and how anyone will know it worked, and can be discussed with a conversational planner. → [08][s08]              |
-| **Assessment**     | Asked of what was delivered, not of the agent's confidence. Its `no` arm replans, adds a part, or escalates. → [08][s08]                                  |
-| **Blocked**        | An agent stopped by something that is not its goal says so, with its reason; the goal waits in your queue until you release it. → [06][s06]               |
-| **Validation**     | Checks that can only be answered by running the delivered thing, written for a person — or handed to your own Claude Code. → [20][s20]                    |
-| **Retrospective**  | One write-up per delivered goal, from the shared scratchpad and the harness's own record of what it cost. → [13][s13]                                     |
-| **Close-out**      | The harness never closes a ticket. It files a standing obligation with your name on it, which settles once the tracker stops listing it open. → [13][s13] |
+| Feature            | What it is                                                                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Goal appraisal** | Is there a goal here to work from? A refusal says what is missing, on the ticket, and lifts when the goal text changes. → [08][s08]                                     |
+| **Planning**       | One pull request, or a dependency-chained decomposition into parts each with its own branch and scope — or "this is already done". → [08][s08]                          |
+| **Plan approval**  | Always. A plan carries risks, scope-outs and how anyone will know it worked, and can be discussed with a conversational planner. → [08][s08]                            |
+| **Assessment**     | Asked of what was delivered, not of the agent's confidence. Its `no` arm replans, adds a part, or escalates. → [08][s08]                                                |
+| **Blocked**        | An agent stopped by something that is not its goal says so, with its reason; the goal waits in your queue until you release it. → [issue-pickup][s06]                   |
+| **Validation**     | Checks that can only be answered by running the delivered thing, written for a person — or handed to your own Claude Code. → [20][s20]                                  |
+| **Retrospective**  | One write-up per delivered goal, from the shared scratchpad and the harness's own record of what it cost. → [jobs-and-tickets][s13]                                     |
+| **Close-out**      | The harness never closes a ticket. It files a standing obligation with your name on it, which settles once the tracker stops listing it open. → [jobs-and-tickets][s13] |
 
 ### After it lands
 
@@ -312,7 +312,7 @@ whether a deployment works at all:
 | `repoRoot`                     | the directory you launch in | The git repository worktrees are cut from. Left alone, the harness works on **its own** checkout.                                                         |
 | `integrations`                 | all `fake`                  | Which provider serves each capability — `sourceControl`, `issues`, `pool`. `fake` is the mock world the suite runs on.                                    |
 | `github` / `azureDevOps`       | unset                       | The provider's own target: owner and repo, or organization, project and repository.                                                                       |
-| `userId`                       | unset                       | Who you are to the provider. **Pickup reads label authorship**, so without it nothing is ever picked up and nothing says why. → [06][s06]                 |
+| `userId`                       | unset                       | Who you are to the provider. **Pickup reads label authorship**, so without it nothing is ever picked up and nothing says why. → [issue-pickup][s06]       |
 | `ownWorkOnly`                  | `true`                      | Whether the world arrives filtered to you: your watch tags, your pull requests. A team decision, so it belongs in the project layer.                      |
 | `maxConcurrentAgents`          | `3`                         | The fleet's **one** size knob: the worktree pool is this plus a slack of two, read live, so raising it raises the pool with it.                           |
 | `defaultBranch`                | `"main"`                    | The integration branch. Not auto-detected, and a PR targeting anything else is treated as stacked.                                                        |
@@ -392,15 +392,15 @@ and security workflows.
 [MIT](LICENSE). Copyright (c) 2026 Adam Awan.
 
 [s02]: docs/v1/02-configuration.md
-[s05]: docs/v1/05-dispatcher.md
-[s06]: docs/v1/06-issue-pickup.md
+[s05]: docs/spec/dispatch.md
+[s06]: docs/spec/issue-pickup.md
 [s07]: docs/v1/07-pull-requests.md
 [s08]: docs/v1/08-planning.md
-[s09]: docs/v1/09-execution.md
+[s09]: docs/spec/worktrees.md
 [s10]: docs/v1/10-agent-runtimes.md
 [s11]: docs/v1/11-mcp-tools.md
 [s12]: docs/v1/12-artifacts-and-files.md
-[s13]: docs/v1/13-jobs-and-tickets.md
+[s13]: docs/spec/jobs-and-tickets.md
 [s15]: docs/v1/15-integrations.md
 [s17]: docs/v1/17-cockpit.md
 [n11]: docs/spec/needs-you.md

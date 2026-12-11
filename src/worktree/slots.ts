@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, relative } from 'node:path';
 
-// → docs/spec/09-execution.md#worktrees
+// → docs/spec/worktrees.md
 
 export type Request = { readOnly: false; name: string; base?: string } | { readOnly: true; name: string; of: string };
 

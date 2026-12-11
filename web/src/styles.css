@@ -7530,7 +7530,7 @@ select:disabled {
 /* The flag is the one control on a card that is *on* rather than available, so it takes
    the same amber the court chip beside it takes — what wants you, and what you have told
    the fleet to want. Off, it is an ordinary ghost button and says nothing.
-   → docs/spec/05-dispatcher.md#marking-a-goal-a-priority */
+   → docs/spec/dispatch.md#marking-a-goal-a-priority */
 .cn-fb-priority[aria-pressed='true'] {
   background: var(--cn-amber-fill);
   border-color: var(--cn-amber-line);

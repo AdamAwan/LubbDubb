@@ -4,7 +4,7 @@ import { isActiveTask } from '../../tasks.js';
 import type { Issue, TaskSummary } from '../../types.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `work-item-in-progress`)
+// → docs/spec/dispatch.md (rule `work-item-in-progress`)
 
 export function liveWorkTask(s: StageContext, issue: Issue): TaskSummary | undefined {
   return s.ctx.tasks.find((t) => isActiveTask(t) && issueOriginRole(issue.number, t.originRef) === 'work');

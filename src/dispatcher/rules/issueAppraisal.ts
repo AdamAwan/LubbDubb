@@ -5,7 +5,7 @@ import { predecessorNote } from '../../sequence/dossier.js';
 import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `issue-appraisal`)
+// → docs/spec/dispatch.md (rule `issue-appraisal`)
 
 const KIND_NOTE =
   '\n\nOn either verdict, also give appraise_issue the kind of work this ticket asks for — feature, bug or ' +

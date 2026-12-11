@@ -3,7 +3,7 @@ import type { Agent } from '../types.js';
 import { runGit, takeReaps } from './gitCli.js';
 import { clearOrphans, commonGitDir, readPackStore, type OrphanSweep, type PackStore } from './packStore.js';
 
-// → docs/spec/09-execution.md#the-clones-object-store
+// → docs/spec/git.md#the-clones-object-store
 
 export interface CloneKeeper {
   readonly gitDir: string | null;

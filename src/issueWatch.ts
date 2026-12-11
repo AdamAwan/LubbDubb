@@ -6,7 +6,7 @@ import type { InvestigationStore } from './store/investigations.js';
 import { issueOriginRef } from './issueOrigins.js';
 import { investigateLabelFor, watchLabelFor } from './watchLabels.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 export interface IssueWatchContext {
   store: Pick<Store, 'world' | 'tickets'>;

@@ -40,7 +40,7 @@ import {
 import { slotReading, stashToSalvage } from './salvage.js';
 import { lockAge, lockPaths, slotNotSwitchable, STALE_LOCK_MS, staleLockCleared } from './staleLocks.js';
 
-// → docs/spec/09-execution.md#worktrees
+// → docs/spec/worktrees.md
 
 export interface Worktrees {
   ensure(branch: string, base?: string): Promise<string>;
@@ -491,7 +491,7 @@ export class WorktreeManager implements Worktrees {
       return stdout.trim();
     }
     // A base the clone does not hold is refused, never fetched for: on a partial clone the lazy
-    // fetch of one commit is its whole history. → docs/spec/09-execution.md#a-missing-base-is-refused
+    // fetch of one commit is its whole history. → docs/spec/git.md#a-missing-base-is-refused-never-fetched-for
     const startPoint = await resolveCommit(this.repoRoot, base, { noLazyFetch: true });
     if (!startPoint)
       throw new Error(

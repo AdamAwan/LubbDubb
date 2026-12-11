@@ -8,7 +8,7 @@ import { gitRepo } from './support/gitRepo.js';
 
 // A git that never exits used to be a promise that never settled: the pulse pass awaiting it never
 // returned, `cycleInFlight` stayed true, and every later cycle coalesced.
-// → docs/spec/09-execution.md#a-git-that-never-exits
+// → docs/spec/git.md#a-git-that-never-exits
 
 test('a git subprocess that never exits is killed and rejects rather than hanging', async () => {
   const root = gitRepo();
@@ -53,7 +53,7 @@ test('an aborted call reports the abort rather than reading as a timeout', async
 
 // A promisor clone turns a read-only question into a `git fetch` grandchild, which inherits the
 // stdio pipes: killing the direct child leaves the fetch running and the promise unsettled.
-// → docs/spec/09-execution.md#a-git-that-never-exits
+// → docs/spec/git.md#a-git-that-never-exits
 test(
   'the deadline reaps the whole subtree, not just the git it started',
   { skip: process.platform === 'win32' },

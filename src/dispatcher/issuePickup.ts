@@ -29,7 +29,7 @@ import { isActiveTask } from '../tasks.js';
 import type { IssueSequencing } from '../sequence/readiness.js';
 import { groupBy } from '../primitives.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export interface IssuePickupPolicy {
   watchLabel?: string;

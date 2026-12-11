@@ -11,7 +11,7 @@ owns:
 
 A goal planned in parts ships as several pull requests at once. Reviewers comment on each, and often
 on the same thing: a name, an approach, an interface between two parts. v1 answered each pull
-request's review on its own ([v1 05](../v1/05-dispatcher.md), rule `pr-review-comment`), one worker per
+request's review on its own ([dispatch](dispatch.md), rule `pr-review-comment`), one worker per
 pull request, each seeing only its own threads. Two workers answering the same point in parallel
 decide it twice, and not always the same way, so the parts stop fitting together.
 

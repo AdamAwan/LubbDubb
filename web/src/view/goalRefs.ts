@@ -50,7 +50,7 @@ function branchGoal(branch: string): string | null {
 /**
  * The goal a pull request belongs to, as `issue:<n>`, or null when no ticket owns it — the same
  * three ways {@link ownsPr} matches, read backwards. **Null is a real answer**: the harness works
- * ticketless pull requests as first-class subjects ([05](../../../docs/spec/05-dispatcher.md)).
+ * ticketless pull requests as first-class subjects ([dispatch](../../../docs/spec/dispatch.md)).
  *
  * @public shared with featureHolds, which reads a goal's pull requests by it
  */

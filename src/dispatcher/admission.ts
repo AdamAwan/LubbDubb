@@ -1,7 +1,7 @@
 import type { Decision, Escalation } from '../types.js';
 import { DISPATCH_RULES, type DispatchRuleId } from './rules.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 type HeldReason = 'cooldown' | 'capped' | 'unapproved' | 'superseded' | 'sequenced' | 'questions' | 'waiting';
 

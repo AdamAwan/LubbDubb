@@ -17,7 +17,7 @@ import {
 import { budgetNote } from '../../pr/prSplit.js';
 import type { Candidate, IssueHold, RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `plan-part`)
+// → docs/spec/dispatch.md (rule `plan-part`)
 
 interface PartCandidate {
   depth: number;

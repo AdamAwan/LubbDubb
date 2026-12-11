@@ -12,7 +12,7 @@ import type { Decision, ErrorLogInput } from '../src/types.js';
 import { workedAsOnePart } from './support/plans.js';
 
 // Work above the cut-line, room under the cap, and nothing started — whatever the cause.
-// → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching
+// → docs/spec/pulse.md#when-the-fleet-stops-dispatching
 
 class RefusingWorktrees extends FakeWorktreeManager {
   refusing = true;

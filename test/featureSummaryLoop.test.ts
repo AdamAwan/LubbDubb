@@ -11,7 +11,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FEATURE_SUMMARY_REPEAT_CAP } from '../src/featureSummaries/featureSummary.js';
 import type { ErrorLogEntry } from '../src/types.js';
 
-// → docs/spec/05-dispatcher.md#feature-summary--where-a-feature-is
+// → docs/spec/dispatch.md#feature-summary--where-a-feature-is
 
 const FEATURE = 500;
 const CHILD = 501;

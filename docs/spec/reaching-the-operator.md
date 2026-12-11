@@ -72,7 +72,7 @@ situation, expected }`, `whyYou` being the call's reason; a reserved (fleet or e
 
 ## A replan can strand a review-state item too
 
-Dispatcher rule `work-item-back-to-pickup` (`docs/v1/05-dispatcher.md#issue-shortfall--routing-a-failed-assessment`)
+Dispatcher rule `work-item-back-to-pickup` (`docs/spec/dispatch.md#issue-shortfall--routing-a-failed-assessment`)
 already asks the operator once when a work item parked in the review state has an unresolved
 `more_work` verdict and no open PR — the harness never moves a tracker item backwards, so only a
 person can send it back to pickup. Sending a plan back to a planner is the same shape of dead end

@@ -16,7 +16,7 @@ import { issueForPr } from '../../../pr/prIssue.js';
 import type { StageContext } from '../context.js';
 import type { PrConcern } from './concern.js';
 
-// → docs/spec/05-dispatcher.md (the PR concern pass)
+// → docs/spec/dispatch.md (the PR concern pass)
 
 export function reviewConcern(
   pr: PullRequest,

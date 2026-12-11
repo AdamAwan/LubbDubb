@@ -2,7 +2,7 @@ import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 import { CAUSES_BY_KIND, validateRemedy } from '../remedies/remedies.js';
 import type { RemedyCause, RemedyKind, RetroMissInput } from '../types.js';
 
-// → docs/spec/05-dispatcher.md, docs/spec/41-repo-lessons.md#retrospective-misses
+// → docs/spec/dispatch.md, docs/spec/41-repo-lessons.md#retrospective-misses
 
 export const MAX_RETRO_DOCUMENT = 20_000;
 

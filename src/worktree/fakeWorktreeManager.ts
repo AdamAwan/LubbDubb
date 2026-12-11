@@ -4,7 +4,7 @@ import { basename, join, resolve } from 'node:path';
 import type { SlotReading } from './slots.js';
 import { slotDirName, type Worktrees } from './worktreeManager.js';
 
-// → docs/spec/09-execution.md#worktrees
+// → docs/spec/worktrees.md
 
 interface FakeWorktreeCall {
   branch: string;

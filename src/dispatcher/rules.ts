@@ -1,4 +1,4 @@
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 type RuleKind = 'rule' | 'admission' | 'terminal' | 'retired' | 'supervisor';
 

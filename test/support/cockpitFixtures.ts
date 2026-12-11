@@ -4088,7 +4088,7 @@ export function buildFixtureState(): AppState {
       },
       // The limitation the fleet cannot get past on its own: a credential only a person can create.
       // It is not the same ask as the judgement question on #368 below — that one an agent could have
-      // answered wrongly, this one it cannot answer at all. → docs/spec/13-jobs-and-tickets.md#human-tasks
+      // answered wrongly, this one it cannot answer at all. → docs/spec/jobs-and-tickets.md#human-tasks
       {
         id: 'hum-7',
         title: 'Create an API key for the new email provider',
@@ -4181,7 +4181,7 @@ export function buildFixtureState(): AppState {
       },
       // The close-out, on the one goal that has nothing else left: delivered, validated, arrived on
       // staging and prod, and still open in the tracker. Asked after the validation rather than
-      // beside it. → docs/spec/13-jobs-and-tickets.md#the-step-after-the-launch-the-close-out
+      // beside it. → docs/spec/jobs-and-tickets.md#the-step-after-the-launch-the-close-out
       {
         id: 'hum-4',
         title: 'Close issue #398 in the tracker',

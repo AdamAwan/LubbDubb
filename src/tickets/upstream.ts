@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import type { Config } from '../config/config.js';
 import type { FilingTarget } from '../sink/actionSink.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 const execFileAsync = promisify(execFile);
 

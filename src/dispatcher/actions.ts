@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const base = {
   reason: z.string().min(1),

@@ -290,13 +290,13 @@ you try to work around them:
 
 ## Where to read next
 
-| For                                            | Read                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| The workflow in full, and where yours slots in | [workflow.md](workflow.md)                                    |
-| Every surface in the cockpit                   | [17 — The cockpit](v1/17-cockpit.md)                          |
-| What gets picked up, and why one didn't        | [06 — Issue pickup and labels](v1/06-issue-pickup.md)         |
-| Plans, parts and approval                      | [08 — The planning funnel](v1/08-planning.md)                 |
-| Jobs, findings, schedules and human tasks      | [13 — Jobs, findings, human tasks](v1/13-jobs-and-tickets.md) |
-| What to change, and what it cost               | [25 — Insights](spec/insights.md)                          |
-| The fault log                                  | [18 — Observability](v1/18-observability.md)                  |
-| Every config key and its default               | [02 — Configuration](v1/02-configuration.md)                  |
+| For                                            | Read                                          |
+| ---------------------------------------------- | --------------------------------------------- |
+| The workflow in full, and where yours slots in | [workflow.md](workflow.md)                    |
+| Every surface in the cockpit                   | [17 — The cockpit](v1/17-cockpit.md)          |
+| What gets picked up, and why one didn't        | [issue-pickup](spec/issue-pickup.md)          |
+| Plans, parts and approval                      | [08 — The planning funnel](v1/08-planning.md) |
+| Jobs, findings, schedules and human tasks      | [jobs-and-tickets](spec/jobs-and-tickets.md)  |
+| What to change, and what it cost               | [25 — Insights](spec/insights.md)             |
+| The fault log                                  | [18 — Observability](v1/18-observability.md)  |
+| Every config key and its default               | [02 — Configuration](v1/02-configuration.md)  |

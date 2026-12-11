@@ -41,7 +41,7 @@ import {
 import { requeueCiCheck, setWorkItemState, updatePrBranch } from './providerActs.js';
 import { sendAuthorized, settleAuthorized } from './authorizedActs.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 interface ExecutorDeps {
   store: Store;

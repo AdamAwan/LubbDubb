@@ -63,7 +63,7 @@ No store table holds any of it, for the reason discussion files have none: the f
 
 `POST /api/inbox` takes `text`, an optional `from` and `about` (an issue number), and up to four
 images as `attachments`, under the same checks and size limits as a job brief's
-([13](../v1/13-jobs-and-tickets.md)): PNG, JPEG, GIF or WebP, 5 MB each, recognised by their bytes. A
+([jobs-and-tickets](jobs-and-tickets.md)): PNG, JPEG, GIF or WebP, 5 MB each, recognised by their bytes. A
 drop with neither text nor an image is refused. Saving a drop asks the sorter to run straight away.
 
 ## Teams
@@ -148,7 +148,7 @@ Each item waits `open` until the operator settles it (`actOnItem`, `src/inbox/ac
   number must be one the world lists or a discussion file holds (`knownDiscussionSubject`). Decisions
   stay the operator's: the sorter only proposes one, and only the operator's press writes it.
 - **Make a ticket** files nothing itself. Everything a ticket must carry is set by `/lubbdubb:file`
-  and `ticketFiler` ([13](../v1/13-jobs-and-tickets.md#filing-a-ticket)), never by the inbox.
+  and `ticketFiler` ([jobs-and-tickets](jobs-and-tickets.md#filing-a-ticket)), never by the inbox.
 - **Undo** puts a parked, dropped or ticketed item back to `open`; a parked item's Later section is
   removed. An item already added to a discussion file is not undone here, and neither is a parked
   item whose Later section is gone — moved into a discussion or dropped from Later — since adding it

@@ -3,7 +3,7 @@ import type { Store } from '../store/store.js';
 import type { AgentManager } from '../agents/agentManager.js';
 import type { EscalationInbox } from './escalationInbox.js';
 
-// → docs/spec/06-issue-pickup.md#blocked-parks-the-goal-for-you
+// → docs/spec/issue-pickup.md#blocked-parks-the-goal-for-you
 
 export function blockOf(escalation: Escalation): GoalBlock | null {
   const block = escalation.context.blocked;

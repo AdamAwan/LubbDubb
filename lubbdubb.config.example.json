@@ -5,7 +5,7 @@
 
   "// ===== DISPATCH =====": "The pulse, and how much of the fleet it may spend.",
 
-  "// heartbeatIntervalMs": "How often (ms) the heartbeat fires a dispatch cycle WHILE THE FLEET IS BUSY — a live agent, a queued job, a candidate the fleet itself is holding, or a build in flight. Default 30000 (30s), where it was five minutes before a quiet pulse became cheap. See docs/v1/04-harness-cycle.md#the-adaptive-cadence.",
+  "// heartbeatIntervalMs": "How often (ms) the heartbeat fires a dispatch cycle WHILE THE FLEET IS BUSY — a live agent, a queued job, a candidate the fleet itself is holding, or a build in flight. Default 30000 (30s), where it was five minutes before a quiet pulse became cheap. See docs/spec/pulse.md#the-adaptive-cadence.",
   "heartbeatIntervalMs": 30000,
 
   "// idleHeartbeatIntervalMs": "The gap while none of that holds. An idle fleet still looks — what ends the idleness (an issue filed, a review left) is outside it — it just does not look every 30 seconds. A value below heartbeatIntervalMs is read as equal to it. Default 300000 (5 min).",

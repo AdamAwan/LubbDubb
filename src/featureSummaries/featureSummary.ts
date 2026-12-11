@@ -104,7 +104,7 @@ export interface FeatureChildStandingFacts {
   landedAt: string | null;
 }
 
-// → docs/spec/05-dispatcher.md#feature-summary--where-a-feature-is
+// → docs/spec/dispatch.md#feature-summary--where-a-feature-is
 export const FEATURE_SUMMARY_REPEAT_CAP = 3;
 
 export function featureStandingLine(c: FeatureChildStandingFacts): string {

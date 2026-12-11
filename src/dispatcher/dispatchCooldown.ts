@@ -1,6 +1,6 @@
 import type { Action, Decision } from '../types.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export interface CooldownPolicy {
   maxAttempts: number;

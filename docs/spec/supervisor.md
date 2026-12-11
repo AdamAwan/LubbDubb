@@ -198,7 +198,7 @@ whatever the notes from the last one claim (`refusedAsks`, `src/supervisor/wakeC
 waiting, the message carries a _Worktree slots_ section, read from the pool as the wake begins
 (`Worktrees.reading`, `src/worktree/salvage.ts`) without taking anything: whether a move on a branch
 in no slot would get one now — a slot still to add, a spare or idle one, or one whose uncommitted
-work a dispatch would stash to a salvage ref and take ([09](../v1/09-execution.md#exhaustion)) — and
+work a dispatch would stash to a salvage ref and take ([worktrees](worktrees.md#exhaustion)) — and
 each slot's branch and what holds it. A move's slot refusal is evidence only while nothing has
 changed, and a supervisor that holds stops making the picks that would refresh it; this section is
 what tells a hold for a slot, on its next wake, that the slot is free. A reading that fails records

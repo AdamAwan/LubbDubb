@@ -78,7 +78,7 @@ import { botPrRisk } from './rules/botPrRisk.js';
 import { appErrorTriage } from './rules/appErrorTriage.js';
 import { repoLesson } from './rules/repoLesson.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export const STAGES: Record<OwnStageRuleId, (s: StageContext) => void> = {
   'manual-job': manualJob,

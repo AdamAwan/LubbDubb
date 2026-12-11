@@ -9,7 +9,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 - **`userId` gates pickup, so a provider that cannot report label authorship stops the fleet silently.** With it set,
   `issuePickup.ts` reads `labelsAddedByViewer` instead of `labels`; a provider that never populates that field resolves
   every issue's labels to `[]` and **nothing is ever picked up**, with nothing red. `FakeIssuesIntegration` mirrors
-  `labels` into it for that reason. → [02](../../docs/v1/02-configuration.md#userid), [06](../../docs/v1/06-issue-pickup.md)
+  `labels` into it for that reason. → [02](../../docs/v1/02-configuration.md#userid), [issue-pickup](../../docs/spec/issue-pickup.md)
 
 ## Review threads
 

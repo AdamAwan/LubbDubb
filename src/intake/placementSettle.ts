@@ -3,7 +3,7 @@ import { issueConclusionOrigin } from '../issueConclusion.js';
 import type { PlacementField } from './placement.js';
 import type { Store } from '../store/store.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 interface PlacementSettleContext {
   store: Pick<Store, 'verdicts'>;

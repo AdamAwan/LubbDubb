@@ -171,12 +171,12 @@ as they were wakes no one.
 
 The ticket changed is an `issue_edited` world event: a world read sees an issue's title or
 description differ from the last reading (`diffWorlds`, `src/world/worldDiff.ts`), a kind beyond
-those [v1 03](../v1/03-world-model.md) lists. Labels, state and relations do not count. It reaches
+those the [world model](world-model.md) lists. Labels, state and relations do not count. It reaches
 the feature supervisor as any `world` event; `src/supervisor/sources.ts` then tells the goals and the
 module, each keyed `world:<event id>:goal:<n>` or `world:<event id>:module`, so a replayed batch tells
 no one twice. A goal's own ticket edited wakes its supervisor with `world` as any event on its issue.
 An edit is not a signal: `listWorldEventsSince`, which every hold that lapses on news of its ref
-reads ([v1 05](../v1/05-dispatcher.md)), leaves it out, so editing a ticket never lifts a rejection
+reads ([dispatch](dispatch.md)), leaves it out, so editing a ticket never lifts a rejection
 or a delivery hold.
 
 ### Context from above

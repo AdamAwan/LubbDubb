@@ -388,7 +388,7 @@ function WatchReadingAsk({
 
 /* The Feature and the stories it names are links, and the row's two answers are buttons: watch the
    lot, or dismiss it until another unseen story appears.
-   → docs/spec/06-issue-pickup.md#a-watched-feature-reports-the-children-nothing-can-see */
+   → docs/spec/issue-pickup.md#a-watched-feature-reports-the-children-nothing-can-see */
 function UnwatchedAsk({
   task,
   view,

@@ -6,7 +6,7 @@ import { sequenceReadiness } from '../sequence/readiness.js';
 import type { Issue, WorldSnapshot } from '../types.js';
 import { unwatchedChildFindings, type UnwatchedFeature } from './unwatchedChildren.js';
 
-// → docs/spec/06-issue-pickup.md#a-watched-feature-reports-the-children-nothing-can-see
+// → docs/spec/issue-pickup.md#a-watched-feature-reports-the-children-nothing-can-see
 
 interface UnwatchedDeskDeps {
   store: Store;

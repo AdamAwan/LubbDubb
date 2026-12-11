@@ -4,7 +4,7 @@ import { pickupLabels } from '../watchLabels.js';
 import { goalFingerprint } from './appraisal.js';
 import { investigationHold } from './investigationHold.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 export function investigateOrigin(issueNumber: number): string {
   return issueOriginRef('investigate', issueNumber);

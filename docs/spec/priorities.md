@@ -32,7 +32,7 @@ one short message instead of fetching them each time. LubbDubb never knows what 
 
 - **Priorities orders; it never dispatches, holds, lifts a hold or exceeds a cap.** Its order is read by the same ranking walk and headroom cut as everything else. → [§](#applying-the-order) · `test/priorities.test.ts`
 - **Manual jobs stay first.** An operator who started a job by hand is never put behind the ranking. → [§](#applying-the-order) · `test/priorities.test.ts`
-- **No ranking, a failed turn or `priorities.enabled: false` leaves v1's order exactly**: manual jobs, flagged goals, Up next overrides, pipeline order. → [§](#applying-the-order) · `test/priorities.test.ts`
+- **No ranking, a failed turn or `priorities.enabled: false` leaves the dispatcher's own order exactly**: manual jobs, flagged goals, Up next overrides, pipeline order. → [§](#applying-the-order) · `test/priorities.test.ts`
 - **A ranking names only origins it was shown**; anything else in its answer is dropped. → [§](#the-answer) · `test/priorities.test.ts`
 - **Every ranking, including a failed one, is stored with its reasons**, so any order the fleet worked in can be explained afterwards. → [§](#the-record) · `test/priorities.test.ts`
 - **Nothing on a cycle's path waits for a ranking turn.** → [§](#when-it-wakes) · `test/priorities.test.ts`

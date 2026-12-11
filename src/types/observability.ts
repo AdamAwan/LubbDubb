@@ -12,7 +12,7 @@ export type ErrorLogInput = Omit<ErrorLogEntry, 'id' | 'createdAt' | 'detail'> &
 
 /**
  * The fleet has work it could start and room to start it, and has started nothing for
- * `fleetStallCycles` pulses running. → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching
+ * `fleetStallCycles` pulses running. → docs/spec/pulse.md#when-the-fleet-stops-dispatching
  */
 export interface FleetStall {
   since: string;

@@ -1,4 +1,4 @@
-// → docs/spec/03-world-model.md
+// → docs/spec/world-model.md
 
 export type CiStatus = 'passing' | 'failing' | 'pending' | 'unknown';
 

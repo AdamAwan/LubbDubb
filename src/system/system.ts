@@ -162,7 +162,7 @@ export interface System {
   pulseLedger: Foundation['pulseLedger'];
   runtimeControl: RuntimeControl;
   pets: PetKeeper;
-  /** Work above the cut-line, room under the cap, and nothing started. → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching */
+  /** Work above the cut-line, room under the cap, and nothing started. → docs/spec/pulse.md#when-the-fleet-stops-dispatching */
   fleetStall: FleetStallWatch;
   localRun: LocalRunner;
   localValidations: LocalValidationDesk;
@@ -519,7 +519,7 @@ function wirePulse(config: Config, base: Foundation, fleet: Fleet, harness: Harn
       errors.record({ source: 'cycle', message: `Pet scan failed: ${(err as Error).message}` });
     }
     // Deliberately not awaited: a cycle that waited for the warming would have moved the wait it
-    // exists to remove back onto the critical path. → docs/spec/09-execution.md
+    // exists to remove back onto the critical path. → docs/spec/execution.md
     prewarm.run();
   });
   const fleetStall = new FleetStallWatch({ errors, afterCycles: config.fleetStallCycles });

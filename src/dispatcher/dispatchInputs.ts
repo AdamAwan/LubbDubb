@@ -4,7 +4,7 @@ import { rejectionSignalQuery } from '../proposals/proposals.js';
 import { answerGaps, prsOwedAnswers } from '../pr/prAnswers.js';
 import type { DispatchContext } from './dispatcher.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const PRIOR_REMEDY_ROWS = 40;
 

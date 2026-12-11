@@ -1,6 +1,6 @@
 import type { PrComment } from '../types.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export function prCommentsOrigin(prNumber: number): string {
   return `pr:${prNumber}:comments`;

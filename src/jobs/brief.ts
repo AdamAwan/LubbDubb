@@ -9,7 +9,7 @@ import type { TicketFiler } from '../tickets/filing.js';
 import type { Job } from '../types.js';
 import { watchLabelFor } from '../watchLabels.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 interface BriefContext {
   store: Store;

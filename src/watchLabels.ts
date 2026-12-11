@@ -1,4 +1,4 @@
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 export function watchLabelFor(prefix: string): string {
   return prefix ? `${prefix}-watch` : '';

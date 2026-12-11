@@ -84,7 +84,7 @@ export interface EscalationContext {
 /**
  * A goal an agent concluded `blocked`: parked for the operator, who releases it.
  * Carried on the escalation that asks them, which is the block's only record.
- * → docs/spec/06-issue-pickup.md#blocked-parks-the-goal-for-you
+ * → docs/spec/issue-pickup.md#blocked-parks-the-goal-for-you
  */
 export interface GoalBlock {
   originRef: string;
