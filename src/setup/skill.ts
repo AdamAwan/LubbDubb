@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-// → docs/spec/33-the-setup-skill.md
+// → docs/spec/31-setup-health.md#the-setup-skill
 
 const SETUP_SKILL_PROMPT = '/setup-lubbdubb ';
 

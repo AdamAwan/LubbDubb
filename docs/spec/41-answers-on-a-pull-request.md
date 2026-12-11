@@ -48,7 +48,7 @@ watches it ([v1 07](../v1/07-pull-requests.md#watching)) and it is not somebody 
 
 - **One the harness opened** (it has a body on record in `pr_description_bodies`). It is described
   when its live body carries text above the footer that is not the plan block
-  ([36](36-the-plan-on-a-pull-request.md)) — the operator's description or a handed-over draft — or
+  ([27](27-pull-request-descriptions.md#before-it-is-described-the-plan)) — the operator's description or a handed-over draft — or
   when one is recorded and not yet pushed.
 - **One a person opened and tagged for watching.** There is no description record, because the
   harness does not own the body. Its body is the description: it is described when it carries

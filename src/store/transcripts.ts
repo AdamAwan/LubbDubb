@@ -1,6 +1,6 @@
 import type { TextFiles } from './textFiles.js';
 
-// → docs/spec/39-text-out-of-the-store.md
+// → docs/spec/13-store-reads.md#the-files
 
 const FLUSH_BYTES = 16384;
 

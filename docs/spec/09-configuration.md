@@ -163,7 +163,7 @@ Everything else about the key is as v1 says ([v1 02](../v1/02-configuration.md))
 
 How long the decision log keeps its rows, in days: 30 by default, 0 keeps every decision. v1 pruned
 decisions on `historyRetentionDays`, which now covers only transcripts and briefs
-([39](39-text-out-of-the-store.md#retention)).
+([13](13-store-reads.md#retention)).
 
 ## The database
 
@@ -189,9 +189,9 @@ its own; and when the two paths are one file.
 
 v2 opens the copy as it opens any older database: the schema pass adds the supervisor, priorities, shelving, standup, signals, feature-supervisor, deploy-history and Insights (`agent_spans`, `send_backs`) and source-read tables, and no
 boot pass rewrites a v1 row. The one exception is a table v2 retired, such as `ejections`
-([35](35-ejection-removed.md)), which is dropped as on any database ([29](29-retired-table-names.md)).
+([01](01-overview.md#removed)), which is dropped as on any database ([13](13-store-reads.md#retiring-a-table)).
 Transcripts and task briefs are written to files beside the copy and their rows dropped
-([39](39-text-out-of-the-store.md#moving-an-older-database)): the text is unchanged, only where it is kept. The original is never opened, so checking out main and starting v1 goes
+([13](13-store-reads.md#moving-an-older-database)): the text is unchanged, only where it is kept. The original is never opened, so checking out main and starting v1 goes
 back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know, and creates a retired one again, empty),
 and sees the runs v2 started as orphans, with no transcripts or briefs, since those are in v2's files.
 

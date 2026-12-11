@@ -7,7 +7,7 @@ import type { StoreContext } from './context.js';
 import { RowList, type HeldRow } from './rowList.js';
 import type { TextFiles } from './textFiles.js';
 
-// → docs/spec/14-persistence.md, docs/spec/13-store-reads.md#held-lists, docs/spec/39-text-out-of-the-store.md
+// → docs/spec/14-persistence.md, docs/spec/13-store-reads.md#held-lists, docs/spec/13-store-reads.md#the-files
 
 export const TASK_REBUILDS: readonly TableRebuild[] = [
   {

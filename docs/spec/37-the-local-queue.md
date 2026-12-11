@@ -10,6 +10,7 @@ owns:
   - src/server/routes/localQueue.ts
   - src/supervisor/tools/localQueueAdd.ts
   - src/mcp/tools/localQueue*.ts
+  - src/localRun/ports.ts
   - src/dispatcher/rules/localQueueRun.ts
   - web/src/components/LocalQueue*.tsx
 ---
@@ -48,6 +49,7 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 - **A reading is an `evidence` event on the goal**, the same as any other proof item's, and gates nothing. The run ends only when its worker calls `local_queue_report`, or a limit or the operator ends it; a worker that ends without reporting leaves the entry `blocked`. → [§](#what-a-run-records) · `test/localQueue.test.ts`
 - **A run's videos and screenshots are what its own capture folder holds, and only those are served.** The route takes a name, but serves it only if the folder's listing has it, and the listing holds only media, so nothing else in the goal's validation directory can be named. → [§](#what-a-run-records) · `test/localQueueCaptures.test.ts`
 - **With `localQueue.on` set, nothing else starts the environment.** The automatic press and rule `local-validation` are not run, the old start route queues a `look`, and a v1 run already live when the queue came on is a holder the queue waits behind. → [§](#what-it-replaces) · `test/localQueueHolds.test.ts`
+- **On Windows the port lister reads the process table only when a listening pid is new to it, or it is stale.** → [§](#the-port-lister-on-windows) · `test/localRunWatch.test.ts`
 
 ## The entry
 
@@ -325,3 +327,20 @@ With it off, all of these behave as before.
 | `localQueue.runLimitMs`   | `1200000`    | Twenty minutes for a whole run.                                                                                              |
 | `localQueue.stallLimitMs` | `300000`     | Five minutes with no output and no step.                                                                                     |
 | `localQueue.skill`        | `test-local` | The project's skill a run's brief names, a plain name or `plugin:skill` ([07](07-project-knowledge.md#where-a-skill-lives)). |
+
+## The port lister on Windows
+
+This replaces the Windows half of the port lister in [v1 23](../v1/23-local-runs.md).
+
+The local environment's port lister runs every ten seconds. The listening sockets come from
+`netstat -ano -p TCP` and `-p TCPv6`, which are native and fast; `Get-NetTCPConnection` outran the
+command timeout on a busy machine. PowerShell reads only the process table, which `owners` needs for
+command lines. A listening row is told by its remote end, `*:0`, not by its state column, which
+Windows translates. A command killed by the timeout is recorded as having timed out, with the
+timeout that killed it, rather than as the bare command line `execFile` reports.
+
+`Win32_Process` is slow on a busy machine too, so **the process table is held** and read again only
+when `netstat` shows a listening pid the held table does not know (`tableCovers`), or when it is five
+minutes old. A new listener is a new pid, so it is never missed; a command line does not change while
+its process lives, so a held row cannot go wrong except through pid reuse, which the age bound
+limits. When PowerShell does run, it has thirty seconds; `netstat` keeps eight.

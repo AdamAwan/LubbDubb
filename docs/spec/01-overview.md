@@ -17,6 +17,7 @@ and watch a product lives in that product's own repository.
 - **Nothing is dispatched, proposed or raised for a goal unless that goal's supervisor chose it**, except the pass-through acts the configuration names and a goal's plan, which always goes straight to the operator's card ([03](03-moves.md#a-plan-goes-straight-to-the-operator)). → [§](#who-decides) · `test/supervisorMoves.test.ts`
 - **The supervisor only ever chooses; the harness validates, ranks, authorizes and records** so a wrong choice costs one refused or wasted attempt and never an unguarded act. → [§](#the-fence) · `test/supervisorMoves.test.ts`
 - **`docs/v1/` is a frozen record and is never edited**; where it disagrees with `docs/spec/` or with the code, it is the one that is wrong. → [§](#what-v2-inherits) · `test/v1Frozen.test.ts`
+- **A table v2 removed is dropped on boot**, `ejections` among them. → [§](#removed) · `test/retiredTableDrop.test.ts`
 
 ## The problem v2 answers
 
@@ -83,6 +84,19 @@ validation and environments. That specification is preserved, frozen, in `docs/v
 - `docs/v1/` is not maintained. A change to inherited behaviour is specified by adding or extending
   a document here, never by editing the frozen one.
 - The directory notes (`CLAUDE.md` beside the code) stay authoritative for sharp edges.
+
+## Removed
+
+What v1 had and v2 does not, one line each.
+
+- **Ejection** ([v1 35](../v1/35-ejection.md), all of it): the agent drawer's **Eject…** button and
+  dialog; the `/api/agents/:id/eject` and `/api/ejections/:id/settle` routes; the `ejection_read`,
+  `ejection_note` and `ejection_settle` desktop tools and the plugin's `eject` skill; its holds on the
+  dispatcher, executor, job briefs, worktree pool and retention sweep; the pulse's `ejectionExpiries`
+  pass; `ejections` and `config.ejectionEnabled` on `/api/state`; the `ejection.*` config keys, which
+  boot and are read by nothing ([09](09-configuration.md#old-keys)); the `ejection.*` usage events;
+  and the `ejections` table, dropped on boot ([13](13-store-reads.md#retiring-a-table)). Kill,
+  interrupt and the plan and pull-request reviews are what remain for an agent going the wrong way.
 
 ## What is built
 

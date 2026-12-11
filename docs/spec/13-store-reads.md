@@ -1,18 +1,20 @@
 ---
-summary: 'The read memo, narrow reads on indexes, and the Windows port lister'
+summary: 'The database: reads kept off the loop, transcripts and briefs as files, the connection, retention, and retiring a table'
 owns:
-  - src/store/{readMemo,rowList}.ts
-  - src/localRun/ports.ts
+  - src/store/{readMemo,rowList,textFiles,migrate}.ts
+  - src/retention/**
 ---
 
-# 13 — Store reads
+# 13 — The store
 
-How the harness keeps its synchronous store reads off the event loop's critical path. better-sqlite3
-answers on the main thread, so a read that takes 300 ms is 300 ms in which no cockpit request is
-answered and no socket event goes out. This extends
+How the store stays small and fast enough to answer on the event loop, and how a table leaves it.
+better-sqlite3 answers on the main thread, so a read that takes 300 ms is 300 ms in which no cockpit
+request is answered and no socket event goes out. This extends
 [`docs/v1/14-persistence.md#reads-are-timed`](../v1/14-persistence.md#reads-are-timed), whose timing
-and tally still hold, and replaces the Windows half of the port lister in
-[`docs/v1/23-local-runs.md`](../v1/23-local-runs.md).
+and tally still hold. Transcripts and briefs are text written once and read whole by one id, never
+searched or joined, so they live in files beside the database; this replaces the `agent_transcripts`
+and `task_prompts` rows of v1's [module table](../v1/14-persistence.md#shape) and the transcript and
+prompt parts of its [history retention](../v1/14-persistence.md#history-retention).
 
 ## Invariants
 
@@ -22,7 +24,6 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **A held answer is shared: its rows are frozen and each caller gets its own list.** → [§](#the-read-memo) · `test/readMemo.test.ts`
 - **A hot path reads the slice it needs, on an index.** → [§](#narrow-reads) · `test/escalationReads.test.ts`
 - **A goal's files are read through indexes, never a scan of every agent.** → [§](#narrow-reads) · `test/priorWorkBriefing.test.ts`
-- **On Windows the port lister reads the process table only when a listening pid is new to it, or it is stale.** → [§](#the-port-lister-on-windows) · `test/localRunWatch.test.ts`
 - **A held list reads what a fresh read of its table would, and a write re-reads only its own row.** → [§](#held-lists) · `test/heldLists.test.ts`
 - **A task's brief is kept apart from its row, so the task list never reads a brief.** → [§](#a-tasks-brief-is-not-in-its-row) · `test/taskListReads.test.ts`
 - **Every goal's environment reach is read off one pass over the graph, landings and readings, never one pass per goal.** → [§](#a-cold-read-is-not-the-only-slow-part) · `test/environments.test.ts`
@@ -31,6 +32,14 @@ and tally still hold, and replaces the Windows half of the port lister in
 - **A blocked-loop fault names the longest timed work in its window, or says none ran long.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
 - **A state build named as a blocked loop's culprit names its slowest part beside it.** → [§](#what-blocked-the-loop) · `test/runtimeHealth.test.ts`
 - **A desk's newest run is found on an index, never by reading every run's briefing.** → [§](#narrow-reads) · `test/escalationReads.test.ts`
+- **An agent's transcript and a task's brief are each one gzip file under `<dbPath>-files/`, never a row.** → [§](#the-files) · `test/historyRetention.test.ts`
+- **An older database has its transcripts and briefs written to files and both tables dropped on the next boot, and a boot interrupted part-way writes the same files again.** → [§](#moving-an-older-database) · `test/historyRetention.test.ts`
+- **A database whose `auto_vacuum` is not incremental is vacuumed once at boot, so the retention sweep can hand freed pages back.** → [§](#the-connection) · `test/historyRetention.test.ts`
+- **The decision log has its own retention window, `decisionRetentionDays`, 30 days by default.** → [§](#retention) · `test/historyRetention.test.ts`
+- **Retention removes a retired agent's transcript file whole, and the brief file of every finished task past the window or with no task row.** → [§](#retention) · `test/historyRetention.test.ts`
+- **The task list is read on `idx_tasks_created`, newest first with no sort, and loaded once before the runtime watch starts.** → [§](#the-task-list) · _no test_
+- **A retired table's name is reused only behind a guarded drop**, which removes the old table before the schema pass when it has the old shape and leaves the new one alone. → [§](#the-guarded-drop) · `test/retiredTableDrop.test.ts`
+- **A table a build stops creating goes on a drop list in the same change; no retired table is left in an upgraded database.** → [§](#what-is-still-in-the-field) · `test/retiredTableDrop.test.ts`
 
 ## The read memo
 
@@ -142,18 +151,18 @@ stored after it read each brief whole. Most of the table was briefs (64 MB of a 
 after a restart none of those pages were cached. An index covering the list's columns did not help:
 it copied the overflow along with the summaries.
 
-So a task's brief lives apart from its row, and `tasks` holds only what the list reads. It was a
-`task_prompts` table; it is now a file per task ([39](39-text-out-of-the-store.md#the-files)).
+So a task's brief lives apart from its row, and `tasks` holds only what the list reads: it is a
+file per task ([the files](#the-files)).
 `getTask` and the other reads that hand out a whole `Task` read it back, `''` where there is none,
 and only a non-empty brief is written. Compacting a finished task's brief
-([39](39-text-out-of-the-store.md#retention)) removes its file rather than blanking a column, so the
+([retention](#retention)) removes its file rather than blanking a column, so the
 task's own row is never written and the held list is not touched. At that deployment's shape the
 scan reads a tenth of the pages, about 30 ms warm against 90.
 
 A store from before this is rebuilt once at boot (`TASK_REBUILDS`, keyed on `tasks.prompt`). Every
 row is copied with its `rowid`, which the list's order ends on, every column the old table had is
 carried and any it lacked is null, and each non-empty brief has already been written to its file by
-then ([39](39-text-out-of-the-store.md#moving-an-older-database)). At 8,761 tasks
+then ([moving an older database](#moving-an-older-database)). At 8,761 tasks
 this takes about a second, once, before the server listens. Because the new table declares every
 column, `tasks` has no `ColumnMigrations` entry; a column added later needs one again.
 
@@ -210,23 +219,6 @@ FROM json_each(?))`, which is constant SQL and goes through `prep`. `json_each` 
 memo forgets only the table the write names. The same holds for every store method, rare ones
 included; a `db.prepare` write is left only in the boot passes, which run before the memo exists.
 
-## The port lister on Windows
-
-The local run's port lister ran two PowerShell processes on every ten-second tick, and
-`Get-NetTCPConnection` regularly outran the command timeout on a busy machine. The listening sockets
-now come from `netstat -ano -p TCP` and `-p TCPv6`, which are native and fast; PowerShell is left
-reading only the process table, which `owners` needs for command lines. A listening row is told by
-its remote end, `*:0`, not by its state column, which Windows translates. A command killed by the
-timeout is recorded as having timed out, with the timeout that killed it, rather than as the bare
-command line `execFile` reports.
-
-`Win32_Process` itself then outran the timeout instead: WMI is slow on a busy machine, and it ran on
-every tick. **The process table is now held** and read again only when `netstat` shows a listening
-pid the held table does not know (`tableCovers`), or when it is five minutes old. A new listener is a
-new pid, so it is never missed; a command line does not change while its process lives, so a held row
-cannot go wrong except through pid reuse, which the age bound limits. When PowerShell does run, it
-has thirty seconds; `netstat` keeps eight.
-
 ## What blocked the loop
 
 Extends v1's [runtime watch](../v1/18-observability.md#the-runtime-watch), which says the loop was
@@ -250,3 +242,103 @@ nobody could act on. Each build times its parts: `reads`, each of the eight sect
 `, slowest part <name> <n> ms`; part names are fixed strings and survive the scrub. The snapshot's reads are lazy and shared, so a read is charged to the
 first part that asks for it: the name says where the time went in this build, which is where to
 start, not which section alone is slow.
+
+## The files
+
+`src/store/textFiles.ts` keeps one gzip file per id in a folder named after the database:
+`.lubbdubb/lubbdubb-v2.sqlite-files/transcripts/` and `…/task-prompts/`, beside the `-wal` and `-shm`
+files. A back-up of the store copies that folder with the database. An id that is not a plain file
+name (letters, digits, `_`, `-`) is written base64url-encoded behind a `~`, so no id can name a path
+outside the folder.
+
+A transcript is appended to, and each flush of the buffer (still 16 KB) adds a gzip member to the end
+of the file. A file of several members is one valid gzip stream, so a read is one `gunzip`. A brief is
+written whole, to a temporary name and then renamed, before its task's row: a crash in between leaves
+a file with no row, which retention removes, never a row whose brief is missing. The task store holds
+the last 256 briefs it read in memory, since a brief never changes once written.
+
+A `:memory:` store, as tests build, keeps the same text in memory.
+
+## Moving an older database
+
+`moveTextOutOfTables` runs first in the migration pass. It writes each agent's chunks, joined in `seq`
+order, as one file; each `task_prompts` row, and each non-empty brief in v1's `tasks.prompt` column,
+as one file; and then drops `agent_transcripts` and `task_prompts`. Every file is written whole, so a
+boot that stops before the drop writes the same files again on the next one. v1's `tasks` rebuild
+(which drops the `prompt` column) no longer copies briefs anywhere, since they are in files by then.
+The move is the drop [retiring a table](#retiring-a-table) asks for: neither name is in a drop list, because
+the move must read the rows first.
+
+## The connection
+
+`openDatabase` sets, on every connection:
+
+| Pragma        | Value         | Why                                                                                   |
+| ------------- | ------------- | ------------------------------------------------------------------------------------- |
+| `cache_size`  | 64 MiB        | The default, 2 MiB, held almost none of a store this size, so warm reads went to disk |
+| `mmap_size`   | 256 MiB       | Reads come from the OS page cache without a copy                                      |
+| `synchronous` | `NORMAL`      | Safe with WAL: a power cut can lose the last commits, never corrupt the file          |
+| `temp_store`  | `MEMORY`      | A sort or temporary index stays off the disk                                          |
+| `auto_vacuum` | `INCREMENTAL` | As before                                                                             |
+
+`auto_vacuum = INCREMENTAL` only takes effect on a new file or after a `VACUUM`, so a store created
+before it was set had it off, and `reclaimFreePages` did nothing: the measured store carried 76 MB of
+free pages. After the migration pass, a file store whose `auto_vacuum` is not incremental runs one
+`VACUUM`. That rewrites the file once (a few seconds on a large store, and it needs free disk about
+the size of the database) and is never needed again.
+
+## Retention
+
+The history sweep ([v1 14](../v1/14-persistence.md#history-retention)) still runs once a day off
+`historyRetentionDays`, with these differences:
+
+- **Transcripts.** Each retired agent past the window has its file removed whole. The sweep's tally
+  counts files, `transcripts`, not chunks.
+- **Briefs.** The sweep lists the brief files and removes each one whose task is finished and was last
+  touched before the window, or has no task row at all, keeping any task an open escalation or a
+  recovery still holds.
+- **Decisions.** The decision log grows by about two thousand rows a day, far faster than anything
+  else, so it is pruned on `decisionRetentionDays` (30 by default; 0 keeps every decision) rather than
+  `historyRetentionDays`. The sweep only runs while `historyRetentionDays` is above 0.
+
+Removing a file frees no pages, so the incremental vacuum still follows only the row deletes.
+
+## The task list
+
+The held task list ([held lists](#held-lists)) reads every task newest first. It scanned
+the table and sorted it; `idx_tasks_created` (`created_at DESC`, and the rowid tie-break comes with
+it) gives the rows in order. Every logged slow read of it came shortly after a restart, when the list
+is first loaded, so `main.ts` loads it once before the runtime watch starts: the cost is paid at boot,
+not inside the first cycle or cockpit request.
+
+## Retiring a table
+
+A table whose `CREATE TABLE IF NOT EXISTS` is deleted stays in every database from before the
+deletion, so it is dropped on boot and its name is never reused without a guard
+([v1 14](../v1/14-persistence.md#retiring-a-table), whose last two paragraphs this replaces; the rest
+of that section holds). A reused name without the drop stops the store from opening: on an older
+database the schema pass skips the new table, because one by that name exists, and an index over a
+column only the new table has then fails.
+
+### The guarded drop
+
+A plain `dropRetiredTables` entry cannot serve a reused name: it runs on every boot, so it would drop
+the new table each time. `dropRetiredShapes` (`src/store/migrate.ts`) drops a table only when its
+columns match the old shape, so the new table is left alone. It runs in `migrate` (`src/store/store.ts`)
+before the schema pass, so the schema pass creates the new table on the same boot.
+
+`CLAIM_FOLD_RETIRED_SHAPES` drops the old `findings` (it has `agent_id` and no `subject`), and
+`CLAIM_FOLD_RETIRED_TABLES` drops `lessons`, whose name nothing reuses. Both were copied into
+`knowledge_facts` by the claim fold before they were retired, and nothing has read them since, so their
+rows are derived.
+
+### What is still in the field
+
+Nothing. Every table a build stopped creating is now on a drop list. `UNDROPPED_RETIRED_TABLES`
+(`src/store/store.ts`) drops the ones that were retired with no drop:
+
+- `connector_events` and `pr_review_intake`, which nothing has read since they were retired.
+- The knowledge tables (`knowledge_facts`, `knowledge_asks`, `knowledge_contradictions`,
+  `knowledge_corroborations`, `knowledge_graduations`, `knowledge_similarities`). v1 kept these because
+  they held facts an operator vouched for. The operator asked for them to go: nothing has read them
+  since the claim store was retired, and a table left behind is a name a later table can collide with.
