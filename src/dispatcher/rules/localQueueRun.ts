@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { issueOriginRef } from '../../issueOrigins.js';
 import { localQueueOrigin } from '../../localQueue/desk.js';
+import { checkoutBasis } from '../../localQueue/goalPrs.js';
 import { validationGoalDir } from '../../validation/resources.js';
 import type { LocalQueueEntry, ProofItem } from '../../types.js';
 import type { RawAction, StageContext } from './context.js';
@@ -12,6 +13,7 @@ export function localQueueRun(s: StageContext): void {
   const run = s.localQueueRun;
   if (run === null) return;
   const { entry, items, title, show } = run;
+  const basis = checkoutBasis({ entry, prs: run.prs, landings: run.landings, integrationBranch: s.defaultBranch });
   const origin = localQueueOrigin(entry);
   if (s.activeOrigins.has(origin) || entry.commit === null) return;
   const branch = `local/issue/${entry.goal}/${entry.runId ?? entry.id}`;
@@ -30,7 +32,7 @@ export function localQueueRun(s: StageContext): void {
       type: 'dispatch_code_agent',
       ...readOnlyDispatch(branch, entry.commit),
       title: name,
-      prompt: preview ? previewBrief(entry, show, captures) : localQueueBrief(entry, items, captures),
+      prompt: `${preview ? previewBrief(entry, show, captures) : localQueueBrief(entry, items, captures)}\n\n## What the checkout holds\n\n${basis}`,
       originRef: origin,
       originTitle: title,
       rule: 'local-queue-run',

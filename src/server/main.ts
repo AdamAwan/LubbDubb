@@ -105,7 +105,11 @@ function resumeLocalRun(system: System): void {
         'watch the running-locally panel',
     );
   else if (interrupted.outcome === 'settled')
-    console.log(`[lubbdubb] the local run of ${interrupted.run.originRef} did not survive: ${interrupted.reason}`);
+    console.log(
+      `[lubbdubb] the local run of ${interrupted.run.originRef} did not survive: ${interrupted.reason} — ` +
+        'what it left running is being taken down',
+    );
+  else void system.localRun.stop('the harness restarted and found a stack in the local-run checkout that no run owns');
 }
 
 function announceExtensions(system: System): void {

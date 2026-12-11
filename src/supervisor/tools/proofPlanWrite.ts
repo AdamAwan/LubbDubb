@@ -41,6 +41,13 @@ const item = z.object({
     .string()
     .optional()
     .describe('Where, when the project has more than one environment. Never on a `local` item.'),
+  branch: z
+    .string()
+    .optional()
+    .describe(
+      'A `local` item only, when your goal has more than one pull request: the branch of the pull request whose ' +
+        'work it tests. The harness queues it on the integration branch only once that pull request has landed.',
+    ),
 });
 
 const schema = z.object({
@@ -59,6 +66,7 @@ const schema = z.object({
 function cleanItem(raw: z.output<typeof item>): ProofItem {
   const seenWhen = raw.seenWhen?.trim();
   const environment = raw.environment?.trim();
+  const branch = raw.branch?.trim();
   return {
     id: raw.id,
     kind: raw.kind,
@@ -68,6 +76,7 @@ function cleanItem(raw: z.output<typeof item>): ProofItem {
     passWhen: raw.passWhen,
     ...(seenWhen ? { seenWhen } : {}),
     ...(environment ? { environment } : {}),
+    ...(branch ? { branch } : {}),
   };
 }
 

@@ -47,7 +47,14 @@ export function LocalQueuePage(): JSX.Element {
         </Button>
       }
     >
-      <Running run={reading.running} limits={reading.limits} url={reading.url} now={now} act={act} />
+      <Running
+        run={reading.running}
+        held={reading.held}
+        limits={reading.limits}
+        url={reading.url}
+        now={now}
+        act={act}
+      />
       <div className="lq-cols">
         <section className="lq-card lq-main">
           <RecordForm onQueued={reload} />
@@ -180,17 +187,20 @@ function Notes({ supervisor }: { supervisor: LocalQueuePayload['supervisor'] }):
 
 function Running({
   run,
+  held,
   limits,
   url,
   now,
   act,
 }: {
   run: LocalQueueRunningView | null;
+  held: LocalQueuePayload['held'];
   limits: LocalQueuePayload['limits'];
   url: string;
   now: number;
   act: Act;
 }): JSX.Element {
+  if (run === null && held !== null) return <Held held={held} now={now} act={act} />;
   if (run === null)
     return (
       <section className="lq-card lq-now">
@@ -222,7 +232,7 @@ function Running({
         <Tile
           label="App"
           value={url === '' ? 'no URL set' : url}
-          sub={url === '' ? 'the start limit is off' : run.answering ? 'answering' : 'not answering yet'}
+          sub={url === '' ? 'the start limit is off' : answeringLine(run)}
         />
         <Tile
           label="Spent"
@@ -244,6 +254,40 @@ function Running({
       <CaptureGallery captures={run.captures} />
     </section>
   );
+}
+
+function Held({
+  held,
+  now,
+  act,
+}: {
+  held: NonNullable<LocalQueuePayload['held']>;
+  now: number;
+  act: Act;
+}): JSX.Element {
+  return (
+    <section className="lq-card lq-now">
+      <div className="lq-head">
+        <h2>Held by something else</h2>
+        {held.stoppable && (
+          <Button usage={{ counted: 'local-run.stop' }} tone="danger" ghost onClick={() => act(api.stopLocalQueue())}>
+            Stop it
+          </Button>
+        )}
+      </div>
+      <p className="lq-ask">
+        The environment is held by {held.holder}, since {relTime(held.since, now)}. Nothing starts until it is free
+        {held.stoppable ? '' : ', and the harness cannot stop it: stop it by hand'}.
+      </p>
+    </section>
+  );
+}
+
+function answeringLine(run: LocalQueueRunningView): string {
+  if (!run.answering) return 'not answering yet';
+  return run.freeAtStart
+    ? 'answering: this run’s product (nothing answered when it started)'
+    : 'answering, but the environment was not checked free when this run started, so it may not be this run’s';
 }
 
 function runLine(run: LocalQueueRunningView): string {

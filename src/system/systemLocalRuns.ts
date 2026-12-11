@@ -26,6 +26,15 @@ interface LocalRunNeighbours {
   channels: { prompts: PromptTemplates };
 }
 
+function choicesOf(store: Foundation['store'], originRef: string): LocalRunChoices {
+  const plan = store.plans.getPlanByOrigin(originRef);
+  const number = planIssueNumber(originRef);
+  const world = store.world.getWorldBaseline();
+  const issue = number === null ? undefined : world?.issues.find((i) => i.number === number);
+  const own = issue ? (openPrForIssue(issue, world?.pullRequests ?? [])?.branch ?? null) : null;
+  return localRunChoices(plan ? store.plans.listPlanParts(plan.id) : [], own);
+}
+
 export function buildLocalRuns(
   config: Config,
   opts: BuildOptions,
@@ -35,14 +44,8 @@ export function buildLocalRuns(
 ) {
   const { store, worktrees, gitObserver, errors } = base;
   const { agentSetup, reapTree, realTransport } = runtime;
-  const choicesFor = (originRef: string): LocalRunChoices => {
-    const plan = store.plans.getPlanByOrigin(originRef);
-    const number = planIssueNumber(originRef);
-    const world = store.world.getWorldBaseline();
-    const issue = number === null ? undefined : world?.issues.find((i) => i.number === number);
-    const own = issue ? (openPrForIssue(issue, world?.pullRequests ?? [])?.branch ?? null) : null;
-    return localRunChoices(plan ? store.plans.listPlanParts(plan.id) : [], own);
-  };
+  const choicesFor = (originRef: string): LocalRunChoices => choicesOf(store, originRef);
+  const ports = opts.portLister ?? (realTransport ? new CommandPortLister(errors) : new FakePortLister());
   const localRun = new LocalRunner({
     store,
     worktrees,
@@ -54,13 +57,15 @@ export function buildLocalRuns(
     defaultBranch: config.defaultBranch,
     choicesFor,
     reap: reapTree,
+    ports,
+    checkoutDir: config.localRunRoot,
     errors,
   });
   const localRunWatch = new LocalRunWatch({
     runner: localRun,
     git: gitObserver,
     fetch: opts.gitObserver ? undefined : () => fetchRemote(config.repoRoot),
-    ports: opts.portLister ?? (realTransport ? new CommandPortLister(errors) : new FakePortLister()),
+    ports,
     baseFor: (originRef, ref) => {
       if (ref === config.defaultBranch) return null;
       const number = planIssueNumber(originRef);

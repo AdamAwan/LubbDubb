@@ -1,4 +1,5 @@
 import type { Store } from '../store/store.js';
+import { goalPullRequests } from '../localQueue/goalPrs.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
 import { answerGaps, prsOwedAnswers } from '../pr/prAnswers.js';
 import type { DispatchContext } from './dispatcher.js';
@@ -143,10 +144,20 @@ function localQueueRunOf(store: Store, pulse: PulseReadings): DispatchContext['l
   const entry = store.localQueue.running();
   if (entry === null || entry.kind === 'look' || entry.dispatchedAt !== null || entry.commit === null) return null;
   const title = pulse.world.issues.find((i) => i.number === entry.goal)?.title ?? null;
+  const basis = {
+    prs: goalPullRequests(store, entry.goal, pulse.world),
+    landings: store.environments.listGoalLandings(),
+  };
   if (entry.kind === 'preview')
-    return { entry, items: [], title, show: entry.show ?? store.localQueue.previews.forEntry(entry.id)?.show ?? null };
+    return {
+      entry,
+      items: [],
+      title,
+      show: entry.show ?? store.localQueue.previews.forEntry(entry.id)?.show ?? null,
+      ...basis,
+    };
   const plan = store.supervisor.newestProofPlan(entry.goal);
   const wanted = new Set(entry.items);
   const items = (plan?.items ?? []).filter((i) => i.kind === 'local' && (wanted.size === 0 || wanted.has(i.id)));
-  return { entry, items, title, show: null };
+  return { entry, items, title, show: null, ...basis };
 }

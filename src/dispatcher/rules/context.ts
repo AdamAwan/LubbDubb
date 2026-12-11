@@ -43,6 +43,8 @@ import type {
   ValidationCheck,
   ValidationPlanRecord,
   WatchPlanRecord,
+  GoalLanding,
+  GoalPullRequest,
 } from '../../types.js';
 import type { PlanRouteVerdict } from '../../plans/planning.js';
 import type { PrRefStyle } from '../../pr/prRef.js';
@@ -209,4 +211,7 @@ export interface LocalQueueRunInput {
   items: ProofItem[];
   title: string | null;
   show: string | null;
+  /** The goal's pull requests and landings, which say whether its change is in the checkout. */
+  prs: GoalPullRequest[];
+  landings: GoalLanding[];
 }

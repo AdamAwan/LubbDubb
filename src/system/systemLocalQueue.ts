@@ -4,6 +4,7 @@ import { LocalQueueDesk } from '../localQueue/desk.js';
 
 export type { LocalQueueDesk };
 import { gitPrepare, type Prepare } from '../localQueue/prepare.js';
+import { goalPullRequests } from '../localQueue/goalPrs.js';
 import type { LocalRunner } from '../localRun/runner.js';
 import type { LocalValidationAutoPress } from '../validation/local/auto.js';
 import type { BuildOptions, Foundation, LateBinding } from './systemFoundation.js';
@@ -45,6 +46,8 @@ function buildLocalQueue(
     policy: () => config.localQueue,
     prepare: opts.localQueuePrepare ?? (opts.gitObserver ? NO_GIT : gitPrepare(config.repoRoot, config.defaultBranch)),
     probe: opts.localQueueProbe ?? httpProbe,
+    holder: () => localRun.holder(),
+    goalPullRequests: (goal) => goalPullRequests(base.store, goal, base.store.world.getWorldBaseline()),
     look: {
       start: async (originRef) => {
         const started = await localRun.start(originRef);

@@ -136,7 +136,14 @@ test('a yes queues a preview on the branch beside a test entry, and its run reco
     const started = b.sys.store.localQueue.get(entry.id)!;
     const candidates: { action: { prompt?: string } }[] = [];
     localQueueRun({
-      localQueueRun: { entry: started, items: [], title: 'x', show: 'Settings, empty then saved' },
+      localQueueRun: {
+        entry: started,
+        items: [],
+        title: 'x',
+        show: 'Settings, empty then saved',
+        prs: [],
+        landings: [],
+      },
       activeOrigins: new Set(),
       candidates,
       validationRoot: b.sys.config.validationRoot,

@@ -39,6 +39,7 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 | `passWhen`    | What counts as a pass.                                                                                       |
 | `seenWhen`    | What counts as the changed path having run. Required for a `watch`.                                          |
 | `environment` | Where, when the project has more than one. Never on a `local` item.                                          |
+| `branch`      | A `local` item only: the branch of the pull request whose work it tests, for a goal with more than one.      |
 
 `cannotCheck` says what the plan cannot check, and why. It is required when the project has no
 `.claude/skills/proof-plan/SKILL.md`: without the project's own knowledge the plan is generic, and
@@ -49,7 +50,7 @@ Table `proof_plans`: goal, version, the items, `doneWhen`, `cannotCheck`, a stat
 `sent_back`) and the operator's note.
 
 - The items are refused unless each `id` is unique, `what`, `how` and `passWhen` are not empty, a
-  `watch` item has `seenWhen`, a `local` item has no `environment`, a `usage` item is a `watch`, at least one item looks for `effect` or
+  `watch` item has `seenWhen`, a `local` item has no `environment`, only a `local` item has a `branch`, a `usage` item is a `watch`, at least one item looks for `effect` or
   `usage`, and there is at least one. A refused plan writes nothing.
 - A proposed plan raises one card for the operator (`EscalationInbox.create`, type
   `approve_change`, options _Accept_ and _Send back_). Its prompt names the goal and the version,
@@ -68,7 +69,11 @@ Table `proof_plans`: goal, version, the items, `doneWhen`, `cannotCheck`, a stat
 ### Local items
 
 With `localQueue.on`, a `local` item is queued with `local_queue_add` rather than dispatched, and
-runs on the one local environment in turn ([37](37-the-local-queue.md)).
+runs on the one local environment in turn ([37](37-the-local-queue.md)). For a goal split across more
+than one pull request, each `local` item names the `branch` of the pull request it tests: that is how
+the harness knows which part's landing makes the item ready to run on the integration branch, and
+which branch `local_queue_add` runs it on ([37](37-the-local-queue.md#which-branch)). The item's text is
+not read for this.
 
 A `local` item is shown on the goal's branch before it merges: a worker starts the product from a
 checkout and drives it, usually recording a video (the project's `test-local` skill,

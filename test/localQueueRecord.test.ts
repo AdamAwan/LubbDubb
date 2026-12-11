@@ -50,7 +50,7 @@ test("the operator queues a recording on a branch they name, and the run's brief
   const started = system.store.localQueue.get(entry.id)!;
   const candidates: { action: { prompt?: string } }[] = [];
   localQueueRun({
-    localQueueRun: { entry: started, items: [], title: null, show: started.show },
+    localQueueRun: { entry: started, items: [], title: null, show: started.show, prs: [], landings: [] },
     activeOrigins: new Set(),
     candidates,
     validationRoot: system.config.validationRoot,
