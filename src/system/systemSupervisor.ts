@@ -87,7 +87,7 @@ export function buildSupervisor(
     BuildOptions,
     'supervisorBrain' | 'supervisorSpawner' | 'supervisorTranscripts' | 'scriptRunner' | 'questionBrain'
   >,
-  base: Pick<Foundation, 'store' | 'errors' | 'extensions' | 'discussions' | 'connector'>,
+  base: Pick<Foundation, 'store' | 'errors' | 'extensions' | 'discussions' | 'connector' | 'worktrees'>,
   wiring: SupervisorWiring,
 ): SupervisorParts {
   const { store, errors } = base;
@@ -138,6 +138,8 @@ export function buildSupervisor(
     }),
 
     canSetIssueField: (field) => base.connector.canSetIssueField(field),
+
+    slots: () => base.worktrees.reading(),
 
     localQueue: () => {
       throw new Error('The local queue was read before buildSystem bound it.');

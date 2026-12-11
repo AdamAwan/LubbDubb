@@ -56,6 +56,13 @@ export interface Condemnation {
   blockers?: string[];
 }
 
+/** The pool as a dispatch would find it now, without taking anything. → docs/spec/02-supervisor.md#the-wake */
+export interface SlotReading {
+  /** Whether a dispatch for a branch in no slot would get one now: a slot to add, a spare or evictable one, or one to salvage. */
+  free: boolean;
+  slots: { name: string; branch: string | null; state: string }[];
+}
+
 export interface WorktreeEntry {
   path: string;
   branch: string | null;

@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
+import type { SlotReading } from './slots.js';
 import { slotDirName, type Worktrees } from './worktreeManager.js';
 
 // → docs/spec/09-execution.md#worktrees
@@ -94,6 +95,22 @@ export class FakeWorktreeManager implements Worktrees {
     return Promise.reject(
       new Error(`No free worktree slot for branch ${branch}: all ${this.size} slots under ${this.root} are leased.`),
     );
+  }
+
+  reading(): Promise<SlotReading> {
+    const slots = this.slots.map((dir) => {
+      const leased = [...this.leases].find(([, d]) => d === dir)?.[0];
+      const branch = leased ?? this.occupants.get(dir) ?? null;
+      const state =
+        leased !== undefined
+          ? `work in flight on ${leased}`
+          : branch === null
+            ? 'free'
+            : 'idle: a dispatch for another branch may take it';
+      return { name: basename(dir), branch, state };
+    });
+    const free = this.slots.length < this.size || this.slots.some((dir) => !this.isLeased(dir));
+    return Promise.resolve({ free, slots });
   }
 
   deleteBranch(branch: string): Promise<void> {

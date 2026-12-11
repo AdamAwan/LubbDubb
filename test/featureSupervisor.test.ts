@@ -685,3 +685,46 @@ test('a feature writes its case for the ranking, and an unchanged case is not wr
   assert.match(system.store.supervisor.getCase(FEATURE)?.text ?? '', /Acme renewal/);
   assert.ok(FEATURE_TOOL_NAMES.includes('case_write'));
 });
+
+test('a question the goal marks for the operator only cannot be answered by its feature, and reaches the operator', async () => {
+  const { system, brain } = await placed();
+  let refused = '';
+  scripted(brain, {
+    [GOAL]: async (input, call) => {
+      if (heard(input, 'goal_opened'))
+        json(
+          await call('ask_operator', {
+            prompt: 'Release the stranded work in slot issue-35704?',
+            reason: 'only the operator can decide what happens to it',
+            situation: 'A slot holds uncommitted work nobody owns.',
+            expected: 'Say what happens to it',
+            operator_only: true,
+          }),
+        );
+      else await call('hold', { reason: 'waiting' });
+    },
+    [FEATURE]: async (input, call) => {
+      const asked = askedIn(input);
+      if (asked === null) return void (await call('hold', { reason: 'nothing' }));
+      assert.match(input.message, /Only the operator can settle it/);
+      const answer = await call('answer_question', { question: asked, answer: 'keep waiting', reason: 'unsure' });
+      assert.equal(answer.isError, true);
+      refused = answer.content[0]?.text ?? '';
+      json(
+        await call('forward_question', {
+          question: asked,
+          note: 'not ours to decide',
+          gap: { label: 'decision', line: 'nobody decided whose work it is' },
+          reason: 'only the operator',
+        }),
+      );
+    },
+  });
+  await wakeAll(system);
+
+  assert.match(refused, /only the operator can settle question \d+: pass it on with forward_question/);
+  const [card] = system.store.escalations.listOpenEscalations();
+  assert.ok(card, 'the question is a card for the operator');
+  assert.deepEqual(card.context.supervisor, { goal: GOAL, kind: 'card' });
+  assert.match(card.prompt, /Release the stranded work/);
+});

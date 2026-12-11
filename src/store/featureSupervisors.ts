@@ -5,7 +5,7 @@ import type { ColumnMigrations } from './migrate.js';
 // → docs/spec/22-feature-supervisor.md
 
 export const FEATURE_SUPERVISOR_COLUMNS: ColumnMigrations = {
-  feature_questions: { situation: 'TEXT', expected: 'TEXT' },
+  feature_questions: { situation: 'TEXT', expected: 'TEXT', operator_only: 'INTEGER' },
 };
 
 interface QuestionRow {
@@ -23,6 +23,7 @@ interface QuestionRow {
   settled_at: string | null;
   situation: string | null;
   expected: string | null;
+  operator_only: number | null;
 }
 
 function questionFrom(row: QuestionRow): FeatureQuestion {
@@ -36,6 +37,7 @@ function questionFrom(row: QuestionRow): FeatureQuestion {
     reason: row.reason,
     situation: row.situation ?? null,
     expected: row.expected ?? null,
+    operatorOnly: row.operator_only === 1,
     status: row.status,
     answer: row.answer,
     escalationId: row.escalation_id,
@@ -53,6 +55,7 @@ interface AskInput {
   reason: string;
   situation?: string | null;
   expected?: string | null;
+  operatorOnly?: boolean;
 }
 
 export class FeatureSupervisorStore {
@@ -103,8 +106,8 @@ export class FeatureSupervisorStore {
   ask(input: AskInput): FeatureQuestion {
     const row = this.ctx
       .prep(
-        `INSERT INTO feature_questions (feature, goal, prompt, options, recommend, reason, situation, expected, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO feature_questions (feature, goal, prompt, options, recommend, reason, situation, expected, operator_only, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         input.feature,
@@ -115,6 +118,7 @@ export class FeatureSupervisorStore {
         input.reason,
         input.situation ?? null,
         input.expected ?? null,
+        input.operatorOnly === true ? 1 : null,
         this.ctx.now(),
       ) as QuestionRow;
     return questionFrom(row);

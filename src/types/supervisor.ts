@@ -269,6 +269,8 @@ export interface FeatureQuestion {
   /** What the issue is and what the operator must do, as the asker said. → docs/spec/11-needs-you.md#what-an-author-must-say */
   situation: string | null;
   expected: string | null;
+  /** The goal said only the operator can settle it: its feature passes it on and never answers it. → docs/spec/22-feature-supervisor.md#questions */
+  operatorOnly: boolean;
   status: FeatureQuestionStatus;
   answer: string | null;
   escalationId: string | null;

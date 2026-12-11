@@ -140,7 +140,9 @@ const answerSchema = z.object({
 const answerQuestion: SupervisorToolFactory = (ctx) => ({
   description:
     'Answer a goal’s question yourself, where what you know of the feature settles it. Answer only what you know: ' +
-    'a guess is a forward_question. The goal’s supervisor hears it as feature_answered.',
+    'a guess is a forward_question, and so is a question you can only answer with "wait" because you do not know ' +
+    'whose the work is or what should happen to it. A question the goal marked for the operator only cannot be ' +
+    'answered here. The goal’s supervisor hears it as feature_answered.',
   inputSchema: toolSchema(answerSchema),
   handler: (args) => {
     const parsed = parseArgs(ctx, 'answer_question', answerSchema, args);
@@ -149,6 +151,13 @@ const answerQuestion: SupervisorToolFactory = (ctx) => ({
     const own = ownQuestion(ctx, 'answer_question', id);
     if (!own.ok) return own.result;
     const { question } = own;
+    if (question.operatorOnly)
+      return refuse(
+        ctx,
+        'answer_question',
+        `#${question.goal} said only the operator can settle question ${id}: pass it on with forward_question, ` +
+          'with what you know as the note',
+      );
     ctx.deps.store.features.settle(id, 'answered', answer, null);
     ctx.deps.events.enqueue({
       goal: question.goal,
@@ -191,7 +200,7 @@ const forwardQuestionTool: SupervisorToolFactory = (ctx) => {
       if (!checked.ok) return refuse(ctx, 'forward_question', `gap: ${checked.error}`);
       const { choice, source } = checked.value;
       const label = settleChoice(labels, choice);
-      const module = liveModuleOf(ctx.deps, ctx.caller.goal);
+      const module = own.question.operatorOnly ? null : liveModuleOf(ctx.deps, ctx.caller.goal);
       passOnQuestion(ctx.deps, own.question, reason, note, { label, line: choice.line, by, source });
       feedRow(
         ctx,

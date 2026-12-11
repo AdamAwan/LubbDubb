@@ -4,12 +4,14 @@ import { randomUUID } from 'node:crypto';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Supervisor, SupervisorEvent } from '../types.js';
 import type { SupervisorBrain, TurnOutcome } from './brain.js';
+import type { SlotReading } from '../worktree/slots.js';
 import type { SupervisorDeps } from './deps.js';
 import { isFleet, isReserved, renderFleetWakeMessage, supervisorName } from './fleet.js';
 import { supervisorKind, toolsFor } from './tools.js';
 import { readsWakeLines } from '../sources/wake.js';
 import { goalBrief } from './goalBrief.js';
 import { eventsInBrief, renderWakeMessage } from './wakeMessage.js';
+import { openCards, refusedAsks } from './wakeCards.js';
 import { gapLabelsText, labelsText } from '../insights/labels.js';
 import { labelDepsOf } from './labelling.js';
 import { declinesToLabel } from './declines.js';
@@ -54,6 +56,7 @@ interface Wake {
   events: SupervisorEvent[];
   picksBefore: Set<number>;
   again: boolean;
+  slots: SlotReading | null;
 }
 
 export class SupervisorDesk {
@@ -232,11 +235,16 @@ export class SupervisorDesk {
       events,
       picksBefore,
       again: false,
+      slots: null,
     };
   }
 
   private async turn(wake: Wake): Promise<void> {
     let outcome: TurnOutcome;
+    if (this.wantsSlots(wake.goal)) {
+      wake.slots = await this.slotReading();
+      if (!this.d.deps.store.open) return;
+    }
     try {
       outcome = await this.d.brain.runTurn({
         goal: wake.goal,
@@ -255,6 +263,21 @@ export class SupervisorDesk {
     } catch (err) {
       this.record(`The wake of the supervisor for ${supervisorName(wake.goal)} could not be closed.`, err);
       this.abandon(wake.goal, wake.wakeId);
+    }
+  }
+
+  private wantsSlots(goal: number): boolean {
+    if (!isIssueGoal(this.d.deps, goal)) return false;
+    const { menu, store } = this.d.deps;
+    return menu.menuFor(goal).length > 0 || store.supervisor.pendingPicks(goal).length > 0;
+  }
+
+  private async slotReading(): Promise<SlotReading | null> {
+    try {
+      return await this.d.deps.slots();
+    } catch (err) {
+      this.record('The worktree slots could not be read for a supervisor’s wake.', err);
+      return null;
     }
   }
 
@@ -307,6 +330,8 @@ export class SupervisorDesk {
       picks: store.supervisor.pendingPicks(wake.goal),
       signoff: unsignedPlanId(this.d.deps, wake.goal),
       cards: openCards(this.d.deps, wake.goal),
+      refusedAsks: refusedAsks(this.d.deps, wake.goal, wake.wakeId),
+      slots: wake.slots,
       timers: store.supervisor.pendingTimers(wake.goal),
       notes: supervisor?.notes ?? '',
       renewed: wake.renewed,
@@ -414,6 +439,7 @@ export class SupervisorDesk {
     if (isFeature(this.d.deps, goal) || isModuleKey(goal)) forwardUnhandled(this.d.deps, wake.events);
     if (isFeature(this.d.deps, goal)) passOnUnreviewed(this.d.deps, wake.events);
     store.supervisor.recordWakeSuccess(goal);
+    this.recovered(goal);
     store.supervisor.bumpTurns(goal);
     store.supervisor.setStatus(goal, 'idle');
     if (isIssueGoal(this.d.deps, goal)) catchStranded(this.d.deps, goal, wake.wakeId, wake.events);
@@ -426,6 +452,12 @@ export class SupervisorDesk {
     });
     if (store.supervisor.pendingPicks(goal).some((p) => !wake.picksBefore.has(p.id))) this.d.deps.triggerCycle();
     wake.again = store.supervisor.goalsWithUndeliveredEvents().length > 0;
+  }
+
+  private recovered(goal: number): void {
+    const at = this.d.deps.now().toISOString();
+    for (const card of openCards(this.d.deps, goal).filter((c) => c.kind === 'not_waking'))
+      this.d.deps.escalations.settleResolved(card.id, `Its wakes recovered: a wake succeeded at ${at}.`);
   }
 
   private limited(wake: Wake, resetsAt: string | null): void {
@@ -483,13 +515,6 @@ export class SupervisorDesk {
       detail: err instanceof Error ? (err.stack ?? err.message) : String(err),
     });
   }
-}
-
-export function openCards(deps: Pick<SupervisorDeps, 'store'>, goal: number): { id: string; prompt: string }[] {
-  return deps.store.escalations
-    .listOpenEscalations()
-    .filter((e) => (e.context as { supervisor?: { goal?: unknown } }).supervisor?.goal === goal)
-    .map((e) => ({ id: e.id, prompt: e.prompt }));
 }
 
 function isIssueGoal(deps: SupervisorDeps, goal: number): boolean {

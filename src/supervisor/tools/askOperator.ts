@@ -42,6 +42,13 @@ export const askOperatorSchema = z.object({
       'Required. One line saying what the operator must do: "Pick one of the options", "Confirm the cut-off date". ' +
         'The card shows it as "From you".',
     ),
+  operator_only: z
+    .boolean()
+    .optional()
+    .describe(
+      'Set it when only the operator can settle this: whose work something is, what happens to it, a decision no ' +
+        'record holds. Your feature passes it on to the operator, adding what it knows, and cannot answer it.',
+    ),
   blocking: z
     .string()
     .trim()
@@ -68,6 +75,7 @@ function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): Tool
     reason: ask.reason,
     situation: ask.situation,
     expected: ask.expected,
+    operatorOnly: ask.operator_only === true,
   });
   deps.events.enqueue({
     goal: feature,
@@ -81,6 +89,7 @@ function askFeature(ctx: SupervisorToolContext, feature: number, ask: Ask): Tool
       why: ask.reason,
       situation: ask.situation,
       expected: ask.expected,
+      ...(ask.operator_only === true ? { operatorOnly: true } : {}),
     },
     dedupeKey: `feature_question:${question.id}`,
   });

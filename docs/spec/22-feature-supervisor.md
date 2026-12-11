@@ -184,9 +184,17 @@ A goal placed under a live feature supervisor that calls `ask_operator`
 lists its cards. Open cards and open questions count together toward the goal's three
 (`cardLimitRefusal`, `src/supervisor/cards.ts`).
 
+A goal marks a question `operator_only` when only the operator can settle it: whose some work is,
+what happens to it, a decision no record holds. Such a question still goes to the feature first, so
+it can add what it knows, but the feature cannot answer it: `answer_question` refuses it, the
+feature's wake message says it must be passed on, and passing it on (by the feature, at the end of
+its turn or by the wait) goes straight to the operator, never to a module.
+
 The feature settles it one of two ways:
 
-- **`answer_question`** — a `feature_answered` event for the goal, with the answer.
+- **`answer_question`** — a `feature_answered` event for the goal, with the answer. Only what the
+  feature knows settles a question: an answer that is only "wait", because the feature does not know
+  whose the work is or what should happen to it, is a `forward_question`.
 - **`forward_question`** — where the feature is in a live module, the question goes up to the module
   supervisor instead ([24](24-module-supervisor.md#questions)), which answers it or passes it on;
   otherwise a card on the goal, exactly as the goal's own `ask_operator` would have raised

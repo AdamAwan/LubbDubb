@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS feature_questions (
   created_at    TEXT NOT NULL,
   settled_at    TEXT,
   situation     TEXT,  -- what the issue is, as the goal's supervisor said
-  expected      TEXT   -- what the operator must do, as it said
+  expected      TEXT,  -- what the operator must do, as it said
+  operator_only INTEGER  -- 1 where the goal said only the operator can settle it
 );
 CREATE INDEX IF NOT EXISTS feature_questions_open ON feature_questions (feature, id) WHERE status = 'open';
 `;

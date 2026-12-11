@@ -157,12 +157,30 @@ operator — every open ask on the goal that is not the supervisor's own card, s
 or a worker's question — the proof plan, the readings and the watch, and each open pull request's preview decision, [42](42-previews.md#when-it-is-asked)), the events (kind, summary, and only the part of the payload the summary does not
 already say), the goal's current menu ([03](03-moves.md#the-menu)) by key and summary with held moves
 listed apart and why each is held, what is already chosen and waiting (pending picks, the
-supervisor's own unanswered cards, its questions to its feature, and those its feature passed up to its module), its timers, its feature's notes
+open cards on the goal, its questions to its feature, and those its feature passed up to its module), its timers, its feature's notes
 where it has a feature supervisor ([22](22-feature-supervisor.md#context-flows-down)), and the notes, then
 its standing reads and the scripts and sources it may read through the harness ([26](26-source-reads.md#in-the-wake-message)). It carries enough that a turn calls
 `goal_read` only for what it leaves out — the whole ticket, CI checks, review threads, a reading's
 detail. It is the turn's user message, sent after the supervisor prompt
 and never interpolated into it.
+
+**What is waiting says whose it is.** Each open card carrying the goal's mark is listed as one the
+supervisor raised (`card`, `conversation_fallback`, `proof_plan`, `story_change`, `doc_change`) or as
+one the harness raised about it (`not_waking`, `stranded`, `shelved`), which asks nothing on its
+behalf, so a desk's card is never taken for the supervisor's own ask. An `ask_operator` or
+`open_conversation` the previous wake had refused, and did not make good later in that wake, is
+listed as _Not asked_ with the refusal: a refused ask raised nothing, and the next wake says so
+whatever the notes from the last one claim (`refusedAsks`, `src/supervisor/wakeCards.ts`).
+
+**The worktree slots, read as the wake starts.** Where the goal's menu offers a move or a pick is
+waiting, the message carries a _Worktree slots_ section, read from the pool as the wake begins
+(`Worktrees.reading`, `src/worktree/salvage.ts`) without taking anything: whether a move on a branch
+in no slot would get one now — a slot still to add, a spare or idle one, or one whose uncommitted
+work a dispatch would stash to a salvage ref and take ([09](../v1/09-execution.md#exhaustion)) — and
+each slot's branch and what holds it. A move's slot refusal is evidence only while nothing has
+changed, and a supervisor that holds stops making the picks that would refresh it; this section is
+what tells a hold for a slot, on its next wake, that the slot is free. A reading that fails records
+an error and leaves the section out; it never fails the wake.
 
 **A resumed wake sends only what may have changed.** When the turn resumes a session that already
 holds an earlier wake of this goal (`--resume`, and not a [renewal](#life)), the session has the
@@ -325,6 +343,8 @@ and the evidence for it, not a transcript. They never copy the goal's ticket or 
   boot on many watched tickets from spending a model turn on each at once.
 - Three failed wakes in a row for one goal raise one card, _The supervisor for #N is not waking_ (an
   `answer_question` escalation whose context is `{ supervisor: { goal, kind: 'not_waking' } }`), and
-  no further card until a wake succeeds.
+  no further card until a wake succeeds. The first wake that succeeds after it settles it
+  (`settleResolved`, with when the wakes recovered); settling it sends the supervisor no
+  `operator_answered` event, since nothing was answered.
 - Events enqueued within two seconds of each other wake once.
 - A usage limit pauses every goal's wakes ([the turn](#the-turn)).

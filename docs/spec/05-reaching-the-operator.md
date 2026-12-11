@@ -31,7 +31,7 @@ A project's judgement skill can sharpen it ([07](07-project-knowledge.md#the-jud
 
 ## A card
 
-`ask_operator { prompt, situation, expected, options?, recommend?, reason, blocking? }` (`src/supervisor/tools/askOperator.ts`)
+`ask_operator { prompt, situation, expected, options?, recommend?, reason, blocking?, operator_only? }` (`src/supervisor/tools/askOperator.ts`)
 raises one escalation of type `answer_question` on the goal, through the escalation inbox every other
 ask uses (`raiseCard`, `src/supervisor/cards.ts`). It appears on Needs you like any other ask, under
 the goal, since its context's `originRef` is the goal's root origin.
@@ -150,7 +150,8 @@ of these into an `operator_answered` event for the goal. Like every source it on
 
 - **A card** — any escalation whose context carries the `supervisor` mark: `card`,
   `conversation_fallback`, a proof plan's `proof_plan`, the budget's `not_waking`, a shelf's `shelved` — answered or
-  dismissed. The summary is `<kind> answered: <response>` or `<kind> dismissed`; the payload carries
+  dismissed. A `not_waking` card the desk settles itself once wakes recover
+  ([02](02-supervisor.md#budget)) sends nothing. The summary is `<kind> answered: <response>` or `<kind> dismissed`; the payload carries
   the kind, the response and the context; the dedupe key is `escalation:<id>:answered|dismissed`.
   A card a feature supervisor passed on carries `feature` in its context, and that feature is
   told too ([22](22-feature-supervisor.md#questions)); one a module supervisor passed on carries

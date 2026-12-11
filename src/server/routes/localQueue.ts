@@ -7,7 +7,7 @@ import { absentOr } from '../../schemaErrors.js';
 import type { Store } from '../../store/store.js';
 import type { System } from '../../system/system.js';
 import { ENVIRONMENT_GOAL } from '../../supervisor/environment.js';
-import { openCards } from '../../supervisor/supervisorDesk.js';
+import { openCards } from '../../supervisor/wakeCards.js';
 import type { LocalQueueEntry } from '../../types.js';
 import type { LocalQueueEntryView, LocalQueueGlance, LocalQueuePayload } from '../../wire.js';
 import { signed } from '../stateEnvironmentViews.js';

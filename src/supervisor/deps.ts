@@ -11,6 +11,7 @@ import type { IssueField } from '../sink/actionSink.js';
 import type { SupervisorEvents } from './events.js';
 import type { SupervisorFeed } from './feed.js';
 import type { ShelfAgents } from './shelves.js';
+import type { SlotReading } from '../worktree/slots.js';
 
 // → docs/spec/02-supervisor.md#tools
 
@@ -38,6 +39,8 @@ export interface SupervisorDeps {
   questions: ReadQuestions;
   /** Whether the tracker can write this part of a ticket, so a change it cannot make is never put to the operator. */
   canSetIssueField: (field: IssueField) => boolean;
+  /** The worktree pool as a dispatch would find it now. → docs/spec/02-supervisor.md#the-wake */
+  slots: () => Promise<SlotReading>;
   /** The local queue's desk, built after the supervisor and bound in by `buildSystem`. → docs/spec/37-the-local-queue.md */
   localQueue: () => LocalQueueDesk;
 }

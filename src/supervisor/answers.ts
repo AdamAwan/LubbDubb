@@ -147,9 +147,10 @@ function noteWritten(events: SupervisorEvents, instruction: IssueInstruction): v
 
 /** Turns what the operator settles — a card, a verdict, a note on a goal — into `operator_answered` events. */
 export function wireOperatorAnswers(store: Store, escalations: EscalationInbox, events: SupervisorEvents): void {
-  escalations.on('answered', ({ escalation }: { escalation: Escalation }) =>
-    escalationSettled(store, events, escalation, 'answered'),
-  );
+  escalations.on('answered', ({ escalation, routing }: { escalation: Escalation; routing: string }) => {
+    if (routing === 'resolved_out_of_band' && supervisorMark(escalation.context)?.kind === 'not_waking') return;
+    escalationSettled(store, events, escalation, 'answered');
+  });
   escalations.on('dismissed', (escalation: Escalation) => escalationSettled(store, events, escalation, 'dismissed'));
   onHumanTaskSettled(store, (task) => outcomeSettled(store, events, task));
   onGoalInstruction(store, (instruction) => noteWritten(events, instruction));

@@ -74,7 +74,7 @@ export function passOnQuestion(
   note?: string,
   gap: GapLabel | null = null,
 ): void {
-  const key = liveModuleOf(deps, question.feature);
+  const key = question.operatorOnly ? null : liveModuleOf(deps, question.feature);
   if (key === null) forwardQuestion(deps, question, why, note, gap);
   else passQuestionUp(deps, question, key, why, note, gap);
 }
