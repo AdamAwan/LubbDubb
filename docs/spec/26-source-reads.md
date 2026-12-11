@@ -201,7 +201,7 @@ read. It is refused — writing nothing, with why — when:
 
 - the read itself is refused ([a read](#a-read)), or names a `personal` script;
 - `everyMinutes` is under `sources.minEveryMinutes` (15) or over a week, or `forHours` over 90 days;
-- the owner already holds `sources.readsPerOwner` (10) active reads;
+- the owner already holds `sources.readsPerOwner` (10) active reads of its own — its [proof reads](#proof-plans) aside;
 - a `verdict` condition is set on anything but a `check` script;
 - it has a `prompt` and a condition other than `yes`, the condition `yes` without a prompt, neither,
   or a prompt from a goal's supervisor;

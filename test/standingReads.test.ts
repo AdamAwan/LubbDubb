@@ -170,6 +170,30 @@ test('registering dry-runs the read and refuses an unknown one, a personal scrip
   }
 });
 
+test("a proof read the harness set up does not count against the owner's cap", async () => {
+  const b = bench({ sources: { ...DEFAULT_SOURCES, readsPerOwner: 1 } });
+  try {
+    b.sys.store.reads.addStanding({
+      owner: GOAL,
+      spec: { kind: 'script', script: 'error-count', args: {}, sinceMinutes: 60 },
+      everyMinutes: 60,
+      untilAt: null,
+      condition: { kind: 'always' },
+      deliver: 'next',
+      reason: 'proof',
+      nextDueAt: new Date(START).toISOString(),
+      lastRunId: null,
+      lastAnswered: null,
+      proofItem: 'w1',
+    });
+    await register(b);
+    const full = await call(goalTools(b), 'read_register', REGISTER);
+    assert.match(text(full), /already hold 1 standing reads; the most is 1/);
+  } finally {
+    b.close();
+  }
+});
+
 test('a condition that keeps matching tells its owner once per episode, and again only after it clears', async () => {
   const b = bench();
   try {

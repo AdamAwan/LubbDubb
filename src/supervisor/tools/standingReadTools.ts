@@ -148,7 +148,7 @@ function promptRefusal(ctx: SupervisorToolContext, prompt: string | null): strin
 
 function capRefusal(ctx: SupervisorToolContext): string | null {
   const cap = ctx.deps.config.sources.readsPerOwner;
-  const held = ctx.deps.store.reads.activeStanding(ctx.caller.goal).length;
+  const held = ctx.deps.store.reads.ownActiveStandingCount(ctx.caller.goal);
   return held >= cap ? `you already hold ${String(held)} standing reads; the most is ${String(cap)}` : null;
 }
 
