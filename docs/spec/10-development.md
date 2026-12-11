@@ -7,12 +7,31 @@ v2 changes.
 ## Invariants
 
 - **A document in `docs/v1/` is never edited, added or removed.** A change to inherited behaviour is specified here instead. → [§](#where-a-change-is-specified) · `test/v1Frozen.test.ts`
+- **A spec owns a subsystem, not a change: its title names a thing that exists, and a change edits the spec that owns the behaviour rather than adding one.** → [§](#what-a-spec-is) · _no test_
+- **Each fact has one owner; every other spec links to it.** → [§](#what-a-spec-is) · _no test_
 - **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A backticked repository path in a specification exists; a path not yet written is in italics, and an italic path does not exist.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A test run leaves nothing in the OS temp directory: `npm test` runs under a temp root of its own, removed when the run ends.** → [§](#test-temp-files) · `test/runTests.test.ts`
 - **The hosted demo is the `npm run demo` world, answered in the page; every push to `v2` republishes it to GitHub Pages.** → [§](#the-hosted-demo) · `test/demoWorld.test.ts`
 - **Without the `lubbdubb-story` cookie the demo answers exactly as it did; with it, #333 stands at that step of its life.** → [§](#the-story) · `test/demoWorld.test.ts`
+
+## What a spec is
+
+1. **A spec owns a subsystem, not a change.** Its title names a thing that exists ("Remote
+   validation"), never an event ("Cancel is scoped by goal"). The test for a new spec: name the code
+   it owns.
+2. **A change edits the spec that owns the behaviour.** A new spec is only for a new subsystem.
+3. **Present tense only.** No history: how it used to work belongs in the commit or pull request.
+4. **Removals live in one list**, a short _Removed_ section, one line each, not a document per
+   removal.
+5. **Each fact has one owner.** Other specs link to it. Where two systems meet, the spec on the side
+   that defines the contract owns the handoff and the other links.
+
+> **Not yet built:** specs named by slug instead of number, each declaring the paths it owns as
+> `owns:` frontmatter, the index and ownership map generated from that, a Stop hook and CI check
+> that ask per owning spec, and tests for lists that mirror code and for a spec's shape. The
+> [spec-shape proposal](../proposals/spec-shape.md) holds the plan until each lands.
 
 ## Where a change is specified
 
@@ -21,8 +40,9 @@ test can decide whether a diff changed behaviour, so this is asked by the Stop h
 ([below](#what-holds-the-documentation-honest)) rather than held as an invariant.
 
 - Behaviour this specification describes: change the document that describes it.
-- Behaviour inherited from v1 that a change alters: add or extend a document here that states the new
-  behaviour, and say in it which v1 section it replaces. Do not edit `docs/v1/`:
+- Behaviour inherited from v1 that a change alters: extend the document here that owns the subsystem,
+  or add one named for that subsystem if none does yet, and say in it which v1 section it replaces.
+  Do not edit `docs/v1/`:
   `test/v1Frozen.test.ts` holds a digest of every file in it and fails on any change.
 - An invariant gains its test in the change that makes it testable. `_no test_` on a built behaviour
   is a debt, and the "Not yet built" marker at a document's top is removed by the change that makes
