@@ -77,7 +77,8 @@ no — needs a real Azure queue_.
 A _yes_ asks the local queue ([37](37-the-local-queue.md#the-entry)) for an entry of kind
 `preview` on the pull request's branch, asked by `supervisor`, with the reason as its line. The
 environment supervisor orders it with the rest; the harness runs it as it runs a `test` entry:
-brought up to date with the integration branch, one read-only worker under rule `local-queue-run`,
+brought up to date with the integration branch, started only on an environment found free
+([37](37-the-local-queue.md#before-a-run-starts)), one read-only worker under rule `local-queue-run`,
 held to the same hard limits.
 
 The brief differs. It names the local test skill, `localQueue.skill`, for starting and driving the product, and the

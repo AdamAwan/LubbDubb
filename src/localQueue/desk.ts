@@ -5,7 +5,15 @@ import { failure } from '../primitives.js';
 import type { LocalQueueEnd, LocalQueueRequest } from '../store/localQueue.js';
 import type { Store } from '../store/store.js';
 import { ENVIRONMENT_GOAL } from '../supervisor/environment.js';
-import type { FeedKind, LocalQueueEntry, LocalQueueLimit, SupervisorEventKind } from '../types.js';
+import type {
+  FeedKind,
+  GoalLanding,
+  GoalPullRequest,
+  LocalQueueEntry,
+  LocalQueueHeld,
+  LocalQueueLimit,
+  SupervisorEventKind,
+} from '../types.js';
 import type { LocalQueuePolicy } from './policy.js';
 import type { Prepare } from './prepare.js';
 
@@ -13,6 +21,9 @@ import type { Prepare } from './prepare.js';
 
 const PAUSED_KEY = 'localQueue.paused';
 const SINCE_KEY = 'localQueue.autoSince';
+const HELD_KEY = 'localQueue.heldBy';
+const ANSWERING = 'App answering';
+const FREE = 'Environment free';
 const KILLS_BEFORE_ASKING = 2;
 const LIMIT_CHECK_MS = 10_000;
 
@@ -26,6 +37,13 @@ export interface LocalQueueDeskDeps {
   prepare: Prepare;
   /** Whether the product answers at the URL; a refusal or a timeout is `false`. */
   probe: (url: string) => Promise<boolean>;
+  /**
+   * What holds the environment that is not a queued run: a v1 local run, or processes started in the local-run
+   * checkout that no run owns. Null when nothing is known to hold it. Absent, nothing is ever known to.
+   */
+  holder?: () => Promise<string | null>;
+  /** The goal's pull requests, open and merged. Absent, a goal has none the queue knows of. */
+  goalPullRequests?: (goal: number) => GoalPullRequest[];
   /** The v1 local run, which a `look` entry brings up and holds. */
   look: {
     start: (originRef: string) => Promise<{ ok: true } | { ok: false; error: string }>;
@@ -61,7 +79,6 @@ export function localQueueOrigin(entry: Pick<LocalQueueEntry, 'goal' | 'runId'>)
 export class LocalQueueDesk extends EventEmitter {
   private starting: Promise<void> | null = null;
   private timer: NodeJS.Timeout | null = null;
-  private readonly answered = new Set<string>();
 
   constructor(private readonly d: LocalQueueDeskDeps) {
     super();
@@ -132,6 +149,7 @@ export class LocalQueueDesk extends EventEmitter {
       this.settleEnded();
       this.queueMerged();
       if (this.starting !== null || this.d.store.localQueue.running() !== null || this.paused()) return;
+      if (this.held() !== null && !(await this.release())) return;
       const head = this.d.store.localQueue.queued()[0];
       if (head === undefined) return;
       this.starting = this.startEntry(head).finally(() => {
@@ -148,8 +166,9 @@ export class LocalQueueDesk extends EventEmitter {
    * whose proof plan has a `local` item with no passing reading, and that nothing has asked for since the landing.
    */
   private queueMerged(): void {
+    const landings = this.d.store.environments.listGoalLandings();
     for (const [goal, landedAt] of this.landedSince(this.since())) {
-      const unread = this.unreadLocalItems(goal);
+      const unread = this.landedItems(goal, landings);
       if (unread.length === 0) continue;
       const latest = this.d.store.localQueue.latestForGoal(goal, 'test');
       if (latest !== null && Date.parse(latest.requestedAt) >= landedAt) continue;
@@ -176,7 +195,12 @@ export class LocalQueueDesk extends EventEmitter {
     return newest;
   }
 
-  private unreadLocalItems(goal: number): string[] {
+  /**
+   * The goal's `local` items with no passing reading whose work is on the integration branch: an item that names
+   * its pull request's branch once that pull request has landed there, and one that names none once the goal has no
+   * pull request left open. The rest are left to the goal's supervisor. → docs/spec/37-the-local-queue.md#the-entry
+   */
+  private landedItems(goal: number, landings: readonly GoalLanding[]): string[] {
     const { supervisor } = this.d.store;
     const local = (supervisor.newestProofPlan(goal)?.items ?? []).filter((i) => i.kind === 'local');
     const passed = new Set(
@@ -185,7 +209,14 @@ export class LocalQueueDesk extends EventEmitter {
         .filter((e) => e.verdict === 'pass')
         .map((e) => e.item),
     );
-    return local.filter((i) => !passed.has(i.id)).map((i) => i.id);
+    const prs = this.d.goalPullRequests?.(goal) ?? [];
+    const landed = new Set(landings.filter((l) => l.onIntegration === true).map((l) => l.prNumber));
+    const landedBranches = new Set(prs.filter((pr) => !pr.open && landed.has(pr.number)).map((pr) => pr.branch));
+    const anyOpen = prs.some((pr) => pr.open);
+    return local
+      .filter((i) => !passed.has(i.id))
+      .filter((i) => (i.branch === undefined ? !anyOpen : landedBranches.has(i.branch)))
+      .map((i) => i.id);
   }
 
   /** Merges count from the moment the queue was first seen on, so turning it on does not queue every goal ever merged. */
@@ -209,6 +240,11 @@ export class LocalQueueDesk extends EventEmitter {
       this.changed();
       return;
     }
+    const holder = await this.holderOf();
+    if (holder !== null) {
+      this.hold(entry, holder);
+      return;
+    }
     const prepared = await this.d.prepare(entry.ref);
     if (!prepared.ok) {
       this.end(entry, 'blocked', prepared.error);
@@ -228,6 +264,14 @@ export class LocalQueueDesk extends EventEmitter {
       head: prepared.head,
       integration: prepared.integration,
     });
+    const url = this.d.policy().url;
+    this.d.store.localQueue.step(
+      entry.id,
+      FREE,
+      url === ''
+        ? 'no other run or checkout holds it (no URL is set to probe)'
+        : `no other run or checkout holds it, and nothing answered at ${url}`,
+    );
     this.d.store.localQueue.step(
       entry.id,
       'Check out',
@@ -239,6 +283,75 @@ export class LocalQueueDesk extends EventEmitter {
     );
     this.changed();
     this.d.cycle();
+  }
+
+  /**
+   * What holds the environment before a `test` or `preview` starts: a known holder, or else anything already
+   * answering at the URL. → docs/spec/37-the-local-queue.md#before-a-run-starts
+   */
+  private async holderOf(): Promise<{ holder: string; stoppable: boolean } | null> {
+    const known = (await this.d.holder?.()) ?? null;
+    if (known !== null) return { holder: known, stoppable: true };
+    const { url } = this.d.policy();
+    if (url !== '' && (await this.d.probe(url)))
+      return {
+        holder: `something already answering at ${url} before this run started, which is no run the harness knows of`,
+        stoppable: false,
+      };
+    return null;
+  }
+
+  /** The environment is held: the entry is blocked naming the holder, and the queue waits until it is free. */
+  private hold(entry: LocalQueueEntry, { holder, stoppable }: { holder: string; stoppable: boolean }): void {
+    const held: LocalQueueHeld = { entry: entry.id, holder, stoppable, since: new Date(this.d.now()).toISOString() };
+    this.d.store.world.setConnectorState(HELD_KEY, JSON.stringify(held));
+    this.end(
+      entry,
+      'blocked',
+      `the environment is held by ${holder}. Nothing more starts until it is free; this entry goes back then`,
+    );
+    this.d.events.enqueue({
+      goal: entry.goal,
+      kind: 'local_queue',
+      summary: `Your local run is waiting: the environment is held by ${holder}. It goes back in the queue once the environment is free.`,
+      payload: { entry: entry.id, status: 'blocked', held: holder },
+      dedupeKey: `local_queue:${entry.id}:held:${entry.requestedAt}`,
+    });
+  }
+
+  /** What holds the environment, as the queue last found it; null when it is free. */
+  held(): LocalQueueHeld | null {
+    const raw = this.d.store.world.getConnectorState(HELD_KEY) ?? '';
+    if (raw === '') return null;
+    try {
+      return JSON.parse(raw) as LocalQueueHeld;
+    } catch (err) {
+      this.failed('The local queue could not read what holds the environment', err);
+      return null;
+    }
+  }
+
+  /** Checks whether the holder has let go; when it has, the entry it blocked goes back and the queue goes on. */
+  private async release(): Promise<boolean> {
+    const held = this.held();
+    if (held === null) return true;
+    if ((await this.holderOf()) !== null) return false;
+    this.d.store.world.setConnectorState(HELD_KEY, '');
+    const blocked = this.d.store.localQueue.get(held.entry);
+    const back =
+      blocked !== null &&
+      blocked.status === 'blocked' &&
+      this.d.store.localQueue.openForGoal(blocked.goal, blocked.kind) === null;
+    if (back) {
+      this.d.store.localQueue.requeue(blocked.id, 'the environment is free again');
+      this.d.store.localQueue.order([{ id: blocked.id, reason: 'held up by what held the environment; back first' }]);
+    }
+    this.feedRow(
+      blocked?.goal ?? ENVIRONMENT_GOAL,
+      `the environment is free again${back ? `; #${blocked.goal}'s local run went back in the queue` : ''}`,
+    );
+    this.changed();
+    return true;
   }
 
   /** A `test` entry whose worker has gone without reporting ends `blocked`; a `look` whose environment is gone ends `passed`. */
@@ -270,11 +383,9 @@ export class LocalQueueDesk extends EventEmitter {
       const started = Date.parse(entry.startedAt);
       if (now - started >= policy.runLimitMs)
         return this.kill(entry, 'run', `the run passed its ${minutes(policy.runLimitMs)} limit`);
-      const runKey = entry.runId ?? entry.id;
-      if (policy.url !== '' && !this.answered.has(runKey)) {
+      if (policy.url !== '' && !this.answering(entry)) {
         if (await this.d.probe(policy.url)) {
-          this.answered.add(runKey);
-          if (entry.kind !== 'look') this.d.store.localQueue.step(entry.id, 'App answering', policy.url);
+          this.d.store.localQueue.step(entry.id, ANSWERING, policy.url);
           this.changed();
         } else if (now - started >= policy.startLimitMs)
           return this.kill(
@@ -290,9 +401,14 @@ export class LocalQueueDesk extends EventEmitter {
     }
   }
 
-  /** Whether the app answered for the running entry, as the last probe found. */
+  /** Whether the app has answered during this run: read from its steps, so a restart does not forget it. */
   answering(entry: LocalQueueEntry): boolean {
-    return this.answered.has(entry.runId ?? entry.id);
+    return entry.steps.some((s) => s.name === ANSWERING);
+  }
+
+  /** Whether the harness found the environment free when this run started, so an answer since is this run's. */
+  freeAtStart(entry: LocalQueueEntry): boolean {
+    return entry.steps.some((s) => s.name === FREE);
   }
 
   private lastActivity(entry: LocalQueueEntry): number {
@@ -329,10 +445,15 @@ export class LocalQueueDesk extends EventEmitter {
       if (agent.endedAt === null) this.d.killAgent(agent.id);
   }
 
-  /** The operator's Stop: the running entry ends `dropped`, and its worker or environment is taken down. */
+  /** The operator's Stop: the running entry ends `dropped` and its worker or environment is taken down; with nothing running, the v1 local run or its checkout that holds the environment is. */
   async stop(reason: string): Promise<boolean> {
     const entry = this.d.store.localQueue.running();
-    if (entry === null) return false;
+    if (entry === null) {
+      if (this.held()?.stoppable !== true) return false;
+      await this.d.look.stop();
+      this.d.cycle();
+      return true;
+    }
     if (entry.kind === 'look') await this.d.look.stop();
     else this.killWorker(entry);
     this.end(entry, 'dropped', reason);

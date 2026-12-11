@@ -52,3 +52,19 @@ export interface LocalQueueCapture {
   kind: ValidationMediaKind;
   item: string | null;
 }
+
+/** One of a goal's pull requests, as the queue needs it: which branch, and whether it is still open. */
+export interface GoalPullRequest {
+  number: number;
+  branch: string;
+  open: boolean;
+}
+
+/** What holds the environment while the queue cannot start: the entry it blocked, and who holds it. */
+export interface LocalQueueHeld {
+  entry: string;
+  holder: string;
+  /** The holder is the v1 local run or its checkout, which Stop can take down; otherwise the harness cannot. */
+  stoppable: boolean;
+  since: string;
+}

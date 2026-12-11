@@ -154,6 +154,8 @@ export interface ProofItem {
   passWhen: string;
   seenWhen?: string;
   environment?: string;
+  /** A `local` item's pull request, by branch, for a goal with more than one. → docs/spec/37-the-local-queue.md#the-entry */
+  branch?: string;
 }
 
 export type ProofPlanStatus = 'proposed' | 'accepted' | 'sent_back';

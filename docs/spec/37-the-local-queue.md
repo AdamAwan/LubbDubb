@@ -19,6 +19,11 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 ## Invariants
 
 - **One run at a time.** The harness starts the head of the queue only when nothing is running and the queue is not paused, and it is the only thing that starts a queued run. → [§](#running-the-head) · `test/localQueue.test.ts`
+- **A run starts only on an environment the harness found free.** Before a `test` or `preview` starts, a v1 local run, processes started in the local-run checkout, or anything already answering at `localQueue.url` is a holder: no worker is dispatched, the head entry is `blocked` with a reason that names the holder, the environment supervisor is told once, nothing else starts until it is free, and then the blocked entry goes back first. → [§](#before-a-run-starts) · `test/localQueueHolds.test.ts`
+- **A stack nobody owns is taken down, or said to be up.** A v1 run settled at boot without being brought back has the stop instruction run in its checkout; Stop with nothing running takes down a v1 run or its checkout's processes that hold the environment; whatever still listens afterwards is an error the operator sees and a holder the queue names. → [§](#a-stack-nobody-owns) · `test/localQueueHolds.test.ts`
+- **_App answering_ means this run's product answered, and is never forgotten.** It is recorded only for a run that found the environment free when it started, and read from the entry's `steps`, not the desk's memory, so a restart neither forgets it nor kills a run that had answered. → [§](#running-the-head) · `test/localQueueHolds.test.ts`
+- **An item runs on the integration branch only once the work it tests has landed there.** An item that names its pull request's `branch` waits for that pull request; one that names none waits until the goal has no pull request open. → [§](#which-branch) · `test/localQueueHolds.test.ts`
+- **`local_queue_add` never guesses a branch.** With more than one open pull request and none chosen it refuses, naming them; it never falls back to the integration branch for work that has not landed there. → [§](#which-branch) · `test/localQueueHolds.test.ts`
 - **A run tests the goal's code with the latest integration branch merged in, and pushes nothing.** A branch that is behind is merged in the run's own detached checkout. A conflict blocks the entry and tells the goal's supervisor. → [§](#up-to-date) · `test/localQueue.test.ts`
 - **Hard limits kill a run in code, never by a model's judgment.** Each kill names the limit that tripped and is written to the feed. → [§](#hard-limits) · `test/localQueue.test.ts`
 - **An entry killed twice on the same commit is not run again until the operator puts it back.** → [§](#hard-limits) · `test/localQueue.test.ts`
@@ -26,7 +31,7 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 - **A goal has at most one open entry of each kind.** Asking again updates the items on the open entry and keeps its place. → [§](#the-entry) · `test/localQueue.test.ts`
 - **A reading is an `evidence` event on the goal**, the same as any other proof item's, and gates nothing. The run ends only when its worker calls `local_queue_report`, or a limit or the operator ends it; a worker that ends without reporting leaves the entry `blocked`. → [§](#what-a-run-records) · `test/localQueue.test.ts`
 - **A run's videos and screenshots are what its own capture folder holds, and only those are served.** The route takes a name, but serves it only if the folder's listing has it, and the listing holds only media, so nothing else in the goal's validation directory can be named. → [§](#what-a-run-records) · `test/localQueueCaptures.test.ts`
-- **With `localQueue.on` set, nothing else starts the environment.** The automatic press and rule `local-validation` are not run. → [§](#what-it-replaces) · _no test_
+- **With `localQueue.on` set, nothing else starts the environment.** The automatic press and rule `local-validation` are not run, the old start route queues a `look`, and a v1 run already live when the queue came on is a holder the queue waits behind. → [§](#what-it-replaces) · `test/localQueueHolds.test.ts`
 
 ## The entry
 
@@ -37,7 +42,7 @@ _Table `local_queue`_. One row per request:
 | `goal`        | The goal it tests.                                                                                                                                             |
 | `kind`        | `test`: a worker runs the items. `preview`: a worker shows the change ([42](42-previews.md)). `look`: the environment is brought up for the operator and held. |
 | `items`       | The proof plan's `local` items to run. Empty for `look`.                                                                                                       |
-| `ref`         | What to run: the goal's open pull request's branch, or the integration branch once the work has merged.                                                        |
+| `ref`         | What to run: a pull request's branch, or the integration branch once the work it tests has landed ([which branch](#which-branch)).                             |
 | `askedBy`     | `supervisor` (the goal's), `harness` or `operator`.                                                                                                            |
 | `why`         | One line from whoever asked.                                                                                                                                   |
 | `position`    | Its place in the queue.                                                                                                                                        |
@@ -50,18 +55,43 @@ _Table `local_queue`_. One row per request:
 
 An entry is added three ways, and a preview a fourth ([42](42-previews.md#running-it)):
 
-- **By a goal's supervisor**, with the free move _`local_queue_add { items, why }`_. It replaces
-  `run_agent { readOnly: true }` for `local` items ([03](03-moves.md#free-moves)).
+- **By a goal's supervisor**, with the free move _`local_queue_add { items, pr?, why }`_. It replaces
+  `run_agent { readOnly: true }` for `local` items ([03](03-moves.md#free-moves)). Its reply carries
+  the `ref` it chose and a line saying why, which the supervisor is told to check.
 - **By the harness**, for a goal whose work has landed on the integration branch
   ([v1 24](../v1/24-environments.md#recording-a-landing)) while its proof plan still has a `local` item
-  with no passing reading. This replaces the automatic press.
+  with no passing reading whose own work has landed ([which branch](#which-branch)). This replaces the
+  automatic press.
 - **By the operator**, through `POST /api/local-queue { issue, kind?, ref?, show?, why? }`, or by
   starting a local run from the old _Running locally_ panel, which queues a `look`. `ref` defaults to
   the goal's open pull request's branch, else the integration branch; `show` is accepted only with
   kind `preview` ([42](42-previews.md#an-operators-recording)).
 
 A goal with an open entry (`queued` or `running`) of the same kind that asks again updates its items
-and `why`. The entry keeps its place. A goal may have one open entry of each kind.
+and `why`, and while it is queued its `ref`. The entry keeps its place. A goal may have one open entry
+of each kind. `local_queue_add` for another branch while the goal's `test` entry is running is refused;
+while it is queued the entry moves, and the reply says from where.
+
+## Which branch
+
+A goal's work can be split across more than one pull request, landing one at a time. The proof plan
+ties a `local` item to the part it tests by the item's `branch`: the branch of that pull request
+([04](04-post-merge.md#local-items)). The item's text is never read for it. A goal's pull requests
+are those the work graph or the issue's link puts under it, open or merged; a closed, unmerged one
+is no branch to test (`src/localQueue/goalPrs.ts`).
+
+**The harness's own entries** take, of a goal's `local` items with no passing reading, only those
+whose work is on the integration branch: an item with a `branch` once a pull request on that branch
+has landed there, and an item with none once the goal has no pull request left open. The rest wait
+for the goal's supervisor, who queues them on their pull request's branch. Queuing them on the
+integration branch tested a branch without them, and the worker rightly reported the change absent.
+
+**`local_queue_add`** chooses, in order: the open pull request named by `pr`, which must be one of
+the goal's; else the one the items' `branch` names (or the integration branch when that pull request
+has landed there); else the goal's only open pull request; else the integration branch, when some of
+the goal's work has landed there. Items naming different branches, more than one open pull request
+with none chosen, or a goal with nothing open or landed are refused, with the reason. It never falls
+back to the integration branch for work that has not landed there.
 
 ## Up to date
 
@@ -77,10 +107,54 @@ The worker is then dispatched read-only, detached at that commit.
   from. A later move of the integration branch does not void the reading. A later push to the goal's
   branch does, as for any `local` item ([04](04-post-merge.md#local-items)).
 
+## Before a run starts
+
+Only one checkout can hold the environment, and the project's own tooling rightly refuses to start
+over another checkout's stack. A worker dispatched into a held environment learns nothing the harness
+could not have told it and ends `unknown`. So before a `test` or `preview` starts, the harness asks
+what holds the environment, in this order:
+
+1. **The v1 local run** ([v1 23](../v1/23-local-runs.md)), while its row is live, including one that
+   was live when the queue came on.
+2. **Processes started in the local-run checkout** (`localRunRoot`) that are listening, which no row
+   owns ([a stack nobody owns](#a-stack-nobody-owns)). The harness finds them as the local-run panel
+   does, by `src/localRun/ports.ts`; where it cannot list them, it does not guess.
+3. **Anything already answering at `localQueue.url`.** The harness cannot name it, and says so.
+
+If something holds it, no worker is dispatched. The entry ends `blocked` with a reason naming the
+holder, the end goes to the environment supervisor (once: the queue then holds, it does not block
+entry after entry), and the goal's supervisor is told its run waits. What holds it is kept in
+`localQueue.heldBy` and shown on the page. Each pulse the harness asks again; once nothing holds it,
+the blocked entry is put back at the head and the queue goes on. Where the holder is the v1 run or
+its checkout, the page's Stop takes it down. A `look` is not checked: it is the v1 run, whose start
+stops what was there first.
+
+When nothing holds it, the harness records the step _Environment free_ before _Check out_.
+
+## A stack nobody owns
+
+This changes [v1 23](../v1/23-local-runs.md#coming-back-after-a-restart). A v1 run that was live when
+the harness went and is not brought back (no resume instruction, outside the resume window, gone mid-
+stop, or its checkout missing) used to be settled `stopped` with a note that whatever survived may
+still be running. Its stack then held the ports for days behind a row that said stopped, and every
+queued test after it ended `unknown`.
+
+- **Settled at boot is taken down.** The row still settles at once, and the configured stop
+  instruction is then run in a fresh session in the run's checkout, as a stop with no session holding
+  the run does. The outcome is added to the row's note. With no stop instruction, or no checkout, the
+  note says that nothing could take it down.
+- **Stop reaches it.** `LocalRunner.stop` with no live row looks for processes started in the
+  local-run checkout that are listening, and runs the stop instruction there when it finds any. With
+  the queue on and nothing running, the queue's Stop does the same when the environment is held by
+  the v1 run or its checkout. At boot with no live row, the harness does it once.
+- **Said where both can see it.** Whatever started in the checkout still listens after the stop is
+  recorded as an error naming the checkout and the ports, for the operator, and is the holder the
+  queue names to the environment supervisor ([before a run starts](#before-a-run-starts)).
+
 ## Running the head
 
-Each pulse, when nothing is running and the queue is not paused, the harness starts the entry at
-position 1:
+Each pulse, when nothing is running, the queue is not paused and nothing holds the environment, the
+harness starts the entry at position 1:
 
 - **`test`** and **`preview`**: one read-only `code` worker under rule _`local-queue-run`_, at the commit above. Its
   brief names the project's local test skill, `localQueue.skill` ([07](07-project-knowledge.md#the-starting-set)), and
@@ -92,8 +166,21 @@ position 1:
   `localRun.instruction` and held until the operator stops it or the run limit passes.
 
 The page shows the run's steps as they happen: checkout, start, sign-in, driving the plan, report.
-The harness records _Check out_ itself, and _App answering_ the first time `localQueue.url` answers;
-the worker reports the rest with _`local_queue_step`_, so the page never guesses. The worker ends the
+The harness records _Environment free_ and _Check out_ itself, and _App answering_ the first time
+`localQueue.url` answers; the worker reports the rest with _`local_queue_step`_, so the page never
+guesses. Because the harness found nothing answering when the run started, an answer since is this
+run's product, and the page says so; a run with no _Environment free_ step (one started before the
+check existed) is shown as answering but not confirmed as its own. Whether it answered is read from
+the entry's steps, never held in the desk's memory: the harness restarts itself, and a fact kept in
+memory was lost with it, after which the start limit killed a run that had answered. Nothing else
+about a running entry is held only in memory; a start interrupted mid-way leaves the entry `queued`.
+
+The brief ends with a section the harness appends, _What the checkout holds_: for an open pull
+request's branch, that it is that pull request's and the change is expected in it; for the
+integration branch after the goal's work landed, that the work has landed, the checkout contains it
+and is the right thing to test; otherwise that the branch was named by whoever asked and whether it
+holds the change is not known. A worker told only the ref refused a correct integration-branch
+checkout because the project's skill says such a checkout never has the change. The worker ends the
 run with _`local_queue_report { result, summary }`_ (`passed`, `failed` or `skipped`), which tells the
 goal's supervisor with a `local_queue` event. Its origin is `issue:<goal>:local:<run id>`.
 
@@ -101,11 +188,11 @@ goal's supervisor with a `local_queue` event. Its origin is `issue:<goal>:local:
 
 The harness checks these every ten seconds while a run is live. None of them asks a model.
 
-| Limit | Trips when                                                           | Key                       |
-| ----- | -------------------------------------------------------------------- | ------------------------- |
-| Start | `localQueue.url` has not answered this long after the run began.     | `localQueue.startLimitMs` |
-| Run   | The run has lasted this long.                                        | `localQueue.runLimitMs`   |
-| Stall | The worker has written no output and reported no step for this long. | `localQueue.stallLimitMs` |
+| Limit | Trips when                                                                     | Key                       |
+| ----- | ------------------------------------------------------------------------------ | ------------------------- |
+| Start | `localQueue.url` has not answered this long after the run began, by its steps. | `localQueue.startLimitMs` |
+| Run   | The run has lasted this long.                                                  | `localQueue.runLimitMs`   |
+| Stall | The worker has written no output and reported no step for this long.           | `localQueue.stallLimitMs` |
 
 A kill stops the worker (or, for a `look`, the local run), so the port is free for the next entry.
 The entry is set `killed`, its `kills` count goes up, and a feed row names the limit. The environment
@@ -173,8 +260,10 @@ names the key that turns it on. While the queue is on, the header's _Local_ chip
 the _Running locally_ modal. From top to bottom it shows:
 
 - **Now running**: the goal, why it is there and who asked, the commit and whether the integration
-  branch was merged in, the app's URL and whether it answers, cost, the steps so far, and the step
-  now running. Stop. Its videos and screenshots, as they are saved.
+  branch was merged in, the app's URL and whether it answers and whose answer it is, cost, the steps
+  so far, and the step now running. Stop. Its videos and screenshots, as they are saved. With nothing
+  running and the environment held, _Held by something else_: what holds it and since when, with Stop
+  where the harness can take it down, and otherwise that it must be stopped by hand.
 - **Record a flow**: a goal, an optional branch and a line saying what to record. It queues a
   `preview` asked by `operator` ([42](42-previews.md#an-operators-recording)).
 - **Up next**: the entries in order, each with its `orderReason`, its ref and who asked. Remove. A
@@ -201,6 +290,9 @@ With `localQueue.on`:
   ([04](04-post-merge.md#local-items)).
 - The one-at-a-time rule of [v1 23](../v1/23-local-runs.md#one-at-a-time) stands. Starting a run
   from the old route queues a `look` entry instead of swapping what is running.
+- A v1 run already live when the queue is turned on is not adopted and not stopped by the queue: it
+  is a holder ([before a run starts](#before-a-run-starts)), the queue waits behind it, and the
+  operator stops it from the page.
 
 With it off, all of these behave as before.
 

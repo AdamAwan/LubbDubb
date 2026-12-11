@@ -43,6 +43,8 @@ import type {
   ValidationCheck,
   ValidationPlanRecord,
   WatchPlanRecord,
+  GoalLanding,
+  GoalPullRequest,
 } from '../../types.js';
 import type { PlanRouteVerdict } from '../../plans/planning.js';
 import type { PrRefStyle } from '../../pr/prRef.js';
@@ -211,4 +213,7 @@ export interface LocalQueueRunInput {
   show: string | null;
   /** `localQueue.skill`: the project's skill the run is told to use. */
   skill: string;
+  /** The goal's pull requests and landings, which say whether its change is in the checkout. */
+  prs: GoalPullRequest[];
+  landings: GoalLanding[];
 }

@@ -61,9 +61,11 @@ function localQueuePayload(
         : {
             ...localQueueEntryView(running, c),
             answering: desk.answering(running),
+            freeAtStart: desk.freeAtStart(running),
             costUsd: agents.length === 0 ? null : agents.reduce((sum, a) => sum + (a.costUsd ?? 0), 0),
             turns: agents.length === 0 ? null : agents.reduce((sum, a) => sum + (a.numTurns ?? 0), 0),
           },
+    held: desk.held(),
     queued: store.localQueue.queued().map((e) => localQueueEntryView(e, c)),
     recent: store.localQueue.recent(RECENT).map((e) => localQueueEntryView(e, c)),
     supervisor: supervisor === null ? null : { notes: supervisor.notes, cards: openCards({ store }, ENVIRONMENT_GOAL) },

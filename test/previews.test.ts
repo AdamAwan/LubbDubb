@@ -149,6 +149,8 @@ test('a yes queues a preview on the branch beside a test entry, and its run reco
         title: 'x',
         show: 'Settings, empty then saved',
         skill: 'acme-skills:drive',
+        prs: [],
+        landings: [],
       },
       activeOrigins: new Set(),
       candidates,
