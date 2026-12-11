@@ -4,7 +4,7 @@ import { issueOrigin } from '../plans/planning.js';
 import { retroDossier } from '../retro/dossier.js';
 import { goalRecord } from '../retro/record.js';
 import type { Store } from '../store/store.js';
-import type { Issue, IssueAppraisal } from '../types.js';
+import type { EnvironmentDeploy, Issue, IssueAppraisal } from '../types.js';
 import { liveChecks } from '../validation/verdict.js';
 
 // → docs/spec/11-mcp-tools.md
@@ -96,6 +96,11 @@ function describeAppraisal(appraisal: IssueAppraisal | null): Record<string, unk
 
 function goalEnvironments(deps: GoalRecordDeps, originRef: string): Record<string, unknown>[] {
   if (deps.environments.length === 0) return [];
+  const merges = deps.store.environments
+    .listGoalLandings()
+    .filter((l) => l.goalRef === originRef && l.onIntegration !== false)
+    .map((l) => l.mergedAt ?? l.recordedAt);
+  const lastMerge = merges.length === 0 ? null : merges.reduce((a, b) => (b > a ? b : a));
   const reach = allGoalReach({
     landings: deps.store.environments.listGoalLandings(),
     readings: deps.store.environments.listEnvironmentReach(),
@@ -111,5 +116,22 @@ function goalEnvironments(deps: GoalRecordDeps, originRef: string): Record<strin
     landed: e.landed,
     total: e.total,
     at: e.at,
+    ...onNow(deps, e.environment, lastMerge),
   }));
+}
+
+function onNow(deps: GoalRecordDeps, environment: string, lastMerge: string | null): Record<string, unknown> {
+  const deploy = deps.store.environments.latestDeploy(environment);
+  const deployedAt = deploy?.deployedAt ?? null;
+  return {
+    release: deploy?.release ?? null,
+    deployedAt,
+    deployedSinceMerge: sinceMerge(deploy, lastMerge),
+  };
+}
+
+function sinceMerge(deploy: EnvironmentDeploy | null, lastMerge: string | null): boolean | null {
+  if (deploy === null || lastMerge === null) return null;
+  if (deploy.deployedAt !== null) return deploy.deployedAt > lastMerge;
+  return deploy.observedAt <= lastMerge ? false : null;
 }

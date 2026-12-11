@@ -15,6 +15,8 @@ timers it sets itself, and proposes a verdict only when there is evidence.
 - **A capture is served only by naming a goal and an evidence row**, never a file name. → [§](#evidence) · `test/supervisorLocalProof.test.ts`
 - **Evidence is append-only**; a later reading never overwrites an earlier one. → [§](#evidence) · `test/supervisorPostMerge.test.ts`
 - **No timer is set past the goal's maximum watch**, and at the limit the supervisor must propose a verdict or ask. → [§](#the-maximum-watch) · `test/supervisorPostMerge.test.ts`
+- **A supervisor never polls for a release**: while a delivered goal's merged work has reached no environment, `timer_set` is refused and the `arrived` event is what wakes it next. → [§](#waiting-on-the-release) · `test/supervisorPostMerge.test.ts`
+- **`goal_read` says, per environment, which release it is on and whether it has deployed since the goal's last merge**, so "not released yet" and "released and missing" read differently. → [§](#waiting-on-the-release) · `test/supervisorPostMerge.test.ts`
 - **A verdict closes nothing**; the operator signs it off and the ticket stays theirs to close. → [§](#the-verdict) · `test/supervisorWalk.test.ts`
 - **An arrival is a supervisor event and never a `WorldEvent`**, which would un-park the goal. → [§](#arrival) · `test/supervisorPostMerge.test.ts`
 - **An app error reaches a supervisor only when it is put on its goal by a link or by a guess of `medium` or above**, once per episode; a `low` guess, an unlinked error or a goal with no supervisor wakes nothing. → [§](#an-error-on-the-goal) · `test/supervisorAppErrors.test.ts`
@@ -111,6 +113,31 @@ enqueues for goals with a live supervisor; the event queue's key is what makes a
 so the arrival table carries no stamp of its own. An arrival for a goal with no supervisor is
 skipped, so history does not open supervisors. The existing arrival consumers (the announcement, the
 watch, the sheet) are untouched.
+
+## Waiting on the release
+
+Between the merge and the first arrival there is nothing for a supervisor to decide: the harness
+probes the environments and raises `arrived` when the work gets there. A supervisor that set a timer
+to "see whether it is out yet" only woke to find the same answer, could not tell an unreleased build
+from a lost reading, and asked the operator something the harness already knew. So:
+
+- **`timer_set` is refused while the goal waits on its first arrival**: environments are configured,
+  the goal has a delivery verdict and a merged landing on the integration branch, no arrival, and no
+  watch started (`awaitingArrival`, `src/supervisor/watch.ts`). The refusal names the `arrived`
+  event. A goal merged but not delivered keeps its timers, since more work may still be coming; a
+  project with no environments starts its watch at the merge and is unaffected. A wake for any other
+  reason — an operator's answer, a world event, an app error — still happens.
+- **`goal_read`'s `environments` rows** carry, beside `landed`/`total`, the environment's latest
+  deploy from [the deploy history](18-releases.md#the-deploy-history) (`EnvironmentStore.latestDeploy`):
+  `release` (its name, where the extension gives one), `deployedAt`, and `deployedSinceMerge` —
+  `true` when it deployed after the goal's last merge, `false` when the head it is on was read no
+  later than that merge and has not moved since, `null` when the harness cannot say (no head read
+  yet, or a first head read after the merge, whose deploy time is unknown). `false` is "not released
+  yet"; `true` with the work still absent is the case worth asking about.
+
+What this does not cover: a release that never comes. The supervisor is not woken for it; the
+environment desk's stuck check ([18](18-releases.md#a-readings-status-since)) records a goal held
+past its gate, and the operator can still reach the supervisor.
 
 ## An error on the goal
 
