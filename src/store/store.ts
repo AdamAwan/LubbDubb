@@ -65,7 +65,7 @@ import { StackLandingStore } from './landings.js';
 import { BranchReapStore } from './branchReaps.js';
 import { ENVIRONMENT_COLUMNS, EnvironmentStore, repairPartRefGoals } from './environments.js';
 import { dateInterruptionsFromBeforeTheStamp, LocalRunStore, LOCAL_RUN_COLUMNS } from './localRuns.js';
-import { LocalQueueStore } from './localQueue.js';
+import { LocalQueueStore, LOCAL_QUEUE_COLUMNS } from './localQueue.js';
 import {
   LocalValidationStore,
   LOCAL_VALIDATION_COLUMNS,
@@ -191,6 +191,7 @@ function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
     TICKET_COLUMNS,
     PET_COLUMNS,
     LOCAL_RUN_COLUMNS,
+    LOCAL_QUEUE_COLUMNS,
     LOCAL_VALIDATION_COLUMNS,
     ENVIRONMENT_COLUMNS,
     WATCH_COLUMNS,

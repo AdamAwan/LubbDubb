@@ -485,7 +485,8 @@ export const api = {
   startLocalRun: (issue: number, ref?: string) =>
     post<{ ok: true }>('/api/local-run', { issue, ...(ref === undefined ? {} : { ref }) }),
   getLocalQueue: () => authFetch('/api/local-queue').then((r) => json<LocalQueuePayload>(r)),
-  queueLocal: (issue: number, kind: 'test' | 'look') => post<{ ok: true }>('/api/local-queue', { issue, kind }),
+  queueLocal: (body: { issue: number; kind: 'test' | 'preview' | 'look'; ref?: string; show?: string; why?: string }) =>
+    post<{ ok: true }>('/api/local-queue', body),
   removeLocal: (id: string) => post<{ ok: true }>(`/api/local-queue/${encodeURIComponent(id)}/remove`, {}),
   requeueLocal: (id: string) => post<{ ok: true }>(`/api/local-queue/${encodeURIComponent(id)}/requeue`, {}),
   stopLocalQueue: () => post<{ ok: true }>('/api/local-queue/stop', {}),

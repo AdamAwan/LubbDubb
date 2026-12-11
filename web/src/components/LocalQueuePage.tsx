@@ -1,7 +1,8 @@
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { api } from '../api.js';
 import { usePolled, useNow } from '../hooks.js';
 import type { LocalQueueEntryView, LocalQueuePayload, LocalQueueRunningView } from '../types.js';
+import { SubmitButton, useAsyncAction } from './AsyncButton.js';
 import { Button, ButtonRow } from './button.js';
 import { CaptureGallery, FoldedCaptures } from './LocalQueueCaptures.js';
 import { Page } from './Page.js';
@@ -49,6 +50,7 @@ export function LocalQueuePage(): JSX.Element {
       <Running run={reading.running} limits={reading.limits} url={reading.url} now={now} act={act} />
       <div className="lq-cols">
         <section className="lq-card lq-main">
+          <RecordForm onQueued={reload} />
           <h2>Up next</h2>
           {reading.queued.length === 0 && <p className="empty">Nothing is waiting.</p>}
           <ol className="lq-list">
@@ -96,6 +98,62 @@ function Queued({ entry, now, act }: { entry: LocalQueueEntryView; now: number; 
         Remove
       </Button>
     </li>
+  );
+}
+
+function RecordForm({ onQueued }: { onQueued: () => void }): JSX.Element {
+  const [goal, setGoal] = useState('');
+  const [ref, setRef] = useState('');
+  const [show, setShow] = useState('');
+  const send = useAsyncAction();
+  const issue = Number(goal.replace(/^#/, ''));
+  const ready = Number.isInteger(issue) && issue > 0 && show.trim() !== '';
+  return (
+    <form
+      className="lrun-say lq-record"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!ready) return;
+        void send.run(async () => {
+          await api.queueLocal({
+            issue,
+            kind: 'preview',
+            show: show.trim(),
+            ...(ref.trim() === '' ? {} : { ref: ref.trim() }),
+          });
+          setShow('');
+          onQueued();
+        });
+      }}
+    >
+      <h2>Record a flow</h2>
+      <div className="lrun-say-row">
+        <input
+          placeholder="Goal, e.g. 284"
+          aria-label="The goal the recording is for"
+          value={goal}
+          onChange={(e) => setGoal(e.target.value)}
+        />
+        <input
+          placeholder="Branch (default: the goal's pull request, else the integration branch)"
+          aria-label="The branch to run"
+          value={ref}
+          onChange={(e) => setRef(e.target.value)}
+        />
+      </div>
+      <div className="lrun-say-row">
+        <input
+          placeholder="What to record — e.g. applying a workflow to book checkouts"
+          aria-label="The flow to drive, screenshot and record"
+          value={show}
+          onChange={(e) => setShow(e.target.value)}
+        />
+        <SubmitButton phase={send.phase} usage="local-run.edit" logs={ready}>
+          Queue recording
+        </SubmitButton>
+      </div>
+      {send.refusal !== null && <p className="lrun-note lrun-warn">{send.refusal}</p>}
+    </form>
   );
 }
 

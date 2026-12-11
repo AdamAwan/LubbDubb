@@ -23,6 +23,7 @@ the question at the right moment and records the answer.
 - **A goal's open pull request with no decision is named in every wake message as waiting for one**; one decided on an older head says so. → [§](#when-it-is-asked) · `test/previews.test.ts`
 - **A preview proves nothing.** It is never a proof plan item, its run writes no `evidence` and tells the goal's supervisor nothing a verdict counts, and nothing waits on it. → [§](#what-it-is-not) · `test/previews.test.ts`
 - **A _yes_ runs only on the local queue.** With `localQueue.on` unset the decision is recorded as not run, and says so. → [§](#running-it) · `test/previews.test.ts`
+- **An operator's recording is a `preview` entry with its own `show`, on the branch the operator names**; it needs no decision and no pull request. → [§](#an-operators-recording) · `test/localQueueRecord.test.ts`
 - **The decision is the goal's own pull request's:** `preview_decide` refuses a pull request that is not one of its goal's open ones. → [§](#the-decision) · `test/previews.test.ts`
 
 ## When it is asked
@@ -107,3 +108,18 @@ The goal page's supervisor pane has a _Previews_ section beside the proof plan. 
 request: _not decided_, or the newest decision, yes or no, with its reason and what it was asked to
 show, and for a _yes_ where its run stands (queued at _n_, running, passed, failed, not run) with a
 link to its videos and screenshots. The Local tab tags a `preview` entry _preview_.
+
+## An operator's recording
+
+The operator can ask for a preview directly: _spin up `main` and record the flow for applying a
+workflow to book checkouts_. From the Local tab's _Record a flow_, or
+`POST /api/local-queue { issue, kind: 'preview', ref?, show }`, it queues a `preview` entry asked by
+`operator`:
+
+- `issue` is the goal it is filed under, so its captures sit in that goal's validation folder and its
+  report reaches that goal's supervisor. It needs no open pull request and no `preview_decide`.
+- `ref` is any branch; left out, the goal's open pull request's branch, else the integration branch.
+- `show` is stored on the entry and is what the worker drives, records and screenshots. A preview
+  with a decision behind it reads its `show` from the decision when the entry has none.
+
+It runs exactly as a supervisor's _yes_ does: same queue, same brief, same hard limits, no evidence.

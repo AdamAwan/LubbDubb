@@ -46,6 +46,7 @@ _Table `local_queue`_. One row per request:
 | `commit`      | The commit the run tested, once it starts, with `head` and `integration`: the two it was made from.                                                            |
 | `steps`       | The steps the worker has reported, each with its time and a line of detail.                                                                                    |
 | `kills`       | How many times a hard limit has killed it on this commit.                                                                                                      |
+| `show`        | For a `preview` the operator asked for: the flow to drive and record ([42](42-previews.md#an-operators-recording)). Null otherwise.                            |
 
 An entry is added three ways, and a preview a fourth ([42](42-previews.md#running-it)):
 
@@ -54,8 +55,10 @@ An entry is added three ways, and a preview a fourth ([42](42-previews.md#runnin
 - **By the harness**, for a goal whose work has landed on the integration branch
   ([v1 24](../v1/24-environments.md#recording-a-landing)) while its proof plan still has a `local` item
   with no passing reading. This replaces the automatic press.
-- **By the operator**, through `POST /api/local-queue`, or by starting a local run from the old
-  _Running locally_ panel, which queues a `look`.
+- **By the operator**, through `POST /api/local-queue { issue, kind?, ref?, show?, why? }`, or by
+  starting a local run from the old _Running locally_ panel, which queues a `look`. `ref` defaults to
+  the goal's open pull request's branch, else the integration branch; `show` is accepted only with
+  kind `preview` ([42](42-previews.md#an-operators-recording)).
 
 A goal with an open entry (`queued` or `running`) of the same kind that asks again updates its items
 and `why`. The entry keeps its place. A goal may have one open entry of each kind.
@@ -172,6 +175,8 @@ the _Running locally_ modal. From top to bottom it shows:
 - **Now running**: the goal, why it is there and who asked, the commit and whether the integration
   branch was merged in, the app's URL and whether it answers, cost, the steps so far, and the step
   now running. Stop. Its videos and screenshots, as they are saved.
+- **Record a flow**: a goal, an optional branch and a line saying what to record. It queues a
+  `preview` asked by `operator` ([42](42-previews.md#an-operators-recording)).
 - **Up next**: the entries in order, each with its `orderReason`, its ref and who asked. Remove. A
   button asks the environment supervisor to reorder. Pause holds the queue.
 - **Recent**: settled entries, and for a kill, the limit that tripped. _Run again_ on a killed or
