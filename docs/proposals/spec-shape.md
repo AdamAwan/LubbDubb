@@ -1,6 +1,6 @@
 # Proposal — what a spec is, and keeping it true
 
-**Status: under discussion.** Nothing here is built. When it lands, what is still load-bearing moves
+**Status: agreed, not yet built.** The open questions are settled ([Decisions](#decisions)). When it lands, what is still load-bearing moves
 into [10 — Development](../spec/10-development.md) and this proposal is deleted by that change.
 
 ## The problem
@@ -31,9 +31,8 @@ which holds for about the first thirteen; after that a number records when a doc
    it owns.
 2. **A change edits the spec that owns the behaviour.** A new spec is only for a new subsystem.
 3. **Present tense only.** No history: how it used to work belongs in the commit or pull request.
-   A comparison with v1 is a one-line link at most.
-4. **Removals live in one list**, a short _Removed from v1_ section, one line each, not a document
-   per removal.
+4. **Removals live in one list**, a short _Removed_ section, one line each, not a document per
+   removal.
 5. **Each fact has one owner.** Other specs link to it. Where two systems meet, the spec on the side
    that defines the contract owns the handoff and the other links.
 
@@ -55,8 +54,11 @@ tells a reader nothing and a typo in one goes unnoticed.
 
 ### An ownership map
 
-Each spec declares the paths it owns, as globs at its top. Most-specific glob wins; one owner per
-path. Shared plumbing already splits by subsystem (`src/types/`, `src/wire/`, `src/store/` are one
+Each spec declares the paths it owns as YAML frontmatter, an `owns:` list of globs. That
+frontmatter is the only copy: a script reads it and generates the combined map, the index table in
+`docs/README.md`, and a report of overlaps, unowned paths and specs that look worth folding
+together (small ones, or ones whose globs overlap another's). Most-specific glob wins; one owner
+per path. Shared plumbing already splits by subsystem (`src/types/`, `src/wire/`, `src/store/` are one
 module per subsystem) and maps like any other file; what is truly shared — the composition root,
 pulse desk order, migrations — goes to a structural owner (store, pulse, configuration).
 
@@ -72,7 +74,8 @@ cut in the wrong place.
   change" in one line is an answer. It stays a nudge with that escape — a hook that cannot be
   satisfied teaches agents to make empty spec edits.
 - **CI runs the same check** on every pull request, for what the hook cannot reach: a person
-  editing by hand, another tool, a session with hooks off. It reports; a reviewer decides.
+  editing by hand, another tool, a session with hooks off. It reports first; once the map has
+  settled and false alarms are rare, it fails.
 - **Lists that mirror code get a test** — the tool table, event kinds, tabs, config defaults. Most
   of the audit's findings were these.
 - **A shape test**: every spec opens with `## Invariants`, appears in the index, owns at least one
@@ -80,20 +83,31 @@ cut in the wrong place.
 - **A recurring audit** of the specs whose owned code changed since the last run, as a safety net
   for what the checks miss.
 
+## Decisions
+
+- **The ownership map lives in each spec's frontmatter**, and everything else is generated from it
+  (see [An ownership map](#an-ownership-map)). Keeping the data structured is what lets tooling
+  find specs worth consolidating, not just check ownership.
+- **`docs/v1/` is removed.** v1 is history. Every behaviour v2 still has but specifies only in v1
+  moves into the v2 spec that owns it; then the folder goes, with every `v1 NN` citation in code,
+  `CLAUDE.md` files and docs repointed or dropped. The root `CLAUDE.md`, which says inherited
+  behaviour is specified by `docs/v1/`, changes with it. A spec carries no comparison with v1.
+- **The CI check reports first and fails later**, once the map has settled.
+
 ## Moving there
 
+One pull request per stage, each merged before the next starts.
+
 1. Write the definition into 10 and a short summary into `docs/README.md`.
-2. Fold the change-note specs into their owners: 32 into 30 (remote validation), 29 into the store,
-   35 into _Removed from v1_, and 27, 28, 31, 33, 34 and 36 into their owners or renamed where they
-   do own something.
-3. Rename to slugs in one change, updating every `→ NN` reference; record the old numbers as
+2. Add `owns:` frontmatter to every spec and the script that generates the map, the index and the
+   consolidation report. Review the report before folding anything.
+3. Fold the change-note specs into their owners: 32 into 30 (remote validation), 29 into the store,
+   35 into one _Removed_ list, and 27, 28, 31, 33, 34 and 36 into their owners or renamed where
+   they do own something; plus whatever the report shows.
+4. Rename to slugs in one change, updating every `→ NN` reference; record the old numbers as
    retired.
-4. Add the ownership globs, then the hook and CI check, then the mirror and shape tests.
+5. Move what v2 still inherits from `docs/v1/` into the v2 specs that own it, then delete
+   `docs/v1/` and repoint every citation of it. The largest stage; split by area if needed.
+6. Upgrade the Stop hook, add the report-only CI check, then the mirror and shape tests.
 
-## Open questions
-
-- Where the globs live: at the top of each spec (next to `## Invariants`) or in one table in
-  `docs/README.md`. Per spec keeps ownership beside what it owns; one table makes overlaps visible.
-- Whether `docs/v1/` references (`v1 36`) move to slugs too. It is frozen, so probably not; v2
-  citations of it stay as they are.
-- Whether the CI check reports only or fails. Reports first; fail once the map has settled.
+The last change deletes this proposal, keeping in 10 what is still load-bearing.
