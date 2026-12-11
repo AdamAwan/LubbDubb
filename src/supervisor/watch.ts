@@ -14,6 +14,20 @@ export function watchStart(input: {
   return earliest(input.landings.map((l) => l.mergedAt ?? l.recordedAt));
 }
 
+/**
+ * Delivered, merged, and not yet in any environment: the `arrived` event is what wakes the
+ * supervisor next, so a timer would only poll for it.
+ */
+export function awaitingArrival(deps: Pick<SupervisorDeps, 'store' | 'config'>, goal: number): boolean {
+  const { store, config } = deps;
+  if (config.environments.length === 0) return false;
+  if (store.supervisor.get(goal)?.watchStartedAt != null) return false;
+  const goalRef = issueOriginRef('root', goal);
+  if (store.verdicts.getDelivery(goalRef) === null) return false;
+  const merged = store.environments.listGoalLandings().some((l) => l.goalRef === goalRef && l.onIntegration !== false);
+  return merged && !store.environments.listGoalArrivals().some((a) => a.goalRef === goalRef);
+}
+
 export function watchLimitAt(startedAt: string, maxWatchMs: number): string {
   return new Date(Date.parse(startedAt) + maxWatchMs).toISOString();
 }

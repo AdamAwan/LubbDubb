@@ -14,12 +14,18 @@ export function timerRefusal(input: {
   inMinutes: number;
   pending: number;
   watchLimitAt: string | null;
+  awaitingArrival: boolean;
 }): string | null {
   const { now, inMinutes, pending, watchLimitAt } = input;
   if (!Number.isInteger(inMinutes) || inMinutes < MIN_MINUTES)
     return `a timer is at least ${MIN_MINUTES} minutes ahead`;
   if (inMinutes > MAX_MINUTES) return 'a timer is at most 14 days ahead';
   if (pending >= MAX_PENDING) return `the goal already holds ${pending} pending timers; the most is ${MAX_PENDING}`;
+  if (input.awaitingArrival)
+    return (
+      'the goal is merged and has not reached any environment yet. The harness wakes you with an `arrived` ' +
+      'event when it does, so there is nothing to check on until then; set timers once the watch has started'
+    );
   if (watchLimitReached(watchLimitAt, now))
     return `the maximum watch ended at ${watchLimitAt}: propose a verdict or ask the operator`;
   const dueAt = now.getTime() + inMinutes * 60_000;

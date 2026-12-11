@@ -281,6 +281,11 @@ export class EnvironmentStore {
     return row === undefined ? null : deployOf(row);
   }
 
+  latestDeploy(environment: string): EnvironmentDeploy | null {
+    const row = this.latestDeployRow(environment);
+    return row === undefined ? null : deployOf(row);
+  }
+
   private latestDeployRow(environment: string): DeployRow | undefined {
     return this.ctx
       .prep(`SELECT * FROM environment_deploys WHERE environment = ? ORDER BY id DESC LIMIT 1`)
