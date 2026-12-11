@@ -74,7 +74,7 @@ export const planRead: DesktopToolFactory = (deps) => ({
  * The test-part bar, on the discuss surface. It is the same string the planning prompts are given,
  * because an agent that was never told a browser suite exists can only leave `coverage` out. What it
  * asks for is prose, so the bar is the whole of what this surface needs.
- * → docs/spec/08-planning.md#discussing-a-plan
+ * → docs/spec/planning.md#discussing-a-plan
  */
 function testPartSection(deps: DesktopToolDeps): { testPart?: string } {
   const note = testPartNote(deps.environments).trim();

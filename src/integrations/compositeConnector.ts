@@ -235,7 +235,7 @@ export class CompositeConnector
 
   // Signed like `createPullRequest`'s, because the body being rewritten is the body
   // that carries the sigil: an edit that dropped it would leave a pull request the
-  // harness opened reading as somebody else's. → docs/spec/07-pull-requests.md
+  // harness opened reading as somebody else's. → docs/spec/pull-requests.md
   async setPullBody(input: PrBodyInput): Promise<SendResult> {
     const handler = this.integrations.find(isPrBodyCapable);
     if (!handler) throw new Error('no integration can rewrite PR bodies (no sourceControl provider is PrBodyCapable)');

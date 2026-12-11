@@ -36,7 +36,7 @@ export function PrPage({
           {/* Directly under the masthead, because a description is written after the
               change is read and this is the page it is read on — and above the review,
               because what a reviewer meets first is what the operator is writing.
-              → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */}
+              → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */}
           <PrDescription
             prNumber={page.pr.number}
             open={page.open}
@@ -160,7 +160,7 @@ function Threads({
       {/* Absent and empty are different answers and are said differently. A
           provider that does not report threads leaves the field unset, and drawing
           that as "no threads" would claim nobody has reviewed this — the opposite
-          of what is known. → docs/spec/07-pull-requests.md#review-threads */}
+          of what is known. → docs/spec/pull-requests.md#review-threads */}
       {threads === null ? (
         <p className="cn-empty">This provider does not report review threads, so there is nothing to draw here.</p>
       ) : threads.length === 0 ? (

@@ -255,7 +255,7 @@ you try to work around them:
 
 - Reviewing a diff properly. You still do this. The self-review step is drawn in the workflow but
   not built ([workflow.md](workflow.md#where-this-stands-today)), and the fleet's own review is off
-  by default (`review.enabled`, [07](v1/07-pull-requests.md#the-fleet-review)), so unless it is
+  by default (`review.enabled`, [pull-requests](spec/pull-requests.md#the-fleet-review)), so unless it is
   turned on the first reader of an agent's code is a quality gate or you.
 - Knowing your codebase. Every judgement above is better for it.
 - Giving the fleet what it needs to know: a clear goal, and access to where the reasoning lives.
@@ -295,7 +295,7 @@ you try to work around them:
 | The workflow in full, and where yours slots in | [workflow.md](workflow.md)                    |
 | Every surface in the cockpit                   | [17 — The cockpit](v1/17-cockpit.md)          |
 | What gets picked up, and why one didn't        | [issue-pickup](spec/issue-pickup.md)          |
-| Plans, parts and approval                      | [08 — The planning funnel](v1/08-planning.md) |
+| Plans, parts and approval                      | [The planning funnel](spec/planning.md) |
 | Jobs, findings, schedules and human tasks      | [jobs-and-tickets](spec/jobs-and-tickets.md)  |
 | What to change, and what it cost               | [25 — Insights](spec/insights.md)             |
 | The fault log                                  | [18 — Observability](spec/observability.md)  |

@@ -82,7 +82,7 @@ reason ([worktrees](worktrees.md#exhaustion)).
 
 ## A pause withholds work, so it is said out loud
 
-Withholding is the quietest failure this harness has ([33](../v1/33-story-sequencing.md#fail-open)), so a
+Withholding is the quietest failure this harness has ([story-sequencing](story-sequencing.md#fail-open)), so a
 pause is countable everywhere it acts: the goal's pickup status names it, and the board's header
 carries `· N paused` beside the feature count. A pause with no date has **no expiry** — a clock that
 un-paused on its own would put a Feature back on the fleet with nobody having asked — which is exactly
@@ -93,7 +93,7 @@ The feature board's toggle is `POST /api/features/:number/pause`
 ([below](#the-goal-page)).
 
 **A pause holds issue pickup, and nothing else.** Pull requests already open under a paused Feature go
-on being worked, because what is acted on there is the PR's own watch tag ([07](../v1/07-pull-requests.md)),
+on being worked, because what is acted on there is the PR's own watch tag ([pull-requests](pull-requests.md)),
 and abandoning an open PR mid-flight is not what "pause" says. The hold is on new work starting.
 
 ## How long it lasts

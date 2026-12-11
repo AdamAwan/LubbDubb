@@ -7,7 +7,7 @@ import type { PrPerson, PullRequest } from '../types.js';
 import { allCommentsHandled } from '../review/prReview.js';
 import { isOurPr, sameIdentity } from './prOwnership.js';
 
-// → docs/spec/07-pull-requests.md#asking-who-should-look-at-it
+// → docs/spec/pull-requests.md#asking-who-should-look-at-it
 
 const SHORTLIST_SIZE = 4;
 const HISTORY_DEPTH = 100;

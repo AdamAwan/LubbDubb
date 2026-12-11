@@ -1,6 +1,6 @@
 import type { Issue, PullRequest } from '../types.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 export function issueForPr(pr: PullRequest, issues: Issue[]): Issue | null {
   const linked = issues.find((i) => i.linkedPrNumber === pr.number);

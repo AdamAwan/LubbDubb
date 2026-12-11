@@ -48,7 +48,7 @@ export interface PrTitleInput {
  * A body written onto a pull request that is already open. The description is the
  * operator's and is written after they have read the pull request, so the body it
  * composes always lands as an edit — there is no open-time path for it.
- * → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+ * → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
  */
 export interface PrBodyInput {
   prNumber: number;
@@ -230,7 +230,7 @@ export interface PrAssignInput {
  * Putting a person on a pull request in the tracker — a GitHub assignee, an Azure reviewer. A
  * capability beside `ActionSink` because only the cockpit's assign ask writes one, and a provider
  * that cannot is an ask never raised rather than a refusal.
- * → docs/spec/07-pull-requests.md#asking-who-should-look-at-it
+ * → docs/spec/pull-requests.md#asking-who-should-look-at-it
  */
 export interface PrAssignSink {
   canAssignPr(): boolean;

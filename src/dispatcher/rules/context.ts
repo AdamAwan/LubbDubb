@@ -77,7 +77,7 @@ export interface StageContext {
   appraisalParked: (issue: Issue) => boolean;
   /**
    * The sequence hold, then an unanswered order's hold, then the open-question hold; `sequence: false`
-   * for a planned part, which skips only the first. → docs/spec/story-order-holds.md
+   * for a planned part, which skips only the first. → docs/spec/story-sequencing.md
    */
   issueHold: (issueNumber: number, opts?: { sequence: boolean }) => IssueHold | null;
   /** The appended Discussion section, or ''. → docs/spec/40-discussions.md#what-agents-read */
@@ -92,7 +92,7 @@ export interface StageContext {
   parentCandidates: IssueRelative[];
   routes: Map<number, PlanRouteVerdict>;
   sequenceWaits: ReadonlyMap<number, SequenceWait>;
-  /** Stories an order nobody has answered would hold. → docs/spec/story-order-holds.md */
+  /** Stories an order nobody has answered would hold. → docs/spec/story-sequencing.md */
   unansweredOrderWaits: ReadonlyMap<number, UnansweredOrderWait>;
   sequenceableFeatures: readonly SequenceableFeature[];
   sequences: ReadonlyMap<string, FeatureSequence>;

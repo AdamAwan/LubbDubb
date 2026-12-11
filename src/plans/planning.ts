@@ -4,7 +4,7 @@ import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 import { UNTIL_EXPLAINED } from '../validation/watchQueryShape.js';
 import { measuresOnly, watchSourceDeclarations } from '../environments/watchSource.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export interface PlanningPolicy {
   maxConcurrentPartsPerIssue: number;

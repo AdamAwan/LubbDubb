@@ -242,7 +242,7 @@ function Part({
      about it is — the threads, the checks, and the description an operator writes.
      So the card is a way *there* rather than a way to a panel of its own: the board
      tells the parts apart, and the page the change is read on is where it is worked.
-     → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+     → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
   const prNumber = part.prNumber;
   const pickable = prNumber !== null;
   const pick = (): void => actions.selectPr(prNumber ?? 0);
@@ -284,7 +284,7 @@ function Part({
       {/* The description's standing, said on the part it belongs to: the board is
           where the parts are told apart, so it is where an operator reads which of
           them wants a sentence. The card is the way to the page that takes one.
-          → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */}
+          → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */}
       <PartDescriptionTag slug={part.slug} prNumber={part.prNumber} />
       <span className="cn-dep">
         {part.dependsOn.length > 0 ? `depends on ${part.dependsOn.join(', ')}` : 'depends on nothing'}

@@ -3,7 +3,7 @@ import type { AskDraft, AskInputs } from './queue.js';
 import { askTitle, goalOf, goalOfPr, oneLine, opensAt, prAddress } from './lines.js';
 import { ciNeedsAttention, isConflicted } from '../pr/prHealth.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 const REVIEWER_NOTE: Partial<Record<ViewerAssignment, string>> = {
   'reviewer-required': 'Required reviewer',
@@ -88,7 +88,7 @@ export function botPrRows(state: AskInputs): AskDraft[] {
   return rows;
 }
 
-/** A pull request of the fleet's ready for a person with nobody on it. → docs/spec/07-pull-requests.md#asking-who-should-look-at-it */
+/** A pull request of the fleet's ready for a person with nobody on it. → docs/spec/pull-requests.md#asking-who-should-look-at-it */
 export function assignAskRows(state: AskInputs): AskDraft[] {
   const rows: AskDraft[] = [];
   for (const pr of state.world.pullRequests) {
@@ -110,7 +110,7 @@ export function assignAskRows(state: AskInputs): AskDraft[] {
   return rows;
 }
 
-/** → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer */
+/** → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer */
 export function undescribedPartRows(state: AskInputs): AskDraft[] {
   const parts = state.planParts ?? [];
   const rows: AskDraft[] = [];
@@ -140,7 +140,7 @@ export function undescribedPartRows(state: AskInputs): AskDraft[] {
   return rows;
 }
 
-/** → docs/spec/07-pull-requests.md#what-the-check-raises */
+/** → docs/spec/pull-request-descriptions.md#what-the-check-raises */
 export function descriptionFeedbackRows(state: AskInputs): AskDraft[] {
   const rows: AskDraft[] = [];
   for (const feedback of state.descriptionFeedback ?? []) {

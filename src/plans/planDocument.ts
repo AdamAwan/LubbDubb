@@ -5,7 +5,7 @@ import { StateSchema } from '../validation/stateDocument.js';
 import { WATCH_HINT_MISSING, WatchHintSchema } from './watchHint.js';
 import type { PlanAtomInput, PlanNarrative, PlanPartInput } from '../types.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export const PLAN_FILE = '.lubbdubb/plan.json';
 

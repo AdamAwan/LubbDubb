@@ -9,11 +9,10 @@ owns:
 # Review-thread authors
 
 Who a review thread, a pull request or a work item comment is by: the name an author reads as, and
-whether that author is a person or a machine. This adds to v1 07
-[Review threads](../v1/07-pull-requests.md#review-threads), which does not say what an author reads
-as, and names two sources beside the project's stamp (`review.publishedThreadProperty`) that
-[Telling a person from a machine](observability.md#telling-a-person-from-a-machine) reads; everything
-else those sections say still holds.
+whether that author is a person or a machine. What a thread is and how the fleet answers it is
+[Review threads](pull-requests.md#review-threads); this spec says what its author reads as, and
+names two sources beside the project's stamp (`review.publishedThreadProperty`) that
+[Telling a person from a machine](observability.md#telling-a-person-from-a-machine) reads.
 
 ## Invariants
 
@@ -44,7 +43,7 @@ GitHub is unchanged: its author is the login, which is not an address.
 A display name is not unique and can change, so nothing compares one. Ownership (`viewerAuthored`),
 reviewer assignment and revision authorship read `authorUniqueName` / `uniqueName`, and
 whether a review reply is the fleet's stays a record, never an author
-([v1 07](../v1/07-pull-requests.md#attribution-is-a-record-never-an-identity)).
+([pull-requests](pull-requests.md#attribution-is-a-record-never-an-identity)).
 
 ## A machine's comment under a person's account
 

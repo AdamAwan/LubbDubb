@@ -360,7 +360,7 @@ checked and the denominator has to say so.
 `questionsRaised` is last and is deliberately weak. It counts how often a finding happened to name
 one of the four questions — but the questions are hints under the field rather than the shape of a
 check, most findings name none of them, and a panel leading with it would be reporting on the four
-things a check is _not_ keyed by. → [07](../v1/07-pull-requests.md#a-check-is-findings-not-four-answers)
+things a check is _not_ keyed by. → [pull-request-descriptions](pull-request-descriptions.md#a-check-is-findings-not-four-answers)
 
 ## The burn watch
 
@@ -489,7 +489,7 @@ same dollars and the same row everywhere else the harness draws one. `remedies` 
 **The agent that fixed it writes it.** `report_remedy` ([11](../v1/11-mcp-tools.md)) is called at the end
 of a `pr:<n>:ci` or `pr:<n>:comments` dispatch, and the knowledge is at its cheapest exactly then:
 that agent read the failing assertion the harness put in its prompt
-([07](../v1/07-pull-requests.md)) and then made the fix. A post-hoc classifier over CI logs would be a
+([pull-requests](pull-requests.md)) and then made the fix. A post-hoc classifier over CI logs would be a
 _second_ opinion about a call the first one already made.
 
 **Two axes, because a cause and a preventability are different questions.**
@@ -632,7 +632,7 @@ habit as a reach verdict ([24](../v1/24-environments.md#the-three-verdicts)) and
 
 Not review comments left, and the cockpit says so on the panel rather than leaving it to be assumed.
 Rule `pr-review-comment` dispatches only for threads that are not `handled`
-([07](../v1/07-pull-requests.md#attribution-is-a-record-never-an-identity)), so a thread the reviewer
+([pull-requests](pull-requests.md#attribution-is-a-record-never-an-identity)), so a thread the reviewer
 resolved themselves, or one the operator answered, never reaches an agent and is counted nowhere
 here. A share read as "of all review comments" would be wrong by however much of the review traffic
 people settle without the fleet.
@@ -653,7 +653,7 @@ account on a personal access token, a review bot commenting under an ordinary us
 2. **The stamp the project declared.** `review.publishedThreadProperty` (with `.role`) is the key a
    project's **own** review tooling marks its threads with in the provider's per-thread property bag,
    and it already exists — the merge gate's `addressed` arm reads it
-   ([07](../v1/07-pull-requests.md#a-thread-the-harness-stamped)). It is the same question asked twice, so
+   ([pull-requests](pull-requests.md#a-thread-the-harness-stamped)). It is the same question asked twice, so
    it is **one predicate**: `threadStamped` in `src/review/prReviewState.ts`, read by both. Two copies
    of the `.role` rule would let one reader count a summary thread the other does not.
 3. **The names the repository gave.** `review.machineAuthors` — regular expressions over the login —

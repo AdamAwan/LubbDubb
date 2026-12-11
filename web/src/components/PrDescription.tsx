@@ -13,7 +13,7 @@ import { DesktopLink } from './DesktopLink.js';
 import { relTime } from './util.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written
+// → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written
 
 /**
  * The four questions, as hints under the field.
@@ -99,7 +99,7 @@ function Checked({
           ))}
         </ul>
       )}
-      {/* → docs/spec/07-pull-requests.md#leaving-it-as-is */}
+      {/* → docs/spec/pull-request-descriptions.md#leaving-it-as-is */}
       {version.findings.length > 0 && version.dismissedAt === null && (
         <div className="cn-desc-presses">
           <AsyncButton usage="pr-description.waive" ghost onClick={onDismiss}>
@@ -202,7 +202,7 @@ function CurrentVersion({
         {current.author ?? 'author unrecorded'} · {relTime(current.authoredAt, now)}
       </div>
       {/* Checked without asking: rule pr-description-check reads every version against the diff.
-          → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking */}
+          → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking */}
       {current.checkedAt === null && (
         <p className="cn-desc-pending">An agent is reading this against the diff. It will only flag what matters.</p>
       )}
@@ -246,7 +246,7 @@ function DescriptionReading({
 
 /* Handed over, and not since overridden by the operator's own version, which
    outranks it. Before the press the draft is hidden behind a reveal, so the
-   operator can write first. → docs/spec/07-pull-requests.md#the-agents-draft */
+   operator can write first. → docs/spec/pull-request-descriptions.md#the-agents-draft */
 function draftShown(
   current: PrDescriptionVersion | null,
   draft: PrDescriptionDraft | null,
@@ -370,7 +370,7 @@ function DescriptionPresses({
       {/* The check is the operator's own Claude Code rather than a dispatched
           agent, because what follows the report is an argument and an argument on
           the pulse costs an afternoon. It contradicts; it never hands back prose.
-          → docs/spec/07-pull-requests.md#it-contradicts-it-never-drafts */}
+          → docs/spec/pull-request-descriptions.md#it-contradicts-it-never-drafts */}
       {current !== null && desktopFolder !== null && checkPrompt !== null && (
         <DesktopLink
           usage="pr-description.open"

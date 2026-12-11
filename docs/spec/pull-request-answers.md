@@ -11,13 +11,14 @@ owns:
 
 # Pull request answers
 
-v1 put the four questions a reviewer must be able to answer beside the description field as hints
-([v1 07](../v1/07-pull-requests.md#the-field-is-free-and-the-four-questions-are-hints)): is this what
-we asked for, what can't be undone if this is wrong, what's missing, and how far does it reach if
-it's wrong. [signals](signals.md#who-reads-them-at-review) gave reviewers signal entries as evidence,
-but nothing on the pull request answered the questions, so every reviewer worked each one out alone.
+A reviewer must be able to answer four questions about a pull request: is this what we asked for,
+what can't be undone if this is wrong, what's missing, and how far does it reach if it's wrong. The
+description field names them as hints
+([pull-request-descriptions](pull-request-descriptions.md#the-field-is-free-and-the-four-questions-are-hints)),
+and [signals](signals.md#who-reads-them-at-review) gives reviewers signal entries as evidence; left
+there, every reviewer would work each one out alone.
 
-v2 answers them. Once a pull request the fleet watches has a description, one read-only agent answers
+The harness answers them. Once a pull request the fleet watches has a description, one read-only agent answers
 all four from the diff, each naming what it rests on, and the harness writes the answers into the
 body under the description, marked as its own. The person still writes the description, and writes
 it first. The answers sit under it.
@@ -44,8 +45,8 @@ it first. The answers sit under it.
 ## Which pull requests
 
 Rule `pr-answers` reads the dispatch world, so a pull request is a candidate only while the fleet
-watches it ([v1 07](../v1/07-pull-requests.md#watching)) and it is not somebody else's
-([v1 07](../v1/07-pull-requests.md#whose-pull-request-is-it)). That covers two kinds:
+watches it ([pull-requests](pull-requests.md#watching)) and it is not somebody else's
+([pull-requests](pull-requests.md#whose-pull-request-is-it)). That covers two kinds:
 
 - **One the harness opened** (it has a body on record in `pr_description_bodies`). It is described
   when its live body carries text above the footer that is not the plan block
@@ -163,7 +164,7 @@ the block into the body it pushes. That is what keeps a rewritten description fr
 answers. A closed or merged pull request's row is dropped.
 
 `descriptionInBody` removes the block before it reads what is above the footer, so the adoption desk
-([v1 07](../v1/07-pull-requests.md#a-description-written-on-the-provider-is-adopted)) never adopts the
+([pull-request-descriptions](pull-request-descriptions.md#a-description-written-on-the-provider-is-adopted)) never adopts the
 harness's answers as a person's description.
 
 ## Striving for green

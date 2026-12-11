@@ -84,11 +84,11 @@ an audit trail and a bounded set of things an agent may do. Never from an agent 
 **Review is triaged, not skipped.** Most of a pull request will not be wrong; the risk sits in a few
 places. The harness's job at review time is to say where to look, so a reviewer reads the two things
 that matter properly instead of forty that do not, badly.
-→ [07 — The fleet review](v1/07-pull-requests.md#the-fleet-review)
+→ [07 — The fleet review](spec/pull-requests.md#the-fleet-review)
 
 **The person writes the pull request description.** Writing down what a change does is how it gets
 understood, not a report of having understood it. Remove that step and the understanding goes with
-it, unnoticed. → [07](v1/07-pull-requests.md#the-operator-writes-the-description)
+it, unnoticed. → [07](spec/pull-request-descriptions.md#the-operator-writes-the-description)
 
 **Fewer, better asks.** The person is the constraint. The answer is asks that are worth their time,
 not more of them. → [25 — Supply and the runway](v1/25-supply.md)

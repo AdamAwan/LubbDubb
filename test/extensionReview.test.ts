@@ -13,7 +13,7 @@ import type { Agent } from '../src/types.js';
 import { gitRepo } from './support/gitRepo.js';
 import { findTask } from './support/tasks.js';
 
-// → docs/spec/07-pull-requests.md#the-review-from-the-projects-extension
+// → docs/spec/pull-requests.md#the-review-from-the-projects-extension
 
 const MODES = { deep: { charterFile: null, profile: null }, quick: { charterFile: null, profile: null } };
 

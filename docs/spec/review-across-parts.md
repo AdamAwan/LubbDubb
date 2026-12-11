@@ -10,9 +10,9 @@ owns:
 # Review across parts
 
 A goal planned in parts ships as several pull requests at once. Reviewers comment on each, and often
-on the same thing: a name, an approach, an interface between two parts. v1 answered each pull
-request's review on its own ([dispatch](dispatch.md), rule `pr-review-comment`), one worker per
-pull request, each seeing only its own threads. Two workers answering the same point in parallel
+on the same thing: a name, an approach, an interface between two parts. Rule `pr-review-comment`
+([pull-requests](pull-requests.md#the-pr-rules-end-to-end)) answers each pull request's review with
+one worker per pull request, each seeing only its own threads. Two workers answering the same point in parallel
 decide it twice, and not always the same way, so the parts stop fitting together.
 
 The goal's supervisor already sees every part, and nothing on its goal runs unless it picks it
@@ -25,7 +25,7 @@ carry out its decisions; they do not make their own on a point that spans parts.
 - **While a goal has two or more open pull requests and any of them has an unhandled review thread, every `pr-review-comment` move on the goal is held `review` until the supervisor's newest review decisions cover every one of those threads.** A pick of a held move waits; nothing is dispatched. → [§](#the-round) · `test/reviewAcrossParts.test.ts`
 - **A thread is covered by the message it was decided on, not by the thread alone**: a reply on a covered thread, or a new thread, opens a new round and holds the moves again. → [§](#the-round) · `test/reviewAcrossParts.test.ts`
 - **A worker dispatched in a round is given the decisions, appended to its prompt, never interpolated**, and told to leave a thread that arrived after them for the next round. → [§](#the-worker) · `test/reviewAcrossParts.test.ts`
-- **`review_decide` is refused where there is no round**: a goal with one open pull request, or none with an unhandled thread. A goal with one open pull request is reviewed as v1 did. → [§](#deciding) · `test/reviewAcrossParts.test.ts`
+- **`review_decide` is refused where there is no round**: a goal with one open pull request, or none with an unhandled thread. A goal with one open pull request has each pull request's review answered on its own. → [§](#deciding) · `test/reviewAcrossParts.test.ts`
 - **The round is worked out once, by the dispatcher, and read by everything else**: the gate, the wake message, `goal_read` and `review_decide` all read the same round off the menu board. → [§](#the-round) · `test/reviewAcrossParts.test.ts`
 
 ## The round
@@ -34,7 +34,7 @@ Each cycle, `MoveSort` (`src/dispatcher/moveSort.ts`) groups the open pull reque
 the goal each delivers (`goalOfAct`, [moves](moves.md#the-menu)). A goal with **two or more** open
 pull requests, at least one carrying an unhandled thread, has a **review round**: the goal's open
 pull requests and, for each unhandled thread on them, its signal ref — the thread plus the id of its
-newest message (`prCommentSignalRef`, [v1 07](../v1/07-pull-requests.md#the-thread-is-the-conversation)).
+newest message (`prCommentSignalRef`, [pull-requests](pull-requests.md#the-thread-is-the-conversation)).
 The round is published on the menu board beside the menus (`SupervisorMenus.roundFor`,
 `src/supervisor/menus.ts`), so the wake, `goal_read` and the tool read the dispatcher's own answer
 rather than working it out again from a different index.

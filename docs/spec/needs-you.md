@@ -131,7 +131,7 @@ saved `?tab=inflight` link opens Needs you.
 - **Watching** is drawn apart from the fleet's work: a dashed blue run to an eye in place of the dot,
   and the word beside the goal's name. A pull request is a person's when its branch is none of the
   shapes only the fleet cuts (`issue/<n>`, `issue/<n>/<slug>`, `job/<id>`, `lesson/<tag>/<id>`,
-  [`docs/v1/07-pull-requests.md#whose-pull-request-is-it`](../v1/07-pull-requests.md#whose-pull-request-is-it)).
+  [pull-requests](pull-requests.md#whose-pull-request-is-it)).
   The harness reads its CI and reviews but is not building it; an agent sent out on it turns it
   back to moving.
 - **A signal** is the dot of a stopped train with the kind of its ask beside it, and a count where

@@ -1,4 +1,4 @@
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 import { SIGNOFF_MARKER, signOffTail } from '../sink/signOff.js';
 
@@ -33,7 +33,7 @@ export const HUMAN_NOTE = '_🫀 Organic human description_';
  * `signOff` leaves the body alone: the footer _is_ the pull request's sign-off,
  * and a second rule with a second robot line under it says nothing the automation
  * note has not already said.
- * → docs/spec/07-pull-requests.md#the-footer
+ * → docs/spec/pull-requests.md#the-footer
  */
 export function renderPrFooter(input: {
   issueNumber: number;

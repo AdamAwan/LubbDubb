@@ -8,7 +8,7 @@ export type BodyFormat = 'markdown' | 'html';
  * Exported because a pull request body is signed by its own footer
  * (`renderPrFooter`) rather than here: the footer writes this marker, and `signOff`
  * then leaves the body alone instead of adding a second rule and a second robot
- * line under the harness's own one. → docs/spec/07-pull-requests.md#the-footer
+ * line under the harness's own one. → docs/spec/pull-requests.md#the-footer
  */
 export const SIGNOFF_MARKER = '<!-- lubbdubb:signoff -->';
 

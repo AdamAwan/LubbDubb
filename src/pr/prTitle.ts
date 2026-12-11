@@ -1,6 +1,6 @@
 import { renderTemplate } from '../dispatcher/promptTemplates.js';
 
-// → docs/spec/07-pull-requests.md#naming
+// → docs/spec/pull-requests.md#naming
 
 interface PrTitleFieldsInput {
   number: number;

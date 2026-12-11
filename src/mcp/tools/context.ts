@@ -210,7 +210,7 @@ export interface McpToolDeps {
   /**
    * Puts the investigate label on an issue, once ever, and folds it onto the stored world. The
    * appraisal awaits it before recording its verdict, so the label is in the world before the
-   * verdict can release the planner. → docs/spec/38-bug-investigation.md#the-label
+   * verdict can release the planner. → docs/spec/bug-investigation.md#the-label
    */
   investigateLabel?: (issueNumber: number) => Promise<void>;
   /** Answers the appraisal's profile and board asks for the operator. → docs/spec/43-handled-for-you.md */

@@ -134,7 +134,7 @@ export const api = {
      is written. The part is resolved server-side from the record `open_pr` wrote, so
      the cockpit holds no mapping of its own; `originRef` comes back null for a pull
      request that is not a part's and the panel draws nothing.
-     → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+     → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
   getPrDescription: (prNumber: number) =>
     authFetch(`/api/prs/${prNumber}/description`).then((r) =>
       json<{

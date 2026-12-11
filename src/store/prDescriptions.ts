@@ -12,7 +12,7 @@ import { composeDescribedBody } from '../pr/prDescription.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+// → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
 // → docs/spec/pull-request-descriptions.md
 
 /**
@@ -276,7 +276,7 @@ export class PrDescriptionStore {
    *
    * Newest first, because `origin_ref` is the key and nothing stops two parts from
    * having named one pull request over a deployment's life.
-   * → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written
+   * → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written
    */
   partOfPullRequest(prNumber: number): string | null {
     const row = this.ctx
@@ -291,7 +291,7 @@ export class PrDescriptionStore {
    * The newest version of every part with a pull request on record that nobody has
    * read against its diff yet. Only the newest: a superseded version is text no
    * reviewer will meet. The caller drops the parts whose pull request is no longer open.
-   * → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking
+   * → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking
    */
   uncheckedDescriptions(): DescriptionAwaitingCheck[] {
     const rows = this.ctx
@@ -317,7 +317,7 @@ export class PrDescriptionStore {
   /**
    * The newest version of every part whose check found something, with the counts the
    * rail raises it by. A clean check is left out: nothing about it asks anything.
-   * → docs/spec/07-pull-requests.md#what-the-check-raises
+   * → docs/spec/pull-request-descriptions.md#what-the-check-raises
    */
   descriptionFeedback(): {
     originRef: string;
@@ -414,7 +414,7 @@ export class PrDescriptionStore {
    * The operator's press to leave a check's findings as they are. Idempotent — a second
    * press keeps the first one's stamp. Addressed by pull request, because that is what both
    * surfaces that press it hold; false where its current version carries no findings to leave.
-   * → docs/spec/07-pull-requests.md#leaving-it-as-is
+   * → docs/spec/pull-request-descriptions.md#leaving-it-as-is
    */
   dismissFindings(prNumber: number): boolean {
     const originRef = this.partOfPullRequest(prNumber);
@@ -486,7 +486,7 @@ export class PrDescriptionStore {
    * The parts on these pull requests, with the text the harness last put above each
    * footer — the newest version, else a handed draft, else nothing. What a body read
    * back off the provider is compared against.
-   * → docs/spec/07-pull-requests.md#a-description-written-on-the-provider-is-adopted
+   * → docs/spec/pull-request-descriptions.md#a-description-written-on-the-provider-is-adopted
    */
   bodiesOnRecord(
     prNumbers: readonly number[],
@@ -510,7 +510,7 @@ export class PrDescriptionStore {
   /**
    * The body the agent sent to `open_pr`, kept rather than shipped: the operator
    * decides whether it reaches the pull request.
-   * → docs/spec/07-pull-requests.md#the-agents-draft
+   * → docs/spec/pull-request-descriptions.md#the-agents-draft
    */
   recordDraft(input: { originRef: string; prNumber: number; text: string }): void {
     this.ctx
@@ -610,7 +610,7 @@ export class PrDescriptionStore {
   /**
    * Settles a version owed to a pull request that closed before it got there. Not
    * `pushed_at`: that means the text reached the pull request, and it never did.
-   * → docs/spec/07-pull-requests.md#a-closed-pull-request-is-owed-nothing
+   * → docs/spec/pull-request-descriptions.md#a-closed-pull-request-is-owed-nothing
    */
   markPrClosed(id: string): void {
     this.ctx.prep(`UPDATE pr_descriptions SET pr_closed_at=@at WHERE id=@id`).run({ id, at: this.ctx.now() });

@@ -222,7 +222,7 @@ rule that holds on it is the same rule that holds on any red check nobody here c
   is no `pr-self-review` rule, no stage in `DISPATCH_PIPELINE`, and no built-in prompt asks for it —
   `plan-part` tells an agent to implement the work and open a pull request, and the next thing to
   read the diff is a quality gate, or the fleet's own review where it is turned on
-  ([07](v1/07-pull-requests.md#the-fleet-review)) — a separate read-only agent, not the author. An operator who wants it today appends the instruction to that
+  ([pull-requests](spec/pull-requests.md#the-fleet-review)) — a separate read-only agent, not the author. An operator who wants it today appends the instruction to that
   prompt template, which is a prompt change rather than a stage: it runs in
   the same agent on the same attempt, and nothing records that it happened.
 

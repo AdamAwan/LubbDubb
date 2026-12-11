@@ -239,7 +239,7 @@ it to query the source for the rest ([feature-supervisor](feature-supervisor.md#
 ## Who reads them at review
 
 The two questions a reviewer must answer that the diff cannot — how far it reaches if it is wrong,
-and what it leaves out ([v1 07](../v1/07-pull-requests.md#the-operator-writes-the-description)) —
+and what it leaves out ([pull-request-descriptions](pull-request-descriptions.md#the-operator-writes-the-description)) —
 turn on who uses the feature, where it runs, and which live bugs and customer asks sit on it. Those
 are signals. So the `pr-review` prompt of a pull request whose issue is known, and the
 `pr-description-check` and `pr-answers` prompts, get a **What the project's signals say about this work** section
@@ -262,11 +262,11 @@ What each agent is told to do with them:
 
 - **The fleet review** uses them as evidence, raises one only where the diff bears on it, and names
   the signal and its scope a finding rests on — never a customer's or a person's name from the entry,
-  because the review is posted on the pull request ([v1 07](../v1/07-pull-requests.md#the-fleet-review)).
+  because the review is posted on the pull request ([pull-requests](pull-requests.md#the-fleet-review)).
 - **The description check** raises a finding from one as an ordinary `gap` tagged `reach` or
   `missing`, at most one per question — the check's "not picky" rule — with a note naming the signal
   and scope, and never a person's name. It still never drafts
-  ([v1 07](../v1/07-pull-requests.md#it-contradicts-it-never-drafts)).
+  ([pull-request-descriptions](pull-request-descriptions.md#it-contradicts-it-never-drafts)).
 - **The answers agent** ([pull-request-answers](pull-request-answers.md#what-the-agent-reads)) uses them as
   evidence for how far the change reaches and what is missing, and names the signal and its scope in
   what an answer rests on — never a person's name, because the answers are posted on the pull request.

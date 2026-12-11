@@ -10,7 +10,7 @@ import { watchHintOf } from './watchHint.js';
 import { partIsHuman, partOrigin, partsToRetire, planIssueNumber } from './parts.js';
 import { AMENDED_PART_RESOLUTION, withdrawPartAsks } from './partAsks.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 const SUPERSEDED_CHECK_REASON = 'An amended plan no longer includes this check.';
 

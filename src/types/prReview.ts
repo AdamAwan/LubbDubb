@@ -72,7 +72,7 @@ export interface PrThreadLabel extends PrThreadLabelInput {
 /**
  * The four things a reviewer has to be able to answer, as the questions the
  * description field puts under itself. They are the same four
- * [07](../docs/spec/07-pull-requests.md) already takes off the agent and turns into
+ * [pull-requests](../docs/spec/pull-requests.md) already takes off the agent and turns into
  * coordinates — asked here of the operator, in prose, about the same change.
  *
  * Hints rather than fields: nothing requires an answer to any of them. What they buy
@@ -99,7 +99,7 @@ export type DescriptionFindingKind = 'contradicted' | 'gap';
  * cannot answer — but a check keyed *by* them can only report on four things, and
  * most of what is worth saying about a description against its diff is none of them.
  * So a finding stands on its own and names a question only where it happens to be
- * one. → docs/spec/07-pull-requests.md#it-contradicts-it-never-drafts
+ * one. → docs/spec/pull-request-descriptions.md#it-contradicts-it-never-drafts
  */
 export interface DescriptionFinding {
   kind: DescriptionFindingKind;
@@ -117,7 +117,7 @@ export interface PrDescriptionVersion {
   text: string;
   author: string | null;
   authoredAt: string;
-  /** Where the operator's words were entered. → docs/spec/07-pull-requests.md#relayed-through-claude-code */
+  /** Where the operator's words were entered. → docs/spec/pull-request-descriptions.md#relayed-through-claude-code */
   via: DescriptionChannel;
   checkedAt: string | null;
   findings: DescriptionFinding[];
@@ -128,7 +128,7 @@ export interface PrDescriptionVersion {
 /**
  * The operator's newest description of a part whose pull request is open, not yet read
  * against its diff. What rule `pr-description-check` dispatches for.
- * → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking
+ * → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking
  */
 export interface DescriptionAwaitingCheck {
   versionId: string;
@@ -142,7 +142,7 @@ export interface DescriptionAwaitingCheck {
  * The body the agent wrote for a part's pull request, kept rather than shipped.
  * `text` is null only where the agent sent none and the
  * operator handed it over anyway; `handedAt` is the operator's press; `pushedAt` is
- * when it reached the pull request. → docs/spec/07-pull-requests.md#the-agents-draft
+ * when it reached the pull request. → docs/spec/pull-request-descriptions.md#the-agents-draft
  */
 export interface PrDescriptionDraft {
   originRef: string;

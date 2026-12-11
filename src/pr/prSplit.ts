@@ -1,7 +1,7 @@
 import { issueOriginId, issueOriginRef } from '../issueOrigins.js';
 import type { PullRequest } from '../types.js';
 
-// → docs/spec/07-pull-requests.md#how-wide-a-pull-request-is
+// → docs/spec/pull-requests.md#how-wide-a-pull-request-is
 
 interface PrBreadth {
   files: number;

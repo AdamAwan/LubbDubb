@@ -1,4 +1,4 @@
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 const FIELDS = [
   { label: 'minute', min: 0, max: 59 },

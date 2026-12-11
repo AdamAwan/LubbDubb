@@ -62,7 +62,7 @@ function registerPullRequestRoutes(app: FastifyInstance, { system, hub }: RouteC
      another page is a field an operator has to be told about. The part is resolved
      from the record `open_pr` wrote, so the cockpit holds no mapping of its own and
      a pull request this deployment did not open for a part answers with a null part
-     and draws nothing. → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+     and draws nothing. → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
   app.get(
     '/api/prs/:number/description',
     checked({ params: PrNumberParams }, async ({ params }) => {
@@ -78,7 +78,7 @@ function registerPullRequestRoutes(app: FastifyInstance, { system, hub }: RouteC
     }),
   );
 
-  // → docs/spec/07-pull-requests.md#the-agents-draft
+  // → docs/spec/pull-request-descriptions.md#the-agents-draft
   app.post(
     '/api/prs/:number/description/handoff',
     checked({ params: PrNumberParams }, async ({ params, reply }) => {
@@ -103,7 +103,7 @@ function registerPullRequestRoutes(app: FastifyInstance, { system, hub }: RouteC
     }),
   );
 
-  // → docs/spec/07-pull-requests.md#leaving-it-as-is
+  // → docs/spec/pull-request-descriptions.md#leaving-it-as-is
   app.post(
     '/api/prs/:number/description/dismiss',
     checked({ params: PrNumberParams }, async ({ params, reply }) => {

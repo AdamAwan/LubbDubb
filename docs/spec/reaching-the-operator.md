@@ -183,7 +183,7 @@ of these into an `operator_answered` event for the goal. Like every source it on
   stays `complete`; nothing here routes it back to a planner. The two HTTP and desktop callers
   (`POST /api/issues/:number/instruction`, the `goal_instruct` tool) carry that through: their
   response is `{instruction}`, with no `conclusion` and no `replanned`. This supersedes
-  `docs/v1/08-planning.md`'s "An instruction written on a goal whose plan has rolled up `complete`"
+  `docs/spec/planning.md`'s "An instruction written on a goal whose plan has rolled up `complete`"
   bullet (the door into `planning` it names) and its amendments-section sentence "more work on a
   delivered goal is an instruction on the goal", and supersedes `docs/v1/16-http-api.md`'s account of
   the `/instruction` route writing a `more_work` conclusion and rewinding a settled plan, and of

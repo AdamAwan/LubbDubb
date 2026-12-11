@@ -2,7 +2,7 @@ import type { PrBaseInput } from '../sink/actionSink.js';
 import type { PullRequest } from '../types.js';
 import { prState } from './prHealth.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 export function retargetsFor(openPrs: PullRequest[], closedPrs: PullRequest[], defaultBranch: string): PrBaseInput[] {
   const mergedByBranch = new Map<string, PullRequest>();
