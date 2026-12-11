@@ -18,7 +18,7 @@ import type { ValidationCheck, ValidationResourceInput } from '../../types.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const ValidationPlanInput = z.object({
   note: z

@@ -16,7 +16,7 @@ import type { SetupReading } from '../src/setup/reading.js';
 import type { ToolCallResult } from '../src/mcp/protocol.js';
 import { desktopDeps } from './support/desktop.js';
 
-/* → docs/spec/11-mcp-tools.md#the-next-ask-loop */
+/* → docs/spec/tool-channel.md#the-next-ask-loop */
 
 const NOW = '2025-01-01T00:00:00.000Z';
 

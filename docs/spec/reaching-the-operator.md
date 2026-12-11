@@ -130,7 +130,7 @@ beside the page's button and sending by itself.
 ### Across a harness restart
 
 The listen loop runs for a whole day, and the harness restarts under it whenever it is updated. v1's
-bridge ([11](../v1/11-mcp-tools.md#transport)) exits when its socket closes, and `claude` never
+bridge ([tool-channel](tool-channel.md#transport)) exits when its socket closes, and `claude` never
 respawns a stdio MCP server that exited, so one restart took `ask_wait` and every other desktop tool
 away for the rest of the session: the loop's next call found no tool, and it stopped.
 

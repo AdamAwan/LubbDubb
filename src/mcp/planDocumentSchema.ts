@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const PLAN_DOCUMENT_SHAPE = {
   diagnosis: z

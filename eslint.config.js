@@ -72,7 +72,7 @@ const SERVER_GUARDS = [
   {
     selector: 'Literal[value=/^--(session-id|resume)$/]',
     message:
-      '`claude` refuses --session-id on an id that already has a transcript, and dies with no stream event. Write the flag through appendSessionFlags (src/agents/agentProtocol.ts), which carries exactly one. → docs/spec/10-agent-runtimes.md#launch-arguments',
+      '`claude` refuses --session-id on an id that already has a transcript, and dies with no stream event. Write the flag through appendSessionFlags (src/agents/agentProtocol.ts), which carries exactly one. → docs/spec/runtime.md#launch-arguments',
   },
 ];
 

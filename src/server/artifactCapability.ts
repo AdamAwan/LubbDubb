@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-// → docs/spec/12-artifacts-and-files.md
+// → docs/spec/artifacts.md
 
 function sign(secret: Buffer, flagId: string, expiresAt: number): string {
   return createHmac('sha256', secret).update(`${flagId}.${expiresAt}`).digest('base64url');

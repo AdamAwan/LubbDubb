@@ -357,4 +357,4 @@ Three things consume the list — the world diff (above), plan reconciliation (s
   `agentId`/`taskId`, `response`.
 - **`Action`** / **`Decision`** — see [dispatch](dispatch.md).
 - **`WorldEvent`**, **`ErrorLogEntry`** — see [18](../v1/18-observability.md).
-- **`AgentFlag`**, **`AgentFile`** — see [12](../v1/12-artifacts-and-files.md).
+- **`AgentFlag`**, **`AgentFile`** — see [artifacts](artifacts.md).

@@ -5,7 +5,7 @@ import type { AgentAsk, AgentAskQuestion } from '../../types.js';
 import type { ToolFactory } from './context.js';
 import { readBrief, readFrameLines } from '../humanTasks.js';
 
-// → docs/spec/11-mcp-tools.md, docs/spec/needs-you.md#what-an-author-must-say
+// → docs/spec/tool-channel.md, docs/spec/needs-you.md#what-an-author-must-say
 
 const MAX_QUESTIONS = 10;
 const MAX_QUESTION_LENGTH = 160;

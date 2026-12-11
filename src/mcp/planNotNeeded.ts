@@ -1,7 +1,7 @@
 import { inIssueOriginFamily, issueOriginNumber, issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import { planOriginIssue } from '../plans/planning.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const MAX_SUMMARY = 160;
 

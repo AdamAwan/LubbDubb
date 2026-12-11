@@ -31,6 +31,7 @@ Specs are named by slug and grouped by area; none depends on being read in order
 
 | Spec                                                      | What it specifies                                                                                                                      |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [Artifacts, files and overlaps](spec/artifacts.md)        | The flag sentinel, the file-events hook, serving an artifact by capability, file-overlap detection                                     |
 | [Configuration](spec/configuration.md)                    | The `supervisor.*` keys, the v2 database                                                                                               |
 | [Development](spec/development.md)                        | Where a change is specified, and what keeps the documents honest                                                                       |
 | [Dispatch](spec/dispatch.md)                              | The rule pipeline: the context, the action vocabulary, origins, rules, admission, ranking, cooldown, prompts                           |
@@ -46,13 +47,14 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | [The pulse](spec/pulse.md)                                | The harness cycle: the heartbeat, ordering and the pass registry, local cycles, hot and cold reads, cadence, the scan countdown's card |
 | [Reaching the operator](spec/reaching-the-operator.md)    | A card or a conversation, chosen by the supervisor                                                                                     |
 | [Review across parts](spec/review-across-parts.md)        | The supervisor decides each review point once across its parts before any worker answers                                               |
-| [The agent runtime](spec/runtime.md)                      | One stream-JSON runtime; the terminal runtime removed                                                                                  |
+| [The agent runtime](spec/runtime.md)                      | The stream-JSON runtime: sessions, sentinels, launch arguments, permissions, parks, re-dispatch, crash recovery, usage                 |
 | [Setup](spec/setup.md)                                    | The agent runtime check and its four outcomes, and where the harness points a new operator at `/setup-lubbdubb`                        |
 | [Shelving](spec/shelving.md)                              | A supervisor frees a slot a worker holds waiting on an unanswered ask                                                                  |
 | [Snooze](spec/snooze.md)                                  | Setting a goal aside: no pickup, its asks out of the queue and its wait not counted, dimmed on the line                                |
 | [The store](spec/store.md)                                | The database: reads kept off the loop, transcripts and briefs as files, the connection, retention, and retiring a table                |
 | [Story order holds](spec/story-order-holds.md)            | A story a proposed order would hold waits for the answer: no planning, plan ask or dispatch                                            |
 | [The supervisor](spec/supervisor.md)                      | One saved conversation per goal: its life, events, wakes and budget                                                                    |
+| [The tool channel](spec/tool-channel.md)                  | The tools agents call back on, identity, transport, the desktop channel, the plugin, what is recorded                                  |
 | [Worktrees](spec/worktrees.md)                            | The slot pool: leases, read-only checkouts, hand-overs, warming, exhaustion, salvage and release                                       |
 | [World model](spec/world-model.md)                        | The world snapshot, pull requests and issues, the ref vocabulary, world events, the closed-PR window                                   |
 

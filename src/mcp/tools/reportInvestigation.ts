@@ -8,7 +8,7 @@ import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const CONFIDENCES = ['high', 'medium', 'low'] as const satisfies readonly InvestigationConfidence[];
 const MAX_FIELD = 4000;

@@ -3,7 +3,7 @@ import { bySlug, liveParts, partBase, partBranch, partOpensPr } from '../plans/p
 import type { Issue, Plan, PlanPart } from '../types.js';
 import { lessonDraftId } from '../lessons/lessonOrigin.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 interface OpenPrTarget {
   issueNumber: number;

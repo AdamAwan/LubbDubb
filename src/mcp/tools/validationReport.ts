@@ -12,7 +12,7 @@ import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 import { noteFailedReading } from '../../validation/sendBack.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const validationReport: ToolFactory = ({ deps, task, ok }) => ({
   description:

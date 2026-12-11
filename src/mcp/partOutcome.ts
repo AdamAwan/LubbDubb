@@ -1,7 +1,7 @@
 import { issueOriginId, issueOriginNumber } from '../issueOrigins.js';
 import type { PartOutcomeKind } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const PART_OUTCOME_KINDS = ['report', 'determination'] as const satisfies readonly PartOutcomeKind[];
 

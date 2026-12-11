@@ -1,4 +1,4 @@
-// → docs/spec/11-mcp-tools.md#forks-on-the-pad
+// → docs/spec/tool-channel.md#forks-on-the-pad
 
 export const MAX_PAD_NOTE = 4000;
 

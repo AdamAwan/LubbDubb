@@ -20,7 +20,7 @@ import { buildTools } from './tools.js';
 import type { AgentToolTarget, McpIdentity, McpToolDeps } from './tools/context.js';
 import type { AreaPathTree } from '../intake/placement.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const BRIDGE_PATH = fileURLToPath(new URL('./bridge.mjs', import.meta.url));
 

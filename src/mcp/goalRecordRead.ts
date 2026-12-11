@@ -7,7 +7,7 @@ import type { Store } from '../store/store.js';
 import type { EnvironmentDeploy, Issue, IssueAppraisal } from '../types.js';
 import { liveChecks } from '../validation/verdict.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const MAX_PAD_ENTRIES = 40;
 

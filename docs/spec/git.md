@@ -85,7 +85,7 @@ rather than `execFile` for two reasons, and both of them are this:
 
 - **The child is its own process group** (`detached`, off Windows), so the deadline can signal the
   whole subtree through `killProcessTree` (`src/agents/processTree.ts`) — the same reaper the agent
-  runtimes use, for the same reason ([10](../v1/10-agent-runtimes.md#reaping-the-process-subtree)).
+  runtimes use, for the same reason ([runtime](runtime.md#reaping-the-process-subtree)).
   `execFile` drops the `detached` option, which is why the timeout it offers could not do this.
 - **The promise settles at the deadline itself**, not when the pipes close. A git that hands its
   stdio to something it spawned keeps those pipes open after it has exited, so a settle keyed on the

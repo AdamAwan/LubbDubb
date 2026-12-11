@@ -215,7 +215,7 @@ A read-only slot warm for the next checkout of the same ref is also the slot the
 keyed to, and that is what makes the appraisal → planner handover possible at all: the planner is
 launched into the appraiser's conversation instead of re-reading the ticket and the repository from
 cold. The mechanics, the declaration of which pairs may do it, and the list of things that start the
-planner cold instead are [10](../v1/10-agent-runtimes.md#handing-a-conversation-to-the-next-stage).
+planner cold instead are [runtime](runtime.md#handing-a-conversation-to-the-next-stage).
 
 What belongs here is the one coupling: `claude --resume` finds a transcript only in the directory it
 was written in, so the handover lands **only** when the planner is given the appraiser's own slot.
@@ -291,7 +291,7 @@ so for ever — a fleet with headroom, a full "Up next" queue and nothing red.
 ## A process left standing in a slot
 
 An agent's own subtree is reaped when the agent ends
-([10](../v1/10-agent-runtimes.md#reaping-the-process-subtree)), but a process an agent **started and walked
+([runtime](runtime.md#reaping-the-process-subtree)), but a process an agent **started and walked
 away from** — a dev server, a watch-mode bundler, a test UI, a language server, a browser driver —
 outlives the session that launched it, and nothing can walk to it. On Windows that is not
 untidiness, it is a wedge: a mapped executable image cannot be unlinked while a process holding it
@@ -646,7 +646,7 @@ says the directory is held open by another process, that it is usually one an ea
 and left running, and that every dispatch onto the branch will fail here until it is stopped. The
 executor's `catch` puts that text in the decision log as a rejected dispatch.
 
-This is the residue of [10](../v1/10-agent-runtimes.md#reaping-the-process-subtree): stopping an agent now
+This is the residue of [runtime](runtime.md#reaping-the-process-subtree): stopping an agent now
 takes its whole subtree down, so the common case no longer arises — but an agent that exits by itself
 leaves descendants nothing can walk to, and `reclaim` is where that shows up. It
 [sweeps first](#a-process-left-standing-in-a-slot) for exactly those, which is what reaches a

@@ -2,7 +2,7 @@ import { inIssueOriginFamily, issueOriginNumber, issueOriginRef, issueSubtreeNum
 import { SHORTFALL_CAUSES, SHORTFALL_CAUSE_HELP } from '../delivery/shortfall.js';
 import type { ShortfallCause } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const ASSESSMENT_VERDICTS = ['delivered', 'more_work'] as const;
 

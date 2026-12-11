@@ -80,7 +80,7 @@ const ValidationStepSchema = strictObject(
  * every other field — one speaks for a whole set, the other for the checks it names — but a step
  * kind means the same thing in both, so the vocabulary and its gloss are declared once here and the
  * enum is read off `STEP_KINDS` rather than restated.
- * → docs/spec/11-mcp-tools.md, docs/spec/20-validation.md#the-test-plan
+ * → docs/spec/tool-channel.md, docs/spec/20-validation.md#the-test-plan
  */
 export const validationStepsSchema = z
   .array(

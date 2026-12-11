@@ -13,7 +13,7 @@ import { toolError, type McpTool } from '../protocol.js';
 import type { PrRefStyle } from '../../pr/prRef.js';
 import type { McpToolDeps, ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function prRefGuidance(style: PrRefStyle): string {
   return style === '!'

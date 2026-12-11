@@ -11,7 +11,7 @@ import { STEP_KINDS } from '../src/validation/steps.js';
 import { ValidationCheckSchema } from '../src/validation/checkDocument.js';
 import type { Agent } from '../src/types.js';
 
-// → docs/spec/11-mcp-tools.md, docs/spec/20-validation.md#the-test-plan
+// → docs/spec/tool-channel.md, docs/spec/20-validation.md#the-test-plan
 
 interface JsonSchema {
   properties?: Record<string, JsonSchema>;

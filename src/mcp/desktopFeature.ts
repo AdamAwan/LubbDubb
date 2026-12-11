@@ -7,7 +7,7 @@ import { toolError, toolJson } from './protocol.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import type { Issue } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md#talking-about-a-feature
+// → docs/spec/tool-channel.md#talking-about-a-feature
 
 const featureRead: DesktopToolFactory = (deps) => ({
   description:

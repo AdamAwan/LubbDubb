@@ -1,4 +1,4 @@
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export const DONE_SENTINEL = '@@LUBBDUBB_DONE@@';
 const WAIT_PREFIX = '@@LUBBDUBB_WAITING:';

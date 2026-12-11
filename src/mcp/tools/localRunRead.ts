@@ -5,7 +5,7 @@ import { localValidationFixOriginParts, localValidationOriginParts } from '../..
 import { toolError, toolJson } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const localRunRead: ToolFactory = ({ deps, task }) => ({
   description:

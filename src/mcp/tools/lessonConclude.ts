@@ -4,7 +4,7 @@ import { toolError } from '../protocol.js';
 import { toolSchema } from '../schema.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md, docs/spec/41-repo-lessons.md#the-outcome
+// → docs/spec/tool-channel.md, docs/spec/41-repo-lessons.md#the-outcome
 
 const LessonConcludeArgs = z.object({
   outcome: z

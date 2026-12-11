@@ -41,7 +41,7 @@ import type { AgentToolTarget } from '../mcp/tools/context.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 import * as verdicts from './agentVerdicts.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 type LinkTicketResult = { ok: true; bug: BugFiling } | { ok: false; error: string };
 

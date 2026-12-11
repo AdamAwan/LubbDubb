@@ -7,7 +7,7 @@ import { desktopIssueRef } from '../validation/desktop.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const GOAL_CONTROL_INPUT = toolSchema(
   z.object({

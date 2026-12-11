@@ -1,6 +1,6 @@
 import type { HumanTaskInput } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md, docs/spec/needs-you.md#what-an-author-must-say
+// → docs/spec/tool-channel.md, docs/spec/needs-you.md#what-an-author-must-say
 
 const MAX_TITLE_LENGTH = 160;
 const MAX_DETAIL_LENGTH = 2000;

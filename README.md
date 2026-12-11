@@ -59,7 +59,7 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 | **Tracker states**     | Where the provider has workflow states, pickup is gated on them and the harness moves the item to in-progress and in-review. → [issue-pickup][s06] |
 | **Priority and order** | Priority labels weight pickup; the ranked plan ships as **Up next** with a cut-line at current headroom, re-orderable by you. → [dispatch][s05]    |
 | **Tickets board**      | Every open and closed item, as a table or a column-per-state board you drag cards across — the drop's cost said before it lands. → [17][s17]       |
-| **Attachments**        | Images attached to a brief follow the issue to whichever agent works it, stored outside every worktree. → [12][s12]                                |
+| **Attachments**        | Images attached to a brief follow the issue to whichever agent works it, stored outside every worktree. → [artifacts][s12]                         |
 
 ### Deciding
 
@@ -76,12 +76,12 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 | Feature                   | What it is                                                                                                                                             |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Agents in worktrees**   | A bounded pool of checkouts leased to branches and switched rather than recreated, so a branch that comes back starts warm. → [worktrees][s09]         |
-| **A typed tool channel**  | An MCP server agents call back on — read the world, raise what they learned, open a pull request, report a check. → [11][s11]                          |
-| **A permission backstop** | An agent hitting a command outside the allow-list asks you rather than hanging. → [11][s11]                                                            |
+| **A typed tool channel**  | An MCP server agents call back on — read the world, raise what they learned, open a pull request, report a check. → [tool-channel][s11]                |
+| **A permission backstop** | An agent hitting a command outside the allow-list asks you rather than hanging. → [tool-channel][s11]                                                  |
 | **Models per rule**       | Named profiles — a model and the depth it runs at — assigned per dispatch rule, so a conflict fix and a plan are not priced alike. → [02][s02]         |
 | **Jobs and schedules**    | An ad-hoc prompt queued from the cockpit, or queued for you on a cron expression. Both wait for a slot like everything else. → [jobs-and-tickets][s13] |
-| **Crash recovery**        | Agents orphaned by a restart are parked, and the pulse is held, until you restore, requeue or remove each one. → [10][s10]                             |
-| **Live transcripts**      | Click an agent and read what it is doing, type into it, and see what it produced mid-run. → [10][s10], [12][s12]                                       |
+| **Crash recovery**        | Agents orphaned by a restart are parked, and the pulse is held, until you restore, requeue or remove each one. → [runtime][s10]                        |
+| **Live transcripts**      | Click an agent and read what it is doing, type into it, and see what it produced mid-run. → [runtime][s10], [artifacts][s12]                           |
 
 ### Pull requests
 
@@ -287,7 +287,7 @@ Until it is installed the cockpit shows a banner under the top bar; **Install it
 whose button runs `claude plugin marketplace add` and `claude plugin install` for you at user scope, and
 removes the hand-registered `lubbdubb` MCP server and the old `/lubbdubb` skill if you had them. Restart
 open Claude Code sessions to pick it up. Skip it and nothing breaks: every check simply falls to the fleet.
-→ [docs/v1/11](docs/v1/11-mcp-tools.md#the-plugin)
+→ [tool-channel](docs/spec/tool-channel.md#the-plugin)
 
 Then: use **Inject event** to simulate the world moving (a CI failure, a review comment) and watch the
 harness react; click an agent to see its live transcript and type into it; answer items in **Needs
@@ -397,9 +397,9 @@ and security workflows.
 [s07]: docs/v1/07-pull-requests.md
 [s08]: docs/v1/08-planning.md
 [s09]: docs/spec/worktrees.md
-[s10]: docs/v1/10-agent-runtimes.md
-[s11]: docs/v1/11-mcp-tools.md
-[s12]: docs/v1/12-artifacts-and-files.md
+[s10]: docs/spec/runtime.md
+[s11]: docs/spec/tool-channel.md
+[s12]: docs/spec/artifacts.md
 [s13]: docs/spec/jobs-and-tickets.md
 [s15]: docs/v1/15-integrations.md
 [s17]: docs/v1/17-cockpit.md

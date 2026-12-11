@@ -1,6 +1,6 @@
 import type { PluginCli, PluginCliResult } from './desk.js';
 
-// → docs/spec/11-mcp-tools.md#the-plugin
+// → docs/spec/tool-channel.md#the-plugin
 
 /** Answers `claude plugin list --json` from `installed`, records every call, and fails what `refuse` names. */
 export class FakePluginCli implements PluginCli {

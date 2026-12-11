@@ -381,8 +381,8 @@ A goal's question its feature supervisor passes on to the operator, or up to a m
 keeps the brief: `feature_questions` and `module_questions` carry `situation` and `expected`
 (additive columns), and the card the question becomes (`forwardQuestion`, `forwardModuleQuestion`)
 carries them on its context like any other. A feature supervisor's own question to its module needs
-the same two fields as any `ask_operator`. This changes v1's tools ([`docs/v1/11-mcp-tools.md`](../v1/11-mcp-tools.md)):
-a call without `why_you` that v1 accepted is now refused, with a refusal saying what to add.
+the same two fields as any `ask_operator`. A call to `escalate` or `request_human_task`
+([tool-channel](tool-channel.md)) without `why_you` is refused, with a refusal saying what to add.
 
 ## The orchestrator strip
 
@@ -564,13 +564,13 @@ opens it.
 ## In chat
 
 `/lubbdubb:next` and `/lubbdubb:listen` put an ask to the operator as a **plain-markdown card, never a
-widget**. This replaces the widget half of [v1 11 — The card](../v1/11-mcp-tools.md#the-card): a
-rendered widget was slow to draw, held up the loop on every ask, and came out differently each time,
-so an operator clearing ten asks read ten layouts. The markdown card is fixed — kind and urgency,
+widget**: a rendered widget is slow to draw, holds up the loop on every ask, and comes out differently
+each time, so an operator clearing ten asks would read ten layouts. The markdown card is fixed — kind and urgency,
 the title, one line of goal and links, the question and a few facts where they came back, then
 Claude's view as a quoted line of its own — and is spelt out in the `next` skill's step 4. `card` on
-`ask_next` is unchanged; only how it is drawn moved. The rest of v1's rules hold: no position, every
-ticket and pull request a link, Claude's view set apart and never the harness's.
+`ask_next` carries the data ([tool-channel](tool-channel.md#the-card)), and the rest of its rules hold
+here: no position, every ticket and pull request a link, Claude's view set apart and never the
+harness's.
 
 ## The demo
 
