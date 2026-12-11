@@ -1,7 +1,7 @@
 import type { AskDraft, AskInputs } from './queue.js';
 import { askTitle, goalIssue } from './lines.js';
 import { issueOriginNumber } from '../issueOrigins.js';
-import { sequenceReadiness } from '../sequence/readiness.js';
+import { unansweredOrderHolds } from '../sequence/readiness.js';
 
 // → docs/spec/38-unanswered-story-order.md#on-needs-you
 
@@ -9,10 +9,9 @@ import { sequenceReadiness } from '../sequence/readiness.js';
 export function orderRows(state: AskInputs): AskDraft[] {
   const rows: AskDraft[] = [];
   for (const order of state.featureSequences ?? []) {
-    if (order.status !== 'proposed') continue;
     const feature = issueOriginNumber('root', order.originRef);
     if (feature === null) continue;
-    const held = [...sequenceReadiness(order.edges, { issues: state.world.issues }).keys()]
+    const held = [...unansweredOrderHolds(state.config.issueSequencing, order, state.world.issues).keys()]
       .filter((n) => state.world.issues.some((i) => i.number === n && i.state === 'open'))
       .sort((a, b) => a - b);
     if (held.length === 0) continue;

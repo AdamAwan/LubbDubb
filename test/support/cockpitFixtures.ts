@@ -273,6 +273,7 @@ export function buildFixtureState(): AppState {
       localValidationBrowserConfigured: true,
       localRunStopConfigured: true,
       localRunRefreshConfigured: true,
+      issueSequencing: 'full',
       stateColours: { New: '#8a93a0', Ready: '#7fb3ff', Active: '#63d297', Closed: '#666b73' },
       boardStates: ['New', 'Ready', 'Active', 'Closed'],
       canSetWorkItemState: true,

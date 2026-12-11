@@ -7,6 +7,7 @@ import type { PlanningPolicy } from '../plans/planning.js';
 import type { ControlState } from '../runtimeControl.js';
 import type { BuildReading } from '../selfUpdate/upgradePlan.js';
 import type { Stack } from '../stacks/stack.js';
+import type { IssueSequencing } from '../sequence/readiness.js';
 import type { RunwayReading } from '../supply/runway.js';
 import type {
   AccountRateLimits,
@@ -105,6 +106,7 @@ interface CockpitConfig {
   profiles: { name: string; description: string }[];
   defaultProfile: string | null;
   desktopFolder: string;
+  issueSequencing: IssueSequencing;
   localRunConfigured: boolean;
   localRunStopConfigured: boolean;
   localRunRefreshConfigured: boolean;

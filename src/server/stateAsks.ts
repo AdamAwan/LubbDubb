@@ -42,7 +42,7 @@ export function inbox(r: Reads): Pick<CockpitState, 'escalations' | 'proposals'>
  */
 const ASK_READS: Record<Exclude<StateSection, 'control' | 'asks' | 'listener'>, (r: Reads) => Partial<AskInputs>> = {
   harness: (r) => ({
-    config: { watchLabel: r.watchLabel, desktopFolder: r.config.repoRoot },
+    config: { watchLabel: r.watchLabel, desktopFolder: r.config.repoRoot, issueSequencing: r.config.issueSequencing },
     build: r.system.updates.reading(),
     fleetStall: r.system.fleetStall.reading(),
     recovery: r.system.recovery.pending(),
@@ -56,6 +56,7 @@ const ASK_READS: Record<Exclude<StateSection, 'control' | 'asks' | 'listener'>, 
     },
     archivedPullRequests: r.archivedPullRequests,
     retainedRuns: r.retainedRuns(),
+    featureSequences: r.store.sequences.listFeatureSequences(),
   }),
   plans: (r) => ({
     plans: r.wirePlans,

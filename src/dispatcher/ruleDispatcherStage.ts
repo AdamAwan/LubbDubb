@@ -20,6 +20,7 @@ import {
   linkEdges,
   sequenceHoldReason,
   sequenceReadiness,
+  unansweredOrderHolds,
   unansweredOrderReason,
   type UnansweredOrderWait,
 } from '../sequence/readiness.js';
@@ -122,15 +123,11 @@ export function sequencingView(
     watched: (issue) => issueWatchGateReason(issue, pickup) === null,
   });
   const unansweredOrderWaits = new Map<number, UnansweredOrderWait>();
-  if (sequencing === 'full') {
-    for (const order of sequences.values()) {
-      if (order.status !== 'proposed') continue;
-      const feature = issueOriginNumber('root', order.originRef);
-      if (feature === null) continue;
-      const waits = sequenceReadiness(order.edges, { issues: ctx.world.issues });
-      for (const [story, wait] of waits) {
-        if (!sequenceWaits.has(story)) unansweredOrderWaits.set(story, { feature, wait });
-      }
+  for (const order of sequences.values()) {
+    const feature = issueOriginNumber('root', order.originRef);
+    if (feature === null) continue;
+    for (const [story, wait] of unansweredOrderHolds(sequencing, order, ctx.world.issues)) {
+      if (!sequenceWaits.has(story)) unansweredOrderWaits.set(story, { feature, wait });
     }
   }
   const sequenceableFeatures =

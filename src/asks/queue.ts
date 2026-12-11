@@ -40,7 +40,7 @@ export type AskInputs = Pick<
   | 'featureSequences'
 > & {
   world: Pick<CockpitState['world'], 'takenAt' | 'pullRequests' | 'closedPullRequests' | 'issues'>;
-  config: Pick<CockpitState['config'], 'watchLabel' | 'desktopFolder'>;
+  config: Pick<CockpitState['config'], 'watchLabel' | 'desktopFolder' | 'issueSequencing'>;
 };
 
 /** What `pr_read` reads one open pull request and the goal it delivers off — no queue built. */

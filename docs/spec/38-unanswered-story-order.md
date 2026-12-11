@@ -60,8 +60,11 @@ keeps them waiting until their predecessors land, and that running them all star
 
 `orderRows` (`src/asks/orderAsks.ts`) turns each `proposed` order on the snapshot's `featureSequences`
 into one `order` ask (decisions family, `src/asks/cards/decisions.ts`) on the Feature, subject
-`feature_order`, while it holds at least one open story — the same `sequenceReadiness` reading the
-dispatcher holds by, so the ask and the hold cannot disagree about whether anything waits. Its title
+`feature_order`, while it holds at least one open story. Both read what an order holds through one
+function, `unansweredOrderHolds` (`src/sequence/readiness.ts`), which holds nothing below `full` — so
+the ask and the hold cannot disagree about whether anything waits, and an order left `proposed` after
+the level drops to `links` or `off` is on the Feature card but not on Needs you. The level reaches the
+queue as the cockpit config's `issueSequencing`. Its title
 names the Feature and how many stories wait; its `note` lists them, and the card's _waiting_ line says
 they cannot start until it is answered. It is `now` urgency and `blocking`, like a plan.
 
