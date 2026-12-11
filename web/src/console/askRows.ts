@@ -5,6 +5,7 @@ import type { SetupCheck } from '../types.js';
 import { refLabel } from '../components/refs.js';
 import { KIND_TONE, KIND_VERB } from '../view/askKinds.js';
 import { classes } from '../components/classes.js';
+import { panelUsage } from '../cockpit/usage.js';
 
 // → docs/spec/17-cockpit.md
 
@@ -57,6 +58,7 @@ export function holdingLabel(holding: number): string {
 
 export function configDestination(check: SetupCheck, actions: CockpitActions): Destination {
   const fix = check.fix;
+  if (fix?.kind === 'sheet') return { usage: panelUsage('setup'), go: () => actions.openPanel('setup') };
   const group = fix?.kind === 'config' || fix?.kind === 'goto' ? fix.group : null;
   return {
     usage: { counted: 'config.view' },
