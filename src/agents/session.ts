@@ -1,6 +1,6 @@
 import type { EventEmitter } from 'node:events';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export type AgentSessionStatus = 'starting' | 'running' | 'waiting' | 'done' | 'killed' | 'failed';
 

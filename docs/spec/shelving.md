@@ -12,7 +12,7 @@ owns:
 # Shelving
 
 A worker that asks the operator a question parks, and a parked worker holds its slot until it is
-answered ([`docs/v1/10-agent-runtimes.md`](../v1/10-agent-runtimes.md#waiting)): that park has no
+answered ([runtime](runtime.md#waiting)): that park has no
 clock, on purpose, because a question that answers itself is worse than none. When the operator is
 busy, one unanswered question can keep a slot idle all afternoon while other work waits for it.
 
@@ -62,7 +62,7 @@ than one is waiting; otherwise it is refused with the list. With none waiting it
    ([reaching-the-operator](reaching-the-operator.md#a-card)). This comes before the kill, because the kill dismisses
    every open escalation still carrying the agent.
 3. Kills the agent through `AgentManager.kill`, which reaps its process subtree and settles its task
-   `interrupted` ([`docs/v1/10-agent-runtimes.md`](../v1/10-agent-runtimes.md#kill-vs-interrupt-vs-interruptall)).
+   `interrupted` ([runtime](runtime.md#kill-vs-interrupt-vs-interruptall)).
    A kill that finds the agent already gone gives the question back to it, as it was, drops the shelf
    and refuses the call.
 4. Records a decision under cycle `shelf:<agent id>`, and the tool writes an `action` feed row

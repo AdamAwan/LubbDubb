@@ -199,7 +199,7 @@ and sees the runs v2 started as orphans, with no transcripts or briefs, since th
 What happens to the work, in the order an operator meets it:
 
 - **Orphaned runs hold the pulse.** A worker v1's shutdown left `interrupted`, or a crash left
-  `running`, is an orphan as in v1 (`docs/v1/10-agent-runtimes.md`): every cycle is held until the
+  `running`, is an orphan ([runtime](runtime.md#crash-recovery)): every cycle is held until the
   operator restores, requeues or removes each one. A held cycle builds no menus, so no supervisor is
   born or woken before then. A worker that ran under v1's stream runtime is restored with `--resume`
   of its own session in its own worktree. One that ran under the removed `raw` runtime has no session
@@ -215,7 +215,7 @@ What happens to the work, in the order an operator meets it:
 - **Open asks carry over.** A plan approval v1 proposed stays pending, and its answer reaches the
   supervisor as `operator_answered` ([reaching-the-operator](reaching-the-operator.md#the-answer)). A worker's
   question reaches the worker: typed in once it is restored, or, answered while it is still an orphan,
-  `queued_for_dispatch` and sent to it when it is restored ([runtime](runtime.md#sessions)). Requeuing or
+  `queued_for_dispatch` and sent to it when it is restored ([runtime](runtime.md#the-three-verdicts)). Requeuing or
   removing the worker dismisses its question, and the fresh run may ask it again.
 - **The pause is not inherited.** `startPaused` seeds it and nothing stores it, so v2 boots unpaused
   unless the file says otherwise. Paused, supervisors still wake and pick, the picks wait, and

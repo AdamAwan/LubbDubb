@@ -1,6 +1,6 @@
 import { MCP_SERVER_ID } from './names.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const MCP_PROTOCOL_VERSION = '2024-11-05';
 

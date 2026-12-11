@@ -609,7 +609,7 @@ hatch, as everywhere. The **planner** is the odd one, and it is the one worth st
 that nothing has started on, and the answer "this is already true of the repository" is one it reaches
 often enough that the alternative was work invented to fit a shape — a plan whose one part exists so
 that an agent can be dispatched to discover the same thing and conclude it.
-→ [11](../v1/11-mcp-tools.md#plan_not_needed), [08](../v1/08-planning.md#when-there-is-nothing-to-plan)
+→ [tool-channel](tool-channel.md#plan_not_needed), [08](../v1/08-planning.md#when-there-is-nothing-to-plan)
 
 The author is not decoration. `deliveryHold`'s reason string and the close-out card both name it, from
 one `Record<DeliveryAuthor, …>` in `src/delivery/delivery.ts` rather than a ternary per site — a
@@ -620,7 +620,7 @@ about one issue.
 
 A planner's verdict is refused where it would contradict something better informed — a replan in
 flight, or a standing shortfall — and those two refusals live at the tool's own seam
-([11](../v1/11-mcp-tools.md#plan_not_needed)). What follows it is the ordinary tail of a delivered goal:
+([tool-channel](tool-channel.md#plan_not_needed)). What follows it is the ordinary tail of a delivered goal:
 rule `issue-retro` writes the run up, and that is wanted rather than tolerated, because "the goal was
 already met, and here is what we found" is exactly the account an operator wants on the Manifest of a
 goal the fleet never worked.
@@ -710,7 +710,7 @@ quietly holding an issue this row exists to free.
 
 **Both polarities carry the verdict in two fields**, `summary` and `detail` — one line and an
 account. The split is made at the tool boundary, where `validateAssessment` refuses a newline in
-`summary` ([11](../v1/11-mcp-tools.md#assess_issue)), and it is what lets rule `issue-shortfall` put the
+`summary` ([tool-channel](tool-channel.md#assess_issue)), and it is what lets rule `issue-shortfall` put the
 assessor's words on a card as a labelled body instead of splicing them into its own sentence. `detail`
 is on **both** tables because an assessment lands in exactly one of them: on only the negative one it
 would be silently dropped by every `delivered` verdict. Rows written before the column existed hold
@@ -1036,7 +1036,7 @@ complete set.
 ### The write is the harness's
 
 The appraiser proposes and does nothing else. Applying a proposal is an operator's answer — a cockpit
-click, or `goal_placement` on the desktop channel ([11](../v1/11-mcp-tools.md#the-escape-hatches-a-gate-has-to-have))
+click, or `goal_placement` on the desktop channel ([tool-channel](tool-channel.md#the-escape-hatches-a-gate-has-to-have))
 — through `POST /api/issues/:number/parent` or `/area-path` → `ActionSink` → the Azure adapter, the
 discipline `src/tickets/filing.ts` states, and for its reason: an instruction in a prompt is only as reliable as
 one model's memory of one line. There is no `az boards work-item update` anywhere, and no shell command
@@ -1094,7 +1094,7 @@ read by the agents._ And it offers help with the edit: _open the project in Clau
 the verdict and the list through `goal_read`, works through them with the author against the
 repository, and drafts the rewrite. Nothing is deep-linked from a tracker comment because a
 `claude://` URL is not a link there; the command is spelled out instead, namespaced, because a plugin
-skill is never reachable unqualified ([11](../v1/11-mcp-tools.md#the-plugin)). A row from before `missing`
+skill is never reachable unqualified ([tool-channel](tool-channel.md#the-plugin)). A row from before `missing`
 existed renders no checklist and still says the rest.
 
 Because it is the harness explaining, on somebody else's ticket, why it will not act, the operator

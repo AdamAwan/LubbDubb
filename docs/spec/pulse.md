@@ -164,7 +164,7 @@ back. One `UPDATE` on one row, and none at all while nothing is held.
 ## The crash-recovery hold
 
 Before the coalescing guard, and **before the world is fetched**, `runCycle` asks
-`recovery.pendingCount()` (see [10](../v1/10-agent-runtimes.md#crash-recovery)). While any work orphaned by
+`recovery.pendingCount()` (see [runtime](runtime.md#crash-recovery)). While any work orphaned by
 the previous run — a dead agent, or a task no agent was ever started for — is still awaiting an
 operator's restore / requeue / remove verdict, the call returns a
 report with `cycleId: 'held'`, a zeroed summary and a rationale naming the count — and nothing else
@@ -189,7 +189,7 @@ It exists because most of the latency an operator feels is internal rather than 
 finishing frees a slot, and nothing about that is a fact any provider holds; before the local cycle
 nothing reacted to it at all, so the slot sat idle for up to a full heartbeat — five minutes on the
 default deployment — with work queued in front of it. A cycle that reads no world is cheap enough to
-fire on an event ([10](../v1/10-agent-runtimes.md#an-ending-is-what-refills-the-slot)).
+fire on an event ([runtime](runtime.md#an-ending-is-what-refills-the-slot)).
 
 **It is honest about what it is.** `CycleReport.readWorld` is `false`, `source` is `local`, and the
 audit row's rationale is prefixed `[local]` like any other source — so "was this decided against a
@@ -560,7 +560,7 @@ flowchart TD
    write, which is the read a stale hand-me-down would have got wrong. Immediately **above** the whole read,
    `fleet.resumeExpiredParks()` ends every usage-limit park whose reset time has passed, so an agent
    the account stopped mid-turn comes back on its own rather than waiting for someone to notice a
-   clock ([10](../v1/10-agent-runtimes.md#ending-it-on-the-clock)). Its position is the point: an agent it
+   clock ([runtime](runtime.md#ending-it-on-the-clock)). Its position is the point: an agent it
    wakes must read as `running` for the rest of this pulse, not appear parked to the burn watch and
    the state snapshot one more time. It claims no headroom — a parked agent counts as live throughout
    its park, so it has held its own slot since it was dispatched — and a resume that fails is recorded
@@ -568,7 +568,7 @@ flowchart TD
    `fleet.completeExpiredStalls()` does the same job for the other park with an ending nobody has to
    decide: an agent that stopped without saying why, was asked and did not answer, and has since stood
    in front of the operator for `agentStallParkMs` is recorded `done` — the click they were going to
-   make, made for them ([10](../v1/10-agent-runtimes.md#when-nobody-answers-the-stop)). Its position is the
+   make, made for them ([runtime](runtime.md#when-nobody-answers-the-stop)). Its position is the
    resume's argument in reverse: an agent it settles must **stop** counting as live for the rest of
    this pulse, so the slot it was holding is one the dispatch below can use. It settles agents and
    dismisses their inbox rows; it staffs nobody, and no rule reads what it writes. Above the
@@ -576,7 +576,7 @@ flowchart TD
    `escalations.tidyDeadAgents()` dismisses every open question whose agent has left the fleet — the
    backstop to the terminal-state listeners in `src/system/system.ts`, so a dead agent's un-answerable card is
    off "Needs you" on this pulse rather than never
-   ([10](../v1/10-agent-runtimes.md#the-questions-a-dead-agent-leaves-behind)). It settles inbox rows,
+   ([runtime](runtime.md#the-questions-a-dead-agent-leaves-behind)). It settles inbox rows,
    decides no dispatch, and writes nothing over a clean inbox.
    `escalations.tidySettledMerges()` runs beside it and in the same register, for the other card
    nobody can answer: a merge ask whose pull request has already merged
@@ -757,7 +757,7 @@ A cycle is **starved** when, all four at once:
   `dispatching` — above the headroom cut-line, which already means headroom was above zero;
 - the runtime is not paused;
 - no agent is parked on the account's usage limit — a limit park explains an idle fleet, and is its
-  own ask ([10](../v1/10-agent-runtimes.md#the-limit-park));
+  own ask ([runtime](runtime.md#the-limit-park));
 - not one `dispatch_code_agent` / `dispatch_desk_agent` decision the cycle recorded is `executed`.
 
 Anything else ends the episode. `fleetStallCycles` (default `10`, `0` off —

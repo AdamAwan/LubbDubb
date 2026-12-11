@@ -1,7 +1,7 @@
 import { EFFORT_LEVELS } from './agentProtocol.js';
 import { DISPATCH_PIPELINE, RETIRED_RULE_IDS } from '../dispatcher/rules.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export interface AgentModels {
   profiles: Record<string, AgentProfile>;

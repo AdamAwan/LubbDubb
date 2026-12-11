@@ -875,7 +875,7 @@ omission, which is why the helper is a shared body rather than a gate.
 
 The cooldown stops a _loop_, not a _repeat_: three cold attempts would each re-pay discovery and
 each walk the same path, because nothing told it the path had been walked. `src/executor/retryResume.ts` decides, per dispatch, whether to continue the previous agent's
-conversation instead — [10](../v1/10-agent-runtimes.md#inheriting-a-conversation-on-re-dispatch) is the
+conversation instead — [runtime](runtime.md#inheriting-a-conversation-on-re-dispatch) is the
 launch this produces.
 
 `retryResumeFor(originRef, store)` returns the agent to inherit from, or null for a cold start.
@@ -1201,7 +1201,7 @@ by `recordDispatchTask`, keyed on this exact origin, as an index into the checko
 second account of the run.
 → [execution](execution.md#where-a-goals-merges-are-reaches-the-assessor)
 
-The agent casts its verdict with the `assess_issue` tool ([`11-mcp-tools.md`](../v1/11-mcp-tools.md)):
+The agent casts its verdict with the `assess_issue` tool ([tool-channel](tool-channel.md)):
 `delivered` writes the park, `more_work` writes an `issue_shortfalls` row that rule `issue-shortfall` routes. See
 [`issue-pickup.md`](issue-pickup.md) for what the park holds and what ends it.
 
@@ -1571,7 +1571,7 @@ The check's own procedure, expectation and resource names are **appended** to th
 `validation-check` prompt rather than interpolated — the half the agent cannot act without, and an
 override that never learned a new `{token}` would silently drop it.
 
-The agent answers with `validation_report` ([11](../v1/11-mcp-tools.md)), whose third arm — `blocked` —
+The agent answers with `validation_report` ([tool-channel](tool-channel.md)), whose third arm — `blocked` —
 returns the check to the operator without recording a reading. See
 [20](../v1/20-validation.md#the-hand-over) for why there are three answers rather than two.
 
@@ -1666,7 +1666,7 @@ summary already on file are **appended** to the rendered `feature-summary` promp
 interpolated. The append rule as always, and here it is the whole of what the agent can say: a
 summariser has no worktree and no world of its own.
 
-The agent submits with `feature_summary` ([11](../v1/11-mcp-tools.md)); `standing` is required, the three
+The agent submits with `feature_summary` ([tool-channel](tool-channel.md)); `standing` is required, the three
 sections are optional and trimmed rather than refused, and the write upserts on the container so a
 revision is one row. Nothing is posted to the tracker and nothing is scheduled from what it says.
 
@@ -1810,7 +1810,7 @@ leaves an unmatched token untouched — matched against the variables' own keys 
 
 A rule's prompt and the MCP tools advertised to the agent it dispatches are **two statements of the same
 intent**, and they must agree: what a template (or a note appended to it) names, the rule's row in
-`RULE_TOOLS` should advertise → [11](../v1/11-mcp-tools.md#which-tools-an-agent-is-advertised). Disagreement is
+`RULE_TOOLS` should advertise → [tool-channel](tool-channel.md#which-tools-an-agent-is-advertised). Disagreement is
 not a broken channel — an override naming a tool the row omits is still answered, because an unadvertised
 tool is hidden from `tools/list` and never from `tools/call` — but the agent is being asked for something
 its own tool list does not show. An operator override is always free to name any tool; the agreement is
@@ -1866,7 +1866,7 @@ close. Told only that the flag exists, an agent resolves the threads it is argui
 `reviewRecheckNote` counts as a new arrival only a thread reading `handled: false`; one reading
 `handled: true` is already answered and waiting on the reviewer, and the note says to leave it.
 → [07](../v1/07-pull-requests.md#the-agent-checks-the-list-again-before-it-finishes)
-→ [execution](execution.md#where-a-reply_on_pr-comes-from), [11](../v1/11-mcp-tools.md#reply_to_review)
+→ [execution](execution.md#where-a-reply_on_pr-comes-from), [tool-channel](tool-channel.md#reply_to_review)
 
 The evidence is fetched in the **executor**, at dispatch, not in the rule. The rule pipeline is
 synchronous and pure over the world snapshot, and the world read is per pulse — so the only place a

@@ -17,7 +17,7 @@ import { AgentToolDesk } from './agentToolDesk.js';
 import type { AgentManagerEvents, AgentManagerOptions, TerminalBy } from './agentContract.js';
 import { createAgent, updateAgent } from './agentStatus.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export interface LimitResumeFailure {
   agentId: string;

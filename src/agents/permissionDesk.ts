@@ -1,7 +1,7 @@
 import type { EscalationInbox } from '../escalation/escalationInbox.js';
 import type { Agent, Task } from '../types.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 interface PermissionVerdict {
   behavior: 'allow' | 'deny';

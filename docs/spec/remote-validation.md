@@ -31,10 +31,6 @@ What this replaces in [v1 36](../v1/36-remote-validation.md):
   name does" does not hold.
 - How [The desk](../v1/36-remote-validation.md#the-desk) finds the run a cancel ends.
 
-And in [v1 11](../v1/11-mcp-tools.md): "**The tenant is drawn by name, never by value**" in
-[Remote validation from the desktop](../v1/11-mcp-tools.md#remote-validation-from-the-desktop). The
-read carries `TenantStanding.tenant`, as the gate does; a `tenantEnv` puts its value in it.
-
 ## Invariants
 
 - **Every tenant shape resolves to one string, used as both the lock's key and the `LUBBDUBB_TENANT` a project command receives.** A `tenantEnv`'s value is trimmed and used as the tenant's own name. → [§](#one-string-not-two) · `test/remoteValidationTenants.test.ts`

@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export const HOOK_DEBUG_FILE = '_hook-debug.log';
 

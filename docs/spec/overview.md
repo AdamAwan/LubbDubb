@@ -108,29 +108,29 @@ action are written to the `decisions` table, so an idle cycle is as explainable 
 
 ### Components
 
-| Component           | Module                           | Responsibility                                                         |
-| ------------------- | -------------------------------- | ---------------------------------------------------------------------- |
-| Composition root    | `src/system/system.ts`           | Wires every module through its interface; the only place they meet     |
-| Entry point         | `src/server/main.ts`             | Loads config, boots, parks orphaned agents, serves, shuts down cleanly |
-| Config              | `src/config/config.ts`           | Defaults, file overrides, env overrides, path resolution               |
-| Store               | `src/store/store.ts`             | The only module that touches SQLite                                    |
-| Connector (read)    | `src/integrations/connector.ts`  | The seam the world is read through                                     |
-| Action sink (write) | `src/sink/actionSink.ts`         | The seam side-effectful actions are written through                    |
-| Integrations        | `src/integrations/`              | Per-capability providers (`fake`, `github`, `azure`) behind both seams |
-| Harness             | `src/harness.ts`                 | The pulse: snapshot → diff → reconcile → decide → execute              |
-| Dispatcher          | `src/dispatcher/`                | Works out the legal moves, by walking an ordered pipeline of rules     |
-| Supervisors         | `src/supervisor/`                | One saved conversation per goal, which picks from those moves          |
-| Executor            | `src/executor/actionExecutor.ts` | Turns a validated action plan into effects, applying the guard rails   |
-| Agent manager       | `src/agents/agentManager.ts`     | Owns the live agent fleet: spawn, stream, park, answer, kill, reap     |
-| Agent runtime       | `src/agents/`                    | One stream-JSON runtime ([runtime](runtime.md))                        |
-| MCP tool channel    | `src/mcp/`                       | The typed, bidirectional channel agents call back on                   |
-| Plans               | `src/plans/`                     | The multi-PR planning funnel and its reconciliation                    |
-| Worktrees / git     | `src/worktree/`, `src/git/`      | Per-branch checkouts, and the read-only git observer                   |
-| Escalations         | `src/escalation/`                | The human-in-the-loop inbox                                            |
-| Crash recovery      | `src/agents/recoveryDesk.ts`     | Parks agents orphaned by a restart, and holds the pulse until decided  |
-| Error log           | `src/errorLog.ts`                | The one path every caught failure funnels through                      |
-| Server              | `src/server/`                    | Fastify REST + `/ws`, and the state snapshot the cockpit reads         |
-| Cockpit             | `web/`                           | The React SPA                                                          |
+| Component           | Module                           | Responsibility                                                          |
+| ------------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| Composition root    | `src/system/system.ts`           | Wires every module through its interface; the only place they meet      |
+| Entry point         | `src/server/main.ts`             | Loads config, boots, parks orphaned agents, serves, shuts down cleanly  |
+| Config              | `src/config/config.ts`           | Defaults, file overrides, env overrides, path resolution                |
+| Store               | `src/store/store.ts`             | The only module that touches SQLite                                     |
+| Connector (read)    | `src/integrations/connector.ts`  | The seam the world is read through                                      |
+| Action sink (write) | `src/sink/actionSink.ts`         | The seam side-effectful actions are written through                     |
+| Integrations        | `src/integrations/`              | Per-capability providers (`fake`, `github`, `azure`) behind both seams  |
+| Harness             | `src/harness.ts`                 | The pulse: snapshot → diff → reconcile → decide → execute               |
+| Dispatcher          | `src/dispatcher/`                | Works out the legal moves, by walking an ordered pipeline of rules      |
+| Supervisors         | `src/supervisor/`                | One saved conversation per goal, which picks from those moves           |
+| Executor            | `src/executor/actionExecutor.ts` | Turns a validated action plan into effects, applying the guard rails    |
+| Agent manager       | `src/agents/agentManager.ts`     | Owns the live agent fleet: spawn, stream, park, answer, kill, reap      |
+| Agent runtime       | `src/agents/`                    | One stream-JSON runtime ([runtime](runtime.md))                         |
+| MCP tool channel    | `src/mcp/`                       | The typed channel agents call back on ([tool-channel](tool-channel.md)) |
+| Plans               | `src/plans/`                     | The multi-PR planning funnel and its reconciliation                     |
+| Worktrees / git     | `src/worktree/`, `src/git/`      | Per-branch checkouts, and the read-only git observer                    |
+| Escalations         | `src/escalation/`                | The human-in-the-loop inbox                                             |
+| Crash recovery      | `src/agents/recoveryDesk.ts`     | Parks agents orphaned by a restart, and holds the pulse until decided   |
+| Error log           | `src/errorLog.ts`                | The one path every caught failure funnels through                       |
+| Server              | `src/server/`                    | Fastify REST + `/ws`, and the state snapshot the cockpit reads          |
+| Cockpit             | `web/`                           | The React SPA                                                           |
 
 ### Vocabulary
 
@@ -210,7 +210,7 @@ owns it.
 4. `system.recovery.detect()` — parks every agent orphaned by the previous run for an operator's
    restore / requeue / remove verdict. It resumes nothing and discards nothing, and while any verdict
    is outstanding the harness holds every pulse, so nothing new is queued in front of work that was
-   already in flight. See [10](../v1/10-agent-runtimes.md#crash-recovery).
+   already in flight. See [runtime](runtime.md#crash-recovery).
 5. `buildApp(system)` and `app.listen({ port: config.port, host: config.host })` — loopback
    (`127.0.0.1`) unless the operator overrode it ([16](../v1/16-http-api.md#authentication)).
 6. `harness.start()` (the heartbeat) and one immediate `harness.runCycle('boot')`.
@@ -222,7 +222,7 @@ the store, exit 0.
 ## What v2 inherits
 
 Everything this specification does not describe behaves as v1 specified it: the providers,
-persistence, the worker agents, the tool channel, asks, the cockpit, validation and environments. That specification is preserved, frozen, in `docs/v1/`.
+persistence, asks, the cockpit, validation and environments. That specification is preserved, frozen, in `docs/v1/`.
 
 - A source comment that cites a numbered spec file (`docs/spec/NN-…`) is citing v1: read the file
   of that name in `docs/v1/`. v2's specs are named by slug.
@@ -242,8 +242,10 @@ What v1 had and v2 does not, one line each.
   boot and are read by nothing ([configuration](configuration.md#old-keys)); the `ejection.*` usage events;
   and the `ejections` table, dropped on boot ([store](store.md#retiring-a-table)). Kill,
   interrupt and the plan and pull-request reviews are what remain for an agent going the wrong way.
-- **The terminal agent runtime**: the PTY session and the `raw` agent mode; every worker runs on the
-  one stream-JSON runtime ([runtime](runtime.md)).
+- **The terminal agent runtime**: the PTY session, its escape-aware sentinel scanner and the
+  `node-pty` dependency, the `raw` agent mode and the shell script that stood in for an agent, and the
+  keys only it read (`agentMode`, `agentPromptDelayMs`, `agentSubmitDelayMs`, `agentWaitingPatterns`);
+  every worker runs on the one stream-JSON runtime ([runtime](runtime.md)).
 - **The knowledge passes of the pulse**: `notices` (knowledge notices raised and settled off the
   world diff), `graduations` (claims taken out of prompts once a documentation pull request landed)
   and `clusters` (proposals grouped as one claim), with the `graph` → `graduations` → `pool` ordering
@@ -254,6 +256,8 @@ What v1 had and v2 does not, one line each.
   `issue-pickup`, `issue-pickup-escalation`, `review-pack-author`, `review-pack-check` and `local-run`,
   and the `retired: true` flag on a template; an override for one refuses to start
   ([configuration](configuration.md#old-keys)).
+- **Filing a finding as a ticket**: `link_ticket`'s finding arm and the `filing` status on a finding;
+  the tool files only a bug an operator raised ([tool-channel](tool-channel.md#link_ticket)).
 - **The retro dossier's facts list**, and the `listFacts` / `listFactsForGoal` reads behind it.
 
 ## What is built

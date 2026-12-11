@@ -5,7 +5,7 @@ import { toolError } from '../protocol.js';
 import { DONE_REMINDER } from '../../agents/agentProtocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const concludePart: ToolFactory = ({ deps, agent, ok }) => ({
   description:

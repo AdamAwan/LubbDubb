@@ -29,7 +29,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   a temp directory.** `lubbdubb.project.json` is read from `repoRoot`, and this repo is itself a
   LubbDubb target — the day one is committed here every test on the default starts merging it.
   → [02](../docs/v1/02-configuration.md#the-project-layer)
-- **A test touching `/api/plugin` injects `pluginCli` and a temp `desktopCredentialPath`**, or it installs into your own Claude Code. → [11](../docs/v1/11-mcp-tools.md#the-plugin)
+- **A test touching `/api/plugin` injects `pluginCli` and a temp `desktopCredentialPath`**, or it installs into your own Claude Code. → [tool-channel](../docs/spec/tool-channel.md#the-plugin)
 - **Build a `System` with `buildSystem` from `test/support/system.ts`, never from
   `src/system/system.ts`.** The product's default spawner launches a real `claude` with the task's
   prompt, in your checkout, on your login; the test door injects a `FakeStreamSpawner`

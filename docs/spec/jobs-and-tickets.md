@@ -103,7 +103,7 @@ then the funnel_; this is the prompt arm wired to that convergence.
 - **Attachments are written under the ticket** (`issue:<n>`), not under a job and then moved. The
   harness knows the number before any byte is written, so an image is the goal's from the moment it
   lands — every agent the funnel dispatches for the issue is handed it
-  ([12](../v1/12-artifacts-and-files.md)). A create that succeeds and an attachment write that fails is
+  ([artifacts](artifacts.md)). A create that succeeds and an attachment write that fails is
   recorded, not raised: the ticket is what the operator asked for, and losing a screenshot's onward
   visibility is the smaller failure.
 
@@ -136,7 +136,7 @@ cut dispatches them first: a manual request takes the next free slot. A job belo
 ### Standing in for another origin
 
 `Job.originRef` is the work a job **redoes**, and only a crash recovery's requeue sets it (see
-[10](../v1/10-agent-runtimes.md#crash-recovery)): the retired task's origin, `issue:41:retro` or `pr:42:ci`.
+[runtime](runtime.md#crash-recovery)): the retired task's origin, `issue:41:retro` or `pr:42:ci`.
 It is not the job's own origin, which stays `job:<id>` — that is what the dispatch is keyed on, what
 `markJobDispatched` matches, and what the work graph folds the job's PR onto.
 
@@ -174,7 +174,7 @@ The gate is right and is not weakened. The chain is prevented one step upstream,
 `RecoveryDesk.decide`: a job leaves the queue only through `markJobDispatched`, which runs after the
 spawn succeeds, so a predecessor still `queued` means **no agent ever ran and the queue already holds
 the request**. There is nothing to redo. The verdict files nothing and hands that job back as the
-requeue — see [10](../v1/10-agent-runtimes.md#the-three-verdicts). A `dispatched` predecessor still gets a
+requeue — see [runtime](runtime.md#the-three-verdicts). A `dispatched` predecessor still gets a
 real new job, and locks nothing: no rule dispatches a dispatched job, and the requeue is reached under
 its own `job:<N+1>` origin, which nothing stands in for.
 
@@ -383,14 +383,14 @@ too large to make as a pull request ([41](../v1/41-repo-lessons.md#a-pull-reques
   spend a slot on one API call. Where the body is a judgement — writing up a symptom an operator
   observed, which no agent on the goal can derive because none of them ran it — the agent stays,
   narrowed to composing the title and body and handing both to `link_ticket`
-  ([11](../v1/11-mcp-tools.md)).
+  ([tool-channel](tool-channel.md)).
 
 No arm files a ticket for an agent's own claim or obstacle.
 
 ### Filing one from the desktop channel
 
 The operator's own Claude Code files through the **brief** arm — `job_create` with `kind: "code"`,
-which is `POST /api/jobs`'s code arm reached over the socket ([11](../v1/11-mcp-tools.md#the-desktop-channel)).
+which is `POST /api/jobs`'s code arm reached over the socket ([tool-channel](tool-channel.md#the-desktop-channel)).
 Nothing about the filing differs, and that is the point: the session at the operator's keyboard has a
 shell, a `gh` on the path and a repository open, which is three ways to file a ticket the harness
 will never read. `ticket_target` is the answer to all three at once — one read-only call, pure over
@@ -427,7 +427,7 @@ The `file` skill ([20](../v1/20-validation.md#the-skill)) carries the rubric a t
 the goal check's bar ([issue-pickup](issue-pickup.md#the-comment-on-the-ticket)) and the same one `clarify`
 rewrites against — written in `file` because that is where a ticket is drafted, and copied word for
 word into `clarify`, because a plugin skill cannot include another's text. The two are edited
-together ([11](../v1/11-mcp-tools.md#the-plugin)).
+together ([tool-channel](tool-channel.md#the-plugin)).
 
 ### The other filing kind — a bug the operator raised
 
@@ -746,7 +746,7 @@ Tests: `test/validationReady.test.ts`.
 - **`request_human_task`**, the MCP tool: `{title, detail?}` and nothing that names work. Identity is
   structural, as for every write tool. It queues nothing and blocks nothing, and the response says so
   outright — an agent that believed filing this arranged something would sit waiting for it.
-  → [11](../v1/11-mcp-tools.md#request_human_task)
+  → [tool-channel](tool-channel.md#request_human_task)
 - **The close-out sweep**, the harness's own: `kind: 'close_out'`, a null `agentId` because nobody
   individual asked, and one of the two arms that file without anyone typing anything. See above.
 - **The validate sweep**, the harness's third: `kind: 'validate'`, a null `agentId` for the close-out
@@ -803,7 +803,7 @@ row that vanished on being settled would take the operator's own note with it, a
 note is the whole account of why the work below it stopped.
 
 **Two surfaces settle a row, and the settlement is one function.** The routes above are the cockpit's;
-`human_task_settle` on the desktop channel ([11](../v1/11-mcp-tools.md#a-bench-row-is-not-an-escalation-and-does-not-answer-to-one))
+`human_task_settle` on the desktop channel ([tool-channel](tool-channel.md#a-bench-row-is-not-an-escalation-and-does-not-answer-to-one))
 is the operator answering from their own Claude, and both call `settleHumanTask`
 (`src/humanTaskSettle.ts`). What is decided there is the whole of what settling means — the
 close-out's required note, the part concluded on `done`, the part deliberately left alone on

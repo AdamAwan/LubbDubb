@@ -12,7 +12,7 @@ import { issueOrigin, planOriginIssue } from '../plans/planning.js';
 import { debugEnabled, debugLog } from '../debug.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export class AgentChannels {
   private readonly eventsKeys = new Map<string, string>();

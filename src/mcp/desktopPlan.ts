@@ -11,7 +11,7 @@ import { PLAN_DOCUMENT_SHAPE } from './planDocumentSchema.js';
 import { toolSchema } from './schema.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function decompositionFor(
   deps: DesktopToolDeps,

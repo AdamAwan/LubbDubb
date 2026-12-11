@@ -3,7 +3,7 @@ import { FILE_EVENTS_SETTINGS } from './fileEvents.js';
 import { ALLOWED_MCP_TOOLS } from '../mcp/names.js';
 import { DONE_SENTINEL } from './sentinels.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export const PROTOCOL_SYSTEM_PROMPT = [
   'You are running as an autonomous agent inside the LubbDubb harness, driven over a terminal.',

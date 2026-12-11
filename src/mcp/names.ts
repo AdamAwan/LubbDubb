@@ -1,4 +1,4 @@
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 import type { DispatchRuleId } from '../dispatcher/rules.js';
 
@@ -205,7 +205,7 @@ const REMOVED_FEATURE_TOOLS: Readonly<Record<string, string>> = {
     'predictions were removed from the harness, and the prediction judge with them, and nothing replaces it',
 };
 
-/** A withdrawn tool whose job moved to another, named in its refusal. → docs/spec/11-mcp-tools.md#retired-tools */
+/** A withdrawn tool whose job moved to another, named in its refusal. → docs/spec/tool-channel.md#retired-tools */
 const REPLACED_TOOLS: Readonly<Record<string, string>> = {
   watch_declare:
     'the post-deploy watch is no longer declared while the work happens. The assessor writes the whole watch ' +

@@ -82,7 +82,7 @@ tripped from anywhere.
   **tool name** is different: it is added to `RETIRED_TOOL_NAMES` (`src/mcp/names.ts`) and answers
   with a refusal that points at what replaced it, because a name that is simply gone comes back as an
   unknown method — a broken channel rather than an out-of-date prompt, appearing in no reading at all.
-  → [dispatch](docs/spec/dispatch.md#prompt-templates), [11](docs/v1/11-mcp-tools.md#retired-tools)
+  → [dispatch](docs/spec/dispatch.md#prompt-templates), [tool-channel](docs/spec/tool-channel.md#retired-tools)
 
 ### Filing a tracker item
 

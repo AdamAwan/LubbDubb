@@ -8,7 +8,7 @@ import { checkSetAuthored } from '../../validation/authoring.js';
 import { watchOwed } from '../../validation/watchAuthoring.js';
 import type { McpToolDeps, ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 /**
  * What a `delivered` verdict leaves owed. The assessor writes the goal's check set in the same turn

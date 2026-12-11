@@ -62,6 +62,27 @@ A run the timeout killed — `killed`, or a signal with no `killed` flag — is 
 exits with nothing on `stdout` is `failed` with `'printed no version'`; any other failure is
 `failed`, carrying the exit code and the first non-empty line of `stderr` where there is one.
 
+### The resolver
+
+`resolveExecutable` (`src/agents/resolveCommand.ts`) turns `claudeCommand` into an absolute path
+before an agent is spawned, because `child_process.spawn` fails _silently_ on a missing binary — an
+async `error` event. Resolving up front turns that into one clear message at spawn time, and hands the
+runtime a path so the child does not depend on inheriting a correct `PATH`.
+
+A command with a separator in it is checked and returned as-is. A bare one is walked against `PATH`,
+each directory tried with the base name first and then each `PATHEXT` extension — Windows finds
+`claude.exe` from `claude` only that way.
+
+**The env it reads is a spread copy, so both variables are looked up case-insensitively on Windows.**
+Every caller hands it `{...process.env, ...spec.env}`, which is an ordinary object — `process.env`'s
+case-insensitive proxy does not survive the spread. Windows reports the variable as `Path` when the
+harness was launched down a native chain (`pwsh` → `npm` → `cmd` → `node`), so a plain `env.PATH` read
+is `undefined` there: the walk would cover an empty list and **every** dispatch would fail
+`Agent command 'claude' was not found on PATH` without a single filesystem check. Started from Git
+Bash the same variable arrives as `PATH`, so without the fallback the same build, config and install
+would work or die by how the server was started. The fallback scan is win32-only: POSIX environment
+variables are genuinely case-sensitive, and a lower-cased `path` there is a different variable.
+
 ### Wording each outcome
 
 `agentCheck` (`src/setup/agentCheck.ts`) switches on `kind`:

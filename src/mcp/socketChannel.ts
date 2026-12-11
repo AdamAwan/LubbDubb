@@ -5,7 +5,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import { debugLog } from '../debug.js';
 import { parseFrame, type JsonRpcRequest, type JsonRpcResponse } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 interface SocketChannelOptions {
   socketPath: string;

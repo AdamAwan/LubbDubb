@@ -4,7 +4,7 @@ import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 import { MAX_DETAIL_OUTPUT_CHARS, type AppErrorDetailOutput } from '../../appErrors/detailCommand.js';
 
-// → docs/spec/11-mcp-tools.md, docs/spec/39-app-errors.md#agent-triage
+// → docs/spec/tool-channel.md, docs/spec/39-app-errors.md#agent-triage
 
 const AppErrorDetailArgs = z.object({
   key: z.string().describe('The group’s key, err:<project>:<hash>, as its heading in your brief gives it.'),

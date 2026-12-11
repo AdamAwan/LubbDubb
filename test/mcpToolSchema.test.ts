@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { toolSchema } from '../src/mcp/schema.js';
 import { ReportSchema, validateReport } from '../src/validation/report.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function prop(json: Record<string, unknown>, name: string): Record<string, unknown> {
   const props = json.properties as Record<string, Record<string, unknown>> | undefined;

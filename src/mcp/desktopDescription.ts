@@ -7,7 +7,7 @@ import type { DescriptionFinding, DescriptionQuestion } from '../types.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md#the-desktop-channel
+// → docs/spec/tool-channel.md#the-desktop-channel
 
 const QUESTION_HELP = DESCRIPTION_QUESTIONS.map((q) => `\`${q}\` — ${DESCRIPTION_PROMPTS[q]}`).join('; ');
 

@@ -297,7 +297,7 @@ its config entry says plainly what it does: prose an agent wrote, onto a thread 
 control, signed as the harness.
 
 **It is on by default.** A reply to a reviewer is how a pull request's conversation moves, and what
-`reply_to_review` ([11](../v1/11-mcp-tools.md#reply_to_review)) settles is **who sends it**: the harness,
+`reply_to_review` ([tool-channel](tool-channel.md#reply_to_review)) settles is **who sends it**: the harness,
 signed, recorded, held by a standing rejection, and carrying a proposal row that names the authority.
 
 `false` is the stricter setting — it buys a click on every reply. An operator who wants that sets one key, and every draft waits in
@@ -336,7 +336,7 @@ pending proposal already says.
 Two things raise one, and neither of them sends anything:
 
 - **A dispatch rule**, on the pulse, through `execute`.
-- **An agent**, through the `reply_to_review` MCP tool ([11](../v1/11-mcp-tools.md#reply_to_review)), which
+- **An agent**, through the `reply_to_review` MCP tool ([tool-channel](tool-channel.md#reply_to_review)), which
   calls `ActionExecutor.proposeReply` and returns. The pull request comes from the caller's origin,
   never from an argument.
 
@@ -371,7 +371,7 @@ number". A malformed payload is reported, never guessed at.
 ### Resolving the thread the reply answers
 
 A `reply_on_pr` carries `resolve`, and it comes from the agent that wrote the reply
-(`reply_to_review`'s `resolved`, [11](../v1/11-mcp-tools.md#reply_to_review)). Where it is set and the act
+(`reply_to_review`'s `resolved`, [tool-channel](tool-channel.md#reply_to_review)). Where it is set and the act
 names a thread, `runAuthorized` resolves that thread through `ActionSink.resolvePrThread` immediately
 after the reply lands, and says which happened as a clause on the reply's **own** audit line: one act
 was authorized, and this is the rest of it. Absence — on a row written before the flag existed, or on
@@ -544,7 +544,7 @@ prompt.
     own stored answer to the same question, and it is the thing being handed over besides — the gate
     and the payload are one join. A goal still being worked is therefore absent with no second liveness
     predicate: `detectFileOverlaps` owns "is this happening now"
-    ([12](../v1/12-artifacts-and-files.md#file-overlap-detection)), and a briefing with an opinion on that
+    ([artifacts](artifacts.md#file-overlap-detection)), and a briefing with an opinion on that
     would be the drift both modules exist to avoid.
   - **It is not sorted by overlap.** Neighbours come back by the recency of their last write, a stored
     timestamp, and the number of shared paths is _stated_ rather than allowed to rank — "most
@@ -636,7 +636,7 @@ Rule `issue-assess` reads the story again against the code, from a read-only che
 branch. **What was done for the goal it already has**: its template sends it to `world_read`, whose
 issue read carries the plan graph and the whole work subtree — every delivering pull request as a node
 with its title, its status and its `observed` / `inferred` provenance
-([11](../v1/11-mcp-tools.md#world_read)). Restating that in the prompt would be the second account of
+([tool-channel](tool-channel.md#world_read)). Restating that in the prompt would be the second account of
 something the harness already says that the prior-work briefing refuses, and the staler one besides.
 
 Two fields are not in that subtree, and they are the two that turn a pull request number into
@@ -705,7 +705,7 @@ dispatch prompt whenever the goal carries an instruction nobody has concluded ye
   anyone worked it are two things; a conclusion is one overwritten row, so the note could not have
   lived there. `conclude_work` settles every instruction standing on the goal, whichever verdict it
   casts — the agent's note is the answer to them, and it reaches the next agent through
-  `outstandingWorkNote` ([11](../v1/11-mcp-tools.md#conclude_work)). **Not settled at dispatch**: an agent
+  `outstandingWorkNote` ([tool-channel](tool-channel.md#conclude_work)). **Not settled at dispatch**: an agent
   that died before doing anything would take the operator's words with it, silently.
 - **Scoped by `goalOriginFor`**, the attachments' rule for the attachments' reason — an instruction is
   about the goal, and the agents that work it are dispatched for `:plan`, `:appraisal`, `:assess` and
@@ -755,11 +755,11 @@ operator's own filename as a label.
 - **One canonical file, not a copy per dispatch.** A copy into each agent's cwd would risk the
   screenshot being committed onto a branch and would duplicate it once per agent on a goal. The single
   file is readable instead through a `permissions.additionalDirectories` grant on every launch, see
-  [10](../v1/10-agent-runtimes.md#reading-outside-the-worktree).
+  [runtime](runtime.md#reading-outside-the-worktree).
 - **Scoped to the goal, not to the exact origin.** The lookup is `goalOriginFor(originRef) ?? originRef`
   — the harness's own spelling of "which goal is this origin inside": the issue half of `padOriginFor`,
   which decides who shares a scratchpad, so the two cannot drift. The pull request half is not a goal
-  ([11](../v1/11-mcp-tools.md#forks-on-the-pad)), so a `pr:<n>:*` concern still resolves to itself here. It has to be: a filed brief's images are keyed `issue:<n>`
+  ([tool-channel](tool-channel.md#forks-on-the-pad)), so a `pr:<n>:*` concern still resolves to itself here. It has to be: a filed brief's images are keyed `issue:<n>`
   while the agents that go on to work it are dispatched for `issue:<n>:appraisal`, `:plan`, `:part:<slug>`
   and `:retro`. An exact match would put the screenshot in front of the filing agent alone, the one
   agent that writes no code. An origin outside any issue subtree — a `job:<id>` brief that

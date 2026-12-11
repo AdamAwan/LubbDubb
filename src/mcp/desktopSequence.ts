@@ -10,7 +10,7 @@ import { toolJson, toolError } from './protocol.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import type { FeatureSequence, Issue } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const sequenceRead: DesktopToolFactory = (deps) => ({
   description:

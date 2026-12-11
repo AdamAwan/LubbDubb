@@ -20,7 +20,7 @@ import { liveParts } from '../plans/parts.js';
 import { watchAskedOnDelivery } from '../validation/watchAuthoring.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export interface VerdictContext {
   store: Store;
