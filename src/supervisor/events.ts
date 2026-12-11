@@ -3,7 +3,7 @@ import type { Config } from '../config/config.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorEventKind } from '../types.js';
-import { supervisorName } from './fleet.js';
+import { supervisorName, supervisorOn } from './fleet.js';
 import { FEATURE_EVENT_KINDS } from './feature/features.js';
 import { isModuleKey } from './module/moduleKey.js';
 import { MODULE_EVENT_KINDS } from './module/modules.js';
@@ -68,12 +68,11 @@ export class SupervisorEvents extends EventEmitter {
 
   private write(input: SupervisorEventInput): boolean {
     const store = this.deps.store.supervisor;
+    if (!supervisorOn(this.deps, input.goal)) return false;
     if (isModuleKey(input.goal) && !MODULE_EVENT_KINDS.has(input.kind)) return false;
     const { supervisor, created } = store.ensure(input.goal);
     if (supervisor.status === 'retired') return false;
-    if (this.deps.store.features.isFeature(input.goal)) {
-      if (!this.deps.config.supervisor.feature || !FEATURE_EVENT_KINDS.has(input.kind)) return false;
-    }
+    if (this.deps.store.features.isFeature(input.goal) && !FEATURE_EVENT_KINDS.has(input.kind)) return false;
     if (created) {
       store.enqueueEvent({
         goal: input.goal,

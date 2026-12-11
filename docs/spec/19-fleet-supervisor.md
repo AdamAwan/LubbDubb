@@ -16,7 +16,7 @@ goal's supervisor: what it can do is the smallest set that routes fleet news to 
 - **It never acts on a goal**: `notify_supervisor` only enqueues news for that goal's supervisor, which decides. → [§](#tools) · `test/fleetSupervisor.test.ts`
 - **It wakes only for news no goal owns**: a moved app error on no goal, a fleet stall, an answer to its own card, its own timer, a count or check of its own, a failing read whose owner is not live. → [§](#what-wakes-it) · `test/fleetSupervisor.test.ts`
 - **Its feed rows are fleet rows** (`goal` null), so no surface draws an issue `#0`. → [§](#in-the-cockpit) · `test/fleetSupervisor.test.ts`
-- **With `supervisor.fleet` off it is never born**: no source enqueues for it. → [§](#configuration) · `test/fleetSupervisor.test.ts`
+- **With `supervisor.fleet` off it is never born, and one already born hears nothing more**: `SupervisorEvents` refuses every event for it, its own timers included, and the desk does not wake it. → [§](#configuration) · `test/fleetSupervisor.test.ts`
 - **The daily look runs at most once a day, only once supervisors have more than a day of wakes and one woke in the last day**; the operator can ask for one at any time, but not while `supervisor.fleet` is off. → [§](#the-daily-look) · `test/fleetLook.test.ts`
 - **It files at most three suggestions a day**, each naming a setting that exists, one of the project's skills, or a part of LubbDubb from a fixed list. → [§](#the-daily-look) · `test/fleetLook.test.ts`
 
@@ -131,7 +131,8 @@ reading Insights for it. `FleetLook` (`src/supervisor/fleetLook.ts`, threaded th
 
 ## Configuration
 
-`supervisor.fleet` ([09](09-configuration.md#supervisor)), default `true`. Off, no source enqueues for
-goal `0`, so the fleet supervisor is never born and never woken; one already born keeps its row and
+`supervisor.fleet` ([09](09-configuration.md#supervisor)), default `true`. Off, `SupervisorEvents` refuses every event
+for goal `0` (`supervisorOn`, `src/supervisor/fleet.ts`), its own timers included, and the desk does not
+wake it, so the fleet supervisor is never born and never woken; one already born keeps its row and
 history and simply hears nothing more. Its model, effort and budgets are the `supervisor.*` keys every
 supervisor shares.

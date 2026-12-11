@@ -6,7 +6,7 @@ import type { Supervisor, SupervisorEvent } from '../types.js';
 import type { SupervisorBrain, TurnOutcome } from './brain.js';
 import type { SlotReading } from '../worktree/slots.js';
 import type { SupervisorDeps } from './deps.js';
-import { isFleet, isReserved, renderFleetWakeMessage, supervisorName } from './fleet.js';
+import { isFleet, isReserved, renderFleetWakeMessage, supervisorName, supervisorOn } from './fleet.js';
 import { supervisorKind, toolsFor } from './tools.js';
 import { readsWakeLines } from '../sources/wake.js';
 import { goalBrief } from './goalBrief.js';
@@ -144,7 +144,7 @@ export class SupervisorDesk {
     const { store, now } = this.d.deps;
     const supervisor = store.supervisor.get(goal);
     if (!supervisor || supervisor.status !== 'idle' || this.waking.has(goal)) return;
-    if (!this.d.deps.config.supervisor.feature && isFeature(this.d.deps, goal)) return;
+    if (!supervisorOn(this.d.deps, goal)) return;
     if (now().getTime() < (this.retryAt.get(goal) ?? 0)) return;
     const since = new Date(now().getTime() - HOUR_MS).toISOString();
     if (store.supervisor.countWakesSince(goal, since) >= this.perHour(goal)) {

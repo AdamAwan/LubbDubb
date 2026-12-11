@@ -326,4 +326,5 @@ leave features out of modules on purpose.
 
 Its wakes count toward `supervisor.fleetWakesPerHour` and `supervisor.maxWakes` with every other
 supervisor's. Its model, effort and session renewal are the `supervisor.*` keys every supervisor
-shares. Turned off, a module supervisor already born keeps its row and history and hears nothing new.
+shares. Turned off, a module supervisor already born keeps its row and history and hears nothing new:
+`SupervisorEvents` refuses every event for its key, its own timers included, and the desk does not wake it.
