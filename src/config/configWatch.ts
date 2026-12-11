@@ -3,7 +3,7 @@ import type { LiveConfig } from './configApply.js';
 import { configRevision, readConfigText } from './configFile.js';
 import type { ErrorRecorder } from '../errorLog.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 interface ConfigWatchDeps {
   filePath: string;

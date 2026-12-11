@@ -221,7 +221,7 @@ again.
 
 One caller must **not** read it, and does not: `deliveryHold` asks whether the item is in a pickup
 state to mean _the operator moved it back, they want it worked_, and a state the harness wrote is not
-that. It keeps the configured list. → [02](../v1/02-configuration.md#the-in-progress-state)
+that. It keeps the configured list. → [configuration](configuration.md#the-in-progress-state)
 
 ## Intrinsic eligibility
 
@@ -502,7 +502,7 @@ An **operator's** `more_work` carries no note into that prompt, and never did �
 travels beside the verdict instead, as an **instruction**: its own append-only row, several to a goal,
 appended to every dispatch on it until an agent concludes
 ([execution](execution.md#the-operators-own-instructions-reach-the-agent),
-[14](../v1/14-persistence.md#operator-instructions-on-a-goal)). The cockpit writes the pair in one act
+[store](store.md#operator-instructions-on-a-goal)). The cockpit writes the pair in one act
 ([16](../v1/16-http-api.md#post-apiissuesnumberinstruction)), because either half alone does nothing: an
 instruction on a parked item is read by nobody, and a verdict with no instruction re-dispatches an
 agent onto the ticket that already produced the thing the operator was unhappy with.
@@ -529,7 +529,7 @@ on makes it spin, and sending the goal back round sends the next agent into the 
 `more_work` are the agent's statement about the _work_; this says the work could not be attempted, so
 there is nothing to declare about whether the goal is finished — and a `more_work` row written here
 would send the goal straight back to pickup. It is not a fifth member of the verdict matrix
-([14](../v1/14-persistence.md#issue-verdicts-and-the-exclusion-matrix)) for the same reason: those four
+([store](store.md#issue-verdicts-and-the-exclusion-matrix)) for the same reason: those four
 answer _is the work finished_ and clear the ones they contradict, and a block that cleared a delivery
 would hand delivered work back to the fleet. Standing instructions on the goal are settled, as any
 conclusion settles them.
@@ -553,7 +553,7 @@ In the queue it is an ordinary `escalation` row, titled `On hold: <reason>` (bac
 **Release** ([17](../v1/17-cockpit.md#the-queue-rail--needs-you)). **Answering releases it**, and so does
 **dismissing** it: either way the item is gone, and a hold whose item had gone would be a goal parked
 for ever with nothing in front of anybody. Releasing writes one **instruction** on the goal
-([14](../v1/14-persistence.md#operator-instructions-on-a-goal)) carrying the agent's reason and, where you
+([store](store.md#operator-instructions-on-a-goal)) carrying the agent's reason and, where you
 answered, your words beside it — the existing note to the next agent, appended to its prompt and
 settled when it concludes. Nothing else is written: the goal simply stops being held, and the funnel
 takes it from wherever it was.
@@ -681,7 +681,7 @@ The two are **mutually exclusive**: writing either clears the other, enforced in
 than in a caller, because a caller that remembered one and forgot the other would leave rule `work-item-back-to-pickup`
 asking the operator to return an item to pickup while this gate held it. That exclusion, and every other one among the
 four issue-verdict tables, is declared as data in `src/store/verdicts.ts` and applied by one internal
-writer — see [14](../v1/14-persistence.md#issue-verdicts-and-the-exclusion-matrix).
+writer — see [store](store.md#issue-verdicts-and-the-exclusion-matrix).
 
 ## The shortfall — the same verdict's other polarity
 
@@ -722,7 +722,7 @@ shortfall and a **conclusion** are not: the conclusion is the working agent's ow
 own run and the assessor must never overwrite it, so both rows stand and `resolveIssueConclusion`
 ranks them — operator toggle, then shortfall, then the agent, then the plan derivation. Both facts
 are cells of the declared matrix in
-[14](../v1/14-persistence.md#issue-verdicts-and-the-exclusion-matrix), where "clears nothing" is written
+[store](store.md#issue-verdicts-and-the-exclusion-matrix), where "clears nothing" is written
 out rather than being an absent `DELETE`.
 
 ## The goal appraisal (`unclear`)
@@ -898,7 +898,7 @@ read. No world events are read for the appraisal at all.
 The appraiser also proposes which model profile the goal's work should run on, and a proposal that
 **differs from what is already standing** holds the funnel until it is answered — and from a `workable`
 appraisal the harness answers it itself straight after the verdict, with an undo
-([02](../v1/02-configuration.md#a-proposal-is-taken-without-asking-and-can-be-put-back)). Same predicate,
+([issue-pickup](issue-pickup.md#a-proposal-is-taken-without-asking-and-can-be-put-back)). Same predicate,
 same two call sites, and the same safety argument as above pointed at a second question:
 
 - **An absent proposal holds nothing**, exactly as silence does for the verdict — a crashed, killed or
@@ -920,7 +920,117 @@ alone. Every other hold clears itself on something — the world moves, a window
 resumed — and this one does not, so an operator who never opens that goal's page has a goal stopped
 for good with nothing anywhere saying so. The queue is what the harness has for "only you can end
 this".
-→ [02](../v1/02-configuration.md#the-gate-the-appraiser-proposes-a-human-confirms)
+→ [issue-pickup](issue-pickup.md#the-gate-the-appraiser-proposes-a-human-confirms)
+
+## Pinning one goal to a profile
+
+`byRule` prices work by **kind**, which is right as the default axis — it is the vocabulary
+`Task.rule` and the decision log already share. It has no answer for the case an
+operator actually hits: _this issue is harder than the rule it arrived on._ Editing config moves every
+`plan-part` in the fleet, which is both too big and too slow to be the answer to one hard ticket.
+
+The answer is a **tag on the ticket**:
+
+```
+${labelPrefix}-model-<profile>
+```
+
+written through `connector.setIssueLabel` — the same seam, and the same gesture, as the watch toggle,
+so Azure DevOps needs no separate answer. Writing one clears the others.
+
+The chain a dispatch resolves through is then three levels, in `resolveAgentProfile`:
+
+| Level     | Where it comes from                            | `Task.profileSource` |
+| --------- | ---------------------------------------------- | -------------------- |
+| pin       | the plan part's `profile`, else the goal's tag | `pin`                |
+| `byRule`  | the dispatch rule that proposed the run        | `rule`               |
+| `default` | the fleet-wide fallback                        | `default`            |
+| —         | nothing configured: pass neither flag          | (null)               |
+
+- **The pin is keyed on the origin, never on the run.** That is what keeps `resolveAgentProfile` pure:
+  a retry runs the same profile, a re-dispatch resolves the same one, and a boot-resumed agent
+  re-launches on what its task row stored. Escalating on attempt count would break all three, and is a
+  separate argument — see [10](../v1/10-agent-runtimes.md#launch-arguments).
+- **It wins in both directions.** A pin is not an escalation; the same mechanism pins one noisy goal to
+  the cheapest profile. The word is _pin_, not _bump_, for exactly that reason — you name a profile,
+  not a direction.
+- **It reaches every dispatch on that issue's origins, with two carve-outs.** `issue-retro` runs on its
+  `byRule` entry whatever the goal is pinned to: a retrospective **gates nothing**, so inheriting a deep
+  pin is real money on a write-up no dispatch reads. `issue-appraisal` runs on its own entry because it is
+  the stage that _produces_ the pin. Both are carved out by origin family in `pinnedProfileFor` (`src/intake/profilePin.ts`).
+  Nothing outside the `issue:<n>` subtree is pinned at all, so the CI and review rules on a pull request
+  the work produced resolve on `byRule` — following a pin down that lineage is a second mechanism.
+- **A tag naming no configured profile is ignored, and never parks anything.** Config is the operator's
+  own file and is refused at boot by name; a label is typed on a ticket by a human the harness cannot
+  refuse, so the only choices are falling back to the rule's entry or parking a watched issue over a
+  typo. `resolveModelTag` falls back and reports the tag it ignored, which the cockpit draws. Two valid
+  tags resolve to the **deeper** one — ranks are unique, so there is always an answer, and quietly
+  taking the cheaper of two is the failure that reads as ordinary output.
+- **A plan may name a profile per part**, which beats the goal's pin for that part alone. The planner
+  writes it, because it is the stage that just cut the decomposition and knows which part is the hairy
+  one; the cockpit can override it. Clearing a part's profile is not the same as naming the goal's:
+  a cleared part _inherits_, so re-pinning the goal later moves it too.
+- **Nothing needs enabling.** Pins are on wherever `labelPrefix` and `agentModels.profiles` are both
+  set, and off — completely, with no control drawn — where either is missing.
+
+### The gate: the appraiser proposes, a human confirms
+
+`appraise_issue` asks the appraiser for a profile alongside its `workable`/`unclear` verdict, enumerating
+this deployment's own profiles with their descriptions. The appraiser is the right author because it is
+the only stage that reads the ticket against the repository **before** anything is spent, and it is
+already dispatched in front of every fresh issue. It necessarily runs on its own `byRule` entry.
+
+Naming the operator's profiles directly, rather than an abstract difficulty scale, deletes the
+`byDifficulty` mapping table a scale would have needed — and the mapping is exactly where the meaning
+would be lost, since an operator who splits `deep` into two knows what the two are for and a fixed
+vocabulary cannot be told.
+
+**A proposal that differs from what is already standing holds the funnel** until it is answered
+(from a `workable` appraisal the harness answers it itself, straight after the verdict, and shows it
+with an undo — [below](#a-proposal-is-taken-without-asking-and-can-be-put-back)),
+as a second arm on `appraisalHold` — see [06](../v1/06-issue-pickup.md). Blocking rather than informing, for the
+reason the `unclear` arm blocks: informing is what the cockpit already does for every verdict, and the
+dispatch the gate exists to price correctly would happen anyway. What makes it safe is what makes the
+first arm safe:
+
+- **An absent proposal holds nothing.** An appraiser that crashes, is killed, spends its attempt cap or
+  simply names no profile leaves the issue to the funnel it would have entered anyway, on its rule's
+  own entry. So does every `unclear` verdict — a goal nobody could start from has no work to size.
+- **Agreement holds nothing, and costs no click.** The divergence is decided **once**, where the
+  proposal is written and the ticket's tag and the operator's config are both in hand
+  (`AgentManager.recordAppraisal`), and a proposal that matched what was standing is stored already
+  answered. So the gate itself is a two-field read with no config threaded into it, and no caller can
+  forget a lookup and gate the whole fleet by accident.
+- **The answer is recorded, not the choice.** The operator's click writes the tag _and_ stamps
+  `issue_appraisals.profile_answered_at`. What was chosen is the tag; a second copy of it on the row would
+  be free to drift. This is also why "keep mine" works — the tag goes on deliberately disagreeing with
+  the appraiser, and a gate that re-read the disagreement would ask the same question for ever.
+- **It does not expire on world signal**, unlike the `unclear` arm. A comment or a link is how a human
+  answers "I could not act on this goal"; it is not how they authorise spending more than the rule
+  allows. Three things end it: the operator answering, the ticket being rewritten (a new fingerprint,
+  so a re-appraisal proposes against the current text), and `clearAppraisal`.
+
+### A proposal is taken without asking, and can be put back
+
+After a `workable` verdict is recorded, the `appraise_issue` handler awaits the `handleAppraisal`
+seam (`src/handled/handled.ts`), which pins a still-divergent proposal — cheaper or deeper — through
+`applyProfilePin`, the same function the operator's click uses, and records it on Handled for you
+with the profile that stood before ([43](../v1/43-handled-for-you.md)). The gate itself is untouched: the
+proposal is divergent for the moment between the verdict and the pin, and answered after it.
+
+- **Spend can rise without a click, and the record is what makes that acceptable.** Every pin is on
+  the Handled for you page with an undo that writes the old tag back. Cheaper and deeper proposals are both
+  taken and reviewed afterwards, which is the operator's choice.
+- **It fails safe.** `applyProfilePin` removes the other model tags before adding the wanted one, so
+  a write that fails part-way leaves no stray tag behind; the proposal stays divergent, no row is
+  recorded, and it waits for the operator as before.
+- **Only with `workable`.** An `unclear` verdict carries no proposal to apply.
+- **Only the fleet's appraiser.** An operator appraising a goal themselves is already looking at it.
+
+The tag therefore holds the **resolved answer**, not an operator override sitting beside an inferred
+one — which is what collapses the precedence chain to one lookup at dispatch. Who decided is still
+answerable: the appraisal row keeps what was proposed, and a difference between it and the tag is a human
+having intervened.
 
 ## Where the goal belongs: the placement proposals
 
@@ -986,7 +1096,7 @@ cannot form two opinions about one item. It reads the operator's type policy for
 varies between projects, and a closed word list in the source decides — silently, and only on the
 projects that named their types something else — that no item on the board is expected to have a
 parent at all. `[]` turns the orphan report off, as `issueContainerTypes: []` turns its own gate off.
-→ [02](../v1/02-configuration.md)
+→ [configuration](configuration.md)
 
 A goal with **no appraisal row at all** still ships no `placement`, because the list is carried inside
 `issue.appraisal` on the wire. A goal picked up before the appraiser ran is the goal page's orphan

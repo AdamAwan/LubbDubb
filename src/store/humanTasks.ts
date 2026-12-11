@@ -6,7 +6,7 @@ import type { ColumnMigrations } from './migrate.js';
 import { labelsById, type StoreContext } from './context.js';
 import { RowList, type HeldRow } from './rowList.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const HUMAN_TASK_COLUMNS: ColumnMigrations = {
   human_tasks: {

@@ -11,4 +11,4 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   next boot. A further pass is a further id, added deliberately. There is no `runOnce` right now: all three of its
   callers folded rows into the claim store and went with it, so the mechanism comes back with the next migration that
   needs it. → [22](../../docs/v1/22-pets.md#clearing-the-vivarium),
-  [14](../../docs/v1/14-persistence.md#a-migration-that-must-run-once)
+  [store](../../docs/spec/store.md#a-migration-that-must-run-once)

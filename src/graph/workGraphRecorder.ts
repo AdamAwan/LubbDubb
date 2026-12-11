@@ -3,7 +3,7 @@ import type { Store } from '../store/store.js';
 import type { WorldSnapshot } from '../types.js';
 import { foldWorkGraph } from './workGraph.js';
 
-// → docs/spec/14-persistence.md#the-work-graph
+// → docs/spec/store.md#work-graph
 
 interface WorkGraphRecorderDeps {
   store: Store;

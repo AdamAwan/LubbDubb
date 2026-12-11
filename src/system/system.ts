@@ -156,7 +156,7 @@ export interface System {
   updates: UpdateDesk;
   /** The project clone's pack store, read and repacked by the pulse; absent when a test fakes git. */
   cloneUpkeep?: Foundation['cloneUpkeep'];
-  /** Ages old transcripts, decisions and task prompts out. → docs/spec/14-persistence.md#history-retention */
+  /** Ages old transcripts, decisions and task prompts out. → docs/spec/store.md#history-retention */
   retention: Foundation['retention'];
   /** What each pulse pass did when a cycle last reached it. → docs/spec/pulse.md */
   pulseLedger: Foundation['pulseLedger'];
@@ -187,7 +187,7 @@ export interface System {
   /** Pulls a discussion file's new tracker comments in. → docs/spec/40-discussions.md#pulling-tracker-comments-in */
   discussionPulls: Foundation['discussionPulls'];
   errors: ErrorLog;
-  /** Event-loop lag and slow store reads; started and stopped by `main`. → docs/spec/18-observability.md#the-runtime-watch */
+  /** Event-loop lag and slow store reads; started and stopped by `main`. → docs/spec/observability.md#the-runtime-watch */
   runtimeHealth: Foundation['runtimeHealth'];
   configFile: string;
   projectConfigFile: string;

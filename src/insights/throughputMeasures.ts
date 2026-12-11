@@ -1,6 +1,6 @@
 import type { WorldEventKind } from '../types.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 export type ThroughputMeasure =
   | 'issue-opened'

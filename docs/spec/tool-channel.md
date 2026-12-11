@@ -66,7 +66,7 @@ assembles them (see [How a tool is built](#how-a-tool-is-built)).
 | `app_error_detail`                       | Read the stored sample message and stack of one group in the triage run — the only way either reaches a model — and, where the group's environment declares `errors.detail`, run that query for the group (fingerprint in the env, never the command text) and return its capped output or its failure. Fenced like `app_error_triage`; every read is recorded (`app_error_detail_reads`, with whether the query ran and answered) and drawn on the Errors row. → [39](../v1/39-app-errors.md#the-detail-query)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `dependency_outcome`                     | Say what a failing build on a watched dependency-bot pull request turned out to be: `adapted` (fixed here), `upstream-bug` (the dependency regressed; needs `upstream_url`, takes `fixed_in`), `intended-break` (adapting is a migration) or `unclear`. Advertised on `pr-ci-failing`, refused off a `pr:<n>:ci` origin or on a pull request that is not a bot's, and written against the head the world holds. Anything but `adapted` holds CI dispatches on that head. → [37](../v1/37-bot-prs.md#when-ci-fails-on-one)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `sequence_submit`                        | Record the order the stories under a Feature should be worked in — one entry per story that waits, the stories it waits on and why, plus the `reason` for the order and the edge the agent would most like argued with. Not priority: an edge says starting early would mean throwing the work away. Fenced to `issue:<n>:sequence` origins, validated against the Feature's own open children, and it **holds nothing** — every story stays eligible until an operator accepts the proposal. → [33](../v1/33-story-sequencing.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `report_remedy`                          | Account for one return to a pull request: why CI was red or why a reviewer asked for changes, what settled it, and what would have caught it earlier. Two enums and a line. Fenced to `pr:<n>:ci` and `pr:<n>:comments` origins, which are also where its `kind` comes from. A record that gates nothing; where `lessons.minGoals` is on, its `cause` and `guard` are what the repo-lesson grouping reads. → [18](../v1/18-observability.md#causes-why-the-fleet-came-back)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `report_remedy`                          | Account for one return to a pull request: why CI was red or why a reviewer asked for changes, what settled it, and what would have caught it earlier. Two enums and a line. Fenced to `pr:<n>:ci` and `pr:<n>:comments` origins, which are also where its `kind` comes from. A record that gates nothing; where `lessons.minGoals` is on, its `cause` and `guard` are what the repo-lesson grouping reads. → [observability](observability.md#the-remedies-record)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `lesson_conclude`                        | Finish a repo lesson: `outcome` (`pull_request`, `ticket` or `nothing`), `fix` (`code`, `guard`, `contradiction`, `note`), `title`, `summary`, `reason`. **No `body`**: the harness renders the pull request's description — plain cause and place, every miss's report, then the agent's `summary` and `reason` under their own heading — citing every pull request as a full URL, and labels and watches it; a ticket is filed with the lesson label and no watch label. Fenced to the draft's own task on a `lessons:draft:<id>` origin, once. A `pull_request` for a group another fleet's open or merged lesson already covers opens nothing and settles `nothing`, answering with that pull request's URL. Advertised to `repo-lesson` alone. → [41](../v1/41-repo-lessons.md#the-outcome)                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `validation_amend`                       | Correct the validation plan for the goal this agent is working: add or amend checks, withdraw one with a reason, declare a resource. **Merge-only** — an omitted check is untouched. Open to every agent on the goal; refused to the **validation planner**, which has `validation_plan` and speaks for the whole set. → [20](../v1/20-validation.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `validation_plan`                        | Declare the **whole** validation check set for a delivered goal, with a note saying where it departed from the plan's hint. Omission is withdrawal. Two dispatches may call it — the **assessor** that has just answered `delivered`, and the **validation planner** — declared once in `checkSetAuthoringIssue`, and it is refused from any other origin **and for a goal with no standing delivery**, so a set is never written against code that may still move. Declaring no checks is a complete answer and requires `emptyReason`. Refused outright, naming the flag, where `validation.checkSets` is off — it stays in the assessor's `tools/list` there, and a set no rule would put to anybody is worse than a refusal. → [20](../v1/20-validation.md#one-agent-two-outputs), [the gate](../v1/20-validation.md#the-authoring-gate)                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -168,7 +168,7 @@ delivering the issue, `conclude_part` for a part agent, `assess_issue` for an as
   A **replan** is refused: the plan row would go on owning the issue while the delivery parked pickup,
   and any part already dispatched would keep running underneath a goal marked delivered. A **standing
   shortfall** is refused because writing a delivery clears it through the exclusion matrix
-  ([14](../v1/14-persistence.md#issue-verdicts-and-the-exclusion-matrix)) — the harness overturning its own
+  ([store](store.md#issue-verdicts-and-the-exclusion-matrix)) — the harness overturning its own
   better-informed judgement with its less-informed one, silently.
 
 It routes through `AgentManager.recordGoalMet` for the `goalMet` event, so the cockpit repaints on the
@@ -274,7 +274,7 @@ PR's CI status or review comments had to shell out, which is provider-coupled (n
   the merge was assumed" (`inferred`) — rule `issue-assess`'s agent is the reader stage 1 recorded that
   distinction for. The lookup is `Store.listWorkSubtree`, in the tool layer rather than in the pure
   `worldRead.ts`, and nothing here imports the fold, so the dispatcher-side lens property in
-  [`14-persistence.md`](../v1/14-persistence.md) is untouched.
+  [store](store.md) is untouched.
 - **`ref` is suffix-tolerant, kind-strict.** `pr:42:ci`, `issue:12:part:schema` and `issue:12:plan` all
   name their world item, so the origin ref from `_status.origin` passes back verbatim; bare `42` and
   `#42` work too. Omitting `ref` defaults to the caller's own origin. A prefix that contradicts `kind`
@@ -553,7 +553,7 @@ resolved from the credential.
   which gates nothing and exists to _release_ work. They are mutually exclusive — writing either
   clears the other, in the store — and they are separate tables rather than one with a polarity
   column precisely because every reader of the first holds and the second must never be mistaken for
-  one (see [`14-persistence.md`](../v1/14-persistence.md)).
+  one (see [store](store.md)).
 - **Its answer on `delivered` asks for the check set**, where the goal has a plan and nobody has
   written one. The assessor writes the set in the same turn ([20](../v1/20-validation.md#one-agent-two-outputs)),
   and the rule appends that instruction to the prompt — but a prompt is operator-overridable and this
@@ -624,7 +624,7 @@ identity structural as everywhere else — no issue argument, the origin resolve
   with `unclear`: a goal nobody can start from has no work to size. A proposal that differs from what is
   standing is pinned by the handler after the verdict is recorded (the `handleAppraisal` seam), and
   recorded with an undo for the operator ([43](../v1/43-handled-for-you.md)); the tool's own reply says so.
-  → [02](../v1/02-configuration.md#the-gate-the-appraiser-proposes-a-human-confirms)
+  → [issue-pickup](issue-pickup.md#the-gate-the-appraiser-proposes-a-human-confirms)
 
 - **`investigate` is honoured only with `workable`** and dropped otherwise: true when the ticket reports
   a bug whose cause is not known yet. It is not stored: the handler awaits the `investigateLabel` seam,
@@ -805,7 +805,7 @@ names a pull request**: it comes from the caller's origin.
   here rather than on `report_remedy`: one dispatch answers every unhandled thread on a pull request
   and files **one** remedy, so a cause counts dispatches where this counts threads. The two readings
   are orthogonal — `report_remedy` says _why_ the fleet came back, this says _what the thread was
-  about_. → [18](../v1/18-observability.md#which-part-of-the-code-a-review-thread-was-about)
+  about_. → [observability](observability.md#which-part-of-the-code-a-review-thread-was-about)
 - **The body is at most 600 characters** (`MAX_REPLY_CHARS`). Given room, agents fill it with
   verification logs, test counts, restructurings tried and reverted, apologies and repeats of their
   earlier replies — a wall the reviewer reads once per thread. The schema says what to write: lead
@@ -892,12 +892,12 @@ is not told about and does not call itself.
 
 `scratch_append` takes `note` and `topic` only, and its description asks for no reasoning. Asking an
 agent to record what it chose, why, and the alternatives it rejected trips the model API's safeguards
-(`[reasoning_extraction]`, [18](../v1/18-observability.md#api-errors)), so neither a prompt nor a tool
+(`[reasoning_extraction]`, [observability](observability.md#api-errors)), so neither a prompt nor a tool
 argument asks for it. Forks already recorded are kept, so nothing written is lost;
 `test/witnessLog.test.ts` holds what is left:
 
 - **The column.** `scratch_entries.decision` holds a `PadDecision` as JSON, null on a note, with its
-  `ColumnMigrations` entry, `SCRATCH_COLUMNS` ([14](../v1/14-persistence.md#migrations)). No new row gets one.
+  `ColumnMigrations` entry, `SCRATCH_COLUMNS` ([store](store.md#migrations)). No new row gets one.
 - **The readers.** A stored fork is still drawn apart from a note in the notepad modal
   ([17](../v1/17-cockpit.md#the-notepad-modal)), replayed by `padTestimony`, and read by the retrospective.
 
@@ -2094,7 +2094,7 @@ Four rules the recording keeps:
   fleet is reporting.
 
 Arguments are the one column that is ever cleared — after `mcpArgsRetentionDays`
-([02](../v1/02-configuration.md)), and the row stays. → [14](../v1/14-persistence.md#mcp-calls)
+([configuration](configuration.md)), and the row stays. → [store](store.md#mcp-calls)
 
 ## Degradation
 

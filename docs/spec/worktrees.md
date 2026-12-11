@@ -42,7 +42,7 @@ The executor depends on the `Worktrees` **interface**, not the class:
 `ensure`/`ensureReadOnly`/`remove`/`deleteBranch` is the whole of what it and the reap in `system.ts`
 ask for, and a seam wider than its consumer is a fake with behaviour nobody checks. `WorktreeManager` is the real implementation, wired by default;
 `FakeWorktreeManager` is the injected one, and it **models the pool too** (see
-[19](../v1/19-development.md)) — a fake still keyed on the branch would hand every branch its own path and
+[development](development.md)) — a fake still keyed on the branch would hand every branch its own path and
 keep every test green while the real manager leased slots. This is git's **write** side, given the
 same seam as its read side in `GitObserver` ([git](git.md#the-module)).
 
@@ -419,7 +419,7 @@ from the survey, so the retry terminates at the pool's size with no counter to t
 
 - **Once, not once a pulse.** A standing condition recorded every pulse is a hundred rows an hour of
   one fact, in the one place where shape means "something threw once"
-  ([18](../v1/18-observability.md#the-error-log)) — the same reasoning that keeps the
+  ([observability](observability.md#the-error-log)) — the same reasoning that keeps the
   [repeating refusal](execution.md#a-refusal-that-keeps-repeating) off the error log and on the queue rail.
 - **The fault names the processes, not the errno.** `slotUnusable` says which slot, what git refused,
   and which processes were **still** holding it after the sweep — asked, like the sweep before it,
@@ -507,13 +507,13 @@ slot forward in time, never into existence on a deployment that was not going to
 Warming runs between cycles and a manual cycle can start under it, so two `git worktree` mutations on
 one repository are now reachable; the queue is what keeps them from being concurrent.
 
-`prewarmWorktrees` ([02](../v1/02-configuration.md#repository)) turns it off, and warming is skipped while
+`prewarmWorktrees` ([configuration](configuration.md#repository)) turns it off, and warming is skipped while
 dispatch is paused — there is nothing to be early for.
 
 ## Exhaustion
 
 Pool size is the **live** agent cap plus a slack of two, and there is no setting for it: the fleet has
-one size knob, `maxConcurrentAgents` ([02](../v1/02-configuration.md#repository)). Disk is bounded by it,
+one size knob, `maxConcurrentAgents` ([configuration](configuration.md#repository)). Disk is bounded by it,
 so twenty concurrent agents never mean an unbounded number of full checkouts.
 
 There is no separate pool size because one could only ever be wrong in one of two ways. Below the cap

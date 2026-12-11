@@ -205,14 +205,14 @@ test('scope drift reports writes outside a declared prefix, and nothing for an u
     file('agent-1', 'src/store/plans.ts'),
     file('agent-1', 'src/system.ts'),
     file('agent-1', 'src/storefront/x.ts'),
-    file('agent-1', 'docs/spec/14-persistence.md'),
+    file('agent-1', 'docs/spec/store.md'),
     file('agent-2', 'anything/at/all.ts'),
   ];
 
   const drift = planScopeDrift(tasks, files)(12, [declared, silent]);
   assert.equal(drift.length, 1);
   assert.equal(drift[0]?.partId, declared.id);
-  assert.deepEqual(drift[0]?.paths, ['src/storefront/x.ts', 'docs/spec/14-persistence.md']);
+  assert.deepEqual(drift[0]?.paths, ['src/storefront/x.ts', 'docs/spec/store.md']);
 });
 
 test('the four spellings of the repository are one declaration, and none of them drift', () => {

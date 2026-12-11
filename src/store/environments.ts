@@ -14,7 +14,7 @@ import type Database from 'better-sqlite3';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const ENVIRONMENT_COLUMNS: ColumnMigrations = {
   goal_arrivals: { watched_at: 'TEXT', sheeted_at: 'TEXT' },

@@ -31,7 +31,7 @@ from scouting as the first, recommended option.
   `src/config/configFields*.ts`. A misspelled key is refused at boot or, worse, ignored.
 - **Personal keys go in `lubbdubb.config.json`, team keys in `lubbdubb.project.json`.** `repoRoot`
   and `remoteValidation.tenants` may never be in the project file. Don't copy a key the project file
-  already sets into the personal one: it freezes the team's value. → `docs/v1/02-configuration.md#the-project-layer`
+  already sets into the personal one: it freezes the team's value. → `docs/spec/configuration.md#the-project-layer`
 - **Editing an existing file:** change only the keys you mean to, and keep its comments and order.
 - **Lists replace, they don't merge.** A personal `environments` or `extensions` wipes the project's.
 - **Prefer the lightest option**: a default over a key, a shell command over an extension, no skill

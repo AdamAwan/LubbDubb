@@ -1,4 +1,4 @@
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 import { TASKS_SCHEMA } from './schema/tasks.js';
 import { JOBS_SCHEMA } from './schema/jobs.js';

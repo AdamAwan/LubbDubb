@@ -21,7 +21,7 @@ export interface FleetStall {
   refusal: string | null;
 }
 
-/** One window of event-loop delay, in milliseconds. → docs/spec/18-observability.md#the-runtime-watch */
+/** One window of event-loop delay, in milliseconds. → docs/spec/observability.md#the-runtime-watch */
 export interface EventLoopWindow {
   at: string;
   windowMs: number;
@@ -38,7 +38,7 @@ export interface SlowRead {
   lastAt: string;
 }
 
-/** One timed step of a cycle. → docs/spec/18-observability.md#where-the-time-goes */
+/** One timed step of a cycle. → docs/spec/observability.md#where-the-time-goes */
 export interface CycleStepTiming {
   phase: string;
   step: string;

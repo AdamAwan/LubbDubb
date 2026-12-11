@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import type { Remedy, RemedyInput, RemedyKind } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class RemedyStore {
   constructor(private readonly ctx: StoreContext) {}

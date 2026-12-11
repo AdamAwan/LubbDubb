@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 /* Two sentences of lede and a handful of short bullets under it. The caps were
    1200 and 2000, which is four paragraphs — long enough that the board's one

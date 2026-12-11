@@ -2,7 +2,7 @@ import type { Agent, Issue, IssueRun, IssueSpend, LocalRun, TaskSummary, WorkNod
 import { issueOriginRole, issueSubtreeNumber, obstacleOriginId } from '../issueOrigins.js';
 import { rollUpIssueSpend, roundUsd, unmeasured } from './issueSpend.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 export type SpendPhase =
   'deliberation' | 'build' | 'ci' | 'landing' | 'evidence' | 'local' | 'obstacle' | 'job' | 'other';

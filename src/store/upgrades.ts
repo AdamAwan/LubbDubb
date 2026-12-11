@@ -2,7 +2,7 @@ import { IDLE_INTENT } from '../selfUpdate/upgradePlan.js';
 import type { UpgradeIntent, UpgradeState } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class UpgradeStore {
   constructor(private readonly ctx: StoreContext) {}

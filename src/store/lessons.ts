@@ -10,7 +10,7 @@ import type {
 } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md, docs/spec/41-repo-lessons.md#the-record-and-the-desk
+// → docs/spec/store.md, docs/spec/41-repo-lessons.md#the-record-and-the-desk
 
 const COLUMNS =
   'id, group_key, kind, cause, place, goals, misses, status, task_id, fix, title, summary, reason, ' +

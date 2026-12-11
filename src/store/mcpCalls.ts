@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import type { McpCall, McpCallInput } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class McpCallStore {
   private lastCompactedAt: number | null = null;

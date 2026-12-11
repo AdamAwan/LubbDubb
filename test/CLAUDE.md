@@ -10,7 +10,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   `process.cwd()`, so without `FakeWorktreeManager` the test cuts a **real branch in your checkout**
   and nothing deletes it. Use the real manager only when git behaviour _is_ the subject, pointed at a
   throwaway repo from `test/support/gitRepo.ts`, and with `FakeSlotProcesses` — its default **kills** live processes.
-  → [19](../docs/v1/19-development.md#why-a-test-must-not-dispatch-through-the-real-worktree-manager)
+  → [development](../docs/spec/development.md#why-a-test-must-not-dispatch-through-the-real-worktree-manager)
 - **`upstream` is a fake only through the test door.** The product's default is the real `gh` CLI
   against **AdamAwan/LubbDubb**; `buildSystem` in `test/support/system.ts` injects `FakeUpstreamIssues`
   unless the test passes its own. A test that builds a system any other way files live issues and
@@ -28,7 +28,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 - **A test that reads the project config layer injects `projectConfigFile`, or points `repoRoot` at
   a temp directory.** `lubbdubb.project.json` is read from `repoRoot`, and this repo is itself a
   LubbDubb target — the day one is committed here every test on the default starts merging it.
-  → [02](../docs/v1/02-configuration.md#the-project-layer)
+  → [configuration](../docs/spec/configuration.md#the-project-layer)
 - **A test touching `/api/plugin` injects `pluginCli` and a temp `desktopCredentialPath`**, or it installs into your own Claude Code. → [tool-channel](../docs/spec/tool-channel.md#the-plugin)
 - **Build a `System` with `buildSystem` from `test/support/system.ts`, never from
   `src/system/system.ts`.** The product's default spawner launches a real `claude` with the task's

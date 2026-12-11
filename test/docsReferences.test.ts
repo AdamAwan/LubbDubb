@@ -139,7 +139,7 @@ test('every spec opens with an Invariants list, each line linking its section an
   assert.deepEqual(
     problems,
     [],
-    `Each spec's Invariants lines are "- **rule** why. → [§](#section) · \`test/x.test.ts\`" or "· _no test_" (docs/spec/19-development.md#what-holds-the-documentation-honest):\n  ${problems.join('\n  ')}`,
+    `Each spec's Invariants lines are "- **rule** why. → [§](#section) · \`test/x.test.ts\`" or "· _no test_" (docs/spec/development.md#what-holds-the-documentation-honest):\n  ${problems.join('\n  ')}`,
   );
 });
 

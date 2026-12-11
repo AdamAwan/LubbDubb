@@ -115,7 +115,7 @@ on a `result` event, which closes a turn — so `costUsd` and `numTurns` say not
 still inside its first long turn, which is the run most worth watching. A step count ticked as the
 steps happen is the one measure of what an agent is doing that does not wait for it to stop doing it,
 and it is what lets the burn watch see a runaway mid-turn
-([18](../v1/18-observability.md#three-axes-because-money-alone-cannot-see-a-cheap-runaway)).
+([observability](observability.md#three-axes-because-money-alone-cannot-see-a-cheap-runaway)).
 
 `SessionFactory` builds one from an `AgentSessionSpec` (`command`, `args`, `cwd`, `env`, `sessionId`,
 `resume`).
@@ -219,7 +219,7 @@ Points that are load-bearing:
   as a failed agent at spawn. The policy the value is resolved from has three levels — a pin on the
   goal, then the rule, then the fleet default — and the pin is keyed on the dispatch's _origin_, never
   on the run, so a retry and a re-dispatch resolve what the first attempt resolved.
-  → [02](../v1/02-configuration.md#model-assignment-by-rule), [02](../v1/02-configuration.md#pinning-one-goal-to-a-profile)
+  → [runtime](runtime.md#model-assignment-by-rule), [issue-pickup](issue-pickup.md#pinning-one-goal-to-a-profile)
 - **`--permission-mode` is per-launch too, and for a reason `--model` does not have: the two are one
   decision.** The fleet-wide `agentPermissionMode` is the value unless the task's profile named its
   own, in which case the profile's wins — resolved at _dispatch_ beside the model and stored on the
@@ -227,7 +227,7 @@ Points that are load-bearing:
   field because a mode is a per-model fact: the default is `auto`, the smallest models do not take it,
   and `claude` answers a mode it will not accept the way it answers a re-used `--session-id` — exit 1,
   no stream event, an agent that reads as having died for no reason.
-  → [02](../v1/02-configuration.md#model-assignment-by-rule)
+  → [runtime](runtime.md#model-assignment-by-rule)
 - When a launch carries the tool channel, `MCP_PROTOCOL_ADDENDUM` is appended too — see
   [tool-channel](tool-channel.md).
 
@@ -274,6 +274,157 @@ line added to one makes every line already in it worth less.
 protocol from its own constants; anything else an agent must read is appended by the executor, at the
 one place every dispatch passes through. A launch path that could reach a store is a launch path that
 can put something in front of the whole fleet without anything ranking or gating it.
+
+### Model assignment by rule
+
+Planning an issue and triaging a red CI check are not the same problem, and `claudeArgs` is
+fleet-wide and all-or-nothing. `agentModels` (`src/agents/modelPolicy.ts`) assigns a model per _kind_
+of work:
+
+```json
+{
+  "agentModels": {
+    "profiles": {
+      "fast": {
+        "model": "haiku",
+        "permissionMode": "acceptEdits",
+        "autoApprove": true,
+        "rank": 1,
+        "description": "Mechanical, well-specified work."
+      },
+      "standard": { "model": "sonnet", "effort": "medium", "rank": 2, "description": "Ordinary feature and bug work." },
+      "deep": { "model": "opus", "effort": "medium", "rank": 3, "description": "Work whose shape is unclear." }
+    },
+    "default": "deep",
+    "byRule": {
+      "pr-ci-gate": "fast",
+      "issue-retro": "fast",
+      "issue-assess": "standard",
+      "pr-base-update": "fast",
+      "pr-base-update-conflict": "deep"
+    }
+  }
+}
+```
+
+- **The key is a `DISPATCH_RULES` id.** That id is already persisted on `Task.rule` and is already the
+  axis spend and the decision log group work by, so config, spend and the decision log share one
+  vocabulary rather than growing a second. → [05](../v1/05-dispatcher.md#the-rule-book)
+- **The rule id is the whole grain, so a rule with two costs is two rules.** The last pair in the
+  example is the case: `pr-base-update` merges a base the provider has already called clean, and
+  `pr-base-update-conflict` resolves a conflict by hand. As one id over one predicate's two arms,
+  with one profile, a deployment that wants a deep model on conflicts would buy one for routine base
+  merges too. On a provider with no `update_pr_branch` endpoint (Azure DevOps has none) that is not
+  hypothetical: the cheap arm dispatches an agent as well. Splitting the id is the mechanism this file offers for that; the two still share one
+  cooldown origin, because the split is about price, not about accounting.
+  → [05](../v1/05-dispatcher.md#pr-base-update--two-arms)
+- **A rule points at a named profile, and a profile is a model, the depth it runs at, and the
+  permission posture it launches under.** The indirection buys a name (`deep`, `fast`) that survives a
+  model being replaced: when a new model ships, one profile value changes and every rule pointing at it
+  follows. A profile carries nothing beyond those fields — no extra args. `claudeArgs` stays the single
+  global escape hatch, which structurally removes the risk of a profile's args clobbering the
+  `--allowedTools` MCP grants; every field a profile does carry is either a flag the harness emits
+  itself or a posture the harness reads, which is what keeps them out of that argument.
+- **The two fields resolve together, as one profile.** A lookup that fell back for the model and not
+  the effort could pair a cheap model with a depth chosen for an expensive one, so `resolveAgentProfile`
+  returns a whole profile or nothing.
+- **A profile also carries a `rank` and a `description`, and both are required.** Neither reaches the
+  command line, so neither widens the one-escape-hatch property above. `rank` orders the profiles
+  cheapest-first and must be unique: it is what lets the goal-profile gate say whether a proposal is
+  _cheaper_ or _deeper_ than what is standing, and what orders the cockpit's dropdowns. Declaration
+  order was the alternative and is not one — a key's position in a JSON object is not a value, and
+  reordering the block would silently re-rank the fleet. `description` is the whole of what the
+  appraiser is told about a deployment's profiles when it proposes one, so it is written as
+  instructions to an agent about when to pick this profile rather than as a note to the operator.
+- **`permissionMode` is optional, and it is there because a permission posture is a per-_model_ fact.**
+  `agentPermissionMode` is fleet-wide and its default is `auto`, which the smallest models do not
+  support — so a profile that pins such a model would launch on a mode it cannot take, and `claude`
+  answers that with exit 1 and no stream event, which reads to the harness as a process that died for
+  no reason ([10](#launch-arguments)). Set on a profile, it replaces
+  `agentPermissionMode` for that profile's launches and nothing else; omitted, the profile launches on
+  `agentPermissionMode`. It is resolved and stored with the model and the effort, on the same task row
+  and for the same reason: a boot-`resume` re-launches under the posture the conversation started on.
+- **`autoApprove` is optional, defaults to `false`, and it is the one field that removes a person from
+  the loop.** It is there because the same models that cannot take `auto` fall back to `acceptEdits`,
+  which auto-accepts file edits and nothing else — so on a `fast` profile every `git`, `gh` or `npm`
+  call the allow-list does not name reaches the backstop and blocks on the operator, which on a
+  mechanical profile is most of the work ([permission model](#permission-model)). Set
+  on a profile, `PermissionDesk.request` answers `allow` for that profile's agents itself, raising no
+  escalation. It is resolved at dispatch and stored on the task row beside the mode, so a
+  boot-`resume` keeps the posture the conversation started on and a profile edited mid-run does not
+  change what a live agent may do.
+- **What `autoApprove` grants is not what the allow-list grants, and the difference is the point.**
+  The allow-list names commands; this names an agent and allows it whatever it asks for, in a worktree
+  of the real repo with the operator's shell environment inherited — so it is `bypassPermissions` in
+  everything but the root refusal, scoped to one profile. It belongs on a profile whose work is
+  mechanical and whose model is cheap, and the reason it is per profile rather than fleet-wide is that
+  the deep profiles, which write the code that matters, keep the person at the desk.
+
+- **`effort` is optional, and omitting it is not the middle setting.** `claude --effort` takes
+  `low`/`medium`/`high`/`xhigh`/`max`, and the CLI's own default is the top of that ladder — so an
+  unassigned rule is the _expensive_ one, not the neutral one. This is the argument for setting
+  `default`: a policy that covers only some rules leaves the rest at the CLI's default depth.
+  A profile that omits `effort` passes no flag, which is what the smallest models need — they refuse
+  the flag outright, so a cheap model and a shallow depth are alternative levers, not composable ones.
+- **The model string, the effort level and the permission mode are unvalidated as _values_.** Only
+  the installed `claude` knows which models exist, which of them accept `--effort`, and which modes
+  each will take, so one being wrong fails at _spawn_ — as a failed agent — rather than at boot. The
+  mode is deliberately not checked against a list of known modes: the CLI gains modes, and an enum
+  here would refuse one the moment it ships.
+- **`default` covers every rule with no `byRule` entry, and every run dispatched outside a rule.** An
+  operator who sets only this has moved the whole fleet with one line. Omitted, an unassigned rule
+  carries neither flag.
+- **The whole block is optional.** Omitted, neither flag is ever passed.
+- **It merges whole**, not field by field like the policy blocks: an override that sets `agentModels`
+  replaces it, which is what lets one _remove_ an assignment rather than only add to it. It also means
+  a partial block is the whole policy — an operator who writes only `profiles` and `default` has
+  cleared every `byRule` entry they were copying from, rather than adding to them.
+
+Every rejection at load is by `validateAgentModels`, in `src/agents/modelPolicy.ts` — a pure function called
+from `loadConfig` (not only `loadDeploymentConfig`, or no test could reach it):
+
+- a profile written as a bare model string. Accepting both shapes would leave one config key with two
+  spellings, which is the drift the named profile exists to
+  end; refusing it by name stops a deployment on the old shape at boot, with the fix in the message,
+  rather than starting it with a profile the resolver reads as having no model;
+- an `effort` that is not one of the five levels, which would otherwise reach the CLI as a flag value
+  it rejects — at spawn, per agent, rather than once at boot;
+- a `permissionMode` that is present but not a non-empty string. Only its _shape_ is checked, for the
+  reason above: the set of modes lives in the installed CLI, not here;
+- a missing or non-numeric `rank`, a missing or empty `description`, or two profiles sharing a rank.
+  The first two are refused rather than defaulted because both have a _silent_ wrong answer available:
+  an inferred rank reads as a deliberate ordering, and an empty description makes every appraisal proposal
+  a guess that looks exactly like a judgement. A shared rank is refused because "deeper or cheaper
+  than what is standing" then has no answer;
+- a `default` or `byRule` value naming a profile that is not in `profiles`, which would otherwise
+  launch with no flag and read as working;
+- a `byRule` key that is not a **pipeline** rule id. Validated against `DISPATCH_PIPELINE` rather than
+  the whole registry: the `admission` and `terminal` entries (`cooldown-escalate`, `idle`) never reach
+  `action.rule`, so accepting one as a key would make the typo check weaker than it looks. A key that
+  can never match is the failure class the config rejections exist to prevent.
+
+#### No policy ships, and unset is not a default model
+
+The harness ships **no `agentModels` block**. `lubbdubb.config.example.json` carries a worked one —
+that file is the discovery surface for every other knob, and a mechanism nobody is told about is a
+defect — but it is an example to copy and edit, not a default in force.
+
+The reason is that a shipped default would have to name model strings, and the harness cannot check
+one: only the installed `claude` knows which models this deployment has. A wrong alias in a shipped
+default fails at **spawn**, as a failed agent on a deployment that configured nothing and changed
+nothing — precisely the invisible failure class the rest of this document exists to avoid. An
+operator who copies the example is choosing those strings, and owns them.
+
+So `resolveAgentProfile` returning `null` is a **meaningful value**, and it is not "the default
+model". It means _pass no flag_, and leave the choice to the CLI. The two are different in a way that
+matters for cost: the CLI's own effort default is the top of the ladder, so an unconfigured fleet is
+not sitting in the middle of the range — it is at the expensive end of it, which is the observation
+that motivates configuring the block at all.
+
+Resolution happens **once, at dispatch** (`ActionExecutor.recordDispatchTask`), and the resolved
+_strings_ are stored on the task as `model` and `effort`, beside the `profile` name they came from and
+the `profileSource` that names which level of the chain below answered — see
+[10](#launch-arguments) and [store](store.md).
 
 ## Permission model
 
@@ -322,13 +473,13 @@ row says afterwards which dispatches were never gated. Null on that column is of
 commands; this names an agent and allows it whatever it asks for, in a worktree of the real repo with
 the operator's shell environment inherited. Being per profile is the whole of the containment: the
 cheap, mechanical profiles run unattended, and the deep ones — the ones writing the code that
-matters — keep the person at the desk. → [02](../v1/02-configuration.md#model-assignment-by-rule)
+matters — keep the person at the desk. → [runtime](runtime.md#model-assignment-by-rule)
 
 `agentPermissionMode` is available, root-refusal caveat included. Its **default is `auto`**,
 which leaves both mechanisms above exactly as they are: the allow-list is evaluated first either way,
 and what `auto` declines to take on itself still reaches the backstop rather than a prompt nobody is
 at. A profile may override the mode for its own launches — the model and the posture it can launch
-under are one decision → [02](../v1/02-configuration.md#model-assignment-by-rule).
+under are one decision → [runtime](runtime.md#model-assignment-by-rule).
 
 ### Reading outside the worktree
 
@@ -816,12 +967,12 @@ still writes the row it was going to run before abandoning it.
 ### Lifting a live run to another profile
 
 A profile is chosen when work is dispatched, from the rule that raised it and whatever pin stands over
-it ([dispatch](dispatch.md#prompt-templates), [02](../v1/02-configuration.md)) — and the thing that most
+it ([dispatch](dispatch.md#prompt-templates), [configuration](configuration.md)) — and the thing that most
 reliably says a job was priced wrong is **watching it being worked**. A CI conflict that reads as a
 mechanical rebase and turns out to be two features disagreeing is the standing case: by the time an
 operator can see it, a `fast` agent is an hour into it. The **burn watch** is what shortens that "by
 the time": it flags the run on spend, steps or runtime and names the rung above its profile in the
-notice ([18](../v1/18-observability.md#the-burn-watch)). It never lifts anything itself — a lift throws away
+notice ([observability](observability.md#the-burn-watch)). It never lifts anything itself — a lift throws away
 the work in flight and spends more to redo it, which is not a call a threshold can make. `AgentManager.lift(agentId, profile)`, reached
 through [`POST /api/agents/:id/profile`](../v1/16-http-api.md#post-apiagentsidprofile), moves that run onto
 another profile without giving up what it has learnt.
@@ -1050,7 +1201,7 @@ the question it parked on — the dismissal hangs off the requeue/remove verdict
 and dismissing on a read that came back empty is how a store bug becomes a silently emptied inbox.
 
 Both paths record the dismissal in `context.dismissal` and in the decision log under the synthetic
-cycle id `agent-lifecycle` ([18](../v1/18-observability.md#the-decision-log)), so a cleared question leaves
+cycle id `agent-lifecycle` ([observability](observability.md#the-decision-log)), so a cleared question leaves
 a trace like any other outcome.
 
 ### Auto-resume on a mid-run crash
@@ -1104,7 +1255,7 @@ Two fences keep it that narrow. **Only under `applying`**, so a restart that was
 restores nothing. And **only `interrupted`**: a `crashed` row never got the chance to write an
 ending, so something else killed that agent between the handoff and the restart, and its work is in a
 state nobody has looked at. Anything not restorable — no session id, worktree gone — lands in the
-panel with the reason `restorability` already wrote. Full flow: [21](../v1/21-self-update.md#coming-back-up).
+panel with the reason `restorability` already wrote. Full flow: [self-update](self-update.md#coming-back-up).
 
 ### Kill vs interrupt vs interruptAll
 
@@ -1162,7 +1313,7 @@ cannot be — once the root pid is gone there is nothing left to walk from. That
 ([worktrees](worktrees.md#reclaiming-an-orphaned-directory)).
 
 The reaper is **injected**, in the composition root, and wired to the real implementation **only
-alongside the real transports**: it signals whatever pid it is handed, and an injected `backend` or
+alongside the real transports**: it signals whatever pid it is handed, and an injected
 `streamSpawner` scripts a process whose pid belongs to something else entirely on the host running the
 suite. With a fake transport in place the default is a no-op, and a test that wants to observe the
 reap injects its own recorder (`buildSystem`'s `reapProcessTree`). Tests:
@@ -1333,7 +1484,7 @@ Both halves come off the stream transport, and they are not interchangeable.
 - **Per-turn spend.** Each `result` event's cumulative `total_cost_usd` / `usage` / `num_turns`
   becomes a `usage` event. `Store.recordAgentUsage` writes the cumulative values onto the `agents` row
   (cache tokens folded into input, and the read/write split kept apart beside it —
-  [18](../v1/18-observability.md#the-cached-share-is-stored-not-inferred)) **and** the cost _delta_ as a
+  [observability](observability.md#the-cached-share-is-stored-not-inferred)) **and** the cost _delta_ as a
   timestamped `usage_events` row, so rolling 5h/7d cost windows are a plain `SUM` over the window.
 - **The account's usage windows.** The subscriber 5h/weekly limits, read off `rate_limit_event` —
   below. `usage.rateLimits` is null when nothing has reported any (API-key auth, an older CLI, a fleet
@@ -1357,7 +1508,7 @@ the other place they appear, never renders without a TUI):
 `utilization` is a fraction — the status line's `used_percentage` over 100 — and is scaled on the way
 in, so `AccountRateLimits` holds the status line's percentages. `StreamJsonSession` emits it as
 `limits`(`AccountRateLimits`); `AgentManager` lands it in `account_rate_limits`, one row for the whole
-fleet ([14](../v1/14-persistence.md)), because every live agent reports the same account.
+fleet ([store](store.md)), because every live agent reports the same account.
 
 Three things this must keep straight:
 

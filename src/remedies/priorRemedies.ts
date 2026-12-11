@@ -1,7 +1,7 @@
 import type { Remedy } from '../types.js';
 import { CAUSE_COPY } from './remedies.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 const MAX_ROWS = 6;
 

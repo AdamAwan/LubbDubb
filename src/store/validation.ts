@@ -25,7 +25,7 @@ import {
 } from './rows/validation.js';
 import { isReworded, mergeCheck } from '../validation/checkMerge.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const VALIDATION_COLUMNS: ColumnMigrations = {
   validation_checks: {
@@ -63,7 +63,7 @@ export const VALIDATION_COLUMNS: ColumnMigrations = {
   // `released_at` arrived with the acceptance gate. Null on a row written before it means "authored
   // and never proposed", which the gate would read as a set still waiting on an operator — every
   // deployment's live sets held at once. `releaseValidationPlansFromBeforeTheGate` is the backfill,
-  // gated on this report. → docs/spec/14-persistence.md#when-a-null-means-something
+  // gated on this report. → docs/spec/store.md#when-a-null-means-something
   validation_plans: { released_at: 'TEXT' },
 };
 
@@ -527,7 +527,7 @@ export class ValidationStore {
  * at once — sheets stop assembling and `validate-check` stops dispatching, with nothing red. Gated on
  * `ensureColumns`' report of having just added the column, because a pass on every boot would release
  * the set an operator is being asked about right now.
- * → docs/spec/14-persistence.md#when-a-null-means-something
+ * → docs/spec/store.md#when-a-null-means-something
  */
 export function releaseValidationPlansFromBeforeTheGate(db: Database.Database): void {
   db.prepare(

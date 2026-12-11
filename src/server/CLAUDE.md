@@ -8,7 +8,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 
 - **Anything in `main.ts` that can start an agent goes _below_ the signal handlers.** A Ctrl-C
   above them takes Node's default path, which runs no handler: agents launched, not reaped, not
-  recorded. → [21](../../docs/v1/21-self-update.md#where-the-shutdown-handlers-are-registered)
+  recorded. → [self-update](../../docs/spec/self-update.md#where-the-shutdown-handlers-are-registered)
 
 ## Routes
 

@@ -11,7 +11,7 @@ import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { workedAsOnePart } from './support/plans.js';
 
-// → docs/spec/18-observability.md#the-burn-watch
+// → docs/spec/observability.md#the-burn-watch
 
 const PROFILES = {
   fast: { model: 'haiku', rank: 1, description: 'mechanical work' },

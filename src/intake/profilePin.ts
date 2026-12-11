@@ -63,7 +63,7 @@ export async function applyProfilePin(
   return { ok: true, profile: wanted, answered };
 }
 
-// → docs/spec/02-configuration.md#pinning-one-goal-to-a-profile
+// → docs/spec/issue-pickup.md#pinning-one-goal-to-a-profile
 
 export function standingProfile(
   labels: string[] | undefined,
@@ -73,7 +73,7 @@ export function standingProfile(
   return resolveModelTag(labels, labelPrefix, models).profile ?? models?.default ?? null;
 }
 
-// → docs/spec/02-configuration.md#pinning-one-goal-to-a-profile
+// → docs/spec/issue-pickup.md#pinning-one-goal-to-a-profile
 
 interface PinLookup {
   goal: (issueNumber: number) => string | null;

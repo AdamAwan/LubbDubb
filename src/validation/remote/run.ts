@@ -284,7 +284,7 @@ export class RemoteRunDesk extends EventEmitter {
       })
       .catch((err: unknown) => {
         // Never a swallowed catch: the operator is told, and the harness records it.
-        // → docs/spec/18-observability.md
+        // → docs/spec/observability.md
         this.deps.errors?.record({
           source: 'cycle',
           message: `the tenant commands for ${environmentName} threw: ${(err as Error).message}`,

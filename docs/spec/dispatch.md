@@ -195,7 +195,7 @@ a second copy of the ordering, and would rot as one. Order lives in one array, a
   `prediction-judge` and `obstacle-repair`. Each keeps a `RULE_TOOLS` row of `[]`. The two goal-scoped
   ones keep their `issueOrigins.ts` families (`criteria-alignment`, `prediction-judge`, both
   `deliberation`), and `obstacle-repair`'s `obstacle:<id>` origin keeps `obstacleOriginId` and the
-  `obstacle` spend phase ([18](../v1/18-observability.md)), because their tasks and spend are persisted under
+  `obstacle` spend phase ([observability](observability.md)), because their tasks and spend are persisted under
   those origins and must still read as what they were.
 - **`supervisor`** — `supervisor-run`, the worker a goal's supervisor briefed itself: a free move no
   rule offers ([moves](moves.md#free-moves)). It has no position in the pipeline; it is in the
@@ -599,7 +599,7 @@ is no second list to keep in step with it. What each stage contributes:
 
    The two are the same kind of agent doing the same read, which reads like an argument for one rule
    answering both — and the saving would be real, a whole dispatch per goal. What refuses it is the
-   **profile**: the appraisal is the stage that _mints_ the pin ([02](../v1/02-configuration.md#the-gate-the-appraiser-proposes-a-human-confirms)),
+   **profile**: the appraisal is the stage that _mints_ the pin ([issue-pickup](issue-pickup.md#the-gate-the-appraiser-proposes-a-human-confirms)),
    and a divergent proposal **holds the funnel until a human answers it**. So the appraiser runs on its
    own `byRule` entry, deliberately cheap, and the planner resolves onto whatever the pin says. One
    merged agent would have to pick a profile before anything about the goal is known: plan every goal at
@@ -704,7 +704,7 @@ priority flag, clears either, because both hold work only until the operator say
 open question are the operator's to overrule ([40](../v1/40-discussions.md#an-open-question-holds-the-story)).
 
 An override is written by `POST /api/upnext/order` (replace-all) and pruned once its origin stops
-being tracked — see [16](../v1/16-http-api.md) and [14](../v1/14-persistence.md).
+being tracked — see [16](../v1/16-http-api.md) and [store](store.md).
 
 ### Pricing one queued row
 
@@ -724,7 +724,7 @@ two columns on one, because "do this sooner" and "do this cheaper" are independe
 operator who makes one has made nothing of the other.
 
 It is the **narrowest and highest-precedence level of the pin chain**, ahead of the plan's part
-profile and the goal's tag ([02](../v1/02-configuration.md#pinning-one-goal-to-a-profile)): those are
+profile and the goal's tag ([issue-pickup](issue-pickup.md#pinning-one-goal-to-a-profile)): those are
 standing statements about work, this is a person reading the queue as it stands now. The chain is
 applied in one place — `StageContext.pinFor`, where a candidate becomes a dispatched action — and
 the override is consulted _outside_ `pinnedProfileFor` because it is keyed on the whole origin
@@ -782,7 +782,7 @@ stayed exactly where it was — the operator's most common instruction, _get thi
 first_, applied and reported applied, and acted on by no agent.
 
 A **container** is `isContainerIssue`'s answer, off the deployment's `containerTypes`
-([02](../v1/02-configuration.md)), which is why `expeditedOrigins` takes them: on a flat tracker nothing is
+([configuration](configuration.md)), which is why `expeditedOrigins` takes them: on a flat tracker nothing is
 a container, every flag covers exactly the goal it names, and this paragraph describes no behaviour at
 all. A flagged number the mirror does not hold is kept as itself rather than dropped — a mark on work
 the harness cannot see is still the operator's instruction, and the subtree of origins under it is
@@ -1186,7 +1186,7 @@ vocabulary from the assessor's side and `test/issueOriginVocabulary.test.ts` fro
 It is answered from `ctx.tasks`, **never from the work graph**. The graph is keyed on these same
 origin strings, which is why it reads like a graph query; it is the same question asked of the source
 the dispatcher already holds. Nothing in `src/dispatcher/` reads the graph — see
-[`14-persistence.md`](../v1/14-persistence.md).
+[store](store.md).
 
 **It fails open**: a spent attempt cap writes no verdict and raises **no escalation**, and the issue
 is left as though it had never been assessed, because holding it on a spent cap turns any assessor
@@ -1399,7 +1399,7 @@ that up, and neither is visible at the call site:
   a goal's rows survive only while nobody else writes 200 on top of them — and the decision section
   renders that as "No decisions are recorded against this issue", a denial rather than a truncation.
   `listDecisionsForGoal` is the goal-scoped read the dossier uses instead
-  ([14](../v1/14-persistence.md)).
+  ([store](store.md)).
 
 The decision log is the one rendered as **shape, then exceptions**, because it is both the noisiest
 list and the least individually informative: a dispatch that was executed says only that the harness
@@ -1688,7 +1688,7 @@ for the other. One pass in `prCiFailing.ts` builds both, off that one boolean.
 prompt, and an instruction to escalate if it cannot resolve cleanly. Unchanged.
 
 **Why two ids and one origin.** `agentModels.byRule` keys on the rule id
-([02](../v1/02-configuration.md#model-assignment-by-rule)), so a single id priced conflict resolution and a
+([runtime](runtime.md#model-assignment-by-rule)), so a single id priced conflict resolution and a
 routine base merge on one profile — and on a provider with no `update_pr_branch` endpoint (Azure
 DevOps has none) _both_ arms dispatch an agent, so the cheap arm's existence is not what saves the
 deployment from paying deep-model prices for a base merge. The **origin stays one**
@@ -1732,7 +1732,7 @@ was busy with something it never staffed.
 `PUT /repos/{owner}/{repo}/pulls/{n}/update-branch`, Azure DevOps has no equivalent, and a repository
 can refuse the write. Both show up on the decision row — `skipped` for "this provider cannot", audited
 and _not_ an error, `rejected` for a failure, which is also recorded through `errors.record`
-([18](../v1/18-observability.md)). `directActUnperformed` reads that row back out of `recentDecisions` on
+([observability](observability.md)). `directActUnperformed` reads that row back out of `recentDecisions` on
 the next pulse and builds the concern as the dispatch it always was, with the same
 `pr-base-update-behind` prompt. So the memory is the audit log — the same place the cooldown reads its
 attempts, which is what stops the two holding different opinions about what has been tried — and the
@@ -1825,7 +1825,7 @@ interpolated into it, are five things:
   are failing but held (`src/ci/ciPolicy.ts`).
 - **`priorCiRemediesNote`** — what the last few reds on **these** checks turned out to be, according
   to the agents that fixed them (`src/remedies/priorRemedies.ts`,
-  [18](../v1/18-observability.md#the-note-a-later-dispatch-carries)). Scoped to the checks that are red now
+  [observability](observability.md#the-note-a-later-dispatch-carries)). Scoped to the checks that are red now
   and empty when the record says nothing about them, so a fresh deployment's prompt is byte-identical
   to a build without it.
 - **`remedyAskNote`** — the ask to call `report_remedy` before finishing (one sentence of it, on what

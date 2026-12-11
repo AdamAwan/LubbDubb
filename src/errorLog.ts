@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import type { Store } from './store/store.js';
 import type { ErrorLogEntry, ErrorLogInput } from './types.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 export interface ErrorRecorder {
   record(input: ErrorLogInput): ErrorLogEntry;

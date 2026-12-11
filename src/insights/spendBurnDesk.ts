@@ -3,7 +3,7 @@ import type { Agent, TaskSummary } from '../types.js';
 import { burnPass, type BurnPolicy } from './spendBurn.js';
 import { orderedProfiles, type AgentModels } from '../agents/modelPolicy.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 interface BurnWorld {
   agents: readonly Agent[];

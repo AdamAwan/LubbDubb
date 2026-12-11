@@ -4,7 +4,7 @@ import type { CiPolicy } from '../ci/ciPolicy.js';
 import type { RuntimeControl } from '../runtimeControl.js';
 import type { ExtraMcpServer } from '../types.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 export interface ConfigChange {
   path: string;

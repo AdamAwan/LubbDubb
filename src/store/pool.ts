@@ -12,7 +12,7 @@ import type {
 } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const POOL_RETIRED_TABLES: readonly string[] = ['pool_claims'];
 

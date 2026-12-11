@@ -8,7 +8,7 @@ import { composeFaultReports, leakTerms } from './compose.js';
 import { HARNESS_TREES, wordsOf } from './scrub.js';
 import type { SuggestionContext } from './suggestion.js';
 
-// → docs/spec/18-observability.md#reporting-a-fault-to-lubbdubb
+// → docs/spec/observability.md#reporting-a-fault-to-lubbdubb
 
 const READ_BATCH = 32;
 const RUNTIME = `node ${process.versions.node.split('.')[0]} · ${process.platform}`;

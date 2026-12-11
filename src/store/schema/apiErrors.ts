@@ -1,6 +1,6 @@
 export const API_ERRORS_SCHEMA = `
 -- One row per agent turn the model API refused ("API Error: ..."), read off the
--- stream transport's result event (docs/spec/18-observability.md#api-errors).
+-- stream transport's result event (docs/spec/observability.md#api-errors).
 -- kind is 'safeguards' for a usage-policy flag, 'other' for anything else; code is
 -- the bracketed Details tag, e.g. reasoning_extraction.
 CREATE TABLE IF NOT EXISTS api_errors (

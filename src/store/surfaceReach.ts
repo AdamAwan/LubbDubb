@@ -1,7 +1,7 @@
 import type { SurfaceReach, SurfaceReachInput } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class SurfaceReachStore {
   private lastPrunedAt: number | null = null;

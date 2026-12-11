@@ -1,13 +1,13 @@
 import type Database from 'better-sqlite3';
 import { ReadMemo } from './readMemo.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export type Clock = () => string;
 
 export const systemClock: Clock = () => new Date().toISOString();
 
-/** Told how long each memoised `get`/`all` took. → docs/spec/14-persistence.md#reads-are-timed */
+/** Told how long each memoised `get`/`all` took. → docs/spec/store.md#reads-are-timed */
 export interface ReadObserver {
   now(): number;
   read(sql: string, ms: number): void;
@@ -68,7 +68,7 @@ export function labelsById(
   if (ids.length === 0) return new Map();
   const { table, column } = LABEL_SOURCES[source];
   const holes = ids.map(() => '?').join(',');
-  // A variable-length `IN` list is not memoised: → 14-persistence.md#compiled-statements-are-memoised-per-connection
+  // A variable-length `IN` list is not memoised: → docs/spec/store.md#compiled-statements-are-memoised-per-connection
   const rows = ctx.db.prepare(`SELECT id, ${column} AS label FROM ${table} WHERE id IN (${holes})`).all(...ids) as {
     id: string;
     label: string;

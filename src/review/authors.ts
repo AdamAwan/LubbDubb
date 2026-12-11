@@ -1,6 +1,6 @@
 import type { PrReviewThread } from '../types.js';
 
-// → docs/spec/18-observability.md#telling-a-person-from-a-machine
+// → docs/spec/observability.md#telling-a-person-from-a-machine
 // → docs/spec/review-thread-authors.md#a-machines-comment-under-a-persons-account
 
 /**

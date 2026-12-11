@@ -36,7 +36,7 @@ body says how in a `Mission check:` line. The mission is never edited without th
 4. Add or extend a test at the `buildSystem` seam, or a unit test for a pure function.
 5. `npm run check` — format:check, lint, typecheck, typecheck:web, knip, test. CI runs the same six.
 
-Two `check` failures are not obvious ([19](docs/v1/19-development.md) has the rest): **knip runs
+Two `check` failures are not obvious ([development](docs/spec/development.md) has the rest): **knip runs
 with every rule at `error`** — the fix for an unused type or helper is to **drop the `export`**,
 never an ignore list (unused class members are not checked). And there
 are **two typecheckers**: `typecheck` (server) and `typecheck:web` (cockpit) are separate passes.
@@ -60,12 +60,12 @@ A fresh clone needs `npm ci` first — `better-sqlite3` is a native module.
 - **`src/system/system.ts` is the composition root.** A new component is threaded through it.
 - **`src/store/` is the only directory that touches SQLite.** Writes are synchronous, which keeps the
   harness logic race-free. One module per table group, each taking a `StoreContext` and reached as a
-  named member — `store.tasks.getTask(id)`; `Store` forwards nothing. → [14](docs/v1/14-persistence.md#shape)
+  named member — `store.tasks.getTask(id)`; `Store` forwards nothing. → [store](docs/spec/store.md#shape)
 
 ## Sharp edges
 
 The ones a selector or a grep can see are lint rules and structural tests, whose failures say the fix
-([19](docs/v1/19-development.md#guards)); what follows is what no tool catches.
+([development](docs/spec/development.md#guards)); what follows is what no tool catches.
 
 Most sharp edges belong to one directory and live in a `CLAUDE.md` beside its code, which Claude Code
 loads when you read or edit a file there ([Directory notes](#directory-notes)). The ones below can be
@@ -108,16 +108,16 @@ tripped from anywhere.
 ### Agent launch
 
 - **Never add `ANTHROPIC_API_KEY` to an operator's env or config to "fix" auth** (lint catches it in `src/`): the
-  whole fleet moves onto API billing. Fix the login. → [02](docs/v1/02-configuration.md#secrets)
+  whole fleet moves onto API billing. Fix the login. → [configuration](docs/spec/configuration.md#secrets)
 
 ### Errors and config
 
 - **Do not add swallowed `catch`es.** Route every caught failure through `errors.record(...)`
   (`src/errorLog.ts`). Its event is named `logged`, not `error` — an unlistened `error` event
-  throws, and recording a failure must never throw. → [18](docs/v1/18-observability.md)
+  throws, and recording a failure must never throw. → [observability](docs/spec/observability.md)
 - **No secret is ever a config key.** `GITHUB_TOKEN`, `AZURE_DEVOPS_PAT` and `LUBBDUBB_TOKEN` come
   from the environment. Precedence is explicit overrides → env → `lubbdubb.config.json` →
-  `lubbdubb.project.json` → defaults. → [02](docs/v1/02-configuration.md)
+  `lubbdubb.project.json` → defaults. → [configuration](docs/spec/configuration.md)
 
 ## Directory notes
 

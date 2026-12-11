@@ -49,7 +49,7 @@ import {
 
 export { DEEP_MERGED_BLOCKS } from './configLayers.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 export interface Config {
   supervisor: SupervisorPolicy;
