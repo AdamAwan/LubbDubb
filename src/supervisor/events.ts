@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import type { Config } from '../config/config.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import type { SupervisorEventKind } from '../types.js';
@@ -28,6 +29,7 @@ export class SupervisorEvents extends EventEmitter {
     private readonly deps: {
       store: Store;
       errors: ErrorRecorder;
+      config: Pick<Config, 'supervisor'>;
     },
   ) {
     super();
@@ -69,7 +71,9 @@ export class SupervisorEvents extends EventEmitter {
     if (isModuleKey(input.goal) && !MODULE_EVENT_KINDS.has(input.kind)) return false;
     const { supervisor, created } = store.ensure(input.goal);
     if (supervisor.status === 'retired') return false;
-    if (this.deps.store.features.isFeature(input.goal) && !FEATURE_EVENT_KINDS.has(input.kind)) return false;
+    if (this.deps.store.features.isFeature(input.goal)) {
+      if (!this.deps.config.supervisor.feature || !FEATURE_EVENT_KINDS.has(input.kind)) return false;
+    }
     if (created) {
       store.enqueueEvent({
         goal: input.goal,

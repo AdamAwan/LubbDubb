@@ -144,6 +144,7 @@ export class SupervisorDesk {
     const { store, now } = this.d.deps;
     const supervisor = store.supervisor.get(goal);
     if (!supervisor || supervisor.status !== 'idle' || this.waking.has(goal)) return;
+    if (!this.d.deps.config.supervisor.feature && isFeature(this.d.deps, goal)) return;
     if (now().getTime() < (this.retryAt.get(goal) ?? 0)) return;
     const since = new Date(now().getTime() - HOUR_MS).toISOString();
     if (store.supervisor.countWakesSince(goal, since) >= this.perHour(goal)) {
