@@ -1,25 +1,23 @@
 ---
-summary: "A description belongs to the pull request it describes, so a part's second one starts undescribed"
+summary: 'The plan a pull request opens with, and the description that replaces it, kept per pull request rather than per part'
 owns:
   - src/store/prDescriptions.ts
+  - src/pr/prPlanBlock.ts
   - src/store/schema/prDescriptions.ts
   - src/server/routes/prDescriptions.ts
   - web/src/components/{PrDescription,partDescriptions}.tsx
 ---
 
-# 27 — Pull request descriptions belong to a pull request
+# 27 — Pull request descriptions
 
-A description belongs to **the pull request it describes**, not to the part that opened it.
+A pull request opens with the plan it was built from, and the description somebody writes replaces
+it. A description belongs to **the pull request it describes**, not to the part that opened it: a
+part is a pull request only _at a time_. Restart it from the plan sheet, or close its pull request on
+the provider so it goes back to `ready`, and the same part opens a second one, which starts
+undescribed — nothing the first carried (the operator's text, the push and check stamps, the agent's
+draft) is read as the second one's.
 
-v1 keyed every description record on the part's origin ref, because a part is a pull request
-([v1 07](../v1/07-pull-requests.md#the-operator-writes-the-description)). A part is a pull request
-_at a time_: restart it from the plan sheet, or close its pull request on the provider so it goes
-back to `ready`, and the same part opens a second one. Everything the first carried — the operator's
-text, the push and check stamps, the agent's draft — was then read as the second one's, so the second
-was never described: nothing was pushed to it, nobody was asked about it, nothing was checked against
-its diff, and "Use the agent's draft" was refused as already described.
-
-This document respecifies that keying. It replaces the part-keyed reading in v1 07
+This replaces the part-keyed reading in v1 07
 [The operator writes the description](../v1/07-pull-requests.md#the-operator-writes-the-description)
 and [The agent's draft](../v1/07-pull-requests.md#the-agents-draft); everything else those sections
 say — when a description may be written, what refuses one, how it is checked, how it is composed
@@ -33,6 +31,42 @@ above the footer — is unchanged and still read there.
 - **`version` counts the part's whole chain and `supersedes` only the current pull request's**, so a second pull request's first version is numbered without colliding and supersedes nothing — and nothing shows `version` to a person as a count of rewrites. → [§](#the-chain) · `test/prDescriptions.test.ts`
 - **Re-recording the same pull request's body changes nothing**: not the chain, not the draft, not the open time the ask is aged by. → [§](#a-part-with-a-second-pull-request) · `test/prDescriptions.test.ts`
 - **An earlier pull request's versions are kept, pinned to it**, because what shipped stays readable. → [§](#the-chain) · `test/prDescriptions.test.ts`
+- **A part's pull request opens with its plan above the footer**: the plan's diagnosis, the part's title, its acceptance and its scope, each only where set. A pickup with no plan opens with the footer alone. → [§](#what-it-shows) · `test/openPrBody.test.ts`
+- **The plan is never the description.** It is fenced by `<!-- lubbdubb:plan -->` markers, and `descriptionInBody` drops the fence, so a body read back off the provider never adopts the plan as a person's text. → [§](#it-is-not-a-description) · `test/openPrBody.test.ts`
+- **A description replaces it.** The description, a handed-over draft included, is composed onto the recorded footer, which does not carry the plan. → [§](#it-is-not-a-description) · `test/openPrBody.test.ts`
+- **The agent's draft stays hidden.** The plan is what was asked, written before the code. The agent's account of what it did is still only shown on a press. → [§](#why-the-plan-and-not-the-draft) · `test/openPrBody.test.ts`
+
+## Before it is described: the plan
+
+A part's pull request opens with the part's plan above the footer, and the description replaces it.
+A diff with no account of what it was meant to do leaves nothing to review it against: reading the
+change against what was **asked** is the review. This replaces the empty body v1 07 opens with
+([v1 07](../v1/07-pull-requests.md#it-is-written-against-an-open-pull-request-never-before-one));
+the rest of v1 07 stands.
+
+### What it shows
+
+`renderPlanBlock` (`src/pr/prPlanBlock.ts`) writes a note saying nobody has described the change yet,
+then up to four short sections: **The problem** (the plan's diagnosis), **This part** (its title),
+**Done when** (its acceptance) and **Where** (its scope). `open_pr` puts it above the footer. The
+footer it records in `pr_description_bodies` is the footer alone.
+
+### It is not a description
+
+The plan sits inside the `<!-- lubbdubb:plan -->` / `<!-- /lubbdubb:plan -->` fence.
+`withoutPlanBlock` removes it before `descriptionInBody` reads what is above the footer. So the
+adoption desk ([v1 07](../v1/07-pull-requests.md#a-description-written-on-the-provider-is-adopted))
+sees nothing to adopt on a fresh pull request, and the `describe` ask stays raised. An operator who
+writes on the provider and leaves the plan in place has only their own words adopted, and the next
+push drops the plan.
+
+### Why the plan and not the draft
+
+The plan is kept away from the description because writing from the plan is writing second-hand
+([v1 07](../v1/07-pull-requests.md#it-is-written-against-an-open-pull-request-never-before-one)).
+That holds for the **writing**. This is about **reading**: the plan is the question, and the
+diff is the answer. A reviewer who holds both can tell whether the answer fits. The agent's draft is
+a second answer from the party with most reason to be wrong, so it stays behind its press.
 
 ## Which pull request a version is for
 
@@ -48,8 +82,8 @@ is why the part, not the pull request, stays the key of the table.
 
 So every read of a version is scoped to the part's current pull request: in scope when the version
 names that pull request, or names none. The scope is composed once in `src/store/prDescriptions.ts`
-rather than spelled out at each of the eleven reads, because one read left unscoped is this bug alive
-on exactly one surface and nothing typechecks that. The join to `pr_description_bodies` is a **left**
+rather than spelled out at each of the eleven reads, because one read left unscoped reads an earlier pull request's state as
+the current one's on exactly one surface and nothing typechecks that. The join to `pr_description_bodies` is a **left**
 one: a part with no body row has nothing out of scope.
 
 ### No backfill

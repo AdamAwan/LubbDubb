@@ -1,6 +1,6 @@
 import type { Plan, PlanPart } from '../types.js';
 
-// → docs/spec/36-the-plan-on-a-pull-request.md
+// → docs/spec/27-pull-request-descriptions.md#before-it-is-described-the-plan
 
 const PLAN_START = '<!-- lubbdubb:plan -->';
 const PLAN_END = '<!-- /lubbdubb:plan -->';
