@@ -164,7 +164,21 @@ test('a yes queues a preview on the branch beside a test entry, and its run reco
     assert.doesNotMatch(prompt, /test-local/);
 
     const origin = `issue:${GOAL}:local:${started.runId ?? ''}`;
+    const task = b.sys.store.tasks.createTask({
+      kind: 'code',
+      title: 'Preview',
+      prompt,
+      branch: 'run/issue/12/preview',
+      originRef: origin,
+      originTitle: 'A new settings page',
+    });
+    const worker = b.sys.mcp.session(b.sys.agents.spawn(task, mkdtempSync(join(tmpdir(), 'lubbdubb-wt-'))).id)!;
+    const reading = { item: 'settings', verdict: 'pass', seen: 1, summary: 'shown', detail: '{"ok":1}' };
+    const refused = await worker.call('evidence_record', reading);
+    assert.equal(refused.isError, true);
+    assert.match(text(refused), /a preview records no evidence/);
     assert.ok(b.sys.localQueue.report(origin, 'passed', 'showed the page'));
+    assert.equal((await worker.call('evidence_record', reading)).isError, true, 'nor once its run has ended');
     assert.equal(b.sys.store.supervisor.listEvidence(GOAL).length, 0, 'a preview is never evidence');
     const told = b.sys.store.supervisor.undeliveredEvents(GOAL).filter((e) => e.kind === 'local_queue');
     assert.match(told.at(-1)?.summary ?? '', /Your preview passed: showed the page\. It proves nothing/);

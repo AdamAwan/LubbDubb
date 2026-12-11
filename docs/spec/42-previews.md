@@ -85,7 +85,9 @@ The brief differs. It names the local test skill, `localQueue.skill`, for starti
 decision's `show` for what to drive. The worker takes screenshots at each point worth seeing and
 records a video of the flow, saved in the run's capture folder, and ends with `local_queue_report`:
 `passed` when it showed what it was asked to, `failed` when the product would not show it (the page
-errors, the flow breaks), `skipped` when there was nothing to see after all. It records no evidence.
+errors, the flow breaks), `skipped` when there was nothing to see after all. It records no evidence:
+the worker holds `evidence_record`, as every `local-queue-run` worker does, but the tool refuses a
+worker whose run is a preview, during the run and after it.
 
 With `localQueue.on` unset, a _yes_ is recorded with `skipped` saying the queue is off, and the
 supervisor is told so. Nothing else starts the environment for it.

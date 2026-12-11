@@ -97,6 +97,11 @@ export class LocalQueueStore {
     return row ? toEntry(row) : null;
   }
 
+  forRun(runId: string): LocalQueueEntry | null {
+    const row = this.ctx.prep(`SELECT * FROM local_queue WHERE run_id = ? LIMIT 1`).get(runId) as Row | undefined;
+    return row ? toEntry(row) : null;
+  }
+
   running(): LocalQueueEntry | null {
     const row = this.ctx.prep(`SELECT * FROM local_queue WHERE status = 'running' LIMIT 1`).get() as Row | undefined;
     return row ? toEntry(row) : null;
