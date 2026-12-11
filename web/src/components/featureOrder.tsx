@@ -62,7 +62,7 @@ export function Sequence({
       </div>
       <Edges sequence={sequence} />
       {/* What the hold costs. An unanswered order already holds what it would shape
-          (docs/spec/story-order-holds.md), so the card says what waits on this answer. */}
+          (docs/spec/story-sequencing.md), so the card says what waits on this answer. */}
       <p className="cn-fb-quiet">
         {wouldHold === 0
           ? 'This order holds nothing right now — everything it puts later is already settled.'

@@ -883,7 +883,7 @@ that is a gap made in a conversation rather than on a card.
 
 A plan the operator turns down is a plan that missed something the operator knew. Two count: a work
 plan refused — its `plan` proposal `rejected` by the operator, by `ProposalDesk.reject` (which
-settles it with `refusePlan`, [v1 08](../v1/08-planning.md#the-approval-gate)) or `backOut` — and a
+settles it with `refusePlan`, [planning](planning.md#the-approval-gate)) or `backOut` — and a
 proof plan `sent_back` ([post-merge](post-merge.md#the-proof-plan)), dated by when it was written. A dismissal by a newer version leaves the older
 proof plan `proposed`, and a plan proposal withdrawn by its own goal is `withdrawn`: neither is a
 decline.

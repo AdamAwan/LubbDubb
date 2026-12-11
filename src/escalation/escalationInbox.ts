@@ -130,7 +130,7 @@ export class EscalationInbox extends EventEmitter {
    * Settle every merge ask whose pull request has already left the open set, and
    * withdraw the proposal under it. Run once per pulse, and idempotent.
    *
-   * → docs/spec/07-pull-requests.md#a-merge-ask-outlives-its-pull-request
+   * → docs/spec/pull-requests.md#a-merge-ask-outlives-its-pull-request
    *
    * @public reached through `HarnessDeps.escalations`, a structural seam.
    */

@@ -12,5 +12,5 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   `src/dispatcher/rules/` registered in `STAGES` under that id. → [dispatch](../../docs/spec/dispatch.md#the-rule-book)
 - **Pipeline order is load-bearing state.** `issue-appraisal` and `issue-investigate` write
   `appraising` / `investigating` on the `StageContext` for later stages to read. Moving one below its readers silently puts two agents on one issue.
-- **The investigate label is applied once, when the appraisal asks, and never reconciled.** The appraiser's flag rides only on the `appraisal` event; storing it for a sweep to re-apply silently overrules the operator who took the label off — removing it is their _no_. → [38](../../docs/v1/38-bug-investigation.md#the-label)
+- **The investigate label is applied once, when the appraisal asks, and never reconciled.** The appraiser's flag rides only on the `appraisal` event; storing it for a sweep to re-apply silently overrules the operator who took the label off — removing it is their _no_. → [bug-investigation](../../docs/spec/bug-investigation.md#the-label)
 - **Lenses stay out of `src/dispatcher/`** (asserted structurally) — fix the file a failure names, not the assertion.

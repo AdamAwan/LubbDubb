@@ -1,7 +1,7 @@
 import { isWatched } from '../watchLabels.js';
 import type { PrState, PullRequest } from '../types.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 export function prState(pr: PullRequest): PrState {
   if (pr.state) return pr.state;

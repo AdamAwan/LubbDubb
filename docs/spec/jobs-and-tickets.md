@@ -532,7 +532,7 @@ could only be honest about one of them. → [17](../v1/17-cockpit.md)
 
 The one thing a human task can hold off the fleet is a plan part it backs, and no new scheduling
 machinery was added for it. A planner declares `expectedKind: 'human'` on a part
-([08](../v1/08-planning.md#a-step-for-a-person)); ingestion backs that part with a `human_tasks` row keyed
+([planning](planning.md#a-step-for-a-person)); ingestion backs that part with a `human_tasks` row keyed
 on `part_id`; and from there the existing graph does the work:
 
 - Rule `plan-part` produces **no candidate** for a human part — `partIsHuman` filters it out before
@@ -545,7 +545,7 @@ on `part_id`; and from there the existing graph does the work:
 
 **An ask is only ever as long-lived as the part it is keyed on.** Whatever retires the part — an
 amendment that dropped the step, or a refusal that sent the whole plan back
-([08](../v1/08-planning.md#the-approval-gate)) — declines the row with it, through the one
+([planning](planning.md#the-approval-gate)) — declines the row with it, through the one
 path both reach. A retirement that left the row open would put a step no plan schedules on the bench
 with nothing able to settle it, and it would be indistinguishable there from an ask the operator still
 owes.

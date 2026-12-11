@@ -20,13 +20,13 @@ export function urgentAskReasons(system: Pick<System, 'config' | 'store'>): Map<
 /**
  * Parts with a pull request open and no description written, which is the rail's ask. Read here
  * rather than derived in the cockpit: the described set is not on the wire. Open is the cut the
- * store cannot make. → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
+ * store cannot make. → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
  */
 export function undescribedParts(store: Store, open: Set<number>): UndescribedPart[] {
   return store.prDescriptions.undescribedOpenParts().filter((part) => open.has(part.prNumber));
 }
 
-/** Checked descriptions that found something, on pull requests still open. → docs/spec/07-pull-requests.md#what-the-check-raises */
+/** Checked descriptions that found something, on pull requests still open. → docs/spec/pull-request-descriptions.md#what-the-check-raises */
 export function descriptionFeedback(store: Store, open: Set<number>): DescriptionFeedback[] {
   return store.prDescriptions.descriptionFeedback().filter((f) => open.has(f.prNumber));
 }

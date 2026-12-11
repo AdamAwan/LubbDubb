@@ -85,22 +85,22 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 
 ### Pull requests
 
-| Feature                | What it is                                                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Health predicates**  | Failing CI, behind or conflicting with its base, unhandled review threads, ready to merge — one agent per branch, top concern first. → [07][s07]     |
-| **The fleet review**   | Off by default: the harness reads a pull request of its own before a person is asked, with a triage that picks how thoroughly. → [07][s07]           |
-| **Answering a review** | Every unhandled thread goes to one agent, replied to through the harness — signed, recorded, and resolved on the provider's own threads. → [07][s07] |
-| **Stacks**             | A part is based on the part it depends on; a red base is attributed to the PR that owns it, and merging is bottom-up. → [07][s07]                    |
-| **Waiting on you**     | A pull request somebody assigned you, who asked, and how long it has been sitting there. → [17][s17]                                                 |
+| Feature                | What it is                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Health predicates**  | Failing CI, behind or conflicting with its base, unhandled review threads, ready to merge — one agent per branch, top concern first. → [pull-requests][s07]     |
+| **The fleet review**   | Off by default: the harness reads a pull request of its own before a person is asked, with a triage that picks how thoroughly. → [pull-requests][s07]           |
+| **Answering a review** | Every unhandled thread goes to one agent, replied to through the harness — signed, recorded, and resolved on the provider's own threads. → [pull-requests][s07] |
+| **Stacks**             | A part is based on the part it depends on; a red base is attributed to the PR that owns it, and merging is bottom-up. → [pull-requests][s07]                    |
+| **Waiting on you**     | A pull request somebody assigned you, who asked, and how long it has been sitting there. → [17][s17]                                                            |
 
 ### The funnel, per goal
 
 | Feature            | What it is                                                                                                                                                              |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Goal appraisal** | Is there a goal here to work from? A refusal says what is missing, on the ticket, and lifts when the goal text changes. → [08][s08]                                     |
-| **Planning**       | One pull request, or a dependency-chained decomposition into parts each with its own branch and scope — or "this is already done". → [08][s08]                          |
-| **Plan approval**  | Always. A plan carries risks, scope-outs and how anyone will know it worked, and can be discussed with a conversational planner. → [08][s08]                            |
-| **Assessment**     | Asked of what was delivered, not of the agent's confidence. Its `no` arm replans, adds a part, or escalates. → [08][s08]                                                |
+| **Goal appraisal** | Is there a goal here to work from? A refusal says what is missing, on the ticket, and lifts when the goal text changes. → [planning][s08]                               |
+| **Planning**       | One pull request, or a dependency-chained decomposition into parts each with its own branch and scope — or "this is already done". → [planning][s08]                    |
+| **Plan approval**  | Always. A plan carries risks, scope-outs and how anyone will know it worked, and can be discussed in your own Claude Code. → [planning][s08]                            |
+| **Assessment**     | Asked of what was delivered, not of the agent's confidence. Its `no` arm replans, adds a part, or escalates. → [planning][s08]                                          |
 | **Blocked**        | An agent stopped by something that is not its goal says so, with its reason; the goal waits in your queue until you release it. → [issue-pickup][s06]                   |
 | **Validation**     | Checks that can only be answered by running the delivered thing, written for a person — or handed to your own Claude Code. → [20][s20]                                  |
 | **Retrospective**  | One write-up per delivered goal, from the shared scratchpad and the harness's own record of what it cost. → [jobs-and-tickets][s13]                                     |
@@ -394,8 +394,8 @@ and security workflows.
 [s02]: docs/spec/configuration.md
 [s05]: docs/spec/dispatch.md
 [s06]: docs/spec/issue-pickup.md
-[s07]: docs/v1/07-pull-requests.md
-[s08]: docs/v1/08-planning.md
+[s07]: docs/spec/pull-requests.md
+[s08]: docs/spec/planning.md
 [s09]: docs/spec/worktrees.md
 [s10]: docs/spec/runtime.md
 [s11]: docs/spec/tool-channel.md

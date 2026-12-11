@@ -17,7 +17,7 @@ import type {
  * It carries the pull request's number rather than leaving the cockpit to find it on
  * the part: `plan_parts.pr_number` is a reading of the world filled in by a later
  * cycle, and the ask is raised off the record `open_pr` wrote at the open.
- * → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
+ * → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
  */
 export interface UndescribedPart {
   originRef: string;
@@ -28,7 +28,7 @@ export interface UndescribedPart {
 /**
  * A checked description that found something, as the rail raises it. `contradicted`
  * is the count that asks for a change; a version with only `gaps` is a low-priority
- * note. → docs/spec/07-pull-requests.md#what-the-check-raises
+ * note. → docs/spec/pull-request-descriptions.md#what-the-check-raises
  */
 export interface DescriptionFeedback {
   originRef: string;

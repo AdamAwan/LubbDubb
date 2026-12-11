@@ -249,7 +249,7 @@ function WorkPane({
   actions: CockpitActions;
 }): JSX.Element {
   /* One read for the whole board rather than one per card.
-     → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+     → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
   return (
     <PartDescriptionsProvider issueNumber={page.issue.number}>
       <PlanWaves page={page} view={view} actions={actions} />

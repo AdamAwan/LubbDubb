@@ -1,4 +1,4 @@
-// → docs/spec/07-pull-requests.md#ci
+// → docs/spec/pull-requests.md#ci-checks
 
 export interface CiFailureEvidence {
   check: string;

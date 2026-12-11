@@ -135,7 +135,7 @@ that found the project behind, ahead of the real `git fetch` that follows it.
 ## A fetch the cycle does not wait for
 
 A `fetchRemote` against a slow remote — or a large clone resolving a thin pack — can take minutes, and
-the two callers inside the cycle await it: the plan reconciler ([08](../v1/08-planning.md#git-fetch)) and
+the two callers inside the cycle await it: the plan reconciler ([planning](planning.md#git-fetch)) and
 the executor ahead of a read-only checkout. With the cycle sitting behind it,
 [the watchdog](pulse.md#when-a-cycle-does-not-come-back) reports it and nothing dispatches.
 

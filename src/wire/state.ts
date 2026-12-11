@@ -183,7 +183,7 @@ export interface CockpitState {
    * It is the server's list rather than the cockpit's subtraction because the
    * described set is not on the wire at all — the goal page reads it per goal, and
    * the rail is drawn over every goal at once.
-   * → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
+   * → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
    */
   undescribedParts: UndescribedPart[];
   /** Checked descriptions on open pull requests that found something. */

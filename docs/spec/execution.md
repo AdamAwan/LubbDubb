@@ -287,7 +287,7 @@ operator's; there are two of them, and they are two because they are different p
 | **`sendPrRepliesWithoutApproval`** — the config  | every reply the fleet drafts | _this class of act_, in advance — **and by default**, until they turn it off |
 
 A **stack landing** is the operator's authorization over a chain, clicked once over the pull request
-numbers it covers ([07](../v1/07-pull-requests.md#landing-a-stack)). Its scope _is_ those numbers: it is asked only of a
+numbers it covers ([pull-requests](pull-requests.md#landing-a-stack)). Its scope _is_ those numbers: it is asked only of a
 merge, and a landing says nothing about replies.
 
 **`sendPrRepliesWithoutApproval`** is the operator authorizing a class of act ahead of any particular
@@ -303,7 +303,7 @@ signed, recorded, held by a standing rejection, and carrying a proposal row that
 `false` is the stricter setting — it buys a click on every reply. An operator who wants that sets one key, and every draft waits in
 the inbox again — the arm below, unchanged, and still the only thing a merge or a plan can take. A merge is not in it (the landing is the better-scoped answer, and it
 is per pull request), and neither is a plan: a plan is always put to a human, permanently, because
-the undo for a plan that started itself is a replan ([08](../v1/08-planning.md#the-approval-gate)).
+the undo for a plan that started itself is a replan ([planning](planning.md#the-approval-gate)).
 
 Both are asked _after_ the hold, so a rejection the operator gave still governs — "you do not need to
 ask me" is not "ignore what I said no to" — and _before_ the escalation, so an authorized act does not
@@ -363,7 +363,7 @@ the fields the effect is about to be handed rather than trusting a round trip th
 | ------------- | ------------------------------------------------------------------------------------------------------------- |
 | `merge`       | `sink.mergePr({prNumber, method})`                                                                            |
 | `reply_draft` | `sink.postPrReply({prNumber, commentId, body})`, then `sink.resolvePrThread(…)` when the act says to          |
-| `plan`        | `releasePlan(store, planId, originRef)` — publishes nothing; see [08](../v1/08-planning.md#the-approval-gate) |
+| `plan`        | `releasePlan(store, planId, originRef)` — publishes nothing; see [planning](planning.md#the-approval-gate) |
 
 `plan` is checked **before** the PR number, or an approved decomposition audits as "names no PR
 number". A malformed payload is reported, never guessed at.
@@ -456,7 +456,7 @@ A rejection therefore stands until the **world item it concerns** changes, and t
   query, no read. The harness wires it into `DispatchContext.rejectionSignals` and the executor asks
   the same question off the same predicate, so the two cannot disagree about a hold.
 - **`planProposalHold` does not inherit it**, and could not: it holds on `pending` only, so there is no
-  rejected hold for a signal to end. See [08](../v1/08-planning.md#the-approval-gate).
+  rejected hold for a signal to end. See [planning](planning.md#the-approval-gate).
 
 Expiry governs re-_asking_, not the verdict: the row stays `rejected`, and the operator's reason keeps
 being delivered (below).
@@ -511,7 +511,7 @@ prompt.
   part's status, branch and PR number (`currentPlanSummary`, `siblingContext`).
 - **What the operator answered at the approval** rides beside the planner's own prose, as its own
   section under the plan's. It is what they wrote next to a caveat's tick box when they released the
-  plan ([08](../v1/08-planning.md#a-tick-can-carry-words)) — a choice made between two the planner named, or a
+  plan ([planning](planning.md#a-tick-can-carry-words)) — a choice made between two the planner named, or a
   question left open — and it is later than everything else in the briefing, so where it and the plan
   disagree the section says which was said last. Answered caveats only: an untouched box leaves no row,
   and a plan released without a word says nothing here.
@@ -577,7 +577,7 @@ prompt.
     diff to say whether a pull request holds one concept; the pad is not its input.
   - **`summary`** and **`sequence`** — the origin's issue number is a **Feature's**, not a goal's, so
     `goalOriginFor` resolves to the Feature ticket. Their real input is appended separately
-    (`renderFeatureDossier`, and `sequenceBriefing` — [33](../v1/33-story-sequencing.md)); what the briefing
+    (`renderFeatureDossier`, and `sequenceBriefing` — [story-sequencing](story-sequencing.md)); what the briefing
     would add is whatever happens to be stored against the Feature ticket, which is not the work being
     summarised or ordered.
 - **A part agent gets no parts section**, because `plan-part` renders every sibling through
@@ -602,7 +602,7 @@ A part's prompt carries three declarations its planner wrote, all **appended** b
 [dispatch](dispatch.md#prompt-templates)'s reason — a `{token}` an override never learned is dropped in
 silence, on exactly the deployments that customised most. Two of them are old: **the paths the part
 owns**, and **what it is done when**. The third is the atoms it carries
-([08](../v1/08-planning.md#atoms--the-pieces-a-part-is-made-of)): each atom's title, the intent behind it,
+([planning](planning.md#atoms--the-pieces-a-part-is-made-of)): each atom's title, the intent behind it,
 its paths and its own acceptance, in the order the part carries them — followed by the convention that
 **each atom becomes one commit**, and the message the declaration already writes: the atom's slug and
 title as the subject, its intent as the body. Stated once, in the note, so the agent does not invent a
@@ -854,7 +854,7 @@ called by the plan reconciler rather than the executor.
   `planProposalHold` finds a pending verdict for that plan. Accepting it runs through the same
   `ActionExecutor.runAuthorized` an accepted merge does — `readProposedAct` yields a `plan` act,
   checked before the PR number so an approved decomposition cannot audit as "names no PR number" —
-  and releases the plan row rather than calling the sink. See [08](../v1/08-planning.md#the-approval-gate).
+  and releases the plan row rather than calling the sink. See [planning](planning.md#the-approval-gate).
 - **`respond_to_agent`** — `agents.respond(agentId, response)`. `executed` when the agent is live,
   `skipped` (`Agent <id> not live; nothing typed.`) when it is not.
 - **`no_op`** — recorded as `executed` with its reason, so idleness is auditable.

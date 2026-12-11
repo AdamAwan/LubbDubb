@@ -1,6 +1,6 @@
 import type { Escalation, Proposal, PrState } from '../types.js';
 
-// → docs/spec/07-pull-requests.md#a-merge-ask-outlives-its-pull-request
+// → docs/spec/pull-requests.md#a-merge-ask-outlives-its-pull-request
 
 interface SettledMergeAsk {
   prNumber: number;

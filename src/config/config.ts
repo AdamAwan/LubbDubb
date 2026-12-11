@@ -103,7 +103,7 @@ export interface Config {
   /**
    * Use every agent draft as if the operator had pressed
    * **Use the agent's** at the open. Off by default.
-   * → docs/spec/07-pull-requests.md#the-agents-draft
+   * → docs/spec/pull-request-descriptions.md#the-agents-draft
    */
   autoUseAgentDescriptions: boolean;
   selfUpdate: SelfUpdatePolicy;

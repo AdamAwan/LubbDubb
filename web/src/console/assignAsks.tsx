@@ -14,7 +14,7 @@ import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 
 /**
  * Every person on the shortlist and "Nah" are drawn alike, so declining costs no more than
- * picking. → docs/spec/07-pull-requests.md#asking-who-should-look-at-it
+ * picking. → docs/spec/pull-requests.md#asking-who-should-look-at-it
  */
 export function assignBody(row: NeedRow, view: CockpitView, actions: CockpitActions): ReactNode {
   const ask = assignAskOf(row, view.state);
@@ -189,7 +189,7 @@ function PersonButton({
 
 /**
  * The shortlist is a hint, not the limit: anyone the tracker would take is a search away.
- * → docs/spec/07-pull-requests.md#asking-who-should-look-at-it
+ * → docs/spec/pull-requests.md#asking-who-should-look-at-it
  */
 function AssigneeSearch({
   shortlisted,

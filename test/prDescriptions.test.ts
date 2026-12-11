@@ -24,7 +24,7 @@ import { findTask } from './support/tasks.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 import type { Decision } from '../src/types.js';
 
-// → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+// → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
 
 function systemWith(): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-desc-'));
@@ -279,7 +279,7 @@ test('the pull request page writes by number, resolving the part from the record
     /* The record `open_pr` writes at the open, which is the only mapping either
        direction reads — `plan_parts.pr_number` is a reading of the world and a page
        keyed off it would offer the field whenever the next world read landed.
-       → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+       → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
     system.store.prDescriptions.recordPrBody({
       originRef: 'issue:390:part:validate',
       prNumber: 413,
@@ -622,7 +622,7 @@ test('the ask goes with the pull request, because a merged change is one nobody 
   }
 });
 
-// → docs/spec/07-pull-requests.md#a-closed-pull-request-is-owed-nothing
+// → docs/spec/pull-request-descriptions.md#a-closed-pull-request-is-owed-nothing
 test('a description owed to a closed pull request is settled, never pushed, and stays settled past the closed window', async () => {
   const system = systemWith();
   try {
@@ -671,7 +671,7 @@ test('a description owed to a closed pull request is settled, never pushed, and 
   }
 });
 
-// → docs/spec/07-pull-requests.md#a-closed-pull-request-is-owed-nothing
+// → docs/spec/pull-request-descriptions.md#a-closed-pull-request-is-owed-nothing
 test('a description written after its pull request aged out of the closed window is owed nothing, by the archive', async () => {
   const system = systemWith();
   try {
@@ -744,7 +744,7 @@ async function callTool(
   return { isError: result.isError === true, text: result.content[0]?.text ?? '' };
 }
 
-// → docs/spec/07-pull-requests.md#handing-it-back-to-the-agent
+// → docs/spec/pull-request-descriptions.md#the-agents-draft
 test('where the agent sent no draft, handing it over dispatches one to write it', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-desc-'));
   const sink = recordingSink();
@@ -887,7 +887,7 @@ test('with auto-use on, the agent\u2019s draft goes on the pull request with no 
   }
 });
 
-// → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking
+// → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking
 test('every description the operator writes is checked by an agent without asking, and raised only when it found something', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-desc-'));
   const sink = recordingSink();
@@ -1000,7 +1000,7 @@ test('every description the operator writes is checked by an agent without askin
   }
 });
 
-// → docs/spec/07-pull-requests.md#a-description-written-on-the-provider-is-adopted
+// → docs/spec/pull-request-descriptions.md#a-description-written-on-the-provider-is-adopted
 test('the text above the footer is read back as the description, whatever the provider did to it', () => {
   const footer = renderPrFooter({ issueNumber: 12, issueTitle: 'Resume the sync', position: 1, total: 1 });
 
@@ -1109,7 +1109,7 @@ test('a stale world read is never taken for an edit', () => {
   }
 });
 
-// → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking
+// → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking
 test('the check cap counts attempts on this version, not on every version of the pull request', async () => {
   const origin = 'issue:12:describe-check:40';
   const executed = (createdAt: string): Decision =>

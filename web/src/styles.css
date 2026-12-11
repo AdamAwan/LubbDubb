@@ -8240,7 +8240,7 @@ p.cn-fb-quiet {
   padding-top: 2px;
 }
 /* What a held story waits behind — a line of the story, not a second list of the
-   same stories. → docs/spec/33-story-sequencing.md#the-feature-page */
+   same stories. → docs/spec/story-sequencing.md#the-feature-page */
 .cn-fb-waits .cn-refs {
   margin-left: 2px;
 }

@@ -1,6 +1,6 @@
 import type { FeatureSequence, Issue } from '../types.js';
 
-// → docs/spec/33-story-sequencing.md
+// → docs/spec/story-sequencing.md
 
 export type IssueSequencing = 'off' | 'links' | 'full';
 
@@ -33,7 +33,7 @@ interface SequenceWorld {
  *
  * `unworkable` is a subset of `on`: a predecessor that is still open and carries no watch tag. It holds exactly as the others do — that is the operator's instruction, not an
  * oversight — and it is carried separately only so the hold can say the one thing that distinguishes
- * it: waiting will not end this. → docs/spec/33-story-sequencing.md#an-unwatched-predecessor-holds
+ * it: waiting will not end this. → docs/spec/story-sequencing.md#an-unwatched-predecessor-holds
  */
 export interface SequenceWait {
   on: number[];

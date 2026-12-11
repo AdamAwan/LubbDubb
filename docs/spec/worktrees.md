@@ -132,7 +132,7 @@ else left to give ([below](#reclaiming-a-stranded-slot)).
 ## The read-only checkout
 
 Five dispatches need a repository and no branch: the goal appraisal ([issue-pickup](issue-pickup.md)), the
-**planner** ([08](../v1/08-planning.md)), the assessment, a handed-over validation check
+**planner** ([planning](planning.md)), the assessment, a handed-over validation check
 ([20](../v1/20-validation.md)), and a local validation ([32](../v1/32-local-validation.md)) — which is the one of
 them cut from a **commit** rather than a branch, because the branch it is about moves while it runs
 and a plan written against a different tree from the one being driven is the failure that feature's
@@ -140,7 +140,7 @@ whole pin exists to prevent. Each is told not to commit or push anything, and ea
 default branch for the reason it says out loud — the state it is asked about is _on_ it.
 
 None of them commits anything: what leaves the planner's turn is `plan_submit`, or
-`.lubbdubb/plan.json` read off disk by the file-event ingestion ([08](../v1/08-planning.md)), which is
+`.lubbdubb/plan.json` read off disk by the file-event ingestion ([planning](planning.md)), which is
 gitignored.
 
 Its prompt says so through an **appended** `readOnlyNote`, not through the template body, for
@@ -162,7 +162,7 @@ reads, and what `remove` is called with when the agent is reaped — and it neve
   before every `ensureReadOnly`, and a branch dispatch fetches nothing. Every read-only agent is
   sent to answer a question about the default branch _as it is now_, and the only other fetch is
   the plan reconciler's — floored by `planning.gitFetchIntervalMs` and skipped outright on a
-  deployment with no `active`/`complete` plan ([08](../v1/08-planning.md#git-fetch)). Without this the
+  deployment with no `active`/`complete` plan ([planning](planning.md#git-fetch)). Without this the
   assessor's case is the common one: rule `issue-assess` fires on the first pulse with no open pull
   request, which is the pulse after the merge, so it stood on an `origin/<default>` that did not hold
   the merge, reported the goal not reached, and the shortfall it wrote raised rule

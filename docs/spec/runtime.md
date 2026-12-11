@@ -573,7 +573,7 @@ anything for a person to answer:
   while CI on a pushed pull request is the **harness's** to watch. The pulse dispatches a fresh agent
   at `pr-ci-failing` when it turns red ([dispatch](dispatch.md#the-rule-book)), so an agent holding a
   worktree lease to poll it is doing worse, for a scarce slot, what happens for free. The cockpit
-  draws that PR as `elsewhere` — "CI is still running" ([07](../v1/07-pull-requests.md)) — which is
+  draws that PR as `elsewhere` — "CI is still running" ([pull-requests](pull-requests.md)) — which is
   the point: it is _visible_, and it is nobody's turn.
 
 Filed in the inbox as one fixed sentence — "Agent ended its turn without finishing" — both would name

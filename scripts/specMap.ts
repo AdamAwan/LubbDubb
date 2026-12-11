@@ -85,6 +85,7 @@ export const RETIRED_SPEC_NAMES: readonly string[] = [
   '43-review-across-parts',
   '44-snooze',
   '45-machine-comments',
+  'story-order-holds',
 ];
 
 export function isStub(file: string): boolean {

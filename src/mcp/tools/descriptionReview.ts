@@ -5,7 +5,7 @@ import { DESCRIPTION_FINDINGS, readFindings } from '../desktopDescription.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking
+// → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking
 
 export const descriptionReview: ToolFactory = ({ deps, task, ok }) => ({
   description:

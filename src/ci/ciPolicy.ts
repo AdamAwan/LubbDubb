@@ -1,7 +1,7 @@
 import { inheritedCiFailure } from '../pr/prHealth.js';
 import type { CiCheck, PullRequest } from '../types.js';
 
-// → docs/spec/07-pull-requests.md#ci
+// → docs/spec/pull-requests.md#ci-checks
 
 export type CiFailureAction = 'dispatch' | 'ignore' | 'escalate';
 

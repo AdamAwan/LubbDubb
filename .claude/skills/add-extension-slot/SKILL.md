@@ -12,7 +12,7 @@ how-to. The worked example is the tenant slots: `src/extensions/slots.ts`,
 [36 § A tenant from the project's extension](../../../docs/v1/36-remote-validation.md#a-tenant-from-the-projects-extension).
 A second example, for a feature with no existing seam interface, is the review slots:
 `src/review/extensionReview.ts`, `test/extensionReview.test.ts`, and
-[07 § The review from the project's extension](../../../docs/v1/07-pull-requests.md#the-review-from-the-projects-extension).
+[The review from the project's extension](../../../docs/spec/pull-requests.md#the-review-from-the-projects-extension).
 A third, for slots that replace a **shell command with an output contract**, one opt-in per environment,
 is the reading slots (`deployedCommits`, `appErrors`, `appErrorDetail`, `watchReading`,
 `watchExposure`): `src/environments/readingExtensions.ts`, `extensionProber.ts`, `extensionObserver.ts`,

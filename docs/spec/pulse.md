@@ -456,7 +456,7 @@ flowchart TD
    `world:events`. See below.
 4. **Tag and link the harness's own pull requests** — `prWatch.run(world)`, then
    `prWorkItems.run(world)`. See [the watch split](#the-watch-split) and
-   [linking the work item](../v1/07-pull-requests.md#linking-the-work-item). Two passes in one register:
+   [linking the work item](pull-requests.md#linking-the-work-item). Two passes in one register:
    one says the pull request is the fleet's, the other says which work item it is for. Both are
    idempotent, so a settled world writes nothing. A pull request reached here is worked from the
    _next_ pulse, since the snapshot below was read before either write landed — the same lag the
@@ -580,7 +580,7 @@ flowchart TD
    decides no dispatch, and writes nothing over a clean inbox.
    `escalations.tidySettledMerges()` runs beside it and in the same register, for the other card
    nobody can answer: a merge ask whose pull request has already merged
-   ([07](../v1/07-pull-requests.md#a-merge-ask-outlives-its-pull-request)). It reads the work graph, so its
+   ([pull-requests](pull-requests.md#a-merge-ask-outlives-its-pull-request)). It reads the work graph, so its
    position is below `graph.record` above and above the escalation read the dispatch inputs take.
 
    Each of these — and the burn watch, the review waits, the appraisal
@@ -810,7 +810,7 @@ world the dispatch decision was made against.
 Pull requests are opt-in, exactly as issues are: only one carrying `${labelPrefix}-watch` is acted
 on. Two predicates partition the open list — `isPrWatched(pr, label)`, and `isSomeoneElsesPr(pr)`,
 which takes out the pull requests a colleague opened however they are tagged
-([07](../v1/07-pull-requests.md#whose-pull-request-is-it)): `ownWorkOnly` deliberately fetches the ones a
+([pull-requests](pull-requests.md#whose-pull-request-is-it)): `ownWorkOnly` deliberately fetches the ones a
 person **assigned** the operator, and without that second gate rule `pr-review-comment` answers
 another team's reviewers under the operator's own account.
 
@@ -830,14 +830,14 @@ requests it opened itself, so the pulse seeds the tag: `open_pr` writes it as it
 `PrWatchDesk` catches every other way one appears on a branch only a dispatch cuts — `issue/<n>`,
 `issue/<n>/<slug>`, `job/<id>`. Once per pull request, recorded in `pr_watch_seeds`, because an
 operator who takes the tag off must not have it written back on the next pulse.
-→ [07](../v1/07-pull-requests.md#watching)
+→ [pull-requests](pull-requests.md#watching)
 
 **And links its own.** The pass beside it answers the other question a pull request the fleet opened
 owes an answer to — which work item it is for — by writing the tracker link, on the same terms and for
 the same reason: `open_pr` links as it creates, `PrWorkItemDesk` catches the strays, once per pull
 request, recorded in `pr_work_item_links`. It exists because Azure's linked-work-items policy blocks a
 pull request without one, and a dispatched agent is too dear a way to clear it.
-→ [07](../v1/07-pull-requests.md#linking-the-work-item)
+→ [pull-requests](pull-requests.md#linking-the-work-item)
 
 ## `CycleReport`
 

@@ -5,7 +5,7 @@ import type { WorldSnapshot } from '../types.js';
 import { prState } from './prHealth.js';
 import { withAnswersBlock } from './prAnswersBlock.js';
 
-// → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+// → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
 
 interface PrDescriptionDeskDeps {
   sink: ActionSink;

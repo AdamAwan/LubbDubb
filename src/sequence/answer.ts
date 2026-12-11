@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { absentOr } from '../schemaErrors.js';
 
-// → docs/spec/33-story-sequencing.md
+// → docs/spec/story-sequencing.md
 
 export const SequenceAnswerBody = z.object({
   answer: z.enum(['accepted', 'declined'], {

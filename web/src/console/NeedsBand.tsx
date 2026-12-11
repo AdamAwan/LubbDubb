@@ -357,7 +357,7 @@ function describeBody(row: NeedRow, view: CockpitView): ReactNode {
   return (
     <>
       {/* The pull request's own description card, so the ask is answered where it is asked.
-          → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer */}
+          → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer */}
       <PrDescription prNumber={waiting.prNumber} open desktopFolder={view.state.config.desktopFolder} now={view.now} />
       <RefLine to={`pr:${waiting.prNumber}`} title="Read the change you are describing" />
     </>
@@ -374,7 +374,7 @@ function descriptionFeedbackBody(row: NeedRow, view: CockpitView, actions: Cockp
           ? 'An agent read your description against the diff and found it saying something the change does not do. Worth fixing before a reviewer meets it.'
           : 'An agent read your description against the diff. Nothing in it is wrong, but the change does something a reviewer may want told. Yours to take or leave.'}
       </p>
-      {/* → docs/spec/07-pull-requests.md#what-the-check-raises */}
+      {/* → docs/spec/pull-request-descriptions.md#what-the-check-raises */}
       <PrPress
         prNumber={feedback.prNumber}
         label="Read what it found"

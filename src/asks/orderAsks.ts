@@ -3,7 +3,7 @@ import { askTitle, goalIssue } from './lines.js';
 import { issueOriginNumber } from '../issueOrigins.js';
 import { unansweredOrderHolds } from '../sequence/readiness.js';
 
-// → docs/spec/story-order-holds.md#on-needs-you
+// → docs/spec/story-sequencing.md#on-needs-you
 
 /** An unanswered story order that is holding at least one story, as an ask on the Feature. */
 export function orderRows(state: AskInputs): AskDraft[] {

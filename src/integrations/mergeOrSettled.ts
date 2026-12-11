@@ -1,6 +1,6 @@
 import type { SendResult } from '../sink/actionSink.js';
 
-// → docs/spec/07-pull-requests.md#a-merge-ask-outlives-its-pull-request
+// → docs/spec/pull-requests.md#a-merge-ask-outlives-its-pull-request
 
 export async function mergeOrSettled(
   alreadyMerged: () => Promise<boolean>,

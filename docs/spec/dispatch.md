@@ -191,7 +191,7 @@ a second copy of the ordering, and would rot as one. Order lives in one array, a
   kept for the same reason the other non-rules are: rows name it. `RETIRED_RULE_IDS` is also what lets
   `agentModels.byRule` still name one at boot, ignored, rather than refuse to start a deployment that
   configured it. Four rules are retired: `issue-pickup`
-  ([08](../v1/08-planning.md#a-planner-that-writes-no-plan-escalates)), `criteria-alignment`,
+  ([planning](planning.md#a-planner-that-writes-no-plan-escalates)), `criteria-alignment`,
   `prediction-judge` and `obstacle-repair`. Each keeps a `RULE_TOOLS` row of `[]`. The two goal-scoped
   ones keep their `issueOrigins.ts` families (`criteria-alignment`, `prediction-judge`, both
   `deliberation`), and `obstacle-repair`'s `obstacle:<id>` origin keeps `obstacleOriginId` and the
@@ -228,12 +228,12 @@ unconditional.
 | `manual-job`               | Operator-launched job                       | —                    | A queued job exists. Drained ahead of every world-driven rule.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `local-queue-run`          | Test the head of the local queue            | —                    | The local queue has started its head entry on a prepared checkout; one read-only code agent runs the project's checks on it. → [local-queue](local-queue.md#running-the-head)                                                                                                                                                                                                                                                                                                  |
 | `local-validation`         | Validate a goal on this machine             | —                    | An operator pressed Validate locally — or the [automatic press](../v1/32-local-validation.md#the-automatic-press) did — so the harness brought that goal's code up in the machine's dev environment and one agent writes a test plan, drives the running application through it and reports. Dispatched while the environment is still coming up, read-only and pinned to the commit it stands at, with a browser as a second MCP server. → [32](../v1/32-local-validation.md) |
-| `pr-review-triage`         | Choose how to review a pull request         | `review`             | The project declares two or more `review.modes` and a watched, unreviewed PR has no route yet. One desk agent picks a mode; no branch, no checkout. Fails open onto `review.defaultMode`. Inert under `review.routeExtension`, where the project's extension picks instead ([07](../v1/07-pull-requests.md#the-review-from-the-projects-extension)). → [07](../v1/07-pull-requests.md#choosing-how-to-review)                                                                  |
-| `pr-split`                 | Pull request wide enough to be two          | —                    | An open PR the provider measured past `planning.fileBudget` changed files, mapping to an issue, with no verdict row against it. One read-only agent on `issue:<n>:split:<pr>` says whether the diff is one concept or several, and proposes the plan that separates them when it is several. One round for the life of the PR, whatever the answer. → [07](../v1/07-pull-requests.md#how-wide-a-pull-request-is)                                                               |
-| `pr-describe`              | Write a description handed back             | —                    | The operator pressed **Hand it to the agent** on an open part's pull request whose agent sent no draft. One read-only agent on `issue:<n>:describe:<pr>` reads the diff and writes the body through `pr_describe`, under `open_pr`'s rules. Only on a press. → [07](../v1/07-pull-requests.md#the-agents-draft)                                                                                                                                                                |
-| `pr-description-check`     | Check the description the operator wrote    | —                    | The operator wrote or rewrote an open part's pull-request description and nothing has checked that version. One read-only agent on `issue:<n>:describe-check:<pr>` reads it against the diff and reports findings — never text — through `description_review`. Not picky; a contradiction raises an ask, gaps alone a low-priority note. → [07](../v1/07-pull-requests.md#every-description-is-checked-without-asking)                                                         |
+| `pr-review-triage`         | Choose how to review a pull request         | `review`             | The project declares two or more `review.modes` and a watched, unreviewed PR has no route yet. One desk agent picks a mode; no branch, no checkout. Fails open onto `review.defaultMode`. Inert under `review.routeExtension`, where the project's extension picks instead ([pull-requests](pull-requests.md#the-review-from-the-projects-extension)). → [pull-requests](pull-requests.md#choosing-how-to-review)                                                                  |
+| `pr-split`                 | Pull request wide enough to be two          | —                    | An open PR the provider measured past `planning.fileBudget` changed files, mapping to an issue, with no verdict row against it. One read-only agent on `issue:<n>:split:<pr>` says whether the diff is one concept or several, and proposes the plan that separates them when it is several. One round for the life of the PR, whatever the answer. → [pull-requests](pull-requests.md#how-wide-a-pull-request-is)                                                               |
+| `pr-describe`              | Write a description handed back             | —                    | The operator pressed **Hand it to the agent** on an open part's pull request whose agent sent no draft. One read-only agent on `issue:<n>:describe:<pr>` reads the diff and writes the body through `pr_describe`, under `open_pr`'s rules. Only on a press. → [pull-request-descriptions](pull-request-descriptions.md#the-agents-draft)                                                                                                                                                                |
+| `pr-description-check`     | Check the description the operator wrote    | —                    | The operator wrote or rewrote an open part's pull-request description and nothing has checked that version. One read-only agent on `issue:<n>:describe-check:<pr>` reads it against the diff and reports findings — never text — through `description_review`. Not picky; a contradiction raises an ask, gaps alone a low-priority note. → [pull-request-descriptions](pull-request-descriptions.md#every-description-is-checked-without-asking)                                                         |
 | `pr-answers`               | Answer the four questions on a pull request | `prAnswers`          | A described pull request the fleet watches has no answers on its head commit. One read-only agent per head commit. → [pull-request-answers](pull-request-answers.md)                                                                                                                                                                                                                                                                                                           |
-| `pr-review`                | Pull request not yet reviewed               | `review`             | A watched PR nothing has reviewed yet, with no unhandled human threads on it. A read-only agent reads the diff and reports through `review_report`. One round for the life of the PR. → [07](../v1/07-pull-requests.md#the-fleet-review)                                                                                                                                                                                                                                       |
+| `pr-review`                | Pull request not yet reviewed               | `review`             | A watched PR nothing has reviewed yet, with no unhandled human threads on it. A read-only agent reads the diff and reports through `review_report`. One round for the life of the PR. → [pull-requests](pull-requests.md#the-fleet-review)                                                                                                                                                                                                                                       |
 | `pr-review-comment`        | Unhandled review comments                   | —                    | A PR carries unhandled review threads. All of them go to one agent.                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `pr-ci-failing`            | Failing CI                                  | —                    | An open PR has failing CI that is not inherited from its base, at least one failing check is actionable under `ci.checks`, and no agent is on its branch.                                                                                                                                                                                                                                                                                                                      |
 | `pr-ci-blocked`            | CI blocked elsewhere                        | —                    | Same, but every failing check is configured non-actionable and at least one asks to escalate. Asked once; no agent is dispatched.                                                                                                                                                                                                                                                                                                                                              |
@@ -246,7 +246,7 @@ unconditional.
 | `work-item-in-review`      | Back off to review state                    | `workItemStates`     | A work item in a pickup state has an open PR (or is decomposed).                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `work-item-back-to-pickup` | Stranded in review state                    | `workItemStates`     | A still-open work item parked in the review state has no open PR, no plan in flight, and an explicit `more_work` conclusion newer than the merge that finished its plan. Asks a human once; moves nothing.                                                                                                                                                                                                                                                                     |
 | `issue-appraisal`          | Issue goal needs checking                   | —                    | A watched open issue nothing has been started for has no verdict on its goal text.                                                                                                                                                                                                                                                                                                                                                                                             |
-| `issue-investigate`        | Bug needs investigating                     | —                    | A watched open issue carrying the investigate label, with nothing started and no findings against its current text. One read-only code agent on `issue:<n>:investigate` finds the cause; the planner stands aside until an operator resolves the findings or the label comes off. → [38](../v1/38-bug-investigation.md)                                                                                                                                                        |
+| `issue-investigate`        | Bug needs investigating                     | —                    | A watched open issue carrying the investigate label, with nothing started and no findings against its current text. One read-only code agent on `issue:<n>:investigate` finds the cause; the planner stands aside until an operator resolves the findings or the label comes off. → [bug-investigation](bug-investigation.md)                                                                                                                                                        |
 | `issue-plan`               | Issue needs a plan                          | —                    | A watched open issue has no plan yet — or an operator asked for a replan.                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `issue-assess`             | Issue may be finished                       | —                    | A watched issue — open, **or a retained run** — has had work, has nothing in flight and no open PR. On `delivered` it writes the goal's validation check set too.                                                                                                                                                                                                                                                                                                              |
 | `issue-shortfall`          | Assessment says the goal was missed         | —                    | An assessment recorded that a watched open issue was worked and its goal is still not reached. Claims no headroom.                                                                                                                                                                                                                                                                                                                                                             |
@@ -264,7 +264,7 @@ unconditional.
 | `bot-pr-risk`              | Bot pull requests unread for risk           | —                    | A risk run over up to twenty dependency-bot pull requests is open and waiting ([37](../v1/37-bot-prs.md#the-risk-summary)). One desk agent for the whole batch; advice only.                                                                                                                                                                                                                                                                                                   |
 | `app-error-triage`         | App errors nothing linked                   | —                    | A triage run over up to ten moved app error groups the deterministic link named no goal for is open and waiting ([39](../v1/39-app-errors.md#agent-triage)). One read-only code agent for the whole batch; advice drawn beside the link.                                                                                                                                                                                                                                       |
 | `feature-summary`          | Feature has moved                           | —                    | A Feature's children stand somewhere other than where its summary was written, or it has none. One desk agent says where the Feature is. Produces no work at all, so nothing may wait behind it.                                                                                                                                                                                                                                                                               |
-| `feature-sequence`         | Feature has unsequenced stories             | `sequencer`          | A Feature has gained or lost stories since anybody wrote an order for them, or has never had one. One desk agent proposes which go first; holds nothing until an operator accepts. Beside `feature-summary` at the bottom, for its reason. → [33](../v1/33-story-sequencing.md)                                                                                                                                                                                                |
+| `feature-sequence`         | Feature has unsequenced stories             | `sequencer`          | A Feature has gained or lost stories since anybody wrote an order for them, or has never had one. One desk agent proposes which go first; holds nothing until an operator accepts. Beside `feature-summary` at the bottom, for its reason. → [story-sequencing](story-sequencing.md)                                                                                                                                                                                                |
 
 `workItemStates` is the one condition that is not a feature flag: it is true when the operator has
 configured **both** `issueInReviewState` and a non-empty `issuePickupStates`. `workItemInProgress` is
@@ -320,7 +320,7 @@ cannot switch a single rule inside a shared pass off, so what the condition hold
 and the cockpit _advertise_, and `needsFleetReview` is what actually holds the concern. Both read
 `review.enabled` — one field under both, so they cannot disagree.
 
-**The fleet's own review leads them all** ([07](../v1/07-pull-requests.md#the-fleet-review)), and stands
+**The fleet's own review leads them all** ([pull-requests](pull-requests.md#the-fleet-review)), and stands
 down entirely — rather than ranking below — while a human reviewer has unhandled threads open: the
 diff is about to be rewritten, so a second opinion on the old one is spent for nothing.
 
@@ -370,7 +370,7 @@ it, the same way an unclaimed _failing_ check dispatches: expiry is the provider
 is coming, which is not an opinion an operator improves on, and the config-only alternative
 (`states: ["pending"]` on the build checks) fires equally on builds that are merely mid-flight. A rule
 claiming the check in `pending` with a non-dispatch action still shadows it. Everything else about the
-rule is shared — one origin, one cap, the same stack guard. → [07](../v1/07-pull-requests.md#ci-checks),
+rule is shared — one origin, one cap, the same stack guard. → [pull-requests](pull-requests.md#ci-checks),
 [15](../v1/15-integrations.md#the-azure-provider)
 
 **And only one of them is an agent's job.** The guided arm genuinely is: only the
@@ -612,7 +612,7 @@ is no second list to keep in step with it. What each stage contributes:
 
    **Investigations** (`issue-investigate`) follow directly, for the same reason one step on: finding
    why a bug happens comes before deciding how to fix it, so an investigator ranks ahead of the planner
-   and supersedes it while it is pending or running. → [38](../v1/38-bug-investigation.md#the-holds)
+   and supersedes it while it is pending or running. → [bug-investigation](bug-investigation.md#the-holds)
 
 4. **Planners** (`issue-plan`) — a planner unblocks work, so it wins a slot before the work it
    unblocks.
@@ -666,7 +666,7 @@ is no second list to keep in step with it. What each stage contributes:
     readings already taken. Nothing may wait behind it.
 15. **Feature sequences** (`feature-sequence`), a desk agent per Feature whose stories nobody has put
     in an order — **last**, beside `feature-summary` and for its reason: it proposes an ordering and
-    holds nothing, so it produces no work either. → [33](../v1/33-story-sequencing.md)
+    holds nothing, so it produces no work either. → [story-sequencing](story-sequencing.md)
 
 A superseded candidate is **queued, not dropped** — with the superseding rule named in its `reason`,
 and attributed to the rule that proposed it rather than to whatever held it.
@@ -1091,7 +1091,7 @@ hold are in [issue-pickup](issue-pickup.md); the dispatcher's half is:
 - **Fails open**: a spent attempt cap returns the issue to the funnel — the planner — with no
   escalation, as the assessor does, because holding the issue on a spent cap would make the appraisal
   the most effective way to stop the harness working. The planner itself does not fail open: one that
-  writes no plan escalates ([08](../v1/08-planning.md#a-planner-that-writes-no-plan-escalates)).
+  writes no plan escalates ([planning](planning.md#a-planner-that-writes-no-plan-escalates)).
 
 `dispatchReason` and the prompt carry the issue's title and body, and the dispatch's `originTitle` /
 `originSummary` are what the verdict is later fingerprinted against — dropping them would stamp every
@@ -1108,7 +1108,7 @@ as whether it can be worked from, and neither placement holds anything.
 
 Rule `issue-investigate` is **unconditional** but reads one switch, the investigate label
 (`${labelPrefix}-investigate`), which an operator sets by hand or the goal appraisal sets once. The
-label, the record and the resolutions are owned by [38](../v1/38-bug-investigation.md); the dispatcher's half
+label, the record and the resolutions are owned by [bug-investigation](bug-investigation.md); the dispatcher's half
 is:
 
 - A **code** agent in a **read-only checkout** of `defaultBranch`, leased under `investigate/issue/<n>`,
@@ -1127,7 +1127,7 @@ is:
 The prompt carries the title and body, and the dispatch's `originTitle` / `originSummary` are what the
 findings are fingerprinted against. `readOnlyNote` and `relatedWorkNote` are appended. A resolution of
 _plan_ appends the findings to the planner's prompt (`investigationNote`), only while the label is on.
-No resolution skips the planner ([38](../v1/38-bug-investigation.md#no-fix-without-a-plan)).
+No resolution skips the planner ([bug-investigation](bug-investigation.md#no-fix-without-a-plan)).
 
 ## `issue-assess` — the assessor
 
@@ -1158,12 +1158,12 @@ It fires for issue N when all of:
   the review state.
 - N **has a plan**. Nothing is delivered without one, and the assessor judges delivery against its
   parts: with none it finds nothing delivered and reports a shortfall on finished work, which every
-  later gate then trips over ([08](../v1/08-planning.md#a-planner-that-writes-no-plan-escalates)). A goal
+  later gate then trips over ([planning](planning.md#a-planner-that-writes-no-plan-escalates)). A goal
   with no plan row gets a planner instead.
 - No `delivered` verdict stands, no open PR, and no plan still scheduling something — `planInFlight`
   (`src/plans/parts.ts`), which is `planning`, `awaiting_approval` or `active`. The status is the whole
   reading, and the part count has no say in it
-  ([08](../v1/08-planning.md#the-status-is-the-plans-life-and-only-that)).
+  ([planning](planning.md#the-status-is-the-plans-life-and-only-that)).
 - Nothing live on `issue:N` or any `issue:N:*` origin.
 - **At least one task has ever existed** on an origin that could have _delivered_ something
   (`hasPriorWork`).
@@ -1192,7 +1192,7 @@ the dispatcher already holds. Nothing in `src/dispatcher/` reads the graph — s
 is left as though it had never been assessed, because holding it on a spent cap turns any assessor
 crash into a permanently parked issue. A cooling assessor stays visible in the queue as `cooldown`.
 This is the appraisal's discipline and not the planner's: a planner that writes no plan
-escalates ([08](../v1/08-planning.md#a-planner-that-writes-no-plan-escalates)).
+escalates ([planning](planning.md#a-planner-that-writes-no-plan-escalates)).
 
 **It is told where the goal's merges are.** What was done is already `world_read`'s to serve — the
 plan graph and the work subtree, provenance and all. What that subtree cannot carry is the **merge
@@ -1324,7 +1324,7 @@ interpolated, for `plan-approval`'s reason — an override that never learned a 
 would drop it silently on exactly the deployments that customised most. Both halves of it matter and
 neither is obvious from every other plan verdict an operator has answered: accepting does not stop
 anything, and rejecting does not send the plan back to a planner.
-→ [08](../v1/08-planning.md#amending-a-running-plan)
+→ [planning](planning.md#amending-a-running-plan)
 
 ## `issue-retro` — the retrospective
 
@@ -1679,7 +1679,7 @@ relax the caps. → [17](../v1/17-cockpit.md#the-feature-summary)
 
 ## `pr-base-update` — two arms
 
-`needsBaseUpdate(pr)` ([07](../v1/07-pull-requests.md#needsbaseupdatepr)) is one predicate over two very
+`needsBaseUpdate(pr)` ([pull-requests](pull-requests.md#needsbaseupdatepr)) is one predicate over two very
 different situations, split on `mergeableState === 'behind'` — and, since the two cost different
 things, carried by **two rule ids**: `pr-base-update` for the behind arm, `pr-base-update-conflict`
 for the other. One pass in `prCiFailing.ts` builds both, off that one boolean.
@@ -1751,7 +1751,7 @@ A PR is merge-ready when **all** of:
 - `mergeableState` is none of `behind`, `blocked`, `dirty`,
 - every entry of `unresolvedComments` is `handled`,
 - and, with `review.blocking` on, the fleet has reviewed it — a row in `pr_reviews`, whatever the
-  verdict said ([07](../v1/07-pull-requests.md#the-merge-gate)). Unknown is never clear.
+  verdict said ([pull-requests](pull-requests.md#the-merge-gate)). Unknown is never clear.
 
 It emits `merge_pr` with `method: 'squash'` and `confidence: 0.9`. The executor then authorizes it —
 merging or putting it to a human — see [execution](execution.md#authorizing-an-outbound-act).
@@ -1865,7 +1865,7 @@ close. Told only that the flag exists, an agent resolves the threads it is argui
 
 `reviewRecheckNote` counts as a new arrival only a thread reading `handled: false`; one reading
 `handled: true` is already answered and waiting on the reviewer, and the note says to leave it.
-→ [07](../v1/07-pull-requests.md#the-agent-checks-the-list-again-before-it-finishes)
+→ [pull-requests](pull-requests.md#the-agent-checks-the-list-again-before-it-finishes)
 → [execution](execution.md#where-a-reply_on_pr-comes-from), [tool-channel](tool-channel.md#reply_to_review)
 
 The evidence is fetched in the **executor**, at dispatch, not in the rule. The rule pipeline is

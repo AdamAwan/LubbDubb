@@ -269,7 +269,7 @@ planner found, with what each says and where. The `issue-plan` prompt is told so
 that claim is what the review checks. The same note tells it to put what the plan depends on that
 nothing it read settles — a customer's real need, a decision, a constraint nobody wrote down — in
 `openQuestions`, which the review searches for. It is stored on `plans.conflicts`, and a non-empty one is the
-plan caveat `conflicts` ([v1 08](../v1/08-planning.md#what-the-plan-raises-is-acknowledged-not-merely-rendered)),
+plan caveat `conflicts` ([planning](planning.md#what-the-plan-raises-is-acknowledged-not-merely-rendered)),
 ticked before an accept.
 
 **The ask waits on the review.** A plan ingested as `awaiting_approval` whose goal is placed under a
@@ -333,7 +333,7 @@ The reviewer is told to list each place the diff departs from them without sayin
 cannot be a `clear` verdict, and it is kept on `pr_reviews.departures`. `FeatureDesk`
 (`relayDepartures`) tells the goal's live feature supervisor of a review with departures from the last
 day as `review_departure`, once per review. The review is still one round
-([v1 07](../v1/07-pull-requests.md#one-round-and-what-that-decides)).
+([pull-requests](pull-requests.md#one-round-and-what-that-decides)).
 
 ### The whole
 

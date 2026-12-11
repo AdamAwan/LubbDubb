@@ -1,4 +1,4 @@
-// → docs/spec/08-planning.md#atoms
+// → docs/spec/planning.md#atoms--the-pieces-a-part-is-made-of
 
 export function atomNote(): string {
   return (

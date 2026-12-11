@@ -42,7 +42,7 @@ tests use.
 
 One more label is derived from the same prefix and is not a gate: `${prefix}-investigate` asks for a
 bug's cause to be found before it is planned, read under `requireOwnLabel` exactly as the watch tag is.
-→ [38](../v1/38-bug-investigation.md#the-label)
+→ [bug-investigation](bug-investigation.md#the-label)
 
 `isWatched(labels, watchLabel)` is the whole of the gate, and it is total — it never throws. There is
 one question and two answers:
@@ -56,7 +56,7 @@ one question and two answers:
 until something tags them, and there is no per-type default to remember. What keeps the fleet moving
 under a rule that strict is that **the harness tags its own work**: a pull request opened on a branch
 only a dispatch cuts is tagged by the harness itself, so the loop from a watched issue through to a
-merged pull request needs exactly one human tag, at the start. → [07](../v1/07-pull-requests.md#watching)
+merged pull request needs exactly one human tag, at the start. → [pull-requests](pull-requests.md#watching)
 
 **There is no ingest filter.** Every open issue is fetched and displayed. The gate decides only what
 is _acted on_.
@@ -93,7 +93,7 @@ worked after the operator said to stop.
 
 One watch write therefore makes every story under a Feature eligible in the same pulse, which is
 right when they are independent and wrong when they are not. **Which of them goes first** — and the
-`sequenced` hold that keeps one waiting for another — is [33](../v1/33-story-sequencing.md), which
+`sequenced` hold that keeps one waiting for another — is [story-sequencing](story-sequencing.md), which
 proposes an order by default and is unable to withhold anything until a person accepts one.
 
 The walk descends through a child **only when the world snapshot holds it as an issue of its own**,
@@ -131,7 +131,7 @@ on the harness's own initiative would be the harness deciding what the operator'
 the one judgement the watch tag exists to leave with them.
 
 **It reports only on a Feature that carries the watch tag itself.** It starts from
-`featureGroups` ([33](../v1/33-story-sequencing.md#which-features-are-asked-about)) and keeps the groups
+`featureGroups` ([story-sequencing](story-sequencing.md#which-features-are-asked-about)) and keeps the groups
 whose `containerWatched` is set: the parent is in the world snapshot, is a container type (the same
 `containerTypes` the cascade walks), and carries the tag. The sequencing set is deliberately
 wider — a Feature is in it when any one story is tagged — and reporting on that set nagged the
@@ -170,7 +170,7 @@ same cascade as the Feature's own Watch) and **Dismiss** (settles the row as abo
 Where a story it names is a predecessor in an **accepted** order, the row says so and says what it
 is holding: that is the one case where an untagged story is not merely invisible but is stopping
 work, and it is the cost of the hold
-[33](../v1/33-story-sequencing.md#an-unwatched-predecessor-holds) chose to pay.
+[story-sequencing](story-sequencing.md#an-unwatched-predecessor-holds) chose to pay.
 
 A tracker with no container hierarchy produces no groups, so the desk is silent on it without a flag
 of its own. There is nothing to configure.
@@ -183,7 +183,7 @@ Assembled once in `src/system/system.ts` from config and handed to whichever dis
 | ------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `watchLabel`       | derived from `labelPrefix`          | Opt-in gate. Empty = gate off.                                                                                               |
 | `requireOwnLabel`  | `userId` being set                  | Read `labelsAddedByViewer` instead of `labels` for the watch check, and for the investigate label.                           |
-| `investigateLabel` | derived from `labelPrefix`          | The label rule `issue-investigate` reads. Bare `investigate` when the prefix is empty. → [38](../v1/38-bug-investigation.md) |
+| `investigateLabel` | derived from `labelPrefix`          | The label rule `issue-investigate` reads. Bare `investigate` when the prefix is empty. → [bug-investigation](bug-investigation.md) |
 | `priorityLabels`   | `issuePriorityLabels`               | Label → weight.                                                                                                              |
 | `defaultPriority`  | `issueDefaultPriority`              | Weight when no label matches.                                                                                                |
 | `pickupStates`     | `issuePickupStates`                 | Allowed provider-native workflow states.                                                                                     |
@@ -413,7 +413,7 @@ exactly like an idle fleet.
 "Picked up" means **taken into the plan funnel**, and nothing else. No rule dispatches an
 implementation agent at an issue as a whole: every code agent that implements a watched issue is a
 part agent on `issue/<n>/<slug>`, scheduled by rule `plan-part` off a plan row
-([08](../v1/08-planning.md)). An issue enters the funnel when:
+([planning](planning.md)). An issue enters the funnel when:
 
 1. `issue.state === 'open'`, and
 2. `openPrForIssue(issue, allOpenPrs) === null`, and
@@ -426,7 +426,7 @@ Those are the filters on `eligibleIssues`, the one list rule `issue-plan` draws 
 [priority](#priority). From there rule `issue-plan` owes the issue a planner; a planner that spends its
 attempt cap without writing a plan **escalates** — `escalate_to_human` from the
 `issue-plan-escalation` template, and the verdict reads `escalated`
-([08](../v1/08-planning.md#a-planner-that-writes-no-plan-escalates)).
+([planning](planning.md#a-planner-that-writes-no-plan-escalates)).
 
 No rule works an issue whole, and there is no fail-open arm that does. Every gate after the work —
 the assessor, shortfall routing, validation authoring, the close-out — reads the plan, and an issue
@@ -453,7 +453,7 @@ harness keeps its own record of whether an issue is finished.
    declaration, the arm above.
 
 Arm 3 is read off the status alone, and the part count has no say in it
-([08](../v1/08-planning.md#the-status-is-the-plans-life-and-only-that)).
+([planning](planning.md#the-status-is-the-plans-life-and-only-that)).
 
 **Arm 3 sits above the declaration because ownership does.** The rule this module states — _the
 verdict is asked of whoever owns the whole issue_ — would hold by making the two arms unreachable
@@ -609,7 +609,7 @@ hatch, as everywhere. The **planner** is the odd one, and it is the one worth st
 that nothing has started on, and the answer "this is already true of the repository" is one it reaches
 often enough that the alternative was work invented to fit a shape — a plan whose one part exists so
 that an agent can be dispatched to discover the same thing and conclude it.
-→ [tool-channel](tool-channel.md#plan_not_needed), [08](../v1/08-planning.md#when-there-is-nothing-to-plan)
+→ [tool-channel](tool-channel.md#plan_not_needed), [planning](planning.md#when-there-is-nothing-to-plan)
 
 The author is not decoration. `deliveryHold`'s reason string and the close-out card both name it, from
 one `Record<DeliveryAuthor, …>` in `src/delivery/delivery.ts` rather than a ternary per site — a
@@ -764,12 +764,12 @@ not stored: the tool puts the investigate label on the issue, **before** it reco
 only the first time the harness has ever labelled that issue (`issue_investigate_labels`). Nothing
 re-applies it — not a sweep, not a re-appraisal of a rewritten ticket — so an operator who takes it off
 has the last word. With `unclear` it is dropped: a goal nobody can start from has its questions
-answered first. → [38](../v1/38-bug-investigation.md)
+answered first. → [bug-investigation](bug-investigation.md)
 
 The investigation it asks for holds rule `issue-plan` while it runs and while
 its findings wait on an operator — the hold is the investigation's, owned there, and lifted by removing
 the label. No resolution of the findings skips the planner: every fix is planned
-([38](../v1/38-bug-investigation.md#no-fix-without-a-plan)).
+([bug-investigation](bug-investigation.md#no-fix-without-a-plan)).
 
 `issuePickupStatus` reports it as its own status, `investigation`, asked after the active and
 standing-hold arms and before the plan route, so the chip says why no planner is coming rather than
@@ -807,7 +807,7 @@ wording: _names things that do not exist_.
 
 So `issue-appraisal` reads `StageContext.sequenceWaits`, through `StageContext.issueHold`, and is held with `held: 'sequenced'` like
 `issue-plan`, queued in Up next with the reason naming what it waits behind
-([33](../v1/33-story-sequencing.md#the-appraiser-is-held-as-well)). It is held **in front of** the verdict
+([story-sequencing](story-sequencing.md#the-appraiser-is-held-as-well)). It is held **in front of** the verdict
 rather than informed after it, because an appraisal is a record and this hold is not: `appraisalHold`
 keys on the ticket's text, so an `unclear` cast for a missing predecessor survives that predecessor
 landing and ends only when somebody rewrites a ticket that was never wrong. A held appraiser writes
@@ -817,7 +817,7 @@ Nothing is held where nobody declared the dependency, which is the ordinary stat
 an hour ago. That case is the appraiser's prompt rather than the dispatcher's: `predecessorNote`
 tells it what the Feature's siblings are, what an unaccepted order would put this story behind, and
 that work which has not happened yet is not a gap in the ticket
-([33](../v1/33-story-sequencing.md#what-the-appraiser-is-told)).
+([story-sequencing](story-sequencing.md#what-the-appraiser-is-told)).
 
 ### What the appraiser judges against
 
@@ -854,7 +854,7 @@ way to stop the harness working:
 - **Silence holds nothing.** Only an explicit `unclear` gates. An appraiser that crashes or spends its
   attempt cap writes no row and the issue goes on to the planner, with **no escalation** —
   the assessor's fail-open, for its reason. (The planner's own fail-open is gone: a planner that
-  writes no plan escalates, [08](../v1/08-planning.md#a-planner-that-writes-no-plan-escalates), because
+  writes no plan escalates, [planning](planning.md#a-planner-that-writes-no-plan-escalates), because
   nothing is implemented without one. The appraiser's fail-open only ever reaches the planner.) This is also
   `undeclared`-vs-`more_work` again: the harness acts on what was said, never on silence. Holding on
   a spent cap was considered and rejected: a cap is spent by an appraiser that could not _run_ —
@@ -1261,4 +1261,4 @@ that the operator ends by rewriting the ticket or clearing the verdict.
 With `planning`, `assessment` and `appraisal` all on, one issue can spend **three agents** before a line
 of its work is written. All three are on by default and each is one switch away from off; the cost is named here rather
 than discovered. A bug carrying the investigate label spends a fourth, the investigator, between the appraisal
-and the planner ([38](../v1/38-bug-investigation.md#cost)).
+and the planner ([bug-investigation](bug-investigation.md#cost)).

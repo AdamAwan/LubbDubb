@@ -3,7 +3,7 @@ import { unclaimedIssuePrs, wedgeReasons } from './planWedge.js';
 import { watchHintDetail } from './watchHint.js';
 import { featureReviewCaveat } from './featureReview.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export function planCaveats(
   plan: Pick<Plan, 'risks' | 'openQuestions' | 'watchHint' | 'conflicts' | 'featureReview'>,

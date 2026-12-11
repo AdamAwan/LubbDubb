@@ -79,7 +79,7 @@ Dispatching still proceeds on the best world available; only the transition reco
 
 **One pass does gate on it, and it is the exception that says what the rule is for.** Every other fold
 that reads absence corrects itself on the next healthy pulse; settling a stack landing
-([07](../v1/07-pull-requests.md#landing-a-stack)) does not, because it is a compare-and-set onto a terminal
+([pull-requests](pull-requests.md#landing-a-stack)) does not, because it is a compare-and-set onto a terminal
 status that revokes an authorization the operator gave. A stale slice under-reports, and an
 under-reported rung is indistinguishable from one that left the chain — so that pass settles nothing
 from a world any source disowned. The test for a future gate is that one: a decision this pulse can
@@ -93,7 +93,7 @@ The snapshot above is the connector's answer and stays that way — everything t
 
 - **PRs the fleet may not act on are removed** and handed over separately as `hiddenPrs` — the ones
   carrying no `-watch` tag, and the ones a colleague opened
-  ([07](../v1/07-pull-requests.md#whose-pull-request-is-it)) — so nothing acts on one while gates that must
+  ([pull-requests](pull-requests.md#whose-pull-request-is-it)) — so nothing acts on one while gates that must
   not read "absent" as "merged" can still see it.
 - **Runs the tracker has forgotten are added.** A goal the harness has worked, whose issue no
   longer comes back from the connector, and which the operator has not dismissed, is rebuilt from its
@@ -128,7 +128,7 @@ through `StageContext.liveIssue`, which returns null for one. See
 | `ciChecks?`          | `CiCheck[]` — the individual checks behind `ciStatus`, each `{name, status, blocking?, advisory?, expired?}` where status is `passing`/`failing`/`pending`. Absent means the provider reported no per-check detail, which per-check CI policy reads as "act generically".                                                                                                                                     |
 | `headSha?`           | The commit the checks ran against — GitHub's `head.sha`, Azure's `lastMergeSourceCommit`. The one thing that tells a check that was **fixed** from one that **flaked**: red then green is a push on a different commit and a flake on the same one. Absent means the provider does not report it, and every reader must then stay silent rather than guess.                                                   |
 | `unresolvedComments` | `PrComment[]` — review comments waiting on the author, each with `handled`.                                                                                                                                                                                                                                                                                                                                   |
-| `reviewThreads?`     | `PrReviewThread[]` — the same threads with their replies, where they hang in the diff, and one of four states (`open`/`answered`/`resolved`/`reopened`). `unresolvedComments` is a **fold** of this, so the two cannot disagree. Absent means the provider does not report threads, which every surface must say rather than draw as "no review" → [07](../v1/07-pull-requests.md#review-threads).            |
+| `reviewThreads?`     | `PrReviewThread[]` — the same threads with their replies, where they hang in the diff, and one of four states (`open`/`answered`/`resolved`/`reopened`). `unresolvedComments` is a **fold** of this, so the two cannot disagree. Absent means the provider does not report threads, which every surface must say rather than draw as "no review" → [pull-requests](pull-requests.md#review-threads).            |
 | `approved?`          | Approval folded from reviews/votes.                                                                                                                                                                                                                                                                                                                                                                           |
 | `mergeable?`         | Tri-state: `true`, `false`, or absent for unknown.                                                                                                                                                                                                                                                                                                                                                            |
 | `mergeableState?`    | `dirty` \| `behind` \| `blocked` \| `clean` \| `unknown` — GitHub's `mergeable_state`, normalised.                                                                                                                                                                                                                                                                                                            |
@@ -136,11 +136,11 @@ through `StageContext.liveIssue`, which returns null for one. See
 | `state?`             | `open` \| `merged` \| `closed`. Set by providers that report closed PRs. Read it via `prState`, never directly.                                                                                                                                                                                                                                                                                               |
 | `closedAt?`          | ISO instant the PR left the open set. Only set on a closed/merged PR.                                                                                                                                                                                                                                                                                                                                         |
 | `labels?`            | Drives the provider-agnostic exclusion gate. Absent means no labels.                                                                                                                                                                                                                                                                                                                                          |
-| `viewerAuthored?`    | That the credential the harness posts under **opened** this pull request, resolved by the provider against the viewer identity and never against `filters.prAuthor`. `false` is what takes a pull request out of the dispatch world; absent means the provider cannot say, and the readers fall back to the branch shape ([07](../v1/07-pull-requests.md#whose-pull-request-is-it)).                          |
-| `viewerAssignment?`  | `assignee` \| `reviewer-required` \| `reviewer-optional` — that a **person** put this pull request on the operator, resolved by the provider against `userId`. The one field about a pull request with no rule behind it: it decides a court ([07](../v1/07-pull-requests.md#a-pull-request-a-person-put-on-you)) and nothing else. Absent means nothing is assigned **or** the provider does not resolve it. |
-| `author?`            | Who opened the pull request, as the provider names them **to a person** — Azure's `displayName` (falling back to the UPN), GitHub's login. Read by one surface: the row that says a colleague asked you for a review ([07](../v1/07-pull-requests.md#a-pull-request-a-person-put-on-you)). Absent means the provider does not report it, and every sentence drops the name rather than inventing one.         |
-| `viewerApproved?`    | That **the operator personally** has given this pull request an approving verdict — their own vote, never `approved`, which is any reviewer's. The one thing that ends an assignment ([07](../v1/07-pull-requests.md#when-the-assignment-ends)). Absent means the provider did not say, and is never read as a verdict.                                                                                       |
-| `assignees?`         | Who the tracker says is on this pull request, as `{id, name}`: GitHub assignees, and Azure reviewers named individually. `id` is what an assignment is written with. Read by one thing, the assign ask ([07](../v1/07-pull-requests.md#asking-who-should-look-at-it)). Absent means the provider did not say, never "nobody".                                                                                 |
+| `viewerAuthored?`    | That the credential the harness posts under **opened** this pull request, resolved by the provider against the viewer identity and never against `filters.prAuthor`. `false` is what takes a pull request out of the dispatch world; absent means the provider cannot say, and the readers fall back to the branch shape ([pull-requests](pull-requests.md#whose-pull-request-is-it)).                          |
+| `viewerAssignment?`  | `assignee` \| `reviewer-required` \| `reviewer-optional` — that a **person** put this pull request on the operator, resolved by the provider against `userId`. The one field about a pull request with no rule behind it: it decides a court ([pull-requests](pull-requests.md#a-pull-request-a-person-put-on-you)) and nothing else. Absent means nothing is assigned **or** the provider does not resolve it. |
+| `author?`            | Who opened the pull request, as the provider names them **to a person** — Azure's `displayName` (falling back to the UPN), GitHub's login. Read by one surface: the row that says a colleague asked you for a review ([pull-requests](pull-requests.md#a-pull-request-a-person-put-on-you)). Absent means the provider does not report it, and every sentence drops the name rather than inventing one.         |
+| `viewerApproved?`    | That **the operator personally** has given this pull request an approving verdict — their own vote, never `approved`, which is any reviewer's. The one thing that ends an assignment ([pull-requests](pull-requests.md#when-the-assignment-ends)). Absent means the provider did not say, and is never read as a verdict.                                                                                       |
+| `assignees?`         | Who the tracker says is on this pull request, as `{id, name}`: GitHub assignees, and Azure reviewers named individually. `id` is what an assignment is written with. Read by one thing, the assign ask ([pull-requests](pull-requests.md#asking-who-should-look-at-it)). Absent means the provider did not say, never "nobody".                                                                                 |
 | `url?`               | The provider's canonical web URL, when it supplies one.                                                                                                                                                                                                                                                                                                                                                       |
 
 A `CiCheck` carries three optional flags, each absent-means-the-long-standing-behaviour so every
@@ -160,7 +160,7 @@ provider and persisted row that predates them reads unchanged:
   policies, from `context.isExpired`); absent reads as "pending, and possibly still running".
   `ciStatus` is untouched by it. It moves one thing: `classifyWatchedChecks` watches an expired check
   with no `ci.checks` rule naming it, so rule `pr-ci-gate` sends an agent to queue the run
-  ([07](../v1/07-pull-requests.md#ci-checks)).
+  ([pull-requests](pull-requests.md#ci-checks)).
 
 `prState(pr)` (`src/pr/prHealth.ts`) is the only correct way to read a PR's state. It returns `state`
 when present and otherwise folds back onto `merged`. It **never invents `closed`** — a PR nobody told
@@ -254,7 +254,7 @@ does not hold by construction — the operator supplies a free-string branch —
 explicitly there (see [execution](execution.md)).
 
 ³ A **lease key**, not a ref: the planner reads the repository and commits nothing, so it runs in a
-read-only checkout and mints no branch ([08](../v1/08-planning.md#rule-issue-plan--the-planner),
+read-only checkout and mints no branch ([planning](planning.md#rule-issue-plan--the-planner),
 [worktrees](worktrees.md#the-read-only-checkout)). The same is true of `issue:<n>:appraisal`,
 `issue:<n>:assess` and the validation origins, which is why they are not in this table's branch column
 as refs either.
@@ -337,7 +337,7 @@ Cost is deliberately bounded: **one extra list request per snapshot per provider
 fan-out.** A closed row carries no CI, review or comment detail, because nothing acts on a dead PR.
 
 Three things consume the list — the world diff (above), plan reconciliation (see
-[08](../v1/08-planning.md)), and the cockpit's "Recently closed" section. Each degrades to the older
+[planning](planning.md)), and the cockpit's "Recently closed" section. Each degrades to the older
 "absence means merged" reading when the window is disabled or the provider does not report closed PRs.
 
 ## Harness-internal types
@@ -351,7 +351,7 @@ Three things consume the list — the world diff (above), plan reconciliation (s
   Status: `starting` \| `running` \| `waiting` \| `done` \| `killed` \| `interrupted` \| `failed`.
   Live means `starting`, `running` or `waiting`.
 - **`Job`**, **`Finding`**, **`Plan`**, **`PlanPart`** — see [jobs-and-tickets](jobs-and-tickets.md) and
-  [08](../v1/08-planning.md).
+  [planning](planning.md).
 - **`Escalation`** — `type` (`approve_change` \| `answer_question` \| `resolve_ambiguity` \|
   `review_reply`), `status` (`open` \| `answered` \| `dismissed`), `prompt`, `context`, optional
   `agentId`/`taskId`, `response`.
