@@ -202,6 +202,11 @@ wrong way by more than a quarter (`buildVitals`, `src/insights/insightsVitals.ts
   (`allowanceRunway`, `src/insights/allowanceRunway.ts`); `beforeReset` says whether it runs out
   first. The week before is the same fit on the readings up to then. Worse when it now runs out
   before the reset and either did not a week ago or its runway is more than a quarter shorter.
+  The fit is over the last two days of `rate_limit_readings`, and **from the most recent reset
+  onwards** where there is one: a quiet Monday folded into the average is how a fleet flat out since
+  Thursday reports headroom it does not have, and a fit taken across a refill averages a spent
+  allowance against a fresh one. A flat or falling fit names no exhaustion at all — a date four
+  hundred hours away renders, and is read — and the reading says how many readings it stands on.
 - **Merged without a send-back** — of the goals with a `pr_merged` in the window, the share with no
   [send-back](#send-backs) up to the window's end. A merged pull request's goal is its work-graph
   root, else the tracker issue linked to it.
@@ -442,7 +447,7 @@ start and end as [above](#agent-time).
 or a bot left it, as `pr_thread_labels` holds it (`authorKind`): `naming · person`, `bug · bot`. The
 author is kept on a labelled kind too: a review bot's naming nits and a person's are different
 problems with different fixes, and one count that merges them answers a question nobody asked
-([v1 18](../v1/18-observability.md#telling-a-person-from-a-machine), and a marker or thread
+([observability](observability.md#telling-a-person-from-a-machine), and a marker or thread
 property the project declared, [review-thread-authors](review-thread-authors.md#a-machines-comment-under-a-persons-account)). A thread with no label —
 answered before the kind was required — falls back to its first area from its path under
 `reviewAreas` (`no file` for a thread on the pull request, `other` for a path no rule matches)
@@ -492,7 +497,7 @@ has none, or the thread is on no file: none of those was a place triage could ha
 `web/src/components/insightsTriage.tsx`): of the threads answered in the fourteen days to now whose
 [review-comment kind](#review-comment-kind) is `bug` or `security`, how many were **inside** and how
 many **outside**, against the fourteen days before; how many were **unaimed** (null); and the outside
-ones by area — the first [review area](../v1/18-observability.md) whose rule matches the path, else
+ones by area — the first [review area](observability.md) whose rule matches the path, else
 its folder two levels down. A taste comment is not a fault triage should have found, so no other kind
 counts. Bugs found after the merge carry no path, and are not counted here.
 
@@ -755,7 +760,7 @@ A harness suggestion belongs on LubbDubb's own tracker, which other people read,
 project may go with it. It is composed on the server, on every read, by `composeSuggestion`
 (`src/faultReports/suggestion.ts`, read through `readUpstreamSuggestion`,
 `src/faultReports/upstreamSuggestions.ts`), on the same principle as a fault report
-([v1 18](../v1/18-observability.md#reporting-a-fault-to-lubbdubb)):
+([observability](observability.md#reporting-a-fault-to-lubbdubb)):
 
 - **The text is fixed words and LubbDubb's counts**: the area's name and spec, the build, one line per
   supervisor level (wakes, acted, failed, cost, idle cost, cache share, input a wake), and the reason.

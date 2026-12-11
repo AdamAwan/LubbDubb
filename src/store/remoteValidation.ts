@@ -37,7 +37,7 @@ import {
   type TenantRow,
 } from './rows/remoteValidation.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const REMOTE_VALIDATION_COLUMNS: ColumnMigrations = {
   remote_state_queries: {},
@@ -102,7 +102,7 @@ type TenantStamp = 'ensured_at' | 'reseeded_at' | 'reseed_launched_at';
  * in is dropped rather than left to be read by something later. Its `CREATE TABLE IF NOT EXISTS` is
  * gone from the schema in the same change: `rebuildTables` re-runs the schema immediately after the
  * drop, so a `CREATE` left standing recreates the table empty on every boot, invisibly.
- * → docs/spec/14-persistence.md
+ * → docs/spec/store.md
  */
 export const REMOTE_VALIDATION_RETIRED_TABLES: readonly string[] = ['remote_selector_offerings'];
 

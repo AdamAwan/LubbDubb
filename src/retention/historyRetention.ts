@@ -2,7 +2,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
 import { DailySweep } from './dailySweep.js';
 
-// → docs/spec/14-persistence.md#history-retention
+// → docs/spec/store.md#history-retention
 
 export interface RetentionSweep {
   transcripts: number;

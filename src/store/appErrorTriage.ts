@@ -12,7 +12,7 @@ import type {
 } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md, docs/spec/39-app-errors.md#agent-triage
+// → docs/spec/store.md, docs/spec/39-app-errors.md#agent-triage
 
 const RUN_COLUMNS = 'id, status, trigger, subjects, task_id, created_at, settled_at';
 

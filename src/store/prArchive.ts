@@ -2,7 +2,7 @@ import type { ClosedPrSweep } from '../integrations/closedWindow.js';
 import type { PullRequest } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class PrArchiveStore implements ClosedPrSweep {
   constructor(private readonly ctx: StoreContext) {}

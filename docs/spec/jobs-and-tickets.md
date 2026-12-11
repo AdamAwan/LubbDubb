@@ -199,7 +199,7 @@ quietly sharing a checkout.
 it is a live agent, so kill it instead. The route 409s when the job is absent or no longer queued.
 
 `jobs` was a fresh `CREATE TABLE`, but `origin_ref` post-dates it, so it has a `JOB_COLUMNS` entry
-([14](../v1/14-persistence.md#migrations)). Tests: `test/jobQueue.test.ts`.
+([store](store.md#migrations)). Tests: `test/jobQueue.test.ts`.
 
 ## Schedules
 
@@ -337,7 +337,7 @@ ever queued is still in `jobs`, with the agents and decisions that came of them.
 
 `job_schedules` was a fresh `CREATE TABLE`, and `src/store/schedules.ts` declares an empty
 `JOB_SCHEDULE_COLUMNS` anyway, for `human_tasks`' reason: a table being new **once** does not keep it
-exempt. → [14](../v1/14-persistence.md#migrations)
+exempt. → [store](store.md#migrations)
 
 Tests: `test/jobSchedules.test.ts`.
 
@@ -357,9 +357,9 @@ too large to make as a pull request ([41](../v1/41-repo-lessons.md#a-pull-reques
   of the four routes then 409s, and the snapshot ships `config.canFileTickets: false` so the cockpit
   hides the buttons rather than offering a click that cannot work. One predicate, four surfaces.
 - **The type, the labels, the assignee and any relation are decided by the harness.** `ticketAssignee`
-  (`src/tickets/ticketAssignment.ts`) reads `userId` ([02](../v1/02-configuration.md#userid)); `filingType` /
+  (`src/tickets/ticketAssignment.ts`) reads `userId` ([configuration](configuration.md#userid)); `filingType` /
   `bugFilingType` (`src/tickets/ticketTypes.ts`) read `issueFilingTypes` and `issueBugType`
-  ([02](../v1/02-configuration.md#what-type-a-filed-item-is)). None of them is a sentence in a prompt, which
+  ([configuration](configuration.md#what-type-a-filed-item-is)). None of them is a sentence in a prompt, which
   would be only as reliable as a model's memory of it: a brief's ticket without its watch
   label is never dispatched for, an Azure bug without its relation cannot be traced back to its story,
   and a create with no `--type` is refused outright, taking the ticket with it. `ticketFiler`
@@ -458,7 +458,7 @@ Four things differ, each for a reason worth keeping:
   `issueBugType` rather than the head of `issueFilingTypes`: what a process calls its bug type is
   exactly what varies (the Basic process calls it "Issue"), and matching on the word would file a
   story as a bug on the one project it is wrong for.
-- **The row is keyed on the job, not on a target** (`issue_bug_filings`, [14](../v1/14-persistence.md)), so
+- **The row is keyed on the job, not on a target** (`issue_bug_filings`, [store](store.md)), so
   a story can carry several bugs. A story can be wrong in more than one way and each is its own bug;
   refusing the second would be a rule nobody asked for, and it is why this is a table of its own
   rather than a fourth use of `work_item_filings`.
@@ -502,7 +502,7 @@ interface HumanTask {
 `dismissed_at` are the columns that collected on it — `kind` with a `'ask'` default, so every row
 written before the close-out existed reads as what it is, and `dismissed_at` nullable with none,
 because null is already true of every row from before there was a way to dismiss one.
-→ [14](../v1/14-persistence.md#migrations)
+→ [store](store.md#migrations)
 
 ### It is not an escalation, and the difference is not a nuance
 
@@ -754,7 +754,7 @@ Tests: `test/validationReady.test.ts`.
 - **The burn watch**, the harness's other: `kind: 'burn'`, and the one arm whose `agentId` is not the
   agent that _asked_ but the agent the row is _about_ — a live run spending far past what its kind of
   work costs. It settles itself when that run ends, for the close-out's reason. It holds nothing and
-  stops nothing; what it buys is that somebody looks. → [18](../v1/18-observability.md#the-burn-watch)
+  stops nothing; what it buys is that somebody looks. → [observability](observability.md#the-burn-watch)
 - **The post-deploy watch's finding**: `kind: 'watch'`, a null `agentId` for
   the close-out sweep's reason, and **one row per window rather than one per reading** — a window is
   96 readings per check per environment on the defaults, and a row apiece is the rail burying its own

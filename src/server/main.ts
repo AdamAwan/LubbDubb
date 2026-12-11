@@ -15,7 +15,7 @@ import { existsSync } from 'node:fs';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { setupBootLine, setupSkillIn } from '../setup/skill.js';
 
-// → docs/spec/21-self-update.md#where-the-shutdown-handlers-are-registered
+// → docs/spec/self-update.md#where-the-shutdown-handlers-are-registered
 
 const HANDOFF_GRACE_MS = 250;
 const SHUTDOWN_CYCLE_DEADLINE_MS = 10_000;

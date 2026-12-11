@@ -16,7 +16,7 @@ import {
   type UpgradeTransition,
 } from './upgradePlan.js';
 
-// → docs/spec/21-self-update.md
+// → docs/spec/self-update.md
 
 const SUPERVISOR_ENV = 'LUBBDUBB_SUPERVISOR';
 

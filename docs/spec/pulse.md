@@ -283,7 +283,7 @@ backstop again, so a recovery hold that stands until somebody answers it is not 
 values are constants in that module and stay constants: they are mechanism — the width of one burst
 of endings, and how soon to re-ask a blocker that clears in seconds — not a policy anyone deploys
 differently. Neither is a thing an operator can reason about from outside, and every key is a support
-question ([02](../v1/02-configuration.md#the-cadence-keys)).
+question ([configuration](configuration.md#the-cadence-keys)).
 
 ## Hot and cold
 
@@ -343,7 +343,7 @@ token has not moved, so anything short of overriding the reuse entirely would ch
 **The plan reads only the tasks it can use.** Both questions it asks of `tasks` — which are active, and
 which changed since the last reading — are answered by `listTasksTouchedSince(previous.takenAt)`, an
 indexed read of the active set plus every row whose `updated_at` is past that instant, rather than by
-the all-time `listTasks` filtered in JS ([14](../v1/14-persistence.md#tasks)). The instant is normalised to
+the all-time `listTasks` filtered in JS ([store](store.md#tasks)). The instant is normalised to
 the store's own ISO form first, because the comparison is a string one.
 
 ### Who owns the cold-lane interval
@@ -509,7 +509,7 @@ flowchart TD
    → [37](../v1/37-bot-prs.md#the-risk-summary)
 
 8. **Record the work graph** — `graph.record(world)` folds the world plus the store's own rows into
-   node observations and upserts them (see [14](../v1/14-persistence.md#work-graph)). Positioned here for
+   node observations and upserts them (see [store](store.md#work-graph)). Positioned here for
    both neighbours: **after** the reconciler, so the part→PR observations it just made are the ones
    recorded, and **before** `decide`, which is where a later stage would read the graph from. A failure
    is recorded through `errors.record` and never fails the cycle — nothing reads the graph for a
@@ -555,7 +555,7 @@ flowchart TD
    reader having to wonder which of the two the decision was made against. `tasks` is the exception
    that proves it: the cycle's own passes _do_ write it (a park resumed, a stall completed, a dispatch),
    so its readers are not handed one early copy. They each ask `listTasks`, which is memoised in the
-   store and cleared by every task write ([14](../v1/14-persistence.md#tasks)) — a cycle that writes no task
+   store and cleared by every task write ([store](store.md#tasks)) — a cycle that writes no task
    reads the table once however many desks ask, and one that does reads it again only after the
    write, which is the read a stale hand-me-down would have got wrong. Immediately **above** the whole read,
    `fleet.resumeExpiredParks()` ends every usage-limit park whose reset time has passed, so an agent
@@ -656,7 +656,7 @@ There is one entry type, because a desk is a sweep that runs at its own phase. A
   with work the pulse must not block on starts that work itself and returns — `cloneUpkeep` does, for a
   repack ([git](git.md#the-clones-object-store)), `botPrRisks` for its provider sweep, `appErrorTriage` for the
   linked read its triage run is assembled from ([39](../v1/39-app-errors.md#the-pulse-never-waits-on-the-clone)), and `retention` for the
-  batched history sweep ([14](../v1/14-persistence.md#history-retention)) — which keeps the
+  batched history sweep ([store](store.md#history-retention)) — which keeps the
   decision beside the call it is about rather than in a registry flag every other pass has to be read
   against.
 - **`run(deps, at)`** — how the pass is called, through `deps.<id>?.`, so a pass the deployment does not
@@ -691,7 +691,7 @@ and an entry in its phase's group at the position it should run.
 
 A pass that records its own failures does so inside its own body — `parks` recording a resume that
 failed, `issueRuns` its `errors.record` around the whole loop — for the reason every other caught
-failure is recorded rather than swallowed ([18](../v1/18-observability.md)).
+failure is recorded rather than swallowed ([observability](observability.md)).
 
 ## Failure handling
 
@@ -761,7 +761,7 @@ A cycle is **starved** when, all four at once:
 - not one `dispatch_code_agent` / `dispatch_desk_agent` decision the cycle recorded is `executed`.
 
 Anything else ends the episode. `fleetStallCycles` (default `10`, `0` off —
-[02](../v1/02-configuration.md#loop-and-capacity)) starved cycles running make it a **stall**. Counting cycles
+[configuration](configuration.md#loop-and-capacity)) starved cycles running make it a **stall**. Counting cycles
 rather than time keeps it out of the adaptive cadence's way: a fleet with a `dispatching` candidate is
 busy, so it pulses on `heartbeatIntervalMs`, and ten is about five minutes at the default. A coalesced
 or held cycle never reaches `cycle:end`, and a failed one whose plan was never set has no plan to
@@ -772,7 +772,7 @@ What it does:
 - **Once per episode** it records `errors.record({ source: 'cycle' })` with the count, the candidates
   above the cut-line, and the detail of the newest refused dispatch the stalling cycle recorded, which
   is usually the cause in its own words. Once: an hour of a standing fact as an hour of rows is the log
-  an operator learns to scroll past ([18](../v1/18-observability.md#the-error-log)).
+  an operator learns to scroll past ([observability](observability.md#the-error-log)).
 - **For as long as it lasts** it is `fleetStall` on the `harness` section, and a `fleet_stall` row on
   the Needs you rail — `blocking`, `now`, red ([17](../v1/17-cockpit.md#the-queue-rail--needs-you)). The row
   is derived from the reading, so it goes the cycle a dispatch is executed, without anything to
@@ -908,7 +908,7 @@ cycle is in flight, including the trailing `manual` one a coalesced call queued 
 `withDeadline` at ten seconds, because a stuck cycle ([above](#when-a-cycle-does-not-come-back)) must
 not hang a Ctrl-C or an upgrade. Past the deadline the store is closed under it and the overrun is
 recorded through `errors.record({ source: 'server' })`.
-→ [21](../v1/21-self-update.md#where-the-shutdown-handlers-are-registered)
+→ [self-update](self-update.md#where-the-shutdown-handlers-are-registered)
 
 **A test awaits `harness.idle()`** after such a route when what it asserts is what the cycle did, or
 before it closes the store.
@@ -926,7 +926,7 @@ watchdog, nor leave a step open behind it. A [local cycle](#the-local-cycle) rea
 which keeps **only the last cycle**, and beside it the last cycle that read the world: it is a
 reading for an operator asking "where does a pulse spend its time", not a history. `GET /api/health`
 ships them as `lastCycle` and `lastWorldCycle`, and the world-reading one's five slowest steps as
-`slowestSteps` ([18](../v1/18-observability.md#where-the-time-goes)) — a `local` cycle finishing a moment
+`slowestSteps` ([observability](observability.md#where-the-time-goes)) — a `local` cycle finishing a moment
 later does not hide where the slow one went. A refusal — coalesced, held,
 unbaselined — starts no cycle and records nothing.
 

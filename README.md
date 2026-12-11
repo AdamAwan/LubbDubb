@@ -254,7 +254,7 @@ at one file.
 `npm run start:server` skips the build and serves whatever `web/dist` already holds, and
 **`npm run serve`** runs the server under the supervisor that can replace it — which is what
 self-update needs, and the way to run it under systemd, NSSM or a long-lived terminal.
-→ [docs/v1/21](docs/v1/21-self-update.md#applying-it)
+→ [docs/v1/21](docs/spec/self-update.md#applying-it)
 
 Boot prints what it decided, and the link to open:
 
@@ -304,7 +304,7 @@ install that page is the shortest route from the mock loop to a working deployme
 ## Configuration
 
 Every key is optional, and every key, its default and its precedence is in
-[`docs/v1/02-configuration.md`](docs/v1/02-configuration.md). These are the ones that decide
+[configuration](docs/spec/configuration.md). These are the ones that decide
 whether a deployment works at all:
 
 | Key                            | Default                     | Why it matters                                                                                                                                            |
@@ -347,7 +347,7 @@ CLI) for Azure DevOps, `LUBBDUBB_TOKEN` for the cockpit — all from the environ
 **Several switches no longer exist.** Planning, plan approval, the goal appraisal, the assessment, the
 retrospective, validation, the tool channel and the permission backstop are all unconditional. A
 config still naming one of them is warned about and ignored, and the warning says what replaced it.
-→ [docs/v1/02](docs/v1/02-configuration.md#retired-keys)
+→ [docs/v1/02](docs/spec/configuration.md#old-keys)
 
 ### Sharing a config with your team
 
@@ -357,7 +357,7 @@ each person's own file wins over it key by key. So the CI routing, the environme
 branch and the tracker's state names are written once in the project, while who you are (`userId`),
 which models you dispatch on (`agentModels`) and how many agents your machine runs stay local. Every
 key is legal in it except `repoRoot` — the file is found _through_ `repoRoot`, so it cannot be the
-thing that sets it. → [docs/v1/02](docs/v1/02-configuration.md#the-project-layer)
+thing that sets it. → [docs/v1/02](docs/spec/configuration.md#the-project-layer)
 
 ## Development
 
@@ -372,7 +372,7 @@ npm run check      # format, lint, typecheck ×2, knip, test — concurrently, i
 `npm run check` is the gate CI enforces. It runs its stages in parallel and reports every failure
 rather than stopping at the first; a warm run costs about as long as the test suite alone.
 
-See [`docs/v1/19-development.md`](docs/v1/19-development.md) for the test seams, the coverage and
+See [development](docs/spec/development.md) for the test seams, the coverage and
 and security workflows.
 
 ## Documentation
@@ -391,7 +391,7 @@ and security workflows.
 
 [MIT](LICENSE). Copyright (c) 2026 Adam Awan.
 
-[s02]: docs/v1/02-configuration.md
+[s02]: docs/spec/configuration.md
 [s05]: docs/spec/dispatch.md
 [s06]: docs/spec/issue-pickup.md
 [s07]: docs/v1/07-pull-requests.md
@@ -404,9 +404,9 @@ and security workflows.
 [s15]: docs/v1/15-integrations.md
 [s17]: docs/v1/17-cockpit.md
 [n11]: docs/spec/needs-you.md
-[s18]: docs/v1/18-observability.md
+[s18]: docs/spec/observability.md
 [s20]: docs/v1/20-validation.md
-[s21]: docs/v1/21-self-update.md
+[s21]: docs/spec/self-update.md
 [s22]: docs/v1/22-pets.md
 [s23]: docs/v1/23-local-runs.md
 [s24]: docs/v1/24-environments.md

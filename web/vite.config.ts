@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
  * actually load-bearing and `web:build`'s own per-chunk sizes are what settles
  * whether a new one is.
  *
- * Order is load-bearing: see docs/spec/19-development.md#the-chunks.
+ * Order is load-bearing: see docs/spec/development.md#the-chunks.
  *
  * Only `.ts`/`.tsx` are matched. `main.tsx` imports `styles.css`, `console.css`
  * and `theme.css` in that order and the last is written to override the first

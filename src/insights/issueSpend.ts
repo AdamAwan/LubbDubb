@@ -2,7 +2,7 @@ import { issueSubtreeNumber } from '../issueOrigins.js';
 import type { Agent, IssueSpend, LocalRun, TaskSummary, WorkNode } from '../types.js';
 import { issueOrigin } from '../plans/planning.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 interface SpendInput {
   agents: readonly Agent[];

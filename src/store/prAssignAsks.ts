@@ -1,7 +1,7 @@
 import type { PrPerson } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md, docs/spec/07-pull-requests.md#asking-who-should-look-at-it
+// → docs/spec/store.md, docs/spec/07-pull-requests.md#asking-who-should-look-at-it
 
 type PrAssignAnswer = { answer: 'assigned'; person: PrPerson } | { answer: 'declined' };
 

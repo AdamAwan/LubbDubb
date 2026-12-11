@@ -2,7 +2,7 @@ import { withdrawnPickup } from '../intake/investigationResolutions.js';
 import type { InvestigationConfidence, InvestigationResolution, IssueInvestigation } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 type InvestigationInput = Omit<IssueInvestigation, 'decidedAt' | 'resolution' | 'resolvedAt'>;
 

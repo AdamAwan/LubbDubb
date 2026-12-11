@@ -146,7 +146,7 @@ Tests: `test/fileEvents.test.ts`.
 `agent_files` has four readers, and they ask different questions of it. The drawer's "files changed"
 list asks about **one agent** (`listFiles`); the overlap panel asks which agents were writing one path
 **at the same time** ([below](#file-overlap-detection)); the prior-work briefing asks where **one
-goal** has been, through `Store.listGoalFiles` ([14](../v1/14-persistence.md#flags-and-files)) — the rows of a
+goal** has been, through `Store.listGoalFiles` ([store](store.md#flags-and-files)) — the rows of a
 whole `issue:<n>` subtree, code tasks only, folded to one row per path and newest write first; and that
 same briefing then asks the table **the other way round**, through `Store.listGoalNeighbours`: given
 those paths, which _other_ goals have been in them and have a retrospective to show for it.

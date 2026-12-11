@@ -11,10 +11,9 @@ owns:
 Who a review thread, a pull request or a work item comment is by: the name an author reads as, and
 whether that author is a person or a machine. This adds to v1 07
 [Review threads](../v1/07-pull-requests.md#review-threads), which does not say what an author reads
-as, and adds two sources to v1 18
-[Telling a person from a machine](../v1/18-observability.md#telling-a-person-from-a-machine), beside
-the project's stamp (`review.publishedThreadProperty`); everything else those sections say still
-holds.
+as, and names two sources beside the project's stamp (`review.publishedThreadProperty`) that
+[Telling a person from a machine](observability.md#telling-a-person-from-a-machine) reads; everything
+else those sections say still holds.
 
 ## Invariants
 

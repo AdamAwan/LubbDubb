@@ -4,7 +4,7 @@ import { groupBy } from '../primitives.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md, docs/spec/39-app-errors.md
+// → docs/spec/store.md, docs/spec/39-app-errors.md
 
 export const APP_ERROR_COLUMNS: ColumnMigrations = {
   app_error_groups: { message: 'TEXT', stack: 'TEXT' },

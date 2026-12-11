@@ -124,7 +124,7 @@ export class RemoteIntentStore {
 /**
  * Ship day. A sheet with no intent reads as one awaiting its OK, so every sheet from before this table
  * is given a consumed one — on the boot that creates the table and never again, because a later boot
- * would consume an OK an operator is waiting on. → docs/spec/14-persistence.md#when-a-null-means-something
+ * would consume an OK an operator is waiting on. → docs/spec/store.md#when-a-null-means-something
  */
 export function consumeIntentsForExistingSheets(
   db: Database.Database,

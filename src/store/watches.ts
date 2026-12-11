@@ -25,7 +25,7 @@ import {
 } from './rows/watches.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const WATCH_COLUMNS: ColumnMigrations = {
   goal_watches: {
@@ -50,7 +50,7 @@ export const WATCH_COLUMNS: ColumnMigrations = {
 /**
  * Every boot: drop what `watch_declare` left proposed (`live=0`, `authored='plan'`) and the readings taken
  * against it. Nothing reads or rules on such a row since the tool was retired, and the predicate is
- * idempotent, so a further pass deletes nothing. → docs/spec/14-persistence.md#retired-watch-proposals
+ * idempotent, so a further pass deletes nothing. → docs/spec/store.md#retired-watch-proposals
  */
 export function deleteRetiredWatchProposals(db: Database.Database): void {
   db.prepare(

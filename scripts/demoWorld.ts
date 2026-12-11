@@ -9,7 +9,7 @@ import type {
 import type { SupervisorFeedPage } from '../src/wire.js';
 import type { DemoRoutes } from '../test/support/demoRoutes.js';
 
-// → docs/spec/19-development.md#the-demo-cockpit
+// → docs/spec/development.md#the-demo-cockpit
 
 export type DemoFixtures = {
   buildFixtureState: () => AppState;

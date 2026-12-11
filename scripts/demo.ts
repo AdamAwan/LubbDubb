@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { createServer, type Plugin, type ViteDevServer } from 'vite';
 import { demoAnswer, storyStep, type DemoFixtures } from './demoWorld.js';
 
-// → docs/spec/19-development.md#the-demo-cockpit
+// → docs/spec/development.md#the-demo-cockpit
 
 const FIXTURES = resolve(import.meta.dirname, '../test/support/cockpitFixtures.ts');
 const SUPERVISOR_FIXTURES = resolve(import.meta.dirname, '../test/support/supervisorFixtures.ts');

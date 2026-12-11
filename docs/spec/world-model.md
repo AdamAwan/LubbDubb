@@ -48,7 +48,7 @@ interface WorldSnapshot {
 `closedPullRequests` is a **window**, `closedPrWindowMs` wide, and it is meant to be: everything in the
 harness that reads it is asking about _recently_. What has to outlive it is kept elsewhere — a merge in
 the work graph, and the pull request's last reading in `pr_archive`, which is what the cockpit's goal
-page draws its closed rows from ([14](../v1/14-persistence.md#the-closed-pull-request-archive)).
+page draws its closed rows from ([store](store.md#the-closed-pull-request-archive)).
 
 `pullRequests` contains **open PRs only**. Every dispatcher rule and every PR predicate
 (`openPrForIssue`, `basePrOf`, `inheritedCiFailure`, `isStackedPr`) takes that list and trusts it to
@@ -71,7 +71,7 @@ has since merged.
 refused to dispatch on one would turn a provider blip into a stalled fleet — the failure the fallback
 exists to prevent. Its first consumer is the cycle's rationale row, which is prefixed
 `[stale: <ids>]` so the Decision log explains a decision the world no longer justifies
-([18](../v1/18-observability.md#the-decision-log)).
+([observability](observability.md#the-decision-log)).
 
 **The world-event diff is the second gate.** `recordWorldChanges` takes no diff against — and does not
 move the baseline onto — a world any source reported stale (see [World events](#world-events-the-activity-feed)).
@@ -310,7 +310,7 @@ mirror**, not the world. So a closed issue simply leaves `issues` and the branch
 thing this issue's lifecycle does report.
 
 **So the closure signal a reader wants is the ticket mirror** (`src/store/tickets.ts`,
-[14](../v1/14-persistence.md)), never `world_events`. A hold or lens designed off this table would otherwise pick `issue_closed` as
+[store](store.md)), never `world_events`. A hold or lens designed off this table would otherwise pick `issue_closed` as
 its signal, ship, and observe nothing. `deliveryHold` and
 `appraisalHold` both name it among the events they expire on, and both are relying on `issue_opened` and
 `issue_linked` for anything that actually fires.
@@ -356,5 +356,5 @@ Three things consume the list — the world diff (above), plan reconciliation (s
   `review_reply`), `status` (`open` \| `answered` \| `dismissed`), `prompt`, `context`, optional
   `agentId`/`taskId`, `response`.
 - **`Action`** / **`Decision`** — see [dispatch](dispatch.md).
-- **`WorldEvent`**, **`ErrorLogEntry`** — see [18](../v1/18-observability.md).
+- **`WorldEvent`**, **`ErrorLogEntry`** — see [observability](observability.md).
 - **`AgentFlag`**, **`AgentFile`** — see [artifacts](artifacts.md).

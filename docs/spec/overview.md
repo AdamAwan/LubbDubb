@@ -203,7 +203,7 @@ owns it.
 `src/server/main.ts` performs exactly this order:
 
 1. `loadDeploymentConfig()` — the entry point's loader, the one that reads `lubbdubb.config.json` and
-   the env overrides ([02](../v1/02-configuration.md#two-loaders)).
+   the env overrides ([configuration](configuration.md#two-loaders)).
 2. `buildSystem(config)` — wires everything; opens the database and applies the schema + migrations.
 3. `system.mcp.listen()`. A false return is a supported outcome: agents then run on the sentinels
    alone.
@@ -222,7 +222,7 @@ the store, exit 0.
 ## What v2 inherits
 
 Everything this specification does not describe behaves as v1 specified it: the providers,
-persistence, asks, the cockpit, validation and environments. That specification is preserved, frozen, in `docs/v1/`.
+asks, the cockpit, validation and environments. That specification is preserved, frozen, in `docs/v1/`.
 
 - A source comment that cites a numbered spec file (`docs/spec/NN-…`) is citing v1: read the file
   of that name in `docs/v1/`. v2's specs are named by slug.
@@ -259,6 +259,14 @@ What v1 had and v2 does not, one line each.
 - **Filing a finding as a ticket**: `link_ticket`'s finding arm and the `filing` status on a finding;
   the tool files only a bug an operator raised ([tool-channel](tool-channel.md#link_ticket)).
 - **The retro dossier's facts list**, and the `listFacts` / `listFactsForGoal` reads behind it.
+- **The config file's retired-key lists**: `REMOVED_KEYS` (`dispatcher`, `steeringPriorities`,
+  `autoSend`, each refused by name), `RETIRED_KEYS` (warned about and dropped) and the refusal of
+  `agentMode: "pty"`; a key nothing reads boots silently ([configuration](configuration.md#old-keys)).
+- **The pty test seam**: `FakePtyBackend` and `buildSystem`'s `backend` option; a test scripts a
+  worker through `streamSpawner` ([runtime](runtime.md#fakes)).
+- **The Insights tabs and their routes** (window, spend breakdown and trend, allowance, reliability,
+  throughput, causes, `/api/api-errors`): one reading answers `/api/insights`
+  ([insights](insights.md#what-it-replaces)).
 
 ## What is built
 

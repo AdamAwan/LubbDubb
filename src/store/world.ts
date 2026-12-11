@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import type { CheckVerdict, WorldEvent, WorldEventInput, WorldEventKind, WorldSnapshot } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class WorldStore {
   constructor(private readonly ctx: StoreContext) {}

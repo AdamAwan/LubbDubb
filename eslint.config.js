@@ -39,7 +39,7 @@ const STYLED_AS_BUTTON = {
 };
 
 // CLAUDE.md sharp edges a selector can see. Each names what to do instead and the spec that says why;
-// the one line where a construct is meant to live carries an eslint-disable. → docs/spec/19-development.md#guards
+// the one line where a construct is meant to live carries an eslint-disable. → docs/spec/development.md#guards
 const SERVER_GUARDS = [
   {
     selector: "ArrayExpression > Literal[value='switch'] ~ Literal[value=/^(-C|--force-create)$/]",
@@ -61,7 +61,7 @@ const SERVER_GUARDS = [
     selector:
       ":matches(Property[key.name='ANTHROPIC_API_KEY'], Property[key.value='ANTHROPIC_API_KEY'], AssignmentExpression > MemberExpression.left[property.name='ANTHROPIC_API_KEY'], AssignmentExpression > MemberExpression.left[property.value='ANTHROPIC_API_KEY'])",
     message:
-      'Setting ANTHROPIC_API_KEY moves the whole fleet onto API billing — non-interactive `claude` always uses the key when present. Fix the login instead. → docs/spec/02-configuration.md#secrets',
+      'Setting ANTHROPIC_API_KEY moves the whole fleet onto API billing — non-interactive `claude` always uses the key when present. Fix the login instead. → docs/spec/configuration.md#secrets',
   },
   {
     selector:
@@ -80,13 +80,13 @@ const UPGRADE_EXIT = {
   selector:
     ":matches(CallExpression[callee.property.name='exit'], BinaryExpression:has(> Identifier[name=/[cC]ode$/])) > Literal[value=75]",
   message:
-    'Spell the upgrade exit as UPGRADE_EXIT_CODE (src/selfUpdate/handoff.ts). An exit the supervisor reads as a crash comes back on the old build, looking like a successful upgrade. → docs/spec/21-self-update.md#applying-it',
+    'Spell the upgrade exit as UPGRADE_EXIT_CODE (src/selfUpdate/handoff.ts). An exit the supervisor reads as a crash comes back on the old build, looking like a successful upgrade. → docs/spec/self-update.md#applying-it',
 };
 
 const DEPLOYMENT_CONFIG_IN_TESTS = {
   selector: "CallExpression[callee.name='loadDeploymentConfig']",
   message:
-    'loadDeploymentConfig reads lubbdubb.config.json and the env, so a test on it passes or fails by machine. Build the config with loadConfig. → docs/spec/02-configuration.md#two-loaders',
+    'loadDeploymentConfig reads lubbdubb.config.json and the env, so a test on it passes or fails by machine. Build the config with loadConfig. → docs/spec/configuration.md#two-loaders',
 };
 
 export default tseslint.config(

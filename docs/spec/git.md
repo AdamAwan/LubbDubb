@@ -116,7 +116,7 @@ merely _the harness did not ask it to_.
 
 A probe that genuinely could not answer is routed through `errors.record` rather than swallowed, so
 a deployment reading `unknown` everywhere has something red to read
-([18](../v1/18-observability.md)).
+([observability](observability.md)).
 
 ### A missing base is refused, never fetched for
 

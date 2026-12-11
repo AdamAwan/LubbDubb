@@ -223,7 +223,7 @@ Three things about that shape are load-bearing:
 are correct to reject, correct to say what they say, and correct to let the next cycle try again — the
 whole of what was missing was somewhere for that to be read. It is deliberately **not** routed through
 `errors.record` either: the error log is a list an operator clears
-([18](../v1/18-observability.md#the-error-log)), and a per-pulse recording of a standing condition is a
+([observability](observability.md#the-error-log)), and a per-pulse recording of a standing condition is a
 hundred rows an hour of one fact, in the one place shape means "something threw once".
 
 ## Task materialisation
@@ -520,7 +520,7 @@ prompt.
 - **Files this goal has been edited in** is the one section that is stored _fields_ rather
   than stored prose, and it sits last — the sections above it are the argument, this is the index. One
   line per path, most recent write first, attributed to the origin that wrote it, from
-  `Store.listGoalFiles` ([14](../v1/14-persistence.md#flags-and-files)). Three things about it, each answering
+  `Store.listGoalFiles` ([store](store.md#flags-and-files)). Three things about it, each answering
   a rule it sits against:
   - **It is still a join, never a judgement.** A path is `agent_files.path` quoted back and the order is
     a stored timestamp. Ranking, relevance scoring or "the files you probably want" would be the second
@@ -536,7 +536,7 @@ prompt.
 - **Other goals that have been in these same files** is that join asked once more
   with a goal on the far side of it, and it sits last of all — under the index it is derived from. One
   line per neighbour: the paths in common, then its retrospective summary quoted whole, from
-  `Store.listGoalNeighbours` ([14](../v1/14-persistence.md#flags-and-files)). It answers the same two rules
+  `Store.listGoalNeighbours` ([store](store.md#flags-and-files)). It answers the same two rules
   the same way, and settles three things of its own:
   - **"Closed" is spelled `has a retrospective`, and that is the world-fact rule rather than a
     shortcut.** Whether an issue is closed is a fact about the world _now_; a retrospective is a row
@@ -648,7 +648,7 @@ merge commit and the branch.
   ancestry link to its base ([24](../v1/24-environments.md#recording-a-landing)), so an assessor holding
   `#40 (merged)` and standing on the default branch has no route from the number to the diff but to
   search the log for it. The harness read the SHA once, when it saw the pull request close, and
-  `pr_archive` ([14](../v1/14-persistence.md)) keeps it.
+  `pr_archive` ([store](store.md)) keeps it.
 - **The branch**, as the fallback where no merge commit was reported and the only route for a pull
   request that was abandoned.
 - **It is an index, not an account.** Every line is a stored field quoted back — a number, a commit, a
@@ -684,7 +684,7 @@ The cockpit's **More work** control writes what the operator wants done on a goa
 _change the button to primary_, _the permission is wrong_, _the loading icon spins forever, fix it_.
 Without their words the next agent would re-read the same ticket that had already produced the thing
 the operator was unhappy with. The rows are in
-[14](../v1/14-persistence.md#operator-instructions-on-a-goal); the routes that write them are in
+[store](store.md#operator-instructions-on-a-goal); the routes that write them are in
 [16](../v1/16-http-api.md#post-apiissuesnumberinstruction).
 
 **Writing one also restarts the goal**, and that half belongs to the route rather than to this note.
@@ -744,7 +744,7 @@ A brief launched from the cockpit may carry images — a screenshot of the panel
 change, the broken screen, a before/after pair. They are written once under `attachmentRoot`
 (`src/jobs/attachmentFiles.ts`) and recorded in `job_attachments`, keyed on the ref they belong to —
 `job:<id>` for a brief that dispatches, and the `issue:<n>` it was filed as for one that becomes a
-ticket. See [14](../v1/14-persistence.md#brief-attachments) for the rows, and
+ticket. See [store](store.md#brief-attachments) for the rows, and
 [16](../v1/16-http-api.md#launching-a-brief) for how they arrive.
 
 `recordDispatchTask` appends `attachmentsNote(...)` (`src/jobs/attachments.ts`, pure) to the dispatch
@@ -801,7 +801,7 @@ Either unperformed row is the dispatcher's memory on the next pulse: it reads th
 `recentDecisions` and builds the concern as the code agent it always was, so the PR is never left
 sitting behind its base. The error entry is `source: 'provider'` and carries what happens next in its
 detail, because a failure the harness recovers from on its own must still be visible as a failure
-([18](../v1/18-observability.md)).
+([observability](observability.md)).
 
 ## `requeue_ci_check` — the expired build without an agent
 

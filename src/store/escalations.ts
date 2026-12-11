@@ -3,7 +3,7 @@ import type { Escalation, EscalationContext, EscalationSpan, Proposal } from '..
 import { labelsById, type StoreContext } from './context.js';
 import { RowList, heldRow, type HeldRow, type WithRowid } from './rowList.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class EscalationStore {
   private readonly escalations: RowList<Escalation>;

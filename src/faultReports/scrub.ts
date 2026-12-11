@@ -1,7 +1,7 @@
 import { isAbsolute, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// → docs/spec/18-observability.md#reporting-a-fault-to-lubbdubb
+// → docs/spec/observability.md#reporting-a-fault-to-lubbdubb
 
 const WITHHELD = '‹…›';
 

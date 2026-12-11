@@ -2,7 +2,7 @@
 
 How each answer in Step 3 becomes config. **P** = personal (`lubbdubb.config.json`), **T** = team
 (`lubbdubb.project.json`). Leave a key out when the default fits. Full reference:
-`docs/v1/02-configuration.md` and `docs/spec/configuration.md`.
+`docs/spec/configuration.md` and `docs/spec/configuration.md`.
 
 ## The target
 

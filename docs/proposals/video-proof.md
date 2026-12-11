@@ -4,7 +4,7 @@
 ([32](../v1/32-local-validation.md#the-recording)), and so does a remote validation run
 ([36](../v1/36-remote-validation.md#the-runs-recording)). Videos seek
 ([16](../v1/16-http-api.md#byte-ranges)) and age out
-([14](../v1/14-persistence.md#recording-retention)). What follows is not built.
+([store](../spec/store.md#recording-retention)). What follows is not built.
 
 ## The problem
 

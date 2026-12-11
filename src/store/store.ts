@@ -105,7 +105,7 @@ import { PrDescriptionStore, PR_DESCRIPTION_COLUMNS } from './prDescriptions.js'
 import { consumeIntentsForExistingSheets, RemoteIntentStore, REMOTE_INTENT_COLUMNS } from './remoteIntents.js';
 import type { CostDelta } from '../types.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 const REVIEW_PACK_RETIRED_TABLES: readonly string[] = ['review_packs', 'review_marks', 'review_pack_shares'];
 

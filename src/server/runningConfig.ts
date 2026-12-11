@@ -11,7 +11,7 @@ import {
   type ConfigFieldType,
 } from '../config/configFields.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 export interface RunningConfigEntry {
   path: string;

@@ -1,7 +1,7 @@
 import type { UpgradeIntent } from '../types.js';
 import type { BuildStanding } from './buildStanding.js';
 
-// → docs/spec/21-self-update.md
+// → docs/spec/self-update.md
 
 export interface SelfUpdatePolicy {
   enabled: boolean;

@@ -1,7 +1,7 @@
 import type { AppErrorDismissal, AppErrorTicketSearch, AppErrorTrackerStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md, docs/spec/39-app-errors.md#the-tracker-lock
+// → docs/spec/store.md, docs/spec/39-app-errors.md#the-tracker-lock
 
 export class AppErrorTicketStore {
   constructor(private readonly ctx: StoreContext) {}

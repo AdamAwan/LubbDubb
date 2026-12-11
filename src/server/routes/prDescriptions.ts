@@ -154,7 +154,7 @@ function registerGoalReadRoutes(app: FastifyInstance, { system }: RouteContext):
   );
 
   // Never keyed by author, and never a bare percentage below the threshold that makes one mean anything.
-  // → docs/spec/18-observability.md#how-a-description-stood
+  // → docs/spec/observability.md#how-a-description-stood
   app.get('/api/insights/descriptions', async () => ({
     aggregate: buildDescriptionAggregate(
       store.prDescriptions.listCheckedDescriptions(),

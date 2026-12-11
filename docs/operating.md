@@ -298,5 +298,5 @@ you try to work around them:
 | Plans, parts and approval                      | [08 — The planning funnel](v1/08-planning.md) |
 | Jobs, findings, schedules and human tasks      | [jobs-and-tickets](spec/jobs-and-tickets.md)  |
 | What to change, and what it cost               | [25 — Insights](spec/insights.md)             |
-| The fault log                                  | [18 — Observability](v1/18-observability.md)  |
-| Every config key and its default               | [02 — Configuration](v1/02-configuration.md)  |
+| The fault log                                  | [18 — Observability](spec/observability.md)  |
+| Every config key and its default               | [02 — Configuration](spec/configuration.md)  |

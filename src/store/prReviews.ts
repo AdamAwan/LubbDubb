@@ -3,7 +3,7 @@ import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 import { RowList, type HeldRow } from './rowList.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const PR_REVIEW_COLUMNS: ColumnMigrations = {
   pr_reviews: {
