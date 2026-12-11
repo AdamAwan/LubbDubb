@@ -101,7 +101,7 @@ provider.
 - an answer without what it rests on, without a `level`, or without a `verdict`;
 - an `unknown` with a `level`, or with a `fix`;
 - a `fix` on a `clear` answer;
-- a field past its bound: `answer` and `unknown` past `prAnswers.maxAnswerChars`, `verdict` past
+- a field past its bound: `answer`, `unknown` and `fix` past `prAnswers.maxAnswerChars`, `verdict` past
   `prAnswers.maxVerdictChars`, `restsOn` past `prAnswers.maxRestsOnChars`. The refusal names the
   limit; nothing is cut.
 
@@ -187,7 +187,7 @@ goal, the move goes on the goal's menu and waits for its supervisor's pick
 | --------------------------- | --------------------- | -------------------------------------------------------------------------------- |
 | `prAnswers.enabled`         | `true`                | Off: rules `pr-answers` and `pr-answers-fix` are inert and no body gets a block. |
 | `prAnswers.skill`           | `lubbdubb-pr-answers` | The project skill the agent follows, where the repository supplies one.          |
-| `prAnswers.maxAnswerChars`  | `240`                 | Longest `answer`, or `unknown`, `pr_answers` accepts.                            |
+| `prAnswers.maxAnswerChars`  | `240`                 | Longest `answer`, `unknown` or `fix` `pr_answers` accepts.                       |
 | `prAnswers.maxVerdictChars` | `40`                  | Longest `verdict`.                                                               |
 | `prAnswers.maxRestsOnChars` | `120`                 | Longest `restsOn`.                                                               |
 

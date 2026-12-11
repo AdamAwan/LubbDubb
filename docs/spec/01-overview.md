@@ -6,7 +6,7 @@ and watch a product lives in that product's own repository.
 
 ## Invariants
 
-- **Nothing is dispatched, proposed or raised for a goal unless that goal's supervisor chose it**, except the pass-through acts the configuration names. → [§](#who-decides) · `test/supervisorMoves.test.ts`
+- **Nothing is dispatched, proposed or raised for a goal unless that goal's supervisor chose it**, except the pass-through acts the configuration names and a goal's plan, which always goes straight to the operator's card ([03](03-moves.md#a-plan-goes-straight-to-the-operator)). → [§](#who-decides) · `test/supervisorMoves.test.ts`
 - **The supervisor only ever chooses; the harness validates, ranks, authorizes and records** so a wrong choice costs one refused or wasted attempt and never an unguarded act. → [§](#the-fence) · `test/supervisorMoves.test.ts`
 - **`docs/v1/` is a frozen record and is never edited**; where it disagrees with `docs/spec/` or with the code, it is the one that is wrong. → [§](#what-v2-inherits) · `test/v1Frozen.test.ts`
 

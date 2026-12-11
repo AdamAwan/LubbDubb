@@ -154,8 +154,9 @@ while the item stays on the goal's menu and forgets it when the item leaves or t
 Passed straight to the executor, with no supervisor involved:
 
 - Any action with no goal: manual jobs, bot pull-request risk, application-error triage, repository
-  lessons, and Feature-level work. That is the rules `manual-job`, `bot-pr-risk`,
-  `app-error-triage`, `repo-lesson`, `feature-summary` and `feature-sequence` whatever their origin,
+  lessons, local-queue runs ([37](37-the-local-queue.md)), and Feature-level work. That is the rules `manual-job`,
+  `local-queue-run`, `bot-pr-risk`, `app-error-triage`, `repo-lesson`, `feature-summary` and
+  `feature-sequence` whatever their origin,
   and any action whose issue is of a container type (`issueContainerTypes`).
 - A goal's plan approval, `propose_plan` ([below](#a-plan-goes-straight-to-the-operator)), whatever
   `supervisor.passThrough` says.

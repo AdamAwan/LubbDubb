@@ -96,7 +96,8 @@ start of the span it covers, the update's text, why it failed, and its cost. Row
 the next one's span starts from. On boot, a standup a restart left `running` is marked `failed`.
 
 Each standup also writes feed rows with no goal, its id as their wake: `woke`, then `decided` when
-the update is ready, or `error` with why it failed.
+the update is ready (pointing at the **Today's standup** card on Home), or `error` with why it
+failed.
 
 `GET /api/standups?limit=<1..50>` answers `{ standups, available }`, newest first; `available` says
 whether a standup turn can be launched here at all.

@@ -108,7 +108,7 @@ export function buildSupervisor(
 ): SupervisorParts {
   const { store, errors } = base;
   const feed = new SupervisorFeed(store);
-  const events = new SupervisorEvents({ store, errors });
+  const events = new SupervisorEvents({ store, errors, config });
   const reads = new SourceReads({
     store,
     library: scriptLibrary(config, errors),

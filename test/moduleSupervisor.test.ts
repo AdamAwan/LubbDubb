@@ -15,6 +15,7 @@ import { QUESTION_WAIT_MS } from '../src/supervisor/feature/features.js';
 import { MODULE_TOOL_NAMES } from '../src/supervisor/module/moduleTools.js';
 import { renderModuleWakeMessage } from '../src/supervisor/module/moduleWake.js';
 import { DOC_MAX, tellModuleOfGoal } from '../src/supervisor/module/modules.js';
+import { TimerDesk } from '../src/supervisor/timers.js';
 import type { Issue } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
@@ -530,6 +531,28 @@ test('a module supervisor is budgeted by supervisor.moduleWakesPerHour, and woke
   system.supervisor.deps.now = () => new Date(week);
   system.supervisor.modules.run();
   assert.ok(system.store.supervisor.undeliveredEvents(MODULE).some((e) => e.payload.weekly === true));
+});
+
+test('with supervisor.module turned off, a module supervisor already born hears nothing more, its timers included', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {});
+  await wakeAll(system);
+  assert.equal(brain.turns.filter((t) => t.goal === MODULE).length, 1);
+  const { deps } = system.supervisor;
+  const due = new Date(deps.now().getTime() - 60_000).toISOString();
+  system.store.supervisor.addTimer({ goal: MODULE, dueAt: due, note: 'look again' });
+  assert.ok(system.supervisor.events.enqueue({ goal: MODULE, kind: 'timer', summary: 'before', dedupeKey: 'before' }));
+
+  system.config.supervisor.module = false;
+  new TimerDesk(deps, system.errors).run();
+  assert.equal(system.supervisor.events.enqueue({ goal: MODULE, kind: 'timer', summary: 'after' }), false);
+  assert.deepEqual(
+    system.store.supervisor.undeliveredEvents(MODULE).map((e) => e.dedupeKey),
+    ['before'],
+  );
+  await wakeAll(system);
+  assert.equal(brain.turns.filter((t) => t.goal === MODULE).length, 1);
+  assert.notEqual(system.store.supervisor.get(MODULE), null);
 });
 
 test('the module’s document is read fresh each wake: cut where long, and said where missing', () => {

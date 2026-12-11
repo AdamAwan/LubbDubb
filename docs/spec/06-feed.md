@@ -12,7 +12,7 @@ supervisor, and how a bad decision is traced.
 - **Rows older than `supervisor.feedRetentionDays` are removed by the retention desk**, at most once a day. → [§](#retention) · `test/supervisorFeed.test.ts`
 - **A new row reaches an open cockpit without a refetch of anything else.** → [§](#streaming) · `test/supervisorFeed.test.ts`
 - **Streamed rows live in their own store, read only by the components that draw rows**, so a row arriving never redraws the cockpit. → [§](#in-the-cockpit) · `test/feedCockpit.test.ts`
-- **The cockpit's navigation offers seven tabs** — Home, Needs you, PRs, Orchestrator, Tickets, Sources, Insights — whatever the deployment has switched on ([16](16-inbox.md#the-sources-tab)). → [§](#navigation) · `test/console.test.ts`
+- **The cockpit's navigation offers nine tabs** — Home, Needs you, PRs, Orchestrator, Tickets, Watch, Local, Sources, Insights — whatever the deployment has switched on ([16](16-inbox.md#the-sources-tab)). → [§](#navigation) · `test/console.test.ts`
 - **A transcript is read from Claude Code's own saved session, never stored or shipped by the harness on its own**; only a request for one goal's session reads it, and a session that is not the goal's is refused. → [§](#the-transcript) · `test/supervisorTranscript.test.ts`
 - **A trace is built from links written when each step happened** — the task on its executed decision, the wake and the settling decision on a pick — never guessed from times or text afterwards. → [§](#the-trace) · `test/supervisorMoves.test.ts`
 - **No page draws the queue rail**; Needs you is the queue. → [§](#navigation) · `test/needsYouPage.test.ts`
@@ -34,7 +34,10 @@ text.
 | `error`   | A wake failed or wakes are paused on a limit        | What failed                           |
 | `slept`   | A wake ends                                         | The next timer, or that there is none |
 
-A row has no goal only when the fleet's wake budget held every goal ([02](02-supervisor.md#budget)), or
+A row has no goal only when it is a reserved supervisor's — the fleet supervisor's
+([19](19-fleet-supervisor.md#one-more-supervisor)) or the environment supervisor's
+([37](37-the-local-queue.md#the-environment-supervisor)), which `SupervisorFeed.append` writes with
+`goal` null — when the fleet's wake budget held every goal ([02](02-supervisor.md#budget)), or
 when it is the priorities turn's ([14](14-priorities.md#the-record)): its `woke`, `decided`, `error`
 and `refused` rows carry the ranking's id as their wake. The standup turn's rows have no goal either
 ([17](17-standup.md#the-record)), and carry the standup's id; nor do the signals turn's
@@ -219,8 +222,9 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 
 This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
 
-- The top bar offers Home ([11](11-needs-you.md#home)), Needs you, PRs ([11](11-needs-you.md#pull-requests)), Orchestrator, Tickets, Sources
-  and Insights ([16](16-inbox.md#the-sources-tab)). Work ([11](11-needs-you.md#the-line)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
+- The top bar offers Home ([11](11-needs-you.md#home)), Needs you, PRs ([11](11-needs-you.md#pull-requests)), Orchestrator, Tickets,
+  Watch ([04](04-post-merge.md#the-watch-tab)), Local ([37](37-the-local-queue.md#in-the-cockpit)), Sources
+  and Insights ([16](16-inbox.md#the-sources-tab)), in that order. Work ([11](11-needs-you.md#the-line)), Features, Errors and Bot PRs are no longer in it, whatever `featureBoard`, `appErrors` and `botPrs` say.
 - **No page draws the queue rail** (the left-hand list of asks). Needs you is the queue, so every
   other page uses the full width. An ask with no goal page still opens in the ask panel.
 - The Needs you page draws no "Handled for you" line.

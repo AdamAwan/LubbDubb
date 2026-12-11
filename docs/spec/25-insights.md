@@ -95,7 +95,7 @@ and drawn nowhere until every fleet is on v2.
 `poolProject` and `poolStep`. An old `?view=`, `?scope=`, `?win=`, `?step=` or `?project=` on an
 Insights address is ignored, so a saved link lands on the page. The top bar's usage chip opens it.
 The page logs one usage subject, `insights`: `view` on arrival, `expand` and `close` on the records'
-fold, `accept` on a finding's action, `send` on a CSV download; the per-tab `insights.filter` and the `pool` subject are gone
+fold, `accept` on a finding's action, `send` on a CSV download, `create` on **Run the fleet's look now**; the per-tab `insights.filter` and the `pool` subject are gone
 (`src/usage/events.ts`).
 
 What the page draws, as built:
@@ -534,7 +534,9 @@ and a finding is a suggestion, not an ask.
 | Shipped goals have nothing to show they work   | A goal merged in the last fortnight is due and has no reading since its merge.              | Open its Validate pane (up to three goals)                                            |
 | Bugs keep turning up where triage did not look | Three bug or security threads in one area in the fortnight fell outside the answers' paths. | Open a goal to point the answers at it                                                |
 
-The thresholds are LubbDubb's, in `src/insights/findings.ts`, not config. As built, one detector each
+The thresholds are LubbDubb's, not config: in `src/insights/findings.ts`, and in the module of a
+detector that has its own (`labelFindings.ts`, `flakyChecks.ts`, `advice.ts`, `shippedChecked.ts`,
+`triageAim.ts`). As built, one detector each
 (`askWait`, `goalOverRank`, `moduleBugs`, `allowance`, `unreachableTool`, `reviewKind`,
 `shippedNotHolding`, `gapRepeats`, `otherOverused`, `flakyCheck`, `adviceDeclined`, `shippedUnchecked`,
 `triageMissed`), run by `countFindings` on every read of the page:
@@ -792,8 +794,8 @@ nobody above knew, kept with what was missing.
   `decision`, `customer`, `constraint`, `access`, `test-data`, `design`, and `nothing-missing` (a
   declined plan only; see [below](#from-a-declined-plan)). Sources: `ticket`, `module-doc`,
   `plan`, `test`, `project-skill`, `meeting`, `customer-call`, `chat`, `code`, `nowhere`. Send-backs: `misread`,
-  `incomplete`, `broken`, `convention`, `proof`, `quality`. Review comments: `bug`, `naming`,
-  `style`, `tests`, `design`, `docs`, `scope`. A project may add its own in `insights.labels`
+  `incomplete`, `broken`, `convention`, `proof`, `quality`. Review comments: `bug`, `security`,
+  `performance`, `naming`, `style`, `tests`, `design`, `docs`, `scope`. A project may add its own in `insights.labels`
   (`{"gap": [...], ...}`; a name that is not lowercase words joined by hyphens is ignored); they
   count toward the cap. A question's list (`labelList`) is the core list, the project's, the
   approved, the provisional, then `other`; a rejected label is never on it, a core or project one

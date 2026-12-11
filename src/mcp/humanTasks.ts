@@ -11,7 +11,11 @@ const MAX_SITUATION_LENGTH = 600;
  * What is wrong with one of a card's frame lines, or null. Shared by every tool that raises a card,
  * so each refuses the same way. → docs/spec/11-needs-you.md#what-an-author-must-say
  */
-function frameLineError(field: 'why_you' | 'blocking', value: string, required: boolean): string | null {
+export function frameLineError(
+  field: 'why_you' | 'reason' | 'blocking',
+  value: string,
+  required: boolean,
+): string | null {
   if (value === '')
     return required ? `${field} is required — say in one line why a person, not an agent, has to do this.` : null;
   if (value.includes('\n')) return `${field} must be one line — it is drawn on the card under the headline.`;

@@ -25,7 +25,7 @@ supervisor's context small enough to be good.
 - **A module supervisor with no live feature is retired**, every question still open on it passed to the operator first; a feature placed in it later brings it back. → [§](#one-more-supervisor) · `test/insightsJudging.test.ts`
 - **It hears only its own kinds of news**; any other source's event for its key is dropped. → [§](#what-wakes-it) · `test/moduleSupervisor.test.ts`
 - **Its document is read from the repository on every wake**, never copied; a missing file is said, and a long one is cut and said. → [§](#the-wake) · `test/moduleSupervisor.test.ts`
-- **A question a feature passes on reaches the operator unless the module supervisor answers it**: passed on by it, at the end of the turn it was woken for, after `QUESTION_WAIT_MS`, or at once where the module has no live supervisor. A feature with no live module passes it to the operator as before. → [§](#questions) · `test/moduleSupervisor.test.ts`
+- **A question a feature passes on reaches the operator unless the module supervisor answers it**, and one marked `operator_only` skips the module: passed on by it, at the end of the turn it was woken for, after `QUESTION_WAIT_MS`, or at once where the module has no live supervisor. A feature with no live module passes it to the operator as before. → [§](#questions) · `test/moduleSupervisor.test.ts`
 - **Nothing is written to the repository**: a suggested document change is a card, and accepting it writes nothing. → [§](#suggesting-a-document-change) · `test/moduleSupervisor.test.ts`
 - **It may tell a goal directly, and the goal's feature hears it too**: `notify_goal` wakes the goal with a `module_note` and its feature with one naming the goal, so the feature is never bypassed. → [§](#telling-a-goal) · `test/moduleSupervisor.test.ts`
 - **The operator sees every question waiting on a feature or module supervisor, and can answer it there**: answered, it is closed where it waits, and the goal, the feature and the module it passed through each hear the answer; nothing answered is passed on again. → [§](#waiting-questions) · `test/moduleSupervisor.test.ts`
@@ -183,7 +183,9 @@ note. `module_note` and `module_answered` are in `FEATURE_EVENT_KINDS`.
 
 A feature supervisor in a live module passes on a goal's question — with `forward_question`, at the
 end of its turn, or by `FeatureDesk` after `QUESTION_WAIT_MS` — to the module, not the operator
-(`passOnQuestion`, `src/supervisor/module/questions.ts`). The feature's question is settled
+(`passOnQuestion`, `src/supervisor/module/questions.ts`). A question the goal marked `operator_only`
+is the exception: it goes straight to the operator, never to the module
+([22](22-feature-supervisor.md#questions)). The feature's question is settled
 `passed_up`, a row is stored in `module_questions` with the goal, the feature, the feature's note and
 `from_question`, the feature question's id, so the two read as one thread ([26](26-source-reads.md#the-history)),
 and a `feature_question` event goes to the module. The goal's feed reads `question passed up by
@@ -324,4 +326,5 @@ leave features out of modules on purpose.
 
 Its wakes count toward `supervisor.fleetWakesPerHour` and `supervisor.maxWakes` with every other
 supervisor's. Its model, effort and session renewal are the `supervisor.*` keys every supervisor
-shares. Turned off, a module supervisor already born keeps its row and history and hears nothing new.
+shares. Turned off, a module supervisor already born keeps its row and history and hears nothing new:
+`SupervisorEvents` refuses every event for its key, its own timers included, and the desk does not wake it.

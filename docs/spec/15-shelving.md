@@ -90,7 +90,8 @@ goal's work first ([`docs/v1/05-dispatcher.md`](../v1/05-dispatcher.md)) — whi
 because it is the goal's work.
 
 The executor resumes it (`resumeShelved`, `src/executor/shelfResume.ts`) rather than dispatching
-afresh. A shelf that is not `answered`, or whose origin is somehow in flight, is skipped. Otherwise the
+afresh. A shelf that is not `answered` is skipped; one whose origin is somehow in flight is dropped
+(see [Dropping](#dropping)), since its work has been taken up elsewhere. Otherwise the
 resume passes the same admission as any dispatch — a standing job on its origin, another
 task on its branch, the pause and the cap — with its own shelf's holds exempt. It takes
 the worktree `ensure` returns for the branch, read-only and from the same base where the original
@@ -108,5 +109,5 @@ Dismissing the shelved card drops the shelf: its origin, branch and worktree are
 fleet, and the supervisor is told `shelved worker dismissed: its work is released to the fleet`. At the
 end of each cycle, a shelf whose goal's issue has closed has its card dismissed the same way, so a
 closed goal does not hold a worktree for good. A
-resume that finds nothing to resume drops it too. The interrupted task and the worker's conversation
+resume that finds nothing to resume, or finds its origin already in flight, drops it too. The interrupted task and the worker's conversation
 stay as records.

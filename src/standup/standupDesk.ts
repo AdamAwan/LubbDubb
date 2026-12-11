@@ -174,7 +174,7 @@ export class StandupDesk {
       return;
     }
     standups.endStandup(id, { status: 'ok', text: parsed.text, costUsd });
-    this.post('decided', id, 'the update is ready on the Orchestrator tab’s Standup view.');
+    this.post('decided', id, 'the update is ready in the Today’s standup card on Home.');
   }
 }
 

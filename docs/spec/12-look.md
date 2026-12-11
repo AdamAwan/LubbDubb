@@ -79,9 +79,9 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
   on one line. The plain `#id` is hidden, since the reference already names it. Only the sortable
   headings stay.
 - A card's one-line rows wrap: the title takes the
-  line, and the state word, readings and references drop under it at their natural width. On Work,
-  a goal's line does the same.
-- Titles wrap instead of being cut off with an ellipsis: Work's goal titles and stage names, card
+  line, and the state word, readings and references drop under it at their natural width. On Needs
+  you, a goal's line does the same.
+- Titles wrap instead of being cut off with an ellipsis: goal titles and stage names, card
   row names, pull request card and stack titles, and Insights' bar names.
 - Wide tables (errors, the orchestrator's cycles, the pet catalogue) keep their columns and scroll
   sideways inside their card.
@@ -90,7 +90,9 @@ desktop, only usable: nothing makes the page wider than the screen, so the brows
 - The goal line's map scrolls sideways inside its card, and its ask callout opens as a sheet at
   the foot of the screen.
 
-All of it is one `@media (max-width: 720px)` block at the end of `web/src/console/console.css`.
+All of it is in `@media (max-width: 720px)` blocks in `web/src/console/console.css`: the main one
+near the end, and two beside the rules they change (the description columns and the Watch page's
+reading rows).
 
 `test/phoneWidth.test.ts` holds it: it starts `npm run demo` on a free port and, in a 390px-wide
 Chromium, opens every tab and a goal page and checks none is wider than the screen. It skips with

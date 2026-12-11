@@ -410,6 +410,27 @@ test('with supervisor.feature off no feature supervisor is born and a question i
   assert.equal(system.store.escalations.listOpenEscalations().length, 1);
 });
 
+test('with supervisor.feature turned off, a feature supervisor already born hears nothing more', async () => {
+  const { system, brain } = await placed();
+  scripted(brain, {});
+  await wakeAll(system);
+  assert.equal(brain.turns.filter((t) => t.goal === FEATURE).length, 1);
+  const enqueued = (kind: 'world' | 'timer', key: string) =>
+    system.supervisor.events.enqueue({ goal: FEATURE, kind, summary: key, dedupeKey: key });
+
+  assert.equal(enqueued('world', 'before'), true);
+  system.config.supervisor.feature = false;
+  assert.equal(enqueued('world', 'comment'), false);
+  assert.equal(enqueued('timer', 'look again'), false);
+  assert.deepEqual(
+    system.store.supervisor.undeliveredEvents(FEATURE).map((e) => e.dedupeKey),
+    ['before'],
+  );
+  await wake(system);
+  assert.equal(brain.turns.filter((t) => t.goal === FEATURE).length, 1);
+  assert.notEqual(system.store.supervisor.get(FEATURE), null);
+});
+
 test('a suggested change changes nothing until accepted; accepted, the description is replaced and a comment says why', async () => {
   const { system, brain } = await placed();
   scripted(brain, {

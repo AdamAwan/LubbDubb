@@ -1,4 +1,4 @@
-import type { Issue } from '../types.js';
+import type { FeatureSequence, Issue } from '../types.js';
 
 // → docs/spec/33-story-sequencing.md
 
@@ -90,6 +90,16 @@ export function sequenceHoldReason(wait: SequenceWait): string {
 export interface UnansweredOrderWait {
   feature: number;
   wait: SequenceWait;
+}
+
+/** What one unanswered order holds, by story — nothing unless the order is `proposed` and sequencing is `full`. */
+export function unansweredOrderHolds(
+  sequencing: IssueSequencing,
+  order: Pick<FeatureSequence, 'status' | 'edges'>,
+  issues: readonly Issue[],
+): Map<number, SequenceWait> {
+  if (sequencing !== 'full' || order.status !== 'proposed') return new Map();
+  return sequenceReadiness(order.edges, { issues });
 }
 
 export function unansweredOrderReason({ feature, wait }: UnansweredOrderWait): string {

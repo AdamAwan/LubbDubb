@@ -40,12 +40,16 @@ the goal, since its context's `originRef` is the goal's root origin.
   must be one of them when both are given.
 - The prompt is the supervisor's, followed by the options as a short list with the recommended one
   marked `(recommended)`.
-- The context is `{ originRef, supervisor: { goal, kind: 'card' }, options, recommend }`. `supervisor`
+- The context is `{ originRef, supervisor: { goal, kind: 'card' }, options, recommend, whyYou, blocking,
+situation, expected }`, `whyYou` being the call's reason; a reserved (fleet or environment) or module
+  supervisor's card carries no `originRef`. `supervisor`
   is the mark that makes it the supervisor's (`supervisorMark`, `src/escalation/context.ts`).
   `options` is the field the cockpit's escalation card already reads as one-tap answers, so each
   option is a button.
-- A goal with three open supervisor cards — open escalations marked for the goal with kind `card` or
-  `conversation_fallback` — is refused a fourth, the refusal listing the three.
+- A goal with three open supervisor cards is refused a fourth, the refusal listing the three. Counted
+  together: open escalations marked for the goal with kind `card`, `conversation_fallback` or
+  `story_change`, its open questions to its feature, and its open questions with its feature's module
+  (`cardLimitRefusal`, `src/supervisor/cards.ts`).
 - It writes an `asked` feed row: `card: <prompt, shortened> — <reason>`.
 - **A goal held at intake shows one card, not two.** While any supervisor card is open on a goal whose
   appraisal is `unclear`, the queue raises no `intake` ask for it (`intakeRows`,
@@ -182,7 +186,7 @@ of these into an `operator_answered` event for the goal. Like every source it on
 
 - **An ask on the goal that is not the supervisor's own** — a plan's approval, a worker's question —
   answered or dismissed, where its context's `originRef`, or its task's origin, is in the goal's
-  subtree. The summary is `ask answered: "<prompt, shortened>" — <response>` or `ask dismissed`; the
+  subtree. The summary is `ask answered: "<prompt, shortened>" — <response>` or `ask dismissed: "<prompt, shortened>"`; the
   payload carries the escalation's type and the response. Without it a supervisor that picked a
   plan's approval would not hear that the plan was approved until the menu changed.
 - **A verdict** — an operator task of kind `outcome` settled through `settleHumanTask`

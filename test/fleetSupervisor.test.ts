@@ -4,6 +4,7 @@ import type { Config } from '../src/config/config.js';
 import { fleetAppErrorEvents } from '../src/supervisor/appErrors.js';
 import { FLEET_GOAL, FleetStallSource } from '../src/supervisor/fleet.js';
 import { FLEET_TOOL_NAMES } from '../src/supervisor/fleetTools.js';
+import { TimerDesk } from '../src/supervisor/timers.js';
 import { toolNamesFor } from '../src/supervisor/tools.js';
 import { validateSupervisorPolicy, DEFAULT_SUPERVISOR } from '../src/supervisor/policy.js';
 import type { FleetStall } from '../src/types.js';
@@ -166,6 +167,34 @@ test('a stall is told to the fleet supervisor once, and not at all with supervis
   stall = { since: '2026-12-01T10:00:00.000Z', cycles: 10, candidates: [], refusal: null };
   new FleetStallSource({ deps: off.supervisor.deps, stall: { reading: () => stall }, errors: off.errors }).run();
   assert.equal(off.store.supervisor.get(FLEET_GOAL), null, 'no fleet supervisor is born');
+});
+
+test('with supervisor.fleet turned off, a fleet supervisor already born hears nothing more, its timers included', async () => {
+  const brain = new ScriptedBrain(async (_input, call) => {
+    await call('hold', { reason: 'noted' });
+  });
+  const system = supervised(brain);
+  fleetNews(system, 'born');
+  await wake(system);
+  assert.equal(brain.turns.length, 1);
+  const { deps } = system.supervisor;
+  const due = new Date(deps.now().getTime() - 60_000).toISOString();
+  system.store.supervisor.addTimer({ goal: FLEET_GOAL, dueAt: due, note: 'look again' });
+  fleetNews(system, 'before');
+
+  system.config.supervisor.fleet = false;
+  new TimerDesk(deps, system.errors).run();
+  assert.equal(
+    system.supervisor.events.enqueue({ goal: FLEET_GOAL, kind: 'operator_answered', summary: 'after' }),
+    false,
+  );
+  assert.deepEqual(
+    system.store.supervisor.undeliveredEvents(FLEET_GOAL).map((e) => e.dedupeKey),
+    ['before'],
+  );
+  await wake(system);
+  assert.equal(brain.turns.length, 1);
+  assert.notEqual(system.store.supervisor.get(FLEET_GOAL), null);
 });
 
 test('supervisor.fleet must be true or false', () => {

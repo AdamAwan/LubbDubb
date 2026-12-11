@@ -53,41 +53,45 @@ so a source that re-reads the same fact enqueues it once), when it was created, 
 claimed it and when it was delivered. A wake claims a goal's unclaimed events, and either
 acknowledges them when its turn ends or releases them for the next wake.
 
-| Kind                                                                 | Raised when                                                                                                                                                                                                |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `goal_opened`                                                        | The supervisor is born. Carries the issue.                                                                                                                                                                 |
-| `menu_changed`                                                       | The moves offered for the goal, or what holds one, differ from the last set offered.                                                                                                                       |
-| `world`                                                              | A `WorldEvent` concerns the goal's issue or one of its pull requests.                                                                                                                                      |
-| `agent_finished`                                                     | A worker on the goal ended: its task, how it ended, what it concluded.                                                                                                                                     |
-| `move_outcome`                                                       | A move the supervisor chose was executed, rejected, skipped or dropped.                                                                                                                                    |
-| `operator_answered`                                                  | The operator answered a card, settled a task, decided a proposal or left a note.                                                                                                                           |
-| `arrived`                                                            | The goal's merged work reached an environment.                                                                                                                                                             |
-| `evidence`                                                           | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).                                                                                                                                 |
-| `timer`                                                              | A timer the supervisor set came due.                                                                                                                                                                       |
-| `plan_proposed`                                                      | For a goal: its plan is on the operator's card, awaiting its sign-off ([03](03-moves.md#a-plan-goes-straight-to-the-operator)); for a feature, a plan to review ([22](22-feature-supervisor.md#the-plan)). |
-| `watch_limit`                                                        | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).                                                                                                                                  |
-| `worker_waiting`                                                     | A worker has waited long on the operator while work queues ([15](15-shelving.md)).                                                                                                                         |
-| `app_error`                                                          | An app error was put on the goal ([04](04-post-merge.md#an-error-on-the-goal)).                                                                                                                            |
-| `fleet_note`                                                         | The fleet supervisor told this goal's supervisor something ([19](19-fleet-supervisor.md#tools)).                                                                                                           |
-| `fleet_stall`                                                        | For the fleet supervisor only: the fleet stopped dispatching ([19](19-fleet-supervisor.md)).                                                                                                               |
-| `feature_note`                                                       | The goal's feature supervisor changed its notes or told it something ([22](22-feature-supervisor.md)).                                                                                                     |
-| `feature_answered`                                                   | The goal's feature supervisor, or its feature's module supervisor, answered its question ([22](22-feature-supervisor.md#questions), [24](24-module-supervisor.md#questions)).                              |
-| `goal_joined`, `goal_question`, `inbox_shared`                       | For a feature supervisor only ([22](22-feature-supervisor.md#what-wakes-it)).                                                                                                                              |
-| `module_note`                                                        | Its module's supervisor changed its notes or told it something; a goal hears it only from `notify_goal` ([24](24-module-supervisor.md#telling-a-goal)).                                                    |
-| `module_answered`                                                    | For a feature supervisor only, from its module's ([24](24-module-supervisor.md)).                                                                                                                          |
-| `feature_joined`, `feature_question`, `feature_changed`, `pr_merged` | For a module supervisor only ([24](24-module-supervisor.md#what-wakes-it)).                                                                                                                                |
-| `count_tripped`                                                      | For the fleet, a feature or a module supervisor: a count it owns tripped on Insights ([25](25-insights.md#who-counts-and-who-judges)).                                                                     |
-| `check_ended`                                                        | For the fleet, a feature or a module supervisor: the fortnight after the operator acted on a finding it filed is up ([25](25-insights.md#after-you-act)).                                                  |
-| `read_matched`, `read_failing`, `read_ended`                         | A standing read the supervisor registered matched, kept failing or ended ([26](26-source-reads.md#standing-reads)).                                                                                        |
-| `question_answered`                                                  | For a feature or module supervisor: a question it asked has its answer ([26](26-source-reads.md#questions)).                                                                                               |
-| `notes_corrected`                                                    | For a feature or module supervisor: the operator rewrote its notes from the cockpit ([22](22-feature-supervisor.md#correcting-the-notes)).                                                                 |
-| `doc_change_asked`                                                   | For a module supervisor only: the operator asked, from a finding, that its document say what it shows ([25](25-insights.md#acting-on-a-finding)).                                                          |
+| Kind                                                                 | Raised when                                                                                                                                                                                                                    |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `goal_opened`                                                        | The supervisor is born. Carries the issue.                                                                                                                                                                                     |
+| `menu_changed`                                                       | The moves offered for the goal, or what holds one, differ from the last set offered.                                                                                                                                           |
+| `world`                                                              | A `WorldEvent` concerns the goal's issue or one of its pull requests.                                                                                                                                                          |
+| `agent_finished`                                                     | A worker on the goal ended: its task, how it ended, what it concluded.                                                                                                                                                         |
+| `move_outcome`                                                       | A move the supervisor chose was executed, rejected, skipped or dropped.                                                                                                                                                        |
+| `operator_answered`                                                  | The operator answered a card, settled a task, decided a proposal or left a note.                                                                                                                                               |
+| `arrived`                                                            | The goal's merged work reached an environment.                                                                                                                                                                                 |
+| `evidence`                                                           | A worker recorded evidence for the goal ([04](04-post-merge.md#evidence)).                                                                                                                                                     |
+| `timer`                                                              | A timer the supervisor set came due.                                                                                                                                                                                           |
+| `plan_proposed`                                                      | For a goal: its plan is on the operator's card, awaiting its sign-off ([03](03-moves.md#a-plan-goes-straight-to-the-operator)); for a feature, a plan to review ([22](22-feature-supervisor.md#the-plan)).                     |
+| `watch_limit`                                                        | The maximum watch was reached ([04](04-post-merge.md#the-maximum-watch)).                                                                                                                                                      |
+| `worker_waiting`                                                     | A worker has waited long on the operator while work queues ([15](15-shelving.md)).                                                                                                                                             |
+| `app_error`                                                          | An app error was put on the goal ([04](04-post-merge.md#an-error-on-the-goal)).                                                                                                                                                |
+| `fleet_note`                                                         | The fleet supervisor told this goal's supervisor something ([19](19-fleet-supervisor.md#tools)).                                                                                                                               |
+| `fleet_stall`                                                        | For the fleet supervisor only: the fleet stopped dispatching ([19](19-fleet-supervisor.md)).                                                                                                                                   |
+| `feature_note`                                                       | The goal's feature supervisor changed its notes or told it something ([22](22-feature-supervisor.md)).                                                                                                                         |
+| `feature_answered`                                                   | The goal's feature supervisor, or its feature's module supervisor, answered its question ([22](22-feature-supervisor.md#questions), [24](24-module-supervisor.md#questions)).                                                  |
+| `goal_joined`, `goal_question`, `inbox_shared`                       | For a feature supervisor only ([22](22-feature-supervisor.md#what-wakes-it)).                                                                                                                                                  |
+| `module_note`                                                        | Its module's supervisor changed its notes or told it something; a goal hears it only from `notify_goal` ([24](24-module-supervisor.md#telling-a-goal)).                                                                        |
+| `module_answered`                                                    | For a feature supervisor only, from its module's ([24](24-module-supervisor.md)).                                                                                                                                              |
+| `feature_joined`, `feature_question`, `feature_changed`, `pr_merged` | For a module supervisor only ([24](24-module-supervisor.md#what-wakes-it)).                                                                                                                                                    |
+| `count_tripped`                                                      | For the fleet, a feature or a module supervisor: a count it owns tripped on Insights ([25](25-insights.md#who-counts-and-who-judges)).                                                                                         |
+| `check_ended`                                                        | For the fleet, a feature or a module supervisor: the fortnight after the operator acted on a finding it filed is up ([25](25-insights.md#after-you-act)).                                                                      |
+| `read_matched`, `read_failing`, `read_ended`                         | A standing read the supervisor registered matched, kept failing or ended ([26](26-source-reads.md#standing-reads)).                                                                                                            |
+| `question_answered`                                                  | For a feature or module supervisor: a question it asked has its answer ([26](26-source-reads.md#questions)).                                                                                                                   |
+| `notes_corrected`                                                    | For a feature or module supervisor: the operator rewrote its notes from the cockpit ([22](22-feature-supervisor.md#correcting-the-notes)).                                                                                     |
+| `doc_change_asked`                                                   | For a module supervisor only: the operator asked, from a finding, that its document say what it shows ([25](25-insights.md#acting-on-a-finding)).                                                                              |
+| `source_changed`                                                     | For a feature or module supervisor: a signals refresh changed an entry it owns ([20](20-signals.md#who-it-wakes)).                                                                                                             |
+| `goal_built`, `review_departure`                                     | For a feature supervisor only ([22](22-feature-supervisor.md#what-wakes-it)).                                                                                                                                                  |
+| `local_queue`                                                        | The goal's local-queue run was blocked, held, ended or taken out, or the environment supervisor told it something; for the environment supervisor, news of the queue ([37](37-the-local-queue.md#the-environment-supervisor)). |
 
 An event may be **held**: written for the supervisor's next wake without causing one. A held event is
 not what `goalsWithUndeliveredEvents` counts, so a goal holding only held events does not wake, and
 nothing it holds keeps it from [death](#life); the next wake claims it with the rest and it is
-acknowledged or released with them. A standing read delivered `next` is the one source of held events
-([26](26-source-reads.md#deliver)).
+acknowledged or released with them. Held events have two sources: a standing read delivered `next`
+([26](26-source-reads.md#deliver)), and a proof-plan check read whose verdict is the item's last one
+([26](26-source-reads.md#proof-plans)).
 
 A pull request's events reach the supervisor of the goal it delivers. An event with no goal is not
 enqueued: work that belongs to no goal passes through ([03](03-moves.md#pass-through)).
@@ -97,7 +101,10 @@ Every kind above has a source. `menu_changed` and `move_outcome` are raised by t
 `arrived`, `timer` and `watch_limit` by the timer desk, `read_matched`, `read_failing` and `read_ended`
 by the standing-read desk ([26](26-source-reads.md#standing-reads)), `question_answered` by
 `ReadQuestions` ([26](26-source-reads.md#questions)), `evidence` by `evidence_record`
-([04](04-post-merge.md)), `worker_waiting` by `wireWaitingWorkers` ([15](15-shelving.md)) and `app_error` by `SupervisorAppErrors`
+([04](04-post-merge.md)) and by a proof-plan check read ([26](26-source-reads.md#proof-plans)),
+`source_changed` by `tellSourceChanged` ([20](20-signals.md#who-it-wakes)), `goal_built` and
+`review_departure` by the feature reviews (`src/supervisor/feature/featureReviews.ts`), `local_queue`
+by the local-queue desk and the environment supervisor ([37](37-the-local-queue.md)), `worker_waiting` by `wireWaitingWorkers` ([15](15-shelving.md)) and `app_error` by `SupervisorAppErrors`
 ([04](04-post-merge.md#an-error-on-the-goal)). The two in `src/supervisor/sources.ts`:
 
 - **`world`.** The `WorldEvent`s a cycle records are held until that cycle ends, when the world
@@ -202,7 +209,7 @@ One headless Claude Code turn (`src/supervisor/runner.ts`):
   `CLAUDE.md` are loaded. It is the same directory every turn, because a session resumes only in the
   directory it was created in.
 - Tools: `--mcp-config` names the supervisor's channel alone (`--strict-mcp-config`); allowed are its
-  sixteen tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
+  twenty-one tools and reading (`Read`, `Grep`, `Glob`, `Skill`); `Bash`, `Edit`, `Write` and `NotebookEdit`
   are disallowed. A goal's supervisor never gets the project's sources; a feature's or a module's may
   ([22](22-feature-supervisor.md#sources), [24](24-module-supervisor.md#sources)). A script or a query
   runs only through a tool that guards and records it ([26](26-source-reads.md)), never by hand.
@@ -259,7 +266,10 @@ ahead of a timer the supervisor set itself.
 The built-in prompt is the `PromptId` `supervisor` (`src/dispatcher/supervisorPrompts.ts`, sample in
 `docs/prompt-templates/supervisor.md`), operator-overridable like every other. Its one placeholder
 is `{skill}`, the judgement skill's name. It states the role, how a supervisor exists (woken for a
-turn, choosing only through its tools), each tool and when to use it, and these rules of conduct:
+turn, choosing only through its tools), each of its everyday tools and when to use it, and these
+rules of conduct. The tools for standing reads (`read_register`, `read_change`, `read_stop`,
+`read_hand_up`), `preview_decide` and `review_decide` are introduced by the wake message, when it
+has something for them:
 
 - Each tool's arguments, which are required, and that a refused call is corrected once and never
   repeated unchanged.
@@ -291,6 +301,8 @@ refused. `main` starts it at boot.
 | `goal_read`         | The goal as the harness holds it: issue, plan, pull requests, workers, evidence, menu.                                                    |
 | `menu_pick`         | Chooses an offered move, optionally with a note ([03](03-moves.md#picking)).                                                              |
 | `run_agent`         | A free move: a worker with a brief of the supervisor's own ([03](03-moves.md#free-moves)).                                                |
+| `local_queue_add`   | While the local queue is on, queues the goal's `local` items on its branch ([37](37-the-local-queue.md#the-entry)).                       |
+| `preview_decide`    | Decides whether a goal's pull request is worth a local preview, and what to show ([42](42-previews.md#the-decision)).                     |
 | `ask_operator`      | A card ([05](05-reaching-the-operator.md#a-card)).                                                                                        |
 | `open_conversation` | A conversation ([05](05-reaching-the-operator.md#a-conversation)).                                                                        |
 | `timer_set`         | Wake me later ([04](04-post-merge.md#timers)).                                                                                            |

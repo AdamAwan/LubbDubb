@@ -32,8 +32,18 @@ export function supervisorName(goal: number): string {
 }
 
 /** Whether the fleet supervisor may be born and woken. */
-function fleetOn(deps: Pick<SupervisorDeps, 'config'>): boolean {
+function fleetOn(deps: { config: Pick<SupervisorDeps['config'], 'supervisor'> }): boolean {
   return deps.config.supervisor.fleet;
+}
+
+/** Whether the setting that turns a supervisor's kind on is on: off, it is neither enqueued for nor woken. */
+export function supervisorOn(
+  deps: { store: Pick<SupervisorDeps['store'], 'features'>; config: Pick<SupervisorDeps['config'], 'supervisor'> },
+  goal: number,
+): boolean {
+  if (isFleet(goal)) return fleetOn(deps);
+  if (isModuleKey(goal)) return deps.config.supervisor.module;
+  return !deps.store.features.isFeature(goal) || deps.config.supervisor.feature;
 }
 
 interface FleetWakeInput {
