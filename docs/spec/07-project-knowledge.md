@@ -66,8 +66,9 @@ config key, and the default is the starting set's name:
 Each takes a plain name, a folder `.claude/skills/<name>/` with a `SKILL.md` in the project's
 repository, or `plugin:skill`, a skill of the [declared plugin](#a-skill-plugin), as Claude Code
 names it. A plugin's skill is only ever found by its `plugin:skill` name; a folder of the same
-plain name does not stand in for it. The five added here are checked at load: a name, or two joined
-by one colon, of letters, digits, `.`, `_` and `-`.
+plain name does not stand in for it. Four are checked at load — `supervisor.proofPlanSkill`,
+`supervisor.previewSkill`, `localQueue.skill` and `sources.skill`: a name, or two joined by one colon,
+of letters, digits, `.`, `_` and `-`. The other five are only checked to be non-empty strings.
 
 `test-release` and `watch-release` are named by the supervisor in each proof plan item's `how`, not
 by the harness, so they have no key.

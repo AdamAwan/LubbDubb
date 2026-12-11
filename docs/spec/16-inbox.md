@@ -203,9 +203,10 @@ entries with **Pull in** and **Not related**:
   instead when its title and body share **at least two words** with the goal's and its feature's
   titles — words of four letters or more, common words left out, a trailing plural `s` dropped —
   ordered by words shared.
-- **Pull in** moves the item into the goal's discussion file, where the planner, coders and reviewer
-  read it through the existing prompt section ([40](../v1/40-discussions.md#what-agents-read)).
-  Nothing new is put into any prompt template.
+- **Pull in** moves the item into the goal's discussion file as a private entry: no agent reads it
+  until the operator shares it ([Private until shared](#private-until-shared)), and then the planner,
+  coders and reviewer read it through the existing prompt section
+  ([40](../v1/40-discussions.md#what-agents-read)). Nothing new is put into any prompt template.
 - **Not related** adds the goal to the item's `Not related:` line, so it is not offered there again.
 
 ### The match turn

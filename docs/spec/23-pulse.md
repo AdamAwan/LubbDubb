@@ -34,8 +34,9 @@ Cadence lives on the registry entry, not in the desk. A desk that keeps its own 
 `pacesItself` so the cockpit does not read it as running every cycle. No test can hold this: a clock
 kept inside a desk is invisible from the registry.
 
-`every` is in milliseconds. Today only `pool` has one (five minutes): it fetches the shared pool
-document on every pass, and nothing it reads moves faster than that.
+`every` is in milliseconds. Two passes have one. `pool` (five minutes) fetches the shared pool
+document on every pass, and nothing it reads moves faster than that. `trackerFields` (a minute)
+writes a goal's fields onto its tracker item ([40](40-tracker-fields.md#the-desk)).
 
 Most passes that make their own outside reads already keep their own clock inside the desk, and
 are marked `pacesItself`: `schedules` and `botPrRisks` (cron), `updates`
