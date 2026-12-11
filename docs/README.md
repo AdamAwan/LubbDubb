@@ -15,6 +15,9 @@ the two to differ.
 - **Every spec opens with `## Invariants`** — the few rules a change could break without noticing,
   each linking the section that explains it and the test that fails if it breaks, or saying
   `_no test_`.
+- **A spec owns a subsystem, not a change.** A change edits the spec that owns the behaviour; a new
+  spec is only for a new subsystem. Present tense only, removals in one _Removed_ list, and each fact
+  in one spec that the others link to. → [10](spec/10-development.md#what-a-spec-is)
 
 ## The specification
 
