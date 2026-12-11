@@ -1,3 +1,16 @@
+---
+summary: 'The home page: the line of goals, their signals, and the ask in front'
+owns:
+  - src/asks/**
+  - src/mcp/humanTasks.ts
+  - src/types/asks.ts
+  - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,taskAnswers,listenControls,PullRequestsPage}.tsx
+  - web/src/console/goalLine*.tsx
+  - web/src/console/needsKeys.ts
+  - web/src/view/{home,goalLine,askContext,needsYou,needsYouPage,workPage}.ts
+  - web/src/components/{HomePage,listenRoute,DesktopLink}.tsx
+---
+
 # 11 — Needs you
 
 The cockpit's queue: every goal in flight drawn as a train on a line, a signal wherever one is

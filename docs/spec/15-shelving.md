@@ -1,3 +1,13 @@
+---
+summary: 'A supervisor frees a slot a worker holds waiting on an unanswered ask'
+owns:
+  - src/supervisor/shelves.ts
+  - src/supervisor/tools/shelveWorker.ts
+  - src/store/shelves.ts
+  - src/store/schema/shelves.ts
+  - src/executor/shelfResume.ts
+---
+
 # 15 — Shelving
 
 A worker that asks the operator a question parks, and a parked worker holds its slot until it is

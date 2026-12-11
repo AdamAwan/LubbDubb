@@ -1,3 +1,13 @@
+---
+summary: 'One supervisor per feature: its requirements, questions, story changes'
+owns:
+  - src/supervisor/feature/**
+  - src/supervisor/bossNotes.ts
+  - src/store/featureSupervisors.ts
+  - src/store/schema/featureSupervisors.ts
+  - web/src/components/{featureSupervisorCard,bossNotes}.tsx
+---
+
 # 22 — The feature supervisor
 
 A goal's supervisor ([02](02-supervisor.md)) owns one piece of work. Nothing owned what sits above a

@@ -1,3 +1,15 @@
+---
+summary: 'The proof plan, evidence, timers, the maximum watch, the verdict'
+owns:
+  - src/supervisor/{watch,verdict,proofPlans,timers,arrivals,postMerge}.ts
+  - src/supervisor/tools/{proofPlanWrite,verdictPropose,timerSet}.ts
+  - src/server/watchBoard.ts
+  - src/server/routes/watches.ts
+  - web/src/components/WatchPage.tsx
+  - src/types/watch.ts
+  - src/wire/watch.ts
+---
+
 # 04 — After the merge
 
 What a change must be shown to do, on its branch and once it is released, depends on the product and

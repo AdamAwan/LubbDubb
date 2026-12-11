@@ -1,3 +1,17 @@
+---
+summary: 'Queries, scripts and questions the harness runs for supervisors'
+owns:
+  - src/sources/**
+  - src/supervisor/{standingReads,readQuestions,proofReads}.ts
+  - src/supervisor/tools/{readHandUp,readTry,readSpec,scriptWrite,standingReadTools}.ts
+  - src/store/{sourceReads,readQuestions}.ts
+  - src/store/schema/sourceReads.ts
+  - src/types/sourceReads.ts
+  - src/wire/sourceReads.ts
+  - src/server/routes/sourceReads.ts
+  - web/src/components/{HistoryView,ReadsView}.tsx
+---
+
 # 26 — Source reads
 
 A supervisor learns what a source says in two ways that cost a model turn each: it wakes to react,

@@ -1,3 +1,17 @@
+---
+summary: 'One saved conversation per goal: its life, events, wakes and budget'
+owns:
+  - src/supervisor/**
+  - src/system/systemSupervisor.ts
+  - src/mcp/supervisorChannel.ts
+  - src/mcp/goalRecordRead.ts
+  - src/store/supervisor.ts
+  - src/store/schema/supervisor.ts
+  - src/types/supervisor.ts
+  - src/dispatcher/supervisorPrompts.ts
+  - src/worktree/salvage.ts
+---
+
 # 02 — The supervisor
 
 A supervisor is a saved Claude Code conversation that owns one goal from the moment it is watched to

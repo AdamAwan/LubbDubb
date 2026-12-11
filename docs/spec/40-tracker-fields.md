@@ -1,3 +1,10 @@
+---
+summary: 'The plan, proof, watch and arrival on Azure DevOps fields, in place of comments, when named'
+owns:
+  - src/tickets/trackerFieldsDesk.ts
+  - src/integrations/azure/trackerFields.ts
+---
+
 # 40 — Tracker fields
 
 Where the harness writes what it keeps on an Azure DevOps work item. In v1 every one of these was a

@@ -1,3 +1,16 @@
+---
+summary: 'The menu the rules offer, free moves, picks, and the arbiter'
+owns:
+  - src/dispatcher/supervisedDispatcher.ts
+  - src/dispatcher/moves.ts
+  - src/dispatcher/moveSort.ts
+  - src/supervisor/menus.ts
+  - src/supervisor/tools/{menuPick,picks,hold}.ts
+  - src/system/systemFleet.ts
+  - src/plans/supervisorSignoff.ts
+  - src/supervisor/tools/planSignoff.ts
+---
+
 # 03 — Moves
 
 A move is one thing a supervisor can choose to have happen. Most are offered to it: the rule pipeline

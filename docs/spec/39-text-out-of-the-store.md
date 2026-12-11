@@ -1,3 +1,10 @@
+---
+summary: "Transcripts and briefs as files, the connection's pragmas, the decisions window, the task list"
+owns:
+  - src/store/textFiles.ts
+  - src/retention/**
+---
+
 # 39 — Text out of the store
 
 How the store keeps its database small enough to read quickly. A measured store was 477 MB, and

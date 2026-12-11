@@ -1,3 +1,10 @@
+---
+summary: '`/setup-lubbdubb`, and where the harness points a new operator at it'
+owns:
+  - src/setup/skill.ts
+  - .claude/skills/setup-lubbdubb/**
+---
+
 # 33 — The setup skill
 
 `/setup-lubbdubb` (`.claude/skills/setup-lubbdubb/SKILL.md`) is the guided way to set LubbDubb up,

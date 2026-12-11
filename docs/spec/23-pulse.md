@@ -1,3 +1,11 @@
+---
+summary: "Per-pass cadence, what each pass did, and the scan countdown's card"
+owns:
+  - src/system/{pulseDesks,pulseLedger}.ts
+  - web/src/console/PulseTip.tsx
+  - web/src/view/pulseView.ts
+---
+
 # 23 — The pulse
 
 The pulse is the harness cycle ([v1 04](../v1/04-harness-cycle.md)): one read of the tracker, then

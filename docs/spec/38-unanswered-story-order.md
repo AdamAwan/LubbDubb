@@ -1,3 +1,12 @@
+---
+summary: 'A story a proposed order would hold waits for the answer: no planning, plan ask or dispatch'
+owns:
+  - src/sequence/readiness.ts
+  - src/asks/orderAsks.ts
+  - web/src/console/orderAsks.tsx
+  - web/src/components/featureOrder.tsx
+---
+
 # 38 — An unanswered story order holds what it would shape
 
 v1's story sequencing ([v1 33](../v1/33-story-sequencing.md)) let a `proposed` order hold nothing: the

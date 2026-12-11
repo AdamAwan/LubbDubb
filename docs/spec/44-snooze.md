@@ -1,3 +1,13 @@
+---
+summary: 'Setting a goal aside: no pickup, its asks out of the queue and its wait not counted, dimmed on the line'
+owns:
+  - src/goalPause.ts
+  - src/store/pauses.ts
+  - src/store/schema/pauses.ts
+  - web/src/console/{goalSnooze,goalLineSnooze}.tsx
+  - web/src/view/snooze.ts
+---
+
 # 44 — Snoozing a goal
 
 An operator sometimes leaves an ask unanswered on purpose: a plan waits for approval, but the goal

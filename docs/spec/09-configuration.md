@@ -1,3 +1,11 @@
+---
+summary: 'The `supervisor.*` keys, the v2 database'
+owns:
+  - src/config/**
+  - src/supervisor/policy.ts
+  - scripts/migrateFromV1.ts
+---
+
 # 09 — Configuration
 
 What v2 adds to the configuration. Every key v1 had still means what `docs/v1/02-configuration.md`

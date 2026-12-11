@@ -1,3 +1,9 @@
+---
+summary: "A marker in the comment or an Azure thread property counts a review thread as a bot's"
+owns:
+  - src/review/authors.ts
+---
+
 # 45 — A machine's comment under a person's account
 
 Some teams have no bot accounts. A person runs Claude, and what it posts goes up under **their own

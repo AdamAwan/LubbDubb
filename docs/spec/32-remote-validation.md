@@ -1,3 +1,9 @@
+---
+summary: "Cancelling a remote run ends the named goal's own live run, never whichever run holds the tenant"
+owns:
+  - src/validation/remote/run.ts
+---
+
 # 32 — Cancel is scoped by goal
 
 v1's cancel settled "an open run" by resolving `(environment, tenant)` and finding whatever run is

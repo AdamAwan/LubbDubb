@@ -1,3 +1,10 @@
+---
+summary: 'One supervisor for news no goal owns: errors on no goal, stalls'
+owns:
+  - src/supervisor/{fleet,fleetLook,fleetTools,appErrors}.ts
+  - src/insights/fleetLook.ts
+---
+
 # 19 — The fleet supervisor
 
 A goal's supervisor sees one goal. Some news belongs to none: an error in an environment that no

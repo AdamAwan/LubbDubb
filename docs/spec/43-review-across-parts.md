@@ -1,3 +1,11 @@
+---
+summary: 'The supervisor decides each review point once across its parts before any worker answers'
+owns:
+  - src/supervisor/tools/reviewDecide.ts
+  - src/types/reviewDecisions.ts
+  - src/store/schema/reviewDecisions.ts
+---
+
 # 43 — One review across a goal's pull requests
 
 A goal planned in parts ships as several pull requests at once. Reviewers comment on each, and often

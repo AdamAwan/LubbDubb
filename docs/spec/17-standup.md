@@ -1,3 +1,16 @@
+---
+summary: 'The daily update the supervisors and orchestrator write for standup'
+owns:
+  - src/standup/**
+  - src/system/systemStandup.ts
+  - src/store/standups.ts
+  - src/store/schema/standups.ts
+  - src/types/standup.ts
+  - src/wire/standup.ts
+  - src/server/routes/standups.ts
+  - web/src/components/StandupView.tsx
+---
+
 # 17 — Standup
 
 An operator who runs a fleet still goes to standup, and has to say what the fleet did. The feed

@@ -1,3 +1,9 @@
+---
+summary: 'A pull request shows the plan it was built from until somebody describes it'
+owns:
+  - src/pr/prPlanBlock.ts
+---
+
 # 36 — A pull request shows its plan until it is described
 
 v1 opened every pull request with the footer alone, and left the body empty until the operator

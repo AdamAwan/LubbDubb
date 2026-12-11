@@ -1,3 +1,19 @@
+---
+summary: 'One queue for the one local environment, its supervisor, hard limits and tab'
+owns:
+  - src/localQueue/**
+  - src/system/systemLocalQueue.ts
+  - src/store/localQueue.ts
+  - src/store/schema/localQueue.ts
+  - src/types/localQueue.ts
+  - src/wire/localQueue.ts
+  - src/server/routes/localQueue.ts
+  - src/supervisor/tools/localQueueAdd.ts
+  - src/mcp/tools/localQueue*.ts
+  - src/dispatcher/rules/localQueueRun.ts
+  - web/src/components/LocalQueue*.tsx
+---
+
 # 37 — The local queue
 
 Before the queue, local testing ran through two paths that did not know about each other: a goal's

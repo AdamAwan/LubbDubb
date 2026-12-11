@@ -1,3 +1,15 @@
+---
+summary: 'Every wake and decision streamed; the Orchestrator tab, transcripts'
+owns:
+  - src/supervisor/{feed,transcript}.ts
+  - src/server/{trace,stateSupervisor}.ts
+  - src/server/routes/supervisor.ts
+  - src/wire/{supervisor,trace}.ts
+  - web/src/cockpit/{supervisorFeed,orchPlace}.ts
+  - web/src/components/{FeedPage,FeedRows,OrchestratorPage,SupervisorPane,SupervisorTranscript,TraceView,supervisorTreeNav}.tsx
+  - web/src/view/orchestrator.ts
+---
+
 # 06 — The feed
 
 Every wake writes a few plain lines: why it woke, what it read, what it chose and when it will look

@@ -1,3 +1,10 @@
+---
+summary: 'The roadmap in the cockpit: stages, features, and why each exists'
+owns:
+  - web/src/console/roadmap.ts
+  - web/src/components/RoadmapPanel.tsx
+---
+
 # 21 — The roadmap panel
 
 The cockpit carries the [roadmap](../roadmap.md) itself, so anyone using the harness can see where it

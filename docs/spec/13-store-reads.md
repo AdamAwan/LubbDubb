@@ -1,3 +1,10 @@
+---
+summary: 'The read memo, narrow reads on indexes, and the Windows port lister'
+owns:
+  - src/store/{readMemo,rowList}.ts
+  - src/localRun/ports.ts
+---
+
 # 13 — Store reads
 
 How the harness keeps its synchronous store reads off the event loop's critical path. better-sqlite3

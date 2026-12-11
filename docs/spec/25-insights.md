@@ -1,3 +1,18 @@
+---
+summary: 'What should you change: vitals, findings, effort, trends, labels, who judges, before and after'
+owns:
+  - src/insights/**
+  - src/supervisor/findings/**
+  - src/supervisor/tools/labelGap.ts
+  - src/store/{findings,labels,sendBacks}.ts
+  - src/store/schema/{findings,labels,sendBacks}.ts
+  - src/types/insights.ts
+  - src/wire/insights.ts
+  - src/server/routes/insights.ts
+  - web/src/components/InsightsPage.tsx
+  - web/src/components/insights*.{ts,tsx}
+---
+
 # 25 — Insights
 
 v1's Insights was eight tabs, six windows and two scopes. Each tab answered a question, but the
