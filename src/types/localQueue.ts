@@ -42,6 +42,8 @@ export interface LocalQueueEntry {
   endReason: string | null;
   limit: LocalQueueLimit | null;
   runId: string | null;
+  /** For a `preview` the operator asked for: the flow to drive and record. */
+  show: string | null;
 }
 
 /** A video or screenshot a run saved in its own capture folder. `item` is the subfolder it sits in, the proof item's id. */

@@ -144,7 +144,7 @@ function localQueueRunOf(store: Store, pulse: PulseReadings): DispatchContext['l
   if (entry === null || entry.kind === 'look' || entry.dispatchedAt !== null || entry.commit === null) return null;
   const title = pulse.world.issues.find((i) => i.number === entry.goal)?.title ?? null;
   if (entry.kind === 'preview')
-    return { entry, items: [], title, show: store.localQueue.previews.forEntry(entry.id)?.show ?? null };
+    return { entry, items: [], title, show: entry.show ?? store.localQueue.previews.forEntry(entry.id)?.show ?? null };
   const plan = store.supervisor.newestProofPlan(entry.goal);
   const wanted = new Set(entry.items);
   const items = (plan?.items ?? []).filter((i) => i.kind === 'local' && (wanted.size === 0 || wanted.has(i.id)));

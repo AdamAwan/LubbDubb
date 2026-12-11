@@ -11427,6 +11427,9 @@ span.cn-gl-dot {
   margin: 10px 0 0;
   color: var(--cn-fg-dim);
 }
+.lq-record {
+  margin: 0 0 16px;
+}
 .lq-list {
   list-style: none;
   padding: 0;
