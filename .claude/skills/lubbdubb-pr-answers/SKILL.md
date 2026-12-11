@@ -39,6 +39,16 @@ built-in prompt's rules.
 - `look` — a behaviour change whose spec or test is missing, or anything under `src/integrations/`.
 - `clear` — a revert undoes it and it reaches one cockpit page, a spec, or a test.
 
+## Fixes worth naming
+
+A `look` or `stop` answer may carry a `fix`, and an agent is sent to make it. Aim for green, not
+perfect: name one only where it is cheap next to what it buys.
+
+- A behaviour change without its spec update: name the spec in `docs/spec/` and what it should say.
+- A missing test: name the behaviour and that it goes at the `buildSystem` seam.
+- A new rule or behaviour that reaches every goal: a config switch to turn it off, defaulting on.
+- A difference from the plan that is a decision for a person, or a migration: no fix.
+
 ## Rules
 
 - An answer is as long as the change deserves. "Tiny — undone by a revert" is complete.

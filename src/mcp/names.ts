@@ -138,6 +138,7 @@ export const RULE_TOOLS: Record<DispatchRuleId, readonly McpToolName[]> = {
   'pr-ci-gate': [],
   'pr-base-update': [],
   'pr-base-update-conflict': [],
+  'pr-answers-fix': [],
   'pr-merge-ready': [],
   'work-item-in-progress': [],
   'work-item-in-review': [],

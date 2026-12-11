@@ -28,6 +28,12 @@ const Answer = z
       .string()
       .describe('What the answer rests on: the file, the plan, the ruling, the signal entry.')
       .optional(),
+    fix: z
+      .string()
+      .describe(
+        'Optional, with a `look` or `stop` answer: a small change on this branch that would make it `clear` — the missing test or spec update, a feature flag that bounds the reach, a down migration. Omit where none is worth its cost.',
+      )
+      .optional(),
     unknown: z
       .string()
       .describe(
@@ -35,7 +41,9 @@ const Answer = z
       )
       .optional(),
   })
-  .describe('Either `level`, `verdict`, `answer` and `restsOn`, or `unknown` alone.');
+  .describe(
+    'Either `level`, `verdict`, `answer` and `restsOn`, with `fix` where one is worth making, or `unknown` alone.',
+  );
 
 const PrAnswersInput = z.object({
   askedFor: Answer.describe('Is this what we asked for?'),
@@ -110,37 +118,53 @@ function readLookAt(raw: unknown): string[] | string {
   return paths;
 }
 
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
 /** The answer, or why it is refused. */
 function readAnswer(raw: unknown, bounds: PrAnswerBounds): PrAnswer | string {
   if (typeof raw !== 'object' || raw === null) return 'is missing: every question needs an answer or `unknown`.';
-  const { answer, restsOn, unknown, level, verdict } = raw as Record<string, unknown>;
-  const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
-  const past = (name: string, v: unknown, max: number): string | null =>
-    text(v).length > max
-      ? `\`${name}\` runs past ${max} characters (${text(v).length}). Shorten it; it is not cut.`
-      : null;
-  const tooLong =
-    past('answer', answer, bounds.maxAnswerChars) ??
-    past('unknown', unknown, bounds.maxAnswerChars) ??
-    past('verdict', verdict, bounds.maxVerdictChars) ??
-    past('restsOn', restsOn, bounds.maxRestsOnChars);
+  const fields = raw as Record<string, unknown>;
+  const tooLong = pastBound(fields, bounds);
   if (tooLong !== null) return tooLong;
-  if (text(unknown) !== '') {
-    if (text(answer) !== '') return 'has both an answer and `unknown`. Send one.';
-    if (level !== undefined)
-      return 'has a `level` with `unknown`. An unknown has no level; the harness draws it as unknown.';
-    return { kind: 'unknown', why: text(unknown) };
+  return text(fields.unknown) !== '' ? readUnknown(fields) : readGiven(fields);
+}
+
+function pastBound(fields: Record<string, unknown>, bounds: PrAnswerBounds): string | null {
+  const limits: [string, number][] = [
+    ['answer', bounds.maxAnswerChars],
+    ['unknown', bounds.maxAnswerChars],
+    ['verdict', bounds.maxVerdictChars],
+    ['restsOn', bounds.maxRestsOnChars],
+    ['fix', bounds.maxAnswerChars],
+  ];
+  for (const [name, max] of limits) {
+    const length = text(fields[name]).length;
+    if (length > max) return `\`${name}\` runs past ${max} characters (${length}). Shorten it; it is not cut.`;
   }
+  return null;
+}
+
+function readUnknown({ unknown, answer, level, fix }: Record<string, unknown>): PrAnswer | string {
+  if (text(answer) !== '') return 'has both an answer and `unknown`. Send one.';
+  if (level !== undefined)
+    return 'has a `level` with `unknown`. An unknown has no level; the harness draws it as unknown.';
+  if (text(fix) !== '') return 'has a `fix` with `unknown`. Name a fix only for an answer you could give.';
+  return { kind: 'unknown', why: text(unknown) };
+}
+
+function readGiven({ answer, restsOn, level, verdict, fix }: Record<string, unknown>): PrAnswer | string {
   if (text(answer) === '') return 'has no answer. Send `answer` with `restsOn`, or `unknown` with why.';
   if (text(restsOn) === '') return 'does not say what it rests on. An answer never claims more than its source.';
   if (!PR_ANSWER_LEVELS.includes(level as PrAnswerLevel))
     return `has no \`level\`. Send one of ${PR_ANSWER_LEVELS.map((l) => `\`${l}\``).join(', ')}.`;
   if (text(verdict) === '') return 'has no `verdict`: a few words that carry the answer on their own.';
+  if (text(fix) !== '' && level === 'clear') return 'has a `fix` on a `clear` answer. There is nothing to fix.';
   return {
     kind: 'answer',
     level: level as PrAnswerLevel,
     verdict: text(verdict),
     answer: text(answer),
     restsOn: text(restsOn),
+    ...(text(fix) === '' ? {} : { fix: text(fix) }),
   };
 }

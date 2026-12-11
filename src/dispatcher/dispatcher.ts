@@ -29,6 +29,7 @@ import type {
   PrDescriptionDraft,
   DescriptionAwaitingCheck,
   PrAnswersOwed,
+  PrAnswerGaps,
   PullRequest,
   Remedy,
   TaskSummary,
@@ -70,6 +71,7 @@ export interface DispatchContext {
   descriptionDrafts?: PrDescriptionDraft[];
   uncheckedDescriptions?: DescriptionAwaitingCheck[];
   answersOwed?: PrAnswersOwed[];
+  answerGaps?: PrAnswerGaps[];
   prReviewedElsewhere?: ReadonlySet<number>;
   tasks: readonly TaskSummary[];
   agents: Agent[];

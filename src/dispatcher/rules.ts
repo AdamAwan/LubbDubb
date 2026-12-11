@@ -140,7 +140,16 @@ const RULES = [
     emittedBy: 'pr-ci-failing',
     name: 'Conflicts with base',
     description:
-      'A PR that **conflicts** with its base branch keeps its code agent, because resolving a conflict is judgement rather than a merge the provider has already called clean — and the prompt tells the agent to escalate if it cannot resolve cleanly. Split from `pr-base-update` so the two arms of one predicate can be priced apart in `agentModels.byRule`: conflict resolution and a routine base merge want different models, and on a provider with no direct-merge endpoint both arms would otherwise dispatch an agent on one profile. It shares the `pr:<n>:mergeable` origin with the behind arm — same PR, same problem, so one cooldown and one attempt budget. Last of the concerns, for the reason the behind arm is second-to-last.',
+      'A PR that **conflicts** with its base branch keeps its code agent, because resolving a conflict is judgement rather than a merge the provider has already called clean — and the prompt tells the agent to escalate if it cannot resolve cleanly. Split from `pr-base-update` so the two arms of one predicate can be priced apart in `agentModels.byRule`: conflict resolution and a routine base merge want different models, and on a provider with no direct-merge endpoint both arms would otherwise dispatch an agent on one profile. It shares the `pr:<n>:mergeable` origin with the behind arm — same PR, same problem, so one cooldown and one attempt budget. Below the other concerns but `pr-answers-fix`, for the reason the behind arm is.',
+  },
+  {
+    id: 'pr-answers-fix',
+    kind: 'rule',
+    emittedBy: 'pr-ci-failing',
+    enabled: (c) => c.prAnswers,
+    name: 'Close what the four questions found',
+    description:
+      'A pull request the harness opened whose answers on its current head name a `fix` \u2014 a small change on the branch that would turn a 🟡 or 🔴 answer green: the missing test or spec update, a feature flag that bounds the reach, a down migration that makes it undoable \u2014 gets one code agent on its branch to make those fixes. The answers agent names a fix only where it is cheap next to what it buys, so the harness aims for green without chasing it: an answer with no fix is left as it is. The push is answered again, and a fix that turned it green ends it. One origin per pull request, `pr:<n>:answers-fix`, so every round counts toward one attempt cap and the loop escalates once and stops. Never on a pull request a person opened, whose branch is theirs. Last of the concerns: review, CI and the base come first. Inert where `prAnswers.enabled` is off. \u2192 docs/spec/41-answers-on-a-pull-request.md#striving-for-green',
   },
   {
     id: 'pr-merge-ready',

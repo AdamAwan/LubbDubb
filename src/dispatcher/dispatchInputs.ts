@@ -1,6 +1,6 @@
 import type { Store } from '../store/store.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
-import { prsOwedAnswers } from '../pr/prAnswers.js';
+import { answerGaps, prsOwedAnswers } from '../pr/prAnswers.js';
 import type { DispatchContext } from './dispatcher.js';
 
 // → docs/spec/05-dispatcher.md
@@ -109,9 +109,20 @@ export function buildDispatchInputs(
     descriptionDrafts: store.prDescriptions.pendingDrafts(),
     uncheckedDescriptions: store.prDescriptions.uncheckedDescriptions(),
     answersOwed: answersOwedOf(store, pulse),
+    answerGaps: answerGapsOf(store, pulse),
     prReviewedElsewhere: store.prReviewExternals.prsReviewedElsewhere(),
     investigations: store.investigations.list(),
   };
+}
+
+function answerGapsOf(store: Store, pulse: PulseReadings): DispatchContext['answerGaps'] {
+  const prs = pulse.world.pullRequests;
+  const opened = store.prDescriptions.bodiesOnRecord(prs.map((pr) => pr.number)).map((b) => b.prNumber);
+  return answerGaps({
+    pullRequests: prs,
+    answers: opened.flatMap((n) => store.prReviews.answersOf(n) ?? []),
+    harnessOpened: new Set(opened),
+  });
 }
 
 function answersOwedOf(store: Store, pulse: PulseReadings): DispatchContext['answersOwed'] {
