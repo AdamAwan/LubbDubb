@@ -46,7 +46,7 @@ test('a stack with asks on two of its pull requests is lifted out of the section
     onYou(byBranch(s, 'issue/390/payment'));
     onYou(byBranch(s, 'issue/390/refunds'));
   });
-  const page = buildPrsPage(state);
+  const page = buildPrsPage(state, []);
   const payment = byBranch(state, 'issue/390/payment');
   const refunds = byBranch(state, 'issue/390/refunds');
   assert.equal(page.stacks.length, 1);
@@ -55,7 +55,7 @@ test('a stack with asks on two of its pull requests is lifted out of the section
     [payment?.number, refunds?.number],
     'every open rung is in the block, bottom first',
   );
-  assert.equal(page.stacks[0]?.onYou, 2);
+  assert.equal(page.stacks[0]?.stops.length, 2);
   assert.ok(
     page.sections.every((s) =>
       s.rows.every((row) => row.stack === null || !page.stacks.some((b) => b.stack === row.stack)),
@@ -71,7 +71,7 @@ test('a stack with asks on two of its pull requests is lifted out of the section
 
 test('a stack with one ask stays in its section, and its other rungs are one row under Moving without you', () => {
   const state = quiet((s) => onYou(byBranch(s, 'issue/390/payment')));
-  const page = buildPrsPage(state);
+  const page = buildPrsPage(state, []);
   const payment = byBranch(state, 'issue/390/payment');
   assert.equal(page.stacks.length, 0);
   const row = page.sections.find((s) => s.verb === 'call')?.rows.find((r) => r.pr.number === payment?.number);
@@ -95,18 +95,18 @@ test('somebody asking the operator to review puts it under Review for someone, w
     pr.attention = { status: 'you', reasons: ['Priya asked you'], assignedToYou: 'reviewer-required' };
     pr.unresolvedComments = [{ id: 'c1', author: 'priya', body: 'why?', handled: false }];
   });
-  const page = buildPrsPage(state);
+  const page = buildPrsPage(state, []);
   assert.equal(page.sections.find((s) => s.verb === 'review')?.rows[0]?.pr.number, state.world.pullRequests[0]?.number);
   assert.ok(!page.sections.some((s) => s.verb === 'comments'));
 });
 
 test('every open pull request is drawn once: on the operator, in a stack block, or moving without them', () => {
   const state = buildFixtureState();
-  const page = buildPrsPage(state);
+  const page = buildPrsPage(state, []);
   const drawn = [
     ...page.stacks.flatMap((b) => b.rungs.flatMap((r) => (r.row === null ? [] : [r.row.pr.number]))),
     ...page.sections.flatMap((s) => s.rows.map((r) => r.pr.number)),
-    ...page.rest.flatMap((r) => (r.kind === 'pr' ? [r.pr.number] : r.prs.map((p) => p.number))),
+    ...page.rest.flatMap((r) => (r.kind === 'pr' ? [r.row.pr.number] : r.prs.map((p) => p.number))),
   ];
   assert.deepEqual(
     [...drawn].sort((a, b) => a - b),
@@ -169,4 +169,18 @@ test('the stack beside the ask offers to land it all only when the server offers
   const held = build(false);
   assert.ok(!held.includes('>Land all'), 'the land button is offered while a rung is held');
   assert.ok(held.includes('Held: #414 CI failing'));
+});
+
+test('a rung that waits on nobody here claims no verb, in the stack beside the ask or anywhere', () => {
+  const state = quiet((s) => {
+    onYou(byBranch(s, 'issue/390/payment'));
+    onYou(byBranch(s, 'issue/390/refunds'));
+  });
+  const page = buildPrsPage(state, []);
+  const quietRung = page.stacks[0]?.rungs.find((r) => r.row !== null && r.row.reasons.length === 0)?.row;
+  assert.ok(quietRung, 'the fixture stack has a rung that waits on nobody');
+  assert.equal(quietRung.verb, null);
+  const payment = byBranch(state, 'issue/390/payment');
+  assert.ok(payment);
+  assert.ok(renderOpen(state, payment.number).includes('nothing from you'), 'the rail names a quiet rung as such');
 });

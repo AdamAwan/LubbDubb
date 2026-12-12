@@ -232,7 +232,7 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 
 ## Navigation
 
-- The top bar offers Home ([needs-you](needs-you.md#home)), Needs you, PRs ([needs-you](needs-you.md#pull-requests)),
+- The top bar offers Home ([needs-you](needs-you.md#home)), Needs you, PRs ([pull-requests](pull-requests.md#the-prs-tab)),
   Watch ([post-merge](post-merge.md#the-watch-tab)), Sources ([inbox](inbox.md#the-sources-tab)), Local
   ([local-queue](local-queue.md#in-the-cockpit)) and Insights, in that order. **Orchestrator**
   is the first row of the bar's menu and **Pets** is the paw beside it ([cockpit](cockpit.md#the-top-bar-and-the-panels)):

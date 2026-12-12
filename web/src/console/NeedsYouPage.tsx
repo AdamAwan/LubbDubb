@@ -17,7 +17,7 @@ import { Elapsed } from '../components/Elapsed.js';
 import { relTime } from '../components/util.js';
 import { agentLamp } from './fleetRows.js';
 import { AskCard } from './askCard.js';
-import { StepModal } from './stepModal.js';
+import { StepModal, stepIndex } from './stepModal.js';
 import { useNeedsKeys } from './needsKeys.js';
 import { ClaudeButton, ListenerStatus, SentLine } from './listenControls.js';
 import { ErrorProblemItem } from '../components/ErrorProblem.js';
@@ -172,8 +172,7 @@ function Signals({
     if (next !== undefined) actions.setNeeds({ needsAsk: next.id, needsFolded: false });
   };
   const close = (): void => actions.setNeeds({ needsAsk: null, needsFolded: false });
-  const step = (by: number): void =>
-    pick(asks[row === undefined ? (by > 0 ? 0 : asks.length - 1) : (index + by + asks.length) % asks.length]);
+  const step = (by: number): void => pick(asks[stepIndex(row === undefined ? -1 : index, by, asks.length) ?? -1]);
   const folded = view.needsFolded && row !== undefined && view.needsAsk === row.id;
   const fold = (): void => {
     if (row !== undefined) actions.setNeeds({ needsAsk: row.id, needsFolded: !folded });

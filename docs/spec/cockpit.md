@@ -3047,18 +3047,6 @@ harness and written by an agent that read the diff; a box on this page would be 
 through the fleet's identity with none of that behind it. Answering a reviewer is the fleet's job, and
 this page's job is to say when it has not done it well enough.
 
-## The PRs tab
-
-<a id="pull-requests-grouped-by-goal"></a>
-<a id="grouped-by-goal-a-stack-as-one-block"></a>
-<a id="the-pull-request-card"></a>
-<a id="a-stack-is-drawn-as-a-path-into-its-base"></a>
-
-The PRs tab is grouped by what the operator does with each pull request, one line each, with stacks
-drawn by how many of their rungs wait on the operator, and a row opens in a modal over the tab. Its
-whole account is [needs-you](needs-you.md#pull-requests), which owns the tab, its
-[stacks](needs-you.md#stacks-on-the-prs-tab) and its [modal](needs-you.md#the-pull-request-modal).
-
 ## The record panel
 
 The durable record: `RecordPanel`, opened from the **Record** reading on the top bar. It is **the one
@@ -6453,7 +6441,7 @@ stage puts it rather than wherever there is room.
 _Running the shop_), so the headings and their folds are reachable, and the goals under none are too. **#390 is prioritised**, so a
 ⚡ row leads. Its plan runs `client` (merged, #406) → `payment` #413 → `refunds` #414 → `receipts`
 #431 → `cutover`, so its stack is three open rungs over one merged part — the
-[stack](needs-you.md#stacks-on-the-prs-tab)'s whole shape, numbered `2/6`…`4/6` — and
+[stack](pull-requests.md#stacks-on-the-prs-tab)'s whole shape, numbered `2/6`…`4/6` — and
 `cutover` is `blocked` on the provider's live keys, a Held reading that is a part. **#368 carries a
 second stack**, #435 → #436, with no plan behind it (so its rungs fall back to their positions) and held
 on `#435 not approved`, the rung drawn red. **#332 is `sequenced`**, held behind #388 in

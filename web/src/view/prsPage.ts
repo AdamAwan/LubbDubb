@@ -1,12 +1,16 @@
 import type { AppState, OpenPullRequest, PrOnYouReason } from '../types.js';
+import type { NeedRow } from './needsYou.js';
 import { prOnYouReasons } from './needsYouPage.js';
 import { assignedToYou } from './prsOnYou.js';
 import { goalOfPr } from './goalRefs.js';
+import { buildGoalPage, type GoalTrack } from './goalPage.js';
+import { buildGoalTrack } from './goalStages.js';
 
-// → docs/spec/needs-you.md#pull-requests
+// → docs/spec/pull-requests.md#the-prs-tab
 
 type Stack = AppState['stacks'][number];
 type StackRung = Stack['rungs'][number];
+type Landing = AppState['stackLandings'][number];
 
 /** The verb sections, in the order the page draws them. */
 const PR_SECTIONS = ['call', 'comments', 'describe', 'assign', 'review'] as const satisfies readonly PrOnYouReason[];
@@ -14,11 +18,14 @@ const PR_SECTIONS = ['call', 'comments', 'describe', 'assign', 'review'] as cons
 export interface PrRow {
   pr: OpenPullRequest;
   reasons: PrOnYouReason[];
-  /** The section it is drawn in, which is the word it is answered with. */
-  verb: PrOnYouReason;
+  /** The section it is drawn in, which is the word it is answered with; null while it waits on nobody here. */
+  verb: PrOnYouReason | null;
   goal: string | null;
-  /** The stack it is a rung of, where the stack has two or more open rungs. */
+  /** The stack it is a rung of, where the stack has two or more open rungs, and that stack's landing. */
   stack: Stack | null;
+  landing: Landing | null;
+  /** The one line under its title: where it sits in its stack, else the court's first sentence. */
+  why: string;
 }
 
 interface StackRow {
@@ -30,15 +37,18 @@ interface StackRow {
 export interface PrStackBlock {
   stack: Stack;
   goal: string | null;
+  landing: Landing | null;
+  /** The goal's plan as a track, where it has one. */
+  track: GoalTrack | null;
   /** Every open rung, bottom first. */
   rungs: StackRow[];
-  /** How many of them wait on the operator. */
-  onYou: number;
+  /** The rungs that wait on the operator, bottom first: the modal's stops. */
+  stops: number[];
 }
 
 export type RestRow =
-  | { kind: 'pr'; pr: OpenPullRequest; goal: string | null }
-  | { kind: 'stack'; stack: Stack; goal: string | null; prs: OpenPullRequest[] };
+  | { kind: 'pr'; row: PrRow }
+  | { kind: 'stack'; stack: Stack; goal: string | null; prs: OpenPullRequest[]; why: string };
 
 export interface PrsPage {
   /** Stacks with asks on two or more of their pull requests, worked as one. */
@@ -48,15 +58,19 @@ export interface PrsPage {
   rest: RestRow[];
   /** The pull requests the modal steps through, in the page's order. */
   stops: number[];
-  onYou: number;
+  /** Every open pull request's row, by number. */
+  rows: ReadonlyMap<number, PrRow>;
 }
 
-const byNumber = (a: { pr: OpenPullRequest }, b: { pr: OpenPullRequest }): number => a.pr.number - b.pr.number;
+const byNumber = (a: PrRow, b: PrRow): number => a.pr.number - b.pr.number;
 
 /** A stack's rungs, bottom first. */
 const bottomFirst = (stack: Stack): StackRung[] => [...stack.rungs].sort((a, b) => a.position - b.position);
 
-const waits = (pr: OpenPullRequest): boolean => prOnYouReasons(pr).length > 0;
+/** A stack's rungs, top first: the order the page and the modal draw them in. */
+export const topFirst = (stack: Stack): StackRung[] => bottomFirst(stack).reverse();
+
+const waits = (row: PrRow | null | undefined): boolean => row != null && row.reasons.length > 0;
 
 /** Each pull request's stack, where the stack has two or more open rungs; the first stack wins a fork. */
 function stacksByPr(state: AppState): Map<number, Stack> {
@@ -68,79 +82,90 @@ function stacksByPr(state: AppState): Map<number, Stack> {
   return stackOf;
 }
 
+function rowWhy(pr: OpenPullRequest, stack: Stack | null, landing: Landing | null): string {
+  const conflict = pr.mergeableState === 'dirty' ? 'merge conflict · ' : '';
+  const said = pr.attention.reasons[0] ?? '';
+  const rung = stack?.rungs.find((r) => r.prNumber === pr.number);
+  if (stack === null || rung === undefined) return `${conflict}${said}`;
+  const next = rung.position === 1 ? ' · next to land' : '';
+  const held = landing?.blockedBy == null ? '' : ` · held: ${landing.blockedBy}`;
+  return `${conflict}${rungLabel(stack, rung)} of a stack of ${String(stack.rungs.length)}${next}${held}`;
+}
+
 function stackBlocks(
   state: AppState,
-  byPr: ReadonlyMap<number, OpenPullRequest>,
+  needs: readonly NeedRow[],
+  rows: ReadonlyMap<number, PrRow>,
   stackOf: ReadonlyMap<number, Stack>,
-  rowOf: (pr: OpenPullRequest) => PrRow,
+  landingOf: (stack: Stack) => Landing | null,
 ): PrStackBlock[] {
   const blocks: PrStackBlock[] = [];
   for (const stack of state.stacks) {
-    const rungs = bottomFirst(stack).map((rung) => {
-      const pr = byPr.get(rung.prNumber);
-      return { rung, row: pr === undefined ? null : rowOf(pr) };
-    });
-    const onYou = rungs.filter((r) => r.row !== null && r.row.reasons.length > 0).length;
-    if (onYou < 2 || stackOf.get(rungs[0]?.rung.prNumber ?? -1) !== stack) continue;
-    blocks.push({ stack, goal: rungs[0]?.row?.goal ?? null, rungs, onYou });
+    const rungs = bottomFirst(stack).map((rung) => ({ rung, row: rows.get(rung.prNumber) ?? null }));
+    const stops = rungs.filter((r) => waits(r.row)).map((r) => r.rung.prNumber);
+    if (stops.length < 2 || stackOf.get(rungs[0]?.rung.prNumber ?? -1) !== stack) continue;
+    const goal = rungs[0]?.row?.goal ?? null;
+    const page = goal === null ? null : buildGoalPage(state, goal, needs, null);
+    const track = page === null ? null : buildGoalTrack(page.parts);
+    blocks.push({ stack, goal, landing: landingOf(stack), track: track?.total ? track : null, rungs, stops });
   }
   return blocks;
 }
 
 function restRows(
-  state: AppState,
-  byPr: ReadonlyMap<number, OpenPullRequest>,
-  stackOf: ReadonlyMap<number, Stack>,
-  inBlock: ReadonlySet<number>,
+  quiet: readonly PrRow[],
+  rows: ReadonlyMap<number, PrRow>,
+  landingOf: (stack: Stack) => Landing | null,
 ): RestRow[] {
   const rest: RestRow[] = [];
   const drawn = new Set<string>();
-  const quiet = [...state.world.pullRequests]
-    .filter((pr) => !waits(pr) && !inBlock.has(pr.number))
-    .sort((a, b) => a.number - b.number);
-  for (const pr of quiet) {
-    const stack = stackOf.get(pr.number);
-    const goal = goalOfPr(state, pr.number);
-    const members = (stack === undefined ? [] : bottomFirst(stack))
-      .map((r) => byPr.get(r.prNumber))
-      .filter((p): p is OpenPullRequest => p !== undefined && !waits(p));
-    if (stack === undefined || members.length < 2) rest.push({ kind: 'pr', pr, goal });
-    else if (!drawn.has(stack.ref)) {
-      drawn.add(stack.ref);
-      rest.push({ kind: 'stack', stack, goal, prs: members });
+  for (const row of quiet) {
+    const { stack } = row;
+    if (stack !== null && drawn.has(stack.ref)) continue;
+    const members = (stack === null ? [] : bottomFirst(stack))
+      .map((r) => rows.get(r.prNumber))
+      .filter((r): r is PrRow => r !== undefined && !waits(r));
+    const bottom = members[0];
+    if (stack === null || bottom === undefined || members.length < 2) {
+      rest.push({ kind: 'pr', row });
+      continue;
     }
+    drawn.add(stack.ref);
+    const why = landingOf(stack)?.blockedBy ?? bottom.pr.attention.reasons[0] ?? '';
+    rest.push({ kind: 'stack', stack, goal: row.goal, prs: members.map((m) => m.pr), why });
   }
   return rest;
 }
 
-export function buildPrsPage(state: AppState): PrsPage {
-  const prs = state.world.pullRequests;
-  const byPr = new Map(prs.map((pr) => [pr.number, pr]));
+export function buildPrsPage(state: AppState, needs: readonly NeedRow[]): PrsPage {
   const stackOf = stacksByPr(state);
-  const rowOf = (pr: OpenPullRequest): PrRow => {
-    const reasons = prOnYouReasons(pr);
-    return {
-      pr,
-      reasons,
-      verb: assignedToYou(pr) ? 'review' : (reasons[0] ?? 'call'),
-      goal: goalOfPr(state, pr.number),
-      stack: stackOf.get(pr.number) ?? null,
-    };
-  };
-  const onYou = prs.filter(waits).map(rowOf);
-  const blocks = stackBlocks(state, byPr, stackOf, rowOf);
+  const landings = new Map(state.stackLandings.map((l) => [l.ref, l]));
+  const landingOf = (stack: Stack): Landing | null => landings.get(stack.ref) ?? null;
+  const rows = new Map(
+    state.world.pullRequests.map((pr) => {
+      const reasons = prOnYouReasons(pr);
+      const stack = stackOf.get(pr.number) ?? null;
+      const landing = stack === null ? null : landingOf(stack);
+      const verb = reasons.length === 0 ? null : assignedToYou(pr) ? 'review' : (reasons[0] ?? null);
+      const why = rowWhy(pr, stack, landing);
+      return [pr.number, { pr, reasons, verb, goal: goalOfPr(state, pr.number), stack, landing, why }];
+    }),
+  );
+  const all = [...rows.values()].sort(byNumber);
+  const blocks = stackBlocks(state, needs, rows, stackOf, landingOf);
   const inBlock = new Set(blocks.flatMap((b) => b.rungs.map((r) => r.rung.prNumber)));
   const sections = PR_SECTIONS.map((verb) => ({
     verb,
-    rows: onYou.filter((row) => row.verb === verb && !inBlock.has(row.pr.number)).sort(byNumber),
+    rows: all.filter((row) => row.verb === verb && !inBlock.has(row.pr.number)),
   })).filter((s) => s.rows.length > 0);
-  const stops = [
-    ...blocks.flatMap((b) =>
-      b.rungs.flatMap((r) => (r.row !== null && r.row.reasons.length > 0 ? [r.rung.prNumber] : [])),
-    ),
-    ...sections.flatMap((s) => s.rows.map((row) => row.pr.number)),
-  ];
-  return { stacks: blocks, sections, rest: restRows(state, byPr, stackOf, inBlock), stops, onYou: onYou.length };
+  const quiet = all.filter((row) => !waits(row) && !inBlock.has(row.pr.number));
+  return {
+    stacks: blocks,
+    sections,
+    rest: restRows(quiet, rows, landingOf),
+    stops: [...blocks.flatMap((b) => b.stops), ...sections.flatMap((s) => s.rows.map((row) => row.pr.number))],
+    rows,
+  };
 }
 
 /** A rung as its plan numbers it (`2/6`), or by its place in the stack where no single plan owns it. */

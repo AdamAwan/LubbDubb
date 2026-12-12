@@ -17,15 +17,18 @@ export function needsKey(
   return STEP[e.key] ?? null;
 }
 
-export function useNeedsKeys(step: (by: number) => void, fold: () => void, close: () => void): void {
+/** Arrow keys and J/K step, Esc closes, and O folds where the page has a fold to give it. */
+export function useNeedsKeys(step: (by: number) => void, fold: (() => void) | null, close: () => void): void {
   const latest = useRef({ step, fold, close });
   latest.current = { step, fold, close };
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const meant = needsKey(e);
       if (meant === null || anyLayerOpen()) return;
+      const { fold: folds } = latest.current;
+      if (meant === 'fold' && folds === null) return;
       e.preventDefault();
-      if (meant === 'fold') latest.current.fold();
+      if (meant === 'fold') folds?.();
       else if (meant === 'close') latest.current.close();
       else latest.current.step(meant);
     };

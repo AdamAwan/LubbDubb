@@ -9,7 +9,7 @@ owns:
   - src/types/listen.ts
   - src/server/routes/listen.ts
   - src/system/systemListen.ts
-  - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,taskAnswers,listenControls,PullRequestsPage}.tsx
+  - web/src/console/{NeedsYouPage,NeedsBand,GoalLine,ConsoleRoot,orchestratorStrip,taskAnswers,listenControls,stepModal}.tsx
   - web/src/console/goalLine*.tsx
   - web/src/console/needsKeys.ts
   - web/src/view/{home,goalLine,askContext,needsYou,needsYouPage,workPage}.ts
@@ -53,10 +53,6 @@ button.
 - **A goal or pull request on the page that holds an ask opens that ask in front**, and its own page stays a press away on its reference. → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **A goal or pull request page opened from Needs you is a page, drawn in its place like from any other tab, with a crumb back.** → [§](#opening-in-place) · `test/needsYouPage.test.ts`
 - **The page is the line and the asks; the pull requests waiting on the operator are on their own tab**, PRs. → [§](#pull-requests) · `test/needsYouPage.test.ts`
-- **The PRs tab is grouped by what the operator does with each pull request, one line each**, and every open pull request is drawn once: in a verb's section, in a stack block, or under _Moving without you_. → [§](#pull-requests) · `test/prsPage.test.ts`
-- **A stack with asks on two or more of its pull requests is one block, its rungs top first, and its asks are stepped bottom first**; a stack with one ask stays a row in that ask's section. → [§](#stacks-on-the-prs-tab) · `test/prsPage.test.ts`
-- **A row opens its pull request in a modal over the tab, kept in the address, and Previous and Next step through the rows in the page's order.** The modal answers through the pull request's own ask body, never a second set of controls. → [§](#the-pull-request-modal) · `test/needsYouPage.test.ts`
-- **_Land all_ is drawn only when the server offers it**; otherwise the stack says what holds it, in the server's words. → [§](#the-pull-request-modal) · `test/prsPage.test.ts`
 - **Every reading on the orchestrator strip is a way into the Orchestrator tab**, and the supervisor's word beside the ask is a way into that supervisor. → [§](#the-orchestrator-strip) · `test/orchestratorView.test.ts`
 - **Every Claude button talks it through the listen loop**: with no chat listening it sends the item and opens a new chat on `/lubbdubb:listen`, never a one-off chat on the item's own skill. → [§](#the-claude-button) · `test/needsYouPage.test.ts`
 - **Every other Claude button in the cockpit goes through the listen loop too**: with a chat listening it sends its prompt there, and with none it sends it and opens a new chat on `/lubbdubb:listen`. Only the loop's own links and setup open a chat on their prompt. → [§](#every-claude-button) · `test/desktopLinkListen.test.ts`
@@ -409,7 +405,7 @@ line; hovering a stop lights its row. Pressing a row opens the ask in [the modal
 
 A picked ask opens in a dialog fixed over a dimmed page, the same place wherever it was picked from,
 so stepping never moves it (`StepModal`, `web/src/console/stepModal.tsx`, which the PRs tab's
-[pull-request modal](#the-pull-request-modal) is drawn in too). The line stays where it
+[pull-request modal](pull-requests.md#the-pull-request-modal) is drawn in too). The line stays where it
 was underneath, with the open ask's stop and rail row marked.
 
 - Its header carries the ask's number, the count, Previous and Next, and close.
@@ -548,9 +544,10 @@ Opening something from Needs you keeps the operator on Needs you wherever there 
 
 ## Pull requests
 
-The pull requests are the PRs tab (`?tab=prs`, `web/src/console/PullRequestsPage.tsx`), not columns
-beside the ask: drawn beside it they would halve the card's width for a list that answers a different
-question.
+The pull requests are the PRs tab ([pull-requests](pull-requests.md#the-prs-tab)), not columns beside
+the ask: drawn beside it they would halve the card's width for a list that answers a different
+question. This section owns which of them wait on the operator, which the tab, the listen loop and
+`pr_read` all read.
 
 `prOnYouReasons` (`src/listen/prsOnYou.ts`) is the table, once: it answers a pull request's reasons as
 keys, in this order, and is re-exported as a runtime value from `src/wire.ts` so the page calls the same
@@ -568,81 +565,8 @@ The page's `prsOnYou` (`web/src/view/prsOnYou.ts`) holds only what is the page's
 and which pull requests are drawn. The same keys drop a sent pull request's strip once it no longer
 waits on the operator, and are `pr_read`'s `onYou`.
 
-### By what you do
-
-The tab used to be three boxes grouped by goal number, each pull request a card repeating the court's
-sentence under a row of bare marks. It answered "which goal is this for" and not the question an
-operator brings to it — _what do I do next_ — so it went unread. It is now **grouped by verb**
-(`buildPrsPage`, `web/src/view/prsPage.ts`), in this order, quickest first:
-
-| Section              | Holds                                                              | Its rows' button |
-| -------------------- | ------------------------------------------------------------------ | ---------------- |
-| _Your call_          | `call` leads                                                       | Decide           |
-| _Answer comments_    | `comments` leads                                                   | Reply            |
-| _Say what it does_   | `describe` leads                                                   | Describe         |
-| _Needs a reviewer_   | `assign` leads                                                     | Pick             |
-| _Review for someone_ | somebody asked the operator (`assignedToYou`), whatever else holds | Review           |
-
-A pull request sits in the section of its first reason, except one somebody asked the operator to
-review, which is _Review for someone_ whatever else holds: reviewing someone else's work and moving your
-own along are different jobs. Inside a section, number order. An empty section is not drawn; with
-nothing waiting, the page says so in one line.
-
-**One line per pull request**: its `<Ref>` and its goal's, the title as the control that opens it in
-[the modal](#the-pull-request-modal), one line under it — where it sits in its stack, else the court's
-first sentence — the checks (or the agent on its branch), the fleet review and comments marks, how long
-it has waited, the [Claude button](#the-claude-button) (icon only) and the verb's button. The sent strip
-hangs under it. The title goes through `prHeadline` (`web/src/view/prHeadline.ts`), which takes off the
-`#390 [2/3] feat(checkout): ` the fleet writes in front; the full title is the control's tooltip.
-
-**Moving without you** comes last: every open pull request not waiting on the operator, number order,
-each with the court's first sentence as what it waits on. Its title opens the pull request's own page.
-The tab carries the count of those waiting on the bar, and a pull request page opened from it returns
-to it.
-
-### Stacks on the PRs tab
-
-Only a stack's bottom open rung can merge ([pull-requests](pull-requests.md#landing-a-stack)), so a
-stack is not a list of separate jobs, and the page draws it by how many of its rungs wait on the
-operator. Which pull requests are a stack is the server's `state.stacks`, never re-derived from
-`baseBranch`.
-
-- **One rung waiting**: it is an ordinary row in its section, and its line under the title says where
-  it sits — `2/6 of a stack of 3 · next to land · held: #414 CI failing`. Its other rungs, two or more
-  not waiting, are **one row** under _Moving without you_ (`Stack of 2: …`, with the stack's held
-  reason), not a row each.
-- **Two or more waiting** — a reviewer went through several rungs at once — the stack is lifted into
-  **Stacks waiting on you**, above every section, as one block: the goal and its track (`n of m
-merged`), how many of its rungs wait, the server's _held_ or _ready to land_, and **Open stack**.
-  Under it every open rung, top first, each a full row with its own verb, the blocking rung's label
-  red, then the merged parts below and the base.
-
-A rung is numbered as its plan numbers it (`2/6`), or by its place in the stack where no single plan
-owns it (`rungLabel`). A pull request in two forked stacks belongs to the first.
-
-## The pull-request modal
-
-Pressing a row opens its pull request in [the modal](#the-modal) Needs you opens an ask in — fixed over
-the dimmed tab, so stepping never moves it (`PrStop`, `web/src/console/prStop.tsx`). Its number is its
-place among the rows that wait on the operator — stack blocks first, each **bottom rung first**, then
-the sections in order — and Previous, Next and the keys follow it. The header says what Next opens.
-Close, Esc and a press on the dimmed page clear `?popen=`.
-
-- **The head**: the verb's section in its colour, the `<Ref>`s, how long it has waited, and the title,
-  which opens the pull request's own page. Under it, the court's sentences in full.
-- **The ask, if it has one**: the pull request's ask from the queue (`asksByPr`), drawn as [the ask
-  card](#the-ask-card), opened and leading. A merge verdict, a reviewer pick or a bot's upgrade is
-  answered here with the very body Needs you draws, so the modal adds no second way to answer.
-- **What its verb needs**: the description editor for _Say what it does_, the review threads with
-  their Reopen for _Answer comments_. Then the fleet review and what holds the merge up, as the pull
-  request's page draws them (`Review`, `Merge`, `Threads` in `web/src/console/PrPage.tsx`).
-- **Beside it, the stack**, where it is a rung of one: every open rung top first, this one lit, the
-  blocking one red, each saying what it waits on you for or _nothing from you_, then the merged parts
-  and the base. A rung that waits on the operator opens in place; one that does not opens its page.
-  Under it: **Land all** when the server offers it (`StackLandingView.offer`, which holds only while
-  every rung is clear), else the server's _Held: …_; while a landing stands, how many have merged.
-- **Talk it through** sends the ask, or the pull request where it has none, to the listen loop; **Open
-  pull request ↗** goes to the provider.
+How the tab draws them — by what the operator does, stacks worked together, and the modal a row opens
+— is [pull-requests](pull-requests.md#the-prs-tab).
 
 ## The Claude button
 
@@ -922,7 +846,7 @@ is `?nask=` (absent, none is open), its fold `?nfold=1` (which holds only while 
 is in front, so a fold never carries over to the next), and the goals the operator
 opened or folded on the line `?nopen=` and `?nshut=`, as comma-separated goal refs and owner fold keys
 (`module:<name>`, `feature:<module>:<n>`). Picking an ask
-opens it. The PRs tab keeps the pull request open in its modal as `?popen=<number>`.
+opens it.
 
 ## In chat
 

@@ -4,6 +4,12 @@ import { Icon } from '../components/icons.js';
 
 // → docs/spec/needs-you.md#the-modal
 
+/** The stop a step lands on, wrapping; with none open, forward opens the first and back the last. */
+export function stepIndex(index: number, by: number, count: number): number | null {
+  if (count === 0) return null;
+  return index < 0 ? (by > 0 ? 0 : count - 1) : (index + by + count) % count;
+}
+
 function Stepper({
   count,
   step,

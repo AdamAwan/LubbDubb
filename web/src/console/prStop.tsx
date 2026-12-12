@@ -1,8 +1,8 @@
-import type { JSX } from 'react';
+import { useMemo, type JSX } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { ListenItem } from '../types.js';
-import { PR_SECTION, rungLabel, type PrRow, type PrsPage } from '../view/prsPage.js';
+import { PR_SECTION, rungLabel, topFirst, type PrRow, type PrsPage } from '../view/prsPage.js';
 import { asksByPr } from '../view/goalLine.js';
 import { buildPrPage } from '../view/prPage.js';
 import { prHeadline } from '../view/prHeadline.js';
@@ -17,38 +17,33 @@ import { AskCard } from './askCard.js';
 import { ClaudeButton, SentLine } from './listenControls.js';
 import { Merge, Review, Threads } from './PrPage.js';
 
-// → docs/spec/needs-you.md#the-pull-request-modal
+// → docs/spec/pull-requests.md#the-pull-request-modal
 
 type Stack = NonNullable<PrRow['stack']>;
 
-function rowFor(page: PrsPage, prNumber: number): PrRow | null {
-  for (const block of page.stacks) for (const r of block.rungs) if (r.row?.pr.number === prNumber) return r.row;
-  for (const section of page.sections) for (const row of section.rows) if (row.pr.number === prNumber) return row;
-  return null;
+export function GoalRef({ goal }: { goal: string }): JSX.Element {
+  return <Ref to={goal} title={`Open the goal this pull request is delivering — ${refLabel(goal)}`} />;
 }
 
 export function PrStop({
-  prNumber,
+  row,
   page,
   view,
   actions,
 }: {
-  prNumber: number;
+  row: PrRow;
   page: PrsPage;
   view: CockpitView;
   actions: CockpitActions;
 }): JSX.Element | null {
-  const row = rowFor(page, prNumber);
-  const detail = buildPrPage(view.state, prNumber);
-  if (row === null || detail === null) return null;
   const { pr } = row;
-  const ask = asksByPr(view.needsYou).get(pr.number);
+  const detail = useMemo(() => buildPrPage(view.state, pr.number), [view.state, pr.number]);
+  const ask = useMemo(() => asksByPr(view.needsYou).get(pr.number), [view.needsYou, pr.number]);
+  if (detail === null) return null;
   const item: ListenItem = { kind: 'pr', number: pr.number };
   return (
-    <div className={classes('cn-prstop', row.stack !== null && 'cn-prstop-stacked')}>
-      {row.stack !== null && (
-        <StackRail stack={row.stack} current={pr.number} page={page} view={view} actions={actions} />
-      )}
+    <div className="cn-prstop">
+      {row.stack !== null && <StackRail row={row} stack={row.stack} page={page} actions={actions} />}
       <div className="cn-prstop-main">
         <StopHead row={row} view={view} actions={actions} />
         {pr.attention.reasons.length > 0 && (
@@ -95,16 +90,14 @@ export function PrStop({
 function StopHead({ row, view, actions }: { row: PrRow; view: CockpitView; actions: CockpitActions }): JSX.Element {
   const { pr } = row;
   const since = pr.attention.reviewWaitingSince;
-  const section = PR_SECTION[row.verb];
+  const section = row.verb === null ? null : PR_SECTION[row.verb];
   return (
     <>
       <div className="cn-prstop-top">
-        <b className={`cn-ink-${section.tone}`}>{section.title}</b>
+        {section !== null && <b className={`cn-ink-${section.tone}`}>{section.title}</b>}
         <span className="cn-refs">
           <Ref to={`pr:${pr.number}`} />
-          {row.goal !== null && (
-            <Ref to={row.goal} title={`Open the goal this pull request is delivering — ${refLabel(row.goal)}`} />
-          )}
+          {row.goal !== null && <GoalRef goal={row.goal} />}
         </span>
         {since !== undefined && <span>waiting {waitedFor(since, view.now)}</span>}
       </div>
@@ -122,36 +115,32 @@ function StopHead({ row, view, actions }: { row: PrRow; view: CockpitView; actio
 }
 
 function StackRail({
+  row,
   stack,
-  current,
   page,
-  view,
   actions,
 }: {
+  row: PrRow;
   stack: Stack;
-  current: number;
   page: PrsPage;
-  view: CockpitView;
   actions: CockpitActions;
 }): JSX.Element {
-  const landing = view.state.stackLandings.find((l) => l.ref === stack.ref);
-  const topFirst = [...stack.rungs].sort((a, b) => b.position - a.position);
+  const { landing } = row;
   return (
     <aside className="cn-prstop-rail" aria-label="The stack">
       <h4>
         The stack · {stack.rungs.length} open · lands on <code>{stack.base}</code>
       </h4>
       <ol>
-        {topFirst.map((rung) => {
-          const row = rowFor(page, rung.prNumber);
-          const stop = page.stops.includes(rung.prNumber);
+        {topFirst(stack).map((rung) => {
+          const verb = page.rows.get(rung.prNumber)?.verb ?? null;
           return (
             <li
               key={rung.prNumber}
               className={classes(
                 'cn-prstop-rung',
-                rung.prNumber === current && 'cn-prstop-here',
-                landing?.blockedPr === rung.prNumber && 'cn-prstop-blocking',
+                rung.prNumber === row.pr.number && 'cn-prstop-here',
+                landing?.blockedPr === rung.prNumber && 'cn-prs-blocking',
               )}
             >
               <span className="cn-prs-rung">{rungLabel(stack, rung)}</span>
@@ -159,13 +148,13 @@ function StackRail({
                 <BareButton
                   usage={{ counted: 'pr.view' }}
                   className="cn-prstop-rung-title"
-                  onClick={() => (stop ? actions.openPrStop(rung.prNumber) : actions.selectPr(rung.prNumber))}
-                  title={stop ? `${rung.title} — open it here` : `${rung.title} — open its page`}
+                  onClick={() => (verb === null ? actions.selectPr(rung.prNumber) : actions.openPrStop(rung.prNumber))}
+                  title={verb === null ? `${rung.title} — open its page` : `${rung.title} — open it here`}
                 >
                   {prHeadline(rung.title)}
                 </BareButton>
                 <span className="cn-prstop-rung-what">
-                  {row === null ? 'nothing from you' : PR_SECTION[row.verb].title}
+                  {verb === null ? 'nothing from you' : PR_SECTION[verb].title}
                   {rung.position === 1 && ' · next to land'}
                 </span>
               </span>
@@ -197,10 +186,10 @@ function Landing({
   actions,
 }: {
   stack: Stack;
-  landing: CockpitView['state']['stackLandings'][number] | undefined;
+  landing: PrRow['landing'];
   actions: CockpitActions;
 }): JSX.Element | null {
-  if (landing === undefined) return null;
+  if (landing === null) return null;
   if (landing.landing !== null) {
     return <p className="cn-prstop-land">Landing · {landing.landed} merged so far</p>;
   }
