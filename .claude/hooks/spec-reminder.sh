@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stop hook: once per diff, names each owning spec the branch left unchanged, or asks to mark new spec text that is not built yet.
+# Stop hook: once per diff, names each owning spec the branch left unchanged, or asks to mark new spec text that is not built yet; always asks for a spec summary to the user.
 input=$(cat)
 case "$input" in *'"stop_hook_active":true'*|*'"stop_hook_active": true'*) exit 0 ;; esac
 command -v node >/dev/null 2>&1 || exit 0
@@ -19,6 +19,9 @@ reason=$(printf '%s\n' "$files" | node --import tsx scripts/specMap.ts owners 2>
 if [ -z "$reason" ] && [ -z "$code" ] && [ -n "$spec" ] && ! git diff "$base" -- docs/spec | grep -E '^\+' | grep -qiE 'not (yet )?built'; then
   reason="This branch adds to docs/spec/ with no code change. If what it describes is not in the code yet, put a > **Not yet built:** marker at the top of the section (docs/README.md). If it only corrects the spec to match the code, say so in one line and stop."
 fi
-[ -n "$reason" ] || exit 0
+summary="tell the user, in a line or two, which specs this branch updated and what changed in each, or why none needed to."
+if [ -n "$reason" ]; then reason="$reason
+
+Then $summary"; else reason="Before you stop, $summary"; fi
 echo "$hash" >> "$stamp"
 node -e 'process.stdout.write(JSON.stringify({ decision: "block", reason: process.argv[1] }))' "$reason"
