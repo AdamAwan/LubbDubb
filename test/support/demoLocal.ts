@@ -64,6 +64,7 @@ function entry(over: Partial<Entry> & Pick<Entry, 'id' | 'goal' | 'title' | 'why
     endReason: null,
     limit: null,
     runId: null,
+    show: null,
     ...over,
   };
 }
@@ -98,6 +99,7 @@ export function demoLocalQueue(now: number, running: LocalQueueRunningView | nul
     ],
     captures: [],
     answering: true,
+    freeAtStart: true,
     costUsd: 0.62,
     turns: 14,
   };
@@ -111,7 +113,7 @@ export function demoLocalQueue(now: number, running: LocalQueueRunningView | nul
           goal: 368,
           title: 'Import the distributor’s nightly stock feed',
           why: 'Merged yesterday; its local item has no passing reading yet',
-          ref: 'v2',
+          ref: 'main',
           askedBy: 'harness',
           orderReason: 'Merged and nobody is waiting on it, so it goes after review work',
           requestedAt: ago(now, 90),
@@ -128,6 +130,7 @@ export function demoLocalQueue(now: number, running: LocalQueueRunningView | nul
     url: 'http://localhost:3000',
     limits: { startLimitMs: 5 * MIN, runLimitMs: 30 * MIN, stallLimitMs: 8 * MIN },
     running: running ?? runningCheckout,
+    held: null,
     queued,
     recent: [
       {

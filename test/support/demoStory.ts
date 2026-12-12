@@ -365,8 +365,10 @@ function local(url: URL, body: unknown, now: number): unknown {
     endReason: null,
     limit: null,
     runId: 'run-333',
+    show: null,
     captures: [...GUEST_SAVE_CAPTURES],
     answering: true,
+    freeAtStart: true,
     costUsd: 0.48,
     turns: 11,
   });
