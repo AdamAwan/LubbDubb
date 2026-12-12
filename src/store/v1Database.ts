@@ -58,10 +58,20 @@ export function copyV1Database(paths: { from: string; to: string }): CopyResult 
 
 export type Carry = { from: string; to: string; copied: boolean } | null;
 
+function readMarker(marker: string): string | null {
+  try {
+    return readFileSync(marker, 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
 export function adoptV1Database(dbPath: string, from = V1_DB_PATH): Carry {
   if (!isDefaultDbPath(dbPath)) return null;
   const marker = markerOf(dbPath);
-  if (existsSync(marker)) return { from: readFileSync(marker, 'utf8'), to: resolve(dbPath), copied: false };
+  const carried = readMarker(marker);
+  if (carried !== null) return { from: carried, to: resolve(dbPath), copied: false };
   if (v2Exists(resolve(dbPath)) || !existsSync(resolve(from))) return null;
   const result = copyV1Database({ from, to: dbPath });
   if (!result.ok)
