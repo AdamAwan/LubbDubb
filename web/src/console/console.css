@@ -249,24 +249,6 @@
     stroke-dasharray: none;
   }
 }
-/* The two ways out, at the readings' end of the bar. Their own group so the pair
-   never comes apart when the strip wraps — the cheaper offer is only offered first
-   if it is still beside the other one.
-
-   Nothing here dresses them any more. All three faces — the compose `Button`, the
-   offline `ExtLink` and the `DesktopLink` beside them — wear the shared button kit
-   at `ghost small`, which is this bar's chip size to begin with. The chrome used to
-   be a wrapper rule here (`.cn-issue`, `.cn-issue-btn`, `.cn-ident-act`,
-   `.cn-ident-ask`) because `ExtLink` took no class of its own and a rule naming
-   `.ext-ref` is the one thing this stylesheet is tested not to do; once the question
-   hand-off became a `DesktopLink` it arrived already wearing the kit, and the pair
-   drew as a pill inside a pill. `ExtLink`'s `look` prop is the seam that replaced
-   the wrapper, so the group is now layout and nothing else. */
-.cn-asks {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .cn-sep {
   width: 1px;
   height: 20px;
@@ -309,12 +291,6 @@
 .cn-read.cn-quiet b {
   color: var(--cn-fg-faint);
 }
-/* The Local reading when the environment is behind its own branch: the goal number
-   goes amber, the hue for "needs a look", because the code on the glass is old and
-   the panel has a control for it. */
-.cn-read.cn-stale b {
-  color: var(--cn-amber-ink);
-}
 /* The build gauge. Amber only when there is something to take or take now: its
    resting state is the muted `current` reading, which is where it spends nearly
    all of its life, and a gauge that is always coloured is one nobody reads. */
@@ -326,39 +302,7 @@
   color: var(--cn-amber);
 }
 
-/* The Environments gauge, and it wears two tints rather than one. `ill` is an
-   environment the check called not well — red, because that is the tone the card's
-   row takes for the same reading, and a bar that graded an outage more gently than
-   the card behind it would be the quieter of two surfaces saying one thing.
-   `watch` is amber, and it is both the orange tier and `unknown`: a check that
-   could not answer is a thing to look at, told apart from a mild outage by the word
-   beside it rather than by a third colour claiming an answer it did not give.
-   Its resting state is neither — the muted `n well` reading, where it spends nearly
-   all of its life. */
-.cn-env-ill {
-  border-color: var(--cn-red-line);
-  background: var(--cn-red-bg);
-}
-.cn-env-ill b {
-  color: var(--cn-red-ink);
-}
-.cn-env-watch {
-  border-color: var(--cn-amber-line-hi);
-  background: var(--cn-amber-bg);
-}
-.cn-env-watch b {
-  color: var(--cn-amber-ink-hi);
-}
-
-/* The machine-and-account pill: the usage windows and the local run, in one box
-   with a rule between them.
-
-   The fleet gauge's argument, applied to the other two readings that are about the
-   operator's own situation rather than the work. Each half keeps its own button —
-   they open different surfaces — and loses its own border, padding and chevron, so
-   what used to be two chips of chrome around a handful of characters is one.
-
-   `.cn-sub` is (0,2,0) through the pill, which is how it beats the usage tone
+/* The usage pill. `.cn-sub` is (0,2,0) through the pill, which is how it beats the usage tone
    classes' border and background: inside the pill a tint is the value's, never a
    second box around it. */
 .cn-pill {
@@ -377,12 +321,6 @@
 }
 .cn-pill .cn-sub:hover b {
   color: var(--cn-fg);
-}
-.cn-pill-sep {
-  align-self: center;
-  width: 1px;
-  height: 13px;
-  background: var(--cn-line);
 }
 
 /* The Usage chip. Both account windows ride it — either one parks the fleet — with
@@ -484,8 +422,7 @@
   gap: 5px;
 }
 /* → docs/spec/look.md#the-top-bar */
-.cn-cap .btn.btn,
-.cn-asks .btn.btn {
+.cn-cap .btn.btn {
   min-height: 26px;
   padding: 3px 9px;
 }
@@ -8194,6 +8131,22 @@ button.cn-grow {
   font-size: 13px;
   color: var(--cn-fg-dim);
 }
+.cn-gl-label.cn-gl-goal,
+.cn-gl-label.cn-gl-part {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 1px;
+}
+.cn-gl-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cn-gl-goal .cn-gl-sub {
+  padding-left: 24px;
+}
 .cn-gl-label.cn-on {
   background: var(--cn-panel-2);
   color: var(--cn-fg);
@@ -8228,13 +8181,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
   cursor: pointer;
 }
-.cn-gl-goal {
-  margin-left: 36px;
-}
 .cn-gl-part {
-  margin-left: 51px;
-  padding-left: 14px;
-  border-left: 1px solid var(--cn-line);
   border-radius: 0 var(--cn-r-sm) var(--cn-r-sm) 0;
 }
 .cn-gl-part code {
@@ -9238,12 +9185,6 @@ span.cn-gl-dot {
 }
 
 /* The owner stations: a module's and a feature's stop upstream of Plan, goals hanging from their feature; an urgent goal lifts and marks each level above it. */
-.cn-gl-head-kind {
-  font: 600 var(--label-size-sm) var(--cn-mono);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-  color: var(--cn-fg-faint);
-}
 .cn-gl-head-flag {
   padding: 1px 6px;
   border-radius: var(--r-xs);
@@ -9252,17 +9193,6 @@ span.cn-gl-dot {
   text-transform: uppercase;
   color: var(--cn-on-red);
   background: var(--cn-red);
-}
-.cn-gl-name-owner {
-  color: var(--cn-violet);
-}
-.cn-gl-trunk {
-  fill: none;
-  stroke: var(--cn-line);
-  stroke-width: 2;
-}
-.cn-gl-trunk.cn-gl-trunk-urgent {
-  stroke: var(--cn-red-line);
 }
 .cn-gl-owner-label b {
   overflow: hidden;
@@ -9274,6 +9204,12 @@ span.cn-gl-dot {
 .cn-gl-owner-module b {
   font-size: 14px;
 }
+.cn-gl-owner-feature b {
+  font-size: 13px;
+}
+.cn-gl-label-urgent.cn-gl-owner-label b {
+  color: var(--cn-red);
+}
 .cn .cn-gl-owner-open {
   min-width: 0;
   overflow: hidden;
@@ -9282,39 +9218,112 @@ span.cn-gl-dot {
 .cn .cn-gl-owner-open:hover b {
   text-decoration: underline;
 }
-.cn-gl-owner-feature {
-  padding-left: 18px;
-}
-.cn-gl-owner {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transform: translate(-7px, -50%);
-  white-space: nowrap;
-}
-.cn-gl-owner i {
-  display: block;
-  width: 14px;
-  height: 14px;
+.cn .cn-gl-node {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  box-sizing: border-box;
   border-radius: var(--r-xs);
-  border: 3px solid var(--cn-violet);
+  border: 2px solid var(--cn-violet);
   background: var(--cn-panel);
+  color: var(--cn-violet);
+  cursor: pointer;
 }
-.cn-gl-owner.cn-gl-owner-urgent i {
+.cn-gl-node::before,
+.cn-gl-node.cn-gl-node-folded::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 5px;
+  height: 1.5px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+.cn-gl-node.cn-gl-node-folded::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.cn .cn-gl-node:hover {
+  background: var(--cn-panel-2);
+}
+.cn-gl-label-urgent .cn-gl-node {
   border-color: var(--cn-red);
+  color: var(--cn-red);
 }
-.cn-gl-owner.cn-gl-owner-asks i {
+.cn .cn-gl-owner-asks .cn-gl-node {
   border-color: var(--cn-amber);
   background: var(--cn-amber);
+  color: var(--cn-bg);
+}
+.cn-gl-label em.cn-gl-owner-count {
+  font-size: 11px;
+  color: var(--cn-fg-faint);
+}
+.cn-gl-track.cn-gl-track-folded {
+  stroke-dasharray: 2 4;
 }
 .cn-gl-owner-ask {
-  padding: 1px 8px;
+  flex: none;
+  padding: 0 7px;
   border-radius: var(--r-pill);
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--cn-amber);
   border: 1px solid var(--cn-amber);
-  background: var(--cn-panel);
+}
+/* The tree: a module's guide runs down its node's column, a feature's down its own, through every row under them. */
+.cn-gl-tree {
+  --cn-gl-guide: linear-gradient(var(--cn-line), var(--cn-line));
+}
+.cn-gl-tree > .cn-gl-label {
+  background-repeat: no-repeat;
+}
+.cn-gl-tree > .cn-gl-owner-module {
+  background-image: var(--cn-gl-guide);
+  background-position: 11px 50%;
+  background-size: 2px 50%;
+}
+.cn-gl-tree > .cn-gl-owner-feature {
+  padding-left: 24px;
+  background-image: var(--cn-gl-guide), var(--cn-gl-guide);
+  background-position:
+    11px 0,
+    29px 50%;
+  background-size:
+    2px 100%,
+    2px 50%;
+}
+.cn-gl-tree > .cn-gl-owner-module:has(.cn-gl-node-folded) {
+  background-image: none;
+}
+.cn-gl-tree > .cn-gl-owner-feature:has(.cn-gl-node-folded) {
+  background-size:
+    2px 100%,
+    0 0;
+}
+.cn-gl-tree > .cn-gl-goal,
+.cn-gl-tree > .cn-gl-part {
+  padding-left: 40px;
+  background-image: var(--cn-gl-guide), var(--cn-gl-guide);
+  background-position:
+    11px 0,
+    29px 0;
+  background-size:
+    2px 100%,
+    2px 100%;
+}
+.cn-gl-tree > .cn-gl-part {
+  padding-left: 64px;
+  background-image: var(--cn-gl-guide), var(--cn-gl-guide), var(--cn-gl-guide);
+  background-position:
+    11px 0,
+    29px 0,
+    49px 0;
+  background-size:
+    2px 100%,
+    2px 100%,
+    1px 100%;
 }
 .cn-gl-label-idle .cn-gl-title {
   color: var(--cn-fg-dim);
@@ -9341,19 +9350,15 @@ span.cn-gl-dot {
   border-color: var(--cn-red-line);
   background: var(--cn-red-fill);
 }
-.cn-gl-reason {
-  position: absolute;
-  right: 12px;
-  margin: 0;
-  padding-top: 2px;
-  font-size: 12px;
-  line-height: 16px;
+.cn-gl-label em.cn-gl-why {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--cn-red);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 .cn-gl-callout-why {
   margin: 0 0 8px;
@@ -10903,50 +10908,81 @@ span.cn-gl-dot {
   }
 }
 
-/* The listen pill and band. → docs/spec/needs-you.md#the-listen-pill */
-.cn-listen {
+/* The listen mark on the logo, and the band. → docs/spec/needs-you.md#the-listen-mark */
+.cn-ident-listening .cn-logo {
+  filter: drop-shadow(0 0 4px var(--cn-green)) drop-shadow(0 0 8px var(--cn-green-line));
+}
+.cn-ident-busy .cn-logo {
+  animation: cn-ident-glow 1.6s ease-in-out infinite;
+}
+@keyframes cn-ident-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px var(--cn-blue-ink));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px var(--cn-blue-ink)) drop-shadow(0 0 12px var(--cn-blue-ink));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-ident-busy .cn-logo {
+    animation: none;
+    filter: drop-shadow(0 0 4px var(--cn-blue-ink));
+  }
+}
+.cn-ident-text {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+.cn-listen-mark-wrap {
+  display: inline-flex;
+}
+.cn .cn-listen-mark {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid;
-  border-radius: var(--r-pill);
-  font-size: 12px;
-  font-weight: 600;
+  gap: 5px;
+  margin-top: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 10.5px var(--cn-mono);
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
-.cn-listen-on {
-  border-color: var(--cn-green-line);
-  background: var(--cn-green-fill);
-  color: var(--cn-green-ink);
-}
-.cn-listen-busy {
-  border-color: var(--cn-blue-line);
-  background: var(--cn-blue-fill);
-  color: var(--cn-blue-ink);
-}
-.cn .cn-listen-off {
-  border-color: var(--cn-amber-line-hi);
-  background: var(--cn-amber-fill);
-  color: var(--cn-amber-ink);
-  cursor: pointer;
-}
-.cn .cn-listen-off:hover {
-  color: var(--cn-amber-ink-hi);
-}
 .cn-listen-dot {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: currentColor;
 }
-.cn-listen-on .cn-listen-dot {
+.cn-listen-mark-listening {
+  color: var(--cn-green);
+}
+.cn-listen-mark-listening .cn-listen-dot {
+  --cn-listen-ring: var(--cn-green-line);
   animation: cn-listen-beat 2s ease-out infinite;
+}
+.cn-listen-mark-busy {
+  color: var(--cn-blue-ink);
+}
+.cn-listen-mark-busy .cn-listen-dot {
+  --cn-listen-ring: var(--cn-blue-line);
+  animation: cn-listen-beat 1.2s ease-out infinite;
+}
+.cn .cn-listen-mark-off {
+  color: var(--cn-fg-faint);
+  cursor: pointer;
+}
+.cn .cn-listen-mark-off:hover {
+  color: var(--cn-amber-ink);
 }
 @keyframes cn-listen-beat {
   0% {
-    box-shadow: 0 0 0 0 var(--cn-green-line);
+    box-shadow: 0 0 0 0 var(--cn-listen-ring);
   }
   70%,
   100% {
@@ -10954,14 +10990,14 @@ span.cn-gl-dot {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cn-listen-on .cn-listen-dot {
+  .cn-listen-mark .cn-listen-dot {
     animation: none;
   }
 }
 .cn-listen-pop {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  top: calc(100% + 8px);
+  left: -34px;
   z-index: 40;
   width: 320px;
   display: flex;
@@ -11044,9 +11080,6 @@ span.cn-gl-dot {
 .cn-gl-track.cn-gl-track-priority {
   stroke: color-mix(in srgb, var(--amber) 45%, var(--cn-line));
 }
-.cn-gl-trunk.cn-gl-trunk-priority {
-  stroke: color-mix(in srgb, var(--amber) 70%, var(--cn-line));
-}
 .cn-gl-express {
   position: absolute;
   height: 10px;
@@ -11080,6 +11113,20 @@ span.cn-gl-dot {
 .cn-gl-label.cn-gl-label-priority {
   box-shadow: inset 3px 0 0 var(--amber);
   background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 14%, transparent), transparent 70%);
+}
+.cn-gl-tree > .cn-gl-goal.cn-gl-label-priority {
+  box-shadow: none;
+  background-image:
+    var(--cn-gl-guide), linear-gradient(var(--amber), var(--amber)),
+    linear-gradient(90deg, color-mix(in srgb, var(--amber) 14%, transparent), transparent 70%);
+  background-position:
+    11px 0,
+    29px 0,
+    32px 0;
+  background-size:
+    2px 100%,
+    3px 100%,
+    100% 100%;
 }
 .cn-gl-label em.cn-gl-priority {
   font-size: 13px;
@@ -11514,6 +11561,28 @@ span.cn-gl-dot {
   text-align: left;
   white-space: normal;
   pointer-events: none;
+}
+.cn-gl-stops {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translate(-13px, -50%);
+}
+.cn-gl-stops.cn-gl-stops-busy {
+  transform: translate(-22px, -50%);
+}
+.cn-gl-stops > .cn-gl-signal,
+.cn-gl-stops > .cn-gl-signal.cn-gl-signal-busy {
+  position: relative;
+  transform: none;
+}
+.cn-gl-stops > .cn-gl-signal.cn-gl-signal-bare {
+  padding-right: 3px;
+}
+.cn-gl-signal:hover,
+.cn-gl-stops:has(.cn-gl-signal:hover) {
+  z-index: 6;
 }
 .cn-gl-signal:hover .cn-gl-peek {
   display: flex;

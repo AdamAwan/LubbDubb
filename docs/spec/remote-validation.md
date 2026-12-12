@@ -1404,10 +1404,10 @@ current or last launch — fetched, never on the snapshot, for the local run's r
 **only** stall reading: the panel says _Nothing printed for 12:00_ once a running command has been
 quiet for five minutes, and never guesses why.
 
-The top bar carries a **tenant chip** in the Usage / Local pill **whenever any environment declares an
+The top bar's menu carries a **Tenant** row **whenever any environment declares an
 `ensureTenant` or a `reseed`** — `CockpitState.tenantCommands`, one `TenantCommandView` per such
 environment with its configured command text and its preparation — and nothing where none does. Idle it
-reads _Tenants · n_, quiet; while one runs it reads _Reseed · staging · 12m_ (or _Provision_, or
+reads _n_, quiet; while one runs it reads _reseeding staging · 12m_ (or _provisioning_, or
 _n running_ where several are). It opens the **Tenant commands** panel: per environment, the commands
 as configured, how the last run ended or how long this one has run, its detail, and the live output in
 `TranscriptPane`, polled every two seconds while it runs. The press stays on the sheet, where the
@@ -1473,7 +1473,7 @@ It is a **qualifier**, like staleness, and reaches every place the tenant is rea
 _whose last reseed did not finish, so its data may be half-seeded_ to every reading the run takes; the
 pane's banner leads with it ([cockpit](cockpit.md#the-validate-pane)), carrying the preparation's detail
 only where that preparation was the reseed; the gate draws _may be half-seeded_ beside the age; the
-tenant chip goes amber on any finished preparation that did not end `ok`. It **blocks nothing** — an
+menu's Tenant row goes amber on any finished preparation that did not end `ok`. It **blocks nothing** — an
 operator may still want to read a half-seeded tenant — and it is never a fourth outcome.
 
 ## One environment has several names

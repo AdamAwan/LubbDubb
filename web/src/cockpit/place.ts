@@ -77,7 +77,7 @@ export interface Place extends OrchPlace {
   needsAsk: string | null;
   /** Whether the operator folded the ask in front. */
   needsFolded: boolean;
-  /** Goals whose parts the operator opened, and folded, on Needs you's line, by goal ref. */
+  /** What the operator opened, and folded, on Needs you's line: goals' parts by goal ref, modules and features by fold key. */
   needsOpen: string[];
   needsShut: string[];
 }

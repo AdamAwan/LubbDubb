@@ -278,8 +278,7 @@ may not be this goal's, so the goal's supervisor decides.
 ## In the cockpit
 
 The queue page is a tab of its own, _Local_, always in the top nav; with the queue off it says so and
-names the key that turns it on. While the queue is on, the header's _Local_ chip opens it instead of
-the _Running locally_ modal. From top to bottom it shows:
+names the key that turns it on. With the queue off, the tab's _Running locally_ button opens the running-locally panel instead. From top to bottom it shows:
 
 - **Now running**: the goal, why it is there and who asked, the commit and whether the integration
   branch was merged in, the app's URL and whether it answers and whose answer it is, cost, the steps
@@ -294,8 +293,6 @@ the _Running locally_ modal. From top to bottom it shows:
   blocked one. Each run's videos and screenshots, folded behind a count (_Show 1 video · 3
   screenshots_).
 - **Supervisor notes**: the environment supervisor's open questions and notes.
-
-A chip in the header (_Local: #n · 3 waiting_) opens the tab from anywhere.
 
 > **Not yet built:** the goal's page saying where the goal is in the queue, and a button there to
 > add it.

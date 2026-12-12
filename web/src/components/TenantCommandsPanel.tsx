@@ -10,7 +10,7 @@ import { useNow } from '../hooks.js';
 const POLL_MS = 2000;
 const QUIET_MS = 5 * 60 * 1000;
 
-const CALL_LABEL = { ensure: 'Provisioning', reseed: 'Reseeding' } as const;
+export const CALL_LABEL = { ensure: 'Provisioning', reseed: 'Reseeding' } as const;
 
 export function TenantCommandsPanel({
   commands,

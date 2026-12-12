@@ -17,19 +17,32 @@ type Act = (work: Promise<unknown>) => void;
 
 const loadQueue = (): Promise<LocalQueuePayload> => api.getLocalQueue();
 
-export function LocalQueuePage(): JSX.Element {
+function RunningLocally({ onOpen }: { onOpen: () => void }): JSX.Element {
+  return (
+    <Button usage={{ counted: 'local-run.view' }} ghost onClick={onOpen}>
+      Running locally
+    </Button>
+  );
+}
+
+/** With the queue off or unreadable, the tab is the way to the running-locally panel the queue would otherwise replace. */
+export function LocalQueuePage({ onRunningLocally }: { onRunningLocally: () => void }): JSX.Element {
   const { reading, failed, reload } = usePolled(loadQueue, REFRESH_MS);
   const now = useNow(1_000);
   if (reading === null)
     return (
-      <Page title="Local">
+      <Page title="Local" actions={<RunningLocally onOpen={onRunningLocally} />}>
         <p className="empty">{failed ? 'The local queue could not be read.' : 'Reading the local queue…'}</p>
       </Page>
     );
   const act: Act = (work) => void work.finally(reload);
   if (!reading.on)
     return (
-      <Page title="Local" blurb="One queue in front of this machine's one environment.">
+      <Page
+        title="Local"
+        blurb="One queue in front of this machine's one environment."
+        actions={<RunningLocally onOpen={onRunningLocally} />}
+      >
         <p className="empty">
           The local queue is off. Turn on localQueue.on on the Config page to run local tests through it.
         </p>

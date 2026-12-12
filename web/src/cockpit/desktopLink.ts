@@ -64,10 +64,6 @@ export function inboxTicketPrompt(title: string, detail: string): string {
   return skillPrompt('file', [title, detail].filter((t) => t.trim() !== '').join('\n\n'));
 }
 
-export function questionPrompt(): string {
-  return skillPrompt('fleet');
-}
-
 /** → docs/spec/needs-you.md#is-a-chat-listening */
 export function listenPrompt(): string {
   return skillPrompt('listen').trimEnd();

@@ -181,7 +181,7 @@ function quieterTab(
     case 'config':
       return <ConfigPage view={view} actions={actions} />;
     case 'local':
-      return <LocalQueuePage />;
+      return <LocalQueuePage onRunningLocally={() => actions.openPanel('localRun')} />;
   }
 }
 
