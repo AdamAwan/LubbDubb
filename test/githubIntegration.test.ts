@@ -18,6 +18,8 @@ import {
 import { diffWorlds } from '../src/world/worldDiff.js';
 import type { Issue, WorldSnapshot } from '../src/types.js';
 import { resolvePullDetail } from '../src/integrations/github/pullDetail.js';
+import { OctokitGitHubApi } from '../src/integrations/github/octokitGitHubApi.js';
+import type { Octokit } from '@octokit/rest';
 import type {
   GhAnnotation,
   GhCheckRun,
@@ -1220,4 +1222,29 @@ test('postPrReply edits the earlier review comment in place when it carries edit
   assert.equal(res.commentRef, '140');
   assert.deepEqual(recorded.reviewCommentEdits, [{ commentId: 140, body: 'corrected' }]);
   assert.equal(recorded.reviewReplies.length, 0);
+});
+
+test('listIssueTimeline counts a cross-reference only from a pull request in this repository', async () => {
+  const crossRef = (number: number, repo: string, pr: boolean) => ({
+    event: 'cross-referenced',
+    source: {
+      issue: {
+        number,
+        repository_url: `https://api.github.com/repos/${repo}`,
+        ...(pr ? { pull_request: {} } : {}),
+      },
+    },
+  });
+  const events = [
+    crossRef(40, 'adamawan/lubbdubb', true),
+    crossRef(5, 'someone/fork', true),
+    crossRef(41, 'AdamAwan/LubbDubb', false),
+  ];
+  const octokit = { paginate: async () => events, issues: { listEventsForTimeline: {} } } as unknown as Octokit;
+  const timeline = await new OctokitGitHubApi(octokit, 'AdamAwan', 'LubbDubb').listIssueTimeline(12);
+  assert.deepEqual(
+    timeline.map((ev) => ev.sourcePrNumber),
+    [40, null, null],
+  );
+  assert.equal(linkedPrFromTimeline(timeline), 40);
 });
