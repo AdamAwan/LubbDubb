@@ -23,6 +23,7 @@ providers selected in config. Swapping a provider is a config change, not a code
 - **Every piece of outbound prose is signed in `CompositeConnector.signed`, and no act is** — signing at the seam covers surfaces added later, and the sign-off is unconditional, not a config key. → [§](#signing-what-the-harness-says) · `test/signOff.test.ts`
 - **Bodies are written in Markdown and converted to HTML only at the composite's door, with markup arriving in a body escaped as content** — converting elsewhere posts a wall of punctuation, and passing markup through opens agent prose to injection. → [§](#markdown-or-html) · `test/markdownToHtml.test.ts`
 - **A ticket search by key that fails throws; a provider never answers "nothing found" for a search it could not make.** → [§](#finding-a-ticket-by-a-search-key) · `test/githubIntegration.test.ts`
+- **The GitHub hydration cache holds a pull request's raw review comments and threads; `answered` and `ours` are derived from `pr_replies_sent` on every snapshot** — the record changes without `updated_at` moving, so a cached verdict would hide a reply the fleet already sent until the entry expired. → [§](#reading-less-before-retrying-harder) · `test/prReplyAttribution.test.ts`
 - **Both integrations of a real provider implement `RefResolvable` and answer every ref shape** — the composite routes to the first resolver, and a missing one renders every ref as plain text, silently. → [§](#reference-links) · _no test_
 - **An agent is on a pull request by its origin, read through a job, or else by its branch.** A `pr:<n>` origin (any suffix) names the pull request; a `job:<id>` origin is read through to the work it redoes; failing both, a task whose branch is an open pull request's branch is on that pull request. Only live agents count. → [§](#which-pull-request-an-agent-is-on) · `test/prAgents.test.ts`
 - **The bridge answers only its own parent, and only when that parent is Azure DevOps.** It replies to a message whose source is the embedding window and whose origin is `https://dev.azure.com` or `https://<org>.visualstudio.com`, and posts back to that origin alone. → [§](#the-bridge) · _no test_
@@ -1110,6 +1111,13 @@ can. Four things do that, and they are read in this order.
     heartbeat, so nothing is staler than an idle fleet's reading, the hot handful are five times
     fresher, and everything the faster pulse adds is a read, not a blind spot. The cache is also
     bounded, and entries for entities that have left the open set are dropped on the next snapshot.
+  - The cache holds a pull request's **raw** review comments and threads, never the `reviewThreads`
+    built from them. Whether a thread is `answered` and a reply `ours` comes from `pr_replies_sent`
+    ([pull-requests](pull-requests.md#attribution-is-a-record-never-an-identity)), which the harness
+    writes without GitHub's `updated_at` moving, so that verdict is derived afresh on every snapshot,
+    hit or miss. Cached built, a read that landed between GitHub accepting a reply and the row being
+    written held "open" until the entry expired, and `pr-review-comment` could answer the same thread
+    twice. Deriving costs no request.
   - A degraded reading is never cached: when the review-thread GraphQL read fails, the hydration it
     produced is used for that pulse and thrown away, so the outage is retried on the next one instead
     of being served as a hit until the token moves.
