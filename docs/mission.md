@@ -12,7 +12,7 @@ It reads everything it can reach: the [inbox](spec/inbox.md), customer conversat
 goals, usage logs, discussions and plans. From that it:
 
 - **Orders the agreed work.** The stories already in the tracker are ranked by what their owners
-  say matters now, each case backed by the sources and checked against them. → [14 — Priorities](spec/priorities.md)
+  say matters now, each case backed by the sources and checked against them. → [priorities](spec/priorities.md)
 - **Suggests changes to stories.** A tweak that would satisfy something a customer asked for on a
   call, put to the story it belongs on.
 - **Raises concerns and conflicts.** Two stories that pull against each other, or a story that pulls
@@ -61,8 +61,8 @@ what it should now say, and keeps as its notes only what the record does not hol
 change it has suggested and not yet had accepted, and the evidence behind it (what it read, where,
 and how) so a conclusion can be reproduced. Its notes are never a second copy of the record, which
 would drift. Those below an owner read the record and do not second-guess it; a question goes up to
-the owner above before it reaches a person. → [22](spec/feature-supervisor.md#the-record-and-the-notes),
-[24](spec/module-supervisor.md)
+the owner above before it reaches a person. → [feature-supervisor](spec/feature-supervisor.md#the-record-and-the-notes),
+[module-supervisor](spec/module-supervisor.md)
 
 **The project defines how; the harness decides when.** Anything specific to a product (how to
 test it, which environment to use, what normal looks like in its logs, where results go) lives in
@@ -70,7 +70,7 @@ that product's repository as a skill or script, never in LubbDubb. LubbDubb trig
 the right moment and holds them to a contract: the names it calls and the shape of what they
 return. So an engineer who wants none of the automation runs the same skills with plain Claude Code
 and installs nothing of ours, and the harness never bakes in one product's way of working.
-→ [07](spec/project-knowledge.md), [the skills a project supplies](project-skills/README.md)
+→ [project-knowledge](spec/project-knowledge.md), [the skills a project supplies](project-skills/README.md)
 
 **Context, not control.** The harness's job is to make sure agents know what the overseer knows. A
 correction is a sign of a missing source, not a reason to supervise more closely.
@@ -84,14 +84,14 @@ an audit trail and a bounded set of things an agent may do. Never from an agent 
 **Review is triaged, not skipped.** Most of a pull request will not be wrong; the risk sits in a few
 places. The harness's job at review time is to say where to look, so a reviewer reads the two things
 that matter properly instead of forty that do not, badly.
-→ [07 — The fleet review](spec/pull-requests.md#the-fleet-review)
+→ [pull-requests — The fleet review](spec/pull-requests.md#the-fleet-review)
 
 **The person writes the pull request description.** Writing down what a change does is how it gets
 understood, not a report of having understood it. Remove that step and the understanding goes with
-it, unnoticed. → [07](spec/pull-request-descriptions.md#the-operator-writes-the-description)
+it, unnoticed. → [pull-request-descriptions](spec/pull-request-descriptions.md#the-operator-writes-the-description)
 
 **Fewer, better asks.** The person is the constraint. The answer is asks that are worth their time,
-not more of them. → [25 — Supply and the runway](spec/supply.md)
+not more of them. → [supply](spec/supply.md)
 
 ## The test of it
 

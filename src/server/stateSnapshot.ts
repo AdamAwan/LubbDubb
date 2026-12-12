@@ -13,7 +13,6 @@ import { classifyCiFailures } from '../ci/ciPolicy.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
 import { DEFAULT_COOLDOWN } from '../dispatcher/dispatchCooldown.js';
 import { tallyRunOutcomes } from '../insights/runOutcomes.js';
-import { readRunway } from '../supply/runway.js';
 import { DISPATCH_RULES } from '../dispatcher/rules.js';
 import { trackerCoordinates } from '../mcp/findings.js';
 import { featureBoardOn, featureSummariesOn } from '../features/featureBoard.js';
@@ -443,22 +442,12 @@ function liveAgentProgress(r: Reads): AgentProgress[] {
   });
 }
 
-function queueSection(r: Reads): Pick<CockpitState, 'jobs' | 'schedules' | 'upcoming' | 'runway'> {
-  const { system, store, config, world, control, allHumanTasks } = r;
+function queueSection(r: Reads): Pick<CockpitState, 'jobs' | 'schedules' | 'upcoming'> {
+  const { system, store } = r;
   return {
     jobs: r.jobs(),
     schedules: store.schedules.listJobSchedules(),
     upcoming: withOffered(system.harness.upcoming, store),
-    runway: readRunway({
-      policy: config.runway,
-      issues: world.issues,
-      pickup: r.pickupCtx(),
-      runs: r.issueRuns,
-      humanTasks: allHumanTasks(),
-      escalations: store.escalations.listEscalationSpans(),
-      cap: control.cap,
-      standing: allHumanTasks().some((t) => t.kind === 'supply' && t.status === 'open'),
-    }),
   };
 }
 

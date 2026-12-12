@@ -2442,7 +2442,7 @@ value there would become server code in the SPA bundle
 | `goals`      | `worldObservedAt`, `world`, `archivedPullRequests`, `retainedRuns`, `stacks`, `environmentReach`, `environmentArrivals`, `stackLandings`, the watch windows and outcomes, `remoteSheets`   |
 | `plans`      | `plans`, `planParts`, `planAtoms`, `validationChecks`, `validationPlans`, `validationResources`, `goalWatches`, `stateQueries`                                                             |
 | `fleet`      | `tasks`, `agents`, `agentProgress`, `endedAgents`, `readying`, `parkedOnLimit`, `stallParks`, `flags`, `artifactUrls`, `attachments`, `attachmentUrls`, `overlaps`, `usage`, `runOutcomes` |
-| `queue`      | `jobs`, `schedules`, `upcoming`, `runway`                                                                                                                                                  |
+| `queue`      | `jobs`, `schedules`, `upcoming`                                                                                                                                                            |
 | `inbox`      | `escalations`, `proposals`, `humanTasks`, `bugFilings`                                                                                                                                     |
 | `activity`   | `decisions`, `errors`                                                                                                                                                                      |
 | `asks`       | `asks`, `handledOpen`                                                                                                                                                                      |
@@ -2726,8 +2726,8 @@ renders.
 So the rule is not "scope whatever can be scoped". Two groups stay **unscoped on purpose**:
 
 - **Anything that takes or frees a slot** — `agent:status` and `agent:done`. `countLiveAgents` is the
-  headroom in `pickupCtx`, so a transition moves the pickup verdict on **every** goal and the runway
-  band with it, not just the row that changed. `agent:waiting` is scoped because a park is still a
+  headroom in `pickupCtx`, so a transition moves the pickup verdict on **every** goal, not just the row
+  that changed. `agent:waiting` is scoped because a park is still a
   live agent, so headroom does not move.
 - **`cycle:end` and `world:events`** — a pulse dispatches, files, concludes, plans and reaps; a world
   event is what expires a delivery hold and re-opens a goal for pickup. There is no section either

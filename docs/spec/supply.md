@@ -30,7 +30,7 @@ it.
 - **A `supply` row's title is a function of the state alone, and every figure lives in the detail.** The title is the dedup key and the notification identity, so a number in it files a new row every time the queue moves. → [§](#what-it-files) · `test/runway.test.ts`
 - **The desk's own settlements are not answers: it reopens its own row when the state comes round again.** Read as answers, every deployment gets one starvation warning in its life and then silence. → [§](#what-it-files) · `test/runway.test.ts`
 - **`validateRunwayPolicy` refuses a `clearHours` at or below `warnHours` at load.** One threshold does not fail, it flaps. → [§](#hysteresis) · `test/runway.test.ts`
-- **Whether a `supply` row is standing is read off an unbounded list, by the desk and the snapshot alike.** The hundred-row feed loses the row behind newer ones and the snapshot reads `healthy` over a standing row. → [§](#hysteresis) · `test/runway.test.ts`
+- **Whether a `supply` row is standing is read off an unbounded list.** The hundred-row feed loses the row behind newer ones, and the desk applies `warnHours` over a row that is still standing. → [§](#hysteresis) · `test/runway.test.ts`
 - **`runway.enabled: false` files nothing and still settles standing rows.** Turning it off drains the bench rather than stranding a row nothing will ever close. → [§](#when-it-stays-quiet) · `test/runway.test.ts`
 
 ## The unit is time, never a count
@@ -115,7 +115,7 @@ time, so when its hold ended is recorded nowhere.
 
 It is read through `store.escalations.listEscalationSpans` — four columns and two `json_extract`s — never
 `listEscalations`, which is all-time and ships every settled item's transcript tail
-([http-api](http-api.md)); the cockpit takes this reading on every refresh.
+([http-api](http-api.md)); the desk takes this reading on every pulse.
 
 ### What is not subtracted, and knowingly
 
@@ -134,7 +134,7 @@ which is the safe direction for a warning.
 The subtraction is recomputed from the tables on every read. A `held_ms` on `issue_runs` would be
 faster and would need an additive `ALTER TABLE`, a `ColumnMigrations` entry and a one-time backfill
 ([store](store.md#migrations)) — three things that fail silently if any is omitted — to buy a
-walk over a few hundred rows that the pulse and the snapshot already pay for `issue_runs` itself.
+walk over a few hundred rows that the pulse already pays for `issue_runs` itself.
 Worse, it would go stale: a hold answered after the run completed changes the answer, and a stored
 column written once would not know.
 
@@ -327,11 +327,10 @@ hovering. `validateRunwayPolicy` **refuses** a `clearHours` at or below `warnHou
 not fail, it flaps, and a channel that cries wolf is worse than no channel.
 
 The hysteresis needs no stored state. Its one input is whether a `supply` row is standing, which the
-desk reads off the bench and the cockpit reads off the snapshot — and both must read it off an
-**unbounded** list. `listHumanTasks` is the panel's feed: newest-first, capped at a hundred rows. Ask
-it whether a `supply` row is standing and the answer is right until a hundred rows are filed behind
-that row, at which point the snapshot starts applying `warnHours` while the desk applies `clearHours`,
-and reads `healthy` over a row that is still standing.
+desk reads off the bench — an **unbounded** list (`listHumanTasksOfKind`). `listHumanTasks` is the
+panel's feed: newest-first, capped at a hundred rows. Ask it whether a `supply` row is standing and the
+answer is right until a hundred rows are filed behind that row, at which point the desk applies
+`warnHours` to a row that is still standing.
 
 ## When it stays quiet
 
@@ -356,19 +355,11 @@ rather than in flight. One pulse of lag, the same lag the retarget and the reap 
 safe direction: it over-reports supply for a beat rather than announcing a drought the dispatch
 happening milliseconds later has already answered.
 
-The cockpit takes its **own** reading in `buildStateSnapshot` rather than reading a cached one off
-the pulse. A snapshot is served far more often than a cycle runs, and a reading a pulse old would
-show a queue the operator has just topped up as still empty — on exactly the surface they topped it
-up from. The two agree because the lens is one function **and both are handed the same reads**, not
-because anything is passed between them — which makes every input the desk takes off the whole bench
-one the snapshot must take off the whole bench too. `standing` is the one that has to be said out
-loud, since the snapshot holds a capped feed of the same table two lines above it for the panel.
-
 ## In the cockpit
 
 The cockpit draws the `supply` row on the bench, as the items it asks for
-([what it files](#what-it-files)). `/api/state` still carries the reading as `runway`, and no page
-draws it. The bench row and its notification say the duration in the sentence itself — that it is
+([what it files](#what-it-files)); the reading itself is taken only by the desk and is on no route.
+The bench row and its notification say the duration in the sentence itself — that it is
 fleet time, and the median goal behind it — composed once in `say()` so no two surfaces word one
 reading differently.
 

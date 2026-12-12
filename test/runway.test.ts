@@ -19,7 +19,6 @@ import { loadConfig } from './support/config.js';
 import { FakeWorldStore } from '../src/integrations/fake/fakeWorld.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { Store } from '../src/store/store.js';
 import { RunwayDesk } from '../src/supply/runwayDesk.js';
 import type {
@@ -750,7 +749,7 @@ test('switched off, a pulse files nothing and drains what was standing', async (
   assert.deepEqual(off.store.humanTasks.listHumanTasksOfKind('supply'), []);
 });
 
-test('the band reads a standing supply row off the whole bench, not the hundred-row feed', async () => {
+test('the desk reads a standing supply row off the whole bench, not the hundred-row feed', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-runway-cap-'));
   const dbPath = join(dir, 'runway.sqlite');
   const system = buildSystem(
@@ -816,7 +815,6 @@ test('the band reads a standing supply row off the whole bench, not the hundred-
   queue(3, 6);
   await system.harness.runCycle('manual');
   assert.equal(system.store.humanTasks.listHumanTasksOfKind('supply')[0]!.status, 'open');
-  assert.equal(buildStateSnapshot(system).runway.state, 'thin');
 
   for (let n = 0; n < 101; n += 1)
     system.store.humanTasks.recordHumanTask({
@@ -834,7 +832,6 @@ test('the band reads a standing supply row off the whole bench, not the hundred-
   );
 
   assert.equal(system.store.humanTasks.listHumanTasksOfKind('supply')[0]!.status, 'open');
-  assert.equal(buildStateSnapshot(system).runway.state, 'thin');
 
   await system.harness.runCycle('manual');
   assert.equal(system.store.humanTasks.listHumanTasksOfKind('supply')[0]!.status, 'open');

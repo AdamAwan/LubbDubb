@@ -726,24 +726,6 @@
   overflow: auto;
 }
 
-/* ---------- queue rail ---------- */
-.cn-rail {
-  border-right: 1px solid var(--cn-line);
-  background: var(--cn-panel);
-  display: flex;
-  flex-direction: column;
-}
-.cn-rail-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--cn-line);
-}
-.cn-rail-head h2 {
-  margin: 0;
-  color: var(--cn-fg-dim);
-}
 .cn-count {
   margin-left: auto;
   font: 600 11px/1 var(--cn-mono);
@@ -751,24 +733,6 @@
   color: var(--cn-on-red);
   padding: 3px 7px;
   border-radius: var(--r-pill);
-}
-/* In one column the list has no scrollport of its own: it draws its whole queue at
-   its full height and the body scrolls it. A scroller here — and the `min-height: 0`
-   that lets a pane shrink below its content — is what made the rail a pane with a
-   bottom edge inside the page, and a pane with a bottom edge has to put its footer
-   on it. Both are set under the 1100 breakpoint instead, where that is what the
-   rail is. */
-.cn-rail-list {
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-/* A queue longer than the rail is tall must scroll, not squash: flex items
-   shrink by default, and a row shorter than its text hides the ask's goal and
-   age behind `overflow: hidden` with no scrollbar to say anything is missing. */
-.cn-rail-list > * {
-  flex-shrink: 0;
 }
 
 /* The needs-you palette. A tone answers *what the ask is* — red a fault, amber a
@@ -1131,26 +1095,6 @@ a.cn-qbody {
   font-style: normal;
 }
 
-.cn-railsub {
-  padding: 10px 14px 4px;
-  color: var(--cn-fg-faint);
-}
-/* The fold over the asks that hold nothing: the one thing between the operator and those asks, so
-   it spans the rail rather than sitting as a heading. */
-.fold-toggle.cn-railmore {
-  margin: 10px 8px 0;
-  font-size: 11.5px;
-  color: var(--cn-fg-dim);
-}
-/* Zero rows still draws the rail — a note here, not an absent surface, is
-   what keeps "quiet" distinguishable from "broken". */
-.cn-rail-empty {
-  padding: 16px 13px;
-  margin: 0;
-  color: var(--cn-fg-faint);
-  font-size: 12px;
-}
-
 /* ---------- situation ---------- */
 .cn-sit {
   padding: 14px;
@@ -1178,14 +1122,6 @@ a.cn-qbody {
      pane may be shorter than its content, because it has a scrollbar. Left on at
      one column they say it to a grid whose rows are the page — every track then
      collapses towards nothing and the panes draw over each other. */
-  .cn-rail {
-    grid-area: 1 / 1;
-    min-height: 0;
-  }
-  .cn-rail-list {
-    overflow: auto;
-    min-height: 0;
-  }
   .cn-viv {
     grid-area: 2 / 1;
     border-right: 1px solid var(--cn-line);
@@ -2940,20 +2876,6 @@ a.cn-tgl {
   z-index: 2;
   background: var(--cn-panel);
 }
-/* The runway band is the fleet card's foot and stays one: a summary that scrolled
-   out of the card would be a reading you have to go looking for, which is the
-   whole reason it is a band along the bottom rather than a row in the list.
-
-   Its own `margin-top: auto` is dropped here. On a card of a fixed height the
-   slack belongs to *one* item, and it is the band above this one — two auto
-   margins split the free space between them, which would open a gap between the
-   queue's rows and the summary of the same queue. */
-.cn-grid > .cn-card > .cn-runway {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-top: 0;
-}
 /* A band whose size is what the rows above it left over, held at the foot of the
    card rather than floating up against them. → `RowGroup.foot`, `FLEET_ROWS` */
 .cn-grid > .cn-card > .cn-group-foot {
@@ -3571,71 +3493,6 @@ button.cn-grow {
   padding: 16px 13px;
   color: var(--cn-fg-faint);
   font-size: 12px;
-}
-
-/* ---------- the runway band ----------
-   Along the foot of the Fleet card: who is out, then what is queued behind them.
-   A tone alias on the wrapper, so every colour inside is `--cn-tone-*` and the
-   band follows a theme with the tags and the queue rail rather than being a
-   second opinion about what amber means. */
-.cn-runway {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 9px 13px 10px;
-  border-top: 1px solid var(--cn-line-soft);
-  background: var(--cn-tone-bg);
-  /* The rows above own the card's remaining height; this is a foot and keeps its
-     own. Without it a short fleet stretches the band down the card. */
-  margin-top: auto;
-}
-.cn-runway .cn-runway-read {
-  font: 600 15px/1 var(--cn-mono);
-  color: var(--cn-tone-ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.cn-runway .cn-runway-say {
-  flex: 1;
-  min-width: 140px;
-  font: 400 11.5px/1.45 var(--cn-mono);
-  color: var(--cn-fg-dim);
-}
-.cn-runway .cn-runway-legend {
-  font: 400 11px/1 var(--cn-mono);
-  color: var(--cn-fg-faint);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-/* The same four buckets in every state, so a glance across a week reads as one
-   shape changing. `flex-grow` carries the counts, so a bucket at zero collapses
-   to nothing without a width to compute. */
-.cn-runway-bar {
-  display: flex;
-  gap: 2px;
-  width: 104px;
-  height: 6px;
-  border-radius: var(--r-pill);
-  overflow: hidden;
-  background: var(--cn-track);
-  flex: none;
-}
-.cn-runway-bar > i {
-  display: block;
-  min-width: 0;
-}
-.cn-seg-inflight {
-  background: var(--cn-green-ink);
-}
-.cn-seg-queued {
-  background: var(--cn-blue-ink);
-}
-.cn-seg-reservoir {
-  background: var(--cn-inert);
-}
-.cn-seg-empty {
-  background: var(--cn-track);
 }
 
 /* ---------- detail ---------- */

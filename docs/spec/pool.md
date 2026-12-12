@@ -27,6 +27,11 @@ adopted, as counts and a link ([the lessons section](#the-lessons-section)).
 the `remedies` records already say why the fleet came back and what it cost ([observability](observability.md#the-remedies-record)); `src/insights/spendInsights.ts`
 already partitions spend by phase. Nothing here measures anything new. It moves what exists.
 
+> **Not yet built:** any read of the mirror. The rows land in `pool_digest_rows` and `pool_lessons`,
+> and nothing folds them ([in the cockpit](#in-the-cockpit)). Where this document says what a reader
+> of the mirror does — shares from summed counts, `byCheck` read per project, the trend arithmetic,
+> the lessons' ranking and company-wide mark — it states what that reader must do when one is built.
+
 ## Invariants
 
 - **A fleet writes only its own address, and a document whose body `fleetId` does not match its address is discarded.** Publishing under another fleet's name is the one thing that can break one writer per namespace. → [§](#the-envelope) · `test/crossFleetPool.test.ts`
@@ -35,7 +40,7 @@ already partitions spend by phase. Nothing here measures anything new. It moves 
 - **The write set is exactly `<path>/fleets/<fleetId>/`, staged by name, and a rejected push is pulled and retried, never forced.** In a shared wiki a broad stage commits other people's files and `--force` destroys their work. → [§](#living-in-somebody-elses-repository) · _no test_
 - **A kind that leaves the union leaves `fetch` in the same change, and its files are cleared by the fleet that wrote them.** A stale kind still fetched records a parse error every pulse for as long as the file exists. → [§](#what-a-retired-kind-leaves-behind) · `test/crossFleetPool.test.ts`
 - **`PoolDesk` lands its own fleet's document as a reading only, never as digest rows or a digest stamp.** Mirrored, it folds this fleet's own numbers into the aggregate as another fleet's and looks exactly like the pool working. → [§](#a-mirrored-fleet-expires-after-a-week) · `test/poolExpiry.test.ts`
-- **The digest buckets by UTC day and marks the current day partial, which counts in totals and never in averages.** Local midnights split one afternoon across two days, and an unfinished day drags every average down. → [§](#the-period-is-a-utc-day) · `test/crossFleetPool.test.ts`
+- **The digest buckets by UTC day and marks the current day partial, for a reader to count in totals and never in averages.** Local midnights split one afternoon across two days, and an unfinished day drags every average down. → [§](#the-period-is-a-utc-day) · `test/crossFleetPool.test.ts`
 - **Only the throughput measures a fleet declared as its own are mirrored, and the cut is at the mirror.** An unnarrowed slice is the repository's, and four fleets on one project would sum the same merges four times. → [§](#only-a-slice-a-fleet-had-to-itself-may-cross) · `test/poolThroughputSection.test.ts`
 - **With the pool selected and no `fleetId`, no `PoolDesk` is wired and nothing is published or polled.** A `?? ''` publishes under `fleets//`, a document with no author in somebody else's repository. → [§](#a-fleet-with-no-name-yet) · `test/crossFleetPool.test.ts`
 - **A failed fetch leaves the last-known-good mirror in place; an unreachable pool is never folded into nobody having published.** Read as absence, an outage says that nobody else knows anything. → [§](#when-the-pool-is-unreachable) · `test/crossFleetPool.test.ts`
@@ -321,8 +326,8 @@ the series. The windows are cut on the **document's own** publish day rather tha
 since a reader a few hours the other side of midnight would otherwise drop the origin's newest day out
 of its own seven-day window.
 
-**The words come from one copy.** `poolPhaseLabel` and `poolCauseLabel` are shared with the
-aggregator's fold rather than restated: two spellings of one closed vocabulary is how two readings come
+**The words come from one copy.** `poolPhaseLabel` and `poolCauseLabel` (`src/pool/aggregate.ts`) are
+the one place each vocabulary is worded, for the companion and for any later reader: two spellings of one closed vocabulary is how two readings come
 to disagree in the operator's language while agreeing in the data.
 
 **No setting.** It is derived output in a directory that is already the fleet's alone, it costs one file
@@ -404,7 +409,7 @@ work and no dollars and is drawn as a cheap fleet; a window in which nothing was
 and never `$0.00`: unmeasured is never free, and a confident zero is the one reading that would be a
 lie.
 
-**Counts and dollars, never percentages.** A share summed across fleets is meaningless. The aggregator
+**Counts and dollars, never percentages.** A share summed across fleets is meaningless. A reader
 takes shares from summed counts.
 
 **The dollars are the existing per-account figure** — the filing agent's spend divided evenly across
@@ -421,7 +426,7 @@ a chart saying no single check causes much pain, with nothing red.
 Within one project the names are comparable, because it is one pipeline. _That check cost the team $900
 last month across four engineers' fleets_ is the reading the whole digest arm is for.
 
-So `byCheck` is a **separate section**, and the aggregator's read of it takes a project name as an
+So `byCheck` is a **separate section**, and a read of it takes a project name as an
 argument. Two sections rather than one with a flag: a reader that forgot a filter would sum two
 unrelated pipelines, and two sections make that unreachable rather than merely wrong.
 
@@ -638,8 +643,8 @@ reads as one release for ever and no change is ever found. A read that fails is 
 back to the version. Every self-update is therefore a release, which is true: it is a change to the
 code the fleet runs.
 
-**A release is a version a fleet was seen moving to.** The fold (`foldPoolTrends`,
-`src/pool/aggregate.ts`) takes each fleet's first day on each version and drops the earliest one: the
+**A release is a version a fleet was seen moving to.** A reader of the trend sections takes each
+fleet's first day on each version and drops the earliest one: the
 version a fleet's record starts on is where the record starts, not a change. A release is dated by
 the first fleet that adopted it **and ran the step** — a fleet that never ran review comments around its
 upgrade says nothing about review comments, and is not listed. A release whose before-window has slid
@@ -662,9 +667,10 @@ newest release worked.
 **Neither moves `POOL_SCHEMA_VERSION`.** Both sections are additive: a document from before them parses
 with both empty, and a reader from before them ignores two keys it does not ask for.
 
-**The fold does the arithmetic** — the before/after split, the change in percent, the cheaper /
+**One fold does the arithmetic** — the before/after split, the change in percent, the cheaper /
 dearer / about-the-same verdict, seven-day trailing per-run figures so a quiet Sunday is not a cheap
-one — so a reader of it implements none of "which days are after" or "what is about the same" itself.
+one — so a surface drawing it implements none of "which days are after" or "what is about the same"
+itself.
 
 ### The faults section
 
@@ -707,7 +713,7 @@ are `buildLessonInsights`' (`src/insights/lessonInsights.ts`), read through `rea
 (`src/lessons/lessonReading.ts`) — the fleet's own reading ([repo-lessons](repo-lessons.md#did-it-work)),
 never a second fold. `poolLessons` in `src/pool/digestArm.ts` builds it, over `store.lessons.adoptedSince(since)`:
 the drafts `adopted` with a pull request and a fix whose merge (`settled_at`) falls inside the
-ninety-day retention (`retentionStart`). That one query is also what the fold counts as this
+ninety-day retention (`retentionStart`). That one query is also what a reader counts as this
 fleet's own adopted causes, so the set published and the set counted toward a company-wide cause are
 the same set.
 
@@ -731,7 +737,7 @@ lessons never reach the table. **Two fleets on one repository publish one lesson
 `listPoolLessons` keeps one row per `pr_url`, the newer digest's — summed twice it would read as two
 projects.
 
-**The fold** (`foldPoolLessons`, `src/pool/aggregate.ts`) ranks the lessons by **effect**: the relative
+**A reader ranks the lessons by effect**: the relative
 drop in misses per same-kind return dispatch, after against before, through the same `missRate` the
 verdict reads — a null rate (nothing missed, nothing came back) as zero, and no effect at all for an
 unbounded one (a miss with no return dispatch), the rule
@@ -748,8 +754,7 @@ ignores a key it does not ask for. **No per-field opt-out**: the company-wide ma
 an optional section would make it silently partial
 ([anything summed is mandatory](#anything-summed-is-mandatory-anything-read-alone-may-be-withheld)).
 Each row is labelled once, `poolKindCauseLabel` (`CI · <cause>` or `Review · <cause>`), shared with
-`poolCauseLabel`; the markdown and the fold's `kindCauseLabel` both carry it, so a reader draws it
-rather than rebuilding it.
+`poolCauseLabel`; the markdown carries it, and a reader draws it rather than rebuilding it.
 
 **Nothing from it is acted on.** A lesson is a link out and nothing else — no prefilled brief, nothing
 that sends a pooled row anywhere, and nothing from it reaches a prompt
@@ -977,9 +982,8 @@ no swallowed catches.
 **The pool is drawn nowhere.** The digest is published and mirrored, and no cockpit page reads it
 ([insights](insights.md#the-page)). `GET /api/pool` answers this fleet's pool status — what it has
 published and when, when it last polled, whether the last poll failed — and the mirrored fleets, each
-with its `stale` and whether it is ahead of this build; nothing in the cockpit calls it. The folds a
-shared page would draw (`foldPoolDigest`, `foldPoolLessons`, `foldPoolTrends` in
-`src/pool/aggregate.ts`) are held by their tests.
+with its `stale` and whether it is ahead of this build; nothing in the cockpit calls it. Nothing folds
+the mirror's rows: there is no reader of them yet.
 
 ## What nothing does
 

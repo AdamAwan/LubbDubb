@@ -278,9 +278,8 @@ What v1 had and v2 does not, one line each.
   fake, the offering refresh, the `remote_selector_offerings` table (dropped on boot) and the
   `validation_checks.area` and `.expects` columns (rebuilt away); an area is a `suite` step's
   ([remote-validation](remote-validation.md#how-a-check-comes-to-have-an-area)).
-- **The runway band on the Fleet card**: `/api/state` still carries
-  `runway` and the bench still gets the `supply` row; no page draws the band
-  ([supply](supply.md#in-the-cockpit)).
+- **The runway band on the Fleet card** and the `runway` field of `/api/state`: the bench still gets
+  the `supply` row ([supply](supply.md#in-the-cockpit)).
 - **The pool's pages**: the pool scope on Insights with its
   Trend tab, release cards and project picker, and the pool status panel. The digest is still
   published and mirrored, and `GET /api/pool` still answers, with no cockpit reader

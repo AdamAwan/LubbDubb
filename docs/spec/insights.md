@@ -104,14 +104,14 @@ to bottom:
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
-page. There is no pool scope; the pool's digest is still published ([pool](pool.md))
-and drawn nowhere until every fleet is on v2.
+page. There is no pool scope: the pool's digest is published and mirrored, and no page draws it
+([pool](pool.md#in-the-cockpit)).
 
 `Place` keeps `tab: 'insights'` and drops `insightsView`, `insightsScope`, `insightsWindow`,
 `poolProject` and `poolStep`. An old `?view=`, `?scope=`, `?win=`, `?step=` or `?project=` on an
 Insights address is ignored, so a saved link lands on the page. The top bar's usage chip opens it.
 The page logs one usage subject, `insights`: `view` on arrival, `expand` and `close` on the records'
-fold, `accept` on a finding's action, `send` on a CSV download, `create` on **Run the fleet's look now**; the per-tab `insights.filter` and the `pool` subject are gone
+fold, `accept` on a finding's action, `send` on a CSV download, `create` on **Run the fleet's look now**; there is no per-tab `insights.filter` and no `pool` subject
 (`src/usage/events.ts`).
 
 What the page draws, as built:

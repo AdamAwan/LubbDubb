@@ -8,7 +8,6 @@ import type { ControlState } from '../runtimeControl.js';
 import type { BuildReading } from '../selfUpdate/upgradePlan.js';
 import type { Stack } from '../stacks/stack.js';
 import type { IssueSequencing } from '../sequence/readiness.js';
-import type { RunwayReading } from '../supply/runway.js';
 import type {
   AccountRateLimits,
   Agent,
@@ -249,7 +248,6 @@ export interface CockpitState {
   proposals: Proposal[];
   decisions: CockpitDecision[];
   upcoming: UpcomingPlan | null;
-  runway: RunwayReading;
   errors: ErrorLogEntry[];
   usage: CockpitUsage;
   runOutcomes: RunTally;
