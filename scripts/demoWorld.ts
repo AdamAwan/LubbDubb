@@ -26,7 +26,21 @@ const EMPTY_FEED: SupervisorFeedPage = { rows: [], more: false };
 
 type DemoAnswer = { status: number; body: unknown };
 
-const SHOWCASE_ASKS = ['esc-7', 'esc-3', 'esc-6', 'esc-9', 'esc-1', 'esc-8', 'esc-2', 'upgrade', 'assigned:pr:415'];
+const SHOWCASE_ASKS = [
+  'esc-7',
+  'esc-3',
+  'esc-6',
+  'esc-10',
+  'esc-11',
+  'esc-9',
+  'esc-1',
+  'esc-12',
+  'esc-8',
+  'esc-2',
+  'esc-13',
+  'upgrade',
+  'assigned:pr:415',
+];
 const MERGE_ASK = { id: 'esc-7', prNumber: 413 };
 
 const PART_AGENT = { from: 'agent-a4', id: 'agent-a6', origin: 'issue:390:part:refunds', branch: 'issue/390/refunds' };

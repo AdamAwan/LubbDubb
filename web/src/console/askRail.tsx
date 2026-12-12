@@ -1,97 +1,139 @@
-import type { JSX } from 'react';
+import { useState, type JSX, type MouseEvent } from 'react';
 import { LINE_STATIONS, type GoalLine } from '../view/goalLine.js';
 import type { NeedRow } from '../view/needsYou.js';
 import { KIND_LABEL } from '../view/askKinds.js';
 import { BareButton } from '../components/button.js';
 import { classes } from '../components/classes.js';
+import { Icon } from '../components/icons.js';
 import { Ref } from '../components/refs.js';
 
 // → docs/spec/needs-you.md
 
-export interface RailGroup {
+interface RailHead {
   key: string;
   goal: string | null;
   label: string;
   station: string | null;
-  rows: NeedRow[];
 }
 
-/** Every ask grouped by the goal it stops, in the line's order, then the asks on no goal. Its order is the stepper's. */
-export function railGroups(line: GoalLine, asks: readonly NeedRow[]): RailGroup[] {
-  const live = new Map(asks.map((row) => [row.id, row]));
-  const seen = new Set<string>();
-  const take = (rows: readonly NeedRow[]): NeedRow[] =>
-    rows.flatMap((row) => {
-      const found = live.get(row.id);
-      if (found === undefined || seen.has(row.id)) return [];
-      seen.add(row.id);
-      return [found];
-    });
-  const groups: RailGroup[] = [];
+export interface RailRow {
+  row: NeedRow;
+  /** The goal this row starts, where the row above it stood on another; null under the same goal. */
+  head: RailHead | null;
+}
+
+/** The queue in its own order, each run of asks on one goal headed by that goal. */
+export function railRows(line: GoalLine, asks: readonly NeedRow[]): RailRow[] {
+  const where = new Map<string, Omit<RailHead, 'key'>>();
   for (const goal of line.goals) {
-    const rows = take([...goal.asks, ...goal.parts.flatMap((part) => part.asks)]);
-    if (rows.length > 0)
-      groups.push({ key: goal.ref, goal: goal.ref, label: goal.label, station: LINE_STATIONS[goal.at] ?? null, rows });
+    const at = { goal: goal.ref, label: goal.label, station: LINE_STATIONS[goal.at] ?? null };
+    for (const row of [...goal.asks, ...goal.parts.flatMap((part) => part.asks)]) where.set(row.id, at);
   }
-  const loose = take(line.loose);
-  if (loose.length > 0) groups.push({ key: 'loose', goal: null, label: 'Not on the line', station: null, rows: loose });
-  const rest = take(asks);
-  if (rest.length > 0) groups.push({ key: 'rest', goal: null, label: 'Elsewhere', station: null, rows: rest });
-  return groups;
+  let last: string | null = null;
+  return asks.map((row) => {
+    const at = where.get(row.id) ?? { goal: null, label: 'Not on the line', station: null };
+    const key = at.goal ?? 'loose';
+    const head = key === last ? null : { key, ...at };
+    last = key;
+    return { row, head };
+  });
 }
 
-export function AskRail({
-  groups,
-  order,
-  selected,
-  hovered,
-  onHover,
-  onPick,
-}: {
-  groups: readonly RailGroup[];
+/** An ask's kind, headline and why it is yours, drawn where the pointer rests on it. */
+export function Peek({ row }: { row: NeedRow }): JSX.Element {
+  return (
+    <>
+      <em>{KIND_LABEL[row.kind]}</em>
+      <strong>{row.summary ?? row.title}</strong>
+      <span>{row.frame.issue ?? row.frame.why}</span>
+    </>
+  );
+}
+
+interface RailProps {
+  rows: readonly RailRow[];
   order: ReadonlyMap<string, number>;
   selected: string | null;
   hovered: string | null;
   onHover: (id: string | null) => void;
   onPick: (row: NeedRow) => void;
-}): JSX.Element {
+  shut: boolean;
+  onShut: (shut: boolean) => void;
+}
+
+export function AskRail({ rows, order, selected, hovered, onHover, onPick, shut, onShut }: RailProps): JSX.Element {
+  const [peek, setPeek] = useState<{ row: NeedRow; top: number; right: number } | null>(null);
+  if (shut) {
+    return (
+      <aside className="cn-card cn-ny-rail cn-ny-rail-shut" aria-label="Every ask, in order">
+        <BareButton
+          usage="escalation.expand"
+          className="cn-ny-rail-toggle"
+          title="Show the asks"
+          onClick={() => onShut(false)}
+        >
+          <Icon name="prev" />
+          <b>{order.size}</b>
+        </BareButton>
+      </aside>
+    );
+  }
+  const enter = (row: NeedRow, e: MouseEvent<HTMLButtonElement>): void => {
+    const box = e.currentTarget.getBoundingClientRect();
+    setPeek({ row, top: box.top, right: window.innerWidth - box.left + 8 });
+    onHover(row.id);
+  };
+  const leave = (): void => {
+    setPeek(null);
+    onHover(null);
+  };
   return (
     <aside className="cn-card cn-ny-rail" aria-label="Every ask, in order">
-      <h3 className="cn-ny-rail-head">Needs you · {order.size}</h3>
+      <h3 className="cn-ny-rail-head">
+        <span>Needs you · {order.size}</span>
+        <BareButton
+          usage="escalation.expand"
+          className="cn-ny-rail-toggle"
+          title="Hide the asks"
+          aria-label="Hide the asks"
+          onClick={() => onShut(true)}
+        >
+          <Icon name="next" />
+        </BareButton>
+      </h3>
       {order.size === 0 && <p className="cn-empty">Nothing is waiting on you.</p>}
-      {groups.map((group) => (
-        <section key={group.key} className="cn-ny-rail-group">
-          <h4>
-            {group.goal !== null && (
-              <span className="cn-refs">
-                <Ref to={group.goal} />
-              </span>
-            )}
-            <span className="cn-ny-rail-label">{group.label}</span>
-            {group.station !== null && <em>at {group.station}</em>}
-          </h4>
-          {group.rows.map((row) => (
-            <BareButton
-              key={row.id}
-              usage="escalation.expand"
-              className={classes('cn-ny-rail-row', row.id === selected && 'cn-on', row.id === hovered && 'cn-gl-lit')}
-              aria-pressed={row.id === selected}
-              onMouseEnter={() => onHover(row.id)}
-              onMouseLeave={() => onHover(null)}
-              onClick={() => onPick(row)}
-            >
-              <i className="cn-gl-num">{order.get(row.id)}</i>
-              <span className="cn-ny-rail-text">
-                <span className="cn-ny-rail-top">
-                  <b>{row.summary ?? row.title}</b>
-                  <em>{KIND_LABEL[row.kind]}</em>
+      {rows.map(({ row, head }) => (
+        <div key={row.id}>
+          {head !== null && (
+            <h4 className="cn-ny-rail-group">
+              {head.goal !== null && (
+                <span className="cn-refs">
+                  <Ref to={head.goal} />
                 </span>
-                <span className="cn-ny-rail-sum">{row.frame.issue ?? row.frame.why}</span>
-              </span>
-            </BareButton>
-          ))}
-        </section>
+              )}
+              <span className="cn-ny-rail-label">{head.label}</span>
+              {head.station !== null && <em>at {head.station}</em>}
+            </h4>
+          )}
+          <BareButton
+            usage="escalation.expand"
+            className={classes('cn-ny-rail-row', row.id === selected && 'cn-on', row.id === hovered && 'cn-gl-lit')}
+            aria-pressed={row.id === selected}
+            onMouseEnter={(e) => enter(row, e)}
+            onMouseLeave={leave}
+            onClick={() => onPick(row)}
+          >
+            <i className="cn-gl-num">{order.get(row.id)}</i>
+            <b>{row.summary ?? row.title}</b>
+            <em>{KIND_LABEL[row.kind]}</em>
+          </BareButton>
+        </div>
       ))}
+      {peek !== null && (
+        <div className="cn-gl-peek cn-ny-rail-peek" role="tooltip" style={{ top: peek.top, right: peek.right }}>
+          <Peek row={peek.row} />
+        </div>
+      )}
     </aside>
   );
 }

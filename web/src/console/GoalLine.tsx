@@ -21,6 +21,7 @@ import { plural } from '../view/plural.js';
 import { Asleep } from './goalLineSnooze.js';
 import { HEAD, Labels, REASON, ROW, STACK, STATE_WORD, stackOf, type Placed } from './goalLineLabels.js';
 import { Callout, type CalloutControl } from './goalLineCallout.js';
+import { Peek } from './askRail.js';
 import { Express, Halo, Sparks, gold } from './goalLinePriority.js';
 import { OwnerStop, featureKey, moduleKey, type Head } from './goalLineOwners.js';
 
@@ -283,9 +284,7 @@ function Train({
             <i className="cn-gl-num">{order.get(ask.id)}</i>
             <span className="cn-gl-kind">{KIND_LABEL[ask.kind]}</span>
             <span className="cn-gl-peek" role="tooltip">
-              <em>{KIND_LABEL[ask.kind]}</em>
-              <strong>{ask.summary ?? ask.title}</strong>
-              <span>{ask.frame.issue ?? ask.frame.why}</span>
+              <Peek row={ask} />
             </span>
             {k === 0 && <Sparks on={priority} />}
           </BareButton>

@@ -4,7 +4,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
 import type { NeedRow } from '../view/needsYou.js';
 import { goalLine } from '../view/goalLine.js';
-import { AskRail, railGroups } from './askRail.js';
+import { AskRail, railRows } from './askRail.js';
 import { askContext, type AskContext } from '../view/askContext.js';
 import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
@@ -240,8 +240,8 @@ function Signals({
   onPressed,
 }: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
   const line = goalLine(view);
-  const groups = railGroups(line, view.needsYou);
-  const asks = groups.flatMap((group) => group.rows);
+  const asks = view.needsYou;
+  const [shut, setShut] = useState(false);
   const order = new Map(asks.map((row, i) => [row.id, i + 1]));
   const [hovered, setHovered] = useState<string | null>(null);
   const index = Math.max(0, indexOfAsk(asks, view.needsAsk));
@@ -262,7 +262,7 @@ function Signals({
   const selected = callout.closed ? null : (row?.id ?? null);
   return (
     <>
-      <div className="cn-ny-split">
+      <div className={shut ? 'cn-ny-split cn-ny-split-shut' : 'cn-ny-split'}>
         <GoalLineStrip
           line={line}
           selected={selected}
@@ -277,7 +277,9 @@ function Signals({
           hover={{ order, hovered, onHover: setHovered }}
         />
         <AskRail
-          groups={groups}
+          rows={railRows(line, asks)}
+          shut={shut}
+          onShut={setShut}
           order={order}
           selected={selected}
           hovered={hovered}

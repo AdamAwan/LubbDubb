@@ -11562,7 +11562,33 @@ span.cn-gl-dot {
   letter-spacing: var(--label-track);
   color: var(--cn-fg-dim);
 }
-.cn-ny-rail-group h4 {
+.cn-ny-split.cn-ny-split-shut {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.cn-ny-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cn-ny-rail-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--cn-fg-dim);
+  cursor: pointer;
+}
+.cn-ny-rail-toggle:hover {
+  color: var(--cn-fg);
+  border-color: var(--cn-line-hi);
+}
+.cn-ny-rail-shut {
+  padding: 10px 6px;
+}
+.cn-ny-rail-group {
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -11576,7 +11602,7 @@ span.cn-gl-dot {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cn-ny-rail-group h4 em {
+.cn-ny-rail-group em {
   flex: none;
   font-style: normal;
   font-weight: 400;
@@ -11584,9 +11610,10 @@ span.cn-gl-dot {
 }
 .cn-ny-rail-row {
   display: flex;
+  align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border: 1px solid transparent;
   border-radius: var(--r-md);
   background: none;
@@ -11601,33 +11628,27 @@ span.cn-gl-dot {
 .cn-ny-rail-row.cn-on {
   border-color: var(--cn-accent);
 }
-.cn-ny-rail-text {
-  display: flex;
+.cn-ny-rail-row b {
   flex: 1;
-  flex-direction: column;
-  gap: 3px;
   min-width: 0;
-}
-.cn-ny-rail-top {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.cn-ny-rail-top b {
-  flex: 1;
+  overflow: hidden;
   font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.cn-ny-rail-top em {
+.cn-ny-rail-row em {
   font-family: var(--cn-mono);
   font-size: var(--label-size-sm);
   font-style: normal;
   text-transform: uppercase;
   color: var(--cn-amber-ink);
 }
-.cn-ny-rail-sum {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--cn-fg-dim);
+.cn-gl-peek.cn-ny-rail-peek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: fixed;
+  left: auto;
 }
 .cn-ny-modal-count {
   margin-left: 8px;
