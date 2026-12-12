@@ -329,6 +329,7 @@ function stateView(
     sourceView: place.sourceView,
     needsAsk: place.needsAsk,
     needsFolded: place.needsFolded,
+    prsOpen: place.prsOpen,
     needsOpen: place.needsOpen,
     needsShut: place.needsShut,
   });

@@ -323,7 +323,7 @@ that fires on its own, so a rule consulting it would be a second opinion about a
 elsewhere. `test/stacks.test.ts` asserts that structurally — no file under `src/dispatcher/` names
 `stacks/`, and the only importer is `src/server/stateSnapshot.ts`.
 
-**What a stack says about its plan**, for the cockpit's [stack block](cockpit.md#a-stack-is-drawn-as-a-path-into-its-base),
+**What a stack says about its plan**, for the PRs tab's [stacks](needs-you.md#stacks-on-the-prs-tab),
 which draws it and never re-derives it:
 
 - `StackRung.partSeq` — the rung's part's `seq` in its plan, so a rung is numbered as the plan numbers
@@ -997,7 +997,7 @@ been: on a team the reviewer is somebody else, and an obligation that is not you
 "Needs you" — a queue of other people's obligations is what makes an inbox stop being read. Nothing
 dispatches, escalates or files a task at any threshold, because the harness has no more idea than the
 operator does how to make a colleague review faster. The whole of its effect is an age on the court
-chip from the first pulse it is observed waiting ([cockpit](cockpit.md#the-pull-request-card)).
+chip from the first pulse it is observed waiting ([needs-you](needs-you.md#by-what-you-do)).
 
 **An assignment is the second arm that carries it**, and it is the same clock rather than a second one.
 Where an assignment takes over a court ([above](#a-pull-request-a-person-put-on-you)), the reviewer the

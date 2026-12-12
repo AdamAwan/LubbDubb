@@ -5136,14 +5136,14 @@ button.cn-grow {
    `cn-ov-`: `.cn-ask`, `.cn-desk`, `.cn-seg`, `.cn-sw` and `.cn-track` are all
    already taken further up this sheet, and an unnamespaced collision here would
    land the goal page's padding on a lane's segment.
-   → docs/spec/cockpit.md#pull-requests-grouped-by-goal */
+   → docs/spec/cockpit.md#the-prs-tab */
 
 /* The shape is a single object on an otherwise empty pane, so it is centred and
    given a measure rather than run to the pane's left edge — at 1900px hard left
    puts the ask a third of the way across a wide screen with nothing to its right,
    which reads as a layout that failed rather than one that chose. The switch
    shares the wrapper so the two line up.
-   → docs/spec/cockpit.md#pull-requests-grouped-by-goal */
+   → docs/spec/cockpit.md#the-prs-tab */
 .cn-ov-focus {
   max-width: 1240px;
   margin-inline: auto;
@@ -7005,36 +7005,286 @@ button.cn-grow {
   background: color-mix(in srgb, var(--cn-violet) 85%, var(--cn-fg));
   color: var(--cn-on-accent);
 }
-/* ---------- Pull requests: one readable column, the short Assigned list on top ----------
+/* ---------- Pull requests: sections by verb, one line per pull request ----------
    → docs/spec/needs-you.md#pull-requests */
-.cn-prs-cols {
+.cn-prs-sec {
+  margin-bottom: 14px;
+  padding: 4px 0 6px;
+}
+.cn-prs-head {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.cn-ny-prbox {
-  min-width: 0;
-  padding-bottom: 10px;
-}
-.cn-prs .cn-prcards {
+  flex-wrap: wrap;
+  align-items: baseline;
   gap: 8px;
-  padding: 0 14px;
+  margin: 0;
+  padding: 10px 16px 6px;
 }
-.cn-prs .cn-prcards .cn-group,
-.cn-prs .cn-prcards .cn-group.cn-group-title {
-  margin-top: 14px;
-  padding: 6px 2px 0;
-  font-size: 13px;
+.cn-prs-note {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--cn-fg-dim);
 }
-.cn-prs .cn-prcards .cn-group-title .cn-group-t {
+.cn-prs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--cn-line-soft);
+}
+.cn-prs-row > .cn-refs {
+  flex: none;
+  justify-content: flex-start;
+  width: 104px;
+}
+.cn-prs-row-why .cn-refs {
+  display: inline-flex;
+}
+.cn-prs-rungs .cn-prs-row > .cn-refs {
+  width: 52px;
+}
+.cn-prs-row-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cn .cn-prs-row-title {
+  overflow: hidden;
+  padding: 0;
+  font-size: 14px;
   font-weight: 600;
   color: var(--cn-fg);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.cn-prs .cn-prcard {
-  padding: 12px 14px;
+.cn .cn-prs-row-title:hover {
+  text-decoration: underline;
 }
-.cn-prs .cn-prcard-said {
+.cn-prs-row-why {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-prs-row-quiet {
+  min-height: 40px;
+  opacity: 0.75;
+}
+.cn-prs-row-quiet .cn-prs-row-title {
+  font-weight: 400;
+}
+.cn-prs-row-quiet:hover,
+.cn-prs-row-quiet:focus-within {
+  opacity: 1;
+}
+.cn-prs-marks {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.cn-prs-age {
+  flex: none;
+  width: 3.5em;
+  font-size: 12px;
+  color: var(--cn-fg-faint);
+  text-align: right;
+}
+.cn-prs-verb {
+  flex: none;
+}
+.cn-prs-rung {
+  flex: none;
+  min-width: 34px;
+  padding: 1px 6px;
+  border: 1px solid var(--cn-line-hi);
+  border-radius: var(--r-pill);
+  font-family: var(--cn-mono);
+  font-size: 11px;
+  color: var(--cn-fg-dim);
+  text-align: center;
+}
+.cn-prs-next {
+  margin-left: auto;
+  overflow: hidden;
+  max-width: 40ch;
+  padding-right: 8px;
+  color: var(--cn-fg-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-prs-stack {
+  border-top: 1px solid var(--cn-line-soft);
+}
+.cn-prs-stack-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+}
+.cn-prs-stack-title {
+  font-size: 14px;
+}
+.cn-prs-stack-head .cn-prs-verb {
+  margin-left: auto;
+}
+.cn-prs-rungs {
+  margin: 0 16px 0 28px;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--cn-line);
+  list-style: none;
+}
+.cn-prs-rungs .cn-prs-row {
+  padding-left: 0;
+  padding-right: 0;
+}
+.cn-prs-rungs > li:first-child > .cn-prs-row,
+.cn-prs-rungs > li.cn-prs-row:first-child {
+  border-top: 0;
+}
+.cn-prs-blocking .cn-prs-rung {
+  border-color: var(--cn-red-line);
+  color: var(--cn-red-ink);
+}
+.cn-prs-foot {
+  margin: 0;
+  padding: 4px 16px 10px 42px;
+  font-size: 12px;
+  color: var(--cn-fg-faint);
+}
+/* The modal a row opens. → docs/spec/needs-you.md#the-pull-request-modal */
+.cn-prstop {
+  display: flex;
+  gap: 20px;
+  min-width: 0;
+}
+.cn-prstop-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.cn-prstop-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.cn-prstop-title {
+  margin: 0;
+  font-size: 20px;
+}
+.cn .cn-prstop-title button {
+  font: inherit;
+  color: var(--cn-fg);
+  text-align: left;
+}
+.cn .cn-prstop-title button:hover {
+  text-decoration: underline;
+}
+.cn-prstop-said {
+  margin: 0;
+  padding-left: 18px;
   font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--cn-fg-dim);
+}
+.cn-prstop-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.cn-prstop-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 260px;
+  padding-right: 16px;
+  border-right: 1px solid var(--cn-line);
+}
+.cn-prstop-rail h4 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--cn-fg-dim);
+}
+.cn-prstop-rail ol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cn-prstop-rung {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--cn-r-sm);
+}
+.cn-prstop-here {
+  border-color: var(--cn-accent);
+  background: var(--cn-hover);
+}
+.cn-prstop-blocking .cn-prs-rung {
+  border-color: var(--cn-red-line);
+  color: var(--cn-red-ink);
+}
+.cn-prstop-merged {
+  color: var(--cn-fg-faint);
+}
+.cn-prstop-rung-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cn .cn-prstop-rung-title {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--cn-fg);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-prstop-rung-what {
+  font-size: 11px;
+  color: var(--cn-fg-dim);
+}
+.cn-prstop-land {
+  margin: 0;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .cn-prs-row {
+    flex-wrap: wrap;
+  }
+  .cn-prs-row-body {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .cn-prstop {
+    flex-direction: column;
+  }
+  .cn-prstop-rail {
+    width: auto;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--cn-line);
+  }
 }
 /* One ink per tone, for a word that names a kind or a reason in its colour. */
 .cn-ink-red {
@@ -7449,255 +7699,6 @@ button.cn-grow {
   color: var(--cn-fg);
 }
 
-/* ---------- The pull-request card, on the overview and on Needs you ----------
-   A small top line, a bold headline, the court's sentence as its body.
-   → docs/spec/cockpit.md#the-pull-request-card */
-.cn-prcards {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 10px;
-}
-.cn-prcards .cn-group,
-.cn-prcards .cn-group.cn-group-title {
-  margin-top: 6px;
-  padding: 8px 2px 2px;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
-  color: var(--cn-fg-faint);
-}
-.cn-prcards .cn-group.cn-group-ask {
-  color: var(--cn-red-ink);
-}
-.cn-prcards .cn-group-title .cn-group-t {
-  font-weight: 400;
-  color: var(--cn-fg-dim);
-}
-.cn-prcard {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-sm);
-  background: var(--cn-panel-2);
-  transition: opacity 0.12s ease;
-}
-.cn-prcard.cn-spent {
-  opacity: 0.45;
-}
-.cn-prcard.cn-spent:hover,
-.cn-prcard.cn-spent:focus-within {
-  opacity: 0.85;
-}
-.cn-prcard-who {
-  flex: none;
-}
-.cn-prcard-body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  flex: 1;
-  min-width: 0;
-}
-.cn-prcard-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 22px;
-}
-.cn-prcard-l1 {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 11.5px;
-  white-space: nowrap;
-  color: var(--cn-fg-faint);
-}
-.cn-prcard-l1 .cn-refs {
-  gap: 8px;
-}
-.cn-prcard-lead {
-  font-weight: 600;
-}
-.cn-prcard-marks {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-.cn-prcard-marks .ck.ck,
-.cn-prcard-marks .cm.cm {
-  border-color: transparent;
-  background: none;
-}
-.cn-prcard-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.cn .cn-prcard-title {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: left;
-  color: var(--cn-fg);
-}
-.cn .cn-prcard-title:hover {
-  text-decoration: underline;
-}
-.cn-prcard-acts {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-.cn-prcard-said {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--cn-fg-dim);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
-/* A stack: drawn as a path into its base — the top rung first, the rung that merges
-   next just above the base, merged parts below it, the base branch last. */
-.cn-prstack {
-  padding: 8px 10px 8px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-md);
-  background: var(--cn-panel);
-}
-.cn-prstack-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin-bottom: 8px;
-  font-size: 11.5px;
-  color: var(--cn-fg-dim);
-}
-.cn-prstack-head code,
-.cn-prstack-base code {
-  font: 11px var(--cn-mono);
-  color: var(--cn-fg);
-}
-.cn-prstack-held {
-  color: var(--cn-red-ink);
-}
-.cn-prstack-ready {
-  color: var(--cn-green-ink);
-}
-.cn-prstack-rungs {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cn-prstack-rungs::before {
-  content: '';
-  position: absolute;
-  left: 13px;
-  top: 18px;
-  bottom: 12px;
-  border-left: 2px solid var(--cn-line-hi);
-}
-.cn-prstack-rung {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-.cn-prstack-pos {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 22px;
-  margin-top: 8px;
-  padding: 0 4px;
-  border: 1px solid var(--cn-line-hi);
-  border-radius: var(--r-pill);
-  font: 600 10.5px var(--cn-mono);
-  color: var(--cn-fg-dim);
-  background: var(--cn-panel);
-}
-.cn-prstack-ghost .cn-prstack-pos {
-  margin-top: 2px;
-  color: var(--cn-fg-faint);
-}
-.cn-prstack-next > .cn-prstack-pos {
-  border-color: var(--cn-accent);
-  color: var(--cn-fg);
-}
-.cn-prstack-blocking > .cn-prstack-pos {
-  border-color: var(--cn-red-line);
-  color: var(--cn-red-ink);
-}
-.cn-prstack-merged .cn-prstack-pos {
-  border-color: var(--cn-green-line);
-  color: var(--cn-green-ink);
-}
-.cn-prstack-base {
-  align-items: center;
-}
-.cn-prstack-base .cn-prstack-pos {
-  margin-top: 0;
-  border-style: dashed;
-}
-.cn-prstack-card {
-  flex: 1;
-  min-width: 0;
-}
-.cn-prstack-other {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  padding: 4px 0;
-  font-size: 12.5px;
-  color: var(--cn-fg-faint);
-}
-.cn .cn-prstack-title {
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-  color: var(--cn-fg-dim);
-}
-.cn-prstack-other i {
-  flex: none;
-  font-size: 11px;
-  font-style: normal;
-}
-
 /* ---------- Quiet references, and controls that show on hover ----------
    Needs you and the pull-request card draw references as plain links: the boxes are
    what made a card of five things read as twenty. */
@@ -7721,26 +7722,20 @@ button.cn-grow {
   padding-left: 0;
   border-left: 0;
 }
-.cn-prcard-acts,
 .cn-ny-ask .cn-ny-acts {
   opacity: 0;
   transition: opacity 0.12s ease;
 }
-.cn-prcard:hover .cn-prcard-acts,
-.cn-prcard:focus-within .cn-prcard-acts,
 .cn-ny-ask:hover .cn-ny-acts,
 .cn-ny-ask:focus-within .cn-ny-acts {
   opacity: 1;
 }
 @media (hover: none) {
-  .cn-prcard-acts,
   .cn-ny-ask .cn-ny-acts {
     opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cn-prcard,
-  .cn-prcard-acts,
   .cn-ny-ask .cn-ny-acts {
     transition: none;
   }
@@ -10590,8 +10585,7 @@ span.cn-gl-dot {
     display: none;
   }
   .cn-frow .cn-name,
-  .cn .cn-prcard-title,
-  .cn .cn-prstack-title,
+  .cn .cn-prs-row-title,
   .cn-ins-nm {
     white-space: normal;
     overflow-wrap: anywhere;

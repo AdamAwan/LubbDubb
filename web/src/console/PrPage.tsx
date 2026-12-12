@@ -136,7 +136,7 @@ const THREAD_SAID: Record<PrThreadState, string> = {
   resolved: 'The reviewer closed this thread',
 };
 
-function Threads({
+export function Threads({
   page,
   view,
   actions,
@@ -287,7 +287,7 @@ function Checks({ pr }: { pr: PullRequest }): JSX.Element {
   );
 }
 
-function Review({ page, view }: { page: PrPageView; view: CockpitView }): JSX.Element | null {
+export function Review({ page, view }: { page: PrPageView; view: CockpitView }): JSX.Element | null {
   const review = page.pr.review;
   if (review === undefined) return null;
   return (
@@ -301,7 +301,7 @@ function Review({ page, view }: { page: PrPageView; view: CockpitView }): JSX.El
   );
 }
 
-function Merge({ page }: { page: PrPageView }): JSX.Element | null {
+export function Merge({ page }: { page: PrPageView }): JSX.Element | null {
   const reasons = page.pr.health?.reasons ?? [];
   if (reasons.length === 0) return null;
   return (

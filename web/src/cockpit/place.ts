@@ -80,6 +80,8 @@ export interface Place extends OrchPlace {
   /** What the operator opened, and folded, on Needs you's line: goals' parts by goal ref, modules and features by fold key. */
   needsOpen: string[];
   needsShut: string[];
+  /** The pull request the PRs tab has open in its modal, or null. → docs/spec/needs-you.md#the-pull-request-modal */
+  prsOpen: number | null;
 }
 
 /**
@@ -231,6 +233,7 @@ export const NOWHERE: Place = {
   needsFolded: false,
   needsOpen: [],
   needsShut: [],
+  prsOpen: null,
 };
 
 const CONFIG_TABS: readonly ConfigTab[] = ['values', 'raw', 'ci', 'prompts', 'mcp', 'notifications', 'theme'];

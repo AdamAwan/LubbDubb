@@ -4,7 +4,7 @@ import { BareButton } from '../components/button.js';
 
 // → docs/spec/cockpit.md
 
-export interface RowGroup {
+interface RowGroup {
   key: string;
   label: string;
   refs?: ReactNode;
@@ -175,7 +175,7 @@ export function PanelRows({
   );
 }
 
-export function GroupHead({ group }: { group: RowGroup }): JSX.Element {
+function GroupHead({ group }: { group: RowGroup }): JSX.Element {
   const cls = [
     'cn-group',
     group.tone === undefined || group.tone === 'quiet' ? '' : `cn-group-${group.tone}`,

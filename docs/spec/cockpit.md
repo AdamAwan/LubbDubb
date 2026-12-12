@@ -2687,7 +2687,7 @@ read at any time and not only while the question is open.
 the world explains — a blocked part has no branch, no PR and no agent to read — so a paraphrase here
 would be the only account there is, and wrong ([planning](planning.md#the-ref-collision-guard)).
 
-The segment track the PRs tab draws for a goal (`PrCards`) is folded by `buildGoalTrack` off **the page's own groups**, not off
+The segment track the PRs tab draws for a stack's goal (`Track`, in its stack block) is folded by `buildGoalTrack` off **the page's own groups**, not off
 `status` a second time, so a row and the page it opens cannot disagree about whether a part is held or
 merely not started.
 
@@ -2718,8 +2718,8 @@ dot and the Needs you row stay, because what needs the operator has not moved.
 
 **There is one pull-request row, and every surface that draws a pull request as a row draws it.**
 `prRow` (`web/src/console/prRow.tsx`) builds it, with `closedPrRow` beside it for one nothing will
-happen on again. The PRs tab's rack (`PrCards`) is built from it, and so is each part of a goal's
-plan: two readings of one pull request side by side is how the same PR comes to wear two sets of marks
+happen on again. Each part of a goal's plan is built from it, and the PRs tab's one-line rows draw the
+same marks from the same components: two readings of one pull request side by side is how the same PR comes to wear two sets of marks
 nobody chose, which is the rule `CiMark` is one component for, one layer down. `waitedFor` lives in
 `components/util.tsx`, because the row reaching back into `GoalPage.tsx` for it would be a cycle.
 
@@ -2839,21 +2839,21 @@ place. `PanelRow`'s lamp column is what that grammar is for: held open on every 
 any row fills it, so the mark is either there or visibly not. The column is **absent altogether** while no agent is out, so
 a quiet rack pays no gutter for it, and its width is the card's (`.cn-lamp-mark .cn-rows`, 30px) rather
 than the token's — every other rack's lamp really is an 8px dot, and the extra room is what keeps the
-chip off the watch eye beside it. → `test/prCards.test.ts`
+chip off the watch eye beside it.
 
 A part draws it while its agent is live and keeps the plain way in once that agent has finished, which is why `GoalPartView`
 carries `agentLive` beside `agentId`: a finished agent is still the way to what happened there, and
 only a live one is a claim that something is happening now. Folded into one field, a merged part would
 pulse. → `test/goalPage.test.ts`
 
-**A live agent on the branch replaces the checks, on the PRs tab's rack.** Not beside it —
+**A live agent on the branch replaces the checks, on the PRs tab's rows.** Not beside it —
 it supersedes it: the checks are a reading of a commit the agent is in the middle of replacing, so a
 green dot next to a working agent is the least true thing the row can say. The marker is a way into
 that agent's transcript, and it is drawn from `agentOnBranch` — the two-hop join from an agent's
 `taskId` to its task's branch, derived once in the view model because a card doing it itself is a card
 that will do it slightly differently. **Live agents only**: a finished agent's branch is history, and a
 marker that outlived it would be a pull request that looks staffed forever, which is the one row
-nobody re-checks. The moment the agent ends, the checks come back. → `test/prCards.test.ts`
+nobody re-checks. The moment the agent ends, the checks come back.
 
 **A failing check reads red**, never `--cn-inert` — the grey the token block calls _deliberately not
 a verdict_. At 6px that grey is the empty track, so the most actionable reading on the row would be
@@ -3047,94 +3047,17 @@ harness and written by an agent that read the diff; a box on this page would be 
 through the fleet's identity with none of that behind it. Answering a reviewer is the fleet's job, and
 this page's job is to say when it has not done it well enough.
 
-## Pull requests grouped by goal
+## The PRs tab
 
-### Grouped by goal, a stack as one block
+<a id="pull-requests-grouped-by-goal"></a>
+<a id="grouped-by-goal-a-stack-as-one-block"></a>
+<a id="the-pull-request-card"></a>
+<a id="a-stack-is-drawn-as-a-path-into-its-base"></a>
 
-The [PRs tab](needs-you.md#pull-requests) groups each of its boxes **by goal**, because a flat list
-answers neither question an operator brings to pull requests: _which goal is this for_ and _which of
-these are a stack_. `rackByGoal` (`web/src/view/prRack.ts`) is the one place the grouping is
-computed: it reads each pull request's goal through `goalOfPr`, so a goal here is exactly the goal the
-rest of the cockpit names.
-
-**One builder draws it, wherever pull requests are grouped.** `goalPrCards`
-(`web/src/console/PrCards.tsx`) turns a list of pull requests into grouped `PrCardModel`s — goal
-headings and the goal's own order — and a caller adds only what is its own by spreading onto each
-model (the PRs tab's Claude button, the way to the pull request's ask, and the sent strip). Where no
-pull request has a goal the cards come back with no heading. Two copies of the grouping is how two
-pages come to disagree about which goal a pull request is under. A card that needs something drawn
-beneath it — the sent strip — sets `below`, which `PrCards` draws after the card, so it stays inside
-one grouped list.
-
-- **Each goal is a heading** (`tone: 'title'`, `cn-group-title`): the goal's title in sentence case — a
-  title is not a label, so it does not take the bands' uppercase — with a `<Ref>` to the goal in the
-  heading's `refs` slot, and at the end the goal's track and `n of m merged`, the same `buildGoalTrack`
-  reading the Goals in flight card draws. A goal with no plan says how many pull requests are open
-  instead. The card drops its own goal reference (`goal: false`, which then skips the lookup): the
-  heading above it already says it. `RowGroup.label` stays plain text; anything that
-  links goes in `refs`, as on a row.
-- **Goals are ordered by number; pull requests with no goal come last**, under `No goal`. A ticketless
-  pull request is a first-class subject ([dispatch](dispatch.md)), but it answers neither question, so
-  it is the band an operator reads last.
-- **Inside a goal a stack is one block, read off `state.stacks`.** What is stacked on what is the
-  server's `buildStacks` answer ([pull-requests](pull-requests.md#buildstacksopenprs-plans-parts-defaultbranch)) — the same one the goal page's
-  stack positions read — never re-derived from `baseBranch` in the cockpit, so the rack and the goal
-  page cannot disagree about which pull requests are a stack. How the block is drawn is
-  [below](#a-stack-is-drawn-as-a-path-into-its-base). A pull request stacked on another goal's pull
-  request is drawn in its own goal; a block never crosses a goal heading.
-
-→ `test/prCards.test.ts`
-
-### The pull-request card
-
-The PRs tab draws an open pull request as one card, `PrCard` in `web/src/console/PrCards.tsx`. The
-goal page keeps `prRow`: there the row sits among a plan's parts and is read one at a time.
-
-The card has the [ask card](needs-you.md#the-ask-card)'s shape:
-
-- **A small top line**: the first of the pull request's [Needs you reasons](needs-you.md#pull-requests)
-  as a coloured word (`Your review` red, `Your call` amber, `Comments` blue, `Needs a reviewer`
-  violet, `No description` grey), the pull request's `<Ref>` (and its goal's, where the card is not
-  under that goal's heading), then `merge conflict` and `waiting 3h` where they hold. On the right,
-  the marks: the checks (or the agent mark in their place where an agent is on the branch), the
-  fleet's review and the unanswered comments. An unwatched card says `not watched` instead.
-- **The headline**, bold: the title as the control that opens the pull request page, through
-  `prHeadline` (`web/src/view/prHeadline.ts`), which takes off the `#390 [2/3] feat(checkout): `
-  the fleet writes in front — the goal heading, the stack and the card say each of those. The full
-  title is the control's tooltip. The actions, where the caller gives any (the Claude button), sit at the headline's end and show on hover or focus.
-- **The body**: the court's own sentence (`attention.reasons`), up to two lines. An unwatched card
-  draws none.
-
-#### A stack is drawn as a path into its base
-
-Where two or more cards in one group are rungs of one stack (`state.stacks`), `PrCards` draws them
-together at the place of the first, as one block (`StackBlock`, `.cn-prstack*`). The block reads as
-**the path the work takes into its base branch**, top to bottom, because that is the order an operator
-asks about it in — _what is waiting, what lands next, where does it end up_:
-
-- **The header** says `Stack · n open · lands on main` — `n` counts the stack's open rungs, drawn or
-  not, and the base is `Stack.base`, which the server resolves to the default branch where the bottom
-  rung reports none — and then exactly one of: `Held: <blockedBy>`
-  (the server's own sentence, quoted, from `StackLandingView.blockedBy`) or `Ready to land` (`offer`).
-- **The rungs run top first**: the rung furthest from the base at the top, the **next to merge**
-  (`position: 1`, accent ring) at the bottom of the open rungs. Each is numbered **as its plan numbers
-  it**, `partSeq/partTotal` (`2/6`), so the numbers on the block are the numbers on the goal page;
-  a stack no single plan owns, and a rung whose part was retired, fall back to its position in the stack. `rungLabel` is the one place
-  that choice is made.
-- **The blocking rung is red.** The server names it — `StackLandingView.blockedPr` — so the cockpit
-  never parses `#412` back out of the `blockedBy` prose to find which rung to colour.
-- **The foot**: below the open rungs, the plan's **merged parts this stack is built on**
-  (`Stack.mergedBelow`, green ✓, each with its pull request), then `↓ main`. Only the parts the bottom
-  rung's part depends on, walked through `dependsOn`, are drawn: a part merged on a parallel branch of
-  the plan is not under this stack and the foot does not claim it. Where a forked plan draws two
-  blocks in one group over the same merged parts, the second says them in one line
-  (`2 merged parts, as above`) rather than drawing the same rows twice.
-
-With `ghosts` — the PRs tab passes it, since each box lists only some pull requests — a rung not in
-the list is a slim row (part number, title, `not waiting on you`) so the whole path is in view.
-
-An unwatched card is drawn at reduced opacity and comes back to near full on hover or focus, as a spent
-row does. → `test/prCards.test.ts`, `test/console.test.ts`
+The PRs tab is grouped by what the operator does with each pull request, one line each, with stacks
+drawn by how many of their rungs wait on the operator, and a row opens in a modal over the tab. Its
+whole account is [needs-you](needs-you.md#pull-requests), which owns the tab, its
+[stacks](needs-you.md#stacks-on-the-prs-tab) and its [modal](needs-you.md#the-pull-request-modal).
 
 ## The record panel
 
@@ -6492,10 +6415,6 @@ flickers — so anything a pointer has to reach belongs on the page the mark ope
 Stated rather than left to be discovered, because a snapshot field with no reader is indistinguishable
 from a reader that broke, and because each of these is a decision rather than an omission:
 
-- **`CockpitActions.setStackLanding` has no caller.** The console draws a stack as a block
-  ([above](#a-stack-is-drawn-as-a-path-into-its-base)) and offers no control that authorizes landing a
-  whole chain; the stack model is the server's ([pull-requests](pull-requests.md#landing-a-stack)). The seam keeps the method because the refusal rules behind it are the server's and a
-  future surface must reach them through here rather than through `api.js`.
 - **File overlaps ship in `/api/state` and no console surface draws the list.** Only
   `liveOverlapCount` is folded on the view model. [artifacts](artifacts.md#file-overlap-detection)
   states this from the detector's side; it is not restated here.
@@ -6534,7 +6453,7 @@ stage puts it rather than wherever there is room.
 _Running the shop_), so the headings and their folds are reachable, and the goals under none are too. **#390 is prioritised**, so a
 ⚡ row leads. Its plan runs `client` (merged, #406) → `payment` #413 → `refunds` #414 → `receipts`
 #431 → `cutover`, so its stack is three open rungs over one merged part — the
-[stack block](#a-stack-is-drawn-as-a-path-into-its-base)'s whole shape, numbered `2/6`…`4/6` — and
+[stack](needs-you.md#stacks-on-the-prs-tab)'s whole shape, numbered `2/6`…`4/6` — and
 `cutover` is `blocked` on the provider's live keys, a Held reading that is a part. **#368 carries a
 second stack**, #435 → #436, with no plan behind it (so its rungs fall back to their positions) and held
 on `#435 not approved`, the rung drawn red. **#332 is `sequenced`**, held behind #388 in

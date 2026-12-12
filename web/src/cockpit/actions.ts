@@ -211,6 +211,8 @@ export interface CockpitActions {
   setNeeds(next: Partial<Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>>): void;
   /** Needs you, with this ask in front and open. */
   openAsk(id: string): void;
+  /** The PRs tab with this pull request open in its modal, or the modal closed. */
+  openPrStop(prNumber: number | null): void;
   /** The Errors tab, on a band, with steady and gone drawn or folded, ordered and narrowed — a place, never a useState. */
   openErrors(
     where: Partial<Pick<Place, 'errorsBand' | 'errorsSteady' | 'errorsSort' | 'errorsShow' | 'errorsText'>>,

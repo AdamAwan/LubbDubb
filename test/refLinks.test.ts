@@ -159,8 +159,8 @@ test('the pull request rack is a way onto each pull request’s own page', () =>
   assert.notEqual(named, -1, 'the rack must name the pull request');
   assert.match(
     rack.slice(rack.lastIndexOf('<button', named), named),
-    /class="cn-prcard-title"/,
-    'the card’s headline is the control that opens the pull request’s page',
+    /class="cn-prs-row-title"/,
+    'the row’s headline is a control, and its ref opens the pull request’s page',
   );
   assert.match(rack, new RegExp(`<button[^>]*class="ref-goal"[^>]*>PR ${pr.number}<`), 'and so does its ref');
   assert.match(

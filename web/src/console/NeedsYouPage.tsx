@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX, type ReactNode } from 'react';
+import { useMemo, useState, type JSX } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
@@ -11,13 +11,13 @@ import { FAMILY_LABEL } from '../view/askFamilies.js';
 import { GoalLineStrip } from './GoalLine.js';
 import { isOwnerFold } from './goalLineOwners.js';
 import { plural } from '../view/plural.js';
-import { BareButton, Button } from '../components/button.js';
+import { BareButton } from '../components/button.js';
 import { Tag } from '../components/tag.js';
-import { Icon } from '../components/icons.js';
 import { Elapsed } from '../components/Elapsed.js';
 import { relTime } from '../components/util.js';
 import { agentLamp } from './fleetRows.js';
 import { AskCard } from './askCard.js';
+import { StepModal } from './stepModal.js';
 import { useNeedsKeys } from './needsKeys.js';
 import { ClaudeButton, ListenerStatus, SentLine } from './listenControls.js';
 import { ErrorProblemItem } from '../components/ErrorProblem.js';
@@ -145,72 +145,12 @@ function lineToggle(view: CockpitView, ref: string, open: boolean): { needsOpen:
     : { needsOpen: others(view.needsOpen), needsShut: [...others(view.needsShut), ref] };
 }
 
-function Stepper({ count, step }: { count: number; step: (by: number) => void }): JSX.Element | null {
-  if (count < 2) return null;
-  return (
-    <span className="cn-ny-step">
-      <Button size="small" usage="escalation.expand" onClick={() => step(-1)} title="Previous ask (← or K)">
-        <Icon name="prev" />
-        <kbd className="cn-kbd">←</kbd>
-      </Button>
-      <Button size="small" usage="escalation.expand" onClick={() => step(1)} title="Next ask (→ or J)">
-        <Icon name="next" />
-        <kbd className="cn-kbd">→</kbd>
-      </Button>
-    </span>
-  );
-}
-
 function WhyFirst({ row }: { row: NeedRow | undefined }): JSX.Element | null {
   if (row?.priority === undefined) return null;
   return <p className="cn-gl-callout-why">Why first: {row.priority.reason}</p>;
 }
 
 const indexOfAsk = (asks: readonly NeedRow[], id: string | null): number => asks.findIndex((row) => row.id === id);
-
-function AskModal({
-  number,
-  total,
-  step,
-  onClose,
-  why,
-  children,
-}: {
-  number: number;
-  total: number;
-  step: (by: number) => void;
-  onClose: () => void;
-  why: ReactNode;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <div
-      className="cn-gl-callout-shade"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="cn-gl-callout cn-gl-callout-big"
-        role="dialog"
-        aria-label={`Ask ${String(number)} of ${String(total)}`}
-      >
-        <h3 className="cn-gl-callout-head">
-          <i className="cn-gl-num">{number}</i>
-          <span className="cn-ny-modal-count">of {total}</span>
-          <Stepper count={total} step={step} />
-          <span className="cn-ny-step cn-gl-callout-frame">
-            <Button size="small" usage="escalation.expand" onClick={onClose} title="Close (Esc)" aria-label="Close">
-              <Icon name="close" />
-            </Button>
-          </span>
-        </h3>
-        {why}
-        {children}
-      </div>
-    </div>
-  );
-}
 
 // → docs/spec/needs-you.md
 function Signals({
@@ -267,13 +207,8 @@ function Signals({
         />
       </div>
       {row !== undefined && (
-        <AskModal
-          number={order.get(row.id) ?? 0}
-          total={asks.length}
-          step={step}
-          onClose={close}
-          why={<WhyFirst row={row} />}
-        >
+        <StepModal number={order.get(row.id) ?? 0} total={asks.length} noun="ask" step={step} onClose={close}>
+          <WhyFirst row={row} />
           <FocusedAsk
             row={row}
             context={askContext(view, line, row, feed)}
@@ -282,7 +217,7 @@ function Signals({
             view={view}
             actions={actions}
           />
-        </AskModal>
+        </StepModal>
       )}
       <Wrong problems={problems} onPressed={onPressed} actions={actions} />
     </>

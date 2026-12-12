@@ -17,7 +17,7 @@ import { Tag } from '../components/tag.js';
 /**
  * The one pull-request row. Every surface that draws a pull request as a row
  * draws this one: each part of a goal's plan for the pull request carrying it.
- * The overview and Needs you draw the card in `PrCards.tsx` instead. No goal
+ * The PRs tab draws its own one-line row instead. No goal
  * reference: on the goal's own page it would point at the page already open.
  */
 export function prRow(pr: OpenPullRequest, view: CockpitView, actions: CockpitActions): PanelRowModel {
@@ -80,7 +80,7 @@ function prFacts(pr: OpenPullRequest, now: number): PanelRowModel['facts'] {
   return facts.length === 0 ? undefined : facts;
 }
 
-export function WatchToggle({
+function WatchToggle({
   pr,
   view,
   actions,
