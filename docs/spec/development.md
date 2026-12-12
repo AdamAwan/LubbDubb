@@ -195,6 +195,10 @@ branch that differs from `v2`. It maps every path the branch changed (against it
 - otherwise, `docs/spec/` gained text with no `src/` or `web/src/` change and no "Not yet built"
   marker added: mark it, or say it only corrects the spec to the code.
 
+Every new diff, gap or not, also ends with one ask: tell the user, in a line or two, which specs the
+branch updated and what changed in each, or why none needed to — so the person sees the spec side of
+every change without reading the diff.
+
 It blocks the stop once per diff — the diff's hash goes into `lubbdubb-spec-stamp` in the git
 directory, so the reply ends the turn and the same diff never asks twice. A hook that could not be
 satisfied would teach agents to make empty spec edits. It is silent when `node` or `tsx` is missing.
