@@ -7871,7 +7871,7 @@ select:disabled {
 
 /* Four values drawn four ways, and `unknown` never as `absent`: an expired
    credential and work that has not shipped read identically otherwise.
-   → docs/spec/24-environments.md#the-three-verdicts */
+   → docs/spec/environments.md#the-three-verdicts */
 .cn-fb-reach {
   display: inline-flex;
   gap: 5px;
@@ -9063,7 +9063,7 @@ button.rv.rv {
 /* A struck row stays legible and stops asserting: the operator is still reading the
    set they are accepting, and a row greyed out of existence is a row they cannot
    check they struck the right one of.
-   → docs/spec/20-validation.md#declining-a-single-row */
+   → docs/spec/validation.md#declining-a-single-row */
 .vp-struck .vp-body {
   opacity: 0.55;
 }
@@ -9129,7 +9129,7 @@ button.rv.rv {
 }
 /* A `state` step is the one kind whose consent this card does not carry, so it
    is the one kind drawn apart from the others.
-   → docs/spec/36-remote-validation.md#a-query-is-approved-by-a-person-before-it-is-ever-run */
+   → docs/spec/remote-validation.md#a-query-is-approved-by-a-person-before-it-is-ever-run */
 .vp-kind-state {
   color: var(--amber);
 }
@@ -9267,7 +9267,7 @@ button.rv.rv {
 }
 /* A `state` step reads the deployed store, which is the one kind whose query this
    card does not carry the consent for.
-   → docs/spec/36-remote-validation.md#a-query-is-approved-by-a-person-before-it-is-ever-run */
+   → docs/spec/remote-validation.md#a-query-is-approved-by-a-person-before-it-is-ever-run */
 .cd-kind-query {
   color: var(--amber);
 }

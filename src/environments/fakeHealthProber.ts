@@ -1,7 +1,7 @@
 import { parseHealthReport, unreadable, type EnvironmentHealthReport } from './health.js';
 import type { EnvironmentHealthProber } from './healthProber.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export class FakeEnvironmentHealthProber implements EnvironmentHealthProber {
   readonly asked: string[] = [];

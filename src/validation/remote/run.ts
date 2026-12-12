@@ -21,7 +21,7 @@ import {
 } from './tenants.js';
 import { atCommand } from '../../environments/readingExtensions.js';
 
-// → docs/spec/36-remote-validation.md#the-press
+// → docs/spec/remote-validation.md#the-press
 
 interface RemoteRunDeps {
   store: Store;
@@ -418,7 +418,7 @@ export class RemoteRunDesk extends EventEmitter {
   /**
    * Is this goal's work still in the deployed commit? Not *is the sha the one the sheet was assembled
    * against*: an environment that has moved **forward** still contains the work, so the reading
-   * stands. That is the whole difference from [32](docs/spec/32-local-validation.md#the-pin)'s pin,
+   * stands. That is the whole difference from [validation](docs/spec/validation.md#the-pin)'s pin,
    * where a moved checkout is a different subject — a deployed environment is *supposed* to move, and
    * a design that abandoned on sha inequality would starve any project that deploys faster than it
    * validates.

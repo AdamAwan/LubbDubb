@@ -20,7 +20,7 @@ export function validateCheck(s: StageContext): void {
     const checks = liveChecks(s.validationChecks.get(origin) ?? []);
     // A set the operator has not accepted is not work yet: the rows exist, the bench draws them as
     // proposed, and dispatching one would put an agent on a procedure nobody agreed to.
-    // → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work
+    // → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work
     if (!checkSetReleased({ record: s.validationPlans.get(origin) ?? null, checks })) continue;
 
     for (const check of checks) {
@@ -28,7 +28,7 @@ export function validateCheck(s: StageContext): void {
       // it holds a slot in front of a step no agent can take, and blocks nothing while it does. It
       // stays where an operator can see it — unrun and handed to the fleet — rather than becoming an
       // agent sitting in front of somebody's day.
-      // → docs/spec/20-validation.md#an-inline-person-and-a-deferred-one-are-not-the-same-step
+      // → docs/spec/validation.md#an-inline-person-and-a-deferred-one-are-not-the-same-step
       if (!fleetWillRun(check)) continue;
       if (claimIsLive(check, s.now, s.validationClaimMinutes)) continue;
 

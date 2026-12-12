@@ -1,8 +1,8 @@
 # Proposal — video proof for several goals at once
 
 **Status: under discussion.** Recording is built on both channels: a local validation records itself
-([32](../v1/32-local-validation.md#the-recording)), and so does a remote validation run
-([36](../v1/36-remote-validation.md#the-runs-recording)). Videos seek
+([validation](../spec/validation.md#the-recording)), and so does a remote validation run
+([remote-validation](../spec/remote-validation.md#the-runs-recording)). Videos seek
 ([16](../v1/16-http-api.md#byte-ranges)) and age out
 ([store](../spec/store.md#recording-retention)). What follows is not built.
 
@@ -10,7 +10,7 @@
 
 There is one dev environment per machine, so local recordings queue one goal at a time. A hosted
 environment could take many goals at once, but one live run per `(environment, tenant)` is the lock
-([36](../v1/36-remote-validation.md#uniqueness-is-environment-tenant-enforced-in-sql)), and a run is
+([remote-validation](../spec/remote-validation.md#uniqueness-is-environment-tenant-enforced-in-sql)), and a run is
 one goal's sheet — so goals that arrived together still record one after another.
 
 ## Direction

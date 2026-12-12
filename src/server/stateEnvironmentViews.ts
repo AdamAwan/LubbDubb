@@ -164,7 +164,7 @@ type GoalWatchRecords = Parameters<typeof watchOutcome>[0];
 /**
  * One goal's watch rolled up to one answer — the one builder the snapshot and the discuss route both
  * call. Null where no environment declares a `watch`, for the windows' reason.
- * → docs/spec/29-post-deploy-watch.md#the-outcome
+ * → docs/spec/post-merge.md#the-outcome
  */
 export function goalWatchOutcome(
   environments: readonly EnvironmentConfig[],
@@ -193,7 +193,7 @@ export function readGoalWatchRecords(store: System['store'], goalRef: string): G
 /**
  * Each goal's watch rolled up to one answer, folded here once so the goal page and anything else that
  * draws it read the same one, off the windows the window view was resolved from.
- * → docs/spec/29-post-deploy-watch.md#the-outcome
+ * → docs/spec/post-merge.md#the-outcome
  */
 export function buildGoalWatchOutcomes(
   environments: EnvironmentConfig[],
@@ -262,7 +262,7 @@ function buildRemoteSheets(
   // The way from a reading to the transcript of the agent that produced it, walked here: a reading
   // carries the run it came through, a run carries the task it was dispatched as, and a task carries
   // the agent. The tasks are the caller's own list rather than a lookup per reading — one statement a
-  // snapshot already ran. → docs/spec/36-remote-validation.md#the-reading-an-agent-produced
+  // snapshot already ran. → docs/spec/remote-validation.md#the-reading-an-agent-produced
   const taskOfRun = new Map(runs.map((run) => [run.id, run.taskId]));
   const agentOfTask = new Map(tasks.map((task) => [task.id, task.agentId]));
   const newest = new Map<string, RemoteReadingView>();
@@ -370,7 +370,7 @@ function remoteRecordingUrl(
  * Where a **sheet row's** capture can be looked at, keyed on the run and the row rather than on the
  * check. A run that declined to overwrite a check somebody else settled keeps its reading — and the
  * screen it took — here, and until this existed that screen was reachable only on disk.
- * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+ * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
  */
 function remoteCaptureUrl(
   reading: { runId: string | null; rowId: string; capture: string | null },

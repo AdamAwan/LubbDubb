@@ -347,7 +347,7 @@ Six things file a tracker item: unrecorded **work**, a **brief**, a **bug** an o
 **app error** pressed on the Errors tab ([39](../v1/39-app-errors.md#the-presses)), a **repo lesson**
 too large to make as a pull request ([41](../v1/41-repo-lessons.md#a-pull-request-or-a-ticket)), and a
 **local validation that failed on the integration branch**, filed as a bug against its goal
-([32](../v1/32-local-validation.md#when-it-fails)). All six go through `ActionSink.createIssue`
+([validation](validation.md#when-it-fails)). All six go through `ActionSink.createIssue`
 ([15](../v1/15-integrations.md)), and none of them asks a model to run a `gh` / `az` command.
 
 - **What the harness must supply is the one thing nothing else can infer: which tracker.**
@@ -423,7 +423,7 @@ and the pickup states, plus **`blockers`** (nothing can be filed from this deplo
   no tag and the gate is off, and a fixed sentence saying "carrying the watch tag" would be a claim the
   call could not make good.
 
-The `file` skill ([20](../v1/20-validation.md#the-skill)) carries the rubric a ticket has to meet, which is
+The `file` skill ([validation](validation.md#the-skill)) carries the rubric a ticket has to meet, which is
 the goal check's bar ([issue-pickup](issue-pickup.md#the-comment-on-the-ticket)) and the same one `clarify`
 rewrites against — written in `file` because that is where a ticket is drafted, and copied word for
 word into `clarify`, because a plugin skill cannot include another's text. The two are edited
@@ -445,7 +445,7 @@ what it read. A seed rather than a payload, because what is filed still has to b
 sends, and because the point of carrying the numbers is that the fleet is handed them rather than a
 paraphrase somebody retyped. Nothing about the arm changes: the relation back to the story is a field
 on `IssueCreateInput` there as here, and never a sentence in a prompt.
-→ [29](../v1/29-post-deploy-watch.md#what-a-finding-does)
+→ [post-merge](post-merge.md#what-a-finding-does)
 
 Four things differ, each for a reason worth keeping:
 
@@ -592,19 +592,19 @@ these checks" and "close this ticket" in the same breath, and the second is an i
 first. It is read off the **bench** rather than off the verdict — a `flagged` verdict would hold the
 close for good on a goal with one failing check, and the operator's way of saying "I am done with
 this" is the row, marked done or declined. That is also why `ValidationReadyDesk` runs above this desk
-in the pulse. → [24](../v1/24-environments.md#the-bench-asks-for-one-thing-at-a-time)
+in the pulse. → [environments](environments.md#the-bench-asks-for-one-thing-at-a-time)
 
 The second is an environment gate, where one is configured: with `arrival.opens` naming `close_out`,
 the row waits until the goal's work has actually reached somewhere a person can look at it. Nothing
 gates it on a deployment that configured no environment, which is the default.
-→ [24](../v1/24-environments.md#what-an-arrival-means)
+→ [environments](environments.md#what-an-arrival-means)
 
 A third exists and is **off**: an environment declaring `watch.holds: ["close_out"]` withholds the row
 until its post-deploy watch on that goal has settled. It is the stricter thing a team opts into, and
 it is off for the reason the gate is kept off the Needs-you rail — a 48-hour hold on every delivered
 goal would put every goal on the bench in a state nobody can act on. What the row carries by default
 instead is a sentence saying what the watch is reporting.
-→ [29](../v1/29-post-deploy-watch.md#it-holds-nothing-unless-asked)
+→ [post-merge](post-merge.md#it-holds-nothing-unless-asked)
 
 Both hold the **file** arm only, and only for a row that does not exist yet. Everything that settles a
 row still runs, so a ticket closed by hand while a goal is held still discharges an obligation filed
@@ -630,7 +630,7 @@ detail states the counts and lists what is outstanding with its reasons — refr
 when the row was filed. That is the moment worth putting it: a chip on a screen is something an
 operator may not be looking at, and this row is put in front of them at the point they are about to
 close the ticket. Marking it done then costs a note. It blocks nothing.
-→ [20](../v1/20-validation.md)
+→ [validation](validation.md)
 
 **"Closed" is read as "no longer in the open set", two ways**, because the providers disagree about
 what a closed issue looks like. Azure DevOps keeps reporting the work item with a closed state;
@@ -673,7 +673,7 @@ Three things about it are deliberate:
 
 The note the validation flag costs is asked of this verb too, for the reason it is asked of Done: the
 flag is about the goal, not about which verb settles the row, and a button that closed the item in
-silence would be the way around the rule. → [20](../v1/20-validation.md)
+silence would be the way around the rule. → [validation](validation.md)
 
 **Clearing the delivery retracts it.** An operator who deleted the row put the goal back into
 production, and an open obligation to close its ticket then points at work that is not finished. The
@@ -700,7 +700,7 @@ nothing said on Thursday that nobody ever ran them.
 `ValidationReadyDesk` runs once a pulse ([pulse](pulse.md)) and files a `validate` task for
 every goal with a standing delivery whose checks include one a **person** still has to run. Standalone
 — no `part_id` — so it blocks nothing, which is also what validation itself promises
-([20](../v1/20-validation.md)): a row on a list starts nothing and holds nothing.
+([validation](validation.md)): a row on a list starts nothing and holds nothing.
 
 **What counts as a person's.** Everything outstanding except a check an operator handed to the fleet
 and which has not come back: rule `validate-check` is about to dispatch that one, and a bench row
@@ -764,7 +764,7 @@ Tests: `test/validationReady.test.ts`.
   clean, wearing the `DESK_SETTLED` marker so an operator's own verdict is never overwritten by one.
   It holds nothing and dispatches nobody — the one thing it offers that costs the fleet anything is a
   **bug**, behind an operator's click, and that click is the whole bound on the subsystem.
-  → [29](../v1/29-post-deploy-watch.md#the-bench-row)
+  → [post-merge](post-merge.md#the-bench-row)
 - **The unseen-story report**: `kind: 'unwatched'`, a null `agentId` for the close-out sweep's
   reason, and **one row per Feature rather than one per story** — a cascade that missed four stories
   is one thing an operator does about it, and four rows would be the rail burying one press under

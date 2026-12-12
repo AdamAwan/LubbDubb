@@ -59,7 +59,7 @@ export const validationReport: ToolFactory = ({ deps, task, ok }) => ({
     // A capture asserts nothing and never goes green on its own: the row reaches *captured, waiting
     // to be looked at*, carrying the image, and becomes passed or failed only when a person records
     // a reading. A result is declared, never derived, and an image is not a declaration.
-    // → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+    // → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
     const next = deps.store.validation.recordValidationResult(origin, check.id, {
       state: result,
       note,

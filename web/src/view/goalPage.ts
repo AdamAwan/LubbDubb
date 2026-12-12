@@ -451,7 +451,7 @@ export const GOAL_TAB_OF: Record<GoalSection, GoalTab> = {
      the local run that answers some of them by hand, and the sheet an environment's
      run answers the rest from — a sheet row carries a check's `sourceId` and writes
      its outcome back onto that check. One list, so one pane.
-     → docs/spec/36-remote-validation.md */
+     → docs/spec/remote-validation.md */
   validation: 'validate',
   localValidation: 'validate',
   remoteValidation: 'validate',

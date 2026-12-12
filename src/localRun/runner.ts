@@ -16,7 +16,7 @@ import type { LocalRunPolicy } from './policy.js';
 import { staleness } from './staleness.js';
 import { RESUME_RULES, RUN_RULES, STOP_RULES, STOP_RULES_ALONE, phaseOf, refreshRules } from './prompts.js';
 
-// → docs/spec/23-local-runs.md
+// → docs/spec/local-runs.md
 
 const TAIL_LINES = 200;
 

@@ -64,7 +64,7 @@ export function LocalValidation({
         </i>
         {/* What tells this apart from the check set above it: that one is the set, this is an
             agent's run at the machine in front of them — and what it does not do, which is answer
-            any of them. → docs/spec/32-local-validation.md */}
+            any of them. → docs/spec/validation.md#local-validation */}
         <span className="cn-more">
           one agent, in your own dev environment — it writes no reading on the checks above
         </span>
@@ -117,7 +117,7 @@ export function RunStrip({
       : (view.state.world.issues.find((i) => `issue:${String(i.number)}` === run.originRef)?.title ?? null);
   /* The press asks first where a live run is on another goal or has fallen behind the branch: what
      it starts is the machine's *one* dev environment, so the question is which goal gets it.
-     → docs/spec/23-local-runs.md */
+     → docs/spec/local-runs.md */
   const gaps = remoteRunGaps(view.state.config.environments, page.remoteSheets, page.environments);
   const onValidate = async (): Promise<void> => {
     const question = validateLocallyQuestion(issue.number, run);
@@ -132,7 +132,7 @@ export function RunStrip({
     <section className="cn-runstrip">
       <LocalRunRow issue={issue} offer={offer} onValidate={onValidate} onRefused={setRefusal} />
       {/* One line per environment with a page: where it stands, and the one answer it asks for.
-          → docs/spec/36-remote-validation.md#the-ok */}
+          → docs/spec/remote-validation.md#the-ok */}
       {page.remoteSheets.map((sheet) => (
         <SheetOkRow
           key={sheet.environment}
@@ -395,7 +395,7 @@ export function RemoteValidation({
   }
   const waiting = open.rows.filter((r) => r.awaitingApproval).length;
   /* The same count the gate's own button carries, said on the header so an operator scanning the
-     pane knows a press is waiting without opening it. → docs/spec/36-remote-validation.md */
+     pane knows a press is waiting without opening it. → docs/spec/remote-validation.md */
   const pressable = pressableRows(open);
   return (
     <section className="cn-card" id="cn-remote-validation">

@@ -3,7 +3,7 @@ import { absentOr, strictObject } from '../schemaErrors.js';
 import type { ValidationCheck } from '../types.js';
 import { validateOriginParts } from './fleet.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 export function validationReportTarget(
   originRef: string | null,
@@ -88,7 +88,7 @@ const RETIRED_RESULT = 'handback';
  * before the run and read here — which is the whole of what separates it from an agent volunteering
  * an image beside its own green row. That direction is the one the capture rule was written against,
  * and it is why a capture may ride a `passed` here and nowhere else.
- * → docs/spec/20-validation.md#proof
+ * → docs/spec/validation.md#proof
  */
 export function demandsProof(check: Pick<ValidationCheck, 'proof'>): boolean {
   return check.proof !== null && check.proof.trim() !== '';

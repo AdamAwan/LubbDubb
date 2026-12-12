@@ -267,6 +267,20 @@ What v1 had and v2 does not, one line each.
 - **The Insights tabs and their routes** (window, spend breakdown and trend, allowance, reliability,
   throughput, causes, `/api/api-errors`): one reading answers `/api/insights`
   ([insights](insights.md#what-it-replaces)).
+- **The plan-verdict bench row** (_Say whether the plan for #N turned out right_, kind `outcome`):
+  an open one is declined at boot ([environments](environments.md#the-order-in-the-pulse)).
+- **`watch_declare`** and the plan sheet's ruling on its pending changes
+  (`POST /api/issues/:number/watch-proposals/:checkId`): the tool answers with a refusal naming
+  `watch_plan`, and its pending rows are deleted on boot
+  ([post-merge](post-merge.md#while-the-work-happens-nothing-is-asked)).
+- **Watch rows on a remote validation sheet**: the `signal` and `measure` row kinds, their
+  per-environment digest approvals and `POST /api/issues/:number/remote-validation/:environment/watch-queries/:queryId`;
+  `signal` and `measure` in `permits` are dropped with a warning
+  ([remote-validation](remote-validation.md#the-watch-is-not-on-the-sheet)).
+- **Remote validation's assembly pre-flight and selector-offering cache**: `RemoteRunner` and its
+  fake, the offering refresh, the `remote_selector_offerings` table (dropped on boot) and the
+  `validation_checks.area` and `.expects` columns (rebuilt away); an area is a `suite` step's
+  ([remote-validation](remote-validation.md#how-a-check-comes-to-have-an-area)).
 
 ## What is built
 

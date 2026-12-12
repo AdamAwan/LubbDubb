@@ -159,7 +159,7 @@ function EnvironmentRows({ page, only }: { page: GoalPageView; only: string | nu
  * the watch shared a pane, so that the two surfaces could not disagree about which
  * environment a reading came from; the heading carries that now — a watch reading is never
  * drawn without the environment it was read in.
- * → docs/spec/29-post-deploy-watch.md#in-the-cockpit
+ * → docs/spec/post-merge.md#the-watch-in-the-cockpit
  */
 export function WatchWindow({
   watch,

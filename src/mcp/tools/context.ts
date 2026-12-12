@@ -158,7 +158,7 @@ export interface McpToolDeps {
    * `validation.checkSets`. The fence on the authoring tools: absent is **off**, because the two rules
    * that brief an agent to call them are off there too, and a tool that stays callable with nothing
    * asking for it writes a set no rule will ever propose.
-   * → docs/spec/20-validation.md#the-authoring-gate
+   * → docs/spec/validation.md#the-authoring-gate
    */
   checkSets?: boolean;
   permissions?: PermissionDesk;
@@ -178,7 +178,7 @@ export interface McpToolDeps {
   watch?: WatchDryRunner;
   /**
    * Some environment declares a `watch`: the one answer the plan's hint, `assess_issue`'s reply and `watch_plan`'s
-   * gate read. → docs/spec/29-post-deploy-watch.md#the-planner-at-plan-time-writes-a-hint. Absent is *none*.
+   * gate read. → docs/spec/post-merge.md#the-planner-at-plan-time-writes-a-hint. Absent is *none*.
    */
   watchHintRequired?: boolean;
   /** The configured environments, for `watch_plan`'s source refusals. */
@@ -204,7 +204,7 @@ export interface McpToolDeps {
    * What the configured environments declare they can drive, which is the whole of who carries a
    * validation step. Absent is *nothing declared*, so every step is a person's — the direction this
    * has to fail in, because a step wrongly given to a fleet that cannot carry it is dispatched, held
-   * and blocking nothing. → docs/spec/20-validation.md#who-carries-a-step
+   * and blocking nothing. → docs/spec/validation.md#who-carries-a-step
    */
   stepCapabilities?: StepCapabilities;
   /**

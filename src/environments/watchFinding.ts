@@ -17,7 +17,7 @@ import { watchPeriod } from './exposure.js';
 import { declaredSource } from './watchSource.js';
 import type { WatchPeriod } from './watchResult.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 type WatchFindingStep =
   | { kind: 'file'; originRef: string; title: string; detail: string }
@@ -83,7 +83,7 @@ export interface WatchWindowReading {
   verdict: WatchWindowVerdict;
   /**
    * Some check's closing reading is asked of a person and still in grace: the window has not settled
-   * for the outcome. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+   * for the outcome. → docs/spec/post-merge.md#a-source-only-the-operator-can-run
    */
   awaiting: boolean;
   /**
@@ -248,7 +248,7 @@ function findingDetail(window: WatchWindow, settled: boolean, regressed: Regress
  * What the close-out's detail says about the watch, or **null where there is
  * nothing to say**. Reporting, never gating: the row is filed and the ticket is
  * closable whatever this sentence says, and the detail is rewritten every pulse.
- * → `docs/spec/20-validation.md#saying-so-on-the-bench`
+ * → `docs/spec/validation.md#saying-so-on-the-bench`
  *
  * @public read by the close-out pass, which carries it and does not act on it
  */

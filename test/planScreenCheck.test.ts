@@ -10,7 +10,7 @@ import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { Issue, Plan, WorldSnapshot } from '../src/types.js';
 import { spentAppraisalAttempts } from './support/plans.js';
 
-// → docs/v1/20-validation.md#who-carries-a-step
+// → docs/spec/validation.md#who-carries-a-step
 
 const NO_BROWSER: EnvironmentConfig[] = [{ name: 'acceptance', at: 'echo sha' }];
 

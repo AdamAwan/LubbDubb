@@ -34,7 +34,7 @@ import type { Agent, ValidationCheck } from '../src/types.js';
  * A check's test plan: one ordered journey through the delivered goal, each step assigned off what
  * the deployment declares rather than guessed, and an inline person's step segmenting the run.
  *
- * → docs/spec/20-validation.md#the-test-plan
+ * → docs/spec/validation.md#the-test-plan
  */
 
 const GOAL = 'issue:12';

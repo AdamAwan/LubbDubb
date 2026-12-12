@@ -32,7 +32,7 @@ function authoringAppendix(s: StageContext, root: string, plan: Plan): string {
 /**
  * The assessor's third output: the post-deploy watch, where some environment declares one and a
  * `delivered` verdict would ask for it. Appended after the check set's fold, so the order the prompt asks
- * for is the order the turn is safe in. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+ * for is the order the turn is safe in. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
  */
 function watchAppendix(s: StageContext, root: string, plan: Plan): string {
   if (s.watchPlanNote === '') return '';

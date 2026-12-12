@@ -151,7 +151,7 @@ export interface StageContext {
   /**
    * `validation.checkSets`. Read by rule `issue-assess` as well as by the two rules it gates, because
    * the assessor's second output is a check set and the fold asking for it is appended to its prompt.
-   * → docs/spec/20-validation.md#the-authoring-gate
+   * → docs/spec/validation.md#the-authoring-gate
    */
   checkSets: boolean;
   /** `lessons.minGoals` is on: the remedy ask says what a repeat miss can turn into. → 41-repo-lessons.md */

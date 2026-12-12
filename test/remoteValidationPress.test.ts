@@ -31,7 +31,7 @@ import type { RemoteRowOutcome, StateQueryInput, ValidationCheckInput, Validatio
 const NO_CAPTURES = join(tmpdir(), 'lubbdubb-no-captures');
 
 /*
- * The press, the pin and the lock. → docs/spec/36-remote-validation.md#the-press
+ * The press, the pin and the lock. → docs/spec/remote-validation.md#the-press
  *
  * Every test here injects `FakeStateReader`, `FakeTenantKeeper`, `FakeEnvironmentProber` and
  * `FakeEnvironmentObserver`: the defaults are the command implementations, so a test that configures
@@ -568,7 +568,7 @@ test('the outcome vocabulary stays passed | failed | blocked, whatever a tenant�
 /*
  * The routes, at the seam an operator actually reaches them through. Every handler is wrapped in
  * `checked(schemas, handler)` and a refusal is a returned value and a status, never a throw.
- * → docs/spec/36-remote-validation.md#routes
+ * → docs/spec/remote-validation.md#routes
  */
 
 function server(): System {
@@ -746,7 +746,7 @@ test('waiving is not a route here: the sheet’s retire path is validation’s o
 
     /* Retiring a check is validation's own route and settles on one press — the reason it used to
        demand went the way of the result note, for the same reason. What this test is about is that
-       the *sheet* has no retire path of its own. → docs/spec/20-validation.md */
+       the *sheet* has no retire path of its own. → docs/spec/validation.md */
     const nothingSaid = await app.inject({ method: 'POST', url: `${url}/waive`, payload: {} });
     assert.equal(nothingSaid.statusCode, 200, 'a waive settles through validation’s own route');
 

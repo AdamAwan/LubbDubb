@@ -13,7 +13,7 @@ import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { ActionSink, IssueCommentInput, SendResult } from '../src/sink/actionSink.js';
 import type { WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 const HALLWAY: EnvironmentConfig[] = [{ name: 'hallway', at: 'unused', arrival: { comment: true } }];
 

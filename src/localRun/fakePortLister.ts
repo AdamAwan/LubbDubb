@@ -1,6 +1,6 @@
 import type { PortLister, PortOwner } from './ports.js';
 
-// → docs/spec/23-local-runs.md
+// → docs/spec/local-runs.md
 
 export class FakePortLister implements PortLister {
   readonly calls: PortOwner[] = [];

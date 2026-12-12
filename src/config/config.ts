@@ -181,7 +181,7 @@ interface RemoteValidationPolicy {
    * goal is an unreviewed test nobody maintains and nobody can attribute, failing mysteriously
    * against a product that moved on — a second suite grown by accident. Thirty days, and the sweep
    * that applies it names what it removed.
-   * → docs/spec/36-remote-validation.md#the-one-off-script
+   * → docs/spec/remote-validation.md#the-one-off-script
    */
   scriptGraceMs: number;
   /**
@@ -189,13 +189,13 @@ interface RemoteValidationPolicy {
    * one thing that leaves the machine: the link on a posted capture. Null — the default — posts the
    * comment without one, because the harness does not otherwise know its own address and the only
    * one it can name is a loopback, which in a ticket is a dead end dressed as a link.
-   * → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+   * → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
    */
   captureLinkBase: string | null;
   /**
    * The operator's own tenant per environment, answering where the environment declares `tenantEnv`.
    * Operator layer only: the project file refuses it.
-   * → docs/spec/36-remote-validation.md#an-operators-own-tenant
+   * → docs/spec/remote-validation.md#an-operators-own-tenant
    */
   tenants?: Readonly<Record<string, string>>;
 }

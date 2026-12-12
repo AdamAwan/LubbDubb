@@ -41,7 +41,7 @@ export interface EnvironmentHealthReading {
 
 /**
  * Where one environment's `at` probe last said it is. `changedAt` is when the harness noticed the
- * head move — null for the first head it ever read, which is no deploy. → docs/spec/24-environments.md#the-head
+ * head move — null for the first head it ever read, which is no deploy. → docs/spec/environments.md#the-head
  */
 export interface DeployedHead {
   environment: string;
@@ -80,7 +80,7 @@ export interface GoalEnvironmentReach {
  * three regions of production read as the one place they are. The laggard governs, exactly as
  * several commits printed by one environment's `at` do: the group holds the goal's work only
  * when every environment in it does. Computed on the server off the same rows the per-environment
- * card draws, so the two cannot disagree. → docs/spec/24-environments.md#groups
+ * card draws, so the two cannot disagree. → docs/spec/environments.md#groups
  */
 export interface GoalGroupReach {
   group: string;

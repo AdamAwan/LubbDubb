@@ -37,7 +37,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
     }),
   );
 
-  /** → docs/spec/29-post-deploy-watch.md#discussing-an-outcome */
+  /** → docs/spec/post-merge.md#discussing-an-outcome */
   app.post(
     '/api/discussions/:number/watch-outcome',
     checked({ params: IssueNumberParams }, ({ params, reply }) => {

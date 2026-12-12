@@ -263,7 +263,7 @@ function WorkPane({
  * runner — the machine in front of the operator, then each environment the goal has a sheet for —
  * and each of those draws *runs*: a press, and what the last few carried. A runner panel never
  * re-lists the checks, which is what made three cards read as three sets of tests.
- * → docs/spec/17-cockpit.md#the-validate-pane, docs/spec/36-remote-validation.md
+ * → docs/spec/17-cockpit.md#the-validate-pane, docs/spec/remote-validation.md
  */
 function ValidatePane({
   page,
@@ -304,7 +304,7 @@ function ValidatePane({
           queues behind it. → docs/spec/17-cockpit.md#the-validate-pane */}
       <LocalValidation page={page} view={view} actions={actions} fold={folds.localValidation} />
       {/* A sheet is assembled for an arrival and answers rows of the set above it, so it is
-          drawn with the set rather than with the arrival. → docs/spec/36-remote-validation.md */}
+          drawn with the set rather than with the arrival. → docs/spec/remote-validation.md */}
       <RemoteValidation
         page={page}
         view={{ ...view, sheetEnvironment: showing }}
@@ -340,7 +340,7 @@ function ClosePane({
       <Environments page={page} actions={actions} now={view.now} fold={folds.environments} only={showing} />
       {/* Every part against every environment, unscoped: the rows above are one environment's and
           this is the question they cannot ask. It says its own account out loud, so there is no
-          second copy of that line on the pane. → docs/spec/24-environments.md */}
+          second copy of that line on the pane. → docs/spec/environments.md */}
       <GoalReachMatrix page={page} />
       <div className="cn-gcols">
         <div className="cn-stack">
@@ -368,7 +368,7 @@ function ClosePane({
  * The post-deploy watch: what this goal declared should be asked of a live environment, and
  * what the window opened on its arrival has read back. Last, and after the close, because a
  * watch opens on an arrival in production — which for most deployments happens *after* the
- * work is closed. → docs/spec/29-post-deploy-watch.md, docs/spec/17-cockpit.md#the-panes
+ * work is closed. → docs/spec/post-merge.md#the-post-deploy-watch, docs/spec/17-cockpit.md#the-panes
  */
 function WatchPane({
   page,

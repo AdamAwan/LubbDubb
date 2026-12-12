@@ -48,12 +48,12 @@ re-litigated:
 
 | Not                       | Because                                                                                                                                                                                                                               |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A plan                    | A plan decomposes **one** issue into parts and cuts a branch per part ([planning](planning.md)). A sequence orders issues somebody else already wrote, creates nothing, and cuts no branch.                                              |
+| A plan                    | A plan decomposes **one** issue into parts and cuts a branch per part ([planning](planning.md)). A sequence orders issues somebody else already wrote, creates nothing, and cuts no branch.                                           |
 | A priority                | `issuePriorityLabels` says which of two eligible items claims scarce headroom first. This says one of them is not eligible yet. Ranking never withholds work; a sequence does. → [precedence](#precedence)                            |
 | A workflow state          | `pickupStates` is the operator's statement about their board. The harness never writes a state on the strength of a sequence — the hold is harness-side and invisible to the tracker. → [what it never writes](#what-it-never-writes) |
-| A verdict about a Feature | The feature board composes no sentence of its own ([17](../v1/17-cockpit.md#the-feature-summary)) and neither does this. A sequence is an ordering with a stated reason, not a reading of how the Feature is going.                         |
+| A verdict about a Feature | The feature board composes no sentence of its own ([17](../v1/17-cockpit.md#the-feature-summary)) and neither does this. A sequence is an ordering with a stated reason, not a reading of how the Feature is going.                   |
 | A dependency graph        | Nothing here is transitive reasoning over the repo. The edges are what the tracker's links say plus what one agent read in the items' own text, and both are recorded as such. → [two sources](#where-the-order-comes-from)           |
-| Automatic                 | An order holds work once a person has accepted it, or while one proposed at `full` waits for their answer. → [an unanswered order holds](#an-unanswered-order-holds)                                                                                              |
+| Automatic                 | An order holds work once a person has accepted it, or while one proposed at `full` waits for their answer. → [an unanswered order holds](#an-unanswered-order-holds)                                                                  |
 
 ## Where the order comes from
 
@@ -224,7 +224,7 @@ feature runs as a queue, one wave landing before the next starts. The overlap th
 only available to something that can stack, and a story cannot. **Giving stories a base on their
 predecessor's branch is the change that would earn the looser rule back**, and it is not built —
 stacked branches bring their own trap, since a stacked squash commit is an ancestor of nothing and
-[counts as no landing](../v1/24-environments.md#what-counts-as-a-landing).
+[counts as no landing](environments.md#what-counts-as-a-landing).
 
 "Settled" is `issue.state !== 'open'`, plus a predecessor the world does not hold at all, which errs
 towards satisfied — the direction every uncertainty here errs in.
@@ -508,8 +508,8 @@ Four things have an opinion about which story is worked next. In force order, st
 | ---- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | 1    | A goal's priority flag        | An operator naming one goal the priority is a standing instruction about that goal.                                |
 | 2    | The operator's drag           | Dragging a **held** story to the top is the operator saying "go now" — an explicit override of the harness's hold. |
-| 3    | The sequence                  | The hold — accepted, or proposed and unanswered at `full`.                                                                                                          |
-| 4    | `issuePriorityLabels`, number | Ranking among what is already eligible. It never withholds anything.                         |
+| 3    | The sequence                  | The hold — accepted, or proposed and unanswered at `full`.                                                         |
+| 4    | `issuePriorityLabels`, number | Ranking among what is already eligible. It never withholds anything.                                               |
 
 Rows 1 and 2 already rank ahead of the natural order (`src/dispatcher/priorityOverride.ts`,
 `src/dispatcher/goalPriority.ts`). They also **clear the hold**: an origin the operator has flagged or

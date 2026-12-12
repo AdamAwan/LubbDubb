@@ -16,7 +16,7 @@ import { foldCapture, foldRowOutcome, parseRunReport, type RowOutcome, type RunR
 import { atCommand } from '../../environments/readingExtensions.js';
 import { noteFailedReading } from '../sendBack.js';
 
-// → docs/spec/36-remote-validation.md#the-report-is-the-only-source-of-row-outcomes
+// → docs/spec/remote-validation.md#the-report-is-the-only-source-of-row-outcomes
 
 interface ReadingDeps {
   store: Store;
@@ -98,7 +98,7 @@ export class RemoteReadingDesk {
    * The report, folded into a reading per confirmed row and a reading on the checks those rows stand
    * for — attributed to whichever instrument ran it — and then the run settled. The deployed sha is read from `at` again here — the
    * start of it is already on the row — because a run that finished against a different build is
-   * the thing [the asymmetry](docs/spec/36-remote-validation.md#the-environment-moved-asymmetry)
+   * the thing [the asymmetry](docs/spec/remote-validation.md#the-environment-moved-asymmetry)
    * cuts on.
    *
    * @public the seam `remote_validation_report` settles a carried-out run through
@@ -176,7 +176,7 @@ export class RemoteReadingDesk {
     // here for the same reason the report tool reads it: a row the fleet drove unwatched goes green
     // on an agent's word unless something makes it hand the screen back. It tightens an instrument
     // that already ran and never creates a row of its own, so a check with no instrument is
-    // untouched by it. → docs/spec/20-validation.md#proof
+    // untouched by it. → docs/spec/validation.md#proof
     const owes = instrument !== null && demandsProof(check);
     const folded =
       screen || owes ? await this.withScreen(pass.run, check, asserted, pass.report, screen) : (asserted as RowOutcome);
@@ -231,7 +231,7 @@ export class RemoteReadingDesk {
       // a check somebody else settled — a reading somebody took is theirs — and until this column
       // existed that decline also threw the image away, because the only URL the cockpit could
       // build came off the check row. The file is kept either way, so the row that actually holds
-      // it names it. → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+      // it names it. → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
       capture: folded.capture ?? null,
     });
   }
@@ -507,7 +507,7 @@ function listingBlockedRows(store: Store, run: RemoteRun): Set<string> {
 // agent itself at the browser, which reports the same way and is worth `agent`. A check
 // declaring more than one is read as the strongest: the reviewed instrument over the throwaway,
 // and a program anybody can read afterwards over an agent's afternoon. They are never folded
-// into one word. → docs/spec/36-remote-validation.md#a-check-the-agent-drives-itself
+// into one word. → docs/spec/remote-validation.md#a-check-the-agent-drives-itself
 function rowInstrument(steps: ValidationCheck['steps']): 'spec' | 'script' | 'agent' | null {
   if (stepArea(steps) !== null) return 'spec';
   if (stepScript(steps) !== null) return 'script';

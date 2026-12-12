@@ -6,7 +6,7 @@ import { Button } from '../components/button.js';
 import { Tag, type TagTone } from '../components/tag.js';
 import { plural } from '../view/plural.js';
 
-// → docs/spec/36-remote-validation.md#the-ok
+// → docs/spec/remote-validation.md#the-ok
 
 const STATUS: Record<OkStatus, { word: string; tone: TagTone | undefined }> = {
   'needs-you': { word: 'needs you', tone: 'amber' },

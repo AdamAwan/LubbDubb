@@ -276,7 +276,7 @@ function LocalQueueChip({ queue, actions }: { queue: LocalQueueGlance; actions: 
 
 /* Present whenever an environment declares a tenant command, so what is configured
    is one click away; it reads as running only while one is. The live output is
-   in the panel. → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs */
+   in the panel. → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs */
 function Tenants({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element | null {
   const commands = view.state.tenantCommands;
   if (commands.length === 0) return null;

@@ -21,7 +21,7 @@ import type {
   ValidationPlanRecord,
 } from '../src/types.js';
 
-// → docs/spec/20-validation.md#the-authoring-gate
+// → docs/spec/validation.md#the-authoring-gate
 
 const NOW = '2025-01-01T00:00:00.000Z';
 

@@ -24,7 +24,7 @@ import type { Agent, RemoteSheetRow, ValidationCheckInput, ValidationStep } from
 /*
  * The run's own selector listing: taken by the run agent in its pinned checkout, handed back as a
  * **path**, and the one thing that writes `matched`.
- * → docs/spec/36-remote-validation.md#the-report-is-the-only-source-of-row-outcomes
+ * → docs/spec/remote-validation.md#the-report-is-the-only-source-of-row-outcomes
  *
  * Two things are pinned here above all others. The tool has **no field naming a selector and no
  * count**, so a denominator can never come off what an agent said — a path says where a file is and

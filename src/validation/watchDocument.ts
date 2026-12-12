@@ -10,7 +10,7 @@ import {
   missingUntilRefusal,
 } from './watchQueryShape.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 const MAX_SIGNALS = 20;
 

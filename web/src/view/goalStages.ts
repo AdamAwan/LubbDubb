@@ -97,7 +97,7 @@ export function validationStage(page: Pick<GoalPageView, 'issue'>): GoalStage {
  * one reading to the gate that waits on them.
  *
  * It computes no verdict: a group's status is the roll-up the server already shipped.
- * → docs/spec/24-environments.md#groups
+ * → docs/spec/environments.md#groups
  *
  * @public the seam the Environments card and the close-out's reading are drawn from
  */
@@ -146,7 +146,7 @@ export function reachBands(page: Pick<GoalPageView, 'environments' | 'groups'>):
  * What the close-out is waiting on. It reads the delivery and the tail first — the obligation
  * this tab *is* — and falls back to the reach the close is owed against, because a goal that
  * has arrived nowhere is not a goal whose close-out is outstanding, it is one whose close-out
- * cannot be asked for yet. → docs/spec/24-environments.md#the-bench-asks-for-one-thing-at-a-time
+ * cannot be asked for yet. → docs/spec/environments.md#the-bench-asks-for-one-thing-at-a-time
  */
 export function closeStage(page: CloseInputs): GoalStage {
   const { issue } = page;
@@ -160,7 +160,7 @@ export function closeStage(page: CloseInputs): GoalStage {
 }
 
 /* Counted in places rather than in commands: a goal that has reached one region of production
-   has not reached production. → docs/spec/24-environments.md#groups */
+   has not reached production. → docs/spec/environments.md#groups */
 function reachStage(page: CloseInputs): GoalStage {
   const envs = reachBands(page);
   if (envs.length === 0) return { reading: 'not reached', tone: 'grey', done: null };
@@ -225,7 +225,7 @@ export function watchStage(page: WatchInputs): GoalStage {
  * One window's every check, folded to a word. The reduction is one-directional and that is the
  * whole of the care here: `regressed` first, then anything not `clean` reads *not read*, and only
  * a window whose every check came back clean says so. A reading with space for one word must never
- * fold an unread environment into an all-clear. → docs/spec/29-post-deploy-watch.md#in-the-cockpit
+ * fold an unread environment into an all-clear. → docs/spec/post-merge.md#the-watch-in-the-cockpit
  */
 function watchFold(window: GoalWatchView): 'regressed' | 'not read' | 'clean' {
   const verdicts = window.checks.map((c) => c.reading?.verdict ?? null);

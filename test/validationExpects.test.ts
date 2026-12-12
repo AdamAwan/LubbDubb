@@ -20,7 +20,7 @@ import type { RemoteSheetRow, ValidationCheck, ValidationCheckInput, ValidationS
  * Both the area and the expectation are read off the step and off nothing else; the columns that
  * once held them are retired (`test/validationColumnRetirement.test.ts`).
  *
- * → docs/spec/36-remote-validation.md#an-expected-spec-the-runner-does-not-offer
+ * → docs/spec/remote-validation.md#an-expected-spec-the-runner-does-not-offer
  */
 
 const ENVIRONMENT = 'acceptance';

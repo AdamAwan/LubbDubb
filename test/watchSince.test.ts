@@ -18,7 +18,7 @@ import type { GoalWatchInput } from '../src/types.js';
  * The time bound. A watch query with none answers about the whole retention
  * period, which contains the very occurrences the work was for — so the check
  * reports the defect it fixed, for ever, and the numbers are right.
- * → docs/spec/29-post-deploy-watch.md#every-query-carries-since
+ * → docs/spec/post-merge.md#every-query-carries-since
  */
 
 const TEST_UK: EnvironmentConfig = {

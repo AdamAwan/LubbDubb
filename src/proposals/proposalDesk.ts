@@ -52,7 +52,7 @@ export class ProposalDesk {
     // a planner that legitimately declared none with an `emptyReason`, and the two must stay
     // distinguishable — so the press lands on the machinery that already exists for *send it back*,
     // carrying the operator's row-by-row words to the next planner.
-    // → docs/spec/20-validation.md#declining-a-single-row
+    // → docs/spec/validation.md#declining-a-single-row
     if (wholeSet !== null) return this.reject(id, wholeSet);
     const proposal = this.store.escalations.decideProposal(id, 'accepted', note?.trim() || null, 'human');
     if (!proposal) return null;

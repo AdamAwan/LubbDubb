@@ -11,7 +11,7 @@ import type { WatchResult } from '../../environments/watchResult.js';
 import { stateExecutor, stateExecutors } from './enabled.js';
 import type { StateQueryKind, StateReader } from './stateReader.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 interface StateReading {
   environment: string;

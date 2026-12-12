@@ -1,6 +1,6 @@
 import type { ValidationCheck, ValidationVerdict } from '../types.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 export function validationVerdict(checks: readonly ValidationCheck[]): ValidationVerdict {
   const live = liveChecks(checks);
@@ -20,7 +20,7 @@ export function validationVerdict(checks: readonly ValidationCheck[]): Validatio
     // Not clear, and not folded into `waived`. A row the operator struck at the gate is settled and
     // is owed to nobody, but a set whose only interesting check was declined has not been validated
     // — so the flag says so and the close-out line names it.
-    // → docs/spec/20-validation.md#declining-a-single-row
+    // → docs/spec/validation.md#declining-a-single-row
     declined: count('declined'),
     waived,
   };

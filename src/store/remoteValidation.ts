@@ -83,12 +83,12 @@ export const REMOTE_VALIDATION_COLUMNS: ColumnMigrations = {
   },
   // When a reseed last launched against the tenant. Later than `reseeded_at` is a reseed that did not
   // finish. No backfill: null is *none launched since the column*, which reads as not half-seeded.
-  // → docs/spec/36-remote-validation.md#a-reseed-that-did-not-finish
+  // → docs/spec/remote-validation.md#a-reseed-that-did-not-finish
   remote_tenants: { reseed_launched_at: 'TEXT' },
   // Which command a preparation is running and the runner holding it, so a restart can find the
   // command again rather than close a row whose process is still going. Null on a row from before the
   // columns, and on one whose command never launched: no process to find, so boot closes it as it
-  // always did. → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+  // always did. → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
   remote_tenant_prepares: { call: 'TEXT', launch_id: 'TEXT', pid: 'INTEGER', launched_at: 'TEXT' },
   remote_capture_posts: {},
 };
@@ -569,7 +569,7 @@ export class RemoteValidationStore {
    * Opens the record an operator reads while the environment's own tenant commands run. Returns null
    * where one is already in flight for this environment: two reseeds of one tenant at once is the
    * clash the record exists to refuse, and the second press must be told so rather than queued behind
-   * a command it cannot see. → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+   * a command it cannot see. → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
    */
   beginTenantPrepare(environment: string): TenantPreparation | null {
     const open = this.tenantPrepare(environment);

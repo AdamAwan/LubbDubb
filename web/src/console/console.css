@@ -79,7 +79,7 @@
      an outstanding amber, and not green, because nothing has passed — the row is
      one somebody has to *look* at, which is neither of the two states either of
      those colours already mean.
-     → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at */
+     → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at */
   --cn-captured: color-mix(in srgb, var(--cn-violet) 55%, var(--cn-accent));
   --cn-captured-fill: color-mix(in srgb, var(--cn-captured) 6%, var(--cn-panel));
   --cn-captured-line: color-mix(in srgb, var(--cn-captured) 26%, var(--cn-panel));
@@ -2297,7 +2297,7 @@ a.cn-qbody {
 /* A group is the place; its environments are how the place is made. The band row reads as
    the heading it is, and its members are indented under it — drawn flat they would be four
    peers where the gate and the ticket only ever mention one.
-   → docs/spec/24-environments.md#groups */
+   → docs/spec/environments.md#groups */
 .cn-env-group > .cn-row .cn-name {
   font-weight: 650;
 }
@@ -2373,7 +2373,7 @@ a.cn-qbody {
    the hue of the answer through the shared tone classes — `cn-t-amber` for couldn't
    tell, as `.cn-watch-row` draws `unknown`, and `cn-t-grey` for nothing measured and
    still watching, the deliberately-not-a-verdict tone.
-   → docs/spec/29-post-deploy-watch.md#the-outcome */
+   → docs/spec/post-merge.md#the-outcome */
 .cn-outcome {
   background: var(--cn-tone-fill);
   border-left: 3px solid var(--cn-tone-line);
@@ -2446,7 +2446,7 @@ a.cn-qbody {
 .cn-sig-row.pending .cn-sig-stripe {
   background: var(--cn-violet-line);
 }
-/* A validation sheet's rows, drawn in the same frame. → docs/spec/36-remote-validation.md */
+/* A validation sheet's rows, drawn in the same frame. → docs/spec/remote-validation.md */
 .cn-sig-row.passed .cn-sig-stripe {
   background: var(--cn-green-line);
 }
@@ -2461,7 +2461,7 @@ a.cn-qbody {
 }
 /* A row taken out of the next press. Dimmed rather than hidden: a row an operator
    deselected is a decision they must be able to see and take back.
-   → docs/spec/36-remote-validation.md#the-cockpit */
+   → docs/spec/remote-validation.md#the-cockpit */
 .cn-sig-row.dropped .cn-sig-body {
   opacity: 0.55;
 }
@@ -2482,7 +2482,7 @@ a.cn-qbody {
 }
 /* Full-width beneath the gate's controls: the sentence belongs to the reseed
    button, and a warning wrapped into a column beside it is a warning read after
-   the press. → docs/spec/36-remote-validation.md#reseeding-is-destructive-and-the-gate-says-so */
+   the press. → docs/spec/remote-validation.md#reseeding-is-destructive-and-the-gate-says-so */
 .cn-sheet-warn {
   flex-basis: 100%;
   color: var(--cn-amber-ink);
@@ -6766,7 +6766,7 @@ button.cn-grow {
    The matrix behind the Shipped pane. A goal is checked as a whole or not at all, so
    between its first part landing and its last there is nothing to check — and the
    environment rows below can only say *how many* landings are short. This says which.
-   → docs/spec/24-environments.md */
+   → docs/spec/environments.md */
 
 .cn-reachm-grid {
   width: 100%;
@@ -6817,7 +6817,7 @@ button.cn-grow {
 /* Absent, pending and unplaced are told apart, and neither is a synonym for the other: absent is a
    probe that looked and did not find it, pending is one that has not been asked. Folding
    either into the other is the three-verdict rule broken one layer up.
-   → docs/spec/24-environments.md#the-three-verdicts */
+   → docs/spec/environments.md#the-three-verdicts */
 .cn-reachm-absent {
   background: transparent;
   border-color: var(--cn-line);
@@ -6838,7 +6838,7 @@ button.cn-grow {
   color: var(--cn-fg-faint);
 }
 /* An account, not a fault: the row is dropped from the count rather than held against the goal,
-   so it is dimmed rather than reddened. → docs/spec/24-environments.md#what-counts-as-a-landing */
+   so it is dimmed rather than reddened. → docs/spec/environments.md#what-counts-as-a-landing */
 .cn-reachm-stranded th,
 .cn-reachm-stranded td {
   background: color-mix(in srgb, var(--cn-fg) 3%, transparent);

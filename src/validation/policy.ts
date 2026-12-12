@@ -1,7 +1,7 @@
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 export interface ValidationPolicy {
   checkSets: boolean;

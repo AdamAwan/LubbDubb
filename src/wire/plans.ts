@@ -57,7 +57,7 @@ export interface ValidationResourceView extends ValidationResource {
  * A check, plus where its capture can actually be looked at. The row carries the capture's **name**;
  * a surface needs a URL, and minting one is the server's job — a cockpit that assembled the path
  * itself would be a second opinion about where the goal's validation directory is.
- * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+ * → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
  */
 export interface ValidationCheckView extends ValidationCheck {
   captureUrl: string | null;

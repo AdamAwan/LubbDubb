@@ -13,7 +13,7 @@ import {
   type TenantTail,
 } from './tenantLog.js';
 
-// → docs/spec/36-remote-validation.md#tenants
+// → docs/spec/remote-validation.md#tenants
 
 export interface TenantRequest {
   environment: string;
@@ -55,7 +55,7 @@ export function commandSteps(validate: EnvironmentConfig['validate']): TenantSte
  *
  * A command outlives the harness that started it, so each launch is named by a `TenantLaunch` the
  * caller records, and a later process `follow`s it by that record.
- * → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+ * → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
  */
 export interface TenantKeeper {
   ensure(request: TenantRequest, launched?: (launch: TenantLaunch) => void): Promise<TenantOutcome>;
@@ -182,7 +182,7 @@ export type TenantEnvironment = Record<string, string | undefined>;
 /**
  * `remoteValidation.tenants` — an operator's own tenant per environment, read only from the operator
  * layer. It answers only where the environment declares `tenantEnv`.
- * → docs/spec/36-remote-validation.md#an-operators-own-tenant
+ * → docs/spec/remote-validation.md#an-operators-own-tenant
  */
 export type OperatorTenants = NonNullable<Config['remoteValidation']['tenants']>;
 

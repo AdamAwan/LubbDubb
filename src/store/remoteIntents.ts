@@ -3,7 +3,7 @@ import type { RemoteRunIntent, RemoteRunIntentState } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/36-remote-validation.md#the-ok
+// → docs/spec/remote-validation.md#the-ok
 
 export const REMOTE_INTENT_COLUMNS: ColumnMigrations = { remote_run_intents: {} };
 

@@ -36,7 +36,7 @@ but expected Y` — on a ref the first has already moved to the right place. The
   bare `git push` would aim at the base.
 - **`GitObserver`** (`gitObserver.ts`) — the read-only seam: `presence(branch)`,
   `divergence(branch, base)`, `hasCommitsBeyond(branch, base)`, `contains(commits, heads)`
-  ([24](../v1/24-environments.md#asking-the-clone)) and `changedFiles(commit)` — the paths a commit changed
+  ([environments](environments.md#asking-the-clone)) and `changedFiles(commit)` — the paths a commit changed
   against its first parent, `null` when the clone cannot say, and refused without running `git` for
   anything that is not a commit id ([39](../v1/39-app-errors.md#frames-against-diffs)). Deliberately
   **fetch-free**; how often to refresh is the caller's decision.
@@ -107,7 +107,7 @@ The reap bounds that failure; `noLazyFetch` removes it. **`runGit` called with `
 `presence`, `divergence`, `diff`, `contains`, and the `resolveCommit` behind them. A commit the
 checkout does not hold is then simply an object git declines to look for, answered locally and at
 once, which is the case the observer's three-valued contract already covers
-([24](../v1/24-environments.md#the-three-verdicts)).
+([environments](environments.md#the-three-verdicts)).
 
 It is deliberately not the default. `fetchRemote`, the worktree writes and the pool's clones may
 legitimately talk to a remote; what may not is the read-only seam. That is the same rule as

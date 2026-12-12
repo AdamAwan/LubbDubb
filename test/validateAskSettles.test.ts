@@ -11,7 +11,7 @@ import type { HumanTask } from '../src/types.js';
 
 /* The validate bench row settles at the press that answers its last check, not at the pulse after
    it — the operator recording the reading is looking straight at the row.
-   → docs/spec/20-validation.md#saying-so-on-the-bench */
+   → docs/spec/validation.md#saying-so-on-the-bench */
 
 function build(): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-vsettle-'));

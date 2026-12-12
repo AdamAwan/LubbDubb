@@ -393,7 +393,7 @@ Validation (`PlanDocumentSchema`, zod):
 
 - `version` is literally `1`; `reason` is non-empty.
 - **At least one part is required.** The message says what to do about it (`a plan needs at least one
-  part — work that is one pull request is a plan with one part`), because the deployments most likely to
+part — work that is one pull request is a plan with one part`), because the deployments most likely to
   submit a partless document are the ones running an operator-overridden prompt.
 - `slug` matches `^[a-z0-9][a-z0-9-]*$` and is unique within the document. It is the **merge key**: an
   amended plan merges on it, so it must survive a replan.
@@ -419,17 +419,17 @@ Validation (`PlanDocumentSchema`, zod):
   refusal against today's listing would refuse exactly the declaration the bar asks for. The string a
   sheet's selectors are resolved against is the area a check's `suite` step names, written by the
   validation planner with the merged code in front of it.
-  → [36](../v1/36-remote-validation.md#how-a-check-comes-to-have-an-area)
+  → [remote-validation](remote-validation.md#how-a-check-comes-to-have-an-area)
 - `atoms` is optional and defaults to empty, and each part's `atoms` likewise. The refusals over them
   are in [Atoms](#atoms--the-pieces-a-part-is-made-of) above; an atom's `slug`, `title` and `intent`
   are non-empty, `touches` is capped like a part's, and `rejected` is capped at eight entries.
 
 `validation` is the executable form of the `verification` narrative below — how anyone checks the
 _goal_ was met, as steps rather than as a paragraph. Optional, read whatever the plan's size, and owned
-entirely by [20](../v1/20-validation.md), which states its schema, its refusals and what an amendment may do
+entirely by [validation](validation.md), which states its schema, its refusals and what an amendment may do
 to a check somebody has already run. Two things are worth knowing here: a check declares no actor, and
 a document that gives one is refused; and a check is only ever something running the _delivered_ goal
-can answer ([the bar](../v1/20-validation.md#the-bar)) — what the diff, the suite or a green build settles
+can answer ([the bar](validation.md#the-bar)) — what the diff, the suite or a green build settles
 is `acceptance`'s business, not validation's.
 
 **`watchHint`** is what _worked_ would look like once the change is running, as `intents` (each a
@@ -440,9 +440,9 @@ with both shapes or neither is refused wherever one appears. It carries no query
 executable post-deploy checks written at plan time, still parses but is not asked for: the queries are
 written by the assessor on `delivered` with `watch_plan`, against merged code, because a design that
 changes in review makes a plan-time query wrong
-([29](../v1/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks)). **Not yet built:**
+([post-merge](post-merge.md#the-assessor-on-delivered-writes-the-checks)). **Not yet built:**
 removing the block from the schema. →
-[29](../v1/29-post-deploy-watch.md#the-planner-at-plan-time-writes-a-hint)
+[post-merge](post-merge.md#the-planner-at-plan-time-writes-a-hint)
 
 `parsePlanDocument(raw)` parses JSON then validates; `validatePlanDocument(value)` validates an
 already-decoded object. The `plan_submit` tool enters at the second, the file path at the first —
@@ -472,13 +472,13 @@ cover; and it is stored on `plan_parts.coverage`. **It is prose, and nothing mat
 the `area` of any check, and it is not compared with the areas the deployed runner offers. A check's
 area comes from a `suite` step the validation planner writes, and a `coverage` part **informs that
 planner and binds nothing** — a `covers` entry is a bibliography, not a decision about what runs
-([36](../v1/36-remote-validation.md#how-a-check-comes-to-have-an-area),
-[20](../v1/20-validation.md#the-test-plan)). A part carrying one is an ordinary `code` part in every
+([remote-validation](remote-validation.md#how-a-check-comes-to-have-an-area),
+[validation](validation.md#the-test-plan)). A part carrying one is an ordinary `code` part in every
 other respect: `partSettled`, `liveParts`, `planProgress`, `partBase`, rule `plan-part` and the
 close-out roll-up all read it as the part it is, and it **holds the goal exactly as any other part
 does**. What decides whether a planner declares one at all is the bar appended to `issue-plan` and
 `issue-replan` — `testPartNote`, appended only where some environment declares a `validate.browser`
-block. → [36](../v1/36-remote-validation.md#browser-coverage-is-a-plan-part-and-it-holds-the-goal)
+block. → [remote-validation](remote-validation.md#browser-coverage-is-a-plan-part-and-it-holds-the-goal)
 
 **`diagnosis` and `approach` are separate from `reason` because they answer different questions, and one
 field asked all three answered whichever the planner reached for.** `reason` is the verdict's own
@@ -573,7 +573,7 @@ For an amendment:
 4. `store.ingestValidation`, on the same terms one layer down: merged on the check id, letters assigned
    once, and a check the amendment stopped declaring superseded rather than deleted. Written whenever
    the document carries a validation block, which is the only condition there is. →
-   [20](../v1/20-validation.md)
+   [validation](validation.md)
 
 ## Plan parts
 
@@ -660,7 +660,7 @@ work a person does by hand — flipping a setting in a console nobody gave the f
 plugging something in, a decision that is somebody else's to make. What it is **not** for is a
 rendered screen somebody has to look at: on a deployment whose fleet drives a browser that is a
 `screenshot` step on a validation check, which costs a person the judgement and not the trip
-([20](../v1/20-validation.md#who-carries-a-step)). Declared as a part instead it is never dispatched and
+([validation](validation.md#who-carries-a-step)). Declared as a part instead it is never dispatched and
 everything naming it in `dependsOn` waits on somebody's day, which is a hold the plan did not need.
 Ingestion backs each declared human part with a
 `human_tasks` row keyed on `part_id`; the part is the scheduling node and the row is the work item.
@@ -920,12 +920,12 @@ field.
 **The watch hint is a caveat on every plan that carries one**, id `watch`, labelled _How we'll know it
 worked_, with the intents or the `none` and its reason as its detail. That departs on purpose from the
 paragraph above. This box is not a warning being acknowledged. It is the operator agreeing, before
-anything is built, what the goal's [outcome](../v1/29-post-deploy-watch.md#the-outcome) will be measured
+anything is built, what the goal's [outcome](post-merge.md#the-outcome) will be measured
 against, and its detail is different on every plan. `planCaveats` raises it from the stored
 `plan.watchHint`, so it raises nothing for a plan from before hints, nor — since no hint is asked for
 there — on a deployment where no environment declares a `watch`. The words an operator writes on the
 tick reach the watch's author, appended beneath the hint as input.
-→ [29](../v1/29-post-deploy-watch.md#the-operator-ticks-the-hint)
+→ [post-merge](post-merge.md#the-operator-ticks-the-hint)
 
 `outOfScope` and `alternatives` are deliberately **not** caveats. Both are the planner being explicit
 about the shape it chose, which is what the plan sheet is for; neither goes wrong if unread, and a gate
@@ -1334,7 +1334,7 @@ wrong for any other reason too:
   live part blocked" would break in both directions, because a decline can block one part alone: it
   would escalate a one-part plan whose only part was a step the operator had just refused, and _miss_ a
   real wedge as soon as one sibling had settled, since a merged part is not a blocked one. `[merged,
-  blocked, pending]` is the ordinary shape of that, and unnoticed it stalls the goal permanently with
+blocked, pending]` is the ordinary shape of that, and unnoticed it stalls the goal permanently with
   nothing in "Needs you": `plan-part` finds no `ready` part, `rollUpPlanStatus` keeps the plan `active`
   so `issue-assess` skips it, and the route stays `parts` so no planner is owed either. A `ready` part
   counts as moving even when it is a **human** part, since the bench is where that one is visible
@@ -1346,7 +1346,7 @@ wrong for any other reason too:
   escalation for `issue:<n>:plan` **and** a recent executed one, exactly as rule `pr-ci-blocked` is. No
   agent is dispatched, because none could help. Only `active` plans: an unapproved one is already in
   front of a human, with the same fact in the ask. `wedgedPlanPrompt(issueNumber, issue, parts,
-  openPrs)` quotes the blocked parts' stored reasons — all of them, since two declines name two
+openPrs)` quotes the blocked parts' stored reasons — all of them, since two declines name two
   different steps — and words its way out for the blocker that is actually there: "clear what is
   blocking the parts" is offered only when something clearable is blocking them, because a decline is
   not a branch and clearing reaches nothing. It **names any open PR for the issue that no part claims**
@@ -1385,7 +1385,7 @@ reasoning is what they read once.
 The validation checklist rides in the same comment, and **open rather than folded** — the reasoning
 is what a reader reads once, but whether the goal was actually checked is what a reader of the thread
 next month is trying to find out, and that reader is not on the operator's machine.
-→ [20](../v1/20-validation.md)
+→ [validation](validation.md)
 
 Two fields are deliberately **not** carried: `risks` and `openQuestions`. Both are caveats _on the
 verdict_, addressed to whoever is deciding whether the work happens — and by the time anything is
@@ -1489,7 +1489,7 @@ command is in the `title` as well, for an operator who has to type it.
 ### What the session does
 
 The `/lubbdubb:plan` skill (`plugin/skills/plan/SKILL.md`, one of the plugin's eleven,
-[20](../v1/20-validation.md#the-skill)) says: read the plan, argue with it against the code, amend it,
+[validation](validation.md#the-skill)) says: read the plan, argue with it against the code, amend it,
 then stop and send them back to the cockpit. It explicitly does **not** do the work — a session that
 starts implementing has answered a question nobody asked.
 
@@ -1509,7 +1509,7 @@ Two tools on the desktop channel do the rest (→ [tool-channel](tool-channel.md
   session leaves the field out, and a goal whose coverage was missed could only be corrected by a
   replan, which is a much bigger hammer than adding one part. The note is omitted entirely where no
   environment declares a suite, for the reason it is omitted from the prompts.
-  → [36](../v1/36-remote-validation.md#the-prompts)
+  → [remote-validation](remote-validation.md#the-prompts)
 - **`plan_amend(issue, note?, …plan document)`** — the same document as `plan_submit`, validated by
   `validatePlanDocument`. The schema is one export (`src/mcp/planDocumentSchema.ts`) shared by both
   tools rather than two literals, and the object handed to `validatePlanDocument` is built once
@@ -1748,7 +1748,7 @@ and for its reason: `loadPromptTemplates` rejects only _unknown_ placeholders, s
 would be dropped in silence by every override that never learned the token. It returns the empty
 string where no environment declares a `validate.browser` block, because a planner told to declare a
 part nobody can build parks the goal behind it forever, with nothing red.
-→ [36](../v1/36-remote-validation.md#the-prompts)
+→ [remote-validation](remote-validation.md#the-prompts)
 
 ## Tests
 

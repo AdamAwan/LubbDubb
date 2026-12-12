@@ -288,7 +288,7 @@ function runLookups(ctx: DispatchContext) {
   };
 }
 
-/** What the watch's author reads off the pulse. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks */
+/** What the watch's author reads off the pulse. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks */
 export function watchLookups(
   ctx: DispatchContext,
 ): Pick<StageContext, 'watchPlans' | 'watchedGoals' | 'watchTickWords'> {

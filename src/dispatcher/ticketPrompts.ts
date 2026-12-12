@@ -103,7 +103,7 @@ export const TICKET_PROMPTS = {
       '## Findings\n\n{findings}',
     doc:
       'The **body** of the bug the harness files when a local validation that ran on the integration ' +
-      'branch \u2014 a goal validated after it merged \u2014 reports failed (docs/spec/32-local-validation.md). ' +
+      'branch \u2014 a goal validated after it merged \u2014 reports failed (docs/spec/validation.md#local-validation). ' +
       'Not a prompt: it is written straight into the tracker, so an override is house style for how such a ' +
       'bug reads. The harness adds the watch label and the relation to the goal itself, so an override ' +
       'cannot drop either. Placeholders: {number} {title} {summary} {findings} {commit}.',

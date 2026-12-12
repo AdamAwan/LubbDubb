@@ -104,7 +104,7 @@ CREATE INDEX IF NOT EXISTS remote_readings_row ON remote_readings (goal_ref, env
 -- record IS the idempotence: a capture posted twice on a re-read is worse than one
 -- never posted, and nothing about the comment itself can be read back to find out
 -- whether it went. Like an arrival's announcement, a posting is never a WorldEvent.
--- (see docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at)
+-- (see docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at)
 CREATE TABLE IF NOT EXISTS remote_capture_posts (
   run_id    TEXT NOT NULL,
   row_id    TEXT NOT NULL,

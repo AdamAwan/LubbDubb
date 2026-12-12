@@ -9,7 +9,7 @@ import { goalValidation, type GoalValidation } from '../validation/goal.js';
 import { validationPlanProposalRef } from '../validation/planApproval.js';
 import { closeOutPass } from './closeOut.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 interface CloseOutWorld {
   issues: Issue[];

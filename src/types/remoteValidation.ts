@@ -4,7 +4,7 @@ import type { WatchReadingVerdict } from './watch.js';
 
 /**
  * Why a validating environment holds no sheet for a goal, and whether an operator can set one up by
- * hand. → docs/spec/36-remote-validation.md#when-there-is-no-sheet
+ * hand. → docs/spec/remote-validation.md#when-there-is-no-sheet
  */
 export interface NoSheet {
   why: string;
@@ -41,7 +41,7 @@ export type RemoteRowKind = 'check' | 'state';
  * What a sheet row came back as. **`captured` is not a synonym for either end of the other three**:
  * a `screenshot` step asserts nothing, so the row holds a screen somebody still has to look at, and
  * a person's reading is what turns it into a pass or a failure.
- * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+ * → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
  */
 export type RemoteRowOutcome = 'passed' | 'failed' | 'blocked' | 'captured';
 
@@ -78,7 +78,7 @@ export interface RemoteSheetRow {
    * ordinary answer rather than a misconfiguration. It is folded on the server, beside the row it
    * describes, because a cockpit that worked out for itself which rows a press would touch would be
    * a second opinion drawn beside the reading.
-   * → docs/spec/36-remote-validation.md#a-row-no-press-can-read
+   * → docs/spec/remote-validation.md#a-row-no-press-can-read
    */
   idleReason: string | null;
 }
@@ -116,7 +116,7 @@ export interface RemoteReading {
    * check row's `capture` rule, for the check row's reason. It is written whether or not the run went
    * on to write the check row, because a run that declined to overwrite somebody else's reading still
    * took the picture and somebody still has to look at it.
-   * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+   * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
    */
   capture: string | null;
   readAt: string;
@@ -126,7 +126,7 @@ export interface RemoteReading {
  * That a sheet-kept capture has been posted to the goal's ticket. The row **is** the idempotence —
  * nothing about a tracker comment can be read back to find out whether it went, and a screen posted
  * twice on a re-read is worse than one never posted.
- * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+ * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
  */
 export interface RemoteCapturePost {
   runId: string;
@@ -156,7 +156,7 @@ export type RemoteRunStatus = 'pending' | 'dispatched' | 'ended' | 'abandoned';
 export type RemoteRunIntentState = 'given' | 'withdrawn' | 'consumed' | 'not_here';
 
 /**
- * An operator's OK to run one goal's sheet on one environment. → docs/spec/36-remote-validation.md#the-ok
+ * An operator's OK to run one goal's sheet on one environment. → docs/spec/remote-validation.md#the-ok
  */
 export interface RemoteRunIntent {
   goalRef: string;
@@ -174,7 +174,7 @@ export interface RemoteRunIntent {
 
 /**
  * Where one environment's validation page stands, worked out once on the server and read by both the
- * cockpit and the `validate` row's hold. → docs/spec/36-remote-validation.md#the-ok
+ * cockpit and the `validate` row's hold. → docs/spec/remote-validation.md#the-ok
  */
 export type OkStatus = 'needs-you' | 'queued' | 'running' | 'done' | 'not-here' | 'open' | 'nothing';
 
@@ -235,7 +235,7 @@ export interface RemoteRunBrief {
    * The browser MCP server the run's agent drives, with this run's own directories substituted, or
    * null where the deployment has configured none. It is folded here rather than in the rule because
    * `src/validation/remote/` is a lens as far as the dispatcher is concerned.
-   * → docs/spec/36-remote-validation.md#the-browser-the-run-drives
+   * → docs/spec/remote-validation.md#the-browser-the-run-drives
    */
   browser: ExtraMcpServer | null;
   /** Everything the agent must read, already rendered — appended to the prompt, never interpolated. */
@@ -251,7 +251,7 @@ export interface RemoteRunBrief {
  * `finishedAt` null is **still running**. `ok` is three-valued and the third value is load bearing:
  * null on a finished row is *the harness restarted while this was going*, which is not a failure and
  * not a success — the command outlived this process and what it did is not knowable from here.
- * → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+ * → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
  */
 /** Which of an environment's two tenant commands. */
 export type TenantCall = 'ensure' | 'reseed';

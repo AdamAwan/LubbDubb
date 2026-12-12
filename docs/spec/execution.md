@@ -359,10 +359,10 @@ with the pulse's.
 `readProposedAct(proposal)` re-reads the stored action into one of three `ProposedAct`s, re-checking
 the fields the effect is about to be handed rather than trusting a round trip through JSON and SQLite:
 
-| Act           | Effect                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `merge`       | `sink.mergePr({prNumber, method})`                                                                            |
-| `reply_draft` | `sink.postPrReply({prNumber, commentId, body})`, then `sink.resolvePrThread(…)` when the act says to          |
+| Act           | Effect                                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `merge`       | `sink.mergePr({prNumber, method})`                                                                         |
+| `reply_draft` | `sink.postPrReply({prNumber, commentId, body})`, then `sink.resolvePrThread(…)` when the act says to       |
 | `plan`        | `releasePlan(store, planId, originRef)` — publishes nothing; see [planning](planning.md#the-approval-gate) |
 
 `plan` is checked **before** the PR number, or an approved decomposition audits as "names no PR
@@ -645,7 +645,7 @@ something the agent can look at. `recordDispatchTask` appends them as
 merge commit and the branch.
 
 - **The merge commit, because git cannot recover it.** A squash merge leaves the branch with no
-  ancestry link to its base ([24](../v1/24-environments.md#recording-a-landing)), so an assessor holding
+  ancestry link to its base ([environments](environments.md#recording-a-landing)), so an assessor holding
   `#40 (merged)` and standing on the default branch has no route from the number to the diff but to
   search the log for it. The harness read the SHA once, when it saw the pull request close, and
   `pr_archive` ([store](store.md)) keeps it.
@@ -664,7 +664,7 @@ merge commit and the branch.
   branch follows no convention or whose pull request the provider never linked. The parts are read for
   their numbers and nothing else.
 - **The outcome is three-valued**, `GitObserver.contains`' rule
-  ([24](../v1/24-environments.md#the-three-verdicts)): merged, closed without merging, and _the harness never
+  ([environments](environments.md#the-three-verdicts)): merged, closed without merging, and _the harness never
   recorded how it ended_ for a row whose last reading was open. Folding the third into the second tells
   an assessor that work which in fact shipped was abandoned, and it writes that up as a shortfall
   against a delivered goal.

@@ -342,7 +342,7 @@ test('the landing is decided on arrival and held, however the goal moves under i
 });
 
 // ── The Shipped stage, and the matrix behind it ──
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 function env(over: Partial<GoalEnvironmentReachView> & { environment: string }): GoalEnvironmentReachView {
   return {
@@ -391,7 +391,7 @@ test('a landing on no integration branch is not reported as a goal that can neve
   const page = bare();
   /* `goalReach` drops it from `total` before counting, so it holds nothing short. Read as a
      blocker the tab would announce a dead end the harness has already stepped around.
-     → docs/spec/24-environments.md#what-counts-as-a-landing */
+     → docs/spec/environments.md#what-counts-as-a-landing */
   const stranded: GoalPageView = {
     ...page,
     environments: [env({ environment: 'staging', status: 'reached', landed: 1, total: 1, unplaced: 1 })],

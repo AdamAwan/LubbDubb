@@ -29,7 +29,7 @@ import { PULSE_PIPELINE, type PulseId } from '../src/system/pulseDesks.js';
  */
 const NO_CAPTURES = join(tmpdir(), 'lubbdubb-no-captures');
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 const PROBE_MS = 60_000;
 const NOW = Date.parse('2026-09-08T12:00:00.000Z');

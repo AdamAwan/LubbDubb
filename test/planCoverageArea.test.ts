@@ -25,7 +25,7 @@ import type { EnvironmentConfig } from '../src/environments/policy.js';
  * from is read back off the step. **A `covers` entry decides none of it**: it is a bibliography, and
  * while it was the join a check became automatable by accident.
  *
- * → docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area
+ * → docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area
  */
 
 const NOW = Date.parse('2026-09-08T12:00:00.000Z');

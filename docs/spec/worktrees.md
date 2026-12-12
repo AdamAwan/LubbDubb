@@ -133,7 +133,7 @@ else left to give ([below](#reclaiming-a-stranded-slot)).
 
 Five dispatches need a repository and no branch: the goal appraisal ([issue-pickup](issue-pickup.md)), the
 **planner** ([planning](planning.md)), the assessment, a handed-over validation check
-([20](../v1/20-validation.md)), and a local validation ([32](../v1/32-local-validation.md)) — which is the one of
+([validation](validation.md)), and a local validation ([validation](validation.md#local-validation)) — which is the one of
 them cut from a **commit** rather than a branch, because the branch it is about moves while it runs
 and a plan written against a different tree from the one being driven is the failure that feature's
 whole pin exists to prevent. Each is told not to commit or push anything, and each is cut from the
@@ -226,11 +226,11 @@ nothing.
 ## The checkout a local run uses
 
 `ensurePreview(ref)` — one fixed directory under `localRunRoot`, detached at whatever `ref` resolves
-to, for the machine's one dev environment ([23](../v1/23-local-runs.md#the-checkout)). It reports the commit
+to, for the machine's one dev environment ([local-runs](local-runs.md#the-checkout)). It reports the commit
 it put the checkout at as well as the directory: a ref names a branch and a branch moves, so the run
 records where it stands and the watch can say how far behind it has fallen. `previewCommit(ref)` is the
 same resolution with nothing touched — for a refresh to ask before it pays for a reset it may not need
-([23](../v1/23-local-runs.md#refreshing-the-code-under-a-running-environment)).
+([local-runs](local-runs.md#refreshing-the-code-under-a-running-environment)).
 
 On `WorktreeManager` because this class is the only thing that hands out a directory, and **not a pool
 slot** for three reasons that each matter. It is outside `worktreeRoot`, because `slots()` counts every
