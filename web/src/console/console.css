@@ -11476,3 +11476,193 @@ span.cn-gl-dot {
 .cn-ins-rs-is-picky .cn-ins-rs-bar {
   background: var(--cn-amber);
 }
+
+/* Asks split on the line, numbered with the rail beside it. */
+.cn-ny-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 12px;
+  align-items: start;
+}
+.cn-gl-num {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--cn-amber);
+  color: var(--cn-bg);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+.cn-gl-signal {
+  padding-left: 3px;
+  background: var(--cn-panel);
+}
+.cn-gl-signal.cn-gl-lit {
+  border-color: var(--amber-line);
+  background: var(--amber-fill);
+}
+.cn-gl-signal.cn-on {
+  border-color: var(--cn-accent);
+}
+.cn-gl-peek {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 6;
+  width: 280px;
+  padding: 10px 12px;
+  border: 1px solid var(--cn-line-hi);
+  border-radius: var(--r-md);
+  background: var(--cn-panel-2);
+  box-shadow: 0 10px 28px var(--shadow);
+  color: var(--cn-fg);
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+.cn-gl-signal:hover .cn-gl-peek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cn-gl-peek em {
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  font-style: normal;
+  text-transform: uppercase;
+  color: var(--cn-amber-ink);
+}
+.cn-gl-peek strong {
+  font-size: 13px;
+}
+.cn-gl-peek span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-rail {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 12px 8px;
+}
+.cn-ny-rail-head {
+  margin: 0 10px 4px;
+  font-size: var(--label-size-sm);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  color: var(--cn-fg-dim);
+}
+.cn-ny-split.cn-ny-split-shut {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.cn-ny-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cn-ny-rail-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--cn-fg-dim);
+  cursor: pointer;
+}
+.cn-ny-rail-toggle:hover {
+  color: var(--cn-fg);
+  border-color: var(--cn-line-hi);
+}
+.cn-ny-rail-shut {
+  padding: 10px 6px;
+}
+.cn-ny-rail-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 12px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-rail-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-ny-rail-group em {
+  flex: none;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--cn-fg-faint);
+}
+.cn-ny-rail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--cn-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.cn-ny-rail-row:hover,
+.cn-ny-rail-row.cn-gl-lit {
+  background: var(--cn-panel-2);
+}
+.cn-ny-rail-row.cn-on {
+  border-color: var(--cn-accent);
+}
+.cn-ny-rail-row b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-ny-rail-row em {
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  font-style: normal;
+  text-transform: uppercase;
+  color: var(--cn-amber-ink);
+}
+.cn-gl-peek.cn-ny-rail-peek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: fixed;
+  left: auto;
+}
+.cn-ny-modal-count {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--cn-fg-dim);
+}
+@media (max-width: 720px) {
+  .cn-ny-split,
+  .cn-ny-split.cn-ny-split-shut {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cn-ny-rail {
+    position: static;
+    max-height: none;
+  }
+}

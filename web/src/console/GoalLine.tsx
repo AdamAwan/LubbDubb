@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX, ReactNode } from 'react';
+import type { CSSProperties, JSX } from 'react';
 import { isUrgent, type NeedRow } from '../view/needsYou.js';
 import {
   LINE_JOIN,
@@ -19,8 +19,8 @@ import { Logo } from '../components/Logo.js';
 import { Icon } from '../components/icons.js';
 import { plural } from '../view/plural.js';
 import { Asleep } from './goalLineSnooze.js';
-import { HEAD, Labels, REASON, ROW, STATE_WORD, type Placed } from './goalLineLabels.js';
-import { Callout, type CalloutControl } from './goalLineCallout.js';
+import { HEAD, Labels, REASON, ROW, STACK, STATE_WORD, stackOf, type Placed } from './goalLineLabels.js';
+import { Peek } from './askRail.js';
 import { Express, Halo, Sparks, gold } from './goalLinePriority.js';
 import { OwnerStop, featureKey, moduleKey, type Head } from './goalLineOwners.js';
 
@@ -82,12 +82,12 @@ function place(goals: readonly LineGoal[], pressed: ReadonlyMap<string, boolean>
       y += ROW;
       lastFeature = featureKey(whole);
     }
-    const at = y;
+    const at = y + stackOf(goal) / 2;
     const why = reasonOf(goal);
-    y += ROW + (why === null ? 0 : REASON);
+    y += ROW + stackOf(goal) + (why === null ? 0 : REASON);
     const parts = shown.map((part) => {
-      const row = { part, y, why: reasonOf(part) };
-      y += ROW + (row.why === null ? 0 : REASON);
+      const row = { part, y: y + stackOf(part) / 2, why: reasonOf(part) };
+      y += ROW + stackOf(part) + (row.why === null ? 0 : REASON);
       return row;
     });
     return { goal, y: at, open, parts, heads, from: featureY, why };
@@ -207,6 +207,13 @@ function Tracks({ rows, height }: { rows: readonly Placed[]; height: number }): 
 const signalClass = (on: boolean, busy: boolean, urgent: boolean): string =>
   classes('cn-gl-signal', on && 'cn-on', busy && 'cn-gl-signal-busy', urgent && 'cn-gl-signal-urgent');
 
+/** The queue's number for each ask, the ask under the pointer, and how the pointer reports it. */
+interface Hover {
+  order: ReadonlyMap<string, number>;
+  hovered: string | null;
+  onHover: (id: string | null) => void;
+}
+
 function Train({
   train,
   y,
@@ -214,6 +221,9 @@ function Train({
   priority,
   selected,
   onPick,
+  order,
+  hovered,
+  onHover,
 }: {
   train: LineTrain;
   y: number;
@@ -221,7 +231,7 @@ function Train({
   priority?: boolean;
   selected: string | null;
   onPick: (row: NeedRow) => void;
-}): JSX.Element | null {
+} & Hover): JSX.Element | null {
   const style = { left: `${String((at ?? x(train.at)) / 10)}%`, top: y };
   const first = train.asks[0];
   const busy = train.working.length > 0;
@@ -248,23 +258,38 @@ function Train({
       </span>
     );
   }
-  const on = train.asks.find((ask) => ask.id === selected);
-  const next = on === undefined ? first : (train.asks[(train.asks.indexOf(on) + 1) % train.asks.length] ?? first);
-  const urgent = train.asks.find(isUrgent)?.priority;
+  const n = train.asks.length;
   return (
-    <BareButton
-      usage="escalation.expand"
-      className={classes(signalClass(on !== undefined, busy, urgent !== undefined), gold(priority, 'cn-gl-ringed'))}
-      style={style}
-      aria-pressed={on !== undefined}
-      title={`${train.label} — ${(on ?? first).summary ?? (on ?? first).title}`}
-      onClick={() => onPick(next)}
-    >
-      <i className="cn-gl-dot cn-gl-stopped" />
-      <span className="cn-gl-kind">{KIND_LABEL[(on ?? first).kind]}</span>
-      {train.asks.length > 1 && <b>{train.asks.length}</b>}
-      <Sparks on={priority} />
-    </BareButton>
+    <>
+      {train.asks.map((ask, k) => {
+        const on = ask.id === selected;
+        return (
+          <BareButton
+            key={ask.id}
+            usage="escalation.expand"
+            className={classes(
+              signalClass(on, busy, isUrgent(ask)),
+              ask.id === hovered && 'cn-gl-lit',
+              gold(priority, 'cn-gl-ringed'),
+            )}
+            style={{ ...style, top: y + (k - (n - 1) / 2) * STACK }}
+            aria-pressed={on}
+            aria-label={`${String(order.get(ask.id) ?? '')} ${KIND_LABEL[ask.kind]} — ${ask.title}`}
+            onMouseEnter={() => onHover(ask.id)}
+            onMouseLeave={() => onHover(null)}
+            onClick={() => onPick(ask)}
+          >
+            {busy && <i className="cn-gl-dot cn-gl-stopped" />}
+            <i className="cn-gl-num">{order.get(ask.id)}</i>
+            <span className="cn-gl-kind">{KIND_LABEL[ask.kind]}</span>
+            <span className="cn-gl-peek" role="tooltip">
+              <Peek row={ask} />
+            </span>
+            {k === 0 && <Sparks on={priority} />}
+          </BareButton>
+        );
+      })}
+    </>
   );
 }
 
@@ -310,19 +335,6 @@ function Reason({ text, y }: { text: string | null; y: number }): JSX.Element | 
   );
 }
 
-/** Where the train holding the selected ask stands on the map, or null where no train holds it. */
-function anchorOf(rows: readonly Placed[], selected: string | null): { x: number; y: number } | null {
-  if (selected === null) return null;
-  const has = (train: LineTrain): boolean => train.asks.some((ask) => ask.id === selected);
-  for (const row of rows) {
-    for (const { part, y } of row.parts) {
-      if (has(part)) return { x: part.state === 'done' ? JOIN - 2 * BEND : x(part.at), y };
-    }
-    if (has(row.goal)) return { x: x(row.goal.at), y: row.y };
-  }
-  return null;
-}
-
 const drawGoal = (row: Placed): boolean =>
   !row.open || row.goal.at <= LINE_PLAN || row.goal.at >= LINE_JOIN || row.goal.asks.length > 0;
 
@@ -333,13 +345,17 @@ function GoalTrain({
   row,
   selected,
   onPick,
+  hover,
 }: {
   row: Placed;
   selected: string | null;
   onPick: (row: NeedRow) => void;
+  hover: Hover;
 }): JSX.Element | null {
   if (!drawGoal(row)) return null;
-  return <Train train={row.goal} y={row.y} priority={row.goal.priority} selected={selected} onPick={onPick} />;
+  return (
+    <Train train={row.goal} y={row.y} priority={row.goal.priority} selected={selected} onPick={onPick} {...hover} />
+  );
 }
 
 interface StripProps {
@@ -351,9 +367,7 @@ interface StripProps {
   onAgent: (id: string) => void;
   onFeature: (issueNumber: number) => void;
   onGoal: (ref: string) => void;
-  /** The selected ask's card, floated under its train; null leaves the line bare. */
-  callout: ReactNode;
-  control: CalloutControl;
+  hover: Hover;
 }
 
 export function GoalLineStrip({
@@ -365,11 +379,9 @@ export function GoalLineStrip({
   onAgent,
   onFeature,
   onGoal,
-  callout,
-  control,
+  hover,
 }: StripProps): JSX.Element {
   const { rows, height } = place(line.goals, pressed);
-  const anchor = callout === null ? null : anchorOf(rows, selected);
   return (
     <section className="cn-card cn-gl" aria-label="Goals in flight, and where each is stopped">
       {line.goals.length === 0 ? (
@@ -403,27 +415,22 @@ export function GoalLineStrip({
                 {row.goal.snoozed !== null ? (
                   <Asleep goal={row.goal} y={row.y} left={x(row.goal.at) / 10} onGoal={onGoal} />
                 ) : (
-                  <GoalTrain row={row} selected={selected} onPick={onPick} />
+                  <GoalTrain row={row} selected={selected} onPick={onPick} hover={hover} />
                 )}
                 <Worker train={row.goal} y={row.y} priority={row.goal.priority} onAgent={onAgent} />
-                {drawGoal(row) && <Reason text={row.why} y={row.y} />}
+                {drawGoal(row) && <Reason text={row.why} y={row.y + stackOf(row.goal) / 2} />}
                 {row.parts.map(({ part, y, why }) => {
                   const at = part.state === 'done' ? { at: JOIN - 2 * BEND } : {};
                   return (
                     <span key={part.key}>
-                      <Train train={part} y={y} selected={selected} onPick={onPick} {...at} />
+                      <Train train={part} y={y} selected={selected} onPick={onPick} {...hover} {...at} />
                       <Worker train={part} y={y} onAgent={onAgent} {...at} />
-                      <Reason text={why} y={y} />
+                      <Reason text={why} y={y + stackOf(part) / 2} />
                     </span>
                   );
                 })}
               </span>
             ))}
-            {anchor !== null && (
-              <Callout at={{ x: anchor.x, y: anchor.y + ROW / 2 + 4 }} control={control}>
-                {callout}
-              </Callout>
-            )}
           </div>
         </div>
       )}

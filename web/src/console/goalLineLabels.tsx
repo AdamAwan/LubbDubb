@@ -16,6 +16,9 @@ export const HEAD = 26;
 export const ROW = 30;
 /** The room under a train for its urgent ask's reason, two lines at most. */
 export const REASON = 34;
+/** The room each ask past a train's first takes, stacked one stop per ask. */
+export const STACK = 26;
+export const stackOf = (train: LineTrain): number => Math.max(0, train.asks.length - 1) * STACK;
 
 export const STATE_WORD: Record<LineTrain['state'], string> = {
   stopped: 'stopped on you',
@@ -85,7 +88,7 @@ export function Labels({
               goal.snoozed !== null && 'cn-gl-label-snoozed',
               gold(goal.priority, 'cn-gl-label-priority'),
             )}
-            style={{ height: ROW }}
+            style={{ height: ROW + stackOf(goal) }}
           >
             {goal.parts.length > 0 ? (
               <BareButton
@@ -117,7 +120,10 @@ export function Labels({
           {why !== null && <div style={{ height: REASON }} />}
           {parts.map(({ part, why: partWhy }) => (
             <div key={part.key}>
-              <div className={classes('cn-gl-label cn-gl-part', has(part) && 'cn-on')} style={{ height: ROW }}>
+              <div
+                className={classes('cn-gl-label cn-gl-part', has(part) && 'cn-on')}
+                style={{ height: ROW + stackOf(part) }}
+              >
                 <PartName part={part} />
                 <em>{STATE_WORD[part.state]}</em>
               </div>
