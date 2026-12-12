@@ -13,6 +13,7 @@
     "postinstall": "node --import tsx scripts/installFfmpeg.ts || exit 0",
     "spec:index": "node --import tsx scripts/specMap.ts index",
     "spec:map": "node --import tsx scripts/specMap.ts map",
+    "spec:owners": "node --import tsx scripts/specMap.ts owners",
     "spec:report": "node --import tsx scripts/specMap.ts report",
     "build": "node --import tsx scripts/tsc.ts -p tsconfig.json",
     "dev": "node --import tsx --watch src/server/main.ts",

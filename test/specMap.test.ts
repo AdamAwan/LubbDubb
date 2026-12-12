@@ -2,7 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { RETIRED_SPEC_NAMES, buildMap, indexedReadme, isStub, readSpecs } from '../scripts/specMap.js';
+import {
+  RETIRED_SPEC_NAMES,
+  buildMap,
+  indexedReadme,
+  isStub,
+  ownersQuestion,
+  readSpecs,
+  unchangedOwners,
+} from '../scripts/specMap.js';
 import { REPO_ROOT as ROOT } from './support/paths.js';
 
 test('every spec declares a summary and an owns list in its frontmatter', () => {
@@ -55,4 +63,42 @@ test('a file under a retired name is only a stub pointing at a spec', () => {
     [],
     'A retired spec name holds more than a stub. Move what it says into the spec that owns it.',
   );
+});
+
+test('every spec owns at least one path, and its title names a thing rather than a change', () => {
+  const map = buildMap(ROOT);
+  const owning = new Set(map.owner.values());
+  const bad = readSpecs(ROOT).flatMap((s) => [
+    ...(owning.has(s.file)
+      ? []
+      : [`${s.file}: owns no path — name the code it owns, or fold it into the spec that does`]),
+    ...(/^(?:\d|(?:Proposals?|Stages?|Changes?|Migrat\w*|Remov\w*|v\d)\b)/i.test(s.title)
+      ? [`${s.file}: "# ${s.title}" names a change, not a thing that exists`]
+      : []),
+  ]);
+
+  assert.deepEqual(bad, [], 'docs/spec/development.md#what-a-spec-is');
+});
+
+test('the owner check names each owning spec a change left untouched, in one question', () => {
+  const owners = unchangedOwners(
+    [
+      'src/supervisor/runner.ts',
+      'src/supervisor/menus.ts',
+      'src/supervisor/CLAUDE.md',
+      'docs/spec/moves.md',
+      'src/nowhere.ts',
+    ],
+    ROOT,
+  );
+
+  assert.deepEqual(
+    owners.map((o) => [o.spec.file, o.paths]),
+    [['supervisor.md', ['src/supervisor/runner.ts']]],
+  );
+  assert.match(
+    ownersQuestion(owners),
+    /src\/supervisor\/runner\.ts, owned by supervisor \(docs\/spec\/supervisor\.md\)/,
+  );
+  assert.equal(ownersQuestion(unchangedOwners(['src/supervisor/menus.ts', 'docs/spec/moves.md'], ROOT)), '');
 });

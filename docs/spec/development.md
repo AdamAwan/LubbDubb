@@ -22,6 +22,10 @@ keeps them honest, the one gate every change passes, the test seam, and the scri
 - **Every spec declares a `summary` and the paths it `owns:` in its frontmatter, every glob there matches a path, and the index in `docs/README.md` is the one that frontmatter generates.** → [§](#the-ownership-map) · `test/specMap.test.ts`
 - **A spec is named by a slug that was never retired; a file under a retired name is only a stub pointing at the spec that replaced it.** → [§](#slugs) · `test/specMap.test.ts`
 - **Every document in `docs/spec/` opens with `## Invariants`, each line linking its section and its test or saying `_no test_`.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
+- **Every spec owns at least one path, and its title names a thing rather than a change.** → [§](#what-holds-the-documentation-honest) · `test/specMap.test.ts`
+- **A spec list that mirrors code — the tool tables, the supervisor's event kinds, the feed's row kinds, the top bar's tabs, the config reference's keys and defaults — names exactly what the code has.** → [§](#what-holds-the-documentation-honest) · `test/specMirrors.test.ts`
+- **The owner check names every spec that owns a changed path and was itself left unchanged, in one question; the Stop hook and the CI report both go through it.** → [§](#what-holds-the-documentation-honest) · `test/specMap.test.ts`
+- **The Stop hook asks once per diff, and the CI report never fails the build** — a check that cannot be satisfied teaches empty spec edits. → [§](#what-holds-the-documentation-honest) · _no test_
 - **A backticked repository path in a specification exists; a path not yet written is in italics, and an italic path does not exist.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **Every relative link in `docs/`, `docs/spec/` and `docs/proposals/` resolves, its anchor included; `CLAUDE.md` stays under 400 lines and the root lists each directory note.** → [§](#what-holds-the-documentation-honest) · `test/docsReferences.test.ts`
 - **A guard is added only when it has no false positive on the tree as it stands**, and its message says what to do instead. → [§](#guards) · _no test_
@@ -47,9 +51,6 @@ keeps them honest, the one gate every change passes, the test seam, and the scri
    removal.
 5. **Each fact has one owner.** Other specs link to it. Where two systems meet, the spec on the side
    that defines the contract owns the handoff and the other links.
-
-> **Not yet built:** a Stop hook and CI check that ask per owning spec, and tests for lists that mirror code and for a spec's shape. The
-> [spec-shape proposal](../proposals/spec-shape.md) holds the plan until each lands.
 
 ## Slugs
 
@@ -84,7 +85,7 @@ owns:
 
 `summary` is a one-line string, quoted as YAML allows; `area` is `core`, `cockpit`, `fleet turns` or
 `integrations`, the group the index lists it under; `owns` is a list of globs (`*` within a
-segment, `**` across segments, `{a,b}` alternatives), or `owns: []`. A path is owned by the spec whose matching glob is
+segment, `**` across segments, `{a,b}` alternatives), and a spec owns at least one path. A path is owned by the spec whose matching glob is
 most specific: an exact path beats any wildcard, and otherwise the longer literal prefix before the
 first wildcard wins. Paths mapped are those under `src/`, `web/src/`, `scripts/`, `.claude/` and
 `.github/`.
@@ -99,6 +100,11 @@ cut in the wrong place.
   spec's title, `area` and `summary`. A spec added, renamed or re-summarised is followed by this
   command; `test/specMap.test.ts` fails while the table is stale.
 - `npm run spec:map [path…]` prints each path and its owner, `-` for none.
+- `npm run spec:owners [--markdown] [path…]` takes changed paths (as arguments, or one per line on
+  stdin) and names each spec that owns one of them while its own file is not among them. Plain, it
+  prints the one question the Stop hook asks, or nothing; with `--markdown`, the report CI writes. A
+  `CLAUDE.md` is a note, not code, and prompts no owner. Both callers go through this one entry, so
+  the hook and CI cannot disagree about who owns a path.
 - `npm run spec:report` prints the consolidation report: paths two specs claim equally, globs that
   match nothing, specs that own nothing, specs worth folding together (small ones, and ones most of
   whose paths another spec's broader glob would take without them), and the unowned paths by
@@ -161,17 +167,45 @@ behaviour: the lens properties (`test/workGraph.test.ts`, `test/stacks.test.ts`,
 Each exists because no behavioural test can fail on the property: a hand-rolled caller resolution
 works right up until it works for the wrong agent.
 
+**Lists that mirror code are tested against it**, both ways, by `test/specMirrors.test.ts`: the
+tool tables in [tool-channel](tool-channel.md#the-tools) against `MCP_TOOL_NAMES` and
+`DESKTOP_TOOL_NAMES`; the tool and event tables in [supervisor](supervisor.md#tools) against
+`SUPERVISOR_TOOL_NAMES` and `SupervisorEventKind`; the row kinds in [feed](feed.md#rows) against
+`FeedKind`; the top bar's tabs in [feed](feed.md#navigation), in order, against `NAV_TABS` and
+`TAB_LABEL`; and every `Key` row of [configuration](configuration.md#reference) against `DEFAULTS` —
+each key is a config key, each default written as one literal is the code's, and every top-level key
+has a row or a heading. A default the table states in words ("unset", "21 days") is not compared. The
+test reads a table as the first one under its heading, so a list that moves under another heading
+moves the test with it.
+
+**A spec has a shape**, checked by `test/specMap.test.ts` and `test/docsReferences.test.ts`: it opens
+with `## Invariants`, the index lists it, it owns at least one path once the most specific glob has
+won, and its title names a thing — not a number, and not starting with _Proposal_, _Stage_, _Change_,
+_Migration_, _Removal_ or a version.
+
 What a test cannot decide — whether prose describes code that exists — the Stop hook
 `.claude/hooks/spec-reminder.sh` asks about, once per diff, when a Claude Code session ends on a
-branch that differs from `v2`:
+branch that differs from `v2`. It maps every path the branch changed (against its merge-base with
+`origin/v2`, untracked files included) through [the ownership map](#the-ownership-map) with
+`npm run spec:owners`:
 
-- `src/` or `web/src/` changed and no document in `docs/spec/` did: update the owning spec, or say in
-  a line why nothing it states changed;
-- `docs/spec/` gained text with no code change and no "Not yet built" marker added: mark it, or say
-  it only corrects the spec to the code.
+- a changed path whose owning spec did not change: one question naming every such owner, "This
+  touches `src/supervisor/…`, owned by supervisor (`docs/spec/supervisor.md`): update it, or say why
+  not". "No behaviour change" in one line is an answer;
+- otherwise, `docs/spec/` gained text with no `src/` or `web/src/` change and no "Not yet built"
+  marker added: mark it, or say it only corrects the spec to the code.
 
-It blocks the stop once; the reply ends the turn. It reaches every Claude Code session in the
-repository, the fleet's workers included, and nothing else.
+It blocks the stop once per diff — the diff's hash goes into `lubbdubb-spec-stamp` in the git
+directory, so the reply ends the turn and the same diff never asks twice. A hook that could not be
+satisfied would teach agents to make empty spec edits. It is silent when `node` or `tsx` is missing.
+It reaches every Claude Code session in the repository, the fleet's workers included, and nothing
+else.
+
+**CI runs the same check** on a pull request, for what the hook cannot reach — an edit by hand,
+another tool, a session with hooks off. The `Owning specs (report only)` step of the `quality` job
+in `.github/workflows/ci.yml` pipes the pull request's diff (`base...head`, from a full-history
+checkout) through `npm run spec:owners -- --markdown` into the job summary. It reports and never
+fails the build; it fails once the map has settled and false alarms are rare.
 
 ### Guards
 

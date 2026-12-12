@@ -1069,6 +1069,18 @@ model call and a worktree spent rediscovering a number in the branch name.
 No outbound capability is involved: the agent makes the link with a tool it already has, and
 `guidance` is the channel that tells it how.
 
+### Keys another spec specifies
+
+These blocks are specified, defaults and all, by the spec that owns what they switch; this list only
+names them.
+
+| Key                                           | Specified in                                            |
+| --------------------------------------------- | ------------------------------------------------------- |
+| `issueSequencing`, `issueSequenceMaxChildren` | [story-sequencing](story-sequencing.md#configuration)   |
+| `remoteValidation`                            | [remote-validation](remote-validation.md#configuration) |
+| `localQueue`                                  | [local-queue](local-queue.md#configuration)             |
+| `pets`                                        | [pets](pets.md#configuration)                           |
+
 ## Secrets
 
 Credentials are **never** read from `Config` or from `lubbdubb.config.json`, so a secret cannot be
