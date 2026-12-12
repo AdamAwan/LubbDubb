@@ -310,6 +310,27 @@ export function folded(goal: LineGoal): LineGoal {
   return { ...goal, asks, working, ...(asks.length === goal.asks.length ? {} : { state: 'stopped' as const }) };
 }
 
+/**
+ * A folded module's or feature's row carries every train under it as one, at the first station anything
+ * under it is stopped or worked at, its asks in queue order, so folding hides rows and never an ask. A
+ * snoozed goal stays out of it, as it is out of the open line's stops.
+ */
+export function foldedOwner(
+  key: string,
+  label: string,
+  goals: readonly LineGoal[],
+  order: ReadonlyMap<string, number>,
+): LineTrain | null {
+  const trains = goals.filter((g) => g.snoozed === null).map(folded);
+  if (trains.length === 0) return null;
+  const asks = trains.flatMap((g) => g.asks).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  const working = trains.flatMap((g) => g.working);
+  const busy = trains.filter((g) => g.asks.length > 0 || g.working.length > 0);
+  const at = Math.min(...(busy.length > 0 ? busy : trains).map((g) => g.at));
+  const state = asks.length > 0 ? 'stopped' : working.length > 0 ? 'moving' : 'waiting';
+  return { key, label, at, state, asks, working, pr: null };
+}
+
 /** The goal's own train carries the agents on the branches an urgent goal keeps hidden. */
 export function withHidden(goal: LineGoal, shown: readonly LineTrain[]): LineGoal {
   const hidden = goal.parts.filter((part) => !shown.includes(part)).flatMap((part) => part.working);

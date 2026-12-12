@@ -581,7 +581,8 @@ card names them rather than pretending to a destination it has not got.
 ## The Pets page
 
 The page is the `pets` `ConsoleTab` (`?tab=pets`), a **place** rather than a panel over whatever was in
-front. No tab on the top bar leads to it ([feed](feed.md#navigation)); it opens from a link. It is the **only**
+front. No tab leads to it: a paw beside the top bar's menu does ([feed](feed.md#navigation)), drawn only where
+pets are on, and its address (`?tab=pets`, or the old `?panel=pets` alias) still opens it. It is the **only**
 pets surface, and it answers the subsystem's two questions in the order they are asked: **what you have**
 ([your pets](#your-pets), the collection and every control over it) and then **what exists** (the
 catalogue). `PetsPage` is the composition of those two and holds no state of its own; the fetch and the

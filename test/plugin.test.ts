@@ -20,7 +20,6 @@ import {
   discussPrompt,
   featurePrompt,
   localRunPrompt,
-  questionPrompt,
   SKILL_NAMES,
 } from '../web/src/cockpit/desktopLink.js';
 
@@ -109,7 +108,6 @@ test('the cockpit’s skill list is the plugin’s, and every link it opens call
     discussPrompt(284),
     featurePrompt(500),
     localRunPrompt(284),
-    questionPrompt(),
   ];
   for (const prompt of prompts) assert.match(prompt, /^\/lubbdubb:[a-z]+ /, `${prompt} is a namespaced skill call`);
 });

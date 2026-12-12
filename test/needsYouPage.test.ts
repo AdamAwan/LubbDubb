@@ -357,15 +357,20 @@ test('off with no desktop folder: no deep links drawn, Copy still offered', () =
   assert.ok(html.includes('>Copy<'));
 });
 
-test('the top bar carries the listen pill on every tab', () => {
+test('the top bar says under its name whether a Claude chat is listening, on every tab', () => {
   const on = render(view('home', (s) => (s.listener = { state: 'listening', on: null, queued: 0, sent: [] })));
-  assert.ok(on.includes('cn-listen cn-listen-on'));
+  assert.ok(on.includes('cn-listen-mark cn-listen-mark-listening'));
+  assert.ok(on.includes('Claude listening'));
+  assert.ok(on.includes('cn-ident cn-ident-listening'), 'the logo glows while a chat listens');
   const busy = render(
     view('feed', (s) => (s.listener = { state: 'busy', on: { kind: 'pr', number: 412 }, queued: 2, sent: [] })),
   );
-  assert.match(busy, /cn-listen-busy.*?Claude is on .*?PR 412.*? · 2 queued/);
+  assert.ok(busy.includes('Claude working'));
+  const ident = /<span class="cn-ident-text">([\s\S]*?)<\/div>/.exec(busy)?.[1] ?? '';
+  assert.ok(ident.includes('Claude working') && !ident.includes('412'), 'the line says a chat is working, not on what');
   const off = render(view('tickets', (s) => (s.listener = { state: 'off', on: null, queued: 0, sent: [] })));
-  assert.ok(off.includes('Listen off'));
+  assert.ok(off.includes('Claude off'));
+  assert.ok(off.includes('cn-ident cn-ident-off'), 'and no glow while none does');
 });
 
 test('the listen band stands under the bar only while nobody listens and something waits', () => {
@@ -464,27 +469,55 @@ test('the PRs tab ends with every open pull request not waiting on the operator'
   for (const pr of others) assert.ok(html.indexOf(`>${prHeadline(pr.title)}</button>`, rest) > rest, `#${pr.number}`);
 });
 
+test('a folded feature hides its goals, and its row carries every ask under it', () => {
+  const open = render(view('needs'));
+  const stops = (html: string): number => html.match(/class="cn-gl-signal[ "]/g)?.length ?? 0;
+  assert.ok(open.includes('Fold the goals under the feature Checkout and payments'));
+  assert.ok(open.includes('Fold the parts of Move checkout to the new payment provider'));
+  const shut = render(view('needs', () => undefined, { needsShut: ['feature:payments:350'] }));
+  assert.ok(shut.includes('Show the goals under the feature Checkout and payments'), 'the node shows a plus');
+  assert.ok(!shut.includes('Fold the parts of Move checkout to the new payment provider'), 'its goals are hidden');
+  assert.match(shut, /\d+ goals/, 'the row says how many goals it holds');
+  assert.ok(stops(open) > 0, 'the fixture holds asks on the line');
+  assert.equal(stops(shut), stops(open), 'every ask under a folded feature is still a stop on the line');
+});
+
 test('a feature’s name on the line opens it on the Features tab; a module’s name is plain', async () => {
   const { OwnerLabel } = await import('../web/src/console/goalLineOwners.js');
   const opened: number[] = [];
-  const head = { key: 'f', label: 'Checkout', ref: 'issue:350', y: 0, from: 0, urgent: false };
-  const found = (node: unknown): (() => void) | null => {
-    if (node === null || typeof node !== 'object') return null;
-    if (Array.isArray(node)) return node.map(found).find((f) => f !== null) ?? null;
+  const folds: [string, boolean][] = [];
+  const head = {
+    key: 'f',
+    fold: 'feature::350',
+    folded: false,
+    label: 'Checkout',
+    ref: 'issue:350',
+    y: 0,
+    count: 2,
+    train: null,
+  };
+  const clicks = (node: unknown): (() => void)[] => {
+    if (node === null || typeof node !== 'object') return [];
+    if (Array.isArray(node)) return node.flatMap(clicks);
     const props = (node as { props?: { onClick?: () => void; children?: unknown } }).props;
-    return props?.onClick ?? found(props?.children);
+    return [...(props?.onClick === undefined ? [] : [props.onClick]), ...clicks(props?.children)];
   };
   const feature = OwnerLabel({
-    head: { ...head, kind: 'feature', feature: 350 },
+    head: { ...head, urgent: false, kind: 'feature', feature: 350 },
     height: 20,
+    waiting: 0,
     onFeature: (n) => opened.push(n),
+    onFold: (key, open) => folds.push([key, open]),
   });
-  found(feature)?.();
-  assert.deepEqual(opened, [350]);
+  for (const click of clicks(feature)) click();
+  assert.deepEqual(opened, [350], 'the name opens the Feature');
+  assert.deepEqual(folds, [['feature::350', false]], 'the node folds it');
   const module = OwnerLabel({
-    head: { ...head, kind: 'module', ref: null, feature: null },
+    head: { ...head, fold: 'module:', urgent: false, kind: 'module', ref: null, feature: null },
     height: 20,
+    waiting: 0,
     onFeature: () => assert.fail('a module opens nothing'),
+    onFold: () => undefined,
   });
-  assert.equal(found(module), null);
+  assert.equal(clicks(module).length, 1, 'a module’s only control is its fold');
 });

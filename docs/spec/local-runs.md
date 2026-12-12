@@ -491,7 +491,7 @@ read off deltas ([observability](observability.md)).
 
 | From                  | How                                                                                                                  |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| The cockpit           | The **Local** reading in the top bar, opening the running-locally panel                                              |
+| The cockpit           | The **Local** tab's _Running locally_ button, opening the running-locally panel                                      |
 | The operator's Claude | `local_run` on the desktop channel ([tool-channel](tool-channel.md))                                                 |
 | Validate locally      | A goal's own control, which starts a run and then puts an agent on it ([validation](validation.md#local-validation)) |
 
@@ -538,13 +538,11 @@ work and changes no world.
 
 ## The cockpit
 
-A **Local** reading in the top bar's `cn-reads` row, quiet when nothing is up, carrying the goal's
-number when something is — and amber when the environment is behind the tip of its own branch, because
-the panel is where you find out and the reading is where you would not think to look. A reading rather
-than a nav tab: it is a state of the operator's own machine, not a surface work happens on. The number
-is the value because that is the question — "running" alone leaves an operator opening the panel to
-find out whether it is the goal they are looking at. With the local queue on, the reading opens the
-queue's tab instead ([local-queue](local-queue.md#in-the-cockpit)).
+The running-locally panel opens from the **Local** tab's _Running locally_ button while the local queue
+is off; with it on, the tab is the queue ([local-queue](local-queue.md#in-the-cockpit)). The top bar once
+carried a **Local** reading for it — the goal's number, amber when behind its branch — and lost it in the
+bar's tidy ([cockpit](cockpit.md#the-top-bar-and-the-panels)): the machine's own work has one way in,
+the tab. Whether the environment is behind its branch is on the panel.
 
 The card also carries **Validate #N** while the environment is running and idle — the same control
 the goal page offers, on the environment it is about

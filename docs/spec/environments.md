@@ -439,30 +439,21 @@ breaking one.
 
 ### Health in the cockpit
 
-**One chip on the top bar, beside the fleet cap, drawn only while something out there is not well** —
-the worst reading as a count and a word, `1 red`, `2 not well`, `1 no answer`, tinted red or amber. It
-opens the **Environments panel**: one row per environment that declares a check, with the word, how long
-it has been that word, when it was last read, and the check's own reasons behind the row's marker. The
-`Env` row in [the bar's menu](cockpit.md#the-bars-menu) opens the same panel, and is where an
-operator goes to confirm that nothing is broken — the chip answers _is something_, the row answers _what
-did each of them say_. One panel for both, because two surfaces drawing one check's sentences are two
-places for them to disagree. There is no Environments card on the overview.
+**One row in [the bar's menu](cockpit.md#the-bars-menu), `Env`**, reading the worst reading as a count
+and a word — `1 red`, `2 not well`, `1 no answer`, `4 well` — tinted red or amber while something out
+there is not well, and muted while everything is. A tint lights the menu's dot, so an outage shows
+without opening anything. It opens the **Environments panel**: one row per environment that declares a
+check, with the word, how long it has been that word, when it was last read, and the check's own reasons
+behind the row's marker. There is no Environments card on the overview.
 
-**The chip's absence is the healthy reading.** That is the deliberate exception to the cockpit's rule
-that a quiet reading is dimmed rather than removed, and the rule is right for gauges of the fleet — a
-fault count that vanished at zero is a count an operator has to hunt for on the day it moves. This is
-not one. An environment is well nearly all of its life and there is nothing to do about it when it is,
-so a standing `3 well` on the strip is width spent on the days it says nothing — and the reading is not
-lost, it is the menu row, which mutes at zero like every other. What the chip is for is the half that
-was ever glanced at: an outage, in the row of the shell that never scrolls.
+The bar once also carried an **Env** chip beside the fleet cap, drawn only during an outage; it went with
+the bar's tidy ([cockpit](cockpit.md#the-top-bar-and-the-panels)). The menu's dot is the glance it gave.
 
 **The menu row is absent, not zeroed, where no environment declares a check**: a row reading `0 well` on a deployment that configured none announces a
 feature as broken. The panel is still reachable by URL there, and says so in words rather than drawing
 an empty box.
 
-Beside the fleet cap because that gauge and this one are the same subject read left to right — what the
-fleet is allowed to do, when it next gets to decide, and whether where it ships is up. The ranking, the
-wording and the tones are [cockpit](cockpit.md#the-environments-gauge).
+The ranking, the wording and the tones are [cockpit](cockpit.md#the-environments-gauge).
 
 Nothing here re-decides anything: the word is the check's own tier, and `unknown` draws as its own
 reading rather than folded into either of the two that mean something. The tones are ones the cockpit
@@ -472,7 +463,7 @@ thing to look at, and drawing it green or red would be claiming an answer it did
 
 ### Being told
 
-The chip is where the reading is read; it is not a way to be told. It and the notification below are
+The menu row is where the reading is read; it is not a way to be told. It and the notification below are
 both **volume rather than meaning** — nothing here opens a gate, files a bench row or reaches a prompt,
 which is still the whole of what health does.
 
@@ -504,7 +495,7 @@ The decision is pure and lives with the other three categories in `web/src/cockp
 - **Whether the environment being ill is anything to do with the harness's work.** A red testUk and a
   goal that has just arrived in it are two readings on one page, and nothing here relates them. That
   question is [post-merge](post-merge.md#the-post-deploy-watch), which asks a goal's own declared checks.
-- **A history.** The chip is the current reading and `changed_at` is as far back as it goes; there is
+- **A history.** The menu row is the current reading and `changed_at` is as far back as it goes; there is
   no chart of last week's outages, and the reason is the one above — this is a status.
 - **An environment's health while nothing else is configured.** `environments` is still the off
   switch for the whole subsystem: `health` alone on an entry with no `at` is not a configuration the

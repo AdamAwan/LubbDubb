@@ -232,10 +232,12 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 
 ## Navigation
 
-- The top bar offers Home ([needs-you](needs-you.md#home)), Needs you, PRs ([needs-you](needs-you.md#pull-requests)), Orchestrator, Tickets,
-  Watch ([post-merge](post-merge.md#the-watch-tab)), Local ([local-queue](local-queue.md#in-the-cockpit)), Sources
-  and Insights ([inbox](inbox.md#the-sources-tab)), in that order. Features, Errors and Bot PRs are
-  not in it, whatever `featureBoard`, `appErrors` and `botPrs` say. `work` is not a tab: `?tab=work` is an
+- The top bar offers Home ([needs-you](needs-you.md#home)), Needs you, PRs ([needs-you](needs-you.md#pull-requests)),
+  Watch ([post-merge](post-merge.md#the-watch-tab)), Sources ([inbox](inbox.md#the-sources-tab)), Local
+  ([local-queue](local-queue.md#in-the-cockpit)) and Insights, in that order. **Orchestrator**
+  is the first row of the bar's menu and **Pets** is the paw beside it ([cockpit](cockpit.md#the-top-bar-and-the-panels)):
+  read when something needs explaining, not worked from. Tickets, Features, Errors and Bot PRs are not
+  on the bar, whatever `featureBoard`, `appErrors` and `botPrs` say. `work` is not a tab: `?tab=work` is an
   alias (`TAB_ALIASES`) that opens Tickets ([needs-you](needs-you.md#the-line)).
 - **No page draws a queue rail** (a left-hand list of asks). Needs you is the queue, so every
   other page uses the full width. An ask with no goal page opens in the ask panel.
@@ -243,8 +245,8 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 - **The pages off the bar open from their address, and some from a card.** `features` opens from a
   Feature's press (`openFeature`): on the Needs you line, and in the story-order and unwatched-children asks; `errors`
   from an error card's _Open errors_ on Needs you and from its own filters (`openErrors`); `bots`,
-  `handled` and `pets` only from their address (`?tab=bots`, `?tab=handled`, `?tab=pets`) or, for
-  pets, the `?panel=pets` alias.
+  `handled` and `tickets` only from their address (`?tab=bots`, `?tab=handled`, `?tab=tickets` or the
+  `?tab=work` alias).
 - **There is no overview page, Reviewers page, or `signals` or `upnext` panel.** Home and Needs you
   cover the overview, Needs you lists the review asks, and this feed covers the world signals and the
   queue. `/api/state` ships no `worldEvents`. A saved `?tab=overview` lands on Home, `?tab=reviewers`
