@@ -7,6 +7,7 @@ owns:
   - src/server/runningConfig.ts
   - scripts/migrateFromV1.ts
   - src/store/v1Database.ts
+  - src/retention/v1BackupRetention.ts
 ---
 
 # Configuration
@@ -1272,7 +1273,7 @@ tickets. Nothing detects this.
 
 An operator who upgrades a checkout from v1 to v2 and starts it has nothing to do: v2 carries v1's
 database over itself (`adoptV1Database`, `src/store/v1Database.ts`, called from `main.ts` before the
-store opens). It does so only when all of these hold:
+store opens, which decides all of the following itself). It does so only when all of these hold:
 
 - `dbPath` is the default, so neither the file nor `LUBBDUBB_DB` named one. An operator who set it
   chose their own file, and copies by hand with `npm run migrate:v1`.
@@ -1292,8 +1293,10 @@ nothing is dispatched before the operator has settled the orphaned runs ([below]
 Once that boot has built the system, which is when the schema pass has run on the copy, v1's file is
 renamed to `lubbdubb.sqlite.migrated-<ISO time>.bak` beside it (`retireV1Database`). Renaming rather
 than deleting is the week's grace: an operator who wants v1 back renames the backup to
-`lubbdubb.sqlite` and checks out `main`. Each boot, and once a day while running, deletes a backup
-whose stamp is seven days old or more (`pruneV1Backups`); the time is in the name because the file's
+`lubbdubb.sqlite` and checks out `main`. The pulse's `v1BackupRetention` desk
+(`src/retention/v1BackupRetention.ts`, on a `DailySweep` like the other retention desks, so on the
+boot cycle and then daily) deletes a backup whose stamp is seven days old or more (`pruneV1Backups`).
+It is built only on the default `dbPath`, the one case a backup is made in. The time is in the name because the file's
 own mtime is v1's last write, not the handover. A boot that fails after the copy leaves v1's file where
 it was, and the next boot finds the v2 file and leaves both alone; deleting the v2 file retries the
 carry-over. Once the backup is gone, a checkout of `main` starts v1 on a new, empty database.

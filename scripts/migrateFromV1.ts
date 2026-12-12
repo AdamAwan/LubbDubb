@@ -1,6 +1,7 @@
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { defaultConfig } from '../src/config/config.js';
 import { copyV1Database, V1_DB_PATH } from '../src/store/v1Database.js';
 
 // Copies v1's database to v2's path, so v2 starts with the work v1 had in flight. The original is only
@@ -10,7 +11,7 @@ function main(): void {
   const { values } = parseArgs({
     options: {
       from: { type: 'string', default: V1_DB_PATH },
-      to: { type: 'string', default: '.lubbdubb/lubbdubb-v2.sqlite' },
+      to: { type: 'string', default: defaultConfig().dbPath },
     },
   });
   const result = copyV1Database({ from: values.from!, to: values.to! });

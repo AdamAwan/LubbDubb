@@ -1,6 +1,6 @@
 import type { OrphanedWork } from '../agents/crashRecovery.js';
 import { resolve } from 'node:path';
-import { defaultConfig, loadDeploymentConfig, type Config } from '../config/config.js';
+import { loadDeploymentConfig, type Config } from '../config/config.js';
 import { watchConfigFile } from '../config/configWatch.js';
 import { UPGRADE_EXIT_CODE } from '../selfUpdate/handoff.js';
 import { buildSystem, type System } from '../system/system.js';
@@ -14,52 +14,12 @@ import { withDeadline } from '../primitives.js';
 import { existsSync } from 'node:fs';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { setupBootLine, setupSkillIn } from '../setup/skill.js';
-import { adoptV1Database, pruneV1Backups, retireV1Database, V1_DB_PATH } from '../store/v1Database.js';
+import { adoptV1Database, retireV1Database, V1_BACKUP_KEEP_DAYS } from '../store/v1Database.js';
 
 // → docs/spec/self-update.md#where-the-shutdown-handlers-are-registered
 
 const HANDOFF_GRACE_MS = 250;
 
-const V1_PRUNE_EVERY_MS = 86_400_000;
-
-function adoptV1(config: Config): { config: Config; from: string | null } {
-  if (config.dbPath !== defaultConfig().dbPath) return { config, from: null };
-  const adopted = adoptV1Database({ from: V1_DB_PATH, to: config.dbPath });
-  if (!adopted.copied) return { config, from: null };
-  console.log(
-    `[lubbdubb] carried v1's database over: ${adopted.from} copied to ${adopted.to}. Starting paused — ` +
-      'settle any orphaned runs in the cockpit, then press Resume.',
-  );
-  return { config: { ...config, startPaused: true }, from: adopted.from };
-}
-
-function finishV1Handover(system: System, from: string | null): void {
-  retireV1(system, from);
-  pruneV1(system);
-  setInterval(() => pruneV1(system), V1_PRUNE_EVERY_MS).unref();
-}
-
-function retireV1(system: System, from: string | null): void {
-  if (from === null) return;
-  try {
-    const backup = retireV1Database(from, new Date());
-    console.log(`[lubbdubb] v1's database moved to ${backup}; it is deleted in 7 days`);
-  } catch (err) {
-    system.errors.record({ source: 'boot', message: `Moving v1's database aside failed: ${(err as Error).message}` });
-  }
-}
-
-function pruneV1(system: System): void {
-  try {
-    for (const path of pruneV1Backups(V1_DB_PATH, new Date()))
-      console.log(`[lubbdubb] deleted v1's database backup ${path}`);
-  } catch (err) {
-    system.errors.record({
-      source: 'boot',
-      message: `Deleting v1's database backup failed: ${(err as Error).message}`,
-    });
-  }
-}
 const SHUTDOWN_CYCLE_DEADLINE_MS = 10_000;
 
 async function drainCycle(system: System): Promise<void> {
@@ -160,6 +120,26 @@ function announceExtensions(system: System): void {
   for (const name of system.extensions.names()) console.log(`[lubbdubb] extension "${name}" loaded`);
 }
 
+function adoptV1(config: Config): { config: Config; from: string | null } {
+  const adopted = adoptV1Database(config.dbPath);
+  if (!adopted.copied) return { config, from: null };
+  console.log(
+    `[lubbdubb] carried v1's database over: ${adopted.from} copied to ${adopted.to}. Starting paused — ` +
+      'settle any orphaned runs in the cockpit, then press Resume.',
+  );
+  return { config: { ...config, startPaused: true }, from: adopted.from };
+}
+
+function retireV1(system: System, from: string | null): void {
+  if (from === null) return;
+  try {
+    const backup = retireV1Database(from, new Date());
+    console.log(`[lubbdubb] v1's database moved to ${backup}; it is deleted in ${V1_BACKUP_KEEP_DAYS} days`);
+  } catch (err) {
+    system.errors.record({ source: 'boot', message: `Moving v1's database aside failed: ${(err as Error).message}` });
+  }
+}
+
 function stopDesks(system: System): void {
   system.harness.stop();
   system.localCycles.stop();
@@ -189,7 +169,7 @@ async function bootSystem(config: Config): Promise<System> {
 async function main(): Promise<void> {
   const { config, from: v1From } = adoptV1(loadDeploymentConfig());
   const system = await bootSystem(config);
-  finishV1Handover(system, v1From);
+  retireV1(system, v1From);
   process.on('uncaughtException', (err) => {
     try {
       if (system.extensions.contain(err)) return;
