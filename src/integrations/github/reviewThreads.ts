@@ -2,7 +2,7 @@ import type { PrReviewThread } from '../../types.js';
 import { replyKey, threadState } from '../../pr/prThreads.js';
 import type { GhReviewComment, GhReviewThread } from './githubApi.js';
 
-// → docs/spec/integrations.md
+// → docs/spec/pull-requests.md, docs/spec/integrations.md
 
 export function buildReviewThreads(
   comments: GhReviewComment[],

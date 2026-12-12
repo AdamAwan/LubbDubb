@@ -1117,7 +1117,8 @@ can. Four things do that, and they are read in this order.
     writes without GitHub's `updated_at` moving, so that verdict is derived afresh on every snapshot,
     hit or miss. Cached built, a read that landed between GitHub accepting a reply and the row being
     written held "open" until the entry expired, and `pr-review-comment` could answer the same thread
-    twice. Deriving costs no request.
+    twice. Deriving costs no request. A reply that lands between one snapshot's comment read and its
+    record read can still read open for that snapshot alone; the next one sees it.
   - A degraded reading is never cached: when the review-thread GraphQL read fails, the hydration it
     produced is used for that pulse and thrown away, so the outage is retried on the next one instead
     of being served as a hit until the token moves.
