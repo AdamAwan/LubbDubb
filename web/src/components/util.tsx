@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import { BareLink, LinkButton, type ButtonLook, type OpenUsage } from './button.js';
 import { CONTROL_CLASS } from './controls.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type ExtLinkProps = { href: string; title?: string; children: ReactNode } & (
   | { boxed?: boolean; look?: undefined; control?: undefined; usage?: undefined }
@@ -77,12 +77,17 @@ export function statusDot(status: string): JSX.Element {
   return <span className={`dot ${cls}`} title={status} />;
 }
 
-export function relTime(iso: string, now: number = Date.now()): string {
+/** How long ago, with no "ago": `42s`, `7m`, `3h`. */
+export function age(iso: string, now: number = Date.now()): string {
   const then = new Date(iso).getTime();
   const secs = Math.max(0, Math.round((now - then) / 1000));
-  if (secs < 60) return `${secs}s ago`;
-  if (secs < 3600) return `${Math.round(secs / 60)}m ago`;
-  return `${Math.round(secs / 3600)}h ago`;
+  if (secs < 60) return `${secs}s`;
+  if (secs < 3600) return `${Math.round(secs / 60)}m`;
+  return `${Math.round(secs / 3600)}h`;
+}
+
+export function relTime(iso: string, now: number = Date.now()): string {
+  return `${age(iso, now)} ago`;
 }
 
 export function untilTime(iso: string, now: number = Date.now()): string {
@@ -150,10 +155,9 @@ export function elapsed(fromIso: string, toIso: string | null, now: number = Dat
  * once it is up.
  *
  * `relTime` is for a stamp that has already happened, and clamps a future one to
- * `0s ago` — which is not a rounding error, it is the wrong sentence: an ejection
- * with seven hours left read as one the harness was about to take back, and a
- * stall park read as already spent. A deadline is a different question from an
- * age, so it gets its own reading. → `ejectedRow`, `agentState`
+ * `0s ago` — which is not a rounding error, it is the wrong sentence: a stall
+ * park read as already spent. A deadline is a different question from an age,
+ * so it gets its own reading.
  */
 export function timeLeft(iso: string, now: number = Date.now()): string {
   const secs = Math.round((new Date(iso).getTime() - now) / 1000);
@@ -174,7 +178,7 @@ export function partOriginOf(issueNumber: number | null, slug: string): string {
 }
 
 /* How long a pull request has been waiting on its reviewer, in the one shape
-   every surface says it in. → docs/spec/17-cockpit.md */
+   every surface says it in. → docs/spec/cockpit.md */
 export function waitedFor(sinceIso: string, now: number): string {
   const hours = Math.floor(Math.max(0, now - Date.parse(sinceIso)) / 3_600_000);
   return hours >= 24 ? `${Math.floor(hours / 24)}d` : `${hours}h`;

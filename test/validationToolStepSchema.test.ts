@@ -3,16 +3,15 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildTools } from '../src/mcp/tools.js';
 import { STEP_KINDS } from '../src/validation/steps.js';
 import { ValidationCheckSchema } from '../src/validation/checkDocument.js';
 import type { Agent } from '../src/types.js';
 
-// → docs/spec/11-mcp-tools.md, docs/spec/20-validation.md#the-test-plan
+// → docs/spec/tool-channel.md, docs/spec/validation.md#the-test-plan
 
 interface JsonSchema {
   properties?: Record<string, JsonSchema>;
@@ -28,7 +27,6 @@ function build(): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -36,7 +34,6 @@ function build(): System {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       projectConfigFile: join(dir, 'absent.json'),
       errorMirror: () => {},
     },

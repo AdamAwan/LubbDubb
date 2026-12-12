@@ -1,4 +1,4 @@
-// → docs/spec/37-bot-prs.md#the-risk-summary
+// → docs/spec/bot-prs.md#the-risk-summary
 
 export function botPrRiskOrigin(runId: string): string {
   return `bot-prs:risk:${runId}`;

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { strictObject } from '../schemaErrors.js';
 import type { WatchHint } from '../types.js';
 
-// → docs/spec/29-post-deploy-watch.md#the-planner-at-plan-time-writes-a-hint
+// → docs/spec/post-merge.md#the-planner-at-plan-time-writes-a-hint
 
 const MAX_INTENTS = 12;
 

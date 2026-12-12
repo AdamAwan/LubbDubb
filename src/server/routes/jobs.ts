@@ -6,7 +6,7 @@ import { orderedProfiles } from '../../agents/modelPolicy.js';
 import { checked, IdParams, optionalText } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const JobBody = z.object({
   prompt: z.string({ error: 'prompt required' }).trim().min(1, 'prompt required'),

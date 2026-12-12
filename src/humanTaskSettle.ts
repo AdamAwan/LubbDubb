@@ -3,7 +3,7 @@ import type { Store } from './store/store.js';
 import type { HumanTask, PlanPart } from './types.js';
 import { goalValidation } from './validation/goal.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 type HumanTaskSettleInput = {
   id: string;
@@ -15,7 +15,22 @@ type HumanTaskSettleResult =
   | { ok: true; task: HumanTask; part: PlanPart | null; runCycle: boolean }
   | { ok: false; error: string; code: 400 | 409 };
 
+type SettledListener = (task: HumanTask) => void;
+
+const settledListeners = new WeakMap<object, SettledListener[]>();
+
+/** Hears every task `settleHumanTask` settles on this store. → docs/spec/reaching-the-operator.md#the-answer */
+export function onHumanTaskSettled(store: Store, listener: SettledListener): void {
+  settledListeners.set(store, [...(settledListeners.get(store) ?? []), listener]);
+}
+
 export function settleHumanTask(store: Store, input: HumanTaskSettleInput): HumanTaskSettleResult {
+  const settled = settle(store, input);
+  if (settled.ok) for (const listener of settledListeners.get(store) ?? []) listener(settled.task);
+  return settled;
+}
+
+function settle(store: Store, input: HumanTaskSettleInput): HumanTaskSettleResult {
   const note = typeof input.note === 'string' ? input.note.trim() : input.note;
   if (input.status === 'declined') {
     if (!note) return { ok: false, code: 400, error: 'note is required — say why, so a replan has something to go on' };

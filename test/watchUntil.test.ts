@@ -4,9 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentObserver, watchRow } from '../src/environments/fakeObserver.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
@@ -22,7 +21,7 @@ import type { GoalLanding, GoalWatchInput, WorldSnapshot } from '../src/types.js
  * `{until}`, and the baseline that ends at the merge. A baseline read over the
  * window before *now*, taken once the change has deployed, is the change compared
  * with itself — so the dry run reads the window that ends where the goal merged.
- * → docs/spec/29-post-deploy-watch.md#until-and-the-baseline-that-ends-at-the-merge
+ * → docs/spec/post-merge.md#until-and-the-baseline-that-ends-at-the-merge
  */
 
 const HOUR = 60 * 60 * 1000;
@@ -64,7 +63,6 @@ function build(observer: FakeEnvironmentObserver): System {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -72,7 +70,6 @@ function build(observer: FakeEnvironmentObserver): System {
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     environmentObserver: observer,
     environmentProber: new FakeEnvironmentProber(),
     gitObserver: new FakeGitObserver(),

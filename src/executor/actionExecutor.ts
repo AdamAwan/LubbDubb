@@ -10,6 +10,7 @@ import { resolveAgentProfile, type AgentModels } from '../agents/modelPolicy.js'
 import type { RuntimeControl } from '../runtimeControl.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { ValidatedAction } from '../dispatcher/actions.js';
+import { readyingTitle } from './readyingTitle.js';
 import { readyingBreakdown, type ReadyingBoard, type ReadyingHold } from './readying.js';
 import type { DispatchResult } from '../dispatcher/dispatcher.js';
 import {
@@ -27,6 +28,7 @@ import { isActiveTask } from '../tasks.js';
 import type { Action, CheckDecline, DecisionOutcome, Proposal, ProposalKind, Task } from '../types.js';
 import type { FeatureBoardFacts } from '../featureSummaries/featureRecord.js';
 import { ciEvidenceFor, dispatchPrompt, type DispatchAction } from './dispatchBriefing.js';
+import { resumeShelved, shelfHold, shelfOnBranch } from './shelfResume.js';
 import {
   mergeEscalation,
   proposePlan,
@@ -39,7 +41,7 @@ import {
 import { requeueCiCheck, setWorkItemState, updatePrBranch } from './providerActs.js';
 import { sendAuthorized, settleAuthorized } from './authorizedActs.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 interface ExecutorDeps {
   store: Store;
@@ -107,8 +109,8 @@ export class ActionExecutor {
         else if (outcome === 'deferred') summary.deferred += 1;
         else if (outcome === 'rejected') summary.rejected += 1;
       };
-      const record = (outcome: DecisionOutcome, detail: string): void => {
-        store.decisions.recordDecision({ cycleId, action: action as unknown as Action, outcome, detail });
+      const record = (outcome: DecisionOutcome, detail: string, taskId?: string): void => {
+        store.decisions.recordDecision({ cycleId, action: action as unknown as Action, outcome, detail, taskId });
         tally(outcome);
       };
 
@@ -160,6 +162,7 @@ export class ActionExecutor {
   }
 
   private async dispatchAgent(action: DispatchAction, run: ActionRun): Promise<void> {
+    if (action.shelf?.id !== undefined) return this.resumeShelf(action, action.shelf.id, run);
     const { store } = this.deps;
     const { hold, live, record } = run;
     const refusal = this.admissionRefusal(action, live.count);
@@ -182,7 +185,8 @@ export class ActionExecutor {
       live.count += 1;
       this.markDispatched(action, task.id);
       const kind = action.type === 'dispatch_code_agent' ? 'code' : 'desk';
-      record('executed', spawnDetail(kind, task.id, cwd, resumed, handover) + readyingBreakdown(hold.timings()));
+      const detail = spawnDetail(kind, task.id, cwd, resumed, handover) + readyingBreakdown(hold.timings());
+      record('executed', detail, task.id);
     } catch (err) {
       this.abandonUnstarted(task ?? this.recordDispatchTask(action, evidence, retry, null));
       record('rejected', `Failed to start agent: ${(err as Error).message}${readyingBreakdown(hold.timings())}`);
@@ -190,14 +194,20 @@ export class ActionExecutor {
   }
 
   private admissionRefusal(action: DispatchAction, liveCount: number): AdmissionRefusal | null {
-    const { store, runtime } = this.deps;
+    const { store } = this.deps;
     const origin = action.originRef;
     if (origin && (store.tasks.findActiveTaskByOrigin(origin) || store.jobs.findStandingJobByOrigin(origin)))
       return { outcome: 'skipped', detail: `Skipped: work for ${origin} is already in flight.` };
-    if (origin && store.ejections.liveEjectionForOrigin(origin))
-      return { outcome: 'skipped', detail: `Skipped: an operator holds ${origin} at their own keyboard.` };
-    const branchHeld = action.type === 'dispatch_code_agent' ? this.branchRefusal(action.branch) : null;
+    const held = shelfHold(store, action);
+    if (held) return held;
+    const branchHeld =
+      action.type === 'dispatch_code_agent' ? this.branchRefusal(action.branch, action.shelf?.id ?? null) : null;
     if (branchHeld) return branchHeld;
+    return this.headroomRefusal(liveCount);
+  }
+
+  private headroomRefusal(liveCount: number): AdmissionRefusal | null {
+    const { runtime } = this.deps;
     if (runtime.paused)
       return { outcome: 'deferred', detail: `Deferred: dispatch is paused; will retry when resumed.` };
     if (liveCount >= runtime.cap)
@@ -208,16 +218,10 @@ export class ActionExecutor {
     return null;
   }
 
-  private branchRefusal(branch: string): AdmissionRefusal | null {
+  private branchRefusal(branch: string, ownShelf: string | null = null): AdmissionRefusal | null {
     const { store } = this.deps;
-    const ejected = store.ejections.ejectionOnBranch(branch);
-    if (ejected)
-      return {
-        outcome: 'deferred',
-        detail:
-          `Deferred: branch ${branch} is held by an ejection (${ejected.id}); an operator has its ` +
-          'worktree at their own keyboard. Will retry when they hand it back.',
-      };
+    const shelved = shelfOnBranch(store, branch, ownShelf);
+    if (shelved) return shelved;
     const held = store.tasks.findActiveTaskByBranch(branch);
     if (held)
       return {
@@ -227,6 +231,14 @@ export class ActionExecutor {
           `${held.originRef ? ` (${held.originRef})` : ''}; a second agent would share its worktree. Will retry when it frees.`,
       };
     return null;
+  }
+
+  private resumeShelf(action: DispatchAction, shelfId: string, run: ActionRun): Promise<void> {
+    const { store, agents } = this.deps;
+    const admission = () => this.admissionRefusal(action, run.live.count);
+    const abandon = (task: Task) => this.abandonUnstarted(task);
+    const deps = { store, agents, admission, abandon, workingDirectory: this.codeWorkingDirectory.bind(this) };
+    return resumeShelved(deps, action, shelfId, run);
   }
 
   private async inheritedSession(
@@ -425,7 +437,7 @@ export class ActionExecutor {
     /**
      * The rows the operator struck out of the set they are accepting, carried here rather than read
      * off the proposal because they are the operator's answer and not part of what was asked. Only
-     * a `validation_plan` has any. → docs/spec/20-validation.md#declining-a-single-row
+     * a `validation_plan` has any. → docs/spec/validation.md#declining-a-single-row
      */
     declined: readonly CheckDecline[] = [],
   ): Promise<{ outcome: DecisionOutcome; detail: string }> {
@@ -530,31 +542,5 @@ function safeJson(v: unknown): string {
     return JSON.stringify(v);
   } catch {
     return String(v);
-  }
-}
-
-function readyingTitle(action: ValidatedAction): string {
-  switch (action.type) {
-    case 'dispatch_code_agent':
-    case 'dispatch_desk_agent':
-      return action.title;
-    case 'merge_pr':
-      return `Merging pull request #${action.prNumber}`;
-    case 'reply_on_pr':
-      return `Replying on pull request #${action.prNumber}`;
-    case 'escalate_to_human':
-      return 'Putting a question to you';
-    case 'respond_to_agent':
-      return `Answering agent ${action.agentId}`;
-    case 'propose_plan':
-      return 'Putting a plan to you';
-    case 'propose_validation_plan':
-      return 'Putting a validation check set to you';
-    case 'propose_plan_amendment':
-      return 'Putting a change to a plan to you';
-    case 'propose_shortfall':
-      return 'Putting a shortfall to you';
-    default:
-      return action.type.replace(/_/g, ' ');
   }
 }

@@ -4,10 +4,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { createPrepare } from '../src/store/context.js';
 import {
@@ -100,6 +99,61 @@ test('one long stall is red even when the p99 is fine', () => {
   assert.equal(health.reading().eventLoop?.maxMs, 22_000);
 });
 
+test('a blocked window names the longest timed work that ran in it, or says none ran long', () => {
+  let t = 0;
+  const timings = new TimingLedger(() => t);
+  const sampler = new FakeSampler();
+  const errors = capture();
+  const clock = { at: Date.parse('2026-11-12T10:00:00Z') };
+  const health = new RuntimeHealthWatch({
+    errors,
+    reads: new SlowReadTally(() => 0),
+    timings,
+    sampler,
+    clock: () => clock.at,
+  });
+  timings.timeWork('process tree reap', () => (t += 6_000));
+  timings.timeStateBuild('whole', () => (t += 300));
+  sampler.delays(6_000);
+  health.tick();
+  assert.match(errors.entries[0]?.message ?? '', /; longest timed work process tree reap 6,000 ms$/);
+  clock.at += RUNTIME_THRESHOLDS.quietMs;
+  timings.timeStateBuild('sections', () => (t += 5));
+  sampler.delays(6_000);
+  health.tick();
+  assert.match(
+    errors.entries[1]?.message ?? '',
+    /; no timed work ran long$/,
+    'the last window’s work is not carried over',
+  );
+});
+
+test('a blocked window that names a state build names its slowest part too', () => {
+  let t = 0;
+  const timings = new TimingLedger(() => t);
+  const sampler = new FakeSampler();
+  const errors = capture();
+  const health = new RuntimeHealthWatch({
+    errors,
+    reads: new SlowReadTally(() => 0),
+    timings,
+    sampler,
+    clock: () => Date.parse('2026-11-12T10:00:00Z'),
+  });
+  timings.timeStateBuild('whole', (part) => {
+    part('reads', () => (t += 10));
+    part('goals', () => (t += 700));
+    part('asks', () => (t += 200));
+    t += 5;
+  });
+  sampler.delays(6_000);
+  health.tick();
+  assert.match(
+    errors.entries[0]?.message ?? '',
+    /; longest timed work state build \(whole\) 915 ms, slowest part goals 700 ms$/,
+  );
+});
+
 test('a sustained high p99 is red without any single long stall', () => {
   const clock = { at: Date.parse('2026-11-12T10:00:00Z') };
   const { sampler, errors, health } = watch(clock);
@@ -173,14 +227,12 @@ test('/api/health carries the runtime reading, from a system whose store reads a
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       errorMirror: () => {},
       loopDelaySampler: sampler,
       timingClock: () => (t += 1_000),
@@ -342,14 +394,12 @@ test('/api/health names where the last cycle spent its time and how long /api/st
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       errorMirror: () => {},
       timingClock: () => (t += 10),
     },

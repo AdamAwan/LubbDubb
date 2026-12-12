@@ -9,7 +9,7 @@ import { WatchSourceChip } from './WatchSourceChip.js';
 import { AuthorChips } from './AssessorWatch.js';
 import { isProposed } from '../view/watchChecks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * One declared check on the Signals card: what it asks, what its dry run read, and edit and delete. Where

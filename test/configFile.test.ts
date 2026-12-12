@@ -10,8 +10,8 @@ const COMMENTED = `{
   "//   maxConcurrentAgents, cont": "Put it back to 3 when that is done.",
   "maxConcurrentAgents": 4,
 
-  "// agentMode": "stream = headless claude, raw = the mock agent.",
-  "agentMode": "stream",
+  "// claudeCommand": "The CLI on PATH, or a pinned build.",
+  "claudeCommand": "claude",
   "agentPermissionMode": "acceptEdits",
 
   "integrations": { "sourceControl": "github", "issues": "github" },
@@ -20,17 +20,17 @@ const COMMENTED = `{
 `;
 
 test('a commented config round-trips through a save with its comments intact', () => {
-  const next = editConfigText(COMMENTED, { set: { maxConcurrentAgents: 6, agentMode: 'raw' } });
+  const next = editConfigText(COMMENTED, { set: { maxConcurrentAgents: 6, claudeCommand: '/opt/claude' } });
 
   assert.match(next, /"\/\/ maxConcurrentAgents": "Hard cap on concurrent agents\. Raised for the Tuesday/);
   assert.match(next, /"\/\/ {3}maxConcurrentAgents, cont": "Put it back to 3 when that is done\.",/);
-  assert.match(next, /"\/\/ agentMode": "stream = headless claude, raw = the mock agent\.",/);
+  assert.match(next, /"\/\/ claudeCommand": "The CLI on PATH, or a pinned build\.",/);
   assert.match(next, /"maxConcurrentAgents": 6,/);
-  assert.match(next, /"agentMode": "raw",/);
+  assert.match(next, /"claudeCommand": "\/opt\/claude",/);
 
   const parsed = JSON.parse(next) as Record<string, unknown>;
   assert.equal(parsed['maxConcurrentAgents'], 6);
-  assert.equal(parsed['agentMode'], 'raw');
+  assert.equal(parsed['claudeCommand'], '/opt/claude');
 });
 
 test('key order, blank lines and inline objects are left exactly as they were', () => {
@@ -46,7 +46,7 @@ test('key order, blank lines and inline objects are left exactly as they were', 
 });
 
 test('a key the file does not carry is appended, and a nested one brings its block', () => {
-  const next = editConfigText('{\n  "agentMode": "stream"\n}\n', {
+  const next = editConfigText('{\n  "claudeCommand": "claude"\n}\n', {
     set: { closedPrCatchUpMs: 8000, 'planning.maxConcurrentPartsPerIssue': 4 },
   });
 

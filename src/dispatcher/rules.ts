@@ -1,6 +1,6 @@
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
-type RuleKind = 'rule' | 'admission' | 'terminal' | 'retired';
+type RuleKind = 'rule' | 'admission' | 'terminal' | 'retired' | 'supervisor';
 
 export interface RuleConditions {
   workItemStates: boolean;
@@ -14,6 +14,8 @@ export interface RuleConditions {
   watch: boolean;
   /** `lessons.minGoals` is above 0. */
   lessons: boolean;
+  /** `prAnswers.enabled`. */
+  prAnswers: boolean;
 }
 
 export interface DispatchRule {
@@ -31,6 +33,13 @@ const RULES = [
     name: 'Operator-launched job',
     description:
       'A job the operator queued from the cockpit is drained before any world-driven rule, claiming the next free slot first — so a manual request takes priority, and simply waits in the queue when the fleet is at capacity.',
+  },
+  {
+    id: 'local-queue-run',
+    kind: 'rule',
+    name: 'Test the head of the local queue',
+    description:
+      "The local queue has started its head entry: the harness prepared a detached checkout of the goal's branch with the integration branch merged in, and this puts one read-only code agent on it to run the project's local test skill (`localQueue.skill`, `test-local` by default) against the goal's `local` proof items, report each step with `local_queue_step`, record each item with `evidence_record` and end with `local_queue_report`. It passes through with no supervisor pick, because the environment supervisor already put the queue in order, and ranks straight after operator-launched jobs: the machine's one environment is waiting on it. Hard limits in code kill a run that does not start, runs too long or goes quiet. → docs/spec/local-queue.md",
   },
   {
     id: 'local-validation',
@@ -68,6 +77,14 @@ const RULES = [
     name: 'Check the description the operator wrote',
     description:
       'Every description the operator writes on a pull request is read against its diff by one read-only agent, without anybody asking. It reports findings and never text — `contradicted` where the description says something the diff does not do, `gap` where the diff raises something a reviewer would want to know and the description does not — and is told not to be picky, so a check that finds nothing is the ordinary result. What it finds is drawn under the description on the pull request\u2019s page, and raised on the rail only when there is something: a contradiction asks for a change, gaps alone are a low-priority note. One round per version: a rewrite is checked again, a version already checked — by this rule or by the operator\u2019s own Claude Code — is not. Inert where the pull request has merged or closed.',
+  },
+  {
+    id: 'pr-answers',
+    kind: 'rule',
+    name: 'Answer the four questions on a pull request',
+    description:
+      'Every described pull request the fleet watches \u2014 one it opened, or one a person opened and tagged for watching \u2014 gets one read-only agent per head commit to answer the four questions a reviewer must be able to answer: is this what we asked for, what can\u2019t be undone if it is wrong, what is missing, and how far it reaches if it is wrong. Each answer names what it rests on, or is `unknown` with why. It reads the diff always, and the plan, the alignment note and the signal entries where they exist. The harness writes the answers into the body as a marked block, inside the footer of one it opened or at the end of one a person opened, and replaces the block on re-answer. Only after a description exists, so the person writes first. Inert where `prAnswers.enabled` is off. \u2192 docs/spec/pull-request-answers.md',
+    enabled: (c) => c.prAnswers,
   },
   {
     id: 'pr-review',
@@ -123,7 +140,16 @@ const RULES = [
     emittedBy: 'pr-ci-failing',
     name: 'Conflicts with base',
     description:
-      'A PR that **conflicts** with its base branch keeps its code agent, because resolving a conflict is judgement rather than a merge the provider has already called clean — and the prompt tells the agent to escalate if it cannot resolve cleanly. Split from `pr-base-update` so the two arms of one predicate can be priced apart in `agentModels.byRule`: conflict resolution and a routine base merge want different models, and on a provider with no direct-merge endpoint both arms would otherwise dispatch an agent on one profile. It shares the `pr:<n>:mergeable` origin with the behind arm — same PR, same problem, so one cooldown and one attempt budget. Last of the concerns, for the reason the behind arm is second-to-last.',
+      'A PR that **conflicts** with its base branch keeps its code agent, because resolving a conflict is judgement rather than a merge the provider has already called clean — and the prompt tells the agent to escalate if it cannot resolve cleanly. Split from `pr-base-update` so the two arms of one predicate can be priced apart in `agentModels.byRule`: conflict resolution and a routine base merge want different models, and on a provider with no direct-merge endpoint both arms would otherwise dispatch an agent on one profile. It shares the `pr:<n>:mergeable` origin with the behind arm — same PR, same problem, so one cooldown and one attempt budget. Below the other concerns but `pr-answers-fix`, for the reason the behind arm is.',
+  },
+  {
+    id: 'pr-answers-fix',
+    kind: 'rule',
+    emittedBy: 'pr-ci-failing',
+    enabled: (c) => c.prAnswers,
+    name: 'Close what the four questions found',
+    description:
+      'A pull request the harness opened whose answers on its current head name a `fix` \u2014 a small change on the branch that would turn a 🟡 or 🔴 answer green: the missing test or spec update, a feature flag that bounds the reach, a down migration that makes it undoable \u2014 gets one code agent on its branch to make those fixes. The answers agent names a fix only where it is cheap next to what it buys, so the harness aims for green without chasing it: an answer with no fix is left as it is. The push is answered again, and a fix that turned it green ends it. One origin per pull request, `pr:<n>:answers-fix`, so every round counts toward one attempt cap and the loop escalates once and stops. Never on a pull request a person opened, whose branch is theirs. Last of the concerns: review, CI and the base come first. Inert where `prAnswers.enabled` is off. \u2192 docs/spec/pull-request-answers.md#striving-for-green',
   },
   {
     id: 'pr-merge-ready',
@@ -359,6 +385,14 @@ const RULES = [
     description:
       'A Feature has gained or lost stories since anybody wrote an order for them — or has never had one — so one desk agent reads the Feature and its children and proposes which go first. It writes nothing to the tracker, cuts no branch, and holds nothing until a person accepts it: a proposal an operator has not answered leaves every story eligible exactly as it is today. It sits beside `feature-summary` at the bottom for the same reason — it produces no work of its own — and fails open and silent, because a sequencer that crashed leaves the Feature with the ordering it already had, and an inbox item per unsequenced Feature would be a queue of chores generated by a feature nobody asked for.',
     enabled: (c) => c.sequencer,
+  },
+
+  {
+    id: 'supervisor-run',
+    kind: 'supervisor',
+    name: 'A worker a supervisor briefed',
+    description:
+      "A goal's supervisor dispatched one worker with a brief of its own — a free move no rule offers, which is how a release is tested and watched with the project's own skills. It has no position in the pipeline, because no stage proposes it: the supervisor does, and the harness ranks it with every picked move, after `plan-part`, and cuts it to headroom. Its origin is `issue:<n>:run:<id>`, so one worker per run holds, and its tools are the universal ones and `evidence_record`, which is how what it found reaches the goal.",
   },
 
   {

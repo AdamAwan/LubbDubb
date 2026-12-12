@@ -15,14 +15,14 @@ import {
   type WatchInputs,
 } from './goalStages.js';
 import type { GoalTrack } from './goalPage.js';
-import { goalIssue, goalNumber, goalOfOrigin, goalOfPr } from './goalRefs.js';
+import { goalIssue, goalNumber, goalOfOrigin, goalOfPr, standsFor } from './goalRefs.js';
 import { liveParts, PART_GROUP } from './partGroups.js';
 import type { PartGroup } from '../types.js';
 import { prOnYouReasons } from './needsYouPage.js';
 import { PR_REASON_LABEL } from './prsOnYou.js';
 import { WORK_IN_FLIGHT } from './pickup.js';
 
-// → docs/spec/17-cockpit.md#the-work-tab
+// → docs/spec/needs-you.md#the-line
 
 /** The row that collects what belongs to no goal: ticketless pull requests, and asks raised on none. */
 export const NO_GOAL = 'none';
@@ -35,31 +35,21 @@ export interface GoalWork {
   asks: NeedRow[];
   prs: OpenPullRequest[];
   agents: Agent[];
+  /** The agents among them doing intake or planning work, by the station that work stands at. */
+  early: { Intake: number; Plan: number };
   holds: Hold[];
-  /** Plan → Build → Validate → Close → Watch; empty on the No goal row. */
+  /** Intake → Plan → Build → Validate → Close → Watch; empty on the No goal row. */
   stages: WorkStage[];
 }
 
 export interface WorkStage {
-  name: 'Plan' | 'Build' | 'Validate' | 'Close' | 'Watch';
+  name: 'Intake' | 'Plan' | 'Build' | 'Validate' | 'Close' | 'Watch';
   stage: GoalStage;
   /** `merged/total` on Build where the plan has parts, whatever the reading leads with. */
   count: string | null;
 }
 
-interface FeatureGroup {
-  number: number;
-  title: string;
-  goals: GoalWork[];
-}
-
-/** The Work tab's top level: the Features, each with its goals, then each goal under none on its own. */
-interface TopLevel {
-  features: FeatureGroup[];
-  loose: GoalWork[];
-}
-
-export interface Hold {
+interface Hold {
   text: string;
   tone: 'ask' | 'hold';
   /** A blocked part — said on the parts line too, so an open row leaves it out of Held. */
@@ -80,8 +70,6 @@ export interface WorkPart {
   mark: '✓' | '⏸' | '▶' | '';
   tone: Tone;
 }
-
-const LATER: ReadonlySet<WorkStage['name']> = new Set(['Validate', 'Close', 'Watch']);
 
 /** What the snapshot says once, read by every goal: each goal's plan and live parts, stack holds by PR, queue holds by goal, and its close and watch inputs. */
 interface WorkIndex {
@@ -160,6 +148,7 @@ export function goalsOfWork(view: CockpitView): GoalWork[] {
         asks: [],
         prs: [],
         agents: [],
+        early: { Intake: 0, Plan: 0 },
         holds: [],
         stages: [],
       };
@@ -167,12 +156,18 @@ export function goalsOfWork(view: CockpitView): GoalWork[] {
     }
     return work;
   };
-  for (const issue of state.world.issues) if (WORK_IN_FLIGHT.has(issue.pickup.status)) at(`issue:${issue.number}`);
+  for (const issue of state.world.issues)
+    if (WORK_IN_FLIGHT.has(issue.pickup.status) || waitingStory(issue)) at(`issue:${issue.number}`);
   for (const row of view.needsYou) at(row.goalRef).asks.push(row);
   for (const pr of state.world.pullRequests) at(goalOfPr(state, pr.number)).prs.push(pr);
   for (const agent of view.live) {
-    const goal = goalOfOrigin(state, view.taskFor(agent)?.originRef ?? null);
-    if (goal !== null) at(goal).agents.push(agent);
+    const origin = standsFor(state, view.taskFor(agent)?.originRef ?? null);
+    const goal = goalOfOrigin(state, origin);
+    if (goal === null) continue;
+    const work = at(goal);
+    work.agents.push(agent);
+    const early = earlyStation(origin);
+    if (early !== null) work.early[early]++;
   }
   const goals = [...byRef.values()];
   for (const work of goals) {
@@ -188,6 +183,7 @@ function stagesOf(work: GoalWork, index: WorkIndex): WorkStage[] {
   const track = workTrack(work.parts);
   const count = track.total > 0 ? `${track.merged}/${track.total}` : null;
   return [
+    { name: 'Intake', stage: intakeStage(work, issue), count: null },
     { name: 'Plan', stage: planOnly(work, issue, index.planOf.get(work.ref)), count: null },
     { name: 'Build', stage: buildStage(work, issue, track), count },
     { name: 'Validate', stage: validationStage({ issue }), count: null },
@@ -196,11 +192,37 @@ function stagesOf(work: GoalWork, index: WorkIndex): WorkStage[] {
   ];
 }
 
+/** The pickup statuses that hold a goal before its plan: the appraisal and the investigation. */
+const INTAKE: ReadonlySet<string> = new Set(['appraisal', 'investigation']);
+
+/** The `issue:<n>:<suffix>` families whose agents work before Build, by the station they stand at. */
+const EARLY_FAMILIES: Readonly<Record<string, keyof GoalWork['early']>> = {
+  appraisal: 'Intake',
+  investigate: 'Intake',
+  plan: 'Plan',
+};
+
+function earlyStation(origin: string | null): keyof GoalWork['early'] | null {
+  const suffix = /^issue:\d+:([^:]+)$/.exec(origin ?? '')?.[1];
+  return suffix === undefined ? null : (EARLY_FAMILIES[suffix] ?? null);
+}
+
+/** The agents on a goal doing its build or anything after it: not appraising, investigating or planning. */
+const builders = (work: GoalWork): number => work.agents.length - work.early.Intake - work.early.Plan;
+
+function intakeStage(work: GoalWork, issue: Issue): GoalStage {
+  if (!INTAKE.has(issue.pickup.status) && work.early.Intake === 0)
+    return { reading: 'done', tone: 'green', done: null };
+  const reading = INTAKE.has(issue.pickup.status) ? (issue.pickup.reasons[0] ?? issue.pickup.status) : 'agent running';
+  return { reading, tone: work.agents.length > 0 ? 'blue' : 'grey', done: null };
+}
+
 function planOnly(work: GoalWork, issue: Issue, plan: Plan | undefined): GoalStage {
   if (plan === undefined) {
-    if (work.prs.length > 0 || work.agents.length > 0 || issue.delivery != null || issue.state !== 'open')
+    if (work.early.Plan > 0 || (issue.pickup.status === 'planning' && issue.state === 'open'))
+      return { reading: 'being drawn', tone: 'blue', done: null };
+    if (work.prs.length > 0 || builders(work) > 0 || issue.delivery != null || issue.state !== 'open')
       return { reading: 'no plan needed', tone: 'green', done: null };
-    if (issue.pickup.status === 'planning') return { reading: 'being drawn', tone: 'blue', done: null };
   }
   return (
     planRecordStage(plan ?? null) ?? {
@@ -218,7 +240,7 @@ function buildStage(work: GoalWork, issue: Issue, track: GoalTrack): GoalStage {
   if (parts !== null) return parts;
   if (issue.delivery != null || issue.state !== 'open') return { reading: 'delivered', tone: 'green', done: null };
   if (work.prs.length > 0) return { reading: `${work.prs.length} open`, tone: 'blue', done: null };
-  if (work.agents.length > 0) return { reading: 'being worked', tone: 'blue', done: null };
+  if (builders(work) > 0) return { reading: 'being worked', tone: 'blue', done: null };
   return { reading: 'not started', tone: 'grey', done: null };
 }
 
@@ -233,30 +255,24 @@ function byUrgency(a: GoalWork, b: GoalWork): number {
   return rank(a) - rank(b) || (goalNumber(a.ref) ?? 0) - (goalNumber(b.ref) ?? 0);
 }
 
+/** The pickup statuses of a story with nothing left to do, or that is not a story at all. */
+const ENDED: ReadonlySet<string> = new Set(['done', 'retained', 'abandoned', 'delivered', 'container']);
+
+/** An open story under a feature that nothing is moving: drawn on the line so its feature shows why. */
+export function waitingStory(issue: Issue | undefined): boolean {
+  return (
+    issue !== undefined &&
+    issue.parent != null &&
+    issue.state === 'open' &&
+    !ENDED.has(issue.pickup.status) &&
+    !WORK_IN_FLIGHT.has(issue.pickup.status)
+  );
+}
+
 /** In flight by its pickup status, or with a pull request open or an agent on it whatever the status says. */
 export function inFlight(work: GoalWork): boolean {
   if (work.ref === NO_GOAL || work.prs.length > 0 || work.agents.length > 0) return true;
   return work.issue !== undefined && WORK_IN_FLIGHT.has(work.issue.pickup.status);
-}
-
-/** The goals under the Feature each hangs off, in first-seen order; a goal under none stands alone. */
-export function byFeature(goals: readonly GoalWork[]): TopLevel {
-  const groups = new Map<number, FeatureGroup>();
-  const loose: GoalWork[] = [];
-  for (const work of goals) {
-    const parent = work.issue?.parent ?? null;
-    if (parent === null) {
-      loose.push(work);
-      continue;
-    }
-    let group = groups.get(parent.number);
-    if (group === undefined) {
-      group = { number: parent.number, title: parent.title, goals: [] };
-      groups.set(parent.number, group);
-    }
-    group.goals.push(work);
-  }
-  return { features: [...groups.values()], loose };
 }
 
 /**
@@ -276,6 +292,11 @@ function holdsOf(work: GoalWork, index: WorkIndex): Hold[] {
   }
   if (work.ref !== NO_GOAL) {
     for (const reason of index.queueHolds.get(work.ref) ?? []) holds.push({ text: reason, tone: 'hold', part: false });
+  }
+  if (!inFlight(work) && work.issue !== undefined) {
+    for (const reason of work.issue.pickup.reasons) holds.push({ text: reason, tone: 'hold', part: false });
+    if (work.issue.pickup.status === 'eligible' && !holds.some((h) => h.tone === 'hold'))
+      holds.push({ text: 'ready; not picked up yet', tone: 'hold', part: false });
   }
   const seen = new Set<string>();
   return holds.filter((h) => {
@@ -317,15 +338,4 @@ function workTrack(parts: readonly PlanPart[]): GoalTrack {
       return group === null ? [] : [{ group }];
     }),
   );
-}
-
-/** The goal's open pull requests no part of its plan names. */
-export function strayPrs(parts: readonly PlanPart[], prs: readonly OpenPullRequest[]): OpenPullRequest[] {
-  const inPlan = new Set(parts.flatMap((p) => (p.prNumber === null ? [] : [p.prNumber])));
-  return prs.filter((pr) => !inPlan.has(pr.number));
-}
-
-/** The stages past the plan that have something to say; a grey stage is one with nothing yet. */
-export function laterStages(stages: readonly WorkStage[]): WorkStage[] {
-  return stages.filter((s) => LATER.has(s.name) && s.stage.tone !== 'grey');
 }

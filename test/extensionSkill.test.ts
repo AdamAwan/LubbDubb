@@ -10,7 +10,7 @@ import { EXTENSION_SLOTS, type ExtensionSlots } from '../src/extensions/slots.js
 import { pluginSkills } from '../src/plugin/bundle.js';
 import type starter from '../plugin/skills/extension/starter.js';
 
-// → docs/spec/42-extensions.md#writing-an-extension
+// → docs/spec/extensions.md#writing-an-extension
 
 const STARTER = join(import.meta.dirname, '..', 'plugin', 'skills', 'extension', 'starter.ts');
 

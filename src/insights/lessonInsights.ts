@@ -13,11 +13,11 @@ import type {
   RetroMiss,
 } from '../types.js';
 
-// → docs/spec/41-repo-lessons.md#did-it-work
+// → docs/spec/repo-lessons.md#did-it-work
 
 type LessonVerdict = 'working' | 'not-working' | 'too-early';
 
-export interface LessonRow {
+interface LessonRow {
   id: string;
   groupKey: string;
   kind: RemedyKind;
@@ -160,7 +160,7 @@ function period(
 }
 
 /** Misses per same-kind return dispatch; null when nothing missed and nothing came back, unbounded for a miss with no return to divide by. */
-export function missRate(period: LessonPeriod): number | null {
+function missRate(period: LessonPeriod): number | null {
   if (period.returns > 0) return period.misses / period.returns;
   return period.misses > 0 ? Number.POSITIVE_INFINITY : null;
 }

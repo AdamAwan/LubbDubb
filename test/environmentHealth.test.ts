@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { parseHealthReport } from '../src/environments/health.js';
 import { CommandEnvironmentHealthProber } from '../src/environments/healthProber.js';
@@ -112,7 +111,6 @@ function build(environments: EnvironmentConfig[], healthProber: FakeEnvironmentH
     environmentHealthIntervalMs: healthIntervalMs,
   });
   return buildSystem(config, {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
     environmentHealthProber: healthProber,
   });

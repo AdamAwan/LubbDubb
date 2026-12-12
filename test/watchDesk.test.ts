@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentObserver, watchRow } from '../src/environments/fakeObserver.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
@@ -56,7 +55,6 @@ function build(
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -65,7 +63,6 @@ function build(
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     environmentObserver: observer,
     environmentProber: probed?.prober ?? new FakeEnvironmentProber(),
     gitObserver: probed?.git ?? new FakeGitObserver(),
@@ -141,7 +138,7 @@ test('presence answering zero reads unknown on the glass, in the goal page’s o
   assert.match(check!.reading!.detail!, /could not read testUk/);
   assert.match(check!.reading!.detail!, /has not run here/);
   /* The one place a watch is reduced to a word, and the reduction is one-directional: a
-     window with an unread check never reads clean. → docs/spec/17-cockpit.md#the-panes */
+     window with an unread check never reads clean. → docs/spec/cockpit.md#the-panes */
   const watch = buildGoalNav(page!).find((t) => t.tab === 'watch');
   assert.equal(watch?.on.join(), 'testUk', 'the tab names the environment that carries the watch');
   assert.equal(watch?.reading, 'not read');

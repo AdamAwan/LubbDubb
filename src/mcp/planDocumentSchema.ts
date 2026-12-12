@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const PLAN_DOCUMENT_SHAPE = {
   diagnosis: z
@@ -47,6 +47,16 @@ export const PLAN_DOCUMENT_SHAPE = {
         'the decision rather than modest about the plan. One or two short sentences — it is drawn as a ' +
         'tick box on the approval card, and the write-up is where the long version belongs. Omit it when ' +
         'nothing is genuinely open — an invented question costs the operator a tick.',
+    )
+    .optional(),
+  conflicts: z
+    .string()
+    .describe(
+      'Where the ticket disagrees with what you found: the code, the module’s document, the feature’s notes or a ' +
+        'source. Each one with what the ticket says, what you found and where. Do not settle one yourself, either ' +
+        'way: following the ticket against what you found buries the doubt as surely as overriding it. The ' +
+        'feature’s supervisor rules on each before the operator sees the plan. Omitting this field says you found ' +
+        'none, and that is checked.',
     )
     .optional(),
   verification: z

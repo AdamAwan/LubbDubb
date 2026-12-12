@@ -1,10 +1,15 @@
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, isAbsolute, join } from 'node:path';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
+
+/** A path or a relative reference is resolved as-is; anything else is searched on `PATH`. */
+export function isBareCommandName(command: string): boolean {
+  return !(isAbsolute(command) || command.includes('/') || command.includes('\\'));
+}
 
 export function resolveExecutable(command: string, env: NodeJS.ProcessEnv = process.env): string {
-  if (isAbsolute(command) || command.includes('/') || command.includes('\\')) {
+  if (!isBareCommandName(command)) {
     for (const candidate of withExecExtensions(command, env)) {
       if (isExecutableFile(candidate)) return candidate;
     }

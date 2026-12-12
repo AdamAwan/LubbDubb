@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
 import { gitRepo, tmpDir } from './support/gitRepo.js';
 import { workedAsOnePart } from './support/plans.js';
@@ -19,18 +19,18 @@ function build() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
     heartbeatIntervalMs: 999_999,
     maxConcurrentAgents: 3,
+    agentResumeAttempts: 0,
   });
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const pool = pinnedPool(config, 1);
-  const system = buildSystem(config, { backend, worktrees: pool.worktrees });
+  const system = buildSystem(config, { streamSpawner: spawner.spawn, worktrees: pool.worktrees });
   pool.attach(system);
-  return { system, backend };
+  return { system, spawner };
 }
 
 class FakeStreamChild extends EventEmitter implements StreamChild {
@@ -53,7 +53,6 @@ function buildStream() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'stream',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
@@ -90,20 +89,20 @@ async function reissued(sys: ReturnType<typeof build>['system'], cwd: string, br
 }
 
 test('a finished code agent has its worktree slot released once the process exits', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   const task = await codeAgent(system, 7);
   const agent = system.store.agents.listAgentsByStatus('starting', 'running')[0]!;
   const cwd = agent.cwd;
   assert.ok(existsSync(cwd), 'the slot should exist while the agent runs');
 
-  backend.last().emit('@@LUBBDUBB_DONE@@\r\n');
+  spawner.last().print('@@LUBBDUBB_DONE@@');
   assert.equal(system.store.tasks.getTask(task.id)!.status, 'done');
   await tick(50);
   assert.equal(await reissued(system, cwd, 'someone/else'), false, 'held until the process is reaped');
   await system.worktrees.remove('someone/else');
 
   const reaped = new Promise<void>((r) => system.agents.on('reaped', () => r()));
-  backend.last().emitExit(0);
+  spawner.last().exit(0);
   await reaped;
   await tick(20);
 
@@ -113,11 +112,11 @@ test('a finished code agent has its worktree slot released once the process exit
 });
 
 test('a failed agent keeps its worktree for debugging, but not its lease', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   await codeAgent(system, 8);
   const cwd = system.store.agents.listAgentsByStatus('starting', 'running')[0]!.cwd;
 
-  backend.last().emitExit(1);
+  spawner.last().exit(1);
   await tick(100);
 
   assert.ok(existsSync(cwd), 'a failed agent worktree must not be removed');
@@ -150,7 +149,7 @@ test('a killed agent keeps its worktree, and its lease releases once the process
 });
 
 test('a shared-branch slot is not released while another task on the branch is active', async () => {
-  const { system, backend } = build();
+  const { system, spawner } = build();
   const task = await codeAgent(system, 9);
   const cwd = system.store.agents.listAgentsByStatus('starting', 'running')[0]!.cwd;
 
@@ -165,8 +164,8 @@ test('a shared-branch slot is not released while another task on the branch is a
     dispatchReason: 'test',
   });
 
-  backend.last().emit('@@LUBBDUBB_DONE@@\r\n');
-  backend.last().emitExit(0);
+  spawner.last().print('@@LUBBDUBB_DONE@@');
+  spawner.last().exit(0);
   await tick(100);
 
   assert.equal(await reissued(system, cwd, 'someone/else'), false, 'not yanked from an active sibling task');

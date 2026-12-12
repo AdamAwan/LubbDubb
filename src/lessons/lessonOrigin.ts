@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { issueOriginNumber } from '../issueOrigins.js';
 
-// → docs/spec/41-repo-lessons.md#drafting-a-lesson
+// → docs/spec/repo-lessons.md#drafting-a-lesson
 
 export function lessonDraftOrigin(draftId: string): string {
   return `lessons:draft:${draftId}`;

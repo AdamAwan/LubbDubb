@@ -1,7 +1,7 @@
 import type { Store } from '../store/store.js';
 import type { Agent } from '../types.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 export interface RetryResume {
   previous: Agent;

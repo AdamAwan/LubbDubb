@@ -15,7 +15,7 @@ import type { CockpitView } from '../view/viewModel.js';
 import { RefLinksExtended } from './refs.js';
 import { TicketCard } from './TicketCard.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface BoardQuery {
   watch: TicketWatchFilter;

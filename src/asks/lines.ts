@@ -4,7 +4,7 @@ import type { AskInputs } from './queue.js';
 import { issueOriginNumber } from '../issueOrigins.js';
 import { standsFor } from '../primitives.js';
 
-// → docs/spec/17-cockpit.md#a-row-is-one-factual-line
+// → docs/spec/cockpit.md#a-row-is-one-factual-line
 
 const MAX_SUMMARY = 110;
 
@@ -79,6 +79,7 @@ function askLine(summary: string, goalRef: string | null, state: AskInputs): str
   const issue = goalRef === null ? undefined : goalIssue(state, goalRef);
   if (issue === undefined) return summary;
   const named = new RegExp(`#${issue.number}(?!\\d)`).test(summary);
+  if (named && summary.includes(issue.title)) return summary;
   return `${summary}${named ? '' : ` for #${issue.number}`} · ${issue.title}`;
 }
 

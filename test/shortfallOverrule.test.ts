@@ -4,10 +4,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 import type { DispatchContext } from '../src/dispatcher/dispatcher.js';
@@ -23,12 +22,11 @@ function build(): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 }
 
@@ -107,9 +105,7 @@ test('an ordinary instruction on a delivered goal retracts the delivery, where a
       'the words still reach the next agent',
     );
     assert.equal(system.store.verdicts.getDelivery('issue:1'), null, 'and the goal is no longer parked as delivered');
-    const conclusion = system.store.verdicts.getIssueConclusion('issue:1');
-    assert.equal(conclusion?.verdict, 'more_work');
-    assert.equal(conclusion?.by, 'operator');
+    assert.equal(system.store.verdicts.getIssueConclusion('issue:1'), null, 'no verdict is written on its account');
   } finally {
     await app.close();
     await system.harness.idle();

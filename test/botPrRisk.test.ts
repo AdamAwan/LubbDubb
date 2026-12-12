@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { Store } from '../src/store/store.js';
 import { BotPrRiskDesk, RISK_BATCH_LIMIT } from '../src/botPrs/riskDesk.js';
@@ -19,7 +19,7 @@ import type { AzureDevOpsApi } from '../src/integrations/azure/azureDevOpsApi.js
 import type { BotPr, BotPullRequest, UpdateKind } from '../src/types.js';
 import type { BotPrsPayload } from '../src/wire.js';
 
-// → docs/spec/37-bot-prs.md#the-risk-summary
+// → docs/spec/bot-prs.md#the-risk-summary
 
 const RENOVATE_BODY = [
   '| Package | Change |',
@@ -227,8 +227,8 @@ test('the schedule opens a run when it comes round, and not before', async () =>
 });
 
 test('pressed, one desk agent reads the batch, its verdicts land on their heads, and a push unreads one', async () => {
-  const backend = new FakePtyBackend();
-  const system = build(backend);
+  const spawner = new FakeStreamSpawner();
+  const system = build(spawner);
   system.connector.inject({
     kind: 'new_pr',
     number: 7,
@@ -286,7 +286,7 @@ test('pressed, one desk agent reads the batch, its verdicts land on their heads,
     assert.deepEqual(risks, { 7: 'high', 8: 'low', 9: null });
 
     system.connector.inject({ kind: 'pr_pushed', prNumber: 8, headSha: 'b2' });
-    backend.last().emitExit(0);
+    spawner.last().exit(0);
     await delay(5);
     await system.harness.runCycle('manual');
     assert.equal(system.store.botPrRisks.openRunNow(), null, 'the run settles once its agent has ended');
@@ -302,7 +302,7 @@ test('pressed, one desk agent reads the batch, its verdicts land on their heads,
   }
 });
 
-function build(backend: FakePtyBackend): System {
+function build(spawner: FakeStreamSpawner): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-botrisk-'));
   return buildSystem(
     loadConfig({
@@ -310,13 +310,12 @@ function build(backend: FakePtyBackend): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       botPrs: { authors: ['^renovate\\[bot\\]$'], riskSchedule: '' },
     }),
-    { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), streamSpawner: spawner.spawn, errorMirror: () => {} },
   );
 }
 

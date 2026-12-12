@@ -3,7 +3,7 @@ import { assessIssueNumber } from '../delivery/assessment.js';
 import { hintEmptyReason, watchHintDetail } from '../plans/watchHint.js';
 import type { Plan, WatchHint, WatchPlanRecord } from '../types.js';
 
-// → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+// → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
 
 /** Rule `watch-plan`'s dispatch origin: one per goal, `validate-plan`'s shape. Declared in `src/issueOrigins.ts`. */
 export function watchPlanOrigin(issueNumber: number): string {
@@ -28,7 +28,7 @@ export function watchAuthoringIssue(originRef: string | null): number | null {
  * verdict is recorded — and not written yet, or sent back. No record is _never asked_, which is every goal from
  * before the assessor wrote watches and every goal delivered while nothing declared one. The one reading the
  * rule, `assess_issue`, `watch_plan`, the arrival hold and the outcome share.
- * → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+ * → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
  */
 export function watchOwed(input: { record: WatchPlanRecord | null; planned: boolean }): boolean {
   return input.planned && input.record !== null && input.record.authoredAt === null;
@@ -51,7 +51,7 @@ export function watchAskedOnDelivery(input: {
  * What the outcome fold is told about a goal with no live checks: why nothing is measured — the authored
  * watch's empty reason, else the plan hint's `none` — or that the watch is still owed. Nothing at all
  * before the goal has landed work, when _nothing measured_ would describe a watch with nothing to measure yet.
- * → docs/spec/29-post-deploy-watch.md#the-outcome
+ * → docs/spec/post-merge.md#the-outcome
  */
 export type WatchStanding = { kind: 'none'; reason: string } | { kind: 'owed' } | null;
 
@@ -75,7 +75,7 @@ export function watchOutcomeStanding(input: {
  * carrying no checks — **undelivered**, since the assessor asks for it only on `delivered` and a fast
  * deployment arrives first. An authored empty watch holds nothing: there is nothing to open a window on.
  * The plan and the delivery are thunks, read only where the record leaves the answer open.
- * → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+ * → docs/spec/post-merge.md#the-operator-accepts-the-set
  */
 export function watchHold(input: {
   record: WatchPlanRecord | null;

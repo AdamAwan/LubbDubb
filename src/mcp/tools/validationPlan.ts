@@ -18,7 +18,7 @@ import type { ValidationCheck, ValidationResourceInput } from '../../types.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const ValidationPlanInput = z.object({
   note: z
@@ -114,7 +114,7 @@ export const validationPlan: ToolFactory = ({ deps, task, ok }) => ({
   handler: (args) => {
     // The gate the two briefing rules read, applied here as well: with `validation.checkSets` off no
     // prompt asks for a set, and a set written anyway is one no rule would ever put to an operator.
-    // → docs/spec/20-validation.md#the-authoring-gate
+    // → docs/spec/validation.md#the-authoring-gate
     if (deps.checkSets !== true) {
       return toolError(
         'This deployment does not have validation check sets turned on (`validation.checkSets`), so a set ' +

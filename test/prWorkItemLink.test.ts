@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { prsToLinkWorkItem } from '../src/pr/prWorkItemLink.js';
 import { isRelationAlreadyExists } from '../src/integrations/azure/restHelpers.js';
 import type { Issue, PullRequest } from '../src/types.js';
@@ -17,7 +17,6 @@ function build(overrides: Partial<Config> = {}) {
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
@@ -25,7 +24,7 @@ function build(overrides: Partial<Config> = {}) {
     maxConcurrentAgents: 3,
     ...overrides,
   });
-  return buildSystem(config, { backend: new FakePtyBackend() });
+  return buildSystem(config);
 }
 
 const pr = (over: Partial<PullRequest> = {}): PullRequest => ({

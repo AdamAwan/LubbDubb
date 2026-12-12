@@ -6,7 +6,7 @@ import { modelLabelsFor, resolveModelTag } from '../modelLabels.js';
 import type { IssueLabelInput, SendResult } from '../sink/actionSink.js';
 import type { Store } from '../store/store.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 interface ProfilePinContext {
   store: Pick<Store, 'verdicts' | 'world' | 'tickets'>;
@@ -63,7 +63,7 @@ export async function applyProfilePin(
   return { ok: true, profile: wanted, answered };
 }
 
-// → docs/spec/02-configuration.md#pinning-one-goal-to-a-profile
+// → docs/spec/issue-pickup.md#pinning-one-goal-to-a-profile
 
 export function standingProfile(
   labels: string[] | undefined,
@@ -73,7 +73,7 @@ export function standingProfile(
   return resolveModelTag(labels, labelPrefix, models).profile ?? models?.default ?? null;
 }
 
-// → docs/spec/02-configuration.md#pinning-one-goal-to-a-profile
+// → docs/spec/issue-pickup.md#pinning-one-goal-to-a-profile
 
 interface PinLookup {
   goal: (issueNumber: number) => string | null;

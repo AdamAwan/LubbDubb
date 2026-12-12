@@ -79,16 +79,16 @@ test('an edit on disk applies a live key without a restart, exactly as a save do
 });
 
 test('a restart-only edit is held as pending and leaves the running harness alone', async () => {
-  const f = fixture({ agentMode: 'raw' });
+  const f = fixture({ agentPermissionMode: 'acceptEdits' });
   try {
-    f.write({ agentMode: 'stream' });
+    f.write({ agentPermissionMode: 'auto' });
 
     await waitFor(() => f.live.pending().length === 1, 'the change should be waiting for a restart');
     assert.deepEqual(
       f.live.pending().map((change) => [change.path, change.from, change.to]),
-      [['agentMode', 'raw', 'stream']],
+      [['agentPermissionMode', 'acceptEdits', 'auto']],
     );
-    assert.equal(f.running.agentMode, 'raw', 'the harness keeps the runtime it booted with');
+    assert.equal(f.running.agentPermissionMode, 'acceptEdits', 'the harness keeps the posture it booted with');
   } finally {
     f.stop();
   }

@@ -16,6 +16,43 @@ import type {
   PlanStatus,
 } from '../../types.js';
 import { storedWatchHint } from '../../plans/watchHint.js';
+import { storedFeatureReview } from '../../plans/featureReview.js';
+import type { StoreContext } from '../context.js';
+import { RowList, heldRow, type WithRowid } from '../rowList.js';
+
+export function planList(ctx: StoreContext): RowList<Plan> {
+  return new RowList(ctx.db, {
+    all: () =>
+      (ctx.prep(`SELECT rowid, * FROM plans ORDER BY created_at ASC, rowid ASC`).all() as WithRowid<PlanRow>[]).map(
+        (r) => heldRow(r, rowToPlan),
+      ),
+    one: (id) => {
+      const row = ctx.prep(`SELECT rowid, * FROM plans WHERE id=?`).get(id) as WithRowid<PlanRow> | undefined;
+      return row === undefined ? undefined : heldRow(row, rowToPlan);
+    },
+    before: (a, b) =>
+      a.value.createdAt < b.value.createdAt || (a.value.createdAt === b.value.createdAt && a.rowid < b.rowid),
+  });
+}
+
+export function planPartList(ctx: StoreContext): RowList<PlanPart> {
+  return new RowList(ctx.db, {
+    all: () =>
+      (
+        ctx
+          .prep(`SELECT rowid, * FROM plan_parts ORDER BY plan_id ASC, seq ASC, rowid ASC`)
+          .all() as WithRowid<PlanPartRow>[]
+      ).map((r) => heldRow(r, rowToPlanPart)),
+    one: (id) => {
+      const row = ctx.prep(`SELECT rowid, * FROM plan_parts WHERE id=?`).get(id) as WithRowid<PlanPartRow> | undefined;
+      return row === undefined ? undefined : heldRow(row, rowToPlanPart);
+    },
+    before: (a, b) =>
+      a.value.planId < b.value.planId ||
+      (a.value.planId === b.value.planId &&
+        (a.value.seq < b.value.seq || (a.value.seq === b.value.seq && a.rowid < b.rowid))),
+  });
+}
 
 export interface PlanRow {
   id: string;
@@ -33,6 +70,9 @@ export interface PlanRow {
   evidence: string | null | undefined;
   document: string | null | undefined;
   watch_hint: string | null | undefined;
+  conflicts: string | null | undefined;
+  feature_review: string | null | undefined;
+  feature_check: string | null | undefined;
   status_comment_ref: string | null;
   created_at: string;
   updated_at: string;
@@ -118,6 +158,9 @@ export function rowToPlan(r: PlanRow): Plan {
     evidence: parseEvidence(r.evidence),
     document: r.document ?? null,
     watchHint: storedWatchHint(r.watch_hint),
+    conflicts: r.conflicts ?? null,
+    featureReview: storedFeatureReview(r.feature_review),
+    featureCheck: storedFeatureReview(r.feature_check),
     statusCommentRef: r.status_comment_ref,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -355,4 +398,13 @@ function parseRevisionParts(raw: string): PlanPartInput[] {
   } catch {
     return [];
   }
+}
+
+/** What an upsert keeps of a plan that already exists: what other writers set on it. */
+export function carriedOver(
+  existing: Plan | null,
+): Pick<Plan, 'watchHint' | 'conflicts' | 'featureReview' | 'featureCheck'> {
+  if (existing === null) return { watchHint: null, conflicts: null, featureReview: null, featureCheck: null };
+  const { watchHint, conflicts, featureReview, featureCheck } = existing;
+  return { watchHint, conflicts, featureReview, featureCheck };
 }

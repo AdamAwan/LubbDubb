@@ -1,7 +1,7 @@
 import type { BotPr, BotPrDetail, BotPrFile, UpdateKind } from '../types.js';
 import { isLockfile } from './lockfiles.js';
 
-// → docs/spec/37-bot-prs.md#what-the-agent-is-given
+// → docs/spec/bot-prs.md#what-the-agent-is-given
 
 const MAX_NOTES = 6_000;
 const MAX_PATCHES = 8_000;

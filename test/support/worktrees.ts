@@ -12,15 +12,9 @@ export function pinnedPool(
     config.repoRoot,
     config.worktreeRoot,
     {
-      // Mirrors the composition root: a slot is held by a live task on the branch or
-      // by an ejection holding it, and the bound grows with the ejections.
-      get size() {
-        return size + (system?.store.ejections.liveEjections().length ?? 0);
-      },
-      held: (branch) =>
-        system !== null &&
-        (system.store.tasks.findActiveTaskByBranch(branch) !== null ||
-          system.store.ejections.ejectionOnBranch(branch) !== null),
+      // Mirrors the composition root: a slot is held by a live task on the branch.
+      size,
+      held: (branch) => system !== null && system.store.tasks.findActiveTaskByBranch(branch) !== null,
     },
     config.localRunRoot,
     undefined,

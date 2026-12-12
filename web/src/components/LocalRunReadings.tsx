@@ -5,7 +5,7 @@ import { fmtUsd, relTime } from './util.js';
 import { Elapsed } from './Elapsed.js';
 import { Label } from './label.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function Readings({ run, now, stale }: { run: LocalRunView; now: number; stale: boolean }): JSX.Element {
   return (

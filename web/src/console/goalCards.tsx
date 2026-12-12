@@ -14,7 +14,7 @@ import { CONTROL_CLASS } from '../components/controls.js';
 import { WorkRecord } from '../components/WorkRecord.js';
 import { Disclosure, type Fold } from './goalFold.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function Instructions({ issue, actions }: { issue: Issue; actions: CockpitActions }): JSX.Element | null {
   if (issue.instructions.length === 0) return null;

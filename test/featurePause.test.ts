@@ -64,7 +64,7 @@ function origins(actions: { type: string; originRef?: string | null }[]): string
   return actions.filter((a) => a.type.startsWith('dispatch_')).map((a) => a.originRef ?? '');
 }
 
-const pause = (number: number): GoalPause => ({ originRef: goalPauseOrigin(number), since: NOW });
+const pause = (number: number): GoalPause => ({ originRef: goalPauseOrigin(number), since: NOW, until: null });
 
 test('pausing a Feature withholds the work under it, and resuming hands it straight back', async () => {
   const before = await dispatcher().decide(ctx());

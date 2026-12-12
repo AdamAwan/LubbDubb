@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RestAzureDevOpsApi } from '../src/integrations/azure/restAzureDevOpsApi.js';
-import { composeWorkItemBody, workItemBodyField } from '../src/integrations/azure/workItemBody.js';
+import { composeWorkItemBody, workItemBodyField, workItemField } from '../src/integrations/azure/workItemBody.js';
 
 test('a description alone is the body, unheaded', () => {
   assert.equal(composeWorkItemBody({ 'System.Description': '<p>the story</p>' }), '<p>the story</p>');
@@ -80,4 +80,17 @@ test('a filed Bug carries its body in ReproSteps, where the Bug form shows it, a
 test('a filed User Story carries its body in Description', async () => {
   const patch = await createdPatch('User Story');
   assert.equal(patch.find((op) => op.value === '<p>body</p>')?.path, '/fields/System.Description');
+});
+
+test('a suggested change writes the title, the type’s body field, or the acceptance criteria field', () => {
+  assert.equal(workItemField('title', 'User Story'), 'System.Title');
+  assert.equal(workItemField('description', 'Bug'), 'Microsoft.VSTS.TCM.ReproSteps');
+  assert.equal(workItemField('description', 'User Story'), 'System.Description');
+  assert.equal(workItemField('acceptanceCriteria', 'User Story'), 'Microsoft.VSTS.Common.AcceptanceCriteria');
+});
+
+test('a field the harness writes to is never read back into the body', () => {
+  const fields = { 'System.Description': '<p>the story</p>', 'Custom.Plan': '<p>the plan</p>' };
+  assert.match(composeWorkItemBody(fields), /the plan/);
+  assert.equal(composeWorkItemBody(fields, new Set(['Custom.Plan'])), '<p>the story</p>');
 });

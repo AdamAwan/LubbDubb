@@ -2,10 +2,8 @@ import type {
   PrPerson,
   TenantCommandOutput,
   GoalWatchDeclaration,
-  EjectionOutcome,
   FaultReports,
   FilingTargetProbe,
-  InsightsWindow,
   IssueFiled,
   RecoveryVerdict,
   UpgradeAction,
@@ -16,10 +14,11 @@ import type {
   InvestigationResolution,
   ListenItem,
 } from '../types.js';
-import type { FeatureMode, OverviewShape, Place } from './place.js';
+import type { FeatureMode, Place, WatchFilter } from './place.js';
+import type { OrchView, SourceView, SupervisorView } from './orchPlace.js';
 import type { GoalTab } from '../view/goalPage.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 type ValidationAct =
   | { kind: 'result'; result: 'passed' | 'failed'; note: string }
@@ -38,32 +37,27 @@ export type ConsolePanel =
   | 'tenants'
   | 'setup'
   | 'record'
-  | 'upnext'
-  | 'signals'
+  | 'roadmap'
   | 'environments'
   | { ask: string }
   | null;
 
 export type ConsoleTab =
-  | 'overview'
+  | 'home'
   | 'needs'
-  | 'inflight'
+  | 'prs'
   | 'tickets'
   | 'features'
   | 'bots'
   | 'handled'
-  | 'reviewers'
+  | 'inbox'
   | 'errors'
   | 'insights'
+  | 'watch'
+  | 'local'
   | 'pets'
-  | 'config';
-
-export type InsightsView =
-  'economics' | 'allowance' | 'reliability' | 'throughput' | 'causes' | 'trend' | 'mcp' | 'usage';
-
-/* Whose numbers a reading is over. Every tab answers for this fleet; four of them
-   the pool can answer too. → docs/spec/17-cockpit.md#just-me-or-the-pool */
-export type InsightsScope = 'mine' | 'pool';
+  | 'config'
+  | 'feed';
 
 export interface CockpitActions {
   refresh(): Promise<void>;
@@ -73,14 +67,14 @@ export interface CockpitActions {
   select(agentId: string | null): void;
 
   killAgent(agentId: string): Promise<void>;
+  /** Accept or decline the story order proposed on a Feature. */
+  answerFeatureOrder(featureNumber: number, answer: 'accepted' | 'declined', by: string): Promise<void>;
   completeAgent(agentId: string): Promise<void>;
   interruptAgent(agentId: string): Promise<void>;
   liftAgentProfile(agentId: string, profile: string): Promise<void>;
   respondAgent(agentId: string, text: string): Promise<void>;
   resumeAgent(agentId: string): Promise<void>;
   extendStall(agentId: string): Promise<void>;
-  ejectAgent(agentId: string, reason: string): Promise<void>;
-  settleEjection(id: string, outcome: EjectionOutcome, note?: string): Promise<void>;
 
   answerEscalation(id: string, text: string): Promise<void>;
   answerQuestions(id: string, answers: (string | null)[]): Promise<void>;
@@ -105,12 +99,12 @@ export interface CockpitActions {
   saveWatchCheck(issueNumber: number, check: GoalWatchDeclaration): Promise<string[]>;
   deleteWatchCheck(issueNumber: number, checkId: string): Promise<void>;
   extendWatch(issueNumber: number, environment: string): Promise<void>;
-  /** A person's answer to a reading only they can take. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run */
+  /** A person's answer to a reading only they can take. → docs/spec/post-merge.md#a-source-only-the-operator-can-run */
   answerWatchAsk(id: string, answer: string, presence: string | null): Promise<void>;
   /** Writes the watch's outcome to the goal's discussion file; the link that calls it opens `/lubbdubb:discuss <n>` itself. */
   discussWatchOutcome(issueNumber: number): Promise<void>;
   setValidation(issueNumber: number, checkId: string, act: ValidationAct): Promise<void>;
-  /** Mark these checks passed in one write. → docs/spec/20-validation.md#marking-them-all-passed */
+  /** Mark these checks passed in one write. → docs/spec/validation.md#marking-them-all-passed */
   passValidation(issueNumber: number, checkIds: string[]): Promise<void>;
   viewPlan(planId: string | null): void;
   regroupPlanView(on: boolean): void;
@@ -118,20 +112,14 @@ export interface CockpitActions {
   hatchEgg(id: string | null): void;
   viewScratchpad(issueRef: string | null): void;
   openConfig(where: { configTab?: ConfigTab; configGroup?: string | null }): void;
-  openInsights(where: {
-    insightsView?: InsightsView;
-    insightsScope?: InsightsScope;
-    insightsWindow?: InsightsWindow;
-    poolProject?: string | null;
-    poolStep?: string | null;
-  }): void;
+  openInsights(): void;
   selectGoal(ref: string | null): void;
   /**
    * The goal, opened on the pane the ask being pressed is answered in. `selectGoal`
    * alone drops the pane and leaves
    * the landing to the lifecycle rule, which sends a goal whose checks have begun to
    * Validate however the press was about its plan — an ask that opens a pane it is not
-   * drawn in, with nothing red. → docs/spec/17-cockpit.md#which-pane-opens
+   * drawn in, with nothing red. → docs/spec/cockpit.md#which-pane-opens
    */
   openGoalPane(ref: string, pane: GoalTab): void;
   selectPr(prNumber: number | null): void;
@@ -179,9 +167,9 @@ export interface CockpitActions {
     next: Partial<Pick<Place, 'featureCard' | 'featureSort' | 'featureDensity' | 'featureClosed' | 'featurePrs'>>,
   ): void;
   /** Which shape the overview draws in — a place, never a useState. */
-  setOverviewShape(shape: OverviewShape): void;
   /** Board or one Feature at a time — a place, never a useState. */
   setFeatureMode(mode: FeatureMode): void;
+  setWatchFilter(filter: WatchFilter): void;
   collapseFeature(issueNumber: number, collapsed: boolean): void;
   openGoalSection(section: string, open: boolean): void;
   /** Which pane of the goal page is open — a place, never a useState. Null hands it back to the lifecycle rule. */
@@ -207,8 +195,24 @@ export interface CockpitActions {
   placePet(id: string, placed: boolean): Promise<void>;
   blendPet(id: string): Promise<void>;
   showBlendedPets(show: boolean): void;
-  /** The Work tab's open row and whether it draws the goals not in flight — a place, never a useState. */
-  setWork(next: Partial<Pick<Place, 'workRow' | 'workLater'>>): void;
+  /** The Orchestrator tab on one supervisor, by its key, or on all of them — a place, never a useState. */
+  filterFeed(goal: number | null): void;
+  /** The Orchestrator tab on all supervisors and one of its views — a place, never a useState. */
+  openOrchestrator(view: OrchView): void;
+  /** The Sources tab on one of its views — a place, never a useState. */
+  openSources(view: SourceView): void;
+  /** The Orchestrator tab with one cycle's decisions open. */
+  openCycle(cycleId: string): void;
+  /** The Orchestrator tab's Trace view, following `of` (`task:<id>`, `decision:<id>`, `pick:<id>`) back. */
+  openTrace(of: string): void;
+  /** A goal's page on its Supervisor tab, on one of that tab's views. */
+  openSupervisor(goal: number, view: SupervisorView): void;
+  /** The goal page's Supervisor tab, switched to another of its views, and to a saved session's transcript. */
+  setSupervisorView(view: SupervisorView, session?: string | null): void;
+  /** Needs you's ask in front, its fold and the line's opened and folded goals — a place, never a useState. */
+  setNeeds(next: Partial<Pick<Place, 'needsAsk' | 'needsFolded' | 'needsOpen' | 'needsShut'>>): void;
+  /** Needs you, with this ask in front and open. */
+  openAsk(id: string): void;
   /** The Errors tab, on a band, with steady and gone drawn or folded, ordered and narrowed — a place, never a useState. */
   openErrors(
     where: Partial<Pick<Place, 'errorsBand' | 'errorsSteady' | 'errorsSort' | 'errorsShow' | 'errorsText'>>,
@@ -224,6 +228,9 @@ export interface CockpitActions {
   setIssueWatched(issueNumber: number, watched: boolean): Promise<void>;
   setIssueState(issueNumber: number, state: string): Promise<void>;
   setGoalPriority(issueNumber: number, priority: boolean): Promise<void>;
+  /** Snoozes a goal until `until`, or until woken where null; `snoozed` false wakes it. → docs/spec/snooze.md */
+  snoozeGoal(issueNumber: number, snoozed: boolean, until: string | null): Promise<void>;
+  liftCooldown(issueNumber: number, origins: string[]): Promise<void>;
   setIssueProfile(issueNumber: number, profile: string | null): Promise<void>;
   setIssueParent(issueNumber: number, parent: number | null): Promise<void>;
   setIssueAreaPath(issueNumber: number, areaPath: string | null): Promise<void>;
@@ -255,6 +262,6 @@ export interface CockpitActions {
 
   fetchWorkSubtree(ref: string): Promise<{ nodes: WorkNodeView[] }>;
 
-  /** Called from the Needs you page and nowhere else. → docs/spec/44-needs-you.md#scope */
+  /** Called from the Needs you page and nowhere else. → docs/spec/needs-you.md#scope */
   listenSend(item: ListenItem): Promise<void>;
 }

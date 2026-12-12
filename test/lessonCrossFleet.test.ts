@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { LESSON_WINDOW_MS, lessonCandidates, type LessonGroupInputs } from '../src/lessons/groups.js';
 import { LessonDesk } from '../src/lessons/lessonDesk.js';
@@ -17,7 +16,7 @@ import { ticketFiler } from '../src/tickets/filing.js';
 import type { ActionSink } from '../src/sink/actionSink.js';
 import type { LessonDraft, LessonPullRequest, Remedy, WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/41-repo-lessons.md#across-fleets
+// → docs/spec/repo-lessons.md#across-fleets
 
 const KEY = 'ci/missed_gate/lint';
 const NOW = Date.parse('2026-06-30T00:00:00Z');
@@ -123,13 +122,12 @@ function build(): System {
       auth: { enabled: false } as never,
       labelPrefix: 'ld',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       lessons: { minGoals: 2, parentWorkItem: null },
     }),
-    { backend: new FakePtyBackend(), worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 }
 

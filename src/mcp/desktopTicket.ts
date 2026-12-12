@@ -4,7 +4,7 @@ import { toolSchema } from './schema.js';
 import { toolJson } from './protocol.js';
 import type { DesktopToolFactory } from './desktopContext.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const TICKET_TARGET_NEXT =
   'File through job_create with kind "code" — it puts the item on this tracker carrying the tag, the type ' +

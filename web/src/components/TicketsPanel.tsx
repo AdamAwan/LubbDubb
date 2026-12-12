@@ -10,8 +10,9 @@ import { absDate } from './util.js';
 import { useTicketFeed } from './ticketsFeed.js';
 import { TicketsFacets, TicketsFilterBar, type TicketQueryPlace } from './ticketsFilters.js';
 import { TicketsTable } from './ticketsRows.js';
+import { Page } from './Page.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface TicketsPanelProps {
   query: TicketQueryPlace;
@@ -30,22 +31,26 @@ export function TicketsPanel({ query, onQuery, view, actions, now }: TicketsPane
   const live_ = useMemo(() => new Map(worldIssues.map((issue) => [issue.number, issue])), [worldIssues]);
 
   return (
-    <div className="tickets">
-      <div className="tickets-head">
-        <h1>Tickets</h1>
-        <i className="tickets-live">{feed.live.toLocaleString()} live</i>
-        <i className="tickets-n">{feed.kept.toLocaleString()} kept</i>
-        <span className="tickets-hint">
-          {anchorAt === '' ? 'no history has been read yet' : `history from ${absDate(anchorAt)}`} · everything seen
-          since is kept
-        </span>
-      </div>
-
+    <Page
+      title="Tickets"
+      width="full"
+      className="tickets"
+      count={
+        <>
+          <i className="tickets-live">{feed.live.toLocaleString()} live</i>{' '}
+          <i className="tickets-n">{feed.kept.toLocaleString()} kept</i>{' '}
+          <span className="tickets-hint">
+            {anchorAt === '' ? 'no history has been read yet' : `history from ${absDate(anchorAt)}`} · everything seen
+            since is kept
+          </span>
+        </>
+      }
+    >
       {/* Work nothing in the tracker accounts for, above the list of things it
           does. It is here because `File a work item` / `Ignore` is a triage
           decision and this is the surface triage happens on. It draws its own
           fetch and nothing at all when there is nothing outstanding.
-          → docs/spec/17-cockpit.md#unrecorded-work */}
+          → docs/spec/cockpit.md#unrecorded-work */}
       <UnrecordedWork now={now} canFileTickets={view.state.config.canFileTickets} />
 
       <TicketsFilterBar
@@ -94,7 +99,7 @@ export function TicketsPanel({ query, onQuery, view, actions, now }: TicketsPane
           now={now}
         />
       )}
-    </div>
+    </Page>
   );
 }
 

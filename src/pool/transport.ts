@@ -1,6 +1,6 @@
 import type { PoolDocument } from '../types.js';
 
-// → docs/spec/28-cross-fleet-pool.md
+// → docs/spec/pool.md
 
 export interface PoolTransport {
   readonly id: string;

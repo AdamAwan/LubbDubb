@@ -15,7 +15,7 @@ import type {
 } from '../types.js';
 import { lessonMarker } from './lessonOrigin.js';
 
-// → docs/spec/41-repo-lessons.md#the-outcome
+// → docs/spec/repo-lessons.md#the-outcome
 
 /** Resolves a `pr:<n>` ref to its provider URL, or null where the connector cannot. */
 export type RefUrl = (ref: string) => string | null;

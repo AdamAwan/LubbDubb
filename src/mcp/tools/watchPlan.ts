@@ -9,7 +9,7 @@ import { toolError } from '../protocol.js';
 import type { McpToolDeps, ToolFactory } from './context.js';
 import type { GoalWatch, GoalWatchInput } from '../../types.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const SourceField = z
   .string()

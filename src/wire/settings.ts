@@ -53,7 +53,7 @@ export interface McpChannelPayload {
   tools: { name: string; description: string }[];
 }
 
-/** → docs/spec/11-mcp-tools.md#the-plugin */
+/** → docs/spec/tool-channel.md#the-plugin */
 export type PluginStatusPayload = {
   bundle: { marketplaceDir: string; version: string } | null;
   skills: string[];

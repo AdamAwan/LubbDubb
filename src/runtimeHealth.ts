@@ -11,7 +11,7 @@ import type {
   StateBuildTimings,
 } from './types.js';
 
-// → docs/spec/18-observability.md#the-runtime-watch
+// → docs/spec/observability.md#the-runtime-watch
 
 /** The part of `perf_hooks`' `IntervalHistogram` the watch reads. Values are nanoseconds. */
 export interface LoopDelaySampler {
@@ -28,6 +28,7 @@ export const RUNTIME_THRESHOLDS = {
   lagP99Ms: 1_000,
   stallMs: 5_000,
   slowReadMs: 250,
+  namedWorkMs: 250,
   quietMs: 15 * 60_000,
   keptSlowReads: 20,
   keptStateBuilds: 50,
@@ -35,6 +36,15 @@ export const RUNTIME_THRESHOLDS = {
 } as const;
 
 const NS_PER_MS = 1e6;
+
+/** Times one named part of a state build; a build's slowest part is named beside it. */
+export type PartTimer = <T>(part: string, work: () => T) => T;
+
+interface TimedWork {
+  what: string;
+  ms: number;
+  part: { name: string; ms: number } | null;
+}
 
 /** Tallies store reads over the threshold; built before the store, drained by the watch. */
 export class SlowReadTally implements ReadObserver {
@@ -60,11 +70,12 @@ export class SlowReadTally implements ReadObserver {
   }
 }
 
-// → docs/spec/18-observability.md#where-the-time-goes
+// → docs/spec/observability.md#where-the-time-goes
 export class TimingLedger {
   private lastCycle: CycleTiming | null = null;
   private lastWorldCycle: CycleTiming | null = null;
   private readonly stateBuilds: Record<StateBuildKind, number[]> = { whole: [], sections: [] };
+  private longestWork: TimedWork | null = null;
 
   constructor(readonly now: () => number = performance.now.bind(performance)) {}
 
@@ -73,19 +84,49 @@ export class TimingLedger {
     if (timing.steps.some((s) => s.phase === 'read' && s.step === 'world')) this.lastWorldCycle = timing;
   }
 
-  timeStateBuild<T>(kind: StateBuildKind, build: () => T): T {
+  timeStateBuild<T>(kind: StateBuildKind, build: (part: PartTimer) => T): T {
     const started = this.now();
+    let slowest: TimedWork['part'] = null;
+    const part: PartTimer = (name, work) => {
+      const from = this.now();
+      try {
+        return work();
+      } finally {
+        const ms = this.now() - from;
+        if (slowest === null || ms > slowest.ms) slowest = { name, ms: round(ms) };
+      }
+    };
     try {
-      return build();
+      return build(part);
     } finally {
-      this.noteStateBuild(kind, this.now() - started);
+      this.noteStateBuild(kind, this.now() - started, slowest);
     }
   }
 
-  private noteStateBuild(kind: StateBuildKind, ms: number): void {
+  timeWork<T>(what: string, work: () => T): T {
+    const started = this.now();
+    try {
+      return work();
+    } finally {
+      this.noteWork(what, this.now() - started);
+    }
+  }
+
+  drainLongestWork(): TimedWork | null {
+    const out = this.longestWork;
+    this.longestWork = null;
+    return out;
+  }
+
+  private noteStateBuild(kind: StateBuildKind, ms: number, part: TimedWork['part']): void {
     const window = this.stateBuilds[kind];
     window.push(round(ms));
     if (window.length > RUNTIME_THRESHOLDS.keptStateBuilds) window.shift();
+    this.noteWork(`state build (${kind})`, ms, part);
+  }
+
+  private noteWork(what: string, ms: number, part: TimedWork['part'] = null): void {
+    if (this.longestWork === null || ms > this.longestWork.ms) this.longestWork = { what, ms: round(ms), part };
   }
 
   reading(): Pick<RuntimeHealthReading, 'lastCycle' | 'lastWorldCycle' | 'slowestSteps' | 'stateBuilds'> {
@@ -198,9 +239,10 @@ export class RuntimeHealthWatch {
   tick(): void {
     const now = this.clock();
     const window = this.closeWindow(now);
+    const work = this.deps.timings.drainLongestWork();
     if (window !== null) {
       this.latest = window;
-      this.judgeLag(window, now);
+      this.judgeLag(window, now, work);
     }
     for (const [sql, { count, maxMs }] of this.deps.reads.drain()) this.judgeRead(sql, count, maxMs, now);
   }
@@ -232,11 +274,15 @@ export class RuntimeHealthWatch {
     return window;
   }
 
-  private judgeLag(w: EventLoopWindow, now: number): void {
+  private judgeLag(w: EventLoopWindow, now: number, work: TimedWork | null): void {
     const t = this.thresholds;
     if (w.p99Ms < t.lagP99Ms && w.maxMs < t.stallMs) return;
+    const culprit =
+      work !== null && work.ms >= t.namedWorkMs
+        ? `longest timed work ${work.what} ${fmt(work.ms)} ms${work.part === null ? '' : `, slowest part ${work.part.name} ${fmt(work.part.ms)} ms`}`
+        : 'no timed work ran long';
     this.recordGrouped('event-loop', now, (suppressed) => ({
-      message: `the event loop was blocked: longest stall ${fmt(w.maxMs)} ms, p99 ${fmt(w.p99Ms)} ms over ${fmt(w.windowMs / 1000)} s`,
+      message: `the event loop was blocked: longest stall ${fmt(w.maxMs)} ms, p99 ${fmt(w.p99Ms)} ms over ${fmt(w.windowMs / 1000)} s; ${culprit}`,
       detail: [
         `mean ${fmt(w.meanMs)} ms, p50 ${fmt(w.p50Ms)} ms, p99 ${fmt(w.p99Ms)} ms, max ${fmt(w.maxMs)} ms`,
         `thresholds: p99 ≥ ${fmt(t.lagP99Ms)} ms or any stall ≥ ${fmt(t.stallMs)} ms`,

@@ -2,25 +2,25 @@
  * `captured` is *captured, waiting to be looked at*: a `screenshot` step took the picture and
  * attached it, and nobody has judged it yet. It is deliberately **not** a reading — it goes green or
  * red only when a person records one, which is [a result is declared, never
- * derived](docs/spec/20-validation.md#states) applied exactly as written.
+ * derived](docs/spec/validation.md#states) applied exactly as written.
  *
  * A row from before the state existed reads `unrun`, and must: `checkStateOf` narrows anything it
  * does not recognise to `unrun`, so the old rows land on the state that means *nobody has got to
  * it* rather than on the one that means *there is an image here for you*.
- * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+ * → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
  *
  * `declined` is the operator's own verdict at the accept gate: they read the row, said no to it, and
  * accepted the rest of the set. It is settled — never assembled onto a sheet, never dispatched for,
  * never owed to a person — and it is not a pass: it counts against the goal's flag exactly as
  * `deferred` does, with the reason they gave beside it.
- * → docs/spec/20-validation.md#declining-a-single-row
+ * → docs/spec/validation.md#declining-a-single-row
  */
 export type ValidationCheckState = 'unrun' | 'passed' | 'failed' | 'waived' | 'deferred' | 'captured' | 'declined';
 
 /**
  * One row an operator strikes out of the set they are accepting, by the letter the ask drew it under.
  * The reason is required for `validation_plan`'s reason: null with no account of itself is the
- * failure that document keeps meeting. → docs/spec/20-validation.md#declining-a-single-row
+ * failure that document keeps meeting. → docs/spec/validation.md#declining-a-single-row
  */
 export interface CheckDecline {
   letter: string;
@@ -33,7 +33,7 @@ export type ValidationCheckActor = 'human' | 'fleet';
  * A step's kind, and the whole of what decides who can carry it. Each one names a thing the
  * deployment either declares or does not: `browser`, `suite` and `screenshot` need an environment's
  * `validate.browser` block, `state` its `state.run`, `signal` and `measure` its `watch.observe`.
- * `manual` is a person's by definition. → docs/spec/20-validation.md#the-test-plan
+ * `manual` is a person's by definition. → docs/spec/validation.md#the-test-plan
  */
 export type ValidationStepKind = 'browser' | 'suite' | 'screenshot' | 'state' | 'signal' | 'measure' | 'manual';
 
@@ -41,14 +41,14 @@ export type ValidationStepKind = 'browser' | 'suite' | 'screenshot' | 'state' | 
  * **When** a person's step is taken, which is a different fact from who takes it. A `deferred` step
  * costs the sequence nothing — the run completes and somebody looks afterwards. An `inline` one stops
  * the run where it sits, because no agent holds a browser session across a person's day.
- * → docs/spec/20-validation.md#an-inline-person-and-a-deferred-one-are-not-the-same-step
+ * → docs/spec/validation.md#an-inline-person-and-a-deferred-one-are-not-the-same-step
  */
 type ValidationStepWhen = 'inline' | 'deferred';
 
 /**
  * One step of a check's test plan. `kind`, `do`, `area` and `when` are the author's; `actor` and
  * `why` are **read off the configuration** at ingestion and are never the author's to say.
- * → docs/spec/20-validation.md#who-carries-a-step
+ * → docs/spec/validation.md#who-carries-a-step
  */
 export interface ValidationStep {
   kind: ValidationStepKind;
@@ -60,7 +60,7 @@ export interface ValidationStep {
    * `suite` only: the concrete spec names this step expects the area to run. Null is *the author
    * named no expectation* and is never "expected nothing" — the difference is computed only where
    * there is one. Sets the check's `expects`.
-   * → docs/spec/36-remote-validation.md#an-expected-spec-the-runner-does-not-offer
+   * → docs/spec/remote-validation.md#an-expected-spec-the-runner-does-not-offer
    */
   expects: string[] | null;
   when: ValidationStepWhen;
@@ -69,7 +69,7 @@ export interface ValidationStep {
    * the query column — unreviewed, tenant-scoped, written for this check and never in a pull request
    * — so it is drawn beside its reading rather than trusted, and swept `remoteValidation.scriptGraceMs`
    * past the goal's delivery. Null is a `browser` step a person drives.
-   * → docs/spec/36-remote-validation.md#the-one-off-script
+   * → docs/spec/remote-validation.md#the-one-off-script
    */
   script: string | null;
   /**
@@ -78,7 +78,7 @@ export interface ValidationStep {
    * script here and it is gone* is a different thing from a `browser` step a person always drove, and
    * folding the two would quietly rewrite the history of how a green row was earned. Null is a step
    * whose script is still here, or one that never had one.
-   * → docs/spec/36-remote-validation.md#the-one-off-script
+   * → docs/spec/remote-validation.md#the-one-off-script
    */
   scriptSweptAt: string | null;
   actor: ValidationCheckActor;
@@ -101,7 +101,7 @@ export interface OkScope {
  * out: a one-off script written for this check alone, never in a pull request and read by nobody. It
  * is **never folded with `spec`** in any reader — an operator counting green rows would otherwise be
  * told a throwaway and a reviewed spec are the same evidence.
- * → docs/spec/36-remote-validation.md#what-a-spec-reading-is-worth, [the one-off script](docs/spec/36-remote-validation.md#the-one-off-script)
+ * → docs/spec/remote-validation.md#what-a-spec-reading-is-worth, [the one-off script](docs/spec/remote-validation.md#the-one-off-script)
  */
 export type ValidationCheckResultBy = 'operator' | 'agent' | 'desktop' | 'spec' | 'script';
 
@@ -118,12 +118,12 @@ export interface ValidationCheck {
    * Null is *none was demanded*, which is every check written before the field and every check whose
    * assertion is the whole of its evidence. It is not a second `expect`: `expect` is what has to be
    * true and this is what has to be **handed back** to show it.
-   * → docs/spec/20-validation.md#proof
+   * → docs/spec/validation.md#proof
    */
   proof: string | null;
   uses: string[];
   covers: string[];
-  /** One line: why this check is the right proof of what it checks. Absent or null is none written. → docs/spec/20-validation.md#rationale */
+  /** One line: why this check is the right proof of what it checks. Absent or null is none written. → docs/spec/validation.md#rationale */
   rationale?: string | null;
   fleetCandidate: boolean;
   candidateWhy: string | null;
@@ -144,7 +144,7 @@ export interface ValidationCheck {
    * The check's test plan: one ordered journey through the delivered goal. Empty is **no steps**,
    * which is every check written before the column existed and every check whose author declared
    * only prose — `fleetCandidate` keeps its meaning there and nowhere else.
-   * → docs/spec/20-validation.md#the-test-plan
+   * → docs/spec/validation.md#the-test-plan
    */
   steps: ValidationStep[];
   /**
@@ -152,7 +152,7 @@ export interface ValidationCheck {
    * — never a path and never an artefact URL. The difference from the run's artefacts is retention:
    * the publish command's report is swept on the runner's own schedule, and a screenshot somebody
    * still has to look at outlives the run that took it. Null is no capture.
-   * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+   * → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
    */
   capture: string | null;
   createdAt: string;
@@ -166,7 +166,7 @@ export interface ValidationRevision {
   /**
    * The evidence the replaced wording demanded. Null is both *it demanded none* and *this revision
    * was recorded before the field existed*, which read the same way: there is no prior demand to
-   * show. → docs/spec/20-validation.md#proof
+   * show. → docs/spec/validation.md#proof
    */
   proof: string | null;
   state: ValidationCheckState | null;
@@ -214,7 +214,7 @@ export interface ValidationAmendResult {
  *
  * `authoredAt` is the fact nothing else holds. An empty check set is a legitimate answer and is
  * indistinguishable from a planner that never ran, so sheet assembly waits on this stamp rather
- * than on a check count. → docs/spec/20-validation.md#when-the-check-set-is-written
+ * than on a check count. → docs/spec/validation.md#when-the-check-set-is-written
  */
 export interface ValidationPlanRecord {
   originRef: string;
@@ -225,7 +225,7 @@ export interface ValidationPlanRecord {
   /**
    * The operator's accept on the authored set. Null is a set that is authored and still a proposal:
    * the rows exist and nothing reads them as work yet — no sheet assembles off them and rule
-   * `validate-check` dispatches nothing. → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work
+   * `validate-check` dispatches nothing. → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work
    */
   releasedAt: string | null;
 }
@@ -236,7 +236,7 @@ export interface ValidationPlanRecord {
  * Stored on the action rather than re-read from the rows at draw time, for `planCaveats`' reason one
  * subsystem over: the verdict is on what was put in front of the operator. An amendment that lands
  * between the ask and the answer must not silently change what they are agreeing to.
- * → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work
+ * → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work
  */
 export interface ProposedCheck {
   letter: string;
@@ -286,7 +286,7 @@ export interface ValidationVerdict {
    * Captured and waiting to be looked at. Its own counter rather than folded into `unrun`: the two
    * ask different things of the person reading them — *nobody has got to it* against *there is an
    * image here and the only thing left is your eyes* — and `total` is the sum of the six.
-   * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+   * → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
    */
   captured: number;
   /**
@@ -294,7 +294,7 @@ export interface ValidationVerdict {
    * different acts at different moments — *I am not accepting this row into the set* against *this
    * one does not need running after all* — and folding them would let the cheap word at the gate do
    * the expensive word's job at close-out. It counts against `clear` exactly as `deferred` does, and
-   * `total` is the sum of the seven. → docs/spec/20-validation.md#declining-a-single-row
+   * `total` is the sum of the seven. → docs/spec/validation.md#declining-a-single-row
    */
   declined: number;
 }

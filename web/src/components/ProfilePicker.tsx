@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { ControlSelect } from './controls.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function ProfilePicker({
   profiles,

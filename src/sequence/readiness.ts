@@ -1,6 +1,6 @@
-import type { Issue } from '../types.js';
+import type { FeatureSequence, Issue } from '../types.js';
 
-// → docs/spec/33-story-sequencing.md
+// → docs/spec/story-sequencing.md
 
 export type IssueSequencing = 'off' | 'links' | 'full';
 
@@ -33,7 +33,7 @@ interface SequenceWorld {
  *
  * `unworkable` is a subset of `on`: a predecessor that is still open and carries no watch tag. It holds exactly as the others do — that is the operator's instruction, not an
  * oversight — and it is carried separately only so the hold can say the one thing that distinguishes
- * it: waiting will not end this. → docs/spec/33-story-sequencing.md#an-unwatched-predecessor-holds
+ * it: waiting will not end this. → docs/spec/story-sequencing.md#an-unwatched-predecessor-holds
  */
 export interface SequenceWait {
   on: number[];
@@ -83,5 +83,30 @@ export function sequenceHoldReason(wait: SequenceWait): string {
     `${wait.unworkable.length === 1 ? 'carries' : 'carry'} no watch tag, so nothing is going to work ` +
     `${wait.unworkable.length === 1 ? 'it' : 'them'} and this wait does not end on its own — tag ` +
     `${wait.unworkable.length === 1 ? 'it' : 'them'}, or amend the order.`
+  );
+}
+
+/** What an unanswered order would hold a story behind, and on which Feature that order stands. */
+export interface UnansweredOrderWait {
+  feature: number;
+  wait: SequenceWait;
+}
+
+/** What one unanswered order holds, by story — nothing unless the order is `proposed` and sequencing is `full`. */
+export function unansweredOrderHolds(
+  sequencing: IssueSequencing,
+  order: Pick<FeatureSequence, 'status' | 'edges'>,
+  issues: readonly Issue[],
+): Map<number, SequenceWait> {
+  if (sequencing !== 'full' || order.status !== 'proposed') return new Map();
+  return sequenceReadiness(order.edges, { issues });
+}
+
+export function unansweredOrderReason({ feature, wait }: UnansweredOrderWait): string {
+  const list = wait.on.map((n) => `#${n}`).join(', ');
+  return (
+    `Held: the story order proposed for Feature #${feature} puts this behind ${list}, ` +
+    `${wait.on.length === 1 ? 'which has not' : 'none of which has'} landed, and nobody has answered it yet — ` +
+    `accept, amend or decline that order and this story moves.`
   );
 }

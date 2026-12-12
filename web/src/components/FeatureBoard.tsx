@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { api } from '../api.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import {
@@ -19,8 +19,9 @@ import type { FeatureBoardPayload } from '../types.js';
 import { Crumb, type CrumbStep } from '../console/Crumb.js';
 import { BoardCard, buildCards, FeatureCard, orderCards } from './featureCards.js';
 import { DiscussionPane } from './DiscussionPane.js';
+import { Page } from './Page.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function useFeatureBoard(): { board: FeatureBoardPayload | null; failed: boolean; read: () => Promise<void> } {
   const [board, setBoard] = useState<FeatureBoardPayload | null>(null);
@@ -41,7 +42,7 @@ function useFeatureBoard(): { board: FeatureBoardPayload | null; failed: boolean
   return { board, failed, read };
 }
 
-/** A closed Feature is off the board unless the operator asks for it back. → docs/spec/17-cockpit.md#closed-features */
+/** A closed Feature is off the board unless the operator asks for it back. → docs/spec/cockpit.md#closed-features */
 function shownFeatures(board: FeatureBoardPayload, showClosed: boolean): FeatureBoardPayload {
   return showClosed ? board : { ...board, features: board.features.filter((f) => f.state !== 'closed') };
 }
@@ -49,11 +50,21 @@ function shownFeatures(board: FeatureBoardPayload, showClosed: boolean): Feature
 export function FeatureBoard({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const { board: all, failed, read } = useFeatureBoard();
 
-  if (failed) return <p className="muted">This deployment has no feature board.</p>;
-  if (all === null) return <p className="muted">Reading the tracker’s hierarchy…</p>;
+  if (failed)
+    return (
+      <Page title="Features">
+        <p className="muted">This deployment has no feature board.</p>
+      </Page>
+    );
+  if (all === null)
+    return (
+      <Page title="Features">
+        <p className="muted">Reading the tracker’s hierarchy…</p>
+      </Page>
+    );
 
   /* A card opened is a page of its own, on `?card=` — the board draws briefs and
-     nothing more. → docs/spec/17-cockpit.md#the-feature-page */
+     nothing more. → docs/spec/cockpit.md#the-feature-page */
   if (view.featureMode === 'board' && view.featureCard !== null) {
     return (
       <FeatureDetail
@@ -90,11 +101,13 @@ function BoardBody({
   const { features, unresolved } = board;
   if (all.features.length === 0) {
     return (
-      <p className="muted">
-        {board.backfilling
-          ? 'Still reading the tracker — the board fills as the first sweep lands.'
-          : 'Nothing in the tracker hangs off a container yet.'}
-      </p>
+      <Page title="Features">
+        <p className="muted">
+          {board.backfilling
+            ? 'Still reading the tracker — the board fills as the first sweep lands.'
+            : 'Nothing in the tracker hangs off a container yet.'}
+        </p>
+      </Page>
     );
   }
 
@@ -103,9 +116,7 @@ function BoardBody({
 
   return (
     <RefLinksExtended refUrls={board.refUrls}>
-      <div className="cn-fb">
-        <BoardHead board={board} cards={cards.length} closed={closed} view={view} actions={actions} />
-
+      <BoardPage board={board} cards={cards.length} closed={closed} view={view} actions={actions}>
         {features.length === 0 && <p className="muted">Every Feature on the board is closed.</p>}
 
         {!view.state.config.featureSummaries && <FeatureSummariesAd actions={actions} onTurnedOn={() => void read()} />}
@@ -132,56 +143,67 @@ function BoardBody({
             {unresolved === 1 ? 'it is' : 'they are'} counted nowhere above.
           </p>
         )}
-      </div>
+      </BoardPage>
     </RefLinksExtended>
   );
 }
 
-function BoardHead({
+function BoardPage({
   board,
   cards,
   closed,
   view,
   actions,
+  children,
 }: {
   board: FeatureBoardPayload;
   cards: number;
   closed: number;
   view: CockpitView;
   actions: CockpitActions;
+  children: ReactNode;
 }): JSX.Element {
   const { features, orphans } = board;
   const paused = features.filter((f) => f.paused !== null).length;
   return (
-    <div className="cn-fb-head">
-      <h2>Features</h2>
-      <span className="cn-fb-quiet">
-        {features.length} {features.length === 1 ? 'feature' : 'features'}
-        {/* A pause withholds work, so it is counted out loud. A rested card that
+    <Page
+      title="Features"
+      className="cn-fb"
+      count={
+        <>
+          {features.length} {features.length === 1 ? 'feature' : 'features'}
+          {/* A pause withholds work, so it is counted out loud. A rested card that
             nothing says is resting is the silent version of this button. */}
-        {paused > 0 && ` · ${paused} paused`}
-        {/* The orphan bucket's money, said once about the page: this much was spent
+          {paused > 0 && ` · ${paused} paused`}
+          {/* The orphan bucket's money, said once about the page: this much was spent
             under no Feature, which is also the sentence that says every roll-up
             below understates its own. */}
-        {orphans !== null && orphans.costUsd !== null && ` · ${fmtUsd(orphans.costUsd)} spent under no Feature`}
-        {board.backfilling ? ' · still filling' : ''}
-      </span>
-      <ModeControl mode={view.featureMode} actions={actions} />
-      {closed > 0 && <ClosedControl closed={closed} shown={view.featureClosed} actions={actions} />}
-      {view.featureMode === 'board' && (
-        <>
-          <DensityControl density={view.featureDensity} cards={cards} actions={actions} />
-          <SortControl sort={view.featureSort} actions={actions} />
+          {orphans !== null && orphans.costUsd !== null && ` · ${fmtUsd(orphans.costUsd)} spent under no Feature`}
+          {board.backfilling ? ' · still filling' : ''}
         </>
-      )}
-    </div>
+      }
+      actions={
+        <>
+          <ModeControl mode={view.featureMode} actions={actions} />
+          {closed > 0 && <ClosedControl closed={closed} shown={view.featureClosed} actions={actions} />}
+          {view.featureMode === 'board' && (
+            <>
+              <DensityControl density={view.featureDensity} cards={cards} actions={actions} />
+              <SortControl sort={view.featureSort} actions={actions} />
+            </>
+          )}
+        </>
+      }
+    >
+      {children}
+    </Page>
   );
 }
 
 /**
  * A Feature's own page, for a surface that is not the board — the goal page of an
  * item that is a container, which the fleet never works and so has nothing of its own
- * to draw. → docs/spec/17-cockpit.md#the-feature-page
+ * to draw. → docs/spec/cockpit.md#the-feature-page
  */
 export function FeaturePage({
   number,
@@ -271,7 +293,7 @@ function ModeControl({ mode, actions }: { mode: FeatureMode; actions: CockpitAct
  * Full cards while the board is short enough to read down, one line each past that.
  * Eight is where a reader stops holding the list in their head: a brief runs about a
  * viewport-third, so eight is already three screens of scrolling to find a name.
- * → docs/spec/17-cockpit.md#the-board-at-length
+ * → docs/spec/cockpit.md#the-board-at-length
  */
 export const BRIEFS_AT_MOST = 8;
 

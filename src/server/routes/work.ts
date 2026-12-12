@@ -5,7 +5,7 @@ import { unrecordedWork, workItemTicketFields } from '../../graph/unrecorded.js'
 import { checked, RefParams, TicketTitleBody } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const WORK_RATE_LIMIT = { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } };
 

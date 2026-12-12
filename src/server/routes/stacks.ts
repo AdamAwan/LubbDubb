@@ -4,7 +4,7 @@ import { landingReadiness, landingScope } from '../../stacks/landing.js';
 import { checked, RefParams } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   const { store, connector, config, landings } = system;

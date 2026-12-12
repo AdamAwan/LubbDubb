@@ -5,7 +5,7 @@ import { issueForPr } from '../pr/prIssue.js';
 import { prState } from '../pr/prHealth.js';
 import { prNumberOf } from '../primitives.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 interface LandingToRecord {
   prNumber: number;
@@ -129,16 +129,21 @@ function mergedAfter(pr: PullRequest | undefined, carrier: PullRequest | undefin
 }
 
 export function unattributedMerges(goalRef: string, nodes: WorkNode[], landed: ReadonlySet<number>): number {
+  return unattributedMergesByGoal(nodes, landed).get(goalRef) ?? 0;
+}
+
+/** Every goal's {@link unattributedMerges}, read off one walk of the graph. */
+export function unattributedMergesByGoal(nodes: WorkNode[], landed: ReadonlySet<number>): Map<string, number> {
   const goals = prGoalIndex(nodes);
-  let n = 0;
+  const out = new Map<string, number>();
   for (const node of nodes) {
-    if (node.kind !== 'pr' || node.status !== 'merged') continue;
+    if (node.kind !== 'pr' || node.status !== 'merged' || node.baseRef !== null) continue;
     const number = prNumberOf(node.ref);
-    if (number === null || goals.get(number) !== goalRef) continue;
-    if (node.baseRef !== null) continue;
-    if (!landed.has(number)) n += 1;
+    if (number === null || landed.has(number)) continue;
+    const goal = goals.get(number);
+    if (goal !== undefined) out.set(goal, (out.get(goal) ?? 0) + 1);
   }
-  return n;
+  return out;
 }
 
 function mergedPulls(world: WorldSnapshot): PullRequest[] {
@@ -154,12 +159,12 @@ function issueRefFor(pr: PullRequest, world: WorldSnapshot): string | null {
   return issue === null ? null : issueOriginRef('root', issue.number);
 }
 
-/** A goal's landed commits on the integration branch. → docs/spec/24-environments.md#what-counts-as-a-landing */
+/** A goal's landed commits on the integration branch. → docs/spec/environments.md#what-counts-as-a-landing */
 export function landedCommits(landings: readonly GoalLanding[], goalRef: string): string[] {
   return landings.filter((l) => l.goalRef === goalRef && l.onIntegration !== false).map((l) => l.sha);
 }
 
-/** The instant the goal's last pull request merged, or null while none has. → docs/spec/29-post-deploy-watch.md */
+/** The instant the goal's last pull request merged, or null while none has. → docs/spec/post-merge.md#the-post-deploy-watch */
 export function goalMergedAt(landings: readonly GoalLanding[], goalRef: string): number | null {
   let last: number | null = null;
   for (const l of landings) {

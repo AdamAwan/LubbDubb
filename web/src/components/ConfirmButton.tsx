@@ -3,7 +3,7 @@ import { useAsyncAction } from './AsyncButton.js';
 import { BareButton, buttonClass } from './button.js';
 import type { ButtonLook, ButtonSize, Usage } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function ConfirmButton({
   usage,

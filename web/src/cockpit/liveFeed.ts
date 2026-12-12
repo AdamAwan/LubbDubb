@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// → docs/spec/17-cockpit.md#live-agent-output
+// → docs/spec/cockpit.md#live-agent-output
 
 const OUTPUT_KEPT = 1_000_000;
 

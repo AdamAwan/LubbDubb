@@ -1,6 +1,6 @@
 import type { AgentAskQuestion } from '../types.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const UNANSWERED = '(no answer — use your own judgement)';
 
@@ -14,7 +14,7 @@ export function formatAnswers(questions: AgentAskQuestion[], answers: readonly (
     .join('\n\n');
 }
 
-function quote(text: string): string {
+export function quote(text: string): string {
   return text
     .split('\n')
     .map((line) => (line.trim() === '' ? '>' : `> ${line}`))

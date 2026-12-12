@@ -3,8 +3,9 @@ import { FLEET_FIELDS } from './configFieldsFleet.js';
 import { TRACKER_FIELDS } from './configFieldsTracker.js';
 import { POLICY_FIELDS } from './configFieldsPolicy.js';
 import { DEPLOYMENT_FIELDS } from './configFieldsDeployment.js';
+import { SUPERVISOR_FIELDS } from './configFieldsSupervisor.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 export type ConfigFieldType = 'number' | 'boolean' | 'string' | 'text' | 'enum' | 'stringList' | 'json' | 'colourMap';
 
@@ -33,6 +34,7 @@ interface ConfigFieldSuggestion {
 }
 
 export const CONFIG_FIELDS: readonly ConfigField[] = [
+  ...SUPERVISOR_FIELDS,
   ...FLEET_FIELDS,
   ...TRACKER_FIELDS,
   ...POLICY_FIELDS,

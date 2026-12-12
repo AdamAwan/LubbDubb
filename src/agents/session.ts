@@ -1,6 +1,6 @@
 import type { EventEmitter } from 'node:events';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export type AgentSessionStatus = 'starting' | 'running' | 'waiting' | 'done' | 'killed' | 'failed';
 
@@ -9,7 +9,6 @@ export interface AgentSession extends EventEmitter {
   readonly pid: number | null;
   start(): void;
   send(text: string): void;
-  readonly recordsSentMessages?: boolean;
   sendRaw(data: string): void;
   kill(signal?: string): void;
 }
@@ -19,7 +18,6 @@ export interface AgentSessionSpec {
   args: string[];
   cwd: string;
   env?: Record<string, string>;
-  waitingPatterns?: string[];
   sessionId?: string | null;
   resume?: boolean;
 }

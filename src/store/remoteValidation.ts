@@ -37,7 +37,7 @@ import {
   type TenantRow,
 } from './rows/remoteValidation.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const REMOTE_VALIDATION_COLUMNS: ColumnMigrations = {
   remote_state_queries: {},
@@ -83,12 +83,12 @@ export const REMOTE_VALIDATION_COLUMNS: ColumnMigrations = {
   },
   // When a reseed last launched against the tenant. Later than `reseeded_at` is a reseed that did not
   // finish. No backfill: null is *none launched since the column*, which reads as not half-seeded.
-  // → docs/spec/36-remote-validation.md#a-reseed-that-did-not-finish
+  // → docs/spec/remote-validation.md#a-reseed-that-did-not-finish
   remote_tenants: { reseed_launched_at: 'TEXT' },
   // Which command a preparation is running and the runner holding it, so a restart can find the
   // command again rather than close a row whose process is still going. Null on a row from before the
   // columns, and on one whose command never launched: no process to find, so boot closes it as it
-  // always did. → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+  // always did. → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
   remote_tenant_prepares: { call: 'TEXT', launch_id: 'TEXT', pid: 'INTEGER', launched_at: 'TEXT' },
   remote_capture_posts: {},
 };
@@ -102,7 +102,7 @@ type TenantStamp = 'ensured_at' | 'reseeded_at' | 'reseed_launched_at';
  * in is dropped rather than left to be read by something later. Its `CREATE TABLE IF NOT EXISTS` is
  * gone from the schema in the same change: `rebuildTables` re-runs the schema immediately after the
  * drop, so a `CREATE` left standing recreates the table empty on every boot, invisibly.
- * → docs/spec/14-persistence.md
+ * → docs/spec/store.md
  */
 export const REMOTE_VALIDATION_RETIRED_TABLES: readonly string[] = ['remote_selector_offerings'];
 
@@ -187,7 +187,7 @@ export class RemoteValidationStore {
 
   /**
    * Who wrote each query a person stood behind: their own, or an agent's they approved somewhere.
-   * → docs/spec/34-usage-metrics.md#who-decided
+   * → docs/spec/usage-metrics.md#who-decided
    */
   listQueryAuthorship(): { authored: string; createdAt: string }[] {
     const rows = this.ctx
@@ -535,6 +535,13 @@ export class RemoteValidationStore {
     return row === undefined ? null : toRemoteRun(row);
   }
 
+  /** The run a cancel ends: this goal's own, never whichever run holds the tenant today. → docs/spec/remote-validation.md#cancel-is-by-goal-not-by-tenant */
+  liveRemoteRunForGoal(goalRef: string, environment: string): RemoteRun | null {
+    const sql = `SELECT * FROM remote_runs WHERE goal_ref=? AND environment=? AND status IN ${LIVE_RUN_SQL} ORDER BY started_at DESC LIMIT 1`;
+    const row = this.ctx.prep(sql).get(goalRef, environment) as RunRow | undefined;
+    return row === undefined ? null : toRemoteRun(row);
+  }
+
   listRemoteRuns(): RemoteRun[] {
     const rows = this.ctx.prep(`SELECT * FROM remote_runs ORDER BY started_at ASC`).all() as RunRow[];
     return rows.map(toRemoteRun);
@@ -562,7 +569,7 @@ export class RemoteValidationStore {
    * Opens the record an operator reads while the environment's own tenant commands run. Returns null
    * where one is already in flight for this environment: two reseeds of one tenant at once is the
    * clash the record exists to refuse, and the second press must be told so rather than queued behind
-   * a command it cannot see. → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+   * a command it cannot see. → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
    */
   beginTenantPrepare(environment: string): TenantPreparation | null {
     const open = this.tenantPrepare(environment);

@@ -1,7 +1,7 @@
 import { withApiVersion, type AzureTransport } from './azureTransport.js';
 import type { AzPullChanges } from './azureDevOpsApi.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export function headsRef(branch: string): string {
   return branch.startsWith('refs/heads/') ? branch : `refs/heads/${branch}`;

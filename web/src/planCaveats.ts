@@ -1,6 +1,6 @@
 import type { PlanCaveat, Proposal } from './types.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export function planCaveatsOf(proposal: Proposal | undefined): PlanCaveat[] {
   if (!proposal || proposal.kind !== 'plan') return [];

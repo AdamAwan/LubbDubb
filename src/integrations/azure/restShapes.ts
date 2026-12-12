@@ -11,7 +11,7 @@ import type {
 import { stripRef } from './sourceControl.js';
 import { composeWorkItemBody } from './workItemBody.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export interface RawPull {
   pullRequestId: number;
@@ -53,7 +53,7 @@ export interface RawThread {
   properties?: Record<string, { $value?: unknown }> | null;
   comments?: Array<{
     id: number;
-    author?: { uniqueName?: string };
+    author?: { uniqueName?: string; displayName?: string };
     content?: string;
     parentCommentId?: number | null;
     commentType?: string;
@@ -185,6 +185,7 @@ export function toThread(t: RawThread): AzThread {
     comments: (t.comments ?? []).map((c) => ({
       id: c.id,
       authorUniqueName: c.author?.uniqueName ?? '',
+      authorDisplayName: c.author?.displayName ?? '',
       content: c.content ?? '',
       parentCommentId: c.parentCommentId ?? null,
       commentType: c.commentType ?? 'text',
@@ -218,13 +219,13 @@ export function toTimelineRecord(r: RawTimelineRecord): AzTimelineRecord {
   };
 }
 
-export function toWorkItem(w: RawWorkItem, url: string): AzWorkItem {
+export function toWorkItem(w: RawWorkItem, url: string, harnessFields: ReadonlySet<string> = new Set()): AzWorkItem {
   const fields = w.fields ?? {};
   const rawTags = String(fields['System.Tags'] ?? '');
   return {
     id: w.id,
     title: String(fields['System.Title'] ?? ''),
-    body: composeWorkItemBody(fields),
+    body: composeWorkItemBody(fields, harnessFields),
     state: String(fields['System.State'] ?? ''),
     tags: rawTags
       .split(';')

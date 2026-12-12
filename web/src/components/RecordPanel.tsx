@@ -6,7 +6,7 @@ import { WorkRow } from './workTree.js';
 import { Button } from './button.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function RecordGoals({
   goals,

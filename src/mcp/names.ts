@@ -1,4 +1,4 @@
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 import type { DispatchRuleId } from '../dispatcher/rules.js';
 
@@ -46,8 +46,12 @@ export const MCP_TOOL_NAMES = [
   'split_assess',
   'pr_describe',
   'description_review',
+  'pr_answers',
   'report_remedy',
   'lesson_conclude',
+  'evidence_record',
+  'local_queue_step',
+  'local_queue_report',
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
@@ -89,12 +93,16 @@ export const TOOL_NAMING: Record<McpToolName, 'addendum' | 'point-of-use'> = {
   split_assess: 'point-of-use',
   pr_describe: 'point-of-use',
   description_review: 'point-of-use',
+  pr_answers: 'point-of-use',
   validation_amend: 'point-of-use',
   validation_plan: 'point-of-use',
   watch_plan: 'point-of-use',
   state_declare: 'point-of-use',
   report_remedy: 'point-of-use',
   lesson_conclude: 'point-of-use',
+  evidence_record: 'point-of-use',
+  local_queue_step: 'point-of-use',
+  local_queue_report: 'point-of-use',
   request_permission: 'point-of-use',
 };
 
@@ -114,6 +122,7 @@ export const UNIVERSAL_TOOLS: readonly McpToolName[] = [
 
 export const RULE_TOOLS: Record<DispatchRuleId, readonly McpToolName[]> = {
   'manual-job': MCP_TOOL_NAMES,
+  'local-queue-run': ['evidence_record', 'local_queue_step', 'local_queue_report'],
   'local-validation': ['local_validation_plan', 'local_run_read', 'local_validation_report'],
   'local-validation-fix': [],
   'obstacle-repair': [],
@@ -121,6 +130,7 @@ export const RULE_TOOLS: Record<DispatchRuleId, readonly McpToolName[]> = {
   'pr-split': ['split_assess'],
   'pr-describe': ['pr_describe'],
   'pr-description-check': ['description_review'],
+  'pr-answers': ['pr_answers'],
   'pr-review': ['review_report', 'reply_to_review'],
   'pr-review-comment': ['report_remedy', 'reply_to_review'],
   'pr-ci-failing': ['report_remedy', 'dependency_outcome'],
@@ -128,6 +138,7 @@ export const RULE_TOOLS: Record<DispatchRuleId, readonly McpToolName[]> = {
   'pr-ci-gate': [],
   'pr-base-update': [],
   'pr-base-update-conflict': [],
+  'pr-answers-fix': [],
   'pr-merge-ready': [],
   'work-item-in-progress': [],
   'work-item-in-review': [],
@@ -156,6 +167,7 @@ export const RULE_TOOLS: Record<DispatchRuleId, readonly McpToolName[]> = {
   'app-error-triage': ['app_error_triage', 'app_error_detail'],
   'feature-summary': ['feature_summary'],
   'feature-sequence': ['sequence_submit'],
+  'supervisor-run': ['evidence_record'],
   'branch-notify': [],
   'cooldown-escalate': [],
   idle: [],
@@ -193,7 +205,7 @@ const REMOVED_FEATURE_TOOLS: Readonly<Record<string, string>> = {
     'predictions were removed from the harness, and the prediction judge with them, and nothing replaces it',
 };
 
-/** A withdrawn tool whose job moved to another, named in its refusal. → docs/spec/11-mcp-tools.md#retired-tools */
+/** A withdrawn tool whose job moved to another, named in its refusal. → docs/spec/tool-channel.md#retired-tools */
 const REPLACED_TOOLS: Readonly<Record<string, string>> = {
   watch_declare:
     'the post-deploy watch is no longer declared while the work happens. The assessor writes the whole watch ' +
@@ -248,9 +260,6 @@ export const DESKTOP_TOOL_NAMES = [
   'job_create',
   'ticket_target',
   'agent_control',
-  'ejection_read',
-  'ejection_note',
-  'ejection_settle',
   'validation_read',
   'validation_claim',
   'validation_report',

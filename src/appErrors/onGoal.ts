@@ -2,7 +2,7 @@ import type { AppErrorDismissal, AppErrorOnGoal } from '../types.js';
 import type { AppErrorGroupView, AppErrorsPayload } from '../wire.js';
 import { MOVED } from './states.js';
 
-// → docs/spec/39-app-errors.md#on-the-goal, docs/spec/39-app-errors.md#not-it
+// → docs/spec/app-errors.md#on-the-goal, docs/spec/app-errors.md#not-it
 
 function onGoalOf(group: AppErrorGroupView, dismissed: readonly string[]): AppErrorOnGoal | null {
   if (!MOVED.has(group.state)) return null;

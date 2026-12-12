@@ -14,13 +14,11 @@ import { investigationStandings } from '../src/intake/investigation.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorldStore } from '../src/integrations/fake/fakeWorld.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { Store } from '../src/store/store.js';
 import { RunwayDesk } from '../src/supply/runwayDesk.js';
 import type {
@@ -77,6 +75,8 @@ function task(over: Partial<HumanTask> = {}): HumanTask {
     id: 'ht_1',
     title: 'A thing only you can do',
     detail: null,
+    whyYou: null,
+    blocking: null,
     originRef: null,
     partId: null,
     kind: 'ask',
@@ -688,7 +688,6 @@ function build(over: Partial<RunwayPolicy> = {}): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -697,7 +696,6 @@ function build(over: Partial<RunwayPolicy> = {}): System {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
     },
@@ -751,7 +749,7 @@ test('switched off, a pulse files nothing and drains what was standing', async (
   assert.deepEqual(off.store.humanTasks.listHumanTasksOfKind('supply'), []);
 });
 
-test('the band reads a standing supply row off the whole bench, not the hundred-row feed', async () => {
+test('the desk reads a standing supply row off the whole bench, not the hundred-row feed', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-runway-cap-'));
   const dbPath = join(dir, 'runway.sqlite');
   const system = buildSystem(
@@ -760,7 +758,6 @@ test('the band reads a standing supply row off the whole bench, not the hundred-
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath,
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -769,7 +766,6 @@ test('the band reads a standing supply row off the whole bench, not the hundred-
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
     },
@@ -819,7 +815,6 @@ test('the band reads a standing supply row off the whole bench, not the hundred-
   queue(3, 6);
   await system.harness.runCycle('manual');
   assert.equal(system.store.humanTasks.listHumanTasksOfKind('supply')[0]!.status, 'open');
-  assert.equal(buildStateSnapshot(system).runway.state, 'thin');
 
   for (let n = 0; n < 101; n += 1)
     system.store.humanTasks.recordHumanTask({
@@ -837,7 +832,6 @@ test('the band reads a standing supply row off the whole bench, not the hundred-
   );
 
   assert.equal(system.store.humanTasks.listHumanTasksOfKind('supply')[0]!.status, 'open');
-  assert.equal(buildStateSnapshot(system).runway.state, 'thin');
 
   await system.harness.runCycle('manual');
   assert.equal(system.store.humanTasks.listHumanTasksOfKind('supply')[0]!.status, 'open');

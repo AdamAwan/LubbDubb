@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 
-// → docs/spec/29-post-deploy-watch.md
+// → docs/spec/post-merge.md#the-post-deploy-watch
 
 /**
  * The two substitutions a `watch.queryUrl` template may carry. Declared here

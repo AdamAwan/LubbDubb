@@ -3,7 +3,7 @@ import type { ExtensionSlots } from '../extensions/slots.js';
 import { sentence } from '../primitives.js';
 import type { EnvironmentConfig } from './policy.js';
 
-// → docs/spec/42-extensions.md#the-slots
+// → docs/spec/extensions.md#the-slots
 
 /** What stands in for the command a reading would run, on an environment whose extension answers it. */
 export const READING_SLOT_LABELS = {

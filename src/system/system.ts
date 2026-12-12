@@ -7,6 +7,7 @@ import type { TicketFiler } from '../tickets/filing.js';
 import type { UpstreamIssues } from '../tickets/upstream.js';
 import type { Worktrees } from '../worktree/worktreeManager.js';
 import { PrewarmDesk } from '../worktree/prewarmDesk.js';
+import { askContext } from '../escalation/context.js';
 import { discussionIntake, fleetDiscussions } from '../discussions/subject.js';
 import { AreaPathDirectory } from '../intake/areaPaths.js';
 import type { AreaPathTree } from '../intake/placement.js';
@@ -33,14 +34,12 @@ import { RemoteRunDesk } from '../validation/remote/run.js';
 import { RemoteReadingDesk } from '../validation/remote/readings.js';
 import { RemoteListingDesk } from '../validation/remote/listing.js';
 import { stepCapabilities } from '../validation/steps.js';
-import { configuredRemoteRunBriefs } from '../validation/remote/briefing.js';
 import { UpdateDesk } from '../selfUpdate/updateDesk.js';
 import type { McpToolDeps } from '../mcp/tools/context.js';
 import { applyInvestigateLabel, issueWatchContext } from '../issueWatch.js';
 import { appraisalHandler } from '../handled/handled.js';
 import { PermissionDesk } from '../agents/permissionDesk.js';
 import { RecoveryDesk } from '../agents/recoveryDesk.js';
-import { EjectionDesk } from '../ejection/desk.js';
 import { ActionExecutor } from '../executor/actionExecutor.js';
 import { ReadyingBoard } from '../executor/readying.js';
 import { loadPromptTemplates, type PromptTemplates } from '../dispatcher/promptTemplates.js';
@@ -48,8 +47,6 @@ import { loadReviewCharters } from '../review/charter.js';
 import { reviewModeNames } from '../review/prReview.js';
 import type { Dispatcher } from '../dispatcher/dispatcher.js';
 import type { IssuePickupPolicy } from '../dispatcher/issuePickup.js';
-import { featureRecords } from '../featureSummaries/featureRecord.js';
-import { standingMoves } from '../featureSummaries/featureSummary.js';
 import { orderedProfiles } from '../agents/modelPolicy.js';
 import { Harness, cycleRan } from '../harness.js';
 import { FleetStallWatch } from '../fleetStall.js';
@@ -63,7 +60,7 @@ import { LocalRunWatch } from '../localRun/watch.js';
 import { LiveConfig } from '../config/configApply.js';
 import { ErrorLog } from '../errorLog.js';
 import { lateReads } from '../server/askReads.js';
-import { Listener, wireAutoSend } from './systemListen.js';
+import { buildListener, type Listener, wireAutoSend } from './systemListen.js';
 import type { SetupReading } from '../setup/reading.js';
 import {
   type BuildOptions,
@@ -77,7 +74,18 @@ import {
   foundationParts,
 } from './systemFoundation.js';
 import { type Fleet, buildAgentManager, buildFleet } from './systemFleet.js';
+import { harnessReads } from './systemHarnessReads.js';
 import { buildLocalRuns } from './systemLocalRuns.js';
+import { type LocalQueueDesk, localQueueHarnessDeps, wireLocalQueue } from './systemLocalQueue.js';
+import { buildSupervisor, type SupervisorParts, supervisorPulseDesks, wireSupervisor } from './systemSupervisor.js';
+import type { PrioritiesDesk } from '../priorities/prioritiesDesk.js';
+import type { StandupDesk } from '../standup/standupDesk.js';
+import type { SignalsDesk } from '../signals/signalsDesk.js';
+import { fleetTurns } from './systemTurns.js';
+import type { InboxFiles } from '../inbox/inboxFiles.js';
+import type { InboxSortDesk } from '../inbox/sortDesk.js';
+import type { TeamsScanDesk } from '../inbox/teams.js';
+import { buildInbox } from './systemInbox.js';
 import type { buildExtensionHost } from '../extensions/host.js';
 import { watchHintRequired } from '../plans/planning.js';
 import {
@@ -92,7 +100,7 @@ import {
   buildBenchDesks,
 } from './systemDesks.js';
 
-// → docs/spec/01-overview.md
+// → docs/spec/overview.md
 
 export interface System {
   config: Config;
@@ -109,7 +117,6 @@ export interface System {
   permissions: PermissionDesk;
   areaPaths: AreaPathDirectory;
   recovery: RecoveryDesk;
-  ejections: EjectionDesk;
   executor: ActionExecutor;
   readying: ReadyingBoard;
   dispatcher: Dispatcher;
@@ -119,21 +126,21 @@ export interface System {
   tickets: TicketSweep;
   pool?: PoolDesk;
   watch: WatchDryRunner;
-  /** The readings only a person can take. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run */
+  /** The readings only a person can take. → docs/spec/post-merge.md#a-source-only-the-operator-can-run */
   watchAsks: WatchAsks;
   stateQueries: StateQueryDesk;
   remoteValidation: RemoteValidationDesk;
   appErrorTracker: AppErrorTrackerDesk;
   appErrorTriage: EnvironmentDesks['appErrorTriage'];
-  /** Settles repo-lesson drafts and opens the next. → docs/spec/41-repo-lessons.md#the-record-and-the-desk */
+  /** Settles repo-lesson drafts and opens the next. → docs/spec/repo-lessons.md#the-record-and-the-desk */
   lessons: LessonDesks['lessons'];
-  /** What `lesson_conclude` does. → docs/spec/41-repo-lessons.md#the-outcome */
+  /** What `lesson_conclude` does. → docs/spec/repo-lessons.md#the-outcome */
   lessonOutcomes: LessonDesks['lessonOutcomes'];
-  /** The review areas and lesson label every did-it-work reading is made with. → docs/spec/41-repo-lessons.md#did-it-work */
+  /** The review areas and lesson label every did-it-work reading is made with. → docs/spec/repo-lessons.md#did-it-work */
   lessonReading: LessonDesks['lessonReading'];
-  /** Every fleet's lesson pull requests, read in the background. → docs/spec/41-repo-lessons.md#across-fleets */
+  /** Every fleet's lesson pull requests, read in the background. → docs/spec/repo-lessons.md#across-fleets */
   lessonPrs: LessonDesks['lessonPrs'];
-  /** `lessons.parentWorkItem`, read once at boot and before a lesson's Task is filed. → docs/spec/41-repo-lessons.md#the-lessons-own-work-item */
+  /** `lessons.parentWorkItem`, read once at boot and before a lesson's Task is filed. → docs/spec/repo-lessons.md#the-lessons-own-work-item */
   lessonParent: LessonDesks['lessonParent'];
   validationReady: ValidationReadyDesk;
   remoteRuns: RemoteRunDesk;
@@ -149,16 +156,19 @@ export interface System {
   updates: UpdateDesk;
   /** The project clone's pack store, read and repacked by the pulse; absent when a test fakes git. */
   cloneUpkeep?: Foundation['cloneUpkeep'];
-  /** Ages old transcripts, decisions and task prompts out. → docs/spec/14-persistence.md#history-retention */
+  /** Ages old transcripts, decisions and task prompts out. → docs/spec/store.md#history-retention */
   retention: Foundation['retention'];
+  /** What each pulse pass did when a cycle last reached it. → docs/spec/pulse.md */
+  pulseLedger: Foundation['pulseLedger'];
   runtimeControl: RuntimeControl;
   pets: PetKeeper;
-  /** Work above the cut-line, room under the cap, and nothing started. → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching */
+  /** Work above the cut-line, room under the cap, and nothing started. → docs/spec/pulse.md#when-the-fleet-stops-dispatching */
   fleetStall: FleetStallWatch;
   localRun: LocalRunner;
   localValidations: LocalValidationDesk;
   localValidationAuto: LocalValidationAutoPress;
   localRunWatch: LocalRunWatch;
+  localQueue: LocalQueueDesk;
   liveConfig: LiveConfig;
   issuePickup: IssuePickupPolicy;
   prompts: PromptTemplates;
@@ -166,31 +176,46 @@ export interface System {
   attachments: AttachmentFiles;
   mcp: McpBridgeServer;
   desktop: McpDesktopServer;
-  /** Whether a Claude chat is running the listen loop, and what the Needs you page sent it. → docs/spec/44-needs-you.md#the-wait */
+  /** Whether a Claude chat is running the listen loop, and what the Needs you page sent it. → docs/spec/needs-you.md#the-wait */
   listener: Listener;
   plugin: ReturnType<typeof buildPluginDesk>;
-  /** The project's extensions and the slots they fill. → docs/spec/42-extensions.md */
+  /** The project's extensions and the slots they fill. → docs/spec/extensions.md */
   extensions: ReturnType<typeof buildExtensionHost>;
   worktrees: Worktrees;
-  /** The one object every discussion read and write goes through. → docs/spec/40-discussions.md */
+  /** The one object every discussion read and write goes through. → docs/spec/discussions.md */
   discussions: Foundation['discussions'];
-  /** Pulls a discussion file's new tracker comments in. → docs/spec/40-discussions.md#pulling-tracker-comments-in */
+  /** Pulls a discussion file's new tracker comments in. → docs/spec/discussions.md#pulling-tracker-comments-in */
   discussionPulls: Foundation['discussionPulls'];
   errors: ErrorLog;
-  /** Event-loop lag and slow store reads; started and stopped by `main`. → docs/spec/18-observability.md#the-runtime-watch */
+  /** Event-loop lag and slow store reads; started and stopped by `main`. → docs/spec/observability.md#the-runtime-watch */
   runtimeHealth: Foundation['runtimeHealth'];
   configFile: string;
   projectConfigFile: string;
+  /** The supervisor's feed, its event queue and the bag every supervisor tool receives. → docs/spec/supervisor.md */
+  supervisor: SupervisorParts;
+  /** Orders the work waiting for a slot; null where no ranking turn may launch. → docs/spec/priorities.md */
+  priorities: PrioritiesDesk | null;
+  /** Writes the daily standup update; null where no standup turn may launch. → docs/spec/standup.md */
+  standup: StandupDesk | null;
+  /** Keeps the project signals' summaries current; null where no signals turn may launch. → docs/spec/signals.md */
+  signals: SignalsDesk | null;
+  /** The inbox's drops and Later file. → docs/spec/inbox.md */
+  inbox: InboxFiles;
+  /** Sorts new drops; null where no sorting turn may launch or the inbox is off. */
+  inboxSorter: InboxSortDesk | null;
+  inboxMatcher: ReturnType<typeof buildInbox>['inboxMatcher'];
+  /** Reads the Teams chats for the inbox; `off` says why a configured one cannot run; null where none is. → docs/spec/inbox.md#teams */
+  teams: TeamsScanDesk | { off: string } | null;
 }
 
 export function buildSystem(config: Config, opts: BuildOptions = {}): System {
   const late = lateBinding();
   const base = buildFoundation(config, opts);
   const runtime = buildAgentRuntime(config, opts, base);
-  const listener = new Listener(opts.listenClock);
+  const listener = buildListener(base.store, opts.listenClock);
   const channels = buildChannels(config, base, late, listener);
   const crew = buildAgentManager(config, base, runtime, channels, late);
-  const fleet = buildFleet(config, opts, base, runtime, channels, crew);
+  const fleet = buildFleet(config, opts, base, channels, crew);
   const intake = buildIntakeDesks(config, opts, base, channels);
   const envs = buildEnvironmentDesks(config, opts, base, fleet.proposals);
   const lessons = buildLessonDesks(config, base);
@@ -198,9 +223,12 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     ...buildBenchDesks(config, opts, base, channels, fleet),
     graph: new WorkGraphRecorder({ store: base.store, errors: base.errors }),
   };
-  const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late });
+  const supervisor = buildSupervisor(config, opts, base, { fleet, listener, channels, runtime, envs, bench });
+  const harness = buildHarness(config, opts, { base, channels, fleet, intake, envs, lessons, bench, late, supervisor });
   const pulse = wirePulse(config, base, fleet, harness);
+  wireSupervisor(supervisor, base, { pulse, harness, agents: fleet.agents, fleet });
   const local = buildLocalRuns(config, opts, base, runtime, { pulse, bench, channels });
+  const localQueue = wireLocalQueue(config, opts, base, { fleet, local, supervisor, pulse });
   const system: System = {
     config,
     setupReading: { latest: null },
@@ -214,7 +242,6 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     permissions: fleet.permissions,
     areaPaths: base.areaPaths,
     recovery: fleet.recovery,
-    ejections: fleet.ejections,
     executor: fleet.executor,
     readying: fleet.readying,
     dispatcher: fleet.dispatcher,
@@ -235,6 +262,7 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     runtimeControl: base.runtimeControl,
     localRun: local.localRun,
     localRunWatch: local.localRunWatch,
+    localQueue,
     localValidations: local.localValidations,
     localValidationAuto: local.localValidationAuto,
     liveConfig: fleet.liveConfig,
@@ -252,8 +280,11 @@ export function buildSystem(config: Config, opts: BuildOptions = {}): System {
     ...foundationParts(base),
     errors: base.errors,
     runtimeHealth: base.runtimeHealth,
+    supervisor,
+    ...fleetTurns(config, opts, base, { supervisor, harness, pulse, channels, runtime, late }),
+    ...buildInbox(config, opts, base, { harness, channels, runtime }),
   };
-  late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, reads: lateReads(system) }));
+  late.bind(lateParts({ fleet, envs, lessons, bench, harness, local, intake, system, reads: lateReads(system) }));
   wireAutoSend(system);
   return system;
 }
@@ -267,6 +298,7 @@ interface HarnessPhases {
   lessons: LessonDesks;
   bench: BenchDesks & { graph: WorkGraphRecorder };
   late: LateBinding;
+  supervisor: SupervisorParts;
 }
 
 export type Channels = ReturnType<typeof buildChannels>;
@@ -282,9 +314,11 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
     profiles: orderedProfiles(config.agentModels),
     reviewModes: reviewModeNames(config.review),
     reviewAllowSkip: config.review.allowSkip,
+    projectLabels: config.insights.labels,
     reviewPublisher: base.reviewPublisher,
     checkSets: config.validation.checkSets,
     autoUseAgentDescriptions: config.autoUseAgentDescriptions,
+    prAnswerBounds: config.prAnswers,
     repoRoot: config.repoRoot,
     areaPaths: (): AreaPathTree | null => areaPaths.current(),
     permissions: (): PermissionDesk => late.get().permissions,
@@ -308,6 +342,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
       runner: late.get().localRun,
       watch: late.get().localRunWatch,
     }),
+    localQueue: (): LocalQueueDesk => late.get().localQueue,
     investigateLabel: (issueNumber: number): Promise<void> =>
       applyInvestigateLabel(
         issueWatchContext({ store, connector: sink, errors, config }),
@@ -319,6 +354,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
     stepCapabilities: (): McpToolDeps['stepCapabilities'] => stepCapabilities(config.environments),
     discussions: fleetDiscussions(base.discussions, store, config.issueContainerTypes),
     lessons: () => late.get().lessonOutcomes,
+    postMerge: () => late.get().postMerge,
     errors,
   });
 
@@ -339,7 +375,7 @@ function buildChannels(config: Config, base: Foundation, late: LateBinding, list
 function buildHarness(
   config: Config,
   opts: BuildOptions,
-  { base, fleet, intake, envs, lessons, bench, late }: HarnessPhases,
+  { base, fleet, intake, envs, lessons, bench, late, supervisor }: HarnessPhases,
 ): Harness {
   const { store, connector, areaPaths, errors, runtimeControl, watchLabel } = base;
   const reads = harnessReads(config, store, fleet.featureBoard);
@@ -349,12 +385,8 @@ function buildHarness(
     dispatcher: fleet.dispatcher,
     executor: fleet.executor,
     featureStandings: reads.featureStandings,
-    plans: intake.plans,
-    appraisals: intake.appraisals,
+    ...intake,
     areaPaths,
-    naming: intake.naming,
-    prBodyEdits: intake.prBodyEdits,
-    prDescriptions: intake.prDescriptions,
     closeOuts: bench.closeOuts,
     unwatchedChildren: bench.unwatchedChildren,
     validationAsks: bench.validationAsks,
@@ -365,7 +397,6 @@ function buildHarness(
     recordingRetention: base.recordingRetention,
     runway: bench.runway,
     issuePickup: fleet.issuePickup,
-    branchReaps: intake.branchReaps,
     environments: envs.environments,
     watched: watchHintRequired(config.environments),
     appErrors: envs.appErrors,
@@ -374,8 +405,6 @@ function buildHarness(
     lessons: lessons.lessons,
     remoteValidation: envs.remoteValidation,
     remoteIntents: envs.remoteIntents,
-    prWatch: intake.prWatch,
-    prWorkItems: intake.prWorkItems,
     review: config.review,
     reviewProber: base.reviewProber,
     reviewRoutes: base.reviewRoutes,
@@ -386,21 +415,23 @@ function buildHarness(
     tickets: bench.tickets,
     localRun: { noteAlive: () => late.get().localRun.noteAlive() },
     localValidations: { sweep: () => late.get().localValidations.sweep() },
-    localValidationAuto: { run: (world) => late.get().localValidationAuto.run(world) },
+    ...localQueueHarnessDeps(config, late),
     localValidationTickets: { run: () => late.get().localValidationTickets.run() },
     goalIntake: () => discussionIntake(base.discussions),
     remoteRuns: reads.remoteRuns,
     landings: fleet.landings,
     recovery: fleet.recovery,
-    ejections: fleet.ejections,
     escalations: fleet.escalations,
     fleet: fleet.agents,
     pool: bench.pool,
     discussionPulls: base.discussionPulls,
+    supervisorTimers: { run: () => late.get().postMerge.timers.run() },
+    ...supervisorPulseDesks(supervisor, envs, errors),
     heartbeatIntervalMs: config.heartbeatIntervalMs,
     idleHeartbeatIntervalMs: config.idleHeartbeatIntervalMs,
     stuckCycleAfterMs: opts.stuckCycleAfterMs,
     timings: base.timings,
+    pulseLedger: base.pulseLedger,
     readLanes: { hotMaxAgeMs: config.hotReadMaxAgeMs, coldMaxAgeMs: config.coldReadMaxAgeMs },
     errors,
     runtime: runtimeControl,
@@ -410,32 +441,8 @@ function buildHarness(
         ? { labelPrefix: config.labelPrefix, models: config.agentModels }
         : undefined,
     upNextOverrideTtlMs: config.upNextOverrideTtlMs,
+    supervisors: supervisor.desk,
   });
-}
-
-function harnessReads(config: Config, store: Store, featureBoard: Fleet['featureBoard']) {
-  let lastStanding = new Map<number, { key: string; lines: string[] }>();
-  return {
-    featureStandings: (): { number: number; title: string; key: string; lines: string[] }[] => {
-      const facts = featureBoard();
-      if (!facts) return [];
-      const records = featureRecords(store, facts);
-      for (const f of records) {
-        const before = lastStanding.get(f.number);
-        if (before && before.key !== f.key) logStandingMove(f.number, before.lines, f.lines);
-      }
-      lastStanding = new Map(records.map((f) => [f.number, f]));
-      return records.map((f) => ({ number: f.number, title: f.title, key: f.key, lines: f.lines }));
-    },
-    // Computed here rather than in the rule: `src/validation/remote/` is a lens as far as the
-    // dispatcher is concerned, so what reaches it is a run row and a rendered string.
-    remoteRuns: () => configuredRemoteRunBriefs(config, store),
-  };
-}
-
-function logStandingMove(feature: number, before: string[], after: string[]): void {
-  const moves = standingMoves(before, after, { gone: '  - ', came: '  + ' });
-  console.log(`[lubbdubb] feature #${feature} standing moved\n${moves.join('\n')}`);
 }
 
 function wireAgentEvents({ store, errors, worktrees }: Foundation, { agents, escalations }: Fleet): void {
@@ -449,9 +456,7 @@ function wireAgentEvents({ store, errors, worktrees }: Foundation, { agents, esc
         taskTitle: task?.title,
         originRef: task?.originRef ?? null,
         recentOutput: recentOutputExcerpt(store.transcripts.getTranscript(agentId)),
-        ...(ask?.options ? { options: ask.options } : {}),
-        ...(ask?.detail ? { detail: ask.detail } : {}),
-        ...(ask?.questions ? { questions: ask.questions } : {}),
+        ...askContext(ask),
       },
       agentId,
       taskId,
@@ -514,7 +519,7 @@ function wirePulse(config: Config, base: Foundation, fleet: Fleet, harness: Harn
       errors.record({ source: 'cycle', message: `Pet scan failed: ${(err as Error).message}` });
     }
     // Deliberately not awaited: a cycle that waited for the warming would have moved the wait it
-    // exists to remove back onto the critical path. → docs/spec/09-execution.md
+    // exists to remove back onto the critical path. → docs/spec/execution.md
     prewarm.run();
   });
   const fleetStall = new FleetStallWatch({ errors, afterCycles: config.fleetStallCycles });

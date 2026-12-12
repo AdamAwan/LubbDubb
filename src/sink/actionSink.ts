@@ -1,6 +1,6 @@
 import type { PrPerson } from '../types.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export interface PrReplyInput {
   prNumber: number;
@@ -48,7 +48,7 @@ export interface PrTitleInput {
  * A body written onto a pull request that is already open. The description is the
  * operator's and is written after they have read the pull request, so the body it
  * composes always lands as an edit — there is no open-time path for it.
- * → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+ * → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
  */
 export interface PrBodyInput {
   prNumber: number;
@@ -111,12 +111,12 @@ export interface IssueCreateInput {
   /**
    * A key the item must be findable by exactly, carried where the provider's search can find it:
    * an Azure DevOps tag, lines in a GitHub body (`src/tickets/searchKey.ts`). Absent for most filings.
-   * → docs/spec/15-integrations.md, docs/spec/39-app-errors.md#the-key-on-the-ticket
+   * → docs/spec/integrations.md, docs/spec/app-errors.md#the-key-on-the-ticket
    */
   searchKey?: string;
   /**
    * The work item to file this one under, where the tracker has a hierarchy (Azure DevOps). A provider
-   * without one ignores it. Absent for most filings. → docs/spec/41-repo-lessons.md#the-lessons-own-work-item
+   * without one ignores it. Absent for most filings. → docs/spec/repo-lessons.md#the-lessons-own-work-item
    */
   parent?: number;
 }
@@ -126,10 +126,44 @@ export interface IssueCloseInput {
   reason: 'completed' | 'not_planned';
 }
 
+/** The parts of a ticket a suggested change may replace. → docs/spec/feature-supervisor.md#suggesting-a-change */
+export type IssueField = 'title' | 'description' | 'acceptanceCriteria';
+
+/** One field of a ticket replaced whole, on the operator's accept. */
+export interface IssueFieldInput {
+  number: number;
+  /** The item's type, which on Azure DevOps decides the field the description lives in. */
+  type: string | null;
+  field: IssueField;
+  value: string;
+}
+
+/** What a harness comment is for, so a tracker that keeps a dedicated field for it can write there instead. */
+type CommentSlot = 'plan' | 'goalCheck' | 'arrival';
+
+/** A value the harness keeps on a ticket only where the tracker has a field for it. → docs/spec/tracker-fields.md */
+export type ValueSlot =
+  'planStatus' | 'proofPlan' | 'proofResults' | 'watchStatus' | 'nextReading' | 'reachedEnvironment' | 'reachedAt';
+
+export type TrackerSlot = CommentSlot | ValueSlot;
+
 export interface IssueCommentInput {
   number: number;
   body: string;
   commentRef: string | null;
+  slot?: CommentSlot;
+}
+
+/** One value slot replaced whole; null clears it. `proofPlan` and `proofResults` are Markdown, the rest plain. */
+export interface IssueSlotInput {
+  number: number;
+  slot: ValueSlot;
+  value: string | null;
+}
+
+export interface IssueSlotSink {
+  canSetIssueSlot(slot: ValueSlot): boolean;
+  setIssueSlot(input: IssueSlotInput): Promise<SendResult>;
 }
 
 /**
@@ -156,7 +190,7 @@ export interface IssueImageResult {
  * so this is permanently a thing one provider does and another does not. A caller asks
  * `canAttachIssueImage()` and has a **working** answer either way: the image where it can be had, a
  * link where it cannot.
- * → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+ * → docs/spec/integrations.md#uploading-an-image-to-a-ticket
  */
 export interface IssueImageSink {
   canAttachIssueImage(): boolean;
@@ -174,7 +208,7 @@ export interface IssueKeyHit {
  * Finding the tickets an app error key was filed under — the tracker as the lock between fleets. A
  * capability beside `ActionSink` because only the app errors desk and its routes read it. A search
  * that fails **throws**: a failed search is never an empty answer.
- * → docs/spec/39-app-errors.md#the-tracker-lock
+ * → docs/spec/app-errors.md#the-tracker-lock
  */
 export interface IssueKeySink {
   canSearchIssueKeys(): boolean;
@@ -196,7 +230,7 @@ export interface PrAssignInput {
  * Putting a person on a pull request in the tracker — a GitHub assignee, an Azure reviewer. A
  * capability beside `ActionSink` because only the cockpit's assign ask writes one, and a provider
  * that cannot is an ask never raised rather than a refusal.
- * → docs/spec/07-pull-requests.md#asking-who-should-look-at-it
+ * → docs/spec/pull-requests.md#asking-who-should-look-at-it
  */
 export interface PrAssignSink {
   canAssignPr(): boolean;

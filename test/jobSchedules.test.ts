@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { Store } from '../src/store/store.js';
 import { nextCronRun, parseCron } from '../src/schedules/cron.js';
@@ -22,7 +22,6 @@ function testConfig(overrides: Partial<Config> = {}): Config {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -33,7 +32,6 @@ function testConfig(overrides: Partial<Config> = {}): Config {
 
 function build(overrides: Partial<Config> = {}): System {
   return buildSystem(testConfig(overrides), {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
     errorMirror: () => {},
   });

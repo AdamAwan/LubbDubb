@@ -2,7 +2,7 @@ import { isOurPr } from './prOwnership.js';
 import { prState } from './prHealth.js';
 import type { PullRequest, TaskSummary } from '../types.js';
 
-// → docs/spec/07-pull-requests.md#reaping-a-merged-branch
+// → docs/spec/pull-requests.md#reaping-a-merged-branch
 
 interface BranchReapInput {
   prNumber: number;

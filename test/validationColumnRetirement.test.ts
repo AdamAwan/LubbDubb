@@ -7,7 +7,7 @@ import Database from 'better-sqlite3';
 import { Store } from '../src/store/store.js';
 import { VALIDATION_COLUMNS, VALIDATION_REBUILDS } from '../src/store/validation.js';
 
-// → docs/spec/14-persistence.md#retiring-a-column
+// → docs/spec/store.md#retiring-a-column
 
 const NOW = '2026-09-09T09:00:00.000Z';
 const GOAL = 'issue:12';

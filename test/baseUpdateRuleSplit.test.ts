@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { ActionSink } from '../src/sink/actionSink.js';
 import { findTask } from './support/tasks.js';
@@ -16,7 +15,6 @@ function build() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -29,7 +27,7 @@ function build() {
         ? () => Promise.resolve({ ok: false })
         : (input: never): unknown => (held.inner as unknown as Record<string, (i: never) => unknown>)[prop]!(input),
   });
-  const system = buildSystem(config, { backend: new FakePtyBackend(), sink, worktrees: new FakeWorktreeManager() });
+  const system = buildSystem(config, { sink, worktrees: new FakeWorktreeManager() });
   held.inner = system.connector;
   return system;
 }

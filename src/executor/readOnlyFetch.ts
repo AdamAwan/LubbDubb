@@ -1,6 +1,6 @@
 import type { ErrorRecorder } from '../errorLog.js';
 
-// → docs/spec/09-execution.md (the read-only checkout)
+// → docs/spec/execution.md (the read-only checkout)
 
 export function readOnlyFetch(
   fetch: (() => Promise<void>) | undefined,

@@ -1,4 +1,4 @@
-// → docs/spec/39-app-errors.md#frames-against-diffs
+// → docs/spec/app-errors.md#frames-against-diffs
 
 const LINE_SUFFIX = /(?::line\s*\d+|:\d+(?::\d+)?|\(\d+(?:,\s*\d+)?\))$/i;
 const DRIVE = /^[a-z]:\//i;

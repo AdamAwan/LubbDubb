@@ -1,4 +1,4 @@
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 import type { WatchSourceLanguage } from '../types.js';
 import { carriesSince, missingSinceRefusal, withPeriod } from '../validation/watchQueryShape.js';
@@ -63,7 +63,7 @@ export function parseWatchResult(stdout: string, checkId: string, kind: WatchQue
  * A person's answer to a `watch_reading` ask, through the same output contract as a harness reading —
  * apart from the id echo, which a person who copied the query and pasted its answer stands in for. A
  * measure may be answered with its one number alone.
- * → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+ * → docs/spec/post-merge.md#a-source-only-the-operator-can-run
  */
 export function parseOperatorAnswer(answer: string, kind: WatchQueryKind): WatchResult {
   const text = answer.trim();

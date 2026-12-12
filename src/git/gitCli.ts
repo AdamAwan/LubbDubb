@@ -3,7 +3,7 @@ import { killProcessTree } from '../agents/processTree.js';
 import { clearOrphans, commonGitDir, type OrphanSweep } from './packStore.js';
 import { runSerial } from './serialQueue.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/git.md
 
 const GIT_TIMEOUT_MS = 120_000;
 const GIT_SLOW_TIMEOUT_MS = 15 * 60_000;
@@ -150,7 +150,7 @@ const REAPS_KEPT = 50;
 const reaps = new Map<string, GitReap[]>();
 
 // A reaped git's own `index-pack` dies with it, leaving its `.keep` and `tmp_pack_*` behind, and a
-// stale `.keep` stops that pack ever being repacked. → docs/spec/09-execution.md#a-git-killed-mid-fetch
+// stale `.keep` stops that pack ever being repacked. → docs/spec/git.md#a-git-killed-mid-fetch
 function afterReap(cwd: string, args: string[], since: number, reason: string): void {
   const gitDir = commonGitDir(cwd);
   if (gitDir === null) return;

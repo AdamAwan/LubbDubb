@@ -1,6 +1,6 @@
 import type { RemoteRowOutcome } from '../../types.js';
 
-// → docs/spec/36-remote-validation.md#the-report-is-the-only-source-of-row-outcomes
+// → docs/spec/remote-validation.md#the-report-is-the-only-source-of-row-outcomes
 
 /**
  * One test the runner's machine-readable report carries. **Rows, never counts** — the state
@@ -19,7 +19,7 @@ interface ReportTest {
   /**
    * The screen this row handed back, by **file name**, written into the run's artefact directory.
    * Held raw: a name that is not one is a `blocked` row saying so rather than a row quietly missing
-   * its screen. → docs/spec/36-remote-validation.md#a-screen-from-the-sheets-own-run
+   * its screen. → docs/spec/remote-validation.md#a-screen-from-the-sheets-own-run
    */
   capture: string | null;
 }
@@ -140,7 +140,7 @@ interface FoldInput {
    * steps. It reports under the check's id exactly as a script does, and what separates the two is
    * what an operator counting green rows is owed: neither was reviewed, and only one of them is a
    * program anybody can read afterwards.
-   * → docs/spec/36-remote-validation.md#a-check-the-agent-drives-itself
+   * → docs/spec/remote-validation.md#a-check-the-agent-drives-itself
    */
   instrument: 'spec' | 'script' | 'agent';
   report: RunReport;
@@ -332,7 +332,7 @@ type FoldedCapture = { ok: true; capture: string } | { ok: false; detail: string
  * It is keyed on the **check's own id**, exactly as a one-off script's row is and never on an
  * `area`: an area may be named by two checks, and a capture that landed on both would offer one
  * image, taken once, as the thing two different people have to look at.
- * → docs/spec/36-remote-validation.md#a-screen-from-the-sheets-own-run
+ * → docs/spec/remote-validation.md#a-screen-from-the-sheets-own-run
  */
 export function foldCapture(checkId: string, report: RunReport): FoldedCapture {
   if (report.tests === null)

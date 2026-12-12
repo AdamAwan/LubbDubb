@@ -1,7 +1,7 @@
 import type { Store } from '../store/store.js';
 import { fileResourceAsks } from './ask.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 export class ValidationAskDesk {
   constructor(private readonly store: Store) {}

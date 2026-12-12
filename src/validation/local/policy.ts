@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { failure } from '../../primitives.js';
 import type { ExtraMcpServer } from '../../types.js';
 
-// → docs/spec/32-local-validation.md
+// → docs/spec/validation.md#local-validation
 
 export interface BundledPlaywright {
   mcpCli: string;

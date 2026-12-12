@@ -1,9 +1,9 @@
 import type { WebSocket } from 'ws';
 import type { System } from '../system/system.js';
 import type { StateSection } from '../wire.js';
-import type { AgentFlag, WorldEvent } from '../types.js';
+import type { AgentFlag, FeedKind, FeedRow, WorldEvent } from '../types.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export type ServerEvent =
   | { type: 'cycle:start'; cycleId: string; source: string }
@@ -21,11 +21,15 @@ export type ServerEvent =
   | { type: 'config:changed' }
   | { type: 'world:events'; events: unknown[] }
   | { type: 'error:logged'; error: unknown }
+  | { type: 'supervisor:feed'; row: FeedRow }
   | { type: 'dirty'; sections?: StateSection[] };
 
 const LOCAL_RUN_COALESCE_MS = 400;
 
-/** The sections whose every change can move the ask queue. → docs/spec/16-http-api.md#the-asks-section */
+/** The feed rows that mark a supervisor's line changing: its status, its timers or its picks. → docs/spec/feed.md#streaming */
+const MOVES_LINE: ReadonlySet<FeedKind> = new Set(['woke', 'action', 'decided', 'error', 'slept']);
+
+/** The sections whose every change can move the ask queue. → docs/spec/http-api.md#the-asks-section */
 const FEEDS_ASKS: ReadonlySet<StateSection> = new Set(['goals', 'plans', 'queue', 'inbox']);
 
 function withAsks(event: ServerEvent): ServerEvent {
@@ -116,6 +120,11 @@ export class Hub {
     system.listener.on('changed', () => this.broadcast({ type: 'dirty', sections: ['listener'] }));
     system.localValidations.on('changed', () => this.broadcast({ type: 'dirty', sections: ['goals'] }));
     system.remoteRuns.on('tenantSettled', () => this.broadcast({ type: 'dirty', sections: ['goals', 'harness'] }));
+    system.supervisor.feed.on('appended', (row) => {
+      this.broadcast({ type: 'supervisor:feed', row });
+      if (MOVES_LINE.has(row.kind)) this.broadcast({ type: 'dirty', sections: ['supervisor'] });
+    });
+    system.supervisor.events.on('enqueued', () => this.broadcast({ type: 'dirty', sections: ['supervisor'] }));
   }
 
   add(socket: WebSocket): void {

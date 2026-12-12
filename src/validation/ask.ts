@@ -1,6 +1,6 @@
 import type { Store } from '../store/store.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 const WITHDRAWN_RESOURCE_RESOLUTION = 'The validation plan no longer needs this.';
 

@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 import { DERIVED_TOKENS } from './tokenTints.js';
 
@@ -328,6 +328,7 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
     kind: 'colour',
     why: 'The twelfth slot on the feature ladder',
   },
+  { name: '--r-xs', label: 'Tiny radius', group: 'shape', kind: 'radius', why: 'A bar, a mark, a hairline box' },
   { name: '--r-sm', label: 'Small radius', group: 'shape', kind: 'radius', why: 'A chip, a badge, an input' },
   { name: '--r-md', label: 'Medium radius', group: 'shape', kind: 'radius', why: 'A button, a card' },
   { name: '--r-lg', label: 'Large radius', group: 'shape', kind: 'radius', why: 'A modal, a panel' },

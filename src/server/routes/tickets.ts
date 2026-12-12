@@ -10,7 +10,7 @@ import { watchLabelFor } from '../../watchLabels.js';
 import { checked } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const TicketQuery = z.object({
   watch: z

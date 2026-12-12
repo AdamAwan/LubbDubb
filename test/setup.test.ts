@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { diffConfig } from '../src/config/configApply.js';
-import type { SetupProbes } from '../src/setup/probes.js';
+import { RealSetupProbes, type SetupProbes } from '../src/setup/probes.js';
 import {
   defaultPromptTemplates,
   loadPromptTemplates,
@@ -15,7 +16,7 @@ import { RETIRED_TOOL_NAMES } from '../src/mcp/names.js';
 import { buildSetupReading } from '../src/setup/reading.js';
 import { parseRemote, credentialVar } from '../src/setup/remote.js';
 import { resolveFromRepo } from '../src/setup/resolve.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 
 function probes(over: Partial<SetupProbes> = {}): SetupProbes {
   return {
@@ -24,7 +25,7 @@ function probes(over: Partial<SetupProbes> = {}): SetupProbes {
     gitEmail: () => Promise.resolve('adam@acme.com'),
     commitFor: () => Promise.resolve('4f2a91c'),
     remoteHead: () => Promise.resolve('main'),
-    agentVersion: () => Promise.resolve('2.1.4'),
+    agentVersion: () => Promise.resolve({ kind: 'ok', version: '2.1.4' }),
     viewerLogin: () => Promise.resolve('adamawan'),
     installRoot: () => '/srv/lubbdubb',
     azSignedIn: () => Promise.resolve(false),
@@ -82,7 +83,7 @@ test('the two answers derive the provider, the target and the branch without bei
   assert.equal(resolved.writes['github.owner'], 'acme');
   assert.equal(resolved.writes['github.repo'], 'app');
   assert.equal(resolved.writes.maxConcurrentAgents, 1);
-  assert.equal(resolved.writes.agentMode, 'stream');
+  assert.equal('agentMode' in resolved.writes, false, 'a retired key is never written');
 });
 
 test('a login nothing could confirm is never written as one', async () => {
@@ -486,4 +487,105 @@ test('every retired name is scanned for, not just the one that is remembered', a
     const found = await reading(withOverride('pr-ci-fix', `Fix the check, then call ${tool}.\n`));
     assert.match(found.checks.find((c) => c.id === 'prompt-tools')?.detail ?? '', new RegExp(tool));
   }
+});
+
+async function agentReading(agentVersion: SetupProbes['agentVersion'], claudeCommand?: string) {
+  return buildSetupReading({
+    config: config(claudeCommand === undefined ? {} : { claudeCommand }),
+    store: buildSystem(config()).store,
+    probes: probes({ agentVersion }),
+    configFile: '/nowhere/lubbdubb.config.json',
+    pending: [],
+    prompts: defaultPromptTemplates(),
+  });
+}
+
+test('an agent binary that answers is ok, named by its version', async () => {
+  const found = await agentReading(() => Promise.resolve({ kind: 'ok', version: '2.1.4' }));
+  const check = found.checks.find((c) => c.id === 'agent');
+  assert.equal(check?.verdict, 'ok');
+  assert.equal(check?.detail, '2.1.4');
+});
+
+test('a bare command name not found on PATH offers the npm install, not a path fix', async () => {
+  const found = await agentReading(() => Promise.resolve({ kind: 'not-found', bare: true }), 'claude');
+  const check = found.checks.find((c) => c.id === 'agent');
+  assert.equal(check?.verdict, 'bad');
+  assert.match(check?.detail ?? '', /not on this harness's PATH/);
+  assert.equal(check?.fix?.kind, 'shell');
+  assert.equal(check?.fix?.kind === 'shell' ? check.fix.command : null, 'npm i -g @anthropic-ai/claude-code');
+});
+
+test('an absolute path that is not found offers a config fix, not an install', async () => {
+  const found = await agentReading(() => Promise.resolve({ kind: 'not-found', bare: false }), '/opt/missing/claude');
+  const check = found.checks.find((c) => c.id === 'agent');
+  assert.equal(check?.verdict, 'bad');
+  assert.match(check?.detail ?? '', /does not exist or is not executable/);
+  assert.equal(check?.fix?.kind, 'goto');
+});
+
+test('a slow agent binary warns, with no install offered and dispatches said to still work', async () => {
+  const found = await agentReading(() => Promise.resolve({ kind: 'timed-out', afterMs: 20_000 }));
+  const check = found.checks.find((c) => c.id === 'agent');
+  assert.equal(check?.verdict, 'warn');
+  assert.match(check?.detail ?? '', /may be starting cold or updating; dispatches may still work/);
+  assert.equal(check?.fix, undefined);
+});
+
+test('an agent binary that runs but fails reports the run detail, with no install offered', async () => {
+  const found = await agentReading(() => Promise.resolve({ kind: 'failed', detail: 'exit 1 — bad license' }));
+  const check = found.checks.find((c) => c.id === 'agent');
+  assert.equal(check?.verdict, 'bad');
+  assert.match(check?.detail ?? '', /exit 1 — bad license/);
+  assert.equal(check?.fix, undefined);
+});
+
+test('RealSetupProbes.agentVersion resolves the launcher’s own way, against real fixtures', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-agent-probe-'));
+
+  const okPath = join(dir, 'ok.sh');
+  writeFileSync(okPath, '#!/bin/sh\necho "2.1.4"\n');
+  chmodSync(okPath, 0o755);
+
+  const sleepingPath = join(dir, 'sleeping.sh');
+  writeFileSync(sleepingPath, '#!/bin/sh\nsleep 5\necho "2.1.4"\n');
+  chmodSync(sleepingPath, 0o755);
+
+  const failingPath = join(dir, 'failing.sh');
+  writeFileSync(failingPath, '#!/bin/sh\necho "bad license" >&2\nexit 3\n');
+  chmodSync(failingPath, 0o755);
+
+  await t.test('a binary that answers is ok', async () => {
+    const probes = new RealSetupProbes();
+    const result = await probes.agentVersion(okPath);
+    assert.deepEqual(result, { kind: 'ok', version: '2.1.4' });
+  });
+
+  await t.test('a binary slower than the configured timeout times out, not fails or hangs', async () => {
+    const probes = new RealSetupProbes({ agentVersionTimeoutMs: 100 });
+    const result = await probes.agentVersion(sleepingPath);
+    assert.equal(result.kind, 'timed-out');
+    assert.equal(result.kind === 'timed-out' ? result.afterMs : null, 100);
+  });
+
+  await t.test('a binary that runs and exits non-zero fails with the stderr line', async () => {
+    const probes = new RealSetupProbes();
+    const result = await probes.agentVersion(failingPath);
+    assert.equal(result.kind, 'failed');
+    assert.match(result.kind === 'failed' ? result.detail : '', /bad license/);
+  });
+
+  await t.test('a missing absolute path is not-found without ever shelling out', async () => {
+    const probes = new RealSetupProbes();
+    const result = await probes.agentVersion(join(dir, 'does-not-exist'));
+    assert.equal(result.kind, 'not-found');
+    assert.equal(result.kind === 'not-found' ? result.bare : null, false);
+  });
+
+  await t.test('a bare name off PATH is not-found', async () => {
+    const probes = new RealSetupProbes();
+    const result = await probes.agentVersion('lubbdubb-test-nonexistent-binary');
+    assert.equal(result.kind, 'not-found');
+    assert.equal(result.kind === 'not-found' ? result.bare : null, true);
+  });
 });

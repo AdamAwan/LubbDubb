@@ -7,7 +7,7 @@ import { focusOrder } from '../src/asks/queue.js';
    this file is about: `holding` is zero on most asks, so what was left to order
    them was `raisedAt` — and the oldest ask on a deployment is almost always the
    one about work that never started.
-   → docs/spec/17-cockpit.md#one-ask-at-a-time */
+   → docs/spec/cockpit.md#one-ask-at-a-time */
 
 type Ranked = Omit<AskRow, 'focusRank'>;
 
@@ -15,6 +15,7 @@ function row(kind: AskKind, over: Partial<Ranked> = {}): Ranked {
   return {
     id: `${kind}:1`,
     kind,
+    frame: { why: 'A person has to decide it.', waiting: null },
     subject: { type: 'issue', issueNumber: 1 },
     standing: true,
     group: 'yours',

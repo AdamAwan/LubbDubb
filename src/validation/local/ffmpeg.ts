@@ -5,7 +5,7 @@ import type { ExtraMcpServer } from '../../types.js';
 import { recorderOffered } from '../recording.js';
 import { type BundledPlaywright, bundledPlaywright, usesBundledServer } from './policy.js';
 
-// → docs/spec/32-local-validation.md#the-recording
+// → docs/spec/validation.md#the-recording
 
 interface Host {
   env: NodeJS.ProcessEnv;

@@ -1,7 +1,7 @@
 import type { TaskSummary } from '../types.js';
 import { issueOriginNumber, issueOriginRef, issueOriginRole } from '../issueOrigins.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export function assessOrigin(issueNumber: number): string {
   return issueOriginRef('assess', issueNumber);

@@ -4,7 +4,7 @@ import { SPECIES } from './catalogue.js';
 import { rollAction, speciesCandidates } from './roll.js';
 import type { PetRules } from './rules.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 export interface PetLedger {
   actions: Map<string, { at: string; petId: string | null }>;

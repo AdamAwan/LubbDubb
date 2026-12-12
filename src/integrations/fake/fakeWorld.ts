@@ -1,7 +1,7 @@
 import type { Store } from '../../store/store.js';
 import type { Issue, PullRequest } from '../../types.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const STATE_KEY = 'fake_world';
 

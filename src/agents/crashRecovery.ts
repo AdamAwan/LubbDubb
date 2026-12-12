@@ -1,6 +1,6 @@
 import type { Agent, Task } from '../types.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export type RecoveryVerdict = 'restore' | 'requeue' | 'remove';
 

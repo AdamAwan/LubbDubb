@@ -4,7 +4,7 @@ import type { DiscussionFiles } from './discussionFile.js';
 import { openQuestions, standingDecisions } from './entries.js';
 import { resolveSubject } from './subject.js';
 
-// → docs/spec/40-discussions.md#in-the-cockpit
+// → docs/spec/discussions.md#in-the-cockpit
 
 type Files = Pick<DiscussionFiles, 'enabled' | 'read' | 'obsidianUrl'>;
 

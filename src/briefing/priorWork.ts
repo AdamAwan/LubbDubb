@@ -13,7 +13,7 @@ import type {
   ScratchEntry,
 } from '../types.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 const MAX_PAD_ENTRIES = 15;
 

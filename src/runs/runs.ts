@@ -11,7 +11,7 @@ import type {
 import { issueConclusionOrigin, resolveIssueConclusion } from '../issueConclusion.js';
 import { hasPriorWork } from '../delivery/assessment.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 export interface CompletionSignals {
   retrospectiveOrigins: readonly string[];

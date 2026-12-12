@@ -1,7 +1,7 @@
 import { DESK_SETTLED, deskSettled } from '../benchSettlement.js';
 import type { HumanTask } from '../types.js';
 
-// → docs/spec/06-issue-pickup.md#a-watched-feature-reports-the-children-nothing-can-see
+// → docs/spec/issue-pickup.md#a-watched-feature-reports-the-children-nothing-can-see
 
 type UnwatchedFindingStep =
   | { kind: 'file'; originRef: string; title: string; detail: string }

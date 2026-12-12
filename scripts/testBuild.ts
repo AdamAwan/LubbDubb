@@ -22,21 +22,32 @@ const files = SOURCES.flatMap((dir) => walk(join(ROOT, dir)));
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
-execFileSync(
-  join(ROOT, 'node_modules', '.bin', 'esbuild'),
-  [
-    ...files.filter((p) => p.endsWith('.ts') || p.endsWith('.tsx')).map((p) => relative(ROOT, p)),
-    `--outdir=${relative(ROOT, OUT)}`,
-    '--outbase=.',
-    '--format=esm',
-    '--platform=node',
-    '--target=node22',
-    '--jsx=automatic',
-    '--sourcemap',
-    '--log-level=warning',
-  ],
-  { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] },
-);
+// `.bin/esbuild` is a shell shim on Windows, which execFileSync cannot spawn, and Windows caps a
+// command line at 32K characters, so the sources go over in batches.
+const ESBUILD =
+  process.platform === 'win32'
+    ? join(ROOT, 'node_modules', '@esbuild', `win32-${process.arch}`, 'esbuild.exe')
+    : join(ROOT, 'node_modules', '.bin', 'esbuild');
+const BATCH = 400;
+const sources = files.filter((p) => p.endsWith('.ts') || p.endsWith('.tsx')).map((p) => relative(ROOT, p));
+
+for (let at = 0; at < sources.length; at += BATCH) {
+  execFileSync(
+    ESBUILD,
+    [
+      ...sources.slice(at, at + BATCH),
+      `--outdir=${relative(ROOT, OUT)}`,
+      '--outbase=.',
+      '--format=esm',
+      '--platform=node',
+      '--target=node22',
+      '--jsx=automatic',
+      '--sourcemap',
+      '--log-level=warning',
+    ],
+    { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] },
+  );
+}
 
 // The plugins are shipped as written, mod sources and all, so they are copied rather than compiled.
 cpSync(join(ROOT, 'plugin'), join(OUT, 'plugin'), { recursive: true });

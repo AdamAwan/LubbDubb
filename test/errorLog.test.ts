@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { Store } from '../src/store/store.js';
 import { ErrorLog } from '../src/errorLog.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { GitHubSourceControlIntegration } from '../src/integrations/github/sourceControl.js';
 import type { GitHubApi } from '../src/integrations/github/githubApi.js';
 import type { ErrorLogEntry, WorldSnapshot } from '../src/types.js';
@@ -22,16 +22,20 @@ function testConfig() {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
     maxConcurrentAgents: 3,
+    agentResumeAttempts: 0,
   });
 }
 
-function quietSystem(backend = new FakePtyBackend()): System {
-  return buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} });
+function quietSystem(spawner = new FakeStreamSpawner()): System {
+  return buildSystem(testConfig(), {
+    worktrees: new FakeWorktreeManager(),
+    streamSpawner: spawner.spawn,
+    errorMirror: () => {},
+  });
 }
 
 test('store round-trips error entries, newest first', () => {
@@ -100,14 +104,14 @@ test('a harness cycle exception is recorded, not thrown away', async () => {
 });
 
 test('an agent crash is recorded with its exit code and an output tail', async () => {
-  const backend = new FakePtyBackend();
-  const system = quietSystem(backend);
+  const spawner = new FakeStreamSpawner();
+  const system = quietSystem(spawner);
   system.connector.inject({ kind: 'new_issue', number: 901, title: 'Doomed work' });
   await system.harness.runCycle('manual');
   const agentId = system.store.agents.listAgentsByStatus('starting', 'running')[0]!.id;
 
-  backend.last().emit('fatal: cannot reach the model\n');
-  backend.last().emitExit(2);
+  spawner.last().print('fatal: cannot reach the model\n');
+  spawner.last().exit(2);
 
   assert.equal(system.store.agents.getAgent(agentId)!.status, 'failed');
   const errors = system.store.errors.listErrors();
@@ -119,11 +123,11 @@ test('an agent crash is recorded with its exit code and an output tail', async (
 });
 
 test('a clean agent finish records no error', async () => {
-  const backend = new FakePtyBackend();
-  const system = quietSystem(backend);
+  const spawner = new FakeStreamSpawner();
+  const system = quietSystem(spawner);
   system.connector.inject({ kind: 'new_issue', number: 902, title: 'Fine work' });
   await system.harness.runCycle('manual');
-  backend.last().emit('all good @@LUBBDUBB_DONE@@');
+  spawner.last().print('all good @@LUBBDUBB_DONE@@');
   assert.equal(system.store.errors.listErrors().length, 0);
   system.store.close();
 });

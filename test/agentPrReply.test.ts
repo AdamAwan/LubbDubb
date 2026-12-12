@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { replyOrigin, replyToolNote } from '../src/dispatcher/reviewThreads.js';
 import type { ActionSink } from '../src/sink/actionSink.js';
@@ -15,7 +14,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-reply-'));
   return loadConfig({
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -85,7 +83,6 @@ function countingSink(
 function build(sink: ActionSink, overrides: Record<string, unknown> = {}): System {
   return buildSystem(testConfig(overrides), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     sink,
     errorMirror: () => {},
   });
@@ -103,10 +100,14 @@ function reviewAgent(system: System, originRef = 'pr:42:comments'): Agent {
   return system.agents.spawn(task, mkdtempSync(join(tmpdir(), 'lubbdubb-wt-')));
 }
 
+function withKind(args: Record<string, unknown>): Record<string, unknown> {
+  return args.thread === undefined || 'kind' in args ? args : { kind: { label: 'bug', line: 'a test reply' }, ...args };
+}
+
 async function callReply(system: System, agent: Agent, args: Record<string, unknown>) {
   const session = system.mcp.session(agent.id);
   assert.ok(session, 'a spawned agent has a live MCP credential');
-  const result = (await session!.call('reply_to_review', args)) as {
+  const result = (await session!.call('reply_to_review', withKind(args))) as {
     content: { text: string }[];
     isError?: boolean;
   };

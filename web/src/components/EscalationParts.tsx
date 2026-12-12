@@ -10,7 +10,7 @@ import type { Escalation } from '../types.js';
 import type { Card, CardProps } from './escalationReading.js';
 import { Collapsible } from './collapsible.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type Declines = ReturnType<typeof useCheckDeclines>;
 

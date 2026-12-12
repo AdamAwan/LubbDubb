@@ -11,7 +11,7 @@ import { applyPlanAmendment } from '../plans/planAmendment.js';
 import { reviewOrigin } from '../review/prReview.js';
 import type { CheckDecline, DecisionOutcome, Proposal } from '../types.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 type ProposedAct = Extract<ReturnType<typeof readProposedAct>, { ok: true }>['act'];
 

@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS bot_pr_risk_runs (
 CREATE UNIQUE INDEX IF NOT EXISTS bot_pr_risk_runs_open
   ON bot_pr_risk_runs ((1)) WHERE status IN ('pending', 'dispatched');
 
+-- The newest run without reading every briefing.
+CREATE INDEX IF NOT EXISTS bot_pr_risk_runs_created
+  ON bot_pr_risk_runs (created_at);
+
 -- One verdict per pull request per head commit. Keyed on the head, because a bot
 -- that rebases or bumps again has changed what was read, and a verdict on the old
 -- head is no verdict on the new one. A head with a row here is what "seen" means.

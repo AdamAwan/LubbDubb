@@ -2,7 +2,7 @@ import { watchOwed, watchPlanBranch, watchPlanOrigin } from '../../validation/wa
 import { dispatchDeliveredAuthor, watchBriefing } from './deliveredAuthor.js';
 import type { StageContext } from './context.js';
 
-// → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks (rule `watch-plan`)
+// → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks (rule `watch-plan`)
 
 export function watchPlan(s: StageContext): void {
   dispatchDeliveredAuthor(s, {

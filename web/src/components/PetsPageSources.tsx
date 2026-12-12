@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import type { PetActionKind, PetCatalogueEntry, PetCatalogueSource, PetRarity, PetSpecies } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export const KIND_LABEL: Record<PetActionKind, string> = {
   escalation: 'escalation',

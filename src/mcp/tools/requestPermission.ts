@@ -3,7 +3,7 @@ import { toolSchema } from '../schema.js';
 import { toolJson } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const requestPermission: ToolFactory = ({ deps, agent, task }) => ({
   description:

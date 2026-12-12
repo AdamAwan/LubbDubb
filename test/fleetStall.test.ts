@@ -3,17 +3,16 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FleetStallWatch } from '../src/fleetStall.js';
 import type { Decision, ErrorLogInput } from '../src/types.js';
 import { workedAsOnePart } from './support/plans.js';
 
 // Work above the cut-line, room under the cap, and nothing started — whatever the cause.
-// → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching
+// → docs/spec/pulse.md#when-the-fleet-stops-dispatching
 
 class RefusingWorktrees extends FakeWorktreeManager {
   refusing = true;
@@ -34,13 +33,12 @@ function stallingSystem(worktrees: FakeWorktreeManager, fleetStallCycles = 3): S
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       fleetStallCycles,
     }),
-    { worktrees, backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees, errorMirror: () => {} },
   );
   system.connector.inject({ kind: 'new_issue', number: 951, title: 'Add login' });
   workedAsOnePart(system.store, 951);

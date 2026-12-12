@@ -148,13 +148,6 @@ export const FLEET_FIELDS: readonly ConfigField[] = [
   },
 
   {
-    path: 'agentMode',
-    type: 'enum',
-    options: ['stream', 'raw'],
-    access: 'plain',
-    why: 'How agents are launched. The runtime object is picked once, at boot.',
-  },
-  {
     path: 'agentPermissionMode',
     type: 'string',
     access: 'plain',
@@ -171,26 +164,6 @@ export const FLEET_FIELDS: readonly ConfigField[] = [
     type: 'stringList',
     access: 'plain',
     why: 'Tools an agent may use without asking. Rides in --settings, not --allowedTools.',
-  },
-  {
-    path: 'agentPromptDelayMs',
-    type: 'number',
-    ms: true,
-    access: 'plain',
-    why: 'Wait before the prompt is delivered.',
-  },
-  {
-    path: 'agentSubmitDelayMs',
-    type: 'number',
-    ms: true,
-    access: 'plain',
-    why: 'Gap between a terminal message and the carriage return that submits it.',
-  },
-  {
-    path: 'agentWaitingPatterns',
-    type: 'stringList',
-    access: 'plain',
-    why: 'Extra output patterns that mean an agent is waiting on a person.',
   },
   {
     path: 'agentStallNudges',
@@ -235,7 +208,13 @@ export const FLEET_FIELDS: readonly ConfigField[] = [
     path: 'historyRetentionDays',
     type: 'number',
     access: 'plain',
-    why: 'How long finished agents keep their transcripts, the decision log keeps its rows, and finished tasks keep their prompts, in days. Task and agent rows themselves are kept. 0 keeps everything.',
+    why: 'How long finished agents keep their transcripts and finished tasks keep their prompts, in days. Task and agent rows themselves are kept. 0 keeps everything, decisions included.',
+  },
+  {
+    path: 'decisionRetentionDays',
+    type: 'number',
+    access: 'plain',
+    why: 'How long the decision log keeps its rows, in days. It is the fastest-growing table, so it has its own, shorter window. 0 keeps every decision.',
   },
   {
     path: 'recordingRetentionDays',

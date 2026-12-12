@@ -1,6 +1,6 @@
 import type { BranchDivergence, BranchPresence, GitObserver } from './gitObserver.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/git.md
 
 export class FakeGitObserver implements GitObserver {
   readonly calls: string[] = [];

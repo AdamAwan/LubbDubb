@@ -6,8 +6,9 @@ import type { RateLimitPark } from './streamJsonSession.js';
 import { debugLog } from '../debug.js';
 import type { AgentChannels } from './agentChannels.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
+import { updateAgent } from './agentStatus.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 interface LimitPark {
   reason: string;
@@ -21,7 +22,7 @@ interface StallClock {
 
 interface ParkHost {
   hasExited(agentId: string): boolean;
-  noteSent(agentId: string, session: AgentSession, text: string): void;
+  noteSent(agentId: string, text: string): void;
   respond(agentId: string, text: string): boolean;
   shedSession(agentId: string): void;
 }
@@ -116,13 +117,30 @@ export class AgentParks {
   }
 
   restoreWaiting(agent: Agent, task: Task): void {
+    const answer = this.answeredWhileDown(agent);
+    if (answer !== null && this.host.respond(agent.id, answer)) {
+      this.store.tasks.updateTask(task.id, { status: 'running' });
+      return;
+    }
     const reason = agent.waitingReason ?? 'Resumed agent is awaiting your input.';
     this.parked.add(agent.id);
-    this.store.agents.updateAgent(agent.id, { status: 'waiting', waitingReason: reason });
+    updateAgent(this.store, agent.id, { status: 'waiting', waitingReason: reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agent.id, task.id);
     const hasOpen = this.store.escalations.listOpenEscalations().some((e) => e.agentId === agent.id);
     if (!hasOpen) this.events.emit('waiting', { agentId: agent.id, taskId: task.id, reason });
+  }
+
+  /** The answer to this agent's question when it came while the agent was down and nothing else is open for it. */
+  private answeredWhileDown(agent: Agent): string | null {
+    const down = agent.endedAt;
+    if (down === null) return null;
+    const mine = this.store.escalations.escalationsOfAgent(agent.id);
+    if (mine.some((e) => e.status === 'open')) return null;
+    const answered = mine
+      .filter((e) => e.status === 'answered' && e.response !== null && (e.answeredAt ?? '') >= down)
+      .sort((a, b) => (a.answeredAt ?? '').localeCompare(b.answeredAt ?? ''));
+    return answered.at(-1)?.response ?? null;
   }
 
   handleStalled(session: AgentSession, agentId: string, task: Task, lastWords: string): void {
@@ -131,7 +149,7 @@ export class AgentParks {
     const spent = this.nudges.get(agentId) ?? 0;
     if (spent < budget && !this.host.hasExited(agentId)) {
       this.nudges.set(agentId, spent + 1);
-      this.host.noteSent(agentId, session, STALL_NUDGE);
+      this.host.noteSent(agentId, STALL_NUDGE);
       debugLog('agent', `stall nudge agent=${agentId} attempt=${spent + 1}/${budget}`);
       try {
         session.send(STALL_NUDGE);
@@ -168,7 +186,7 @@ export class AgentParks {
     }
     this.parked.add(agentId);
     this.store.agents.setAgentResumed(agentId, null);
-    this.store.agents.updateAgent(agentId, { status: 'waiting', waitingReason: reason });
+    updateAgent(this.store, agentId, { status: 'waiting', waitingReason: reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agentId, task.id);
     this.events.emit('waiting', { agentId, taskId: task.id, reason, ask });
@@ -184,10 +202,7 @@ export class AgentParks {
     this.parked.add(agentId);
     this.stalled.delete(agentId);
     this.store.agents.setAgentResumed(agentId, null);
-    this.store.agents.updateAgent(
-      agentId,
-      asked ? { status: 'waiting' } : { status: 'waiting', waitingReason: reason },
-    );
+    updateAgent(this.store, agentId, asked ? { status: 'waiting' } : { status: 'waiting', waitingReason: reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agentId, task.id);
     this.events.emit('limited', { agentId, taskId: task.id, reason, resetsAt: park.resetsAt });
@@ -197,7 +212,7 @@ export class AgentParks {
   reinstateLimitPark(agentId: string, task: Task, park: LimitPark): void {
     this.limited.set(agentId, park);
     this.parked.add(agentId);
-    this.store.agents.updateAgent(agentId, { status: 'waiting', waitingReason: park.reason });
+    updateAgent(this.store, agentId, { status: 'waiting', waitingReason: park.reason });
     this.store.tasks.updateTask(task.id, { status: 'waiting' });
     this.reflectWaiting(agentId, task.id);
   }

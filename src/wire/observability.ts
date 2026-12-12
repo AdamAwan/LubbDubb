@@ -1,6 +1,6 @@
 import type { ErrorLogEntry } from '../types.js';
 
-// → docs/spec/18-observability.md#reporting-a-fault-to-lubbdubb
+// → docs/spec/observability.md#reporting-a-fault-to-lubbdubb
 
 export interface FaultReport {
   fingerprint: string;

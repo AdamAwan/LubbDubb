@@ -43,8 +43,9 @@ import {
   type GoalStageTone,
 } from './goalStages.js';
 import { settledCount, splitChecks } from './validationChecks.js';
+import { goalSupervision, isObligation, paneDrawn, supervisorStage, type GoalSupervision } from './goalPaneRules.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export interface GoalPartView {
   part: PlanPart;
@@ -67,7 +68,7 @@ export interface GoalTrack {
   total: number;
 }
 
-export interface GoalPageView {
+export interface GoalPageView extends GoalSupervision {
   issue: Issue;
   needs: NeedRow[];
   plan: PlanView | null;
@@ -101,12 +102,12 @@ export interface GoalPageView {
   /**
    * Which environment carries each obligation, from the deployment's own declaration rather
    * than this goal's reach rows. The tab row is the deployment's shape and must not change
-   * between two goals on it. → docs/spec/17-cockpit.md#the-panes
+   * between two goals on it. → docs/spec/cockpit.md#the-panes
    */
   obligations: GoalObligations;
   /** The tracker can give a work item a parent and an area path, which the Ask tab then checks for. */
   placesWorkItems: boolean;
-  /** `discussionsDir` is set, so the row carries a Discussion tab. → docs/spec/40-discussions.md#in-the-cockpit */
+  /** `discussionsDir` is set, so the row carries a Discussion tab. → docs/spec/discussions.md#in-the-cockpit */
   discussions: boolean;
 }
 
@@ -121,7 +122,7 @@ type GoalObligations = Record<ObligationTab, string[]>;
  *
  * An environment that carries more than one gate is named on each tab it carries: the tabs are
  * obligations, and one place can owe several.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  *
  * @public the seam the goal page's tab row is derived from
  */
@@ -176,6 +177,7 @@ export function buildGoalPage(
     obligations: goalObligations(state.config.environments),
     placesWorkItems: state.config.canPlaceWorkItem,
     discussions: state.config.discussions,
+    ...goalSupervision(state, ref),
   };
 }
 
@@ -271,12 +273,6 @@ function goalSequence(state: AppState, issue: Issue): FeatureSequence | null {
   return row?.status === 'accepted' ? row : null;
 }
 
-export function furthestEnvironment(state: AppState, goalRef: string): string | null {
-  const reach = (state.environmentReach ?? []).find((e) => e.goalRef === goalRef);
-  const reached = (reach?.environments ?? []).filter((e) => e.status === 'reached');
-  return reached.length === 0 ? null : (reached[reached.length - 1]?.environment ?? null);
-}
-
 /**
  * Every part of this goal has reached an environment. The only state in which a sheet,
  * a watch or a gate exists: `rollUpReach` answers `reached` only when every landing the
@@ -331,7 +327,7 @@ export function goalSectionsOpen(page: GoalPageView): Record<GoalSection, boolea
  * off the row's kind alone, because a `plan` ask is also what a *change* to a
  * running plan is raised as, and that one is not this verdict. The plan
  * card answers it, so this is also what the page takes out of the asks it draws
- * elsewhere. → docs/spec/17-cockpit.md#the-verdict-where-the-plan-was-read
+ * elsewhere. → docs/spec/cockpit.md#the-verdict-where-the-plan-was-read
  *
  * @public the seam the goal page reads to draw the verdict beside the plan
  */
@@ -363,7 +359,7 @@ export function planVerdictAsk(page: GoalPageView, escalations: readonly Escalat
  * config — belongs to no pane at all and can only be a row. The last two keep the
  * line, which is why the line has to carry its own weight wherever it is drawn;
  * the parent ask is no line at all, and the Ask tab's dot is what announces it.
- * → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page
+ * → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page
  *
  * @public the seam the goal page draws both sets from
  */
@@ -412,7 +408,7 @@ function tailBegun(page: GoalPageView): boolean {
   return issue.state !== 'open' || Boolean(issue.delivery) || Boolean(issue.shortfall) || Boolean(issue.retrospective);
 }
 
-export const GOAL_TABS = ['ask', 'discussion', 'plan', 'validate', 'close', 'watch'] as const;
+export const GOAL_TABS = ['ask', 'discussion', 'plan', 'validate', 'close', 'watch', 'supervisor'] as const;
 
 export type GoalTab = (typeof GOAL_TABS)[number];
 
@@ -423,15 +419,15 @@ export type GoalTab = (typeof GOAL_TABS)[number];
  *
  * Subtracted from `GOAL_TABS` rather than listed a second time: a tab added to the row is an
  * obligation unless it is named here, so `GoalObligations` stops compiling until a new one is
- * placed on one side of that line deliberately. → docs/spec/17-cockpit.md#the-panes
+ * placed on one side of that line deliberately. → docs/spec/cockpit.md#the-panes
  */
-export type ObligationTab = Exclude<GoalTab, 'ask' | 'discussion' | 'plan'>;
+export type ObligationTab = Exclude<GoalTab, 'ask' | 'discussion' | 'plan' | 'supervisor'>;
 
 /* A tab's id is its label, lower case: the pane the label says is the pane
    `?pane=` names and the pane `GOAL_TAB_OF` maps a section to. The two drifted
    once — the row said "Checks" while every id under it said `validation` — and
    an id that disagrees with the word on the control is a rename nobody can grep
-   for. → docs/spec/17-cockpit.md#the-panes */
+   for. → docs/spec/cockpit.md#the-panes */
 const GOAL_TAB_LABEL: Record<GoalTab, string> = {
   ask: 'Ask',
   discussion: 'Discussion',
@@ -439,6 +435,7 @@ const GOAL_TAB_LABEL: Record<GoalTab, string> = {
   validate: 'Validate',
   close: 'Close',
   watch: 'Watch',
+  supervisor: 'Supervisor',
 };
 
 /**
@@ -446,7 +443,7 @@ const GOAL_TAB_LABEL: Record<GoalTab, string> = {
  * the console's, because a press that names a card and the tab that card is
  * drawn behind must never disagree: a jump that landed on a card behind a pane
  * nobody had opened would be a control that appears to do nothing.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  */
 export const GOAL_TAB_OF: Record<GoalSection, GoalTab> = {
   sequence: 'ask',
@@ -454,7 +451,7 @@ export const GOAL_TAB_OF: Record<GoalSection, GoalTab> = {
      the local run that answers some of them by hand, and the sheet an environment's
      run answers the rest from — a sheet row carries a check's `sourceId` and writes
      its outcome back onto that check. One list, so one pane.
-     → docs/spec/36-remote-validation.md */
+     → docs/spec/remote-validation.md */
   validation: 'validate',
   localValidation: 'validate',
   remoteValidation: 'validate',
@@ -471,13 +468,12 @@ export const GOAL_TAB_OF: Record<GoalSection, GoalTab> = {
  * deployment with no environments still owes its checks and its close-out, and a row that
  * gained and lost columns between two goals could not be aimed at from memory. `watch` is
  * the one obligation nothing owes unless an environment declares a `watch` block, and a tab
- * for a window that can never open is a stage the goal can never reach.
- * → docs/spec/17-cockpit.md#the-panes
+ * for a window that can never open is a stage the goal can never reach. `supervisor` is drawn only
+ * where supervisors decide, and is a place rather than an obligation.
+ * → docs/spec/cockpit.md#the-panes, docs/spec/feed.md#in-the-cockpit
  */
 export function goalPanes(page: GoalPageView): GoalTab[] {
-  return GOAL_TABS.filter(
-    (tab) => (tab !== 'watch' || page.obligations.watch.length > 0) && (tab !== 'discussion' || page.discussions),
-  );
+  return GOAL_TABS.filter((tab) => paneDrawn(page, tab));
 }
 
 export function pickedGoalTab(page: GoalPageView, picked: GoalTab | null): GoalTab | null {
@@ -489,7 +485,7 @@ export function pickedGoalTab(page: GoalPageView, picked: GoalTab | null): GoalT
  * where it belongs; this is that answer folded onto a pane the row draws. No card may
  * vanish because a deployment declared no watch — the signals are still the goal's, and
  * folded into `close` they land where an operator finishing a goal is already reading.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  */
 export function goalPaneOf(page: GoalPageView, section: GoalSection): GoalTab {
   const tab = GOAL_TAB_OF[section];
@@ -522,7 +518,7 @@ export const GOAL_ANCHOR: Record<'plan' | 'validation' | 'environments' | 'tail'
  *
  * Null where no environment carries the obligation at all, which is the deployment saying
  * this one is a person's: the pane draws every goal-wide card and nothing environment-scoped.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  *
  * @public the seam each obligation pane scopes its cards through
  */
@@ -560,7 +556,7 @@ export interface GoalTabOpening {
  * It decides the landing only. The moment an operator picks a tab the pick is on
  * `Place` and this is not consulted again — a goal that lands in an environment
  * while somebody is reading its plan must not take the pane out from under them.
- * → docs/spec/17-cockpit.md#which-pane-opens
+ * → docs/spec/cockpit.md#which-pane-opens
  */
 export function goalTabOpening(page: GoalPageView): GoalTabOpening {
   if (settled(page)) return { tab: 'close', why: 'this goal is finished — the record is what the page is for now' };
@@ -598,7 +594,7 @@ export interface GoalLanding {
  * A different goal lands again, which is the point of keying on the ref. The sentence
  * is held with the tab, because a `why` re-read against a reading the tab no longer
  * answers is the title explaining a pane the operator is not on.
- * → docs/spec/17-cockpit.md#which-pane-opens
+ * → docs/spec/cockpit.md#which-pane-opens
  */
 export function goalLanding(held: GoalLanding | null, ref: string, page: GoalPageView): GoalLanding {
   if (held !== null && held.ref === ref) return held;
@@ -618,7 +614,7 @@ export function goalLanding(held: GoalLanding | null, ref: string, page: GoalPag
  *
  * It is also what a press on the ask carries with it, so the pane the dot is on
  * and the pane the press lands on cannot disagree.
- * → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+ * → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
  */
 export const GOAL_ASK_TAB: Record<NeedKind, GoalTab | null> = {
   assigned: 'plan',
@@ -647,6 +643,7 @@ export const GOAL_ASK_TAB: Record<NeedKind, GoalTab | null> = {
   config_gap: null,
   dispatch: null,
   intake: null,
+  order: null,
   questions: 'discussion',
   findings: 'plan',
   limit: null,
@@ -698,7 +695,7 @@ interface GoalNavEntry {
  *
  * Every entry is always drawn, including an environment stage for a goal with
  * no environments: a control that changes shape between goals cannot be aimed
- * at from memory. → docs/spec/17-cockpit.md#the-panes
+ * at from memory. → docs/spec/cockpit.md#the-panes
  */
 export function buildGoalNav(page: GoalPageView): GoalNavEntry[] {
   const stages: Record<GoalTab, GoalStage> = {
@@ -708,10 +705,11 @@ export function buildGoalNav(page: GoalPageView): GoalNavEntry[] {
     validate: validationStage(page),
     close: closeStage(page),
     watch: watchStage(page),
+    supervisor: supervisorStage(page.supervisor),
   };
   return goalPanes(page).map((tab) => {
     const needsYou = goalPaneAsks(page, tab).length > 0 || (tab === 'ask' && parentAsked(page));
-    const on = tab === 'ask' || tab === 'discussion' || tab === 'plan' ? [] : page.obligations[tab];
+    const on = isObligation(tab) ? page.obligations[tab] : [];
     return { tab, label: GOAL_TAB_LABEL[tab], ...stages[tab], needsYou, on };
   });
 }
@@ -727,15 +725,7 @@ export function goalTabTitle(
     : `${entry.label}: ${entry.reading} — go to it`;
 }
 
-export function goalTabCarrier(on: readonly string[]): { text: string; title: string } | null {
-  if (on.length === 0) return null;
-  return {
-    text: on.length === 1 ? (on[0] ?? '') : `${String(on.length)} environments`,
-    title: `Carried by ${on.join(' and ')}`,
-  };
-}
-
-/** → docs/spec/17-cockpit.md#a-goal-with-no-parent-feature */
+/** → docs/spec/cockpit.md#a-goal-with-no-parent-feature */
 function parentAsked(page: GoalPageView): boolean {
   return page.issue.state === 'open' && orphanOf(page.placesWorkItems, page.issue)?.settledAt === null;
 }

@@ -7,7 +7,7 @@ import { authoredBy } from '../integration.js';
 import type { AzPolicyEvaluation, AzureDevOpsApi } from './azureDevOpsApi.js';
 import { namedReviewers, viewerAssignment } from './reviewers.js';
 
-// → docs/spec/37-bot-prs.md#the-read
+// → docs/spec/bot-prs.md#the-read
 
 /** Azure serves contents and no patch, so each diffed file is two reads: bounded per pull request. */
 const MAX_DIFFED_FILES = 10;

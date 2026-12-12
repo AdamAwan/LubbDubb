@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import type { LocalValidationView } from '../types.js';
 
-// → docs/spec/32-local-validation.md#the-recording
+// → docs/spec/validation.md#the-recording
 
 export function RecordingMissing({ status }: { status: LocalValidationView['recordingStatus'] }): JSX.Element | null {
   if (status !== 'missing') return null;

@@ -1,6 +1,6 @@
 import type { Proposal, ProposalKind, WorldEvent } from '../types.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function mergeProposalRef(prNumber: number): string {
   return `pr:${prNumber}:merge`;

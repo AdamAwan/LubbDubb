@@ -3,7 +3,8 @@ import test from 'node:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfigFromText, loadConfig, projectConfigLayer } from '../src/config/config.js';
+import { loadConfigFromText, projectConfigLayer } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 
 function fileWith(body: Record<string, unknown>): string {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-own-'));

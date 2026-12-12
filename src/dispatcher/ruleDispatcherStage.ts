@@ -16,7 +16,15 @@ import { resolveModelTag } from '../modelLabels.js';
 import { pinnedProfileFor } from '../intake/profilePin.js';
 import { issueOrigin, plannerVerdict, resolvePlanRoute, type PlanRouteVerdict } from '../plans/planning.js';
 import { liveParts } from '../plans/parts.js';
-import { linkEdges, sequenceHoldReason, sequenceReadiness } from '../sequence/readiness.js';
+import {
+  linkEdges,
+  sequenceHoldReason,
+  sequenceReadiness,
+  unansweredOrderHolds,
+  unansweredOrderReason,
+  type UnansweredOrderWait,
+} from '../sequence/readiness.js';
+import { issueOriginNumber } from '../issueOrigins.js';
 import { questionHold, questionHoldReason } from '../discussions/questionHold.js';
 import { discussionNoteFor } from '../discussions/promptSection.js';
 import { isContainerIssue } from '../issueRelations.js';
@@ -24,12 +32,12 @@ import { sequenceableFeatures as sequenceable, DEFAULT_SEQUENCE_MAX_CHILDREN } f
 import { isActive, type Candidate, type ConsiderOptions, type StageContext } from './rules/context.js';
 import { blockedGoals } from '../escalation/blocked.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export function activeOriginsOf(ctx: DispatchContext): Set<string> {
   const activeOrigins = new Set(ctx.tasks.filter((t) => isActive(t) && t.originRef).map((t) => t.originRef as string));
   for (const job of ctx.standingJobs ?? []) if (job.originRef) activeOrigins.add(job.originRef);
-  for (const held of ctx.ejections ?? []) activeOrigins.add(held.originRef);
+  for (const shelf of ctx.shelves ?? []) if (shelf.status === 'shelved') activeOrigins.add(shelf.originRef);
   return activeOrigins;
 }
 
@@ -98,7 +106,7 @@ export function planRoutes(
 export function sequencingView(
   ctx: DispatchContext,
   pickup: IssuePickupPolicy,
-): Pick<StageContext, 'sequences' | 'sequenceWaits' | 'sequenceableFeatures'> {
+): Pick<StageContext, 'sequences' | 'sequenceWaits' | 'unansweredOrderWaits' | 'sequenceableFeatures'> {
   const sequencing = pickup.sequencing ?? 'off';
   const sequences = new Map((ctx.featureSequences ?? []).map((s) => [s.originRef, s]));
   const edges =
@@ -114,6 +122,14 @@ export function sequencingView(
     issues: ctx.world.issues,
     watched: (issue) => issueWatchGateReason(issue, pickup) === null,
   });
+  const unansweredOrderWaits = new Map<number, UnansweredOrderWait>();
+  for (const order of sequences.values()) {
+    const feature = issueOriginNumber('root', order.originRef);
+    if (feature === null) continue;
+    for (const [story, wait] of unansweredOrderHolds(sequencing, order, ctx.world.issues)) {
+      if (!sequenceWaits.has(story)) unansweredOrderWaits.set(story, { feature, wait });
+    }
+  }
   const sequenceableFeatures =
     sequencing === 'full'
       ? sequenceable(
@@ -123,7 +139,7 @@ export function sequencingView(
           pickup.sequenceMaxChildren ?? DEFAULT_SEQUENCE_MAX_CHILDREN,
         )
       : [];
-  return { sequences, sequenceWaits, sequenceableFeatures };
+  return { sequences, sequenceWaits, unansweredOrderWaits, sequenceableFeatures };
 }
 
 export function discussionView(
@@ -132,6 +148,7 @@ export function discussionView(
   plansByOrigin: ReadonlyMap<string, Plan>,
   issueByNumber: ReadonlyMap<number, Issue>,
   containerTypes: readonly string[] | undefined,
+  unansweredOrderWaits: StageContext['unansweredOrderWaits'] = new Map(),
 ): Pick<StageContext, 'issueHold' | 'discussionNote'> {
   const subject = (n: number): Pick<Issue, 'number' | 'parent'> => {
     const issue = issueByNumber.get(n);
@@ -141,6 +158,8 @@ export function discussionView(
     issueHold: (issueNumber, opts = { sequence: true }) => {
       const waits = opts.sequence ? sequenceWaits.get(issueNumber) : undefined;
       if (waits) return { held: 'sequenced', reason: sequenceHoldReason(waits) };
+      const unanswered = unansweredOrderWaits.get(issueNumber);
+      if (unanswered) return { held: 'sequenced', reason: unansweredOrderReason(unanswered) };
       const questions = questionHold(ctx.discussion, subject(issueNumber), plansByOrigin.has(issueOrigin(issueNumber)));
       return questions === null ? null : { held: 'questions', reason: questionHoldReason(questions) };
     },
@@ -223,9 +242,12 @@ export function cycleLookups(
   | 'prSplits'
   | 'descriptionDrafts'
   | 'uncheckedDescriptions'
+  | 'answersOwed'
+  | 'answerGaps'
   | 'prReviews'
   | 'prReviewedElsewhere'
   | 'liveLocalRun'
+  | 'localQueueRun'
   | 'remoteRuns'
   | 'botPrRiskRun'
   | 'appErrorTriageRun'
@@ -246,6 +268,8 @@ function decisionLookups(ctx: DispatchContext) {
     prSplits: new Map((ctx.prSplits ?? []).map((v) => [v.prNumber, v])),
     descriptionDrafts: ctx.descriptionDrafts ?? [],
     uncheckedDescriptions: ctx.uncheckedDescriptions ?? [],
+    answersOwed: ctx.answersOwed ?? [],
+    answerGaps: new Map((ctx.answerGaps ?? []).map((g) => [g.prNumber, g])),
     prReviews: new Map((ctx.prReviews ?? []).map((review) => [review.prNumber, review])),
     prReviewedElsewhere: ctx.prReviewedElsewhere ?? new Set<number>(),
   };
@@ -255,6 +279,7 @@ function decisionLookups(ctx: DispatchContext) {
 function runLookups(ctx: DispatchContext) {
   return {
     liveLocalRun: ctx.localRun ?? null,
+    localQueueRun: ctx.localQueueRun ?? null,
     remoteRuns: ctx.remoteRuns ?? [],
     botPrRiskRun: ctx.botPrRiskRun ?? null,
     appErrorTriageRun: ctx.appErrorTriageRun ?? null,
@@ -263,7 +288,7 @@ function runLookups(ctx: DispatchContext) {
   };
 }
 
-/** What the watch's author reads off the pulse. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks */
+/** What the watch's author reads off the pulse. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks */
 export function watchLookups(
   ctx: DispatchContext,
 ): Pick<StageContext, 'watchPlans' | 'watchedGoals' | 'watchTickWords'> {

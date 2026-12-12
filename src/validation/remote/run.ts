@@ -21,7 +21,7 @@ import {
 } from './tenants.js';
 import { atCommand } from '../../environments/readingExtensions.js';
 
-// → docs/spec/36-remote-validation.md#the-press
+// → docs/spec/remote-validation.md#the-press
 
 interface RemoteRunDeps {
   store: Store;
@@ -148,7 +148,7 @@ export class RemoteRunDesk extends EventEmitter {
     const checks = checkSetStanding(store.validation.getValidationPlanRecord(goalRef), () =>
       store.validation.listValidationChecks(goalRef),
     );
-    if (!checks.accepted && checks.authoredAt !== null)
+    if (!checks.accepted && checks.awaitingAccept)
       return {
         ok: false,
         code: 409,
@@ -170,11 +170,10 @@ export class RemoteRunDesk extends EventEmitter {
   }
 
   /** @public the seam the cancel route settles a run an operator abandoned by hand through */
-  cancel(environmentName: string, tenantKey: string | null): RemoteRun | null {
+  cancel(goalRef: string, environmentName: string): RemoteRun | null {
     const environment = this.deps.environments.find((e) => e.name === environmentName);
     if (environment === undefined) return null;
-    const key = tenantKey ?? this.resolve(environment).standing.tenant ?? '';
-    const live = this.deps.store.remoteValidation.liveRemoteRun(environmentName, key);
+    const live = this.deps.store.remoteValidation.liveRemoteRunForGoal(goalRef, environmentName);
     if (live === null) return null;
     return this.deps.store.remoteValidation.endRemoteRun(live.id, {
       status: 'abandoned',
@@ -285,7 +284,7 @@ export class RemoteRunDesk extends EventEmitter {
       })
       .catch((err: unknown) => {
         // Never a swallowed catch: the operator is told, and the harness records it.
-        // → docs/spec/18-observability.md
+        // → docs/spec/observability.md
         this.deps.errors?.record({
           source: 'cycle',
           message: `the tenant commands for ${environmentName} threw: ${(err as Error).message}`,
@@ -419,7 +418,7 @@ export class RemoteRunDesk extends EventEmitter {
   /**
    * Is this goal's work still in the deployed commit? Not *is the sha the one the sheet was assembled
    * against*: an environment that has moved **forward** still contains the work, so the reading
-   * stands. That is the whole difference from [32](docs/spec/32-local-validation.md#the-pin)'s pin,
+   * stands. That is the whole difference from [validation](docs/spec/validation.md#the-pin)'s pin,
    * where a moved checkout is a different subject — a deployed environment is *supposed* to move, and
    * a design that abandoned on sha inequality would starve any project that deploys faster than it
    * validates.

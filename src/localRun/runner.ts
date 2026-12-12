@@ -3,6 +3,9 @@ import { existsSync } from 'node:fs';
 import { STREAM_TRANSPORT_ARGS } from '../agents/agentProtocol.js';
 import type { AgentSession, SessionFactory } from '../agents/session.js';
 import type { ProcessReaper } from '../agents/processTree.js';
+import type { PortLister } from './ports.js';
+import { heldPorts, localRunHolder, stillUp } from './holder.js';
+import { TURN_ENDED, turnEnds } from './turn.js';
 import { HUMAN_BLOCK, renderBlocks } from '../agents/streamTranscript.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { Store } from '../store/store.js';
@@ -13,13 +16,11 @@ import type { LocalRunPolicy } from './policy.js';
 import { staleness } from './staleness.js';
 import { RESUME_RULES, RUN_RULES, STOP_RULES, STOP_RULES_ALONE, phaseOf, refreshRules } from './prompts.js';
 
-// → docs/spec/23-local-runs.md
+// → docs/spec/local-runs.md
 
 const TAIL_LINES = 200;
 
 const STOP_TIMEOUT_MS = 120_000;
-
-const TURN_ENDED = ['done', 'waiting', 'stalled', 'limited'] as const;
 
 interface LocalRunnerDeps {
   store: Store;
@@ -32,6 +33,10 @@ interface LocalRunnerDeps {
   defaultBranch: string;
   choicesFor: (originRef: string) => LocalRunChoices;
   reap: ProcessReaper;
+  /** Lists what processes started in a checkout are listening on; absent, the harness cannot tell. */
+  ports?: PortLister;
+  /** The local-run checkout, `localRunRoot`, for when no run row names it. */
+  checkoutDir?: string;
   stopTimeoutMs?: number;
   now?: () => number;
   errors: ErrorRecorder;
@@ -148,6 +153,7 @@ export class LocalRunner extends EventEmitter {
     if (live === null) return { outcome: 'nothing' };
     const give = (reason: string): { outcome: 'settled'; run: LocalRun; reason: string } => {
       this.settle(live.id, 'stopped', `the harness restarted — ${reason}`);
+      this.disown(live);
       return { outcome: 'settled', run: live, reason };
     };
 
@@ -224,10 +230,8 @@ ${RESUME_RULES}`);
           'The harness restarted and nothing holds this environment, so there is no session to tell. ' +
           'Stop it and start it again.',
       };
-    if (!session.recordsSentMessages) {
-      const at = new Date((this.deps.now ?? Date.now)()).toISOString();
-      this.takeIn(renderBlocks([{ type: HUMAN_BLOCK, text: message }], at));
-    }
+    const at = new Date((this.deps.now ?? Date.now)()).toISOString();
+    this.takeIn(renderBlocks([{ type: HUMAN_BLOCK, text: message }], at));
     this.inFlight = 'message';
     session.send(message);
     this.emit('changed');
@@ -303,7 +307,12 @@ ${RESUME_RULES}`);
     const live = this.deps.store.localRuns.liveLocalRun();
     if (live === null) {
       this.stopSession();
-      return;
+      const dir = this.checkoutDir();
+      if (dir === null) return;
+      this.stopping = this.freeCheckout(dir, null, note).finally(() => {
+        this.stopping = null;
+      });
+      return this.stopping;
     }
     this.stopping = this.runStop(live, note).finally(() => {
       this.stopping = null;
@@ -340,6 +349,45 @@ ${RESUME_RULES}`);
     this.emit('changed');
   }
 
+  /** What holds the environment, as far as the local run knows. → docs/spec/local-queue.md#a-stack-nobody-owns */
+  holder(): Promise<string | null> {
+    return localRunHolder(this.deps.store, this.deps.ports, this.checkoutDir());
+  }
+
+  private checkoutDir(): string | null {
+    return this.deps.store.localRuns.currentLocalRun()?.dir ?? this.deps.checkoutDir ?? null;
+  }
+
+  /** A run settled without being brought back is taken down, so its stack does not outlive its row. */
+  private disown(live: LocalRun): void {
+    if (this.stopping !== null) return;
+    this.stopping = this.freeCheckout(live.dir, live.id, 'its run was settled at boot').finally(() => {
+      this.stopping = null;
+    });
+  }
+
+  /** Runs the stop instruction where a run nobody holds left its stack. → docs/spec/local-queue.md#a-stack-nobody-owns */
+  private async freeCheckout(dir: string, runId: string | null, why: string): Promise<void> {
+    try {
+      const before = await heldPorts(this.deps.ports, dir);
+      if (runId === null && (before === null || before.length === 0)) return;
+      const outcome = existsSync(dir)
+        ? await this.carryOutStop(dir, runId)
+        : `its checkout at ${dir} is gone, so nothing could be told to stop it`;
+      const row = this.deps.store.localRuns.currentLocalRun();
+      if (runId !== null && row?.id === runId)
+        this.deps.store.localRuns.setLocalRunStatus(runId, 'stopped', `${row.note ?? ''} Taken down: ${outcome}`);
+      const after = (await heldPorts(this.deps.ports, dir)) ?? [];
+      if (after.length > 0) this.deps.errors.record({ source: 'agent', message: stillUp(dir, after, why, outcome) });
+      this.emit('changed');
+    } catch (err) {
+      this.deps.errors.record({
+        source: 'agent',
+        message: `Could not take down what the local run left in ${dir}: ${(err as Error).message}`,
+      });
+    }
+  }
+
   private async runStop(live: LocalRun, note: string): Promise<void> {
     this.deps.store.localRuns.setLocalRunStatus(live.id, 'stopping');
     this.runId = null;
@@ -349,7 +397,7 @@ ${RESUME_RULES}`);
 
     let outcome: string;
     try {
-      outcome = await this.carryOutStop(live);
+      outcome = await this.carryOutStop(live.dir, live.id);
     } catch (err) {
       outcome = `the stop did not complete: ${(err as Error).message}`;
       this.deps.errors.record({ source: 'agent', message: `Local run stop failed: ${(err as Error).message}` });
@@ -358,7 +406,7 @@ ${RESUME_RULES}`);
     this.settle(live.id, 'stopped', `${note} — ${outcome}`);
   }
 
-  private async carryOutStop(live: LocalRun): Promise<string> {
+  private async carryOutStop(dir: string, runId: string | null): Promise<string> {
     const instruction = this.deps.policy().stopInstruction.trim();
     if (instruction === '')
       return (
@@ -367,11 +415,11 @@ ${RESUME_RULES}`);
       );
 
     const held = this.session;
-    const fresh = held === null ? this.spawnStopSession(live.dir, live.id) : null;
+    const fresh = held === null ? this.spawnStopSession(dir, runId) : null;
     const session = held ?? fresh;
     if (session === null) return 'nothing could be told to stop it, and the session that started it is gone';
     try {
-      const ended = this.turnEnds(session);
+      const ended = turnEnds(session, this.stopTimeoutMs());
       session.send(`${instruction}\n\n${held === null ? STOP_RULES_ALONE : STOP_RULES}`);
       const how = await ended;
       if (how === 'timeout')
@@ -393,7 +441,7 @@ ${RESUME_RULES}`);
     }
   }
 
-  private spawnStopSession(dir: string, runId: string): AgentSession | null {
+  private spawnStopSession(dir: string, runId: string | null): AgentSession | null {
     try {
       const session = this.deps.sessions({
         command: this.deps.claudeCommand,
@@ -412,24 +460,6 @@ ${RESUME_RULES}`);
     }
   }
 
-  private turnEnds(session: AgentSession): Promise<'ended' | 'failed' | 'timeout'> {
-    return new Promise((resolve) => {
-      const settle = (how: 'ended' | 'failed' | 'timeout') => () => {
-        clearTimeout(timer);
-        for (const event of TURN_ENDED) session.off(event, onEnded);
-        session.off('failed', onFailed);
-        session.off('exit', onFailed);
-        resolve(how);
-      };
-      const onEnded = settle('ended');
-      const onFailed = settle('failed');
-      const timer = setTimeout(settle('timeout'), this.stopTimeoutMs());
-      for (const event of TURN_ENDED) session.on(event, onEnded);
-      session.on('failed', onFailed);
-      session.on('exit', onFailed);
-    });
-  }
-
   private stopTimeoutMs(): number {
     return this.deps.stopTimeoutMs ?? STOP_TIMEOUT_MS;
   }
@@ -446,9 +476,10 @@ ${RESUME_RULES}`);
     }
   }
 
-  private absorb(session: AgentSession, runId: string): void {
+  private absorb(session: AgentSession, runId: string | null): void {
     let last: AgentUsage | null = null;
     session.on('usage', (usage: AgentUsage) => {
+      if (runId === null) return;
       const since = (now: number | null, before: number | null): number | null =>
         now === null ? null : Math.max(0, now - (before ?? 0));
       this.deps.store.localRuns.addLocalRunUsage(runId, {

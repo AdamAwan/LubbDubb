@@ -1,7 +1,7 @@
 import type { InvestigationResolution, Issue, IssueInvestigation } from '../types.js';
 import { INVESTIGATION_RESOLUTIONS } from './investigationResolutions.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function awaitedProfile(issue: Issue): string | null {
   return issue.appraisal?.awaitingProfileAnswer === true ? issue.appraisal.proposedProfile : null;
@@ -39,6 +39,6 @@ const FINDINGS_ANSWER: Record<InvestigationResolution, { label: string; title: s
   },
 };
 
-/** The three answers to an investigation, in the order the ask draws them. → docs/spec/06-issue-pickup.md */
+/** The three answers to an investigation, in the order the ask draws them. → docs/spec/issue-pickup.md */
 export const FINDINGS_ANSWERS: readonly { resolution: InvestigationResolution; label: string; title: string }[] =
   INVESTIGATION_RESOLUTIONS.map((resolution) => ({ resolution, ...FINDINGS_ANSWER[resolution] }));

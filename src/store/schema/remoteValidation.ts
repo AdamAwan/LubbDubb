@@ -104,7 +104,7 @@ CREATE INDEX IF NOT EXISTS remote_readings_row ON remote_readings (goal_ref, env
 -- record IS the idempotence: a capture posted twice on a re-read is worse than one
 -- never posted, and nothing about the comment itself can be read back to find out
 -- whether it went. Like an arrival's announcement, a posting is never a WorldEvent.
--- (see docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at)
+-- (see docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at)
 CREATE TABLE IF NOT EXISTS remote_capture_posts (
   run_id    TEXT NOT NULL,
   row_id    TEXT NOT NULL,
@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS remote_runs (
   id          TEXT PRIMARY KEY,
   goal_ref    TEXT NOT NULL,      -- issue:<n>
   environment TEXT NOT NULL,
-  tenant      TEXT NOT NULL,      -- the tenant's *key*; never a tenantEnv's value, and '' where no shape supplies one
+  tenant      TEXT NOT NULL,      -- the tenant's own name, a tenantEnv's trimmed value included; '' where no shape supplies one
   status      TEXT NOT NULL,      -- pending | dispatched | ended | abandoned; the first two are live
   started_sha TEXT,               -- what the environment's at said when the pin was taken
   ended_sha   TEXT,               -- and what it said when the run finished

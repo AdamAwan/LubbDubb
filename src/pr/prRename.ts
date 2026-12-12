@@ -4,7 +4,7 @@ import { prTitleFields, renderPrTitle } from './prTitle.js';
 import type { PrTitleInput } from '../sink/actionSink.js';
 import type { Issue, PullRequest } from '../types.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 export interface PrRenameContext {
   prAuthorConfigured: boolean;

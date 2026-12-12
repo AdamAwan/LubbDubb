@@ -4,7 +4,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { killProcessTree } from '../agents/processTree.js';
 
-// → docs/spec/09-execution.md#a-process-left-standing-in-a-slot
+// → docs/spec/worktrees.md#a-process-left-standing-in-a-slot
 
 /**
  * A live process holding something inside a slot directory.

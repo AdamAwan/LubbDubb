@@ -10,7 +10,8 @@ import { goalIssue } from '../view/goalRefs.js';
 import { openRow } from './queueRailOpens.js';
 import { needBody } from './NeedsBand.js';
 import { classes } from '../components/classes.js';
-import { configDestination, KIND_VERB, rowClass, subjectRef } from './QueueRail.js';
+import { configDestination, KIND_VERB, rowClass, subjectRef } from './askRows.js';
+import { AskFrameLines } from './askFrame.js';
 
 function askOpen(row: NeedRow, actions: CockpitActions): Destination | null {
   if (row.check !== undefined) return configDestination(row.check, actions);
@@ -40,7 +41,7 @@ const askCardClass = (expanded: boolean): string => classes('cn-ny-ask cn-plainr
 const bodyLeads = (row: NeedRow, view: CockpitView, inGoal: boolean, body: ReactNode): boolean =>
   inGoal && body !== null && (view.state.humanTasks ?? []).some((t) => t.id === row.id);
 
-// → docs/spec/44-needs-you.md#the-ask-card
+// → docs/spec/needs-you.md#the-ask-card
 export function AskCard({
   row,
   view,
@@ -49,10 +50,13 @@ export function AskCard({
   onExpand,
   actions,
   inGoal = false,
+  lead,
 }: {
   row: NeedRow;
   view: CockpitView;
   claude: ReactNode;
+  /** Drawn under the headline, above the body: Needs you's word from the supervisor. */
+  lead?: ReactNode;
   expanded: boolean;
   onExpand: () => void;
   actions: CockpitActions;
@@ -74,11 +78,11 @@ export function AskCard({
       <div className="cn-qin">
         <AskTop row={row} now={view.now} open={expanded} />
         <AskHeadline row={row} view={view} about={about} ask={ask} body={body} inGoal={inGoal} />
+        {about !== null && body === null && <p className="cn-ny-body">{ask}</p>}
+        <AskFrameLines frame={row.frame} />
+        {expanded && lead}
         {body === null ? (
-          <>
-            {about !== null && <p className="cn-ny-body">{ask}</p>}
-            {why !== undefined && <p className="cn-ny-why">{why}</p>}
-          </>
+          why !== undefined && <p className="cn-ny-why">{why}</p>
         ) : (
           <div className="cn-ny-askmore">{body}</div>
         )}

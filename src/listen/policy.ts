@@ -1,4 +1,4 @@
-// → docs/spec/44-needs-you.md#sending-by-itself
+// → docs/spec/needs-you.md#sending-by-itself
 
 export interface ListenPolicy {
   autoSendReviews: boolean;

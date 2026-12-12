@@ -3,20 +3,18 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
 import { parsePlanDocument } from '../src/plans/planDocument.js';
 import { proposePlanAmendment } from '../src/plans/planAmendment.js';
 import type { Plan, PlanAtomInput } from '../src/types.js';
-import type { UsagePayload } from '../src/wire.js';
 
 test('every amendment in the database is read in one query, grouped per plan', async () => {
-  const { system, app, close } = await build();
+  const { system, close } = await build();
   const one = seedPlan(system, 12);
   const two = seedPlan(system, 13);
   propose(system, one);
@@ -36,11 +34,6 @@ test('every amendment in the database is read in one query, grouped per plan', a
     'rows stay grouped by plan',
   );
 
-  const res = await app.inject({ method: 'GET', url: '/api/usage' });
-  assert.equal(res.statusCode, 200);
-  const row = (res.json() as UsagePayload).insights.acts.find((r) => r.id === 'plan-amendment');
-  assert.ok(row);
-  assert.equal(row.offered, 2, 'both amendments still reach the operator insights');
   await close();
 });
 
@@ -94,13 +87,11 @@ async function build(): Promise<{
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     worktrees: new FakeWorktreeManager(),
     errorMirror: () => {},

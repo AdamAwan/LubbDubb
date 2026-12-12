@@ -4,7 +4,7 @@ import type { GoalReachCell, GoalReachRow } from '../view/goalReachMatrix.js';
 import { buildGoalReachMatrix } from '../view/goalReachMatrix.js';
 import { Ref } from './refs.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 /**
  * The goal's parts against its environments, one row each.
@@ -93,7 +93,7 @@ function heading(rows: readonly GoalReachRow[], owed: number): string {
 function said({ rows, owed, arrived }: { rows: readonly GoalReachRow[]; owed: number; arrived: boolean }): string {
   /* An unplaced landing is not a blocker: `goalReach` drops it from `total` before counting, so
      what it costs the operator is an account of the fraction rather than an arrival.
-     → docs/spec/24-environments.md#what-counts-as-a-landing */
+     → docs/spec/environments.md#what-counts-as-a-landing */
   const stranded = rows.filter((r) => r.unplaced).length;
   const aside =
     stranded === 0

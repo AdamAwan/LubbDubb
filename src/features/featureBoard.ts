@@ -30,7 +30,7 @@ import type {
   FeatureWorkingRow,
 } from '../wire.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export const FEATURE_CHILDREN = 25;
 
@@ -54,7 +54,7 @@ interface BuildInput {
   landings: readonly GoalLanding[];
   /** The bands the board draws a reach column for — a declared group, or an environment
    *  standing alone. A column per environment would draw three regions of production as
-   *  three places. → docs/spec/24-environments.md#groups */
+   *  three places. → docs/spec/environments.md#groups */
   environments: readonly EnvironmentGroup[];
   containerTypes: readonly string[] | undefined;
   watchLabel: string;

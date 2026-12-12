@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentObserver, watchRow } from '../src/environments/fakeObserver.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
@@ -18,7 +17,7 @@ import { queryDigest } from '../src/store/remoteValidation.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { Agent } from '../src/types.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 interface ToolResultText {
   isError?: boolean;
@@ -58,7 +57,6 @@ function build(reader: FakeStateReader, environments: EnvironmentConfig[] = [ACC
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     repoRoot: dir,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
@@ -67,7 +65,6 @@ function build(reader: FakeStateReader, environments: EnvironmentConfig[] = [ACC
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     stateReader: reader,
     projectConfigFile: join(dir, 'absent.json'),
     environmentObserver: new FakeEnvironmentObserver(),

@@ -9,7 +9,7 @@ import type { TicketFiler } from '../tickets/filing.js';
 import type { Job } from '../types.js';
 import { watchLabelFor } from '../watchLabels.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 interface BriefContext {
   store: Store;
@@ -43,13 +43,6 @@ export async function submitBrief(ctx: BriefContext, input: BriefInput): Promise
   if (tracker) return fileBrief(ctx, input);
 
   if (kind === 'code' && branch) {
-    const ejected = store.ejections.ejectionOnBranch(branch);
-    if (ejected)
-      return {
-        ok: false,
-        reason: 'branch_busy',
-        error: `branch ${branch} is held by an ejection (${ejected.id}) — an operator has it at their own keyboard`,
-      };
     const held = store.tasks.findActiveTaskByBranch(branch);
     if (held)
       return {

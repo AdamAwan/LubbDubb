@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { validateHumanTask } from '../humanTasks.js';
+import { readBrief, readFrameLines, validateHumanTask } from '../humanTasks.js';
 import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const requestHumanTask: ToolFactory = ({ deps, agent, ok }) => ({
   description:
@@ -32,11 +32,35 @@ export const requestHumanTask: ToolFactory = ({ deps, agent, ok }) => ({
             'only when the title genuinely says everything.',
         )
         .optional(),
+      situation: z
+        .string()
+        .describe(
+          'Required. What the issue is, for a reader who has not seen your transcript: what you were doing, ' +
+            'what you found, and why this needs doing. Two or three plain sentences, at most 600 characters. ' +
+            'Drawn on the card as "The issue". The title already says what the person must do.',
+        ),
+      why_you: z
+        .string()
+        .describe(
+          'Required. One line on why a PERSON has to do this rather than an agent: "needs a login to the ' +
+            'Stripe dashboard no agent has". Drawn on the card under the title.',
+        ),
+      blocking: z
+        .string()
+        .describe(
+          'One line on what waits until it is done: "the webhook part cannot be tested". Omit it when ' +
+            'nothing does.',
+        )
+        .optional(),
     }),
   ),
   handler: (args) => {
     const parsed = validateHumanTask(args);
     if (!parsed.ok) return toolError(`Human task rejected: ${parsed.error}`);
+    const unsaid = readFrameLines(args as Record<string, unknown>, true);
+    if (!unsaid.ok) return toolError(`Human task rejected: ${unsaid.error}`);
+    const brief = readBrief(args as Record<string, unknown>, false);
+    if (!brief.ok) return toolError(`Human task rejected: ${brief.error}`);
     const result = deps.agents.requestHumanTask(agent.id, parsed.input);
     if (!result.ok) return toolError(result.error);
     return ok({

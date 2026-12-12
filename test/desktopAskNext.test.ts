@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { McpDesktopServer } from '../src/mcp/desktop.js';
@@ -17,7 +16,7 @@ import type { SetupReading } from '../src/setup/reading.js';
 import type { ToolCallResult } from '../src/mcp/protocol.js';
 import { desktopDeps } from './support/desktop.js';
 
-/* → docs/spec/11-mcp-tools.md#the-next-ask-loop */
+/* → docs/spec/tool-channel.md#the-next-ask-loop */
 
 const NOW = '2025-01-01T00:00:00.000Z';
 
@@ -39,14 +38,12 @@ async function deck(): Promise<Deck> {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
     },
@@ -256,6 +253,7 @@ function row(over: Partial<AskRow>): AskRow {
   return {
     id: 'r1',
     kind: 'escalation',
+    frame: { why: 'A person has to decide it.', waiting: null },
     subject: { type: 'issue', issueNumber: 284 },
     group: 'yours',
     urgency: 'next',
@@ -362,6 +360,7 @@ const SETUP: SetupReading = {
   configFile: '/x/lubbdubb.config.json',
   configFileExists: true,
   prefill: { email: null, repoRoot: '/x', repoRootIsSelf: false },
+  setupSkill: null,
   checks: [
     { id: 'gh', label: 'GitHub CLI', verdict: 'bad', detail: 'gh is not logged in' },
     { id: 'node', label: 'Node', verdict: 'ok', detail: 'Node is fine' },

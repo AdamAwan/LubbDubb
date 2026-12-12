@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { validatePlanDocument, type PlanDocument } from '../src/plans/planDocument.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
@@ -17,7 +17,6 @@ function testConfig(overrides: Partial<Config> = {}): Config {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -29,7 +28,6 @@ function testConfig(overrides: Partial<Config> = {}): Config {
 function build(): System {
   return buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
@@ -82,7 +80,7 @@ test('a passed result posts with no note, settles passed, and keeps operator att
    practice the field went untyped or unread, so what it bought was a toll on the commonest act in
    the cockpit rather than a record — and it made recording a reading two presses. What keeps a bare
    reading honest is that it is attributed and reversible: `resultBy` says who took it and the reset
-   route puts it back. → docs/spec/20-validation.md */
+   route puts it back. → docs/spec/validation.md */
 test('a failed result posts with no note, and still reads as the operator’s', async () => {
   const system = build();
   seedCheck(system);

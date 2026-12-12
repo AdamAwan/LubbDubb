@@ -4,20 +4,20 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FEATURE_SUMMARY_REPEAT_CAP } from '../src/featureSummaries/featureSummary.js';
 import type { ErrorLogEntry } from '../src/types.js';
 
-// → docs/spec/05-dispatcher.md#feature-summary--where-a-feature-is
+// → docs/spec/dispatch.md#feature-summary--where-a-feature-is
 
 const FEATURE = 500;
 const CHILD = 501;
 const ORIGIN = `issue:${FEATURE}:summary`;
 
-function build(backend: FakePtyBackend, logged: ErrorLogEntry[]): System {
+function build(spawner: FakeStreamSpawner, logged: ErrorLogEntry[]): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-fsloop-'));
   const system = buildSystem(
     loadConfig({
@@ -25,13 +25,12 @@ function build(backend: FakePtyBackend, logged: ErrorLogEntry[]): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       featureBoard: true,
     }),
-    { worktrees: new FakeWorktreeManager(), backend, errorMirror: (e) => logged.push(e) },
+    { worktrees: new FakeWorktreeManager(), streamSpawner: spawner.spawn, errorMirror: (e) => logged.push(e) },
   );
   // The fake tracker has no hierarchy; the board and the rule are gated on one.
   system.connector.canPlaceWorkItem = () => true;
@@ -86,7 +85,7 @@ function later(t: TestContext, system: () => System): () => void {
   };
 }
 
-async function summarise(system: System, backend: FakePtyBackend): Promise<void> {
+async function summarise(system: System, spawner: FakeStreamSpawner): Promise<void> {
   const task = summaryTasks(system).find((t) => t.status === 'running');
   assert.ok(task?.agentId, 'a summariser is on the Feature');
   const filed = system.agents.recordFeatureSummary(task.agentId, {
@@ -97,20 +96,20 @@ async function summarise(system: System, backend: FakePtyBackend): Promise<void>
     remaining: null,
   });
   assert.equal(filed.ok, true);
-  backend.last().emitExit(0);
+  spawner.last().exit(0);
   await delay(5);
 }
 
 test('a fact the summariser is not shown can flip for ever and never re-dispatch it', async (t) => {
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const logged: ErrorLogEntry[] = [];
   const next = later(t, () => system);
-  const system = build(backend, logged);
+  const system = build(spawner, logged);
   try {
     system.store.verdicts.recordDelivery({ originRef: `issue:${CHILD}`, summary: 'PR #40 did it', by: 'assessor' });
     await system.harness.runCycle('manual');
     assert.equal(summaryTasks(system).length, 1, 'a Feature nobody has summarised gets one');
-    await summarise(system, backend);
+    await summarise(system, spawner);
 
     for (let i = 0; i < 4; i += 1) {
       // Same sentence, new decided_at: the timestamp moves and nothing the dossier draws does.
@@ -126,13 +125,13 @@ test('a fact the summariser is not shown can flip for ever and never re-dispatch
 });
 
 test('an account refiled unchanged is held after the cap, shown to the operator, and released by real movement', async (t) => {
-  const backend = new FakePtyBackend();
+  const spawner = new FakeStreamSpawner();
   const logged: ErrorLogEntry[] = [];
   const next = later(t, () => system);
-  const system = build(backend, logged);
+  const system = build(spawner, logged);
   try {
     await system.harness.runCycle('manual');
-    await summarise(system, backend);
+    await summarise(system, spawner);
 
     // A shown fact flipping back and forth: every filing records one side, the next pulse sees the other.
     const sides = ['Resolved', 'Active'];
@@ -140,7 +139,7 @@ test('an account refiled unchanged is held after the cap, shown to the operator,
       next();
       system.store.tickets.patchTicketState({ number: CHILD, state: sides[i % 2]! });
       await system.harness.runCycle('manual');
-      if (summaryTasks(system).some((t) => t.status === 'running')) await summarise(system, backend);
+      if (summaryTasks(system).some((t) => t.status === 'running')) await summarise(system, spawner);
     }
     assert.equal(
       summaryTasks(system).length,

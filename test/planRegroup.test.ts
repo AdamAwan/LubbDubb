@@ -10,9 +10,8 @@ import { parsePlanDocument } from '../src/plans/planDocument.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
 import { regroupedDocument, regroupRefusal } from '../src/plans/regroup.js';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { System } from '../src/system/system.js';
 import type { PlanAtom, PlanPart } from '../src/types.js';
@@ -412,12 +411,11 @@ function harness(): System {
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       maxConcurrentAgents: 3,
     }),
-    { backend: new FakePtyBackend(), worktrees: new FakeWorktreeManager() },
+    { worktrees: new FakeWorktreeManager() },
   );
 }

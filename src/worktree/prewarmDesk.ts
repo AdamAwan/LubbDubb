@@ -2,7 +2,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { QueueItem } from '../dispatcher/dispatcher.js';
 import type { Worktrees } from './worktreeManager.js';
 
-// → docs/spec/09-execution.md#warming-a-slot-ahead-of-the-dispatch
+// → docs/spec/worktrees.md#warming-a-slot-ahead-of-the-dispatch
 
 interface PrewarmDeps {
   worktrees: Worktrees;

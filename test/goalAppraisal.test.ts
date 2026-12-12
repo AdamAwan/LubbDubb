@@ -11,9 +11,8 @@ import { appraisalHold, goalFingerprint, hasWorkStarted, isAppraised } from '../
 import { AppraisalDesk, renderAppraisalComment } from '../src/intake/appraisalDesk.js';
 import { appraiserOrigin } from '../src/mcp/goalAppraisal.js';
 import { MCP_TOOL_NAMES } from '../src/mcp/names.js';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import type { Agent, Decision, Issue, IssueAppraisal, Plan, Task, WorldSnapshot } from '../src/types.js';
 import type { ActionSink } from '../src/sink/actionSink.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -70,6 +69,7 @@ function appraisal(over: Partial<IssueAppraisal> = {}): IssueAppraisal {
     parentSettledAt: null,
     proposedAreaPath: null,
     areaPathSettledAt: null,
+    kind: null,
     agentId: null,
     taskId: null,
     commentRef: null,
@@ -176,6 +176,9 @@ test('an issue that already has a plan is past this gate', async () => {
     evidence: [],
     document: null,
     watchHint: null,
+    conflicts: null,
+    featureReview: null,
+    featureCheck: null,
     statusCommentRef: null,
     createdAt: NOW,
     updatedAt: NOW,
@@ -386,14 +389,12 @@ function build(): System {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
@@ -505,6 +506,30 @@ test('a rejected appraisal writes nothing', async () => {
   const ok = await call({ status: 'workable', summary: 'make search faster', missing: ['stray'] });
   assert.equal(ok.isError, false);
   assert.deepEqual(system.store.verdicts.getAppraisal('issue:12')?.missing, []);
+  system.store.close?.();
+});
+
+test('the appraiser names the kind of work, and an unknown kind writes nothing', async () => {
+  const system = build();
+  const agent = spawnAgent(system, 'issue:12:appraisal');
+  const call = (args: Record<string, unknown>) => callTool(system, agent, 'appraise_issue', args);
+  const wrong = await call({ status: 'workable', summary: 'make search faster', kind: 'chore' });
+  assert.equal(wrong.isError, true);
+  assert.match(wrong.text, /tech_debt/, 'the refusal lists the kinds');
+  assert.equal(system.store.verdicts.getAppraisal('issue:12'), null);
+  assert.equal((await call({ status: 'workable', summary: 'make search faster', kind: 'tech_debt' })).isError, false);
+  assert.equal(system.store.verdicts.getAppraisal('issue:12')?.kind, 'tech_debt');
+  assert.equal((await call({ status: 'workable', summary: 'make search faster' })).isError, false);
+  assert.equal(system.store.verdicts.getAppraisal('issue:12')?.kind, 'tech_debt', 'a verdict with no kind keeps it');
+  system.store.close?.();
+});
+
+test('an operator verdict keeps the appraiser’s kind', () => {
+  const system = build();
+  const base = { originRef: 'issue:12', summary: 'a', goalRef: 'aaaa' };
+  system.store.verdicts.recordAppraisal({ ...base, verdict: 'unclear', by: 'appraiser', kind: 'bug' });
+  system.store.verdicts.recordAppraisal({ ...base, verdict: 'workable', by: 'operator' });
+  assert.equal(system.store.verdicts.getAppraisal('issue:12')?.kind, 'bug');
   system.store.close?.();
 });
 

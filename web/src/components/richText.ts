@@ -2,7 +2,7 @@ import { createElement, Fragment, type ReactNode } from 'react';
 import { linkify } from './util.js';
 import { renderMarkdown } from './markdown.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function renderRichText(source: string, refUrls: Record<string, string> = {}): ReactNode[] {
   return looksLikeHtml(source) ? renderHtml(source, refUrls) : renderMarkdown(source, refUrls);

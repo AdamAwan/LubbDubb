@@ -109,3 +109,68 @@ test("the obstacle board's tables are dropped on the next boot, blocks and all",
   for (const table of retired) assert.ok(!names.includes(table), table);
   assert.ok(names.includes('escalations'), 'a block is an escalation now, and that table stays');
 });
+
+test('the ejections table is dropped on the next boot', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'lubbdubb-retired-ejections-')), 'old.db');
+  const db = new Database(path);
+  db.exec(`CREATE TABLE ejections (id TEXT PRIMARY KEY, origin_ref TEXT NOT NULL)`);
+  db.prepare(`INSERT INTO ejections VALUES ('ej-1', 'issue:12')`).run();
+  db.close();
+
+  new Store(path).close();
+
+  assert.ok(!tables(path).includes('ejections'));
+});
+
+const OLD_FINDINGS = `CREATE TABLE findings (
+  id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, task_id TEXT, origin_ref TEXT, kind TEXT NOT NULL, ref TEXT,
+  summary TEXT NOT NULL, status TEXT NOT NULL, job_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  ticket_ref TEXT, where_at TEXT, detail TEXT
+)`;
+
+test("the agents' old findings and lessons are dropped, and Insights findings can be written", () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'lubbdubb-retired-findings-')), 'old.db');
+  const db = new Database(path);
+  db.exec(OLD_FINDINGS);
+  db.exec(`CREATE INDEX idx_findings_status ON findings(status)`);
+  db.exec(`CREATE TABLE lessons (id TEXT PRIMARY KEY, body TEXT NOT NULL)`);
+  db.prepare(
+    `INSERT INTO findings (id, agent_id, kind, summary, status, created_at, updated_at)
+     VALUES ('f1', 'a1', 'bug', 'the flake is the clock', 'open', '2026-08-01', '2026-08-01')`,
+  ).run();
+  db.prepare(`INSERT INTO lessons VALUES ('l1', 'seed the clock')`).run();
+  db.close();
+
+  const store = new Store(path);
+  store.findings.recordAct({ subject: 'goal:12', checks: [], sentence: 'it trips', action: 'ticket' });
+  assert.equal(store.findings.latestActs().get('goal:12')?.action, 'ticket');
+  store.close();
+
+  assert.ok(!tables(path).includes('lessons'));
+  const reopened = new Store(path);
+  assert.equal(reopened.findings.latestActs().size, 1, 'the new table survives the next boot');
+  reopened.close();
+});
+
+test('every other table retired without a drop is dropped on the next boot', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'lubbdubb-retired-undropped-')), 'old.db');
+  const db = new Database(path);
+  const retired = [
+    'connector_events',
+    'pr_review_intake',
+    'knowledge_facts',
+    'knowledge_asks',
+    'knowledge_contradictions',
+    'knowledge_corroborations',
+    'knowledge_graduations',
+    'knowledge_similarities',
+  ];
+  for (const table of retired) db.exec(`CREATE TABLE ${table} (id TEXT)`);
+  db.prepare(`INSERT INTO knowledge_facts VALUES ('k1')`).run();
+  db.close();
+
+  new Store(path).close();
+
+  const names = tables(path);
+  for (const table of retired) assert.ok(!names.includes(table), table);
+});

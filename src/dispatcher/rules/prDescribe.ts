@@ -3,7 +3,7 @@ import { describeBranch } from '../../pr/prDescription.js';
 import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/07-pull-requests.md#the-agents-draft
+// → docs/spec/pull-request-descriptions.md#the-agents-draft
 
 export function prDescribe(s: StageContext): void {
   const { ctx } = s;

@@ -9,7 +9,7 @@ import {
   type TenantSteps,
 } from './tenants.js';
 
-// → docs/spec/36-remote-validation.md#seams-and-why-the-fake-comes-first
+// → docs/spec/remote-validation.md#seams-and-why-the-fake-comes-first
 
 /**
  * Every project-supplied command in this design is a live shell command against a real environment,

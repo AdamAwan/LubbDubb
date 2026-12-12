@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LubbDubb demo video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm product walkthrough, the cockpit's own dark palette.
+   IDEA: a screening room: the film first, its chapters beside it like a programme.
+   PICTURE: the video itself, large, with the eleven steps as a chapter rail under it.
+   COLOUR and TYPE: the cockpit's ink-black, warm coral accent, green for a person's decision; Inter.
+   LAYOUT: title, video, chapter rail, then how to remake it. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f8,#0e0f13);--panel:light-dark(#fff,#16181d);--line:light-dark(#e2e3e8,#262a33);--ink:light-dark(#14161b,#e9eaee);--mut:light-dark(#5d6370,#a3a9b6);--acc:#e8603f;--you:light-dark(#1f8a5a,#4cc38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance;letter-spacing:-.02em}
+.lede{color:var(--mut);margin:0 0 24px;max-width:68ch}
+.screen{background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.25)}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.rail{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.rail button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;width:100%;min-height:44px;padding:12px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.rail button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rail button:hover{border-color:var(--acc)}
+.rail .on{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.t{grid-row:span 2;font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px;padding-top:2px;white-space:nowrap}
+.n{font-weight:600}
+.d{color:var(--mut);font-size:14px;line-height:1.35}
+.y{color:var(--you);font-weight:600}
+h2{font-size:22px;margin:44px 0 6px}
+.how p{color:var(--mut);margin:0 0 14px;max-width:68ch}
+.cmd{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 16px;margin:0 0 8px}
+.cmd code{flex:1;font:15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.cmd small{color:var(--mut);font-size:13px;white-space:nowrap}
+.cmd button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.cmd button:focus-visible{outline:2px solid var(--acc)}
+.files{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.files li{color:var(--mut)}
+.files code{color:var(--ink);font-size:14px}
+.foot{margin-top:36px;color:var(--mut);font-size:13px}
+@media(max-width:600px){.cmd small{display:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>One goal, start to finish</h1>
+  <p class="lede">LubbDubb’s demo video follows one story, #333 “Let customers save books for later”, through all eleven steps of its life on the real cockpit. Pick a step to jump to it. The green steps are where a person decides.</p>
+  <div class="screen"><video id="v" src="lubbdubb-demo.mp4" controls playsinline preload="metadata"></video></div>
+  <ol class="rail" id="rail"></ol>
+
+  <section class="how">
+    <h2>Remake it</h2>
+    <p>Everything comes from the repository, on the <code>v2</code> branch. From the repository root, run these in order. The last one writes <code>dist-video/lubbdubb-demo.mp4</code>.</p>
+    <div id="cmds"></div>
+    <p>Or ask Claude Code “remake the demo video”: the <code>demo-video</code> skill runs the same commands and fixes whatever the check names.</p>
+    <ul class="files">
+      <li><code>scripts/videoTour.ts</code> — each step’s card, the page it opens, its captions</li>
+      <li><code>test/support/demoStory.ts</code> — what the demo cockpit shows at each step</li>
+      <li><code>.claude/skills/demo-video/SKILL.md</code> — how to change a step, add one, or follow a redesign</li>
+    </ul>
+  </section>
+  <p class="foot">Rendered {{DATE}} from <code>v2</code>. 1080p, no sound, {{LENGTH}}.</p>
+</main>
+<script>
+{
+  const STEPS = /*STEPS*/[];
+  const CMDS = [
+    ['npm ci', 'once per fresh clone'],
+    ['npm run video:steps', 'about a minute: checks every step'],
+    ['npm run video', '4–5 minutes: renders the video'],
+  ];
+  const v = document.getElementById('v');
+  const rail = document.getElementById('rail');
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  rail.innerHTML = STEPS.map(([t, name, what, you], i) =>
+    `<li><button type="button" data-i="${i}"><span class="t">${clock(t)}</span><span class="n">${i + 1} · ${name}</span>` +
+    `<span class="d">${what}${you ? ` · <span class="y">${you}</span>` : ''}</span></button></li>`).join('');
+  rail.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    v.currentTime = STEPS[+b.dataset.i][0];
+    v.play().catch(() => {});
+  });
+  const buttons = [...rail.querySelectorAll('button')];
+  v.addEventListener('timeupdate', () => {
+    let at = -1;
+    STEPS.forEach(([t], i) => { if (v.currentTime >= t) at = i; });
+    buttons.forEach((b, i) => b.classList.toggle('on', i === at));
+  });
+  document.getElementById('cmds').innerHTML = CMDS.map(([c, note]) =>
+    `<div class="cmd"><code>${c}</code><small>${note}</small><button type="button" data-c="${c}">Copy</button></div>`).join('');
+  document.getElementById('cmds').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    navigator.clipboard.writeText(b.dataset.c).then(() => { b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1500); }, () => { b.textContent = 'Select it'; });
+  });
+}
+</script>
+</body>
+</html>

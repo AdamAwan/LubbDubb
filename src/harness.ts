@@ -8,6 +8,8 @@ import { deliverySignalQuery } from './delivery/delivery.js';
 import type { ActionExecutor, ExecutionSummary } from './executor/actionExecutor.js';
 import type { RuntimeControl } from './runtimeControl.js';
 import { diffWorlds } from './world/worldDiff.js';
+import { recordWorldSendBacks } from './insights/sendBackSightings.js';
+import { recordCheckVerdicts } from './insights/checkSightings.js';
 import { buildReadPlan, type ReadLanes } from './world/readPlan.js';
 
 import type { AgentModels } from './agents/modelPolicy.js';
@@ -25,13 +27,13 @@ import type { GoalIntake } from './discussions/subject.js';
 import { dispatchView, type CycleReadings } from './harnessCycleReadings.js';
 import { CycleStopwatch, type TimingLedger } from './runtimeHealth.js';
 
-// → docs/spec/04-harness-cycle.md
+// → docs/spec/pulse.md
 
 const READ_PLAN_EVENTS = 200;
 
 /**
  * How long a cycle may be in flight before the watchdog calls it stuck: whichever is longer of ten
- * heartbeats and five minutes. → docs/spec/04-harness-cycle.md#when-a-cycle-does-not-come-back
+ * heartbeats and five minutes. → docs/spec/pulse.md#when-a-cycle-does-not-come-back
  */
 const STUCK_CYCLE_HEARTBEATS = 10;
 const STUCK_CYCLE_FLOOR_MS = 5 * 60_000;
@@ -57,7 +59,7 @@ interface HarnessDeps extends PulseDeps {
   remoteRuns?: () => RemoteRunBrief[];
   /** Some environment declares a `watch`; the pulse reads the watch's records only then. */
   watched?: boolean;
-  /** → docs/spec/40-discussions.md */
+  /** → docs/spec/discussions.md */
   goalIntake?: () => GoalIntake;
   recovery?: { pendingCount(): number };
 }
@@ -116,7 +118,7 @@ export class Harness extends EventEmitter {
 
   /**
    * The cycle in flight, if there is one, and where in it the harness is sitting. Null between
-   * cycles. → docs/spec/04-harness-cycle.md#when-a-cycle-does-not-come-back
+   * cycles. → docs/spec/pulse.md#when-a-cycle-does-not-come-back
    *
    * @public — read by the `fleet_status` MCP tool.
    */
@@ -206,7 +208,7 @@ export class Harness extends EventEmitter {
   /**
    * A cycle that never returns takes the heartbeat with it: `Heartbeat` re-arms its timer only once
    * `onTick` settles, so nothing else is left to notice. The watchdog is the one thing that still
-   * fires. → docs/spec/04-harness-cycle.md#when-a-cycle-does-not-come-back
+   * fires. → docs/spec/pulse.md#when-a-cycle-does-not-come-back
    */
   private armWatchdog(): void {
     const flight = this.inFlight;
@@ -290,7 +292,7 @@ export class Harness extends EventEmitter {
     if (!this.cycleInFlight) this.settleIdle();
   }
 
-  /** → docs/spec/04-harness-cycle.md#a-route-starts-its-cycle-and-replies */
+  /** → docs/spec/pulse.md#a-route-starts-its-cycle-and-replies */
   startCycle(source: CycleSource = 'manual'): void {
     this.runCycle(source).catch((err: unknown) => {
       this.deps.errors.record({
@@ -301,7 +303,7 @@ export class Harness extends EventEmitter {
     });
   }
 
-  /** → docs/spec/04-harness-cycle.md#a-route-starts-its-cycle-and-replies */
+  /** → docs/spec/pulse.md#a-route-starts-its-cycle-and-replies */
   idle(): Promise<void> {
     if (!this.cycleInFlight) return Promise.resolve();
     return new Promise((resolve) => this.idleWaiters.push(resolve));
@@ -416,7 +418,7 @@ export class Harness extends EventEmitter {
             agentHeadroom: r.headroom,
             discussion: r.intake.discussion,
           },
-          this.deps.watched,
+          this.deps,
         ),
       ),
     );
@@ -549,13 +551,11 @@ export class Harness extends EventEmitter {
 
   private recordWorldChanges(store: HarnessDeps['store'], world: WorldSnapshot, prev: WorldSnapshot | null): void {
     if (world.staleSources && world.staleSources.length > 0) return;
-    if (prev) {
-      const changes = diffWorlds(prev, world);
-      if (changes.length) {
-        const events = store.world.recordWorldEvents(changes);
-        this.emit('world:events', { events });
-      }
-    }
+    const changes = prev ? diffWorlds(prev, world) : [];
+    const events = changes.length ? store.world.recordWorldEvents(changes) : [];
+    if (events.length) this.emit('world:events', { events });
+    recordWorldSendBacks(store, world, events, this.deps.errors);
+    recordCheckVerdicts(store, world, this.deps.errors);
     this.prevWorld = world;
     store.world.setWorldBaseline(world);
     store.prArchive.archiveClosedPrs(world.closedPullRequests ?? []);

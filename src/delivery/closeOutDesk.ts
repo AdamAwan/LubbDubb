@@ -2,13 +2,14 @@ import { openedGoals } from '../environments/arrival.js';
 import { watchClearedGoals, watchCloseOutLine, watchWindowReadings } from '../environments/watchFinding.js';
 import type { EnvironmentConfig } from '../environments/policy.js';
 import { openWatchAsks } from '../environments/watchAsks.js';
+import { issueOriginNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
 import type { Issue } from '../types.js';
 import { goalValidation, type GoalValidation } from '../validation/goal.js';
-import { checkSetUnanswered } from '../validation/planApproval.js';
+import { validationPlanProposalRef } from '../validation/planApproval.js';
 import { closeOutPass } from './closeOut.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 interface CloseOutWorld {
   issues: Issue[];
@@ -31,7 +32,7 @@ export class DeliveryCloseOutDesk {
     const readings = watchWindowReadings({
       windows,
       checks: this.store.watches.listGoalWatches(),
-      readings: this.store.watches.listWatchReadings(),
+      readings: this.store.watches.listLatestWatchReadings(),
       waiting,
     });
     const steps = closeOutPass({
@@ -45,10 +46,14 @@ export class DeliveryCloseOutDesk {
           .listHumanTasksOfKind('validate')
           .filter((t) => t.status === 'open' && t.originRef !== null)
           .map((t) => t.originRef!),
-        ...this.store.validation
-          .listValidationPlanRecords()
-          .filter(checkSetUnanswered)
-          .map((r) => r.originRef),
+        ...deliveries
+          .filter((d) => {
+            const issueNumber = issueOriginNumber('root', d.originRef);
+            if (issueNumber === null) return false;
+            const ref = validationPlanProposalRef(issueNumber);
+            return this.store.escalations.pendingProposalFor('validation_plan', ref) !== null;
+          })
+          .map((d) => d.originRef),
       ]),
       watch: new Map(
         deliveries.flatMap((d) => {

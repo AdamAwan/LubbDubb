@@ -12,7 +12,7 @@ import type { LessonDraft } from '../types.js';
 import { RETRO_MISS_KIND } from '../retro/retro.js';
 import { lessonExcludedGoals, lessonExcludedPrs } from './lessonDesk.js';
 
-// → docs/spec/41-repo-lessons.md#did-it-work
+// → docs/spec/repo-lessons.md#did-it-work
 
 /** What the reading needs beyond the store: how review paths fold into areas, and what a lesson pull request is labelled. */
 export interface LessonReadingContext {
@@ -21,8 +21,8 @@ export interface LessonReadingContext {
 }
 
 /**
- * The did-it-work reading over `only` (every draft by default): one fold, read by the Causes tab and
- * the pool digest alike. Every draft's pull request is left out of the counts, whichever are read.
+ * The did-it-work reading over `only` (every draft by default), read by the pool digest. Every draft's
+ * pull request is left out of the counts, whichever are read.
  */
 export function readLessonInsights(
   store: Store,

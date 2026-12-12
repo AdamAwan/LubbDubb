@@ -1,6 +1,6 @@
 import type { ProposedCheck, Proposal, ValidationCheckActor, ValidationStepKind } from './types.js';
 
-// → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work
+// → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work
 
 const STEP_KINDS: ValidationStepKind[] = ['browser', 'suite', 'screenshot', 'state', 'signal', 'measure', 'manual'];
 

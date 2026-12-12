@@ -5,7 +5,7 @@ import type { Store } from '../store/store.js';
 import type { Issue, IssueAppraisal, WorldSnapshot } from '../types.js';
 import { appraisalHold } from './appraisal.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 interface AppraisalDeskDeps {
   store: Store;
@@ -38,6 +38,7 @@ export class AppraisalDesk {
         number: issue.number,
         body,
         commentRef: appraisal.commentRef,
+        slot: 'goalCheck',
       });
       this.lastBody.set(appraisal.originRef, body);
       if (result.ref && result.ref !== appraisal.commentRef)

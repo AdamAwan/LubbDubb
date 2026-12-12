@@ -7,7 +7,7 @@ import Database from 'better-sqlite3';
 import { Store } from '../src/store/store.js';
 import { SCHEMA } from '../src/store/schema.js';
 
-// → docs/spec/14-persistence.md#migrations
+// → docs/spec/store.md#migrations
 
 test('a database whose human_tasks predates kind opens, gains the column and its index', () => {
   const path = join(mkdtempSync(join(tmpdir(), 'lubbdubb-human-kind-')), 'old.db');

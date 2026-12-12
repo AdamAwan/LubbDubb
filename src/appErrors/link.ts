@@ -6,7 +6,7 @@ import type { AppErrorEnvironmentView, AppErrorGroupView, AppErrorsPayload } fro
 import { filesTouched, frameFiles } from './frames.js';
 import { GROUP_RETENTION_DAYS } from './groups.js';
 
-// → docs/spec/39-app-errors.md#linking-a-group-to-work
+// → docs/spec/app-errors.md#linking-a-group-to-work
 
 /** A landing recorded longer than this before a window's start is in no window. */
 export const LANDING_HORIZON_MS = 30 * DAY_MS;

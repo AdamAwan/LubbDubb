@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { goalPauseOrigin } from '../../goalPause.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   const { store, connector } = system;
@@ -50,6 +50,7 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
           .code(404)
           .send({ error: `feature #${params.number} has no order to answer — it may have been re-proposed` });
       }
+      hub.broadcast({ type: 'world:changed' });
       return answered;
     }),
   );
@@ -111,7 +112,7 @@ function featureBoardPayload(system: RouteContext['system']): FeatureBoardPayloa
     shortfalls,
     summaries: new Map(store.tickets.listFeatureSummaries().map((f) => [f.originRef, f])),
     sequences: new Map(store.sequences.listFeatureSequences().map((s) => [s.originRef, s])),
-    escalations: store.escalations.listEscalations(),
+    escalations: store.escalations.listOpenEscalations(),
     costs: new Map(goals.map((g) => [g.issueNumber, g.costUsd])),
     featureSlots,
     running: new Map(

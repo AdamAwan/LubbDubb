@@ -12,7 +12,7 @@ import { issueOrigin, planOriginIssue } from '../plans/planning.js';
 import { debugEnabled, debugLog } from '../debug.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export class AgentChannels {
   private readonly eventsKeys = new Map<string, string>();
@@ -56,9 +56,9 @@ export class AgentChannels {
       env: {
         LUBBDUBB_PROMPT: task.prompt,
         LUBBDUBB_TASK_ID: task.id,
+        ...(mcp?.configPath ? { MCP_CONNECTION_NONBLOCKING: 'false' } : {}),
         ...this.eventsDirEnv(eventsKey),
       },
-      waitingPatterns: this.opts.waitingPatterns,
       sessionId,
       resume,
     });

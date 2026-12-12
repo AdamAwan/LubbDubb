@@ -1,6 +1,6 @@
 import type { Action, Decision } from '../types.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export interface CooldownPolicy {
   maxAttempts: number;
@@ -44,7 +44,8 @@ export function dispatchVerdict(
     return escalated ? { kind: 'hold' } : { kind: 'escalate', attempts };
   }
   const nowMs = Date.parse(now);
-  if (lastAttemptMs !== -Infinity && !Number.isNaN(nowMs) && nowMs - lastAttemptMs < policy.cooldownMs) {
+  const cooling = lastAttemptMs !== -Infinity && lastAttemptMs > liftedAt(origin, recentDecisions);
+  if (cooling && !Number.isNaN(nowMs) && nowMs - lastAttemptMs < policy.cooldownMs) {
     return { kind: 'cooldown' };
   }
   return { kind: 'dispatch' };
@@ -52,6 +53,21 @@ export function dispatchVerdict(
 
 function isAttempt(a: Action, origin: string): boolean {
   return ATTEMPT_TYPES.has(a.type) && a.originRef === origin;
+}
+
+/** The no-op the operator's Lift cooldown records for one origin. → docs/spec/moves.md#lifting-a-cooldown */
+export function cooldownLift(origin: string, goal: number): Action {
+  return { type: 'no_op', reason: `the operator lifted the cooldown on ${origin}`, liftsCooldown: origin, goal };
+}
+
+function liftedAt(origin: string, recentDecisions: Decision[]): number {
+  let latest = -Infinity;
+  for (const d of recentDecisions) {
+    if (d.outcome !== 'executed' || d.action.type !== 'no_op' || d.action.liftsCooldown !== origin) continue;
+    const t = Date.parse(d.createdAt);
+    if (!Number.isNaN(t) && t > latest) latest = t;
+  }
+  return latest;
 }
 
 function isEscalation(a: Action, origin: string): boolean {

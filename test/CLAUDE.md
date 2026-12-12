@@ -10,11 +10,13 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   `process.cwd()`, so without `FakeWorktreeManager` the test cuts a **real branch in your checkout**
   and nothing deletes it. Use the real manager only when git behaviour _is_ the subject, pointed at a
   throwaway repo from `test/support/gitRepo.ts`, and with `FakeSlotProcesses` — its default **kills** live processes.
-  → [19](../docs/spec/19-development.md#why-a-test-must-not-dispatch-through-the-real-worktree-manager)
-- **A test that touches `GET /api/issues/filing-target` or `POST /api/issues` must inject
-  `upstream`.** The default is the real `gh` CLI against **AdamAwan/LubbDubb** — a test without
-  `FakeUpstreamIssues` files a live issue on the project's tracker and passes while doing it.
-  → [15](../docs/spec/15-integrations.md)
+  → [development](../docs/spec/development.md#why-a-test-must-not-dispatch-through-the-real-worktree-manager)
+- **`upstream` is a fake only through the test door.** The product's default is the real `gh` CLI
+  against **AdamAwan/LubbDubb**; `buildSystem` in `test/support/system.ts` injects `FakeUpstreamIssues`
+  unless the test passes its own. A test that builds a system any other way files live issues and
+  comments on LubbDubb's tracker (`POST /api/issues`, `POST /api/insights/upstream`) and reads it on
+  every fleet look, and passes while doing it.
+  → [integrations](../docs/spec/integrations.md)
 - **A test that configures an environment with a `validate` block must inject `stateReader` _and_
   `tenants`.** The defaults are the real `CommandStateReader`, which spawns the project's own
   `validate.state.run` against a **deployed store**, and the real `CommandTenantKeeper`, which spawns
@@ -22,12 +24,19 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   tenant in it**, and passes while doing it. What saves an ordinary test is only that a config with no
   `validate` block declares no command to run; rely on that deliberately. Use `FakeStateReader` and
   `FakeTenantKeeper`, each of which records what it was asked for.
-  → [36](../docs/spec/36-remote-validation.md#seams-and-why-the-fake-comes-first)
+  → [remote-validation](../docs/spec/remote-validation.md#seams-and-why-the-fake-comes-first)
 - **A test that reads the project config layer injects `projectConfigFile`, or points `repoRoot` at
   a temp directory.** `lubbdubb.project.json` is read from `repoRoot`, and this repo is itself a
   LubbDubb target — the day one is committed here every test on the default starts merging it.
-  → [02](../docs/spec/02-configuration.md#the-project-layer)
-- **A test touching `/api/plugin` injects `pluginCli` and a temp `desktopCredentialPath`**, or it installs into your own Claude Code. → [11](../docs/spec/11-mcp-tools.md#the-plugin)
-- **Tests build a whole `System`** via `buildSystem(config, opts)` with fakes injected (`backend`,
-  `streamSpawner`, `sink`, `gitObserver`, `worktrees`, `errorMirror`) and `dbPath: ':memory:'`.
-  Prefer that seam. New tests go in `test/*.test.ts`; do not edit unrelated test files.
+  → [configuration](../docs/spec/configuration.md#the-project-layer)
+- **A test touching `/api/plugin` injects `pluginCli` and a temp `desktopCredentialPath`**, or it installs into your own Claude Code. → [tool-channel](../docs/spec/tool-channel.md#the-plugin)
+- **Build a `System` with `buildSystem` from `test/support/system.ts`, never from
+  `src/system/system.ts`.** The product's default spawner launches a real `claude` with the task's
+  prompt, in your checkout, on your login; the test door injects a `FakeStreamSpawner`
+  (`test/support/fakeStream.ts`) unless the test passes its own. A test that drives a worker passes
+  `streamSpawner: spawner.spawn` and scripts it — `print`, `wait`, `finish`, `exit`, `rateLimit`;
+  `writes` holds each message sent to it, the task prompt first. `test/defaultTransport.test.ts`
+  refuses a test that imports the product's `buildSystem`. → [runtime](../docs/spec/runtime.md#fakes)
+- **Tests build a whole `System`** with fakes injected (`streamSpawner`, `sink`, `gitObserver`,
+  `worktrees`, `errorMirror`) and `dbPath: ':memory:'`. Prefer that seam. New tests go in
+  `test/*.test.ts`; do not edit unrelated test files.

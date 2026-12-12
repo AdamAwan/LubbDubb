@@ -3,11 +3,11 @@ import type { Late } from '../system/systemFoundation.js';
 import type { SetupReading } from '../setup/reading.js';
 import type { AskRow } from '../asks/askRow.js';
 import { buildAskQueue, type AskSnapshot, type PrReadInputs } from '../asks/queue.js';
-import { askInputs, prReadInputs } from './stateAsks.js';
+import { askInputs, prReadInputs, urgentAskReasons } from './stateAsks.js';
 import { snapshotReads } from './stateSnapshot.js';
 import type { OpenPullRequest } from '../wire.js';
 
-// → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
+// → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code
 
 /**
  * The operator's asks as Claude Code walks them: standing rows only, in the one-at-a-time order the
@@ -21,13 +21,13 @@ export function askQueue(system: System, setup: SetupReading | null = system.set
 export function askSnapshot(system: System, setup: SetupReading | null = system.setupReading.latest): AskSnapshot {
   const r = snapshotReads(system, { setup });
   const inputs = askInputs(r, new Set(['asks']), { refUrls: r.refUrls });
-  const queue = buildAskQueue(inputs, setup)
+  const queue = buildAskQueue(inputs, setup, undefined, urgentAskReasons(system))
     .filter((row) => row.standing)
     .sort((a, b) => a.focusRank - b.focusRank);
   return { queue, inputs };
 }
 
-/** What `pr_read` reads, with no queue built. → docs/spec/44-needs-you.md#the-pull-request-skill */
+/** What `pr_read` reads, with no queue built. → docs/spec/needs-you.md#the-pull-request-skill */
 export function prInputs(system: System): PrReadInputs {
   return prReadInputs(snapshotReads(system, undefined));
 }

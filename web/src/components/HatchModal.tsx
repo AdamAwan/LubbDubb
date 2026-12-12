@@ -4,7 +4,7 @@ import { Modal } from './Modal.js';
 import { PetSprite } from './PetSprite.js';
 import { Button } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const ROCKS = 3;
 const ROCK_MS = 700;

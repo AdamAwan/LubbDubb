@@ -8,16 +8,16 @@ import { checkSetAuthored } from '../../validation/authoring.js';
 import { watchOwed } from '../../validation/watchAuthoring.js';
 import type { McpToolDeps, ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 /**
  * What a `delivered` verdict leaves owed. The assessor writes the goal's check set in the same turn
- * ([20](docs/spec/20-validation.md#when-the-check-set-is-written)), and the tool's own answer says so
+ * ([validation](docs/spec/validation.md#when-the-check-set-is-written)), and the tool's own answer says so
  * as well as the prompt does — an operator override of `issue-assess` carries its own body, and this
  * is what makes the fold reach one anyway. Silent for a goal with no plan or a set somebody has
  * already written, which are the two gates `validation_plan` itself refuses on — and silent where
  * `validation.checkSets` is off, which is the third: nothing is owed where no rule would ever put the
- * set to anybody. → docs/spec/20-validation.md#the-authoring-gate
+ * set to anybody. → docs/spec/validation.md#the-authoring-gate
  */
 function checkSetOwed(deps: McpToolDeps, origin: string): boolean {
   if (deps.checkSets !== true) return false;
@@ -31,7 +31,7 @@ function checkSetOwed(deps: McpToolDeps, origin: string): boolean {
 /**
  * Whether a `delivered` verdict left the post-deploy watch owed: `checkSetOwed`'s reason, one output over,
  * read after the verdict wrote the owed record. Silent where no environment declares a `watch`, and for any
- * goal the record does not say is owed. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+ * goal the record does not say is owed. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
  */
 function watchOwedAfter(deps: McpToolDeps, origin: string): boolean {
   if (deps.watchHintRequired !== true) return false;

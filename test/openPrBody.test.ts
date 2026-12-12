@@ -4,18 +4,18 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildTools } from '../src/mcp/tools.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { AUTOMATION_NOTE, HUMAN_NOTE, renderPrFooter } from '../src/pr/prFooter.js';
-import { composeDescribedBody } from '../src/pr/prDescription.js';
+import { composeDescribedBody, descriptionInBody } from '../src/pr/prDescription.js';
+import { renderPlanBlock } from '../src/pr/prPlanBlock.js';
 import { signOff } from '../src/sink/signOff.js';
 import type { ActionSink, PrCreateInput, SendResult } from '../src/sink/actionSink.js';
 import type { McpTool } from '../src/mcp/protocol.js';
-import type { Agent } from '../src/types.js';
+import type { Agent, PlanPart } from '../src/types.js';
 
-// → docs/spec/07-pull-requests.md#the-footer
+// → docs/spec/pull-requests.md#the-footer
 
 const BULLETS = [
   '- Sync cursors were rebuilt on every boot, so a restart replayed the whole backlog.',
@@ -29,14 +29,38 @@ test("a part agent's bullets are kept off the pull request at the open, which ca
   const body = opened[0]!.body;
 
   const footer = renderPrFooter({ issueNumber: 12, issueTitle: 'Resume the sync', position: 1, total: 1 });
-  assert.equal(body, footer, 'the bullets are a draft for the operator, not the body');
-  assert.doesNotMatch(body, /Asked for|Cannot be undone|Not verified|How far it reaches/);
+  assert.ok(body.endsWith(footer));
+  assert.doesNotMatch(body, /Sync cursors were rebuilt/, 'the bullets are a draft for the operator, not the body');
 });
 
-test('a body the agent did not write leaves the footer standing alone', async () => {
+test("a part's pull request opens with its plan above the footer, and the description replaces it", async () => {
+  const { tool, opened, system } = wire();
+  await tool.handler({ summary: 'sync cursor table' });
+  const body = opened[0]!.body;
+  const footer = renderPrFooter({ issueNumber: 12, issueTitle: 'Resume the sync', position: 1, total: 1 });
+  assert.match(body, /Nobody has described this change yet/);
+  assert.match(body, /\*\*This part\*\*\n\nThe cursor/);
+  assert.match(body, /\*\*Done when\*\*\n\n- The cursor is stored per source\./);
+  assert.match(body, /\*\*Where\*\*\n\nsrc\/store\//);
+  assert.doesNotMatch(body, /The problem/, 'a plan with no diagnosis shows no empty section');
+  assert.ok(body.endsWith(footer));
+
+  assert.equal(descriptionInBody(body, footer), null, 'the plan is never adopted as a description');
+  const [record] = system.store.prDescriptions.bodiesOnRecord([7]);
+  assert.equal(record?.tail, footer, 'the recorded footer does not carry the plan');
+  assert.equal(composeDescribedBody('The cursor is read back.', record.tail).includes('Done when'), false);
+});
+
+test('a description written on the provider beside the plan adopts only the person\u2019s words', () => {
+  const plan = renderPlanBlock(null, { title: 'The cursor', acceptance: null, scope: '' } as PlanPart)!;
+  const footer = renderPrFooter({ issueNumber: 12, issueTitle: 'Resume the sync', position: 1, total: 1 });
+  assert.equal(descriptionInBody(`Mine.\n\n${plan}\n\n${footer}`, footer), 'Mine.');
+  assert.equal(descriptionInBody(`${plan}\n\nMine.\n\n${footer}`, footer), 'Mine.');
+});
+
+test('the body ends in the automation note', async () => {
   const { tool, opened } = wire();
   await tool.handler({ summary: 'sync cursor table' });
-  assert.equal(opened[0]!.body.startsWith('---'), true);
   assert.match(opened[0]!.body, new RegExp(`${AUTOMATION_NOTE.replace(/\*/g, '\\*')} — automating PR busy work`));
 });
 
@@ -80,13 +104,13 @@ test('a mark over nothing labels an author who wrote nothing', () => {
   assert.equal(composeDescribedBody('head only', '   '), ['head only', HUMAN_NOTE].join('\n\n'));
 });
 
-function wire(): { tool: McpTool; opened: PrCreateInput[] } {
+function wire(): { tool: McpTool; opened: PrCreateInput[]; system: System } {
   const system = build();
   const opened: PrCreateInput[] = [];
   const sink = {
     createPullRequest: async (input: PrCreateInput): Promise<SendResult> => {
       opened.push(input);
-      return { ok: true };
+      return { ok: true, ref: '7' };
     },
   } as unknown as ActionSink;
 
@@ -100,7 +124,7 @@ function wire(): { tool: McpTool; opened: PrCreateInput[] } {
     { agent, task: system.store.tasks.getTask(agent.taskId)! },
   ).find((t) => t.name === 'open_pr');
   assert.ok(tool, 'open_pr is built');
-  return { tool, opened };
+  return { tool, opened, system };
 }
 
 function build(): System {
@@ -110,12 +134,11 @@ function build(): System {
       selfUpdate: { enabled: false } as never,
       auth: { enabled: false } as never,
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
   system.store.world.setWorldBaseline({
     takenAt: '2026-09-01T00:00:00.000Z',

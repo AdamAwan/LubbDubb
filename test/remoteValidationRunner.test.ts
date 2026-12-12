@@ -25,7 +25,7 @@ import type { StateQueryInput, ValidationCheck, ValidationCheckInput, Validation
  * parser, the delimiter guard, and the proof that assembly asks a runner nothing. The listing a sheet
  * is read against is taken by the run (`test/remoteValidationListing.test.ts`).
  *
- * → docs/spec/36-remote-validation.md#the-runner-contract
+ * → docs/spec/remote-validation.md#the-runner-contract
  */
 
 const PROBE_MS = 60_000;

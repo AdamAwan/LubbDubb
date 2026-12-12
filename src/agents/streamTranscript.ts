@@ -1,6 +1,6 @@
 import { DONE_SENTINEL, extractWaitingReason, stripSentinels } from './sentinels.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export interface ContentBlock {
   type: string;
@@ -141,7 +141,7 @@ function extractResultText(content: unknown): string {
   return JSON.stringify(content);
 }
 
-export function stripAnsi(s: string): string {
+function stripAnsi(s: string): string {
   return (
     s
       // eslint-disable-next-line no-control-regex

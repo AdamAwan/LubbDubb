@@ -6,7 +6,7 @@ import { descriptionRefusal } from '../../pr/prDescription.js';
 import { checked, IssueNumberParams, PrNumberParams, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const PartParams = IssueNumberParams.extend({
   slug: requiredText('slug is required — a description belongs to a part, because a part is a pull request'),
@@ -62,7 +62,7 @@ function registerPullRequestRoutes(app: FastifyInstance, { system, hub }: RouteC
      another page is a field an operator has to be told about. The part is resolved
      from the record `open_pr` wrote, so the cockpit holds no mapping of its own and
      a pull request this deployment did not open for a part answers with a null part
-     and draws nothing. → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+     and draws nothing. → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
   app.get(
     '/api/prs/:number/description',
     checked({ params: PrNumberParams }, async ({ params }) => {
@@ -78,7 +78,7 @@ function registerPullRequestRoutes(app: FastifyInstance, { system, hub }: RouteC
     }),
   );
 
-  // → docs/spec/07-pull-requests.md#the-agents-draft
+  // → docs/spec/pull-request-descriptions.md#the-agents-draft
   app.post(
     '/api/prs/:number/description/handoff',
     checked({ params: PrNumberParams }, async ({ params, reply }) => {
@@ -103,7 +103,7 @@ function registerPullRequestRoutes(app: FastifyInstance, { system, hub }: RouteC
     }),
   );
 
-  // → docs/spec/07-pull-requests.md#leaving-it-as-is
+  // → docs/spec/pull-request-descriptions.md#leaving-it-as-is
   app.post(
     '/api/prs/:number/description/dismiss',
     checked({ params: PrNumberParams }, async ({ params, reply }) => {
@@ -145,7 +145,7 @@ function registerGoalReadRoutes(app: FastifyInstance, { system }: RouteContext):
   /* One read for the goal, because the plan draws every part and the page badges
      each with whether it has been described. A panel per part would be five reads
      and five panels; the board is where the parts are told apart, so it is where
-     the badge belongs. → docs/spec/17-cockpit.md#the-description-a-reviewer-reads */
+     the badge belongs. → docs/spec/cockpit.md#the-description-a-reviewer-reads */
   app.get(
     '/api/goals/:number/descriptions',
     checked({ params: IssueNumberParams }, async ({ params }) => ({
@@ -154,7 +154,7 @@ function registerGoalReadRoutes(app: FastifyInstance, { system }: RouteContext):
   );
 
   // Never keyed by author, and never a bare percentage below the threshold that makes one mean anything.
-  // → docs/spec/18-observability.md#how-a-description-stood
+  // → docs/spec/observability.md#how-a-description-stood
   app.get('/api/insights/descriptions', async () => ({
     aggregate: buildDescriptionAggregate(
       store.prDescriptions.listCheckedDescriptions(),

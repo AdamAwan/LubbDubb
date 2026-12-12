@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { PullRequest, WorldSnapshot } from '../src/types.js';
 
@@ -15,7 +15,6 @@ function testConfig() {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
   });
@@ -43,8 +42,8 @@ function snapshot(prs: PullRequest[], staleSources?: string[]): WorldSnapshot {
 }
 
 test('a stale slice never moves the world baseline, so recovery re-announces nothing', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend });
+  const spawner = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), streamSpawner: spawner.spawn });
 
   const real = snapshot([pr(1)]);
   const stale = snapshot([], ['sourceControl:github']);

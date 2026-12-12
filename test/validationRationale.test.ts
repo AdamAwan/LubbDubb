@@ -5,7 +5,7 @@ import { ValidationCheckSchema, validationCheckSetInputs } from '../src/validati
 import { NO_STEP_CAPABILITIES } from '../src/validation/steps.js';
 import { proposedCheckSet } from '../src/validation/planApproval.js';
 
-// → docs/spec/20-validation.md#rationale
+// → docs/spec/validation.md#rationale
 
 const DECLARED = {
   id: 'retry-on-5xx',

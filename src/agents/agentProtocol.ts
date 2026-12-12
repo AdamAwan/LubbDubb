@@ -3,7 +3,7 @@ import { FILE_EVENTS_SETTINGS } from './fileEvents.js';
 import { ALLOWED_MCP_TOOLS } from '../mcp/names.js';
 import { DONE_SENTINEL } from './sentinels.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 export const PROTOCOL_SYSTEM_PROMPT = [
   'You are running as an autonomous agent inside the LubbDubb harness, driven over a terminal.',
@@ -140,13 +140,14 @@ function appendMcpConfig(args: string[], opts: ClaudeArgsOptions): void {
   if (!opts.mcpConfigPath) return;
   args.push('--mcp-config', opts.mcpConfigPath);
   args.push('--allowedTools', [...ALLOWED_MCP_TOOLS, ...(opts.extraAllowedTools ?? [])].join(','));
-  if (opts.permissionPromptTool) args.push('--permission-prompt-tool', opts.permissionPromptTool);
+  if (opts.permissionPromptTool && opts.permissionMode !== 'bypassPermissions')
+    args.push('--permission-prompt-tool', opts.permissionPromptTool);
 }
 
 // TECHDEBT: `claude` refuses `--session-id` on an id that already has a transcript —
 // exit 1 with no stream event, which reads to the harness as a process that died for
 // no reason. A launch carries `--session-id` or `--resume`, never both.
-function appendSessionFlags(args: string[], opts: ClaudeArgsOptions): void {
+export function appendSessionFlags(args: string[], opts: { sessionId?: string; resume?: boolean }): void {
   if (!opts.sessionId) return;
   // eslint-disable-next-line no-restricted-syntax -- the one place the flag is written
   if (opts.resume) args.push('--resume', opts.sessionId);
@@ -178,6 +179,23 @@ export const STREAM_TRANSPORT_ARGS: readonly string[] = [
   'stream-json',
   '--verbose',
 ];
+
+export const EFFORT_LEVELS: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+/** `--model`, and `--effort` only where one is set: empty carries no flag, so the CLI's own default applies. */
+export function modelArgs(model: string, effort: string): string[] {
+  return effort.trim() === '' ? ['--model', model] : ['--model', model, '--effort', effort];
+}
+
+/** A fleet-wide turn's `model` and `effort`, checked under its config block's name. */
+export function validateModelArgs(block: string, policy: { model: string; effort: string }): void {
+  if (typeof policy.model !== 'string' || policy.model.trim() === '')
+    throw new Error(`${block}.model: must be a non-empty string. Got ${JSON.stringify(policy.model)}.`);
+  if (typeof policy.effort !== 'string' || (policy.effort.trim() !== '' && !EFFORT_LEVELS.includes(policy.effort)))
+    throw new Error(
+      `${block}.effort: must be one of ${EFFORT_LEVELS.join(', ')}, or empty for no --effort. Got ${JSON.stringify(policy.effort)}.`,
+    );
+}
 
 export function buildClaudeStreamArgs(opts: ClaudeArgsOptions = {}): string[] {
   const args: string[] = [...STREAM_TRANSPORT_ARGS, '--append-system-prompt', protocolPrompt(opts)];

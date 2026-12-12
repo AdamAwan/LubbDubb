@@ -4,8 +4,8 @@ import { EventEmitter } from 'node:events';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
@@ -113,7 +113,8 @@ test('a dispatch refused on every pulse reaches the operator, and one bad pulse 
   assert.equal(row.group, 'yours', 'nothing is leased, and the fix is outside the harness');
   assert.equal(row.holding, 0);
   assert.equal(row.goalRef, 'issue:901', 'the row names the origin that is stuck');
-  assert.match(row.title, /Refused on 3 pulses running/, 'and that it is not one bad pulse');
+  assert.match(row.title, /^Not starting — /, 'and what is not starting');
+  assert.equal(row.refusal?.pulses, 3, 'the count rides on the row, for the body');
   assert.match(row.title, /already checked out/, 'and why, in the refusal’s own words');
   assert.ok(row.opens !== null, 'a row nothing opens is a row nobody reads');
 

@@ -44,7 +44,7 @@ export function mergeCheck(args: {
     // assignment is a fact about what the deployment declares, and a step whose kind nothing
     // declares is a step the fleet cannot carry. The area and the expected spec names ride here
     // too: they are read off the steps wherever they are needed and are held nowhere else.
-    // → docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area
+    // → docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area
     steps: input.steps ?? [],
     // A reworded check loses its reading, and the capture is that reading's evidence: an image of
     // a screen the procedure no longer describes is worse than no image, because it looks like one

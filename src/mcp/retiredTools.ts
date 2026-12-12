@@ -3,7 +3,7 @@ import { RETIRED_TOOL_NAMES, retiredToolMessage } from './names.js';
 import { toolSchema } from './schema.js';
 import { toolError, type McpTool } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export function retiredTools(): McpTool[] {
   return RETIRED_TOOL_NAMES.map((name) => ({

@@ -1,4 +1,4 @@
-// → docs/spec/39-app-errors.md
+// → docs/spec/app-errors.md
 
 const MAX_FINGERPRINT_CHARS = 200;
 const MAX_TITLE_CHARS = 300;

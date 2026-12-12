@@ -10,5 +10,5 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   `runOnce` is given. Changing one declares a _second_ pass, which every database that ran the first runs again on the
   next boot. A further pass is a further id, added deliberately. There is no `runOnce` right now: all three of its
   callers folded rows into the claim store and went with it, so the mechanism comes back with the next migration that
-  needs it. → [22](../../docs/spec/22-pets.md#clearing-the-vivarium),
-  [14](../../docs/spec/14-persistence.md#a-migration-that-must-run-once)
+  needs it. → [pets](../../docs/spec/pets.md#clearing-the-vivarium),
+  [store](../../docs/spec/store.md#a-migration-that-must-run-once)

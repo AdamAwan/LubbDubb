@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import Database from 'better-sqlite3';
 import { Store } from '../src/store/store.js';
 
 test('batched transcript: getTranscript returns the full concatenation', () => {
@@ -40,7 +39,7 @@ test('explicit flushTranscript persists buffered data', () => {
   store.close();
 });
 
-test('batching writes far fewer rows than chunks appended', () => {
+test('batching writes one gzip member a flush, far fewer than chunks appended', () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-transcript-'));
   const dbPath = join(dir, 'store.db');
   const store = new Store(dbPath);
@@ -50,14 +49,12 @@ test('batching writes far fewer rows than chunks appended', () => {
   for (const c of chunks) store.transcripts.appendTranscript(agentId, c);
   store.transcripts.getTranscript(agentId);
 
-  const reader = new Database(dbPath);
-  const { n } = reader.prepare(`SELECT COUNT(*) AS n FROM agent_transcripts WHERE agent_id=?`).get(agentId) as {
-    n: number;
-  };
-  reader.close();
-
-  assert.ok(n < chunks.length, `expected batching to write fewer than ${chunks.length} rows, got ${n}`);
-  assert.ok(n >= 1, 'at least one row should be written');
+  const bytes = readFileSync(join(`${dbPath}-files`, 'transcripts', `${agentId}.gz`));
+  let members = 0;
+  for (let i = 0; i + 2 < bytes.length; i++)
+    if (bytes[i] === 0x1f && bytes[i + 1] === 0x8b && bytes[i + 2] === 8) members++;
+  assert.ok(members < chunks.length, `expected batching to write fewer than ${chunks.length} members, got ${members}`);
+  assert.ok(members >= 1, 'at least one member should be written');
   assert.equal(store.transcripts.getTranscript(agentId), chunks.join(''));
   store.close();
 });

@@ -1,7 +1,7 @@
 import type { AzureAuth } from './azureAuth.js';
 import { AzureEtagCache } from './conditionalRequests.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const API_VERSION = '7.1';
 

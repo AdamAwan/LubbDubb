@@ -4,7 +4,7 @@ import { summarySection } from '../view/summarySection.js';
 import type { FeatureRollup, FeatureSummary } from '../types.js';
 import { AsyncButton } from './AsyncButton.js';
 
-// → docs/spec/17-cockpit.md#the-feature-summary
+// → docs/spec/cockpit.md#the-feature-summary
 
 /**
  * The summariser's account of a Feature, drawn one way for every surface that draws
@@ -56,7 +56,7 @@ function AccountBlock({
 /**
  * The two standing marks an operator sets on a Feature, together because that is how
  * the instruction arrives: told a Feature is now the priority, somebody flags it and
- * rests what can wait. → docs/spec/17-cockpit.md#the-two-standing-marks
+ * rests what can wait. → docs/spec/cockpit.md#the-two-standing-marks
  */
 export function FeatureMarks({ feature, onChanged }: { feature: FeatureRollup; onChanged: () => void }): JSX.Element {
   const flagged = feature.priority !== null;

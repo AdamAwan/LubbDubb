@@ -3,16 +3,15 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { HumanTask } from '../src/types.js';
 
 /* The validate bench row settles at the press that answers its last check, not at the pulse after
    it — the operator recording the reading is looking straight at the row.
-   → docs/spec/20-validation.md#saying-so-on-the-bench */
+   → docs/spec/validation.md#saying-so-on-the-bench */
 
 function build(): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-vsettle-'));
@@ -22,7 +21,6 @@ function build(): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -30,7 +28,6 @@ function build(): System {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       errorMirror: () => {},
     },
   );

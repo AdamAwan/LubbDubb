@@ -4,7 +4,7 @@ import type { WorldSnapshot } from '../types.js';
 import { renamablePrs } from './prRename.js';
 import { retargetsFor } from './prRetarget.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 interface PrNamingDeskDeps {
   sink: ActionSink;

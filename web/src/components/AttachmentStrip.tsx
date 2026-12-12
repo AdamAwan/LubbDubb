@@ -1,6 +1,6 @@
 import type { AppState, JobAttachment } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function AttachmentStrip({
   targetRef,

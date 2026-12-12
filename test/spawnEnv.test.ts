@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inheritableEnv } from '../src/agents/spawnEnv.js';
 
-// → docs/spec/10-agent-runtimes.md#what-an-agent-does-not-inherit
+// → docs/spec/runtime.md#what-an-agent-does-not-inherit
 
 test('an agent does not inherit the cockpit bearer or the desktop credential', () => {
   const inherited = inheritableEnv({
@@ -21,7 +21,7 @@ test('an agent does not inherit the cockpit bearer or the desktop credential', (
   // above is about the stripping and not about the key never having been set.
   assert.equal({ ...process.env, LUBBDUBB_TOKEN: 'ZZQX-BEARER-SENTINEL' }.LUBBDUBB_TOKEN, 'ZZQX-BEARER-SENTINEL');
 
-  const spawnSites = ['src/agents/streamJsonSession.ts', 'src/pty/backend.ts'];
+  const spawnSites = ['src/agents/streamJsonSession.ts'];
   for (const file of spawnSites) {
     const source = readFileSync(file, 'utf8');
     assert.ok(

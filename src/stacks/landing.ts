@@ -1,7 +1,7 @@
 import type { Plan, PlanPart, PullRequest, StackLanding } from '../types.js';
 import { buildStacks } from './stack.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 interface RungVerdict {
   clear: boolean;

@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import {
   DISCUSSION_AUTHORS,
   DiscussionFiles,
@@ -23,8 +23,7 @@ import {
 } from '../src/discussions/discussionFile.js';
 import type { ErrorLogInput, Issue, IssueRelative } from '../src/types.js';
 import { discussionSubject, resolveSubject } from '../src/discussions/subject.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 
 function files(overrides: Partial<DiscussionFilesDeps> = {}) {
@@ -257,7 +256,6 @@ test('the system composes one discussions object writing under <discussionsDir>/
     loadConfig({
       auth: { enabled: false } as never,
       dbPath: ':memory:',
-      agentMode: 'raw',
       repoRoot: root,
       deskRoot: join(root, 'desk'),
       worktreeRoot: join(root, 'wt'),
@@ -265,7 +263,7 @@ test('the system composes one discussions object writing under <discussionsDir>/
       github: { owner: 'o', repo: 'widgets' },
       discussionsDir: join(root, 'vault'),
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
   assert.equal(system.discussions.enabled, true);
   const write = system.discussions.add(

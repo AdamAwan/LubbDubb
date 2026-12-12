@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store/store.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { CockpitState, TicketsPayload } from '../src/wire.js';
 import type { TrackerItem, WorldSnapshot } from '../src/types.js';
@@ -92,7 +91,6 @@ function boardSystem() {
     auth: { enabled: false } as never,
     dbPath: ':memory:',
     labelPrefix: 'lubbdubb',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
     issuePickupStates: ['Ready'],
@@ -100,7 +98,6 @@ function boardSystem() {
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }

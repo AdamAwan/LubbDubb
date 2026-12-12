@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 interface ConfigEdits {
   set?: Readonly<Record<string, unknown>>;

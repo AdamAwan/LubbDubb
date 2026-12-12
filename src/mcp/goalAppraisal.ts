@@ -1,7 +1,8 @@
 import { inIssueOriginFamily, issueOriginNumber, issueOriginRef, issueSubtreeNumber } from '../issueOrigins.js';
 import { normalizeAreaPath } from '../intake/placement.js';
+import type { GoalKind } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const GOAL_APPRAISAL_VERDICTS = ['workable', 'unclear'] as const;
 
@@ -32,6 +33,17 @@ export const STORY_RUBRIC = {
   neverRequired: ['implementation hints, where the author already has an idea', 'what is out of scope'],
 } as const;
 
+export const GOAL_KINDS = ['feature', 'bug', 'tech_debt'] as const satisfies readonly GoalKind[];
+
+const GOAL_KIND_HELP: Record<GoalKind, string> = {
+  feature: 'something the product does not do yet, or does differently from now, because someone wants it to',
+  bug: 'the product does something wrong against what it is meant to do, or what it did before',
+  tech_debt:
+    'the product behaves as meant, and the change is to the code behind it: a clean-up, a refactor, an upgrade, a test or tooling gap',
+};
+
+export const GOAL_KIND_LIST = GOAL_KINDS.map((k) => `${k}: ${GOAL_KIND_HELP[k]}`).join('. ');
+
 const MAX_MISSING = 8;
 const MAX_MISSING_ITEM = 300;
 
@@ -51,6 +63,7 @@ export function validateGoalAppraisal(
       parent: number | null;
       areaPath: string | null;
       investigate: boolean;
+      kind: GoalKind | null;
     }
   | { ok: false; error: string } {
   const verdict = args.status;
@@ -62,7 +75,34 @@ export function validateGoalAppraisal(
         GOAL_APPRAISAL_VERDICTS.map((v) => `${v}: ${GOAL_APPRAISAL_VERDICT_HELP[v]}`).join('. '),
     };
   }
-  const summary = typeof args.summary === 'string' ? args.summary.trim() : '';
+  const summary = checkSummary(args.summary);
+  if (!summary.ok) return summary;
+  const kind = checkKind(args.kind);
+  if (!kind.ok) return kind;
+  const missing = checkMissing(args.missing, verdict as GoalAppraisalVerdictName);
+  if (!missing.ok) return missing;
+  const named = verdict === 'workable' ? checkProfile(args.profile, profiles) : { ok: true as const, profile: null };
+  if (!named.ok) return named;
+  const workable = verdict === 'workable';
+  const parent = workable ? checkParent(args.parent) : { ok: true as const, parent: null };
+  if (!parent.ok) return parent;
+  const area = workable ? checkAreaPath(args.area_path, areaPaths) : { ok: true as const, areaPath: null };
+  if (!area.ok) return area;
+  return {
+    ok: true,
+    verdict: verdict as GoalAppraisalVerdictName,
+    summary: summary.summary,
+    missing: missing.missing,
+    profile: named.profile,
+    parent: parent.parent,
+    areaPath: area.areaPath,
+    investigate: asksInvestigation(verdict, args.investigate),
+    kind: kind.kind,
+  };
+}
+
+function checkSummary(value: unknown): { ok: true; summary: string } | { ok: false; error: string } {
+  const summary = typeof value === 'string' ? value.trim() : '';
   if (!summary) {
     return {
       ok: false,
@@ -79,24 +119,15 @@ export function validateGoalAppraisal(
       error: `summary is too long (${summary.length} chars, max ${MAX_APPRAISAL_SUMMARY}). Summarise it.`,
     };
   }
-  const missing = checkMissing(args.missing, verdict as GoalAppraisalVerdictName);
-  if (!missing.ok) return missing;
-  const named = verdict === 'workable' ? checkProfile(args.profile, profiles) : { ok: true as const, profile: null };
-  if (!named.ok) return named;
-  const workable = verdict === 'workable';
-  const parent = workable ? checkParent(args.parent) : { ok: true as const, parent: null };
-  if (!parent.ok) return parent;
-  const area = workable ? checkAreaPath(args.area_path, areaPaths) : { ok: true as const, areaPath: null };
-  if (!area.ok) return area;
+  return { ok: true, summary };
+}
+
+function checkKind(value: unknown): { ok: true; kind: GoalKind | null } | { ok: false; error: string } {
+  if (value === undefined || value === null) return { ok: true, kind: null };
+  if (typeof value === 'string' && GOAL_KINDS.includes(value as GoalKind)) return { ok: true, kind: value as GoalKind };
   return {
-    ok: true,
-    verdict: verdict as GoalAppraisalVerdictName,
-    summary,
-    missing: missing.missing,
-    profile: named.profile,
-    parent: parent.parent,
-    areaPath: area.areaPath,
-    investigate: asksInvestigation(verdict, args.investigate),
+    ok: false,
+    error: `kind must be one of ${GOAL_KINDS.join(', ')}. ` + GOAL_KIND_LIST,
   };
 }
 

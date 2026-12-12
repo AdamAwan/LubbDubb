@@ -10,7 +10,7 @@ import {
   type ExposureRequest,
 } from './exposure.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export class FakeEnvironmentObserver implements EnvironmentObserver {
   readonly asked: Omit<EnvironmentObservationRequest, 'command'>[] = [];

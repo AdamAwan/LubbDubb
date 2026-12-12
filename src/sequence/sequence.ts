@@ -4,7 +4,7 @@ import type { Issue, IssueRelative } from '../types.js';
 import { isContainerIssue } from '../issueRelations.js';
 import { linkEdges, type SequenceEdge } from './readiness.js';
 
-// → docs/spec/33-story-sequencing.md
+// → docs/spec/story-sequencing.md
 
 interface FeatureGroup {
   feature: IssueRelative;
@@ -24,7 +24,7 @@ interface FeatureGroup {
  * container, whose Features were the only ones sequenced before this. Once a Feature is in, every
  * child is a member whatever its own tag says, because an order over the watched half of a Feature
  * is an order over a set the operator never described. `containerWatched` narrows to the first arm.
- * → docs/spec/33-story-sequencing.md#which-features-are-asked-about
+ * → docs/spec/story-sequencing.md#which-features-are-asked-about
  */
 export function featureGroups(
   issues: readonly Issue[],

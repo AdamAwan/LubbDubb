@@ -3,6 +3,7 @@ import type {
   ConclusionAuthor,
   DeliveryAuthor,
   GoalAppraisalVerdict,
+  GoalKind,
   IssueAppraisal,
   IssueConclusion,
   IssueConclusionVerdict,
@@ -15,7 +16,7 @@ import { VERDICT_EXCLUSIONS, VERDICT_TABLES, type VerdictKind } from './verdicts
 import type { ColumnMigrations, TableRename } from './migrate.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const ISSUE_VERDICT_RENAMES: readonly TableRename[] = [{ from: 'issue_assays', to: 'issue_appraisals' }];
 
@@ -30,6 +31,7 @@ export const ISSUE_VERDICT_COLUMNS: ColumnMigrations = {
     proposed_area_path: 'TEXT',
     area_path_settled_at: 'TEXT',
     missing: 'TEXT',
+    kind: 'TEXT',
   },
 };
 
@@ -204,6 +206,7 @@ export class IssueVerdictStore {
     profileDiverges?: boolean;
     proposedParent?: number | null;
     proposedAreaPath?: string | null;
+    kind?: GoalKind | null;
   }): IssueAppraisal {
     const ts = this.ctx.now();
     const prev = this.getAppraisal(input.originRef);
@@ -221,6 +224,7 @@ export class IssueVerdictStore {
       proposedAreaPath: input.proposedAreaPath ?? null,
       parentSettledAt: null,
       areaPathSettledAt: null,
+      kind: keptKind(input.kind, prev),
       agentId: input.agentId ?? null,
       taskId: input.taskId ?? null,
       commentRef: prev && prev.goalRef === input.goalRef ? prev.commentRef : null,
@@ -229,15 +233,15 @@ export class IssueVerdictStore {
     };
     this.recordVerdict(
       'appraisal',
-      `INSERT INTO issue_appraisals (origin_ref, verdict, summary, missing, goal_ref, by, proposed_profile, profile_answered_at, proposed_parent, parent_settled_at, proposed_area_path, area_path_settled_at, agent_id, task_id, comment_ref, decided_at, updated_at)
-       VALUES (@originRef, @verdict, @summary, @missing, @goalRef, @by, @proposedProfile, @profileAnsweredAt, @proposedParent, @parentSettledAt, @proposedAreaPath, @areaPathSettledAt, @agentId, @taskId, @commentRef, @decidedAt, @updatedAt)
+      `INSERT INTO issue_appraisals (origin_ref, verdict, summary, missing, goal_ref, by, proposed_profile, profile_answered_at, proposed_parent, parent_settled_at, proposed_area_path, area_path_settled_at, kind, agent_id, task_id, comment_ref, decided_at, updated_at)
+       VALUES (@originRef, @verdict, @summary, @missing, @goalRef, @by, @proposedProfile, @profileAnsweredAt, @proposedParent, @parentSettledAt, @proposedAreaPath, @areaPathSettledAt, @kind, @agentId, @taskId, @commentRef, @decidedAt, @updatedAt)
        ON CONFLICT(origin_ref) DO UPDATE SET
          verdict=excluded.verdict, summary=excluded.summary, missing=excluded.missing, goal_ref=excluded.goal_ref,
          by=excluded.by, proposed_profile=excluded.proposed_profile,
          profile_answered_at=excluded.profile_answered_at,
          proposed_parent=excluded.proposed_parent, parent_settled_at=excluded.parent_settled_at,
          proposed_area_path=excluded.proposed_area_path,
-         area_path_settled_at=excluded.area_path_settled_at,
+         area_path_settled_at=excluded.area_path_settled_at, kind=excluded.kind,
          agent_id=excluded.agent_id, task_id=excluded.task_id,
          comment_ref=excluded.comment_ref, updated_at=excluded.updated_at`,
       { ...row, missing: JSON.stringify(row.missing) },
@@ -335,6 +339,7 @@ interface IssueAppraisalRow {
   parent_settled_at: string | null;
   proposed_area_path: string | null;
   area_path_settled_at: string | null;
+  kind: string | null;
   agent_id: string | null;
   task_id: string | null;
   comment_ref: string | null;
@@ -390,6 +395,10 @@ function parseMissing(raw: string | null | undefined): string[] {
   }
 }
 
+function keptKind(given: GoalKind | null | undefined, prev: IssueAppraisal | null): GoalKind | null {
+  return given !== undefined ? given : (prev?.kind ?? null);
+}
+
 function rowToAppraisal(r: IssueAppraisalRow): IssueAppraisal {
   return {
     originRef: r.origin_ref,
@@ -404,6 +413,7 @@ function rowToAppraisal(r: IssueAppraisalRow): IssueAppraisal {
     parentSettledAt: r.parent_settled_at ?? null,
     proposedAreaPath: r.proposed_area_path ?? null,
     areaPathSettledAt: r.area_path_settled_at ?? null,
+    kind: (r.kind as GoalKind | null) ?? null,
     agentId: r.agent_id,
     taskId: r.task_id,
     commentRef: r.comment_ref,

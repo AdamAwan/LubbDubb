@@ -20,7 +20,6 @@ function stateWith(over: Partial<AppState>): AppState {
     escalations: [],
     decisions: [],
     errors: [],
-    worldEvents: [],
     dispatchRules: [],
     jobs: [],
     world: { pullRequests: [], issues: [] },
@@ -66,11 +65,9 @@ function inputsFor(state: AppState, over: Partial<Inputs> = {}): Inputs {
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
     ...over,
   };
 }
@@ -251,7 +248,7 @@ test('taskFor tolerates an agent whose task is gone', () => {
   assert.equal(view.taskFor(view.state.agents[1]!), null);
 });
 
-test('a claimed check becomes a keyboard entry, and never a live agent', () => {
+test('a claimed check is never a live agent', () => {
   const state = stateWith({
     agents: [AGENT({ id: 'a1' })],
     validationChecks: [
@@ -267,11 +264,6 @@ test('a claimed check becomes a keyboard entry, and never a live agent', () => {
     ] as never,
   });
   const view = build(state);
-  assert.deepEqual(
-    view.deskRuns.map((d) => [d.originRef, d.checkId, d.letter, d.label]),
-    [['issue:12', 'csv-opens', 'B', 'desktop (studio)']],
-    'one entry per live claim, and nothing for a check nobody holds',
-  );
   assert.deepEqual(
     view.live.map((a) => a.id),
     ['a1'],

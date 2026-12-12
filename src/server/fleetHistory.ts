@@ -1,6 +1,6 @@
 import type { Agent, TaskSummary } from '../types.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 export const ENDED_AGENT_TAIL = 200;
 

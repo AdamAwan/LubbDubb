@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { isHarnessBranch, isOurPr, isSomeoneElsesPr } from '../src/pr/prOwnership.js';
 import { prsToSeedWatch } from '../src/pr/prWatch.js';
 import { prAttentionStatus, type PrAttentionContext } from '../src/pr/prAttention.js';
@@ -51,7 +51,6 @@ function build(overrides: Partial<Config> = {}) {
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
@@ -59,7 +58,7 @@ function build(overrides: Partial<Config> = {}) {
     maxConcurrentAgents: 3,
     ...overrides,
   });
-  return buildSystem(config, { backend: new FakePtyBackend() });
+  return buildSystem(config);
 }
 
 test('isOurPr: the provider’s answer outranks the filter and the branch shape', () => {
@@ -175,14 +174,13 @@ test('a watched bot pull request is worked as the fleet’s own', async () => {
     selfUpdate: { enabled: false } as never,
     auth: { enabled: false } as never,
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
     heartbeatIntervalMs: 999_999,
     maxConcurrentAgents: 3,
   });
-  const system = buildSystem(config, { backend: new FakePtyBackend(), worktrees: new FakeWorktreeManager() });
+  const system = buildSystem(config, { worktrees: new FakeWorktreeManager() });
   system.connector.inject({
     kind: 'new_pr',
     number: 42,

@@ -1,7 +1,7 @@
 import { botPrRiskOrigin } from '../../botPrs/riskOrigin.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/37-bot-prs.md#the-risk-summary
+// → docs/spec/bot-prs.md#the-risk-summary
 
 export function botPrRisk(s: StageContext): void {
   const run = s.botPrRiskRun;

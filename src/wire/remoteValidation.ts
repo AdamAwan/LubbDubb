@@ -32,15 +32,15 @@ export interface RemoteRunView extends RemoteRun {
   /**
    * Where the run's video can be watched, keyed on the run alone. The run carries the recording's
    * **name**; minting a URL is the server's job. Null where the run recorded nothing.
-   * → docs/spec/36-remote-validation.md#the-runs-recording
+   * → docs/spec/remote-validation.md#the-runs-recording
    */
   recordingUrl: string | null;
 }
 
 /**
- * What the gate draws about a tenant. It carries the name a surface may draw — a literal `tenant`,
- * or the *variable's* own name where the shape is `tenantEnv` — and never a `tenantEnv`'s value,
- * which goes into the spawn env and nowhere else.
+ * What the gate draws about a tenant. It carries the tenant's own name whichever shape named it — a
+ * literal `tenant`, a `tenantEnv`'s trimmed value, the operator's own config entry, or a provisioned
+ * one. → docs/spec/remote-validation.md
  */
 export interface RemoteTenantView extends TenantStanding {
   /** Whether the environment declares an `ensureTenant` or a `reseed` for the gate's own control. */
@@ -89,7 +89,7 @@ export interface RemoteSheetRowView extends RemoteSheetRow {
  * what opens a transcript, and a surface that had to walk two stores to draw a link would be a second
  * copy of the join. Both are null on a reading no run took — the press's own deterministic rows — and
  * on one whose run never got an agent.
- * → docs/spec/36-remote-validation.md#the-reading-an-agent-produced
+ * → docs/spec/remote-validation.md#the-reading-an-agent-produced
  */
 export interface RemoteReadingView extends RemoteReading {
   /** The task the run was dispatched as. */
@@ -100,7 +100,7 @@ export interface RemoteReadingView extends RemoteReading {
    * Where this row's own capture can be looked at, keyed on the run and the row. The row carries the
    * capture's **name**; minting a URL is the server's job, `ValidationCheckView.captureUrl`'s reason.
    * Null where the row handed back no screen — and on a reading no run took, which can hand none back.
-   * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+   * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
    */
   captureUrl: string | null;
 }

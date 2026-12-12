@@ -4,7 +4,7 @@ import type { CiPolicy } from '../ci/ciPolicy.js';
 import type { RuntimeControl } from '../runtimeControl.js';
 import type { ExtraMcpServer } from '../types.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 export interface ConfigChange {
   path: string;
@@ -67,6 +67,21 @@ const LIVE_ARMS: Readonly<Record<string, LiveArm>> = {
   'localValidation.browser': (next, deps) => {
     deps.running.localValidation = next.localValidation;
     deps.checkBrowser(next.localValidation.browser);
+  },
+  'localQueue.on': (next, deps) => {
+    deps.running.localQueue = next.localQueue;
+  },
+  'localQueue.url': (next, deps) => {
+    deps.running.localQueue = next.localQueue;
+  },
+  'localQueue.startLimitMs': (next, deps) => {
+    deps.running.localQueue = next.localQueue;
+  },
+  'localQueue.runLimitMs': (next, deps) => {
+    deps.running.localQueue = next.localQueue;
+  },
+  'localQueue.stallLimitMs': (next, deps) => {
+    deps.running.localQueue = next.localQueue;
   },
   featureBoard: (next, deps) => {
     deps.running.featureBoard = next.featureBoard;

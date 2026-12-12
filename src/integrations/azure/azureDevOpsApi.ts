@@ -1,7 +1,7 @@
 import type { AreaPathTree } from '../../intake/placement.js';
 import type { MergeMethod } from '../../sink/actionSink.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export interface AzureDevOpsApi {
   viewerUniqueName(): Promise<string>;
@@ -79,6 +79,9 @@ export interface AzureDevOpsApi {
   listAreaPaths(): Promise<AreaPathTree>;
   setWorkItemParent(id: number, parentId: number): Promise<void>;
   setWorkItemAreaPath(id: number, areaPath: string): Promise<void>;
+  /** Optional so the scripted clients that never write a field need not say so. */
+  /** Null removes the field's value. */
+  setWorkItemField?(id: number, field: string, value: string | null): Promise<void>;
   createPull(input: { head: string; base: string; title: string; body: string }): Promise<{ pullRequestId: number }>;
   setPullTitle(pullRequestId: number, title: string): Promise<void>;
   /** One pull request's own read: the list truncates `description`, so it cannot answer this. */
@@ -172,6 +175,7 @@ export interface AzThread {
 interface AzComment {
   id: number;
   authorUniqueName: string;
+  authorDisplayName?: string;
   content: string;
   parentCommentId: number | null;
   commentType: string;

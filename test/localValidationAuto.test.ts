@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { issueBranch } from '../src/dispatcher/issuePickup.js';
@@ -26,7 +25,6 @@ function build(auto = true): { system: System; worktrees: FakeWorktreeManager } 
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       localRunRoot: join(dir, 'local-run'),
@@ -35,7 +33,7 @@ function build(auto = true): { system: System; worktrees: FakeWorktreeManager } 
       localRun: { instruction: 'npm run dev' } as never,
       localValidation: { auto } as never,
     }),
-    { worktrees, backend: new FakePtyBackend(), gitObserver: new FakeGitObserver(), errorMirror: () => {} },
+    { worktrees, gitObserver: new FakeGitObserver(), errorMirror: () => {} },
   );
   return { system, worktrees };
 }

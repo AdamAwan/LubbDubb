@@ -28,11 +28,9 @@ function view(state: CockpitView['state'] = buildFixtureState()): CockpitView {
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 }
 

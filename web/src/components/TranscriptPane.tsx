@@ -4,7 +4,7 @@ import { feedBlocks, emptyBlockState, type BlockState } from './transcriptBlocks
 import type { ControlUsage } from '../types.js';
 import { BareButton } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const STICK_THRESHOLD = 24;
 

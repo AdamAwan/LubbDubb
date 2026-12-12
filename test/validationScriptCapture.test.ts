@@ -6,9 +6,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../src/store/store.js';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
@@ -32,8 +31,8 @@ import type { Agent, ValidationCheck, ValidationCheckInput, ValidationStep } fro
  * which acts, may go green on its own and is attributed `script` and never `spec` — and the
  * **screenshot handback**, which captures and asserts nothing and reaches a state of its own.
  *
- * → docs/spec/36-remote-validation.md#the-one-off-script
- * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+ * → docs/spec/remote-validation.md#the-one-off-script
+ * → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
  */
 
 const GOAL = 'issue:12';
@@ -76,7 +75,6 @@ function build(environments: EnvironmentConfig[]): { system: System; dir: string
       validation: { checkSets: true } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       validationRoot: join(dir, 'validation'),
@@ -86,7 +84,6 @@ function build(environments: EnvironmentConfig[]): { system: System; dir: string
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
       // A `validate` block spawns the project's own commands against a deployed store and

@@ -4,7 +4,7 @@ export interface FeatureSummary {
    * How far along, in a few words — the line a reader repeats when somebody asks how
    * the Feature is going. Null on every row written before the field existed; the
    * card draws nothing for it, and the next rewrite fills it in.
-   * → docs/spec/17-cockpit.md#how-far-along
+   * → docs/spec/cockpit.md#how-far-along
    */
   headline: string | null;
   standing: string;
@@ -14,7 +14,7 @@ export interface FeatureSummary {
   standingKey: string;
   /** The child fact lines the summary was written against; null on a row from before they were kept. */
   standingLines: string[] | null;
-  /** How many times in a row the same account was refiled. → docs/spec/05-dispatcher.md */
+  /** How many times in a row the same account was refiled. → docs/spec/dispatch.md */
   repeats: number;
   /** The standing keys that identical account was refiled at. */
   repeatKeys: string[];

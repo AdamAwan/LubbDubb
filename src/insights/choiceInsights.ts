@@ -7,7 +7,7 @@ import type {
   ValidationCheck,
 } from '../types.js';
 
-// → docs/spec/34-usage-metrics.md#who-decided
+// → docs/spec/usage-metrics.md#who-decided
 
 export type DecisionChoice =
   'pr-description' | 'plan' | 'validation-check' | 'goal-verdict' | 'watch-check' | 'state-query' | 'story-order';

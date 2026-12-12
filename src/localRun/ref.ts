@@ -1,6 +1,6 @@
 import type { PlanPart } from '../types.js';
 
-// → docs/spec/23-local-runs.md
+// → docs/spec/local-runs.md
 
 export interface LocalRunOption {
   ref: string;

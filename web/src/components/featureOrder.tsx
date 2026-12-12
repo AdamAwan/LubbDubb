@@ -61,12 +61,12 @@ export function Sequence({
         ))}
       </div>
       <Edges sequence={sequence} />
-      {/* What accepting costs. Without it the operator is agreeing to a hold whose
-          size is not on the card. */}
+      {/* What the hold costs. An unanswered order already holds what it would shape
+          (docs/spec/story-sequencing.md), so the card says what waits on this answer. */}
       <p className="cn-fb-quiet">
         {wouldHold === 0
-          ? 'Accepting holds nothing right now — everything this order puts later is already settled or in flight.'
-          : `Accepting holds ${wouldHold} of these ${open.length} stories until what they wait on has a branch.`}
+          ? 'This order holds nothing right now — everything it puts later is already settled.'
+          : `${wouldHold} of these ${open.length} stories wait on your answer. Accepting keeps them waiting until what they wait on lands; running them all starts them now.`}
       </p>
       <div className="cn-fb-seq-ctrls">
         <AsyncButton
@@ -174,7 +174,7 @@ function Order({
   );
 }
 
-function Discuss({ feature, folder }: { feature: number; folder: string }): JSX.Element | null {
+export function Discuss({ feature, folder }: { feature: number; folder: string }): JSX.Element | null {
   if (!folder) return null;
   return (
     <DesktopLink
@@ -192,7 +192,7 @@ const EDGE_SOURCE: Record<FeatureSequence['edges'][number]['source'], string> = 
   operator: 'yours',
 };
 
-function Edges({ sequence }: { sequence: FeatureSequence }): JSX.Element | null {
+export function Edges({ sequence }: { sequence: FeatureSequence }): JSX.Element | null {
   if (sequence.edges.length === 0) {
     return <p className="cn-fb-quiet">No story waits on another — the sequencer found these independent.</p>;
   }

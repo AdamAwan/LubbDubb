@@ -3,7 +3,7 @@ import type { ActionSink } from '../sink/actionSink.js';
 import { ticketAssignee } from './ticketAssignment.js';
 import { bugFilingType, filingType } from './ticketTypes.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 interface TicketFiling {
   title: string;

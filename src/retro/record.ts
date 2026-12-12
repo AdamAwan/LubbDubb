@@ -2,7 +2,7 @@ import type { Store } from '../store/store.js';
 import type { Action, Escalation } from '../types.js';
 import type { RetroDossierInput } from './dossier.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export function goalRecord(store: Store, issueOriginRef: string): RetroDossierInput {
   const issueNumber = Number(issueOriginRef.slice('issue:'.length));

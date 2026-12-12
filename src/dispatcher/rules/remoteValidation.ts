@@ -2,7 +2,7 @@ import { readOnlyDispatch } from './readOnlyDispatch.js';
 import { issueWatchGateReason } from '../issuePickup.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/36-remote-validation.md#the-dispatch--rule-remote-validation
+// → docs/spec/remote-validation.md#the-dispatch--rule-remote-validation
 
 /**
  * One code agent on one open run row. Everything it needs is a run row and a rendered string, both
@@ -46,7 +46,7 @@ export function remoteValidation(s: StageContext): void {
           }) + run.briefing,
         // The browser, already substituted with this run's own directories by the brief: the rule
         // imports nothing from `src/validation/remote/`, so what reaches it is a server and not a
-        // policy to apply. → docs/spec/36-remote-validation.md#the-browser-the-run-drives
+        // policy to apply. → docs/spec/remote-validation.md#the-browser-the-run-drives
         mcpServers: run.browser === null ? [] : [run.browser],
         remoteRun: { id: run.runId },
         originRef: run.origin,

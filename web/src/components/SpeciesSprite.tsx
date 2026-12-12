@@ -3,7 +3,7 @@ import type { PetRarity, PetSpecies, PetStage } from '../types.js';
 import { inkFor, paletteFor } from '../pets/palette.js';
 import { crackFor, dressSprite, SPRITE_PAD, spriteFor } from '../pets/sprites.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function SpeciesSprite({
   species,

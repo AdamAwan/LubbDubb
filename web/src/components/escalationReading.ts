@@ -2,7 +2,7 @@ import type { AgentAskQuestion, CaveatAnswerInput, CheckDecline, Escalation, Pro
 import { checkSetOf } from '../checkSet.js';
 import { planCaveatsOf } from '../planCaveats.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type Context = Escalation['context'];
 
@@ -62,10 +62,10 @@ export function readCard(props: CardProps) {
     body: block ? '' : bodyOf(context, proposal, prose, caveats.length > 0),
     planId: planIdOf(props),
     /* A check set is a set, not a paragraph: it rides on the proposal as structure and is drawn as rows
-       rather than through `context.detail`'s markdown. → docs/spec/17-cockpit.md */
+       rather than through `context.detail`'s markdown. → docs/spec/cockpit.md */
     checkSet: checkSetOf(proposal),
     /* What accepting and rejecting a check set do is the same on every set, so it is kept but folded
-       under the checks it is about. → docs/spec/17-cockpit.md#a-check-set-ask-is-named-by-its-checks */
+       under the checks it is about. → docs/spec/cockpit.md#a-check-set-ask-is-named-by-its-checks */
     bodyFolded: proposal?.kind === 'validation_plan',
     /* The goal number, from the escalation's context or from the origin it was
        raised on. Both spell the same goal, and only the first is always set: a card

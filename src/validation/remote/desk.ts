@@ -15,7 +15,7 @@ import { noSheetReason, sheetRows, type SheetRowPlan } from './sheet.js';
 import type { StateQueryDesk } from './stateQueries.js';
 import { resolveTenant, type OperatorTenants, type TenantEnvironment } from './tenants.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 const SWEPT =
   'the agent dispatched to run it ended without reporting — its transcript says what happened. ' +
@@ -28,14 +28,14 @@ interface RemoteValidationDeskDeps {
   probeIntervalMs: number;
   /**
    * `remoteValidation.scriptGraceMs` — how long a one-off script's source outlives the goal's
-   * delivery. → docs/spec/36-remote-validation.md#the-one-off-script
+   * delivery. → docs/spec/remote-validation.md#the-one-off-script
    */
   scriptGraceMs: number;
   /**
    * How a captured screen is put in front of somebody who never opens the cockpit. The image half is
    * `Partial` because it is a capability only some providers have — Azure DevOps has an attachment
    * API and GitHub has none — and a caller has a working answer either way.
-   * → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+   * → docs/spec/integrations.md#uploading-an-image-to-a-ticket
    */
   sink: ActionSink & Partial<IssueImageSink>;
   /** Where a goal's validation directory is, which is where a capture outlives the run that took it. */
@@ -45,7 +45,7 @@ interface RemoteValidationDeskDeps {
   /**
    * How a posted capture's link is built, installed by `buildApp` because minting the capability
    * needs the server's key. Absent — or answering null — the comment still goes up, carrying the
-   * prose alone. → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+   * prose alone. → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
    */
   captureLink?: CaptureLink;
   errors?: ErrorRecorder;
@@ -79,7 +79,7 @@ export class RemoteValidationDesk {
    * The server's own capability signer, handed over once the HTTP app exists. It is installed rather
    * than constructed because the artifact key is minted in `buildApp` and the harness is built before
    * it; nothing here is worse for arriving late, because a pulse that runs first simply posts the
-   * prose. → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+   * prose. → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
    *
    * @public the seam `buildApp` hands the capture link to this desk through
    */
@@ -97,7 +97,7 @@ export class RemoteValidationDesk {
   }
 
   /**
-   * → docs/spec/36-remote-validation.md#setting-one-up-by-hand
+   * → docs/spec/remote-validation.md#setting-one-up-by-hand
    *
    * @public the seam the `…/sheet` route reaches
    */
@@ -200,7 +200,7 @@ export class RemoteValidationDesk {
    * screen is waiting, so an upload that throws is recorded and falls back — never rethrown into the
    * caller, where it would leave the row unposted and retry the same failing upload every pulse for
    * ever. The comment that follows is a worse answer, not no answer.
-   * → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+   * → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
    */
   private async attach(number: number, capture: PostableCapture): Promise<string | null> {
     const { sink, errors } = this.deps;
@@ -341,7 +341,7 @@ export class RemoteValidationDesk {
   /**
    * The selected rows a press is about to read, their causes re-folded first. A row whose source has
    * left the fold — a check declined or superseded since assembly — is not among them.
-   * → docs/spec/36-remote-validation.md#the-press
+   * → docs/spec/remote-validation.md#the-press
    *
    * @public the seam the press re-derives its rows' causes through
    */
@@ -410,7 +410,7 @@ export class RemoteValidationDesk {
   /**
    * Rows the fold holds and the sheet does not yet — a check authored since the sheet was assembled.
    * Added as the assembly adds them, and never removed: a row whose source left the fold is skipped by
-   * the press instead. → docs/spec/36-remote-validation.md#the-ok
+   * the press instead. → docs/spec/remote-validation.md#the-ok
    *
    * @public the seam the OK brings its page up to date through
    */

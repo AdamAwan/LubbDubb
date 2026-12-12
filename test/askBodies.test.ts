@@ -31,11 +31,9 @@ function view(state: CockpitView['state'] = buildFixtureState()): CockpitView {
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 }
 
@@ -84,7 +82,7 @@ test('a validate ask draws one check in full — the first still owed — and th
   /* The sheet is a queue, not a table: nine checks drawn open together is nine checks' worth of
      prose and controls competing for a decision that is always about one of them. So exactly one
      row is full, and it is the head of the queue rather than whichever the operator last touched.
-     → docs/spec/17-cockpit.md#a-sheet-of-checks-is-a-queue */
+     → docs/spec/cockpit.md#a-sheet-of-checks-is-a-queue */
   const full = html.split('pm-vrow open').length - 1;
   assert.equal(full, 1, 'the ask draws more than one check in full');
   const lines = html.split('class="vq-line ').length - 1;
@@ -99,11 +97,27 @@ test('a validate ask offers a conversation in place of Done and Decline', () => 
   const html = decode(askBody(v, validateRow(v)));
   /* The row settles itself once nothing is owed, so the only reason it is still standing is a check
      that is not good enough — and that is a conversation, not a button.
-     → docs/spec/17-cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal */
+     → docs/spec/cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal */
   assert.doesNotMatch(html, />Done</, 'Done dismisses an ask that settles itself');
   assert.doesNotMatch(html, />Decline</, 'Decline dismisses an ask that settles itself');
   assert.match(html, /Stuck\? Talk it through/);
-  assert.match(html, /claude:\/\/code\/new\?q=%2Flubbdubb%3Aask\+395\+/, 'the talk opens on the goal’s own ask skill');
+  assert.doesNotMatch(html, /lubbdubb%3Aask/, 'the talk goes through the listen loop, not a one-off chat');
+});
+
+test('both conversations on a self-settling ask go through the listen loop', () => {
+  /* → docs/spec/needs-you.md#the-claude-button */
+  const off = buildFixtureState();
+  off.listener = { state: 'off', on: null, queued: 0, sent: [] };
+  for (const [kind, label] of [
+    ['validate', 'Stuck? Talk it through'],
+    ['close_out', 'Not ready? Talk it through'],
+  ] as const) {
+    const v = view(off);
+    const html = decode(askBody(v, rowOfKind(v, kind)));
+    assert.ok(html.includes(`${label} ↗`), `${kind}: no listen link`);
+    assert.match(html, /q=%2Flubbdubb%3Alisten/, `${kind}: does not open the listen loop`);
+    assert.doesNotMatch(html, /lubbdubb%3Aask/, `${kind}: opens a one-off chat`);
+  }
 });
 
 test('a validate ask draws the run strip above the checks, not the desk’s prose', () => {
@@ -160,7 +174,7 @@ test('on the goal page an ask that is about the checks does not draw them a seco
     assert.ok(live.length > 0, `the goal the ${kind} row is about has no checks`);
     /* The rows are a pane away on this surface, and drawn here too they are a second live copy of
        one control — above the tab row, pushing it off the screen.
-       → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+       → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
     assert.ok(!html.includes('pm-vrow'), `the ${kind} ask redraws the check sheet on the goal page`);
     assert.ok(
       html.includes(`The ${live.length} check`) || html.includes('The 1 check'),
@@ -186,6 +200,8 @@ test('the runway ask lists the items it is asking to be put in play, with the co
         id: 'hum-supply',
         title: 'The fleet is waiting on you, not on work',
         detail: 'Nothing is eligible for pickup and 2 of 4 slots are empty. 4 open issues nobody has watched.',
+        whyYou: null,
+        blocking: null,
         originRef: null,
         partId: null,
         kind: 'supply' as const,
@@ -239,7 +255,7 @@ test('an assigned pull request draws its waiting threads and its reasons apart',
    draws a row per ask now and the whole of one is the ask panel's, drawn by this
    same `needBody` — so the rules they are about are asserted here, where the
    body is, rather than lost with the band.
-   → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+   → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
 
 test('a profile proposal is answered on the ask, both ways', () => {
   const state = buildFixtureState();

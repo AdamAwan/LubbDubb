@@ -1,7 +1,7 @@
 import type { PrThreadMessage, PullRequest, WorldSnapshot } from '../types.js';
 import { basePrOf, inheritedCiFailure, prHealth, prState } from '../pr/prHealth.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const WORLD_READ_KINDS = ['pr', 'issue'] as const;
 

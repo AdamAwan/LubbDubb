@@ -3,15 +3,32 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { SCHEMA } from './schema.js';
 import { createPrepare, systemClock, type Clock, type ReadObserver, type StoreContext } from './context.js';
-import { dropRetiredTables, ensureColumns, rebuildTables, renameTables, tableExists } from './migrate.js';
+import {
+  dropRetiredShapes,
+  dropRetiredTables,
+  ensureColumns,
+  rebuildTables,
+  renameTables,
+  tableExists,
+  type RetiredShape,
+} from './migrate.js';
 import { POOL_RETIRED_TABLES, PoolStore } from './pool.js';
-import { backfillTaskDispatchKind, TaskStore, TASK_COLUMNS } from './tasks.js';
+import { backfillTaskDispatchKind, TaskStore, TASK_REBUILDS } from './tasks.js';
 import { JobStore, JOB_COLUMNS } from './jobs.js';
 import { JobScheduleStore, JOB_SCHEDULE_COLUMNS } from './schedules.js';
-import { PauseStore } from './pauses.js';
+import { PauseStore, PAUSE_COLUMNS } from './pauses.js';
+import { ListenStore } from './listen.js';
 import { HandledStore } from './handled.js';
-import { EjectionStore, EJECTION_COLUMNS } from './ejections.js';
+import { SupervisorStore, SUPERVISOR_COLUMNS } from './supervisor.js';
+import { FeatureSupervisorStore, FEATURE_SUPERVISOR_COLUMNS } from './featureSupervisors.js';
+import { ModuleSupervisorStore, MODULE_SUPERVISOR_COLUMNS } from './moduleSupervisors.js';
+import { ShelfStore, SHELF_COLUMNS } from './shelves.js';
 import { PriorityStore } from './priority.js';
+import { RankingStore } from './rankings.js';
+import { StandupStore } from './standups.js';
+import { SignalStore } from './signals.js';
+import { SourceReadStore } from './sourceReads.js';
+import { ReadQuestionStore } from './readQuestions.js';
 import { ProfileOverrideStore } from './profileOverrides.js';
 import { RemedyStore } from './remedies.js';
 import { McpCallStore } from './mcpCalls.js';
@@ -22,7 +39,8 @@ import { AppErrorTriageStore } from './appErrorTriage.js';
 import { LessonStore } from './lessons.js';
 import { SurfaceReachStore } from './surfaceReach.js';
 import { declineRetiredOutcomeRows, HumanTaskStore, HUMAN_TASK_COLUMNS, indexHumanTasksByKind } from './humanTasks.js';
-import { absorbSinglePlanStatus, backfillWholePlanParts, PlanStore, PLAN_COLUMNS } from './plans.js';
+import { PlanStore, PLAN_COLUMNS, settleChecksFromBeforeTheColumn } from './plans.js';
+import { absorbSinglePlanStatus, backfillWholePlanParts } from './rows/planBackfills.js';
 import {
   releaseValidationPlansFromBeforeTheGate,
   ValidationStore,
@@ -36,12 +54,18 @@ import { UpgradeStore } from './upgrades.js';
 import { openPetsFromBeforeEggs, PetStore, PET_COLUMNS } from './pets.js';
 import { InstructionStore } from './instructions.js';
 import { AgentStore, AGENT_COLUMNS } from './agents.js';
+import { AgentSpanStore } from './agentSpans.js';
+import { SendBackStore } from './sendBacks.js';
+import { FindingStore } from './findings.js';
+import { LabelStore } from './labels.js';
 import { TranscriptStore } from './transcripts.js';
+import { moveTextOutOfTables, openTextFiles, textFilesRoot, type TextFiles } from './textFiles.js';
 import { EscalationStore } from './escalations.js';
 import { StackLandingStore } from './landings.js';
 import { BranchReapStore } from './branchReaps.js';
 import { ENVIRONMENT_COLUMNS, EnvironmentStore, repairPartRefGoals } from './environments.js';
 import { dateInterruptionsFromBeforeTheStamp, LocalRunStore, LOCAL_RUN_COLUMNS } from './localRuns.js';
+import { LocalQueueStore, LOCAL_QUEUE_COLUMNS } from './localQueue.js';
 import {
   LocalValidationStore,
   LOCAL_VALIDATION_COLUMNS,
@@ -81,7 +105,7 @@ import { PrDescriptionStore, PR_DESCRIPTION_COLUMNS } from './prDescriptions.js'
 import { consumeIntentsForExistingSheets, RemoteIntentStore, REMOTE_INTENT_COLUMNS } from './remoteIntents.js';
 import type { CostDelta } from '../types.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 const REVIEW_PACK_RETIRED_TABLES: readonly string[] = ['review_packs', 'review_marks', 'review_pack_shares'];
 
@@ -105,8 +129,40 @@ const OBSTACLE_RETIRED_TABLES: readonly string[] = [
   'obstacle_suggestions',
 ];
 
-function migrate(db: Database.Database, clock: Clock): void {
+const CLAIM_FOLD_RETIRED_TABLES: readonly string[] = ['lessons'];
+
+const EJECTION_RETIRED_TABLES: readonly string[] = ['ejections'];
+
+const UNDROPPED_RETIRED_TABLES: readonly string[] = [
+  'connector_events',
+  'pr_review_intake',
+  'knowledge_facts',
+  'knowledge_asks',
+  'knowledge_contradictions',
+  'knowledge_corroborations',
+  'knowledge_graduations',
+  'knowledge_similarities',
+];
+
+const CLAIM_FOLD_RETIRED_SHAPES: readonly RetiredShape[] = [
+  { table: 'findings', detect: (columns) => columns.includes('agent_id') && !columns.includes('subject') },
+];
+
+/** Links each goal's question passed up before the column to the feature question it was copied from. */
+function linkPassedUpQuestions(db: Database.Database): void {
+  db.exec(`UPDATE module_questions SET from_question = (
+    SELECT f.id FROM feature_questions f
+    WHERE f.feature = module_questions.feature AND f.goal = module_questions.goal
+      AND f.prompt = module_questions.prompt AND f.status = 'passed_up'
+      AND f.settled_at <= module_questions.created_at
+    ORDER BY f.settled_at DESC, f.id DESC LIMIT 1
+  ) WHERE goal IS NOT NULL AND from_question IS NULL`);
+}
+
+function migrate(db: Database.Database, clock: Clock, files: StoreFiles): void {
+  moveTextOutOfTables(db, files);
   renameTables(db, ISSUE_VERDICT_RENAMES);
+  dropRetiredShapes(db, CLAIM_FOLD_RETIRED_SHAPES);
   dropRetiredTables(db, [
     ...POOL_RETIRED_TABLES,
     ...REMOTE_VALIDATION_RETIRED_TABLES,
@@ -114,15 +170,18 @@ function migrate(db: Database.Database, clock: Clock): void {
     ...PREDICTION_RETIRED_TABLES,
     ...GOAL_CRITERIA_RETIRED_TABLES,
     ...OBSTACLE_RETIRED_TABLES,
+    ...CLAIM_FOLD_RETIRED_TABLES,
+    ...EJECTION_RETIRED_TABLES,
+    ...UNDROPPED_RETIRED_TABLES,
   ]);
   const intentsAreNew = !tableExists(db, 'remote_run_intents');
-  rebuildTables(db, [...VALIDATION_REBUILDS, ...GRAPH_REBUILDS], () => db.exec(SCHEMA));
+  rebuildTables(db, [...VALIDATION_REBUILDS, ...GRAPH_REBUILDS, ...TASK_REBUILDS], () => db.exec(SCHEMA));
   const addedColumns: string[] = [];
   for (const columns of [
-    TASK_COLUMNS,
     AGENT_COLUMNS,
     DECISION_COLUMNS,
     HUMAN_TASK_COLUMNS,
+    PAUSE_COLUMNS,
     PLAN_COLUMNS,
     VALIDATION_COLUMNS,
     JOB_COLUMNS,
@@ -132,6 +191,7 @@ function migrate(db: Database.Database, clock: Clock): void {
     TICKET_COLUMNS,
     PET_COLUMNS,
     LOCAL_RUN_COLUMNS,
+    LOCAL_QUEUE_COLUMNS,
     LOCAL_VALIDATION_COLUMNS,
     ENVIRONMENT_COLUMNS,
     WATCH_COLUMNS,
@@ -142,17 +202,22 @@ function migrate(db: Database.Database, clock: Clock): void {
     PR_THREAD_LABEL_COLUMNS,
     SCRATCH_COLUMNS,
     SEQUENCE_COLUMNS,
-    EJECTION_COLUMNS,
+    SHELF_COLUMNS,
     PR_DESCRIPTION_COLUMNS,
     APP_ERROR_COLUMNS,
+    SUPERVISOR_COLUMNS,
+    MODULE_SUPERVISOR_COLUMNS,
+    FEATURE_SUPERVISOR_COLUMNS,
   ]) {
     addedColumns.push(...ensureColumns(db, columns));
   }
   indexHumanTasksByKind(db);
   if (addedColumns.includes('pets.opened_at')) openPetsFromBeforeEggs(db);
+  if (addedColumns.includes('plans.feature_check')) settleChecksFromBeforeTheColumn(db, clock());
   if (addedColumns.includes('validation_plans.released_at')) releaseValidationPlansFromBeforeTheGate(db);
   if (addedColumns.includes('local_runs.interrupted_at')) dateInterruptionsFromBeforeTheStamp(db, clock());
   if (addedColumns.includes('local_validations.fix_ticket_ref')) settleTicketsFromBeforeTheColumn(db);
+  if (addedColumns.includes('module_questions.from_question')) linkPassedUpQuestions(db);
   deleteRetiredWatchProposals(db);
   if (intentsAreNew)
     consumeIntentsForExistingSheets(
@@ -164,7 +229,7 @@ function migrate(db: Database.Database, clock: Clock): void {
       }[],
     );
   // The watch's signals and measures were sheet rows once; nothing writes one now, so this is a no-op
-  // after the first boot. → docs/spec/36-remote-validation.md#the-watch-is-not-on-the-sheet
+  // after the first boot. → docs/spec/remote-validation.md#the-watch-is-not-on-the-sheet
   db.exec(`DELETE FROM remote_sheet_rows WHERE kind IN ('signal', 'measure');
            DELETE FROM remote_readings WHERE row_id LIKE 'watch:%';`);
   adoptFloorCompletions(db);
@@ -175,15 +240,43 @@ function migrate(db: Database.Database, clock: Clock): void {
   repairPartRefGoals(db);
 }
 
+interface StoreFiles {
+  transcripts: TextFiles;
+  prompts: TextFiles;
+}
+
+function openContext(
+  dbPath: string,
+  clock: Clock,
+  reads: ReadObserver | undefined,
+): { ctx: StoreContext; files: StoreFiles } {
+  const root = textFilesRoot(dbPath);
+  const files = { transcripts: openTextFiles(root, 'transcripts'), prompts: openTextFiles(root, 'task-prompts') };
+  const db = openDatabase(dbPath);
+  migrate(db, clock, files);
+  if (dbPath !== ':memory:' && db.pragma('auto_vacuum', { simple: true }) !== AUTO_VACUUM_INCREMENTAL)
+    db.exec('VACUUM');
+  return { ctx: { db, now: clock, prep: createPrepare(db, reads) }, files };
+}
+
 export class Store {
   private readonly db: Database.Database;
   readonly tasks: TaskStore;
   readonly jobs: JobStore;
   readonly schedules: JobScheduleStore;
   readonly priority: PriorityStore;
+  readonly rankings: RankingStore;
+  readonly standups: StandupStore;
+  readonly signals: SignalStore;
+  readonly reads: SourceReadStore;
+  readonly readQuestions: ReadQuestionStore;
   readonly pauses: PauseStore;
+  readonly listen: ListenStore;
   readonly handled: HandledStore;
-  readonly ejections: EjectionStore;
+  readonly supervisor: SupervisorStore;
+  readonly features: FeatureSupervisorStore;
+  readonly modules: ModuleSupervisorStore;
+  readonly shelves: ShelfStore;
   readonly profileOverrides: ProfileOverrideStore;
   readonly remedies: RemedyStore;
   readonly mcpCalls: McpCallStore;
@@ -201,6 +294,10 @@ export class Store {
   readonly scratch: ScratchStore;
   readonly rateLimits: RateLimitStore;
   readonly agents: AgentStore;
+  readonly agentSpans: AgentSpanStore;
+  readonly sendBacks: SendBackStore;
+  readonly findings: FindingStore;
+  readonly labels: LabelStore;
   readonly transcripts: TranscriptStore;
   readonly escalations: EscalationStore;
   readonly landings: StackLandingStore;
@@ -211,6 +308,7 @@ export class Store {
   readonly remoteIntents: RemoteIntentStore;
   readonly localRuns: LocalRunStore;
   readonly localValidations: LocalValidationStore;
+  readonly localQueue: LocalQueueStore;
   readonly prWatchSeeds: PrWatchSeedStore;
   readonly workItemLinks: WorkItemLinkStore;
   readonly reviewWaits: ReviewWaitStore;
@@ -241,20 +339,24 @@ export class Store {
   readonly pool: PoolStore;
 
   constructor(dbPath: string, clock: Clock = systemClock, reads?: ReadObserver) {
-    if (dbPath !== ':memory:') mkdirSync(dirname(dbPath), { recursive: true });
-    this.db = new Database(dbPath);
-    this.db.pragma('auto_vacuum = INCREMENTAL');
-    this.db.pragma('journal_mode = WAL');
-    this.db.pragma('foreign_keys = ON');
-    migrate(this.db, clock);
-    const ctx: StoreContext = { db: this.db, now: clock, prep: createPrepare(this.db, reads) };
-    this.tasks = new TaskStore(ctx);
+    const { ctx, files } = openContext(dbPath, clock, reads);
+    this.db = ctx.db;
+    this.tasks = new TaskStore(ctx, files.prompts);
     this.jobs = new JobStore(ctx);
     this.schedules = new JobScheduleStore(ctx);
     this.priority = new PriorityStore(ctx);
+    this.rankings = new RankingStore(ctx);
+    this.standups = new StandupStore(ctx);
+    this.signals = new SignalStore(ctx);
+    this.reads = new SourceReadStore(ctx);
+    this.readQuestions = new ReadQuestionStore(ctx);
     this.pauses = new PauseStore(ctx);
+    this.listen = new ListenStore(ctx);
     this.handled = new HandledStore(ctx);
-    this.ejections = new EjectionStore(ctx);
+    this.supervisor = new SupervisorStore(ctx);
+    this.features = new FeatureSupervisorStore(ctx);
+    this.modules = new ModuleSupervisorStore(ctx);
+    this.shelves = new ShelfStore(ctx);
     this.profileOverrides = new ProfileOverrideStore(ctx);
     this.pool = new PoolStore(ctx);
     this.remedies = new RemedyStore(ctx);
@@ -272,8 +374,12 @@ export class Store {
     this.instructions = new InstructionStore(ctx);
     this.scratch = new ScratchStore(ctx);
     this.rateLimits = new RateLimitStore(ctx);
+    this.agentSpans = new AgentSpanStore(ctx);
+    this.sendBacks = new SendBackStore(ctx);
+    this.findings = new FindingStore(ctx);
+    this.labels = new LabelStore(ctx);
     this.agents = new AgentStore(ctx);
-    this.transcripts = new TranscriptStore(ctx);
+    this.transcripts = new TranscriptStore(files.transcripts);
     this.escalations = new EscalationStore(ctx);
     this.landings = new StackLandingStore(ctx);
     this.branchReaps = new BranchReapStore(ctx);
@@ -283,6 +389,7 @@ export class Store {
     this.remoteIntents = new RemoteIntentStore(ctx);
     this.localRuns = new LocalRunStore(ctx);
     this.localValidations = new LocalValidationStore(ctx);
+    this.localQueue = new LocalQueueStore(ctx);
     this.prWatchSeeds = new PrWatchSeedStore(ctx);
     this.workItemLinks = new WorkItemLinkStore(ctx);
     this.reviewWaits = new ReviewWaitStore(ctx);
@@ -322,7 +429,7 @@ export class Store {
   }
 
   reclaimFreePages(pages: number): number {
-    if (this.db.pragma('auto_vacuum', { simple: true }) !== 2) return 0;
+    if (this.db.pragma('auto_vacuum', { simple: true }) !== AUTO_VACUUM_INCREMENTAL) return 0;
     this.db.exec(`PRAGMA incremental_vacuum(${String(Math.max(1, Math.floor(pages)))})`);
     return this.db.pragma('freelist_count', { simple: true }) as number;
   }
@@ -336,4 +443,21 @@ export class Store {
       ...this.localRuns.listLocalRunCostDeltasSince(sinceIso),
     ].sort((a, b) => a.at.localeCompare(b.at));
   }
+}
+
+const AUTO_VACUUM_INCREMENTAL = 2;
+const CACHE_KIB = 64 * 1024;
+const MMAP_BYTES = 256 * 1024 * 1024;
+
+function openDatabase(dbPath: string): Database.Database {
+  if (dbPath !== ':memory:') mkdirSync(dirname(dbPath), { recursive: true });
+  const db = new Database(dbPath);
+  db.pragma('auto_vacuum = INCREMENTAL');
+  db.pragma('journal_mode = WAL');
+  db.pragma('synchronous = NORMAL');
+  db.pragma(`cache_size = -${String(CACHE_KIB)}`);
+  db.pragma(`mmap_size = ${String(MMAP_BYTES)}`);
+  db.pragma('temp_store = MEMORY');
+  db.pragma('foreign_keys = ON');
+  return db;
 }

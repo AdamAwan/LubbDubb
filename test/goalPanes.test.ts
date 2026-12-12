@@ -5,12 +5,12 @@ import {
   buildGoalPage,
   buildGoalNav,
   checkTally,
-  goalTabCarrier,
   goalTabTitle,
   obligationChoices,
   pickedGoalTab,
   type GoalPageView,
 } from '../web/src/view/goalPage.js';
+import { goalTabCarrier } from '../web/src/view/goalPaneRules.js';
 
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
 

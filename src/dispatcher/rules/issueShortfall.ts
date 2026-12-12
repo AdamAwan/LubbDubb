@@ -6,7 +6,7 @@ import { issueOrigin } from '../../plans/planning.js';
 import { planIssueNumber } from '../../plans/parts.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `issue-shortfall`)
+// → docs/spec/dispatch.md (rule `issue-shortfall`)
 
 export function issueShortfall(s: StageContext): void {
   const { ctx } = s;

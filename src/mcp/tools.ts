@@ -31,6 +31,7 @@ import { reviewRoute } from './tools/reviewRoute.js';
 import { splitAssess } from './tools/splitAssess.js';
 import { prDescribe } from './tools/prDescribe.js';
 import { descriptionReview } from './tools/descriptionReview.js';
+import { prAnswers } from './tools/prAnswers.js';
 import { scratchAppend } from './tools/scratchAppend.js';
 import { scratchRead } from './tools/scratchRead.js';
 import { discussionAdd } from './tools/discussionAdd.js';
@@ -45,8 +46,11 @@ import { localValidationReport } from './tools/localValidationReport.js';
 import { watchPlan } from './tools/watchPlan.js';
 import { stateDeclare } from './tools/stateDeclare.js';
 import { worldRead } from './tools/worldRead.js';
+import { evidenceRecord } from './tools/evidenceRecord.js';
+import { localQueueReport } from './tools/localQueueReport.js';
+import { localQueueStep } from './tools/localQueueStep.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const TOOLS: Record<McpToolName, ToolFactory> = {
   plan_submit: planSubmit,
@@ -90,8 +94,12 @@ const TOOLS: Record<McpToolName, ToolFactory> = {
   split_assess: splitAssess,
   pr_describe: prDescribe,
   description_review: descriptionReview,
+  pr_answers: prAnswers,
   report_remedy: reportRemedy,
   lesson_conclude: lessonConclude,
+  evidence_record: evidenceRecord,
+  local_queue_step: localQueueStep,
+  local_queue_report: localQueueReport,
 };
 
 export function buildTools(deps: McpToolDeps, identity: McpIdentity): McpTool[] {

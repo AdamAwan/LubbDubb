@@ -4,11 +4,10 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import { Store } from '../src/store/store.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentObserver, watchRow } from '../src/environments/fakeObserver.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
@@ -31,7 +30,7 @@ import type {
   WatchPlanRecord,
 } from '../src/types.js';
 
-// → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+// → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
 
 const NOW = '2025-01-01T00:00:00.000Z';
 const GOAL = 'issue:12';
@@ -85,7 +84,6 @@ function build(observer = new FakeEnvironmentObserver(ANSWERS), environments = [
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -94,7 +92,6 @@ function build(observer = new FakeEnvironmentObserver(ANSWERS), environments = [
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       environmentObserver: observer,
       environmentProber: new FakeEnvironmentProber(),
       gitObserver: new FakeGitObserver(),
@@ -440,6 +437,9 @@ function plan(): Plan {
     evidence: [],
     document: null,
     watchHint: { intents: [{ kind: 'signal', source: 'logs', says: 'Job X stops timing out', why: null }] },
+    conflicts: null,
+    featureReview: null,
+    featureCheck: null,
     statusCommentRef: null,
     createdAt: NOW,
     updatedAt: NOW,

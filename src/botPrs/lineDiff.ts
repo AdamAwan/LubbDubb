@@ -1,4 +1,4 @@
-// → docs/spec/37-bot-prs.md#what-the-agent-is-given
+// → docs/spec/bot-prs.md#what-the-agent-is-given
 
 const CONTEXT = 3;
 const MAX_LINES = 2_000;

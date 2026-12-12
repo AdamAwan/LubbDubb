@@ -3,7 +3,7 @@ import { describeCheckBranch } from '../../pr/prDescription.js';
 import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking
+// → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking
 
 export function prDescriptionCheck(s: StageContext): void {
   const { ctx } = s;
@@ -32,14 +32,15 @@ export function prDescriptionCheck(s: StageContext): void {
           type: 'dispatch_code_agent',
           ...readOnlyDispatch(branch, pr.branch),
           title,
-          prompt: s.templates.render('pr-description-check', {
-            number: pr.number,
-            title: pr.title,
-            branch: pr.branch,
-            base: pr.baseBranch ?? s.defaultBranch,
-            id: waiting.versionId,
-            description: waiting.text,
-          }),
+          prompt:
+            s.templates.render('pr-description-check', {
+              number: pr.number,
+              title: pr.title,
+              branch: pr.branch,
+              base: pr.baseBranch ?? s.defaultBranch,
+              id: waiting.versionId,
+              description: waiting.text,
+            }) + s.signalsNote(part.issueNumber, 'description', s.now),
           originRef: origin,
           originTitle: pr.title,
           originSummary: `PR #${pr.number} on branch ${pr.branch}`,

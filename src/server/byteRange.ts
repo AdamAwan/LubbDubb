@@ -1,4 +1,4 @@
-// → docs/spec/16-http-api.md#byte-ranges
+// → docs/spec/http-api.md#byte-ranges
 
 export type ByteRange = { start: number; end: number } | null | 'unsatisfiable';
 

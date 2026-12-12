@@ -3,7 +3,7 @@ import type { Decision } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const DECISION_COLUMNS: ColumnMigrations = {
   decisions: {
@@ -15,7 +15,11 @@ export const DECISION_COLUMNS: ColumnMigrations = {
 export class DecisionStore {
   constructor(private readonly ctx: StoreContext) {}
 
-  recordDecision(input: Omit<Decision, 'id' | 'createdAt' | 'rule' | 'admission'>): Decision {
+  /** `taskId` is the task an executed dispatch started, for the trace. */
+  recordDecision({
+    taskId = null,
+    ...input
+  }: Omit<Decision, 'id' | 'createdAt' | 'rule' | 'admission'> & { taskId?: string | null }): Decision {
     const decision: Decision = {
       id: `dec_${nanoid(10)}`,
       createdAt: this.ctx.now(),
@@ -37,7 +41,53 @@ export class DecisionStore {
         decision.admission,
         decision.createdAt,
       );
+    if (taskId !== null)
+      this.ctx.prep(`INSERT INTO decision_links (decision_id, task_id) VALUES (?, ?)`).run(decision.id, taskId);
     return decision;
+  }
+
+  getDecision(id: string): Decision | null {
+    const row = this.ctx.prep(`SELECT * FROM decisions WHERE id = ?`).get(id) as DecisionRow | undefined;
+    return row ? rowToDecision(row) : null;
+  }
+
+  /** The decision that started a task, where one was recorded with it. */
+  decisionForTask(taskId: string): Decision | null {
+    const row = this.ctx
+      .prep(
+        `SELECT d.* FROM decision_links l JOIN decisions d ON d.id = l.decision_id
+         WHERE l.task_id = ? ORDER BY d.created_at DESC LIMIT 1`,
+      )
+      .get(taskId) as DecisionRow | undefined;
+    return row ? rowToDecision(row) : null;
+  }
+
+  /** What a decision started and which supervisor's pick it ran, where either was recorded. */
+  linksOf(id: string): { taskId: string | null; pickId: number | null } {
+    const row = this.ctx.prep(`SELECT task_id, pick_id FROM decision_links WHERE decision_id = ?`).get(id) as
+      { task_id: string | null; pick_id: number | null } | undefined;
+    return { taskId: row?.task_id ?? null, pickId: row?.pick_id ?? null };
+  }
+
+  /** Records that a decision was the executor's outcome for a supervisor's pick. */
+  linkPick(id: string, pickId: number): void {
+    this.ctx
+      .prep(
+        `INSERT INTO decision_links (decision_id, pick_id) VALUES (?, ?)
+         ON CONFLICT(decision_id) DO UPDATE SET pick_id = excluded.pick_id`,
+      )
+      .run(id, pickId);
+  }
+
+  /** The decisions the executor made for a pick, oldest first. */
+  decisionsOfPick(pickId: number): Decision[] {
+    const rows = this.ctx
+      .prep(
+        `SELECT d.* FROM decision_links l JOIN decisions d ON d.id = l.decision_id
+         WHERE l.pick_id = ? ORDER BY d.created_at, d.rowid`,
+      )
+      .all(pickId) as DecisionRow[];
+    return rows.map(rowToDecision);
   }
 
   listDecisions(limit = 200): Decision[] {
@@ -70,12 +120,15 @@ export class DecisionStore {
   }
 
   pruneDecisions(before: string, limit: number): number {
-    return this.ctx
+    const pruned = this.ctx
       .prep(
         `DELETE FROM decisions WHERE rowid IN (
            SELECT rowid FROM decisions WHERE created_at < ? LIMIT ?)`,
       )
       .run(before, limit).changes;
+    if (pruned > 0)
+      this.ctx.prep(`DELETE FROM decision_links WHERE decision_id NOT IN (SELECT id FROM decisions)`).run();
+    return pruned;
   }
 
   listDecisionsForGoal(goalRef: string, limit = 200): Decision[] {
@@ -83,10 +136,12 @@ export class DecisionStore {
       .prep(
         `SELECT * FROM decisions
          WHERE json_extract(action, '$.originRef') = ?
-            OR json_extract(action, '$.originRef') LIKE ?
+            OR (json_extract(action, '$.originRef') > ? AND json_extract(action, '$.originRef') < ?)
          ORDER BY created_at DESC LIMIT ?`,
       )
-      .all(goalRef, `${goalRef}:%`, limit) as DecisionRow[];
+      // The goal's own ref, then every `ref:…` under it: `;` is the character after `:`, so the range
+      // is the prefix, and unlike LIKE it can walk `idx_decisions_origin`.
+      .all(goalRef, `${goalRef}:`, `${goalRef};`, limit) as DecisionRow[];
     return rows.map(rowToDecision);
   }
 }

@@ -2,7 +2,7 @@ import type { RemoteSheetRow, ValidationCheck } from '../../types.js';
 import { stepArea, stepExpects } from '../steps.js';
 import type { SelectorListing } from './runner.js';
 
-// → docs/spec/36-remote-validation.md#when-a-sheet-is-assembled-and-what-runs-without-asking
+// → docs/spec/remote-validation.md#when-a-sheet-is-assembled-and-what-runs-without-asking
 
 /** What the pre-flight learned about one `check` row, before any press has been spent on it. */
 interface PreflightVerdict {
@@ -35,7 +35,7 @@ interface PreflightInput {
  * the one failure the counts cannot reach: a deleted spec lowers the executed side and the listing's
  * own denominator together, so `executed < matched` never fires and only a name somebody wrote down
  * can be missed. A check that named none is unaffected — null is *no expectation*, never *expected
- * nothing*. → docs/spec/36-remote-validation.md#an-expected-spec-the-runner-does-not-offer
+ * nothing*. → docs/spec/remote-validation.md#an-expected-spec-the-runner-does-not-offer
  *
  * Two rows are left exactly as they are. One already blocked keeps the reason it has — a kind this
  * environment does not permit is not a mismatch. And a check that **names no area** is a person's,

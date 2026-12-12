@@ -8,7 +8,7 @@ import { supersededReason } from '../admission.js';
 import type { Issue } from '../../types.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `issue-investigate`)
+// → docs/spec/dispatch.md (rule `issue-investigate`)
 
 export function issueInvestigate(s: StageContext): void {
   const { ctx } = s;

@@ -6,7 +6,7 @@ import type { TicketFiler } from '../../tickets/filing.js';
 import type { LocalValidation } from '../../types.js';
 import { findingItem } from './briefing.js';
 
-// → docs/spec/32-local-validation.md#when-it-fails
+// → docs/spec/validation.md#when-it-fails
 
 const MAX_TITLE_CHARS = 200;
 

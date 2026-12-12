@@ -5,7 +5,7 @@ import { installRoot } from '../../selfUpdate/buildStanding.js';
 import type { RouteContext } from './context.js';
 import type { FaultReports } from '../../wire.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const MAX_ENTRIES = 500;
 

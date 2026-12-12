@@ -1,6 +1,6 @@
 import type { UsageEvent } from './events.js';
 
-// → docs/spec/34-usage-metrics.md
+// → docs/spec/usage-metrics.md
 
 export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = {
   'plan.view': { label: 'Opened a plan', blurb: 'The plan page was reached' },
@@ -62,11 +62,12 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'retro.view': { label: 'Opened a retro', blurb: 'What the fleet learned on a goal was reached' },
   'scratchpad.view': { label: 'Opened the scratchpad', blurb: 'The shared notes were reached' },
   'scratchpad.edit': { label: 'Wrote in the scratchpad', blurb: 'The shared notes were changed' },
-  'insights.view': { label: 'Opened Insights', blurb: 'A reading tab was reached' },
-  'insights.filter': { label: 'Re-cut Insights', blurb: 'The window or a tab was changed' },
-  'insights.expand': { label: 'Read how Insights counts', blurb: 'A method note was opened' },
-  'pool.view': { label: 'Opened the pool', blurb: 'The cross-fleet digest was reached' },
-  'pool.filter': { label: 'Re-cut the pool', blurb: 'A fleet, a section or a day was changed' },
+  'insights.view': { label: 'Opened Insights', blurb: 'The page was reached' },
+  'watch-tab.view': { label: 'Opened Watch', blurb: 'Released goals and their readings were reached' },
+  'local-tab.view': { label: 'Opened Local', blurb: 'The local queue and what runs on this machine were reached' },
+  'watch-tab.filter': { label: 'Filtered Watch', blurb: 'The Watch tab was narrowed to one group of goals' },
+  'insights.expand': { label: 'Opened the records', blurb: 'The raw tables were unfolded' },
+  'insights.accept': { label: 'Acted on a finding', blurb: 'One of a finding’s actions was pressed' },
   'config.view': { label: 'Opened configuration', blurb: 'The settings were reached' },
   'config.edit': { label: 'Changed configuration', blurb: 'A key the harness reads was written' },
   'upgrade.view': { label: 'Opened the build', blurb: 'The harness’s own build was reached' },
@@ -130,7 +131,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
     blurb: 'Its conversation was dropped and the work queued again',
   },
   'agent.abandon': { label: 'Removed crashed work', blurb: 'A crashed agent’s work was abandoned' },
-  'agent.close': { label: 'Closed an agent', blurb: 'The drawer, the eject dialog or the ended shifts were shut' },
+  'agent.close': { label: 'Closed an agent', blurb: 'The drawer or the ended shifts were shut' },
   'local-run.expand': { label: 'Read into the local run', blurb: 'Earlier parts or its output were opened' },
   'local-run.filter': { label: 'Picked a local target', blurb: 'A goal or part was chosen in the picker' },
   'local-run.edit': { label: 'Refreshed the local run', blurb: 'The checkout was moved to its branch’s tip' },
@@ -144,8 +145,8 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'job.close': { label: 'Closed the launch desk', blurb: 'The panel was shut' },
   'retro.close': { label: 'Closed a retro', blurb: 'The retro was shut' },
   'scratchpad.close': { label: 'Closed the scratchpad', blurb: 'The notes were shut' },
-  'insights.close': { label: 'Folded a method note', blurb: 'A method note was shut' },
-  'insights.send': { label: 'Exported Insights', blurb: 'A tab was downloaded as a file' },
+  'insights.close': { label: 'Folded the records', blurb: 'The raw tables were shut' },
+  'insights.send': { label: 'Exported Insights', blurb: 'A record was downloaded as CSV' },
   'config.expand': {
     label: 'Read into configuration',
     blurb: 'Advanced keys, a prompt, the file preview or the review was opened',
@@ -167,6 +168,7 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'config.copy': { label: 'Copied a command', blurb: 'A setup or fix command was copied' },
   'config.refresh': { label: 'Reloaded configuration', blurb: 'The config was re-read from disk' },
   'config.close': { label: 'Closed configuration', blurb: 'Setup, a prompt or the advanced keys were shut' },
+  'config.open': { label: 'Opened guided setup', blurb: 'Setup was handed to Claude Code' },
   'upgrade.defer': { label: 'Snoozed an update', blurb: 'An available build or project pull was put off' },
   'upgrade.refresh': { label: 'Checked for a build', blurb: 'A fresh reading of the build was asked for' },
   'upgrade.close': { label: 'Closed the build', blurb: 'The panel was shut' },
@@ -194,6 +196,23 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   },
   'fault.waive': { label: 'Cleared the fault log', blurb: 'Every recorded fault was deleted' },
   'fault.close': { label: 'Closed the fault log', blurb: 'The panel was shut' },
+  'upstream.copy': {
+    label: 'Copied a suggestion for LubbDubb',
+    blurb: 'A scrubbed fleet suggestion was copied to send to LubbDubb’s author',
+  },
+  'upstream.open': {
+    label: 'Opened a suggestion on GitHub',
+    blurb: 'A scrubbed fleet suggestion was opened on LubbDubb’s tracker',
+  },
+  'upstream.send': {
+    label: 'Sent a suggestion to LubbDubb',
+    blurb: 'A scrubbed fleet suggestion was filed, or commented, on LubbDubb’s tracker',
+  },
+  'upstream.close': { label: 'Closed a suggestion for LubbDubb', blurb: 'The panel was shut' },
+  'insights.create': {
+    label: 'Ran the fleet’s look',
+    blurb: 'The fleet supervisor was asked to look across the fleet now',
+  },
   'signal.view': { label: 'Opened world signals', blurb: 'The feed the queue is decided off was reached' },
   'signal.close': { label: 'Closed world signals', blurb: 'The panel was shut' },
   'environment.view': {
@@ -206,6 +225,9 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'record.view': { label: 'Opened the record', blurb: 'What the harness did was reached' },
   'record.expand': { label: 'Read into the record', blurb: 'A root, or the list of goals, was opened' },
   'record.close': { label: 'Closed the record', blurb: 'The panel was shut' },
+  'roadmap.view': { label: 'Opened the roadmap', blurb: 'Where the harness is going was reached' },
+  'roadmap.expand': { label: 'Read into the roadmap', blurb: 'A stage, or a feature in one, was opened' },
+  'roadmap.close': { label: 'Closed the roadmap', blurb: 'The panel was shut' },
   'placement.accept': { label: 'Took the suggested place', blurb: 'The proposed parent or area path was applied' },
   'placement.edit': { label: 'Filed a goal elsewhere', blurb: 'A different parent or area path was picked' },
   'placement.reject': { label: 'Declined a placement', blurb: 'The goal was declared to need no parent or area path' },
@@ -213,6 +235,9 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'profile.reject': { label: 'Kept the profile', blurb: 'The appraisal’s proposed profile was declined' },
   'priority.create': { label: 'Prioritised work', blurb: 'A goal or Feature was put first in the queue' },
   'priority.undo': { label: 'Dropped a priority', blurb: 'The queue went back to its natural order' },
+  'snooze.create': { label: 'Snoozed a goal', blurb: 'A goal and its asks were set aside for now' },
+  'snooze.undo': { label: 'Woke a goal', blurb: 'A snoozed goal’s asks came back to Needs you' },
+  'cooldown.waive': { label: 'Lifted a cooldown', blurb: 'A held move was let run before its cooldown was up' },
   'intake.accept': {
     label: 'Released to planning',
     blurb: 'Planning was started, or an unclear goal declared workable',
@@ -232,6 +257,10 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'sequence.accept': { label: 'Accepted a story order', blurb: 'The proposed story sequence was accepted' },
   'sequence.reject': { label: 'Ran stories unordered', blurb: 'The proposed story sequence was declined' },
   'discussion.filter': { label: 'Re-cut a discussion', blurb: 'A kind or state filter on the Discussion tab changed' },
+  'discussion.accept': {
+    label: 'Shared an inbox entry with agents',
+    blurb: 'A private entry the inbox wrote was let into agents’ prompts',
+  },
   'watch.expand': { label: 'Opened a watch form', blurb: 'A signal or measure form was opened' },
   'watch.create': { label: 'Added a watch', blurb: 'A new signal or measure was saved and run' },
   'watch.edit': { label: 'Edited a watch', blurb: 'A check’s query or threshold was changed' },
@@ -261,6 +290,43 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   },
   'handled.undo': { label: 'Undid a handled ask', blurb: 'Something the harness did without asking was put back' },
   'handled.accept': { label: 'Checked handled asks', blurb: 'A group the harness answered itself was marked checked' },
+  'inbox.view': { label: 'Opened the Inbox', blurb: 'The page of drops and parked items was reached' },
+  'inbox.create': { label: 'Dropped something in', blurb: 'Notes, a chat or a screenshot were saved to the inbox' },
+  'inbox.accept': { label: 'Filed an inbox item', blurb: 'An item went into a story or feature’s discussion' },
+  'inbox.defer': { label: 'Parked an inbox item', blurb: 'An item went to Later, to come back with related work' },
+  'inbox.reject': { label: 'Dropped an inbox item', blurb: 'An item, drop or parked item was let go' },
+  'inbox.undo': { label: 'Undid an inbox choice', blurb: 'An item was put back to be decided again' },
+  'inbox.refresh': { label: 'Scanned Teams now', blurb: 'The Teams chats were read for the inbox ahead of schedule' },
+  'inbox.open': {
+    label: 'Made a ticket from the inbox',
+    blurb: 'An item was taken into Claude Code to be filed as a ticket',
+  },
+  'feed.view': {
+    label: 'Opened Orchestrator',
+    blurb: 'The tab of the cycles, the supervisors and every supervisor decision was reached',
+  },
+  'feed.filter': { label: 'Narrowed the feed', blurb: 'The feed was cut to one goal, or widened back to every goal' },
+  'feed.expand': {
+    label: 'Read further into the feed',
+    blurb: 'Older rows were loaded, the held new rows were shown, or a reading’s raw output was opened',
+  },
+  'feed.close': { label: 'Folded a reading', blurb: 'A piece of evidence’s raw output was folded away again' },
+  'orchestrator.filter': {
+    label: 'Switched an orchestrator view',
+    blurb: 'The Orchestrator tab’s view, a supervisor’s view or the transcript’s session was switched',
+  },
+  'orchestrator.open': {
+    label: 'Opened the orchestrator, a supervisor or a trace',
+    blurb: 'A view of the orchestrator, a goal’s supervisor or a trace was opened from another page or tab',
+  },
+  'orchestrator.edit': {
+    label: 'Opened a boss’s notes to correct',
+    blurb: 'A feature’s or a module’s supervisor notes were opened for editing',
+  },
+  'orchestrator.accept': {
+    label: 'Corrected a boss’s notes',
+    blurb: 'A feature’s or a module’s supervisor notes were rewritten from the cockpit',
+  },
   'work.view': { label: 'Opened Work', blurb: 'The tab of goals in flight, grouped by Feature, was reached' },
   'work.expand': {
     label: 'Opened a goal on Work',
@@ -280,11 +346,19 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   },
   'listen.open': {
     label: 'Opened a Claude chat',
-    blurb: 'A new chat was started from Needs you — the listen loop, or one ask or pull request',
+    blurb: 'A new chat was started on the listen loop — from Needs you, the top bar or its band',
   },
   'listen.copy': {
     label: 'Copied the listen command',
     blurb: 'The listen loop’s command was copied for a chat already open',
+  },
+  'listen.expand': {
+    label: 'Opened the listen pill',
+    blurb: 'The top bar’s listen pill was opened while no chat was listening',
+  },
+  'listen.close': {
+    label: 'Snoozed the listen band',
+    blurb: 'The band saying nobody is listening was hidden for the day, or the pill shut',
   },
   'bot-pr.view': { label: 'Opened bot pull requests', blurb: 'The dependency-bot pull request tab was reached' },
   'bot-pr.create': { label: 'Asked for a risk read', blurb: 'An agent was sent to classify the bot pull requests' },
@@ -305,9 +379,6 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'app-error.refresh': { label: 'Searched the tracker again', blurb: 'A failed search for an error key was retried' },
   'app-error.expand': { label: 'Read an app error', blurb: 'An error group’s message and stack were opened' },
   'app-error.close': { label: 'Folded an app error', blurb: 'An error group’s message and stack were folded away' },
-  'ejection.expand': { label: 'Opened a hand-back', blurb: 'The dialog for settling ejected work was opened' },
-  'ejection.accept': { label: 'Handed work back', blurb: 'Ejected work was settled' },
-  'ejection.close': { label: 'Closed a hand-back', blurb: 'The dialog was shut unsettled' },
   'theme.edit': { label: 'Picked a theme', blurb: 'A preset was chosen' },
   'theme.accept': { label: 'Saved a theme', blurb: 'The drafted theme was saved to this browser' },
   'theme.undo': { label: 'Reset the theme', blurb: 'A token, all tokens or unsaved changes were reverted' },
@@ -319,6 +390,19 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'menu.expand': { label: 'Opened the bar menu', blurb: 'The top bar’s More menu was opened' },
   'menu.close': { label: 'Closed the bar menu', blurb: 'The top bar’s More menu was shut from its button' },
   'reason.expand': { label: 'Read why a row is there', blurb: 'A row’s why-mark was pressed' },
+  'standup.create': { label: 'Asked for a standup update', blurb: 'A standup update was asked for now' },
+  'standup.copy': { label: 'Copied a standup update', blurb: 'A standup update’s text was copied to share' },
+  'home.view': { label: 'Opened Home', blurb: 'The cockpit’s home page was drawn' },
+  'home.open': { label: 'Went from Home', blurb: 'Something on Home was pressed to open where it is dealt with' },
+  'project-signals.refresh': {
+    label: 'Refreshed the project signals',
+    blurb: 'Every project signal was asked to be refreshed now',
+  },
+  'source-read.stop': { label: 'Stopped a standing read', blurb: 'A supervisor’s standing read was stopped' },
+  'source-read.send': {
+    label: 'Promoted a source script',
+    blurb: 'A local source script was sent to a worker to open a pull request into the project',
+  },
   'validation.close': { label: 'Closed a check pane', blurb: 'The Checks card or a run pane was folded away' },
   'feature.close': { label: 'Folded a feature', blurb: 'One feature’s work on the tickets page was folded' },
   'schedule.close': { label: 'Closed a schedule form', blurb: 'The new-schedule form was hidden' },
@@ -357,9 +441,5 @@ export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = 
   'discussion.open': {
     label: 'Opened a discussion',
     blurb: 'A story or feature’s discussion was opened in Claude Code, or its file in an editor',
-  },
-  'ejection.open': {
-    label: 'Opened ejected work',
-    blurb: 'The held worktree was opened in the operator’s own Claude Code',
   },
 };

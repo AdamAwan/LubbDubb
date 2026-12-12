@@ -1,11 +1,10 @@
 import type { CockpitView } from '../view/viewModel.js';
 import type { ControlUsage, EnvironmentHealthReading } from '../types.js';
 import type { CockpitActions } from '../cockpit/actions.js';
-import { fmtUsd, relTime } from '../components/util.js';
+import { age, fmtUsd, relTime } from '../components/util.js';
 import { panelUsage } from '../cockpit/usage.js';
-import { signalRows } from './WorldSignals.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface EnvironmentsReading {
   value: string;
@@ -35,7 +34,7 @@ export function environmentsReading(readings: readonly EnvironmentHealthReading[
   const title =
     rank === 3
       ? `Every environment answered well — ${read}.`
-      : `${worst.environment} ${worst.state === 'unknown' ? 'did not answer' : 'is not well'} — ${word} since ${relTime(worst.changedAt, now).replace(' ago', '')}, ${read}.${said === null || said === '' ? '' : ` ${said}`}`;
+      : `${worst.environment} ${worst.state === 'unknown' ? 'did not answer' : 'is not well'} — ${word} since ${age(worst.changedAt, now)}, ${read}.${said === null || said === '' ? '' : ` ${said}`}`;
   return {
     value: `${count} ${word}`,
     quiet: rank === 3,
@@ -150,7 +149,7 @@ interface MenuReading {
 
 interface MenuEntry extends MenuReading {
   key: string;
-  icon: 'alert' | 'rocket' | 'download' | 'globe' | 'bolt' | 'book' | 'gear';
+  icon: 'alert' | 'rocket' | 'download' | 'globe' | 'bolt' | 'book' | 'layers' | 'gear';
   label: string;
   pending?: boolean;
   usage: ControlUsage;
@@ -176,11 +175,24 @@ function envEntries(view: CockpitView, actions: CockpitActions): MenuEntry[] {
   ];
 }
 
+function roadmapEntry(actions: CockpitActions): MenuEntry {
+  return {
+    key: 'roadmap',
+    icon: 'layers',
+    label: 'Roadmap',
+    value: null,
+    tone: null,
+    quiet: false,
+    title: 'Where the harness has been and where it is going — every feature, and why it exists',
+    usage: panelUsage('roadmap'),
+    onPick: () => actions.openPanel('roadmap'),
+  };
+}
+
 export function menuEntries(view: CockpitView, actions: CockpitActions, themeUnsaved = false): MenuEntry[] {
   const faults = view.state.errors.length;
   const queued = view.state.jobs.filter((job) => job.status === 'queued').length;
   const build = buildReading(view);
-  const signals = signalRows(view).length;
   return [
     {
       key: 'faults',
@@ -217,17 +229,6 @@ export function menuEntries(view: CockpitView, actions: CockpitActions, themeUns
     },
     ...envEntries(view, actions),
     {
-      key: 'signals',
-      icon: 'bolt',
-      label: 'Signals',
-      value: `${signals}`,
-      tone: null,
-      quiet: signals === 0,
-      title: 'What the world did — the feed the queue is decided off',
-      usage: panelUsage('signals'),
-      onPick: () => actions.openPanel('signals'),
-    },
-    {
       key: 'record',
       icon: 'book',
       label: 'Record',
@@ -238,6 +239,7 @@ export function menuEntries(view: CockpitView, actions: CockpitActions, themeUns
       usage: panelUsage('record'),
       onPick: () => actions.openPanel('record'),
     },
+    roadmapEntry(actions),
     {
       key: 'config',
       icon: 'gear',

@@ -10,7 +10,7 @@ import type {
 } from '../types.js';
 import { isOwed } from './validationChecks.js';
 
-// → docs/spec/17-cockpit.md#the-validate-pane
+// → docs/spec/cockpit.md#the-validate-pane
 
 /**
  * Which of the pane's four bands a check sits in. The bands answer one question — *who has a run for
@@ -20,7 +20,7 @@ import { isOwed } from './validationChecks.js';
  * `yours` is the residue rather than a judgement. Whether the fleet could carry a check's first step
  * is the server's reading (`fleetCanStart`, three-valued), and a cockpit re-deriving it would be a
  * second opinion drawn beside the sheet's own — the same refusal `idleReason` exists for.
- * → docs/spec/17-cockpit.md#the-validate-pane, docs/spec/36-remote-validation.md#a-row-no-press-can-read
+ * → docs/spec/cockpit.md#the-validate-pane, docs/spec/remote-validation.md#a-row-no-press-can-read
  */
 export type CheckBand = 'running' | 'open' | 'yours' | 'answered';
 
@@ -103,7 +103,7 @@ function runners(checks: readonly ValidationCheckView[], standings: ReadonlyMap<
 /**
  * What a band already implies about the state of a check in it. A row that says it again is a chip
  * carrying no news, and a list of twelve of them is twelve boxes of shouting between the reader and
- * the two rows that are actually odd. → docs/spec/17-cockpit.md#the-validate-pane
+ * the two rows that are actually odd. → docs/spec/cockpit.md#the-validate-pane
  */
 const BAND_IMPLIES: Record<CheckBand, ValidationCheckState | null> = {
   running: null,
@@ -241,7 +241,7 @@ export interface TenantAlert {
  * matters: a tenant nothing can be put to, a preparation that ran and failed, then one past the
  * freshness window its environment declares. A preparation still running, or one whose outcome is
  * unknown, is not an alert — the gate follows it. `showing` narrows to the environment the pane shows.
- * → docs/spec/36-remote-validation.md#tenants
+ * → docs/spec/remote-validation.md#tenants
  */
 export function tenantAlerts(sheets: readonly RemoteSheetView[], showing: string | null = null): TenantAlert[] {
   return sheets
@@ -286,7 +286,7 @@ function answeredBy(check: ValidationCheckView, sheets: readonly RemoteSheetView
  * Rows, and never checks: a sheet carries `state` queries and `measure` rows beside its check rows,
  * and a press re-reads every selected row including the ones already answered. Called *checks*, the
  * number is larger than the list's unanswered count and reads as a miscount of the list.
- * → docs/spec/36-remote-validation.md#a-row-no-press-can-read
+ * → docs/spec/remote-validation.md#a-row-no-press-can-read
  */
 export function pressableRows(sheet: RemoteSheetView): number {
   return sheet.rows.filter((row) => row.selected && row.blockedReason === null && row.idleReason === null).length;
@@ -296,14 +296,14 @@ export function pressableRows(sheet: RemoteSheetView): number {
 export interface RemoteRunGap {
   environment: string | null;
   why: string;
-  /** An operator can set the run up by hand. → 36-remote-validation.md#setting-one-up-by-hand */
+  /** An operator can set the run up by hand. → docs/spec/remote-validation.md#setting-one-up-by-hand */
   setUp?: boolean;
 }
 
 /**
  * The remote runners with no sheet for this goal, each with its reason — the server's `noSheet` where a
  * reach row carries one. `showing` narrows to the environment the pane is showing.
- * → docs/spec/36-remote-validation.md#when-there-is-no-sheet
+ * → docs/spec/remote-validation.md#when-there-is-no-sheet
  */
 export function remoteRunGaps(
   environments: readonly CockpitEnvironment[],

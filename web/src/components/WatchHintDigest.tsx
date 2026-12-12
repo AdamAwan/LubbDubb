@@ -2,7 +2,7 @@ import type { WatchHint } from '../types.js';
 import { renderMarkdown } from './markdown.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md#the-watch-digest
+// → docs/spec/cockpit.md#the-watch-digest
 
 export function WatchHintDigest({ hint, refUrls }: { hint: WatchHint | null; refUrls: Record<string, string> }) {
   if (hint === null) return null;

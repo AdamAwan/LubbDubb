@@ -35,11 +35,9 @@ function view(over: Partial<CockpitView> = {}, selectedGoal: string | null = nul
       viewingRetro: null,
       hatching: null,
       viewingScratchpad: null,
-      insightsView: 'economics',
-      insightsWindow: '7d',
       selectedGoal,
       consolePanel: null,
-      tab: 'overview',
+      tab: 'home',
     }),
     ...over,
   };
@@ -133,22 +131,6 @@ test('one function shortens a ref, and it answers for every family the cockpit d
   assert.equal(refLabel('issue/12'), 'issue/12');
 });
 
-test('a fleet row is a way to the goal it is working and to the pull request it is on', () => {
-  const v = view();
-  const html = render(v);
-  const ci = v.state.tasks.find((t) => t.originRef?.startsWith('pr:'));
-  assert.ok(ci?.originRef, 'the fixtures must carry an agent dispatched at a pull request');
-  const prNumber = ci.originRef.slice('pr:'.length);
-
-  const fleet = html.slice(html.indexOf('>Fleet'), html.indexOf('Goals in flight'));
-  assert.ok(fleet.includes(`>PR ${prNumber}<`), 'the row names the pull request it is on, and names it as a way there');
-  assert.match(fleet, /<span class="cn-refs">/, 'the refs sit beside the row’s control, never inside it');
-
-  const goal = ci.originRef && v.state.world.issues.find((i) => i.linkedPrNumber === Number(prNumber));
-  assert.ok(goal, 'the fixtures must carry a goal that pull request delivers');
-  assert.ok(fleet.includes(`>#${goal.number}<`), 'and the goal it is delivering');
-});
-
 test('no reference is drawn inside a button', () => {
   const html = render(view());
   for (const [, inner] of html.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)) {
@@ -158,8 +140,7 @@ test('no reference is drawn inside a button', () => {
 
 test('the pull request rack is a way to the goal each PR delivers', () => {
   const v = view();
-  const html = render(v);
-  const rack = html.slice(html.indexOf('Pull requests'), html.indexOf('Environments'));
+  const rack = render({ ...v, tab: 'prs' });
 
   const pr = v.state.world.pullRequests[0];
   assert.ok(pr, 'the fixtures must carry an open pull request');
@@ -170,8 +151,7 @@ test('the pull request rack is a way to the goal each PR delivers', () => {
 
 test('the pull request rack is a way onto each pull request’s own page', () => {
   const v = view();
-  const html = render(v);
-  const rack = html.slice(html.indexOf('Pull requests'), html.indexOf('Environments'));
+  const rack = render({ ...v, tab: 'prs' });
 
   const pr = v.state.world.pullRequests[0];
   assert.ok(pr, 'the fixtures must carry an open pull request');
@@ -193,16 +173,6 @@ test('the pull request rack is a way onto each pull request’s own page', () =>
     new RegExp(`>PR ${pr.number}<[\\s\\S]{0,400}?>PR ${pr.number}<`),
     'one pull request is named once on its row \u2014 the repeat is what made the rack unreadable',
   );
-});
-
-test('a queued dispatch is a way to what it is queued against', () => {
-  const v = view();
-  const items = v.state.upcoming?.items ?? [];
-  const queued = items.find((i) => i.origin.startsWith('issue:'));
-  if (!queued) return;
-  const html = render(v);
-  const upNext = html.slice(html.indexOf('Up next'), html.indexOf('Goals in flight'));
-  assert.ok(upNext.includes(`>${refLabel(queued.origin)}<`), 'the origin is a ref, so it is drawn as one');
 });
 
 test('a part row links the pull request that carries it', () => {
@@ -314,17 +284,6 @@ test('the references slot is a column, drawn on rows that have nothing to put in
   assert.match(body, /border-left: 1px solid var\(--cn-line\)/, 'the slot is ruled off the row’s own words');
   assert.match(body, /min-width:/, 'a slot with no width is not a column');
   assert.match(css, /\.cn-refs:empty \{[^}]*border-left-color: transparent/, 'an empty slot is space, not a tick');
-
-  const html = render(view());
-  const card = html.slice(html.indexOf('>Fleet'), html.indexOf('Goals in flight'));
-  const fleet = card.slice(card.search(/<div class="cn-row[ "]/));
-  const rows = fleet.match(/<div class="cn-row[ "]/g) ?? [];
-  assert.ok(rows.length > 0, 'the fixtures must carry fleet rows');
-  assert.equal(
-    (fleet.match(/class="cn-refs"/g) ?? []).length,
-    rows.length,
-    'every row in a work list draws the slot, whether or not it has references for it',
-  );
 });
 
 test('a surface off its own route merges that route’s refUrls over the shell’s', () => {
@@ -332,7 +291,6 @@ test('a surface off its own route merges that route’s refUrls over the shell�
   for (const [file, map] of [
     ['FeatureBoard.tsx', 'board.refUrls'],
     ['TicketsBoard.tsx', 'refUrls'],
-    ['AllowanceTab.tsx', 'refUrls'],
     ['RecordPanel.tsx', 'subtree.refUrls'],
   ] as const) {
     const src = readFileSync(join(root, file), 'utf8');

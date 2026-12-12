@@ -61,6 +61,8 @@ function task(over: Partial<HumanTask>): HumanTask {
     id: 't1',
     title: 'Provision creds',
     detail: null,
+    whyYou: null,
+    blocking: null,
     originRef: 'issue:142',
     partId: null,
     kind: 'ask',
@@ -280,11 +282,9 @@ test('the view model exposes the queue and the selected goal together', async ()
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: ref,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 
   assert.equal(view.selectedGoal, ref);
@@ -308,11 +308,9 @@ test('no selected goal means no goal page', async () => {
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 
   assert.equal(view.goalPage, null);
@@ -424,6 +422,18 @@ test('a goal the appraisal refused is a row, and an unwatched or workable one is
     askRows(held({ verdict: 'unclear', watched: false })),
     [],
     'the drop outranks a verdict cast before it',
+  );
+
+  const asked = held({ verdict: 'unclear', watched: true });
+  const card = escalation({
+    id: 'sup',
+    agentId: null,
+    context: { originRef: `issue:${goal.number}`, supervisor: { goal: goal.number, kind: 'card' } },
+  });
+  assert.deepEqual(
+    askRows({ ...asked, escalations: [card] }).map((r) => r.kind),
+    ['escalation'],
+    "the supervisor's open card carries the hold, so intake raises no second ask",
   );
 });
 
@@ -645,7 +655,7 @@ test('a pull request nobody described is an ask of yours, and never a blocker', 
   assert.equal(row.raisedAt, '2026-01-02T00:00:00.000Z', 'it is as old as the pull request, not as old as the part');
   /* The press lands on the page the field is on. The part's origin stays on the row
      because that is what the ask is about, and what the surfaces that mark the part
-     read. → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+     read. → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
   assert.equal(row.opens, 'pr', 'the description is written on the pull request\u2019s own page');
   assert.equal(row.prNumber, 41, 'and the press carries the number of that page');
 });
@@ -668,7 +678,7 @@ test('the ask is the server\u2019s list, so a cockpit given none draws none', ()
   );
 });
 
-// → docs/spec/07-pull-requests.md#what-the-check-raises
+// → docs/spec/pull-request-descriptions.md#what-the-check-raises
 test('a checked description raises an ask only when it found something, and gaps alone are a low-priority note', () => {
   const feedback = (versionId: string, prNumber: number, contradicted: number, gaps: number) => ({
     originRef: `issue:142:part:p${prNumber}`,

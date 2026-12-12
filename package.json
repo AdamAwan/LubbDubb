@@ -11,6 +11,10 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "postinstall": "node --import tsx scripts/installFfmpeg.ts || exit 0",
+    "spec:index": "node --import tsx scripts/specMap.ts index",
+    "spec:map": "node --import tsx scripts/specMap.ts map",
+    "spec:owners": "node --import tsx scripts/specMap.ts owners",
+    "spec:report": "node --import tsx scripts/specMap.ts report",
     "build": "node --import tsx scripts/tsc.ts -p tsconfig.json",
     "dev": "node --import tsx --watch src/server/main.ts",
     "start": "npm run web:build && node --import tsx src/server/main.ts",
@@ -18,12 +22,17 @@
     "serve": "npm run web:build && node --import tsx scripts/serve.ts",
     "serve:server": "node --import tsx scripts/serve.ts",
     "test:build": "node --import tsx scripts/testBuild.ts",
-    "test": "npm run --silent test:build && node --enable-source-maps --test .testbuild/test/*.test.js",
-    "test:coverage": "npm run --silent test:build && c8 --config .c8rc.json node --enable-source-maps --test .testbuild/test/*.test.js",
+    "test": "npm run --silent test:build && node --import tsx scripts/runTests.ts node --enable-source-maps --test .testbuild/test/*.test.js",
+    "test:coverage": "npm run --silent test:build && node --max-old-space-size=6144 node_modules/c8/bin/c8.js --config .c8rc.json node --import tsx scripts/runTests.ts node --enable-source-maps --test .testbuild/test/*.test.js",
     "smoke": "node --import tsx scripts/smoke.ts",
+    "smoke:supervisor": "node --import tsx scripts/supervisorSmoke.ts",
+    "migrate:v1": "node --import tsx scripts/migrateFromV1.ts",
     "web:dev": "vite --config web/vite.config.ts",
     "web:build": "vite --config web/vite.config.ts build",
     "demo": "node --import tsx scripts/demo.ts",
+    "demo:build": "node --import tsx scripts/demoBuild.ts",
+    "video": "node --import tsx scripts/video.ts",
+    "video:steps": "node --import tsx scripts/videoSteps.ts",
     "typecheck": "node --import tsx scripts/tsc.ts -p tsconfig.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/server.tsbuildinfo",
     "typecheck:web": "node --import tsx scripts/tsc.ts -p web/tsconfig.json --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/web.tsbuildinfo",
     "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
@@ -47,7 +56,6 @@
     "better-sqlite3": "^13.0.3",
     "fastify": "^5.12.5",
     "nanoid": "^5.1.16",
-    "node-pty": "^1.1.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -65,6 +73,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.13.0",
     "knip": "6.39.0",
+    "playwright": "1.66.0-alpha-2026-11-09",
     "prettier": "3.9.9",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -76,8 +85,7 @@
   },
   "allowScripts": {
     "better-sqlite3": false,
-    "esbuild": true,
-    "node-pty": true
+    "esbuild": true
   },
   "overrides": {
     "eslint-plugin-react": {

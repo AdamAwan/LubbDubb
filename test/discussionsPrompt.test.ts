@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { DEFAULT_PR_REVIEW } from '../src/review/policy.js';
@@ -18,7 +17,7 @@ import type { DispatchContext } from '../src/dispatcher/dispatcher.js';
 import type { DiscussionDocument, Issue } from '../src/types.js';
 import { onePartPlanRows, spentAppraisalAttempts } from './support/plans.js';
 
-// → docs/spec/40-discussions.md#what-agents-read
+// → docs/spec/discussions.md#what-agents-read
 
 function doc(number: number, entries: string): DiscussionDocument {
   return { path: `/vault/repo/${number}.md`, ...parseDiscussion(`---\nref: issue:${number}\n---\n\n${entries}`) };
@@ -170,7 +169,6 @@ test("through the system: the reviewer of a story's pull request is handed the s
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: dir,
@@ -180,7 +178,6 @@ test("through the system: the reviewer of a story's pull request is handed the s
     review: { ...DEFAULT_PR_REVIEW, enabled: true },
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     worktrees: new FakeWorktreeManager(),
     errorMirror: () => {},

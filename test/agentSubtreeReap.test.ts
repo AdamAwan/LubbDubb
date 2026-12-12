@@ -4,9 +4,9 @@ import { EventEmitter } from 'node:events';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
 
@@ -60,7 +60,7 @@ test('stream mode: killing an agent reaps its process subtree, not just the dire
     children.push(c);
     return c;
   };
-  const system = buildSystem(testConfig({ agentMode: 'stream' }), {
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     streamSpawner: spawner,
     reapProcessTree: (pid) => reaps.push({ pid, childAlreadyKilled: children.some((c) => c.killed) }),
@@ -85,10 +85,10 @@ test('stream mode: killing an agent reaps its process subtree, not just the dire
 
 test('pty mode: killing an agent reaps its process subtree too', async () => {
   const reaps: Reap[] = [];
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig({ agentMode: 'raw' }), {
+  const backend = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend,
+    streamSpawner: backend.spawn,
     reapProcessTree: (pid) => reaps.push({ pid, childAlreadyKilled: backend.last().killed }),
     errorMirror: () => {},
   });
@@ -109,10 +109,10 @@ test('pty mode: killing an agent reaps its process subtree too', async () => {
 
 test('a shutdown interrupt reaps every live agent subtree', async () => {
   const reaps: number[] = [];
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig({ agentMode: 'raw', maxConcurrentAgents: 3 }), {
+  const backend = new FakeStreamSpawner();
+  const system = buildSystem(testConfig({ maxConcurrentAgents: 3 }), {
     worktrees: new FakeWorktreeManager(),
-    backend,
+    streamSpawner: backend.spawn,
     reapProcessTree: (pid) => reaps.push(pid),
     errorMirror: () => {},
   });
@@ -128,7 +128,7 @@ test('a shutdown interrupt reaps every live agent subtree', async () => {
   assert.equal(reaps.length, live.length, 'every live agent had its subtree reaped');
   assert.deepEqual(
     [...reaps].sort(),
-    backend.spawned.slice(0, live.length).map((s) => s.proc.pid),
+    backend.spawned.slice(0, live.length).map((s) => s.pid),
     'each by its own pid',
   );
   system.store.close();

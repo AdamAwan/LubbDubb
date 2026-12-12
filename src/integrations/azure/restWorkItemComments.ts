@@ -1,7 +1,7 @@
 import type { AzWorkItemComment, AzWorkItemCommentRef } from './azureDevOpsApi.js';
 import { withApiVersion, type AzureTransport } from './azureTransport.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const WORK_ITEM_COMMENTS_API_VERSION = '7.1-preview.4';
 
@@ -41,7 +41,7 @@ export class RestWorkItemComments {
         if (c.isDeleted) continue;
         found.push({
           id: c.id,
-          author: c.createdBy?.uniqueName ?? c.createdBy?.displayName ?? 'unknown',
+          author: c.createdBy?.displayName || c.createdBy?.uniqueName || 'unknown',
           text: c.text ?? '',
           createdDate: c.createdDate ?? '',
         });

@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { allGoalReach } from '../environments/reach.js';
-import { DESKTOP_EJECTION_TOOLS } from './desktopEjection.js';
 import { DESKTOP_SEQUENCE_TOOLS } from './desktopSequence.js';
 import { DESKTOP_FEATURE_TOOLS } from './desktopFeature.js';
 import { DESKTOP_DISCUSSION_TOOLS } from './desktopDiscussion.js';
@@ -8,9 +6,7 @@ import { DESKTOP_REMOTE_TOOLS } from './desktopRemote.js';
 import { DESKTOP_WATCH_TOOLS } from './desktopWatch.js';
 import { issueOrigin } from '../plans/planning.js';
 import { describeLocalRun } from '../localRun/describe.js';
-import { retroDossier } from '../retro/dossier.js';
-import { goalRecord } from '../retro/record.js';
-import type { Issue, IssueAppraisal, ValidationCheck } from '../types.js';
+import type { ValidationCheck } from '../types.js';
 import {
   claimStaleBefore,
   desktopCheckRef,
@@ -33,13 +29,15 @@ import { goalControl } from './desktopGoalControl.js';
 import { agentControl, jobCreate } from './desktopWork.js';
 import { ticketTarget } from './desktopTicket.js';
 import { goalGate, goalInstruct, goalPlacement } from './desktopGoal.js';
+import { readGoalRecord } from './goalRecordRead.js';
 import { planAmend, planRead } from './desktopPlan.js';
 import type { DesktopSession, DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { DESKTOP_TOOL_NAMES, type DesktopToolName } from './names.js';
 import { toolSchema } from './schema.js';
 import { toolError, toolJson, type McpTool, type ToolCallResult } from './protocol.js';
+import { noteFailedReading } from '../validation/sendBack.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function planFor(
   deps: DesktopToolDeps,
@@ -287,6 +285,7 @@ function recordReading(
     by: 'desktop',
     ...(capture === undefined ? {} : { capture }),
   });
+  noteFailedReading(deps.store, held.originRef, next);
   session.held = null;
   if (!next) {
     return toolError(
@@ -370,8 +369,6 @@ const localRun: DesktopToolFactory = (deps) => ({
   },
 });
 
-const MAX_PAD_ENTRIES = 40;
-
 const goalRead: DesktopToolFactory = (deps) => ({
   description:
     'Answer a question about a goal from what the harness actually recorded: the plan and its parts, every ' +
@@ -384,95 +381,11 @@ const goalRead: DesktopToolFactory = (deps) => ({
   handler: (args) => {
     const ref = desktopIssueRef(args);
     if (!ref.ok) return toolError(ref.error);
-    const originRef = issueOrigin(ref.issue);
-    const record = goalRecord(deps.store, originRef);
-    const world = deps.store.world.getWorldBaseline();
-    const issue = world?.issues.find((i) => i.number === ref.issue) ?? null;
-    if (issue === null && record.plan === null && record.decisions.length === 0) {
-      return toolError(
-        `The harness holds nothing about issue #${ref.issue} — no plan, no decisions, and the last world ` +
-          `snapshot does not list it. Check the number: this is what an untracked issue looks like, not a ` +
-          `goal nothing has happened on.`,
-      );
-    }
-
-    const checks = liveChecks(deps.store.validation.listValidationChecks(originRef));
-    const retro = deps.store.scratch.getRetrospective(originRef);
-    const pad = deps.store.scratch.listScratchEntries(originRef);
-    const appraisal = deps.store.verdicts.getAppraisal(originRef);
-    return toolJson({
-      issue: describeIssue(ref.issue, originRef, issue, record.issueTitle),
-      observedAt: world?.takenAt ?? null,
-      appraisal: describeAppraisal(appraisal),
-      record: retroDossier(record),
-      validation: checks.map((c) => ({
-        letter: c.letter,
-        id: c.id,
-        title: c.title,
-        state: c.state,
-        resultNote: c.resultNote,
-        resultBy: c.resultBy,
-        resultAt: c.resultAt,
-      })),
-      environments: goalEnvironments(deps, originRef),
-      retrospective: retro === null ? null : { summary: retro.summary, document: retro.document },
-      scratchpad: pad
-        .slice(-MAX_PAD_ENTRIES)
-        .map((e) => ({ at: e.createdAt, by: e.authorOriginRef, topic: e.topic, note: e.note })),
-      next: GOAL_READ_NEXT,
-    });
+    const read = readGoalRecord(deps, ref.issue);
+    if (!read.ok) return toolError(read.error);
+    return toolJson({ ...read.view, next: GOAL_READ_NEXT });
   },
 });
-
-function describeIssue(
-  number: number,
-  originRef: string,
-  issue: Issue | null,
-  recordedTitle: string,
-): Record<string, unknown> {
-  return {
-    number,
-    ref: originRef,
-    title: issue?.title ?? recordedTitle,
-    body: issue?.body ?? null,
-    state: issue?.state ?? null,
-    workItemState: issue?.workItemState ?? null,
-    labels: issue?.labels ?? [],
-    url: issue?.url ?? null,
-  };
-}
-
-function describeAppraisal(appraisal: IssueAppraisal | null): Record<string, unknown> | null {
-  return appraisal === null
-    ? null
-    : {
-        verdict: appraisal.verdict,
-        summary: appraisal.summary,
-        missing: appraisal.missing,
-        by: appraisal.by,
-        decidedAt: appraisal.decidedAt,
-      };
-}
-
-function goalEnvironments(deps: DesktopToolDeps, originRef: string): Record<string, unknown>[] {
-  if (deps.environments.length === 0) return [];
-  const reach = allGoalReach({
-    landings: deps.store.environments.listGoalLandings(),
-    readings: deps.store.environments.listEnvironmentReach(),
-    nodes: deps.store.graph.listWorkNodes(),
-    landed: deps.store.environments.landedPrs(),
-    plans: deps.store.plans.listPlans(),
-    parts: deps.store.plans.listAllPlanParts(),
-    environments: deps.environments,
-  }).find((g) => g.goalRef === originRef);
-  return (reach?.environments ?? []).map((e) => ({
-    environment: e.environment,
-    status: e.status,
-    landed: e.landed,
-    total: e.total,
-    at: e.at,
-  }));
-}
 
 const GOAL_READ_NEXT =
   'Answer from this. Where the record does not say — a decision nobody wrote down, a pull request the ' +
@@ -500,7 +413,6 @@ const DESKTOP_TOOLS: Record<DesktopToolName, DesktopToolFactory> = {
   job_create: jobCreate,
   ticket_target: ticketTarget,
   agent_control: agentControl,
-  ...DESKTOP_EJECTION_TOOLS,
   validation_read: validationRead,
   validation_claim: validationClaim,
   validation_report: validationReport,

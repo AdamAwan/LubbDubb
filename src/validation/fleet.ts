@@ -2,7 +2,7 @@ import { issueOriginId, issueOriginRef } from '../issueOrigins.js';
 import type { ValidationCheck, ValidationStep } from '../types.js';
 import { handsBackAScreen, segmentBoundary, stepScript } from './steps.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 export function validateOrigin(issueNumber: number, checkId: string): string {
   return issueOriginRef('validate', issueNumber, checkId);
@@ -54,7 +54,7 @@ export function checkBriefing(check: ValidationCheck): string {
  * a session across a person's day — so the dispatch runs as far as it and hands back with what it
  * has, exactly as a hand-over does. Left undrawn, an agent reads a plan it cannot finish and either
  * sits in front of the step or reports a failure that is really a wait.
- * → docs/spec/20-validation.md#an-inline-person-and-a-deferred-one-are-not-the-same-step
+ * → docs/spec/validation.md#an-inline-person-and-a-deferred-one-are-not-the-same-step
  */
 function stepPlan(check: ValidationCheck): string | null {
   const steps = check.steps;

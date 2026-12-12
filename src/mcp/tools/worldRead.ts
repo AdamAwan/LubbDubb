@@ -7,7 +7,7 @@ import { toolSchema } from '../schema.js';
 import { parseWorldRef, readWorldItem, WORLD_READ_KINDS } from '../worldRead.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const worldRead: ToolFactory = ({ deps, task, ok }) => ({
   description:

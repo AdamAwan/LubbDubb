@@ -20,7 +20,7 @@ import { noSheetAssembled, onSheet, remoteRunIsLive } from './sheet.js';
 import { groupBy } from '../../primitives.js';
 import { issueOriginNumber } from '../../issueOrigins.js';
 
-// → docs/spec/36-remote-validation.md#the-ok
+// → docs/spec/remote-validation.md#the-ok
 
 interface RemoteIntentDeps {
   store: Store;
@@ -235,7 +235,7 @@ export function okScope(rows: readonly RemoteSheetRow[]): OkScope {
 /**
  * Where one page stands, off its intent, its latest run and its rows. An OK whose run was abandoned
  * comes back to the operator with the run's reason; a consumed intent with no run is one written on
- * ship day for a sheet from before the OK, answered but runnable. → docs/spec/36-remote-validation.md#the-ok
+ * ship day for a sheet from before the OK, answered but runnable. → docs/spec/remote-validation.md#the-ok
  */
 export function okStanding(input: {
   rows: readonly RemoteSheetRow[];
@@ -271,7 +271,7 @@ function consumedStanding(run: RemoteRun | null, runId: string): OkStanding {
 
 /**
  * Each goal's environments whose page needs the operator's OK — the one standing the cockpit draws as
- * _needs you_. A sheet with nothing to OK holds nothing. → docs/spec/36-remote-validation.md#the-ok
+ * _needs you_. A sheet with nothing to OK holds nothing. → docs/spec/remote-validation.md#the-ok
  */
 export function sheetsAwaitingOk(input: {
   sheets: readonly RemoteSheet[];

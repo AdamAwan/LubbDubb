@@ -2,7 +2,7 @@ import { Fragment, useRef, useState, type CSSProperties, type JSX, type ReactNod
 import type { Destination } from '../components/button.js';
 import { BareButton } from '../components/button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export interface RowGroup {
   key: string;
@@ -33,7 +33,6 @@ export interface PanelRowModel {
   action?: ReactNode;
   spent?: boolean;
   desk?: boolean;
-  ejected?: boolean;
   readying?: boolean;
   queued?: boolean;
   live?: boolean;
@@ -394,7 +393,6 @@ function rowClass(row: PanelRowModel, base: string): string {
     base,
     row.spent === true ? 'cn-spent' : '',
     row.desk === true ? 'cn-desk' : '',
-    row.ejected === true ? 'cn-ejected' : '',
     row.readying === true ? 'cn-readying' : '',
     row.queued === true ? 'cn-queued' : '',
     row.live === true ? 'cn-live' : '',

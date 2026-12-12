@@ -1,6 +1,6 @@
 import type { IssueCreateInput } from '../sink/actionSink.js';
 
-// → docs/spec/15-integrations.md, docs/spec/39-app-errors.md#the-key-on-the-ticket
+// → docs/spec/integrations.md, docs/spec/app-errors.md#the-key-on-the-ticket
 
 /**
  * The lines a body-searching tracker carries a search key in: one a person can read, and a marker

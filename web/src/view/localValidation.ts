@@ -1,6 +1,6 @@
 import type { Issue, LocalRunTargetView, LocalRunView, LocalValidationStatus, LocalValidationView } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const IN_FLIGHT: ReadonlySet<LocalValidationStatus> = new Set<LocalValidationStatus>(['pending', 'dispatched']);
 

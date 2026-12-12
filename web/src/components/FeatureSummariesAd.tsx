@@ -5,7 +5,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Button } from './button.js';
 
-// → docs/spec/17-cockpit.md#the-summaries-banner
+// → docs/spec/cockpit.md#the-summaries-banner
 
 const DISMISSED_KEY = 'lubbdubb.featureSummariesAd.dismissed';
 

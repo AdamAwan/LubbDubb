@@ -1,7 +1,7 @@
 import type { System } from '../system/system.js';
-import type { Config } from '../config/config.js';
 import { localRunConfigured } from '../localRun/policy.js';
 import type { CockpitState, OpenPullRequest, PullRequest, StateSection } from '../wire.js';
+import { localQueueGlance } from './routes/localQueue.js';
 import { truncateAreaPaths } from '../intake/placement.js';
 import { buildStacks } from '../stacks/stack.js';
 import { landedCount, landingFor, landingReadiness } from '../stacks/landing.js';
@@ -12,9 +12,7 @@ import { prReviewState } from '../review/prReviewState.js';
 import { classifyCiFailures } from '../ci/ciPolicy.js';
 import { rejectionSignalQuery } from '../proposals/proposals.js';
 import { DEFAULT_COOLDOWN } from '../dispatcher/dispatchCooldown.js';
-import { effectivePickupStates } from '../dispatcher/issuePickup.js';
-import { tallyRunOutcomes } from '../insights/reliabilityInsights.js';
-import { readRunway } from '../supply/runway.js';
+import { tallyRunOutcomes } from '../insights/runOutcomes.js';
 import { DISPATCH_RULES } from '../dispatcher/rules.js';
 import { trackerCoordinates } from '../mcp/findings.js';
 import { featureBoardOn, featureSummariesOn } from '../features/featureBoard.js';
@@ -34,11 +32,14 @@ import {
   snapshotRemoteSheets,
   tenantCommandViews,
 } from './stateEnvironmentViews.js';
-import { localRunView, localRunRefFacts, localRunTargetViews } from './stateLocalRunViews.js';
+import { localRunView, localRunRefFacts, localRunTargetViews, tasksByBranch } from './stateLocalRunViews.js';
 import { askSections, descriptionFeedback, inbox, undescribedParts } from './stateAsks.js';
-import { watchSourceDeclarations } from '../environments/watchSource.js';
+import { withOffered } from '../supervisor/menus.js';
+import { supervisorSection } from './stateSupervisor.js';
+import { cockpitEnvironments, trackerName, workItemStateRules } from './stateConfigRules.js';
+import type { PartTimer } from '../runtimeHealth.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export const STATE_SECTIONS: readonly StateSection[] = [
   'harness',
@@ -51,30 +52,46 @@ export const STATE_SECTIONS: readonly StateSection[] = [
   'activity',
   'asks',
   'listener',
+  'supervisor',
 ];
 
 const ALL_SECTIONS: ReadonlySet<StateSection> = new Set(STATE_SECTIONS);
 
-export function buildStateSnapshot(system: System, opts?: SnapshotOpts): CockpitState {
-  return buildStateSections(system, ALL_SECTIONS, opts) as CockpitState;
+const untimed: PartTimer = (_part, work) => work();
+
+export function buildStateSnapshot(system: System, opts?: SnapshotOpts, part: PartTimer = untimed): CockpitState {
+  return buildStateSections(system, ALL_SECTIONS, opts, part) as CockpitState;
 }
 
 export function buildStateSections(
   system: System,
   want: ReadonlySet<StateSection>,
   opts?: SnapshotOpts,
+  part: PartTimer = untimed,
 ): Partial<CockpitState> {
-  const r = snapshotReads(system, opts);
+  const r = part('reads', () => snapshotReads(system, opts));
   const out: Partial<CockpitState> = { refUrls: r.refUrls };
-  if (want.has('harness')) Object.assign(out, harnessSection(r));
-  if (want.has('control')) Object.assign(out, controlSection(r));
-  if (want.has('goals')) Object.assign(out, goalsSection(r));
-  if (want.has('plans')) Object.assign(out, plansSection(r));
-  if (want.has('fleet')) Object.assign(out, fleetSection(r));
-  if (want.has('queue')) Object.assign(out, queueSection(r));
-  if (want.has('inbox')) Object.assign(out, inboxSection(r));
-  if (want.has('activity')) Object.assign(out, activitySection(r));
-  Object.assign(out, askSections(system, r, want, out, opts?.setup ?? null));
+  const sections: [StateSection, (r: Reads) => Partial<CockpitState>][] = [
+    ['harness', harnessSection],
+    ['control', controlSection],
+    ['goals', goalsSection],
+    ['plans', plansSection],
+    ['fleet', fleetSection],
+    ['queue', queueSection],
+    ['inbox', inboxSection],
+    ['activity', activitySection],
+  ];
+  for (const [name, section] of sections)
+    if (want.has(name))
+      Object.assign(
+        out,
+        part(name, () => section(r)),
+      );
+  if (want.has('supervisor')) out.supervisor = part('supervisor', () => supervisorSection(system.store, system.config));
+  Object.assign(
+    out,
+    part('asks', () => askSections(system, r, want, out, opts?.setup ?? null)),
+  );
   return out;
 }
 
@@ -125,7 +142,7 @@ function prReads(r: IssueReadsOn) {
     for (const pr of [...(world.closedPullRequests ?? []), ...openPullRequests()]) map.set(pr.branch, pr);
     return map;
   });
-  return { withReview, openPullRequests, prByBranch };
+  return { withReview, openPullRequests, prByBranch, tasksOnBranch: once(() => tasksByBranch(r.tasks)) };
 }
 
 function prAttentionContext(r: IssueReadsOn): () => PrAttentionContext {
@@ -158,34 +175,26 @@ function harnessSection(
   | 'recovery'
   | 'build'
   | 'fleetStall'
+  | 'pulse'
   | 'pets'
   | 'localRun'
   | 'localRunTargets'
+  | 'localQueue'
   | 'tenantCommands'
   | 'planning'
   | 'dispatchRules'
 > {
-  const { system, connector, config, watchLabel, world, tasks, placementCtx, planPartsOf, prByBranch } = r;
+  const { system, connector, config, watchLabel, world, placementCtx, planPartsOf, prByBranch } = r;
   return {
     config: {
-      /* The declaration, in promotion order, and never a goal's reading of it: the goal page's
-         obligation tabs are the deployment's shape, so a goal that has reached nothing draws the
-         same row as one that has arrived everywhere.
-         → docs/spec/17-cockpit.md#the-panes */
-      environments: config.environments.map((env) => ({
-        name: env.name,
-        opens: [...(env.arrival?.opens ?? [])],
-        watched: env.watch !== undefined,
-        watchSources: watchSourceDeclarations(env.watch),
-        validates: env.validate !== undefined,
-      })),
+      environments: cockpitEnvironments(config),
       heartbeatIntervalMs: config.heartbeatIntervalMs,
       maxConcurrentAgents: config.maxConcurrentAgents,
       watchLabel,
       profiles: orderedProfiles(config.agentModels),
       defaultProfile: config.agentModels?.default ?? null,
       desktopFolder: config.repoRoot,
-      ejectionEnabled: config.ejection.enabled,
+      issueSequencing: config.issueSequencing,
       localRunConfigured: localRunConfigured(config.localRun),
       localValidationBrowserConfigured: config.localValidation.browser !== null,
       localRunStopConfigured: config.localRun.stopInstruction.trim() !== '',
@@ -210,20 +219,22 @@ function harnessSection(
     recovery: system.recovery.pending(),
     build: system.updates.reading(),
     fleetStall: system.fleetStall.reading(),
+    pulse: system.pulseLedger.reading(system.runtimeHealth.reading().lastCycle),
     pets: system.pets.state(),
     localRun: localRunView(system.localRun.current(), system.localRun, system.localRunWatch.reading(), (ref, origin) =>
       localRunRefFacts(ref, planPartsOf(origin), {
         prByBranch: prByBranch(),
-        tasks,
+        tasksByBranch: r.tasksOnBranch(),
         defaultBranch: config.defaultBranch,
       }),
     ),
+    localQueue: localQueueGlance(system),
     localRunTargets: localRunTargetViews({
       issues: world.issues,
       partsOf: planPartsOf,
       prByBranch: prByBranch(),
       openPrs: r.openPullRequests(),
-      tasks,
+      tasksByBranch: r.tasksOnBranch(),
       defaultBranch: config.defaultBranch,
     }),
     tenantCommands: tenantCommandViews(system),
@@ -387,7 +398,6 @@ function fleetSection(
   | 'agents'
   | 'agentProgress'
   | 'endedAgents'
-  | 'ejections'
   | 'readying'
   | 'parkedOnLimit'
   | 'stallParks'
@@ -405,7 +415,6 @@ function fleetSection(
     agents: history().agents,
     agentProgress: liveAgentProgress(r),
     endedAgents: history().ended,
-    ejections: r.ejectionViews(),
     readying: system.readying.list(),
     parkedOnLimit: system.agents.limitedAgentIds(),
     stallParks: system.agents.stallDeadlines(),
@@ -433,22 +442,12 @@ function liveAgentProgress(r: Reads): AgentProgress[] {
   });
 }
 
-function queueSection(r: Reads): Pick<CockpitState, 'jobs' | 'schedules' | 'upcoming' | 'runway'> {
-  const { system, store, config, world, control, allHumanTasks } = r;
+function queueSection(r: Reads): Pick<CockpitState, 'jobs' | 'schedules' | 'upcoming'> {
+  const { system, store } = r;
   return {
     jobs: r.jobs(),
     schedules: store.schedules.listJobSchedules(),
-    upcoming: system.harness.upcoming,
-    runway: readRunway({
-      policy: config.runway,
-      issues: world.issues,
-      pickup: r.pickupCtx(),
-      runs: r.issueRuns,
-      humanTasks: allHumanTasks(),
-      escalations: store.escalations.listEscalationSpans(),
-      cap: control.cap,
-      standing: allHumanTasks().some((t) => t.kind === 'supply' && t.status === 'open'),
-    }),
+    upcoming: withOffered(system.harness.upcoming, store),
   };
 }
 
@@ -460,10 +459,9 @@ function inboxSection(r: Reads): Pick<CockpitState, 'bugFilings' | 'humanTasks' 
   };
 }
 
-function activitySection(r: Reads): Pick<CockpitState, 'decisions' | 'worldEvents' | 'errors'> {
+function activitySection(r: Reads): Pick<CockpitState, 'decisions' | 'errors'> {
   return {
     decisions: r.shiftLog,
-    worldEvents: r.worldEvents,
     errors: r.store.errors.listErrors(100),
   };
 }
@@ -503,30 +501,10 @@ function buildUsage(system: System, unattributedCostUsd: number) {
   };
 }
 
-function workItemStateRules(config: Config): CockpitState['config']['stateRules'] {
-  const pickup = effectivePickupStates({
-    pickupStates: config.issuePickupStates,
-    inProgressState: config.issueInProgressState,
-  });
-  if (pickup === undefined || pickup.length === 0) return null;
-  return {
-    pickup,
-    inProgress: config.issueInProgressState ?? null,
-    inReview: config.issueInReviewState ?? null,
-    returnsTo: config.issuePickupStates?.[0] ?? null,
-  };
-}
-
 function checkSets(
   records: readonly ValidationPlanRecord[],
   checksByGoal: ReadonlyMap<string, readonly ValidationCheck[]>,
 ): (goalRef: string) => CheckSetStanding {
   const byGoal = new Map(records.map((r) => [r.originRef, r]));
   return (goalRef) => checkSetStanding(byGoal.get(goalRef) ?? null, () => checksByGoal.get(goalRef) ?? []);
-}
-
-function trackerName(provider: string): CockpitState['config']['trackerName'] {
-  if (provider === 'github') return 'GitHub';
-  if (provider === 'azure') return 'ADO';
-  return null;
 }

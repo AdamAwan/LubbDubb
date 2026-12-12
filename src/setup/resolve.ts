@@ -4,7 +4,7 @@ import { watchLabelFor } from '../watchLabels.js';
 import { credentialVar, parseRemote, type RemoteTarget } from './remote.js';
 import type { SetupProbes } from './probes.js';
 
-// → docs/spec/26-setup.md
+// → docs/spec/setup.md
 
 export interface SetupResolution {
   repoRoot: string;
@@ -27,7 +27,7 @@ interface SetupIdentity {
   why: string;
 }
 
-const FIRST_RUN_AGENTS = { agentMode: 'stream', maxConcurrentAgents: 1 } as const;
+const FIRST_RUN_AGENTS = { maxConcurrentAgents: 1 } as const;
 
 export async function resolveFromRepo(
   input: { email: string; repoRoot: string },

@@ -1,25 +1,15 @@
 import type { JSX } from 'react';
-import { desktopDeepLink } from '../cockpit/desktopLink.js';
-import { BareLink, LinkButton, type OpenUsage } from './button.js';
+import { desktopDeepLink, listenPrompt } from '../cockpit/desktopLink.js';
+import { BareButton, BareLink, buttonClass, LinkButton, type OpenUsage } from './button.js';
 import { CONTROL_CLASS, useInControlRow } from './controls.js';
 import { Icon } from './icons.js';
 import { flashClass, useAsyncAction } from './AsyncButton.js';
 import { classes } from './classes.js';
+import { useListenRoute } from './listenRoute.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md, docs/spec/needs-you.md#every-claude-button
 
-export function DesktopLink({
-  folder,
-  prompt,
-  explain,
-  ready = 'ready to send',
-  label = 'Open in Claude Code',
-  control,
-  fullSize = false,
-  usage,
-  onOpen,
-  className,
-}: {
+interface DesktopLinkProps {
   folder: string;
   prompt: string;
   explain: string;
@@ -33,30 +23,98 @@ export function DesktopLink({
   onOpen?: () => Promise<unknown>;
   /** A look the surface owns, on top of the link's own. */
   className?: string;
-}): JSX.Element {
+  /** Opens its own chat on `prompt` even when the listen loop could take it: the loop's own links, and setup. */
+  direct?: boolean;
+}
+
+interface Drawn {
+  usage: OpenUsage;
+  label: string;
+  title: string;
+  asControl: boolean;
+  fullSize: boolean;
+  className: string | undefined;
+  act: (() => Promise<unknown>) | undefined;
+  press: ReturnType<typeof useAsyncAction>;
+}
+
+export function DesktopLink(props: DesktopLinkProps): JSX.Element {
+  const { folder, prompt, explain, ready = 'ready to send', label = 'Open in Claude Code', onOpen } = props;
   const inControlRow = useInControlRow();
-  const { phase, refusal, run } = useAsyncAction();
-  const asControl = control ?? inControlRow;
+  const route = useListenRoute();
+  const press = useAsyncAction();
+  const listens = props.direct !== true && route !== null;
+  const drawn = {
+    usage: props.usage,
+    label,
+    asControl: props.control ?? inControlRow,
+    fullSize: props.fullSize ?? false,
+    className: props.className,
+    press,
+  };
+  if (!listens) {
+    const title = `Opens your own Claude Code with "${prompt.trim()}" ${ready}, ${explain}`;
+    return <OpenLink {...drawn} href={desktopDeepLink(folder, prompt)} title={title} act={onOpen} />;
+  }
+  const send = (): Promise<unknown> =>
+    route.send({ kind: 'prompt', prompt, title: promptTitle(label, prompt) }).then(() => onOpen?.());
+  if (route.state === 'off') {
+    const title = `Opens a listening Claude chat, which takes "${prompt.trim()}" first, ${explain}`;
+    return <OpenLink {...drawn} href={desktopDeepLink(folder, listenPrompt())} title={title} act={send} />;
+  }
+  const behind = route.state === 'busy' ? ', behind the one it is on' : '';
+  const title = `Sends "${prompt.trim()}" to your listening Claude chat${behind}, ${explain}`;
+  return <SendButton {...drawn} title={title} act={send} />;
+}
+
+function OpenLink({ href, ...d }: Drawn & { href: string }): JSX.Element {
+  const { phase, refusal, run } = d.press;
+  const act = d.act;
   const link = {
-    usage,
-    href: desktopDeepLink(folder, prompt),
-    title: refusal ?? `Opens your own Claude Code with "${prompt.trim()}" ${ready}, ${explain}`,
-    ...(onOpen === undefined ? {} : { onClick: () => void run(onOpen) }),
+    usage: d.usage,
+    href,
+    title: refusal ?? d.title,
+    ...(act === undefined ? {} : { onClick: () => void run(act) }),
     children: (
       <>
         <Icon name="chat" />
-        {label} ↗
+        {d.label} ↗
       </>
     ),
   };
-  return asControl ? (
-    <BareLink className={classes(CONTROL_CLASS, flashClass(phase), className)} {...link} />
+  return d.asControl ? (
+    <BareLink className={classes(CONTROL_CLASS, flashClass(phase), d.className)} {...link} />
   ) : (
     <LinkButton
       {...link}
-      className={classes(flashClass(phase), className)}
+      className={classes(flashClass(phase), d.className)}
       ghost
-      size={fullSize ? undefined : 'small'}
+      size={d.fullSize ? undefined : 'small'}
     />
   );
+}
+
+function SendButton(d: Drawn): JSX.Element {
+  const { phase, refusal, run } = d.press;
+  const look = classes(d.asControl ? CONTROL_CLASS : undefined, flashClass(phase), d.className);
+  const act = d.act;
+  return (
+    <BareButton
+      usage={d.usage}
+      className={d.asControl ? look : buttonClass({ ghost: true, size: d.fullSize ? undefined : 'small' }, look)}
+      title={refusal ?? d.title}
+      disabled={phase === 'pending'}
+      onClick={() => void (act === undefined ? undefined : run(act))}
+    >
+      <Icon name="chat" />
+      {d.label}
+    </BareButton>
+  );
+}
+
+/** The session title the listening chat gives a sent prompt: the button's words, or the prompt's first line. */
+function promptTitle(label: string, prompt: string): string {
+  const line = prompt.trim().split('\n')[0] ?? '';
+  const words = label === 'Open in Claude Code' ? line : `${label} · ${line}`;
+  return words.length > 120 ? `${words.slice(0, 119)}…` : words;
 }

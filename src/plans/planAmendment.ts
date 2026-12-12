@@ -9,7 +9,7 @@ import { proposedPlanDiff } from './planDiff.js';
 import type { PlanDiff } from './planDiff.js';
 import { liveParts, partHasWork, partSettled } from './parts.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 interface AmendmentResult {
   ok: boolean;

@@ -1,6 +1,6 @@
 import type { HumanTask } from './types.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 export const DESK_SETTLED = 'Settled by the harness — ';
 

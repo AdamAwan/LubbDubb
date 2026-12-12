@@ -12,7 +12,7 @@ import type {
   DeployedHead,
 } from '../types.js';
 
-/** → docs/spec/39-app-errors.md#on-the-wire */
+/** → docs/spec/app-errors.md#on-the-wire */
 export interface AppErrorGroupView extends AppErrorGroup {
   key: string;
   state: AppErrorState;
@@ -26,7 +26,7 @@ export interface AppErrorGroupView extends AppErrorGroup {
   triage: AppErrorTriage | null;
   /** The goals an operator said this error is not from ("Not it"); neither its link nor a guess counts on them. */
   dismissed: string[];
-  /** The goal this error is put on, with any "Not it" applied; null when none. → docs/spec/39-app-errors.md#on-the-goal */
+  /** The goal this error is put on, with any "Not it" applied; null when none. → docs/spec/app-errors.md#on-the-goal */
   onGoal: AppErrorOnGoal | null;
 }
 

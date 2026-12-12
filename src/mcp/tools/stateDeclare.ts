@@ -7,7 +7,7 @@ import { NO_STATE_EXECUTOR } from '../../validation/remote/enabled.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const StateDeclarationInput = z.object({
   queries: z

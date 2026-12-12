@@ -11,7 +11,7 @@ import {
 import { prGoalIndex } from '../src/graph/prGoals.js';
 import type { PrThreadLabel, Remedy, WorkNode } from '../src/types.js';
 
-// → docs/spec/41-repo-lessons.md
+// → docs/spec/repo-lessons.md
 
 const NOW = Date.parse('2026-06-30T00:00:00Z');
 const SINCE = new Date(NOW - LESSON_WINDOW_MS).toISOString();
@@ -47,6 +47,7 @@ function thread(over: Partial<PrThreadLabel> & Pick<PrThreadLabel, 'prNumber' | 
     path: 'src/store/tasks.ts',
     author: 'reviewer',
     authorIsBot: false,
+    pointed: null,
     agentId: 'agent',
     answeredAt: '2026-06-20T00:00:00.000Z',
     ...over,

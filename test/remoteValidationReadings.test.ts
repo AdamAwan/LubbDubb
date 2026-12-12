@@ -4,10 +4,9 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
@@ -21,7 +20,7 @@ import type { Issue, IssueDelivery, RemoteReading, ValidationCheckInput, Validat
 
 /*
  * Folding the report into readings, and saying so.
- * → docs/spec/36-remote-validation.md#the-report-is-the-only-source-of-row-outcomes
+ * → docs/spec/remote-validation.md#the-report-is-the-only-source-of-row-outcomes
  *
  * Every system here injects `FakeStateReader`, `FakeTenantKeeper`, `FakeEnvironmentProber` and
  * `FakeWorktreeManager`. The defaults are the command implementations and the real worktree manager,
@@ -113,7 +112,6 @@ function bench(environments: EnvironmentConfig[] = [ACCEPTANCE]): Bench {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: file,
-      agentMode: 'raw',
       repoRoot: dir,
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
@@ -122,7 +120,6 @@ function bench(environments: EnvironmentConfig[] = [ACCEPTANCE]): Bench {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       stateReader: new FakeStateReader({}),
       tenants: new FakeTenantKeeper(),
       environmentProber: new FakeEnvironmentProber(heads),

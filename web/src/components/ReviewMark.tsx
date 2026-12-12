@@ -5,7 +5,7 @@ import { Icon } from './icons.js';
 import { Tip, useTip } from './tip.js';
 import { relTime } from './util.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const TONE: Record<PrReviewStatus, string> = {
   clear: 'rv-clear t-green',

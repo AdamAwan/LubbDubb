@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const { Collapsible, FoldToggle } = await import('../web/src/components/collapsible.js');
 
-// → docs/spec/17-cockpit.md#the-fold
+// → docs/spec/cockpit.md#the-fold
 
 const noop = (): void => {};
 

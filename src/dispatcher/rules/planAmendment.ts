@@ -3,7 +3,7 @@ import { planAmendmentHold, planAmendmentProposalRef } from '../../proposals/pro
 import { planIssueNumber } from '../../plans/parts.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `plan-amendment`)
+// → docs/spec/dispatch.md (rule `plan-amendment`)
 
 export function planAmendment(s: StageContext): void {
   const { ctx } = s;

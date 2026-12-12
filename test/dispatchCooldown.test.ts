@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dispatchVerdict, DEFAULT_COOLDOWN, type CooldownPolicy } from '../src/dispatcher/dispatchCooldown.js';
+import {
+  cooldownLift,
+  dispatchVerdict,
+  DEFAULT_COOLDOWN,
+  type CooldownPolicy,
+} from '../src/dispatcher/dispatchCooldown.js';
 import type { Decision } from '../src/types.js';
 
 const POLICY: CooldownPolicy = { maxAttempts: 3, cooldownMs: 60_000 };
@@ -94,4 +99,50 @@ test('cooldown and attempts are scoped to one origin', () => {
 test('defaults are bounded (three attempts, non-zero cooldown)', () => {
   assert.equal(DEFAULT_COOLDOWN.maxAttempts, 3);
   assert.ok(DEFAULT_COOLDOWN.cooldownMs > 0);
+});
+
+function lifted(origin: string, createdAt: string): Decision {
+  return {
+    id: `l_${createdAt}`,
+    cycleId: 'human:lift-cooldown:1',
+    outcome: 'executed',
+    detail: '',
+    rule: null,
+    admission: null,
+    createdAt,
+    action: cooldownLift(origin, 1),
+  };
+}
+
+test('a lift after the last attempt ends the cooldown', () => {
+  const decisions = [
+    dispatched('pr:1:mergeable', '2026-07-21T00:00:30Z'),
+    lifted('pr:1:mergeable', '2026-07-21T00:00:40Z'),
+  ];
+  assert.equal(dispatchVerdict('pr:1:mergeable', '2026-07-21T00:00:45Z', decisions, POLICY).kind, 'dispatch');
+});
+
+test('a lift is spent by the next attempt and touches no other origin', () => {
+  const decisions = [
+    dispatched('pr:1:mergeable', '2026-07-21T00:00:10Z'),
+    lifted('pr:1:mergeable', '2026-07-21T00:00:20Z'),
+    dispatched('pr:1:mergeable', '2026-07-21T00:00:30Z'),
+    dispatched('pr:2:mergeable', '2026-07-21T00:00:10Z'),
+  ];
+  assert.equal(dispatchVerdict('pr:1:mergeable', '2026-07-21T00:00:45Z', decisions, POLICY).kind, 'cooldown');
+  const other = [
+    dispatched('pr:2:mergeable', '2026-07-21T00:00:10Z'),
+    lifted('pr:1:mergeable', '2026-07-21T00:00:20Z'),
+  ];
+  assert.equal(dispatchVerdict('pr:2:mergeable', '2026-07-21T00:00:45Z', other, POLICY).kind, 'cooldown');
+});
+
+test('a lift does not skip the attempt cap', () => {
+  const decisions = [
+    dispatched('pr:1:mergeable', '2026-07-21T00:00:00Z'),
+    dispatched('pr:1:mergeable', '2026-07-21T00:00:10Z'),
+    dispatched('pr:1:mergeable', '2026-07-21T00:00:20Z'),
+    lifted('pr:1:mergeable', '2026-07-21T00:00:30Z'),
+  ];
+  assert.equal(dispatchVerdict('pr:1:mergeable', '2026-07-21T00:00:45Z', decisions, POLICY).kind, 'escalate');
 });

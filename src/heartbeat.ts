@@ -1,4 +1,4 @@
-// → docs/spec/04-harness-cycle.md
+// → docs/spec/pulse.md
 
 export class Heartbeat {
   private timer: NodeJS.Timeout | null = null;

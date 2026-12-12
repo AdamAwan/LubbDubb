@@ -1,4 +1,4 @@
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const MAX_NOTE_LENGTH = 200;
 

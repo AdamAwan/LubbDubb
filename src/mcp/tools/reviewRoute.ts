@@ -4,7 +4,7 @@ import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function modeField(modes: string[], allowSkip: boolean): z.ZodTypeAny {
   const base = modes.length > 0 ? z.enum(modes) : z.string();

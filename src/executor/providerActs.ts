@@ -4,7 +4,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { ValidatedAction } from '../dispatcher/actions.js';
 import type { RecordOutcome } from './proposalActs.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 interface ProviderDeps {
   store: Store;
@@ -18,16 +18,6 @@ export async function updatePrBranch(
   record: RecordOutcome,
 ): Promise<void> {
   const { store } = deps;
-  const ejected = store.ejections.ejectionOnBranch(action.branch);
-  if (ejected) {
-    record(
-      'deferred',
-      `Deferred: branch ${action.branch} is held by an ejection (${ejected.id}); merging ` +
-        `${action.base} in under an operator's own checkout would move it beneath them. ` +
-        'Will retry when they hand it back.',
-    );
-    return;
-  }
   const staffed = store.tasks.findActiveTaskByBranch(action.branch);
   if (staffed) {
     record(

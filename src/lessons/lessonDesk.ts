@@ -12,7 +12,7 @@ import { lessonCandidates, LESSON_WINDOW_MS, type LessonGroupInputs } from './gr
 import { isLessonBranch, lessonMarker, lessonWorkItemNumber } from './lessonOrigin.js';
 import { othersLessonPrs, type LessonPrReading } from './lessonPrs.js';
 
-// → docs/spec/41-repo-lessons.md#the-record-and-the-desk
+// → docs/spec/repo-lessons.md#the-record-and-the-desk
 
 /** Each open lesson pull request is watched, and its CI and review rounds are fleet work nobody has asked for yet. */
 const MAX_OPEN_LESSON_PRS = 2;

@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export type ColumnMigrations = Record<string, Record<string, string>>;
 
@@ -18,6 +18,15 @@ export function dropRetiredTables(db: Database.Database, tables: readonly string
     if (!tableExists(db, table)) continue;
     db.exec(`DROP TABLE ${table}`);
   }
+}
+
+export type RetiredShape = { table: string; detect: (columns: readonly string[]) => boolean };
+
+export function dropRetiredShapes(db: Database.Database, shapes: readonly RetiredShape[]): void {
+  dropRetiredTables(
+    db,
+    shapes.filter((s) => s.detect(columnNames(db, s.table))).map((s) => s.table),
+  );
 }
 
 export function tableExists(db: Database.Database, table: string): boolean {

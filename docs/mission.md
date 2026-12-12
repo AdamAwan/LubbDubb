@@ -1,66 +1,100 @@
 # Mission
 
-LubbDubb exists to change what a software engineer spends their day on.
+LubbDubb exists to make sure **the work being done is the right work, and that it is done right.**
 
-The old job was producing the change. The new job is **stating the goal, and judging the evidence** —
-and almost everything between those two belongs to the harness.
+The job it serves has changed. The person running it is no longer only an engineer working through a
+list. They talk to customers, set the direction of the product and weigh everything that bears on it:
+part product owner, part engineer. v1 worked through the list. v2 helps decide what belongs on it.
 
-Almost, because one piece of the work between them was never overhead. Writing down what a change
-does is not the report of having understood it, it is the instrument that produces the
-understanding — so a step removed there takes the understanding with it, and nothing announces the
-loss, because what is lost is a state of mind and nothing measures one. So the
-engineer [writes](spec/07-pull-requests.md#the-operator-writes-the-description) their pull requests' descriptions for that reason and no other.
+## What the harness does
 
-## The two ends the engineer keeps
+It reads everything it can reach: the [inbox](spec/inbox.md), customer conversations, company
+goals, usage logs, discussions and plans. From that it:
 
-**The goal.** An agent does what it is asked. That is the thing to trust, and it is not the same as
-trusting its judgement: a ticket with a hole in it does not come back with a question, it comes back
-with the hole filled in — plausibly, confidently, and wrong. Every gap left open is a decision handed
-to something that was never told what you wanted. So the ticket is the bargain, and it does not move:
-nothing here infers intent. Stating a goal for a reader who has the code but not your last three weeks
-is the highest-leverage thing anybody does all day, which is why the appraisal gate refuses one that
-is not, out loud, on the ticket.
+- **Orders the agreed work.** The stories already in the tracker are ranked by what their owners
+  say matters now, each case backed by the sources and checked against them. → [priorities](spec/priorities.md)
+- **Suggests changes to stories.** A tweak that would satisfy something a customer asked for on a
+  call, put to the story it belongs on.
+- **Raises concerns and conflicts.** Two stories that pull against each other, or a story that pulls
+  against a company goal or a customer request.
+- **Proposes ideas.** Work the sources point to that nobody has written down yet.
+- **Builds what is approved, and shows that it worked.** Work is not done because an agent says so.
+  It is done when there is something to look at: tests green, logs clean over a window, a check
+  somebody ran. Silence never reads as success.
 
-**The verdict.** Work is not done because an agent says so. It is done when there is something to look
-at: tests still green, logs clean over a window, a screenshot, a query result, a check somebody ran.
-The harness's obligation is not to complete work but to **show that it did** — and silence never reads
-as success.
+Every suggestion names its source: the call, the goal, the log line. "Why this, and why now" always
+has an answer.
 
-## Review is triaged, not skipped
+## What the overseer does
 
-Companies require a human to read the code, and engineers are right to want to. That is not the cost.
-**Undirected** review is the cost.
+**Validates.** Ideas, plans and results are approved by a person. Nothing reaches the outside world
+unauthorized, and nothing closes a ticket.
 
-Most of a pull request will not be wrong — the interfaces, the data-access layer, the tests around
-them. The risk is concentrated: a join, a branch of business logic, an authorisation change. A reviewer
-who spreads an hour evenly over the diff spends most of it where nothing was going to be found, and
-reaches the dangerous part tired.
+**Closes gaps.** Agents are capable. When one gets something wrong, it is almost always because it
+did not know something: a decision made in a meeting, a customer's real need, a constraint nobody
+wrote down. The fix is not to correct the output but to give the harness access to what was missing,
+so the same mistake is not made twice. Most of that information is spread across the company today,
+so finding it and connecting it is the overseer's real work.
 
-So the harness's job at review time is to **say where to look** — and how much scrutiny a change
-deserves is exactly the judgement not to take from its author. The fleet's own review reads the diff
-first, as a party that did not write it, so what a person approves is a change something has already
-argued with. The reviewer still reads. They should read the two things that mattered, properly, instead
-of forty that did not, badly.
-→ [07 — The fleet review](spec/07-pull-requests.md#the-fleet-review)
+## Where it is heading, and where it is now
 
-## What this is not
+**Heading:** full autonomy, deciding what to build as well as building it.
 
-**Not unsupervised automation.** Every act that reaches the outside world is authorized by a person,
-and nothing closes your ticket.
+**Now:** the harness suggests and the human decides. Two things hold the line where it is: the
+information is not all reachable yet, and company policy requires a person to sign off. Each gap
+closed and each source connected moves the line.
 
-**Not a faster way to use an agent.** Opening one, describing a change and taking the diff is a tool.
-This holds the loop — it watches the tracker, the pull requests and CI on a heartbeat, decides what to
-do next, and hands back the decisions that are genuinely yours.
+So the harness does not go off and build everything it could. Agreed work comes from the tracker.
+Anything new, or any change to agreed work, is a suggestion until a person approves it.
 
-**Not faith in the model.** Neither a model nor a person is reliable. Reliability comes from the
-arrangement around both: gates, tests, evidence, an audit trail, and a bounded set of things an agent
-is permitted to do. What is trusted is that arrangement — never the agent's own account of its work.
+## Principles
 
-**Not a claim that the engineer is the slow part.** They are the constraint, and the harness measures
-that honestly: throughput is bounded by how fast the asks are answered, not by how many agents run.
-The answer to that is fewer and better asks, not more of them. → [25 — Supply and the runway](spec/25-supply.md)
+**Owners keep the record current.** Work has owners, as on a team: a supervisor owns its goal, a
+feature supervisor its feature and a module supervisor its module. Owning a feature means making sure
+what it is and why is right and up to date. But an owner's understanding is only useful to the team
+once it is written down where the team can read it, so it lives on the feature's ticket, and a
+module's in its document: one copy, which the team works from and depends on. Owning it is keeping
+that record right, not holding it privately. Because others depend on it, the harness never edits it
+directly; the owner suggests a change and a person accepts it. Tickets go stale, because things
+change every day; keeping up with that is the owner's job. An owner reads the record fresh, suggests
+what it should now say, and keeps as its notes only what the record does not hold: what it is watching, a
+change it has suggested and not yet had accepted, and the evidence behind it (what it read, where,
+and how) so a conclusion can be reproduced. Its notes are never a second copy of the record, which
+would drift. Those below an owner read the record and do not second-guess it; a question goes up to
+the owner above before it reaches a person. → [feature-supervisor](spec/feature-supervisor.md#the-record-and-the-notes),
+[module-supervisor](spec/module-supervisor.md)
+
+**The project defines how; the harness decides when.** Anything specific to a product (how to
+test it, which environment to use, what normal looks like in its logs, where results go) lives in
+that product's repository as a skill or script, never in LubbDubb. LubbDubb triggers those skills at
+the right moment and holds them to a contract: the names it calls and the shape of what they
+return. So an engineer who wants none of the automation runs the same skills with plain Claude Code
+and installs nothing of ours, and the harness never bakes in one product's way of working.
+→ [project-knowledge](spec/project-knowledge.md), [the skills a project supplies](project-skills/README.md)
+
+**Context, not control.** The harness's job is to make sure agents know what the overseer knows. A
+correction is a sign of a missing source, not a reason to supervise more closely.
+
+**Suggest, don't decide, for now.** The harness proposes changes to agreed work. A person accepts
+them.
+
+**Trust the arrangement, not the agent's account.** Reliability comes from gates, tests, evidence,
+an audit trail and a bounded set of things an agent may do. Never from an agent saying it is done.
+
+**Review is triaged, not skipped.** Most of a pull request will not be wrong; the risk sits in a few
+places. The harness's job at review time is to say where to look, so a reviewer reads the two things
+that matter properly instead of forty that do not, badly.
+→ [pull-requests — The fleet review](spec/pull-requests.md#the-fleet-review)
+
+**The person writes the pull request description.** Writing down what a change does is how it gets
+understood, not a report of having understood it. Remove that step and the understanding goes with
+it, unnoticed. → [pull-request-descriptions](spec/pull-request-descriptions.md#the-operator-writes-the-description)
+
+**Fewer, better asks.** The person is the constraint. The answer is asks that are worth their time,
+not more of them. → [supply](spec/supply.md)
 
 ## The test of it
 
-A goal that goes ticket → plan → parts → merge on two clicks and one focused read is the point. A goal
-that took nine escalations was a goal that was never stated.
+The overseer's day is spent approving ideas, plans and results, and closing gaps. It is not spent
+re-explaining things to agents. A correction that has to be made twice is a gap that was never
+closed.

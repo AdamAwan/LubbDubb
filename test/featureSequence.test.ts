@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 import { DISPATCH_RULES } from '../src/dispatcher/rules.js';
 import { Store } from '../src/store/store.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { buildDesktopTools } from '../src/mcp/desktopTools.js';
 import { DESKTOP_TOOL_NAMES, MCP_TOOL_NAMES } from '../src/mcp/names.js';
 import {
@@ -275,7 +275,7 @@ test('an accepted order holds the planner of the story it puts second', async ()
   assert.equal(queued(upcoming, planOrigin(11))?.status, 'dispatching');
 });
 
-test('a proposed order holds nothing — nobody has answered it', async () => {
+test('an unanswered order holds the story it would put second until somebody answers it', async () => {
   const issues = [story(11), story(12)];
   const { upcoming } = await full().decide(
     ctx(issues, {
@@ -283,7 +283,8 @@ test('a proposed order holds nothing — nobody has answered it', async () => {
       recentDecisions: appraisedAll(issues),
     }),
   );
-  assert.equal(queued(upcoming, planOrigin(12))?.status, 'dispatching');
+  assert.equal(queued(upcoming, planOrigin(12))?.status, 'sequenced');
+  assert.equal(queued(upcoming, planOrigin(11))?.status, 'dispatching');
 });
 
 test('a declined order holds nothing', async () => {
@@ -622,7 +623,7 @@ test('a story under a feature with no order is told its siblings may be building
   assert.match(note, /is not a gap in the ticket/);
 });
 
-test('an unaccepted order names the predecessors it would hold behind, and says it is holding nothing', () => {
+test('an unanswered order names the predecessors it would hold behind, and says the agent was sent ahead of it', () => {
   const issues = [story(11), story(12)];
   const note = predecessorNote(
     issues[1]!,
@@ -630,7 +631,7 @@ test('an unaccepted order names the predecessors it would hold behind, and says 
     new Map([['issue:500', sequence({ status: 'proposed', answeredBy: null, answeredAt: null })]]),
   );
   assert.match(note, /waiting on #11/);
-  assert.match(note, /nobody has accepted/);
+  assert.match(note, /nobody has answered yet; you were sent ahead of it/);
   assert.match(note, /not in the checkout you are reading/);
 });
 

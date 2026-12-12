@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import Database from 'better-sqlite3';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { neighbourSeedPaths, priorWorkBriefing, type PriorWorkInput } from '../src/briefing/priorWork.js';
 import { Store } from '../src/store/store.js';
 import { gitRepo } from './support/gitRepo.js';
@@ -67,6 +67,9 @@ function planRow(fields: Partial<Plan> = {}): Plan {
     evidence: [],
     document: null,
     watchHint: null,
+    conflicts: null,
+    featureReview: null,
+    featureCheck: null,
     statusCommentRef: null,
     createdAt: '2026-07-30T08:00:00.000Z',
     updatedAt: '2026-07-30T09:00:00.000Z',
@@ -172,6 +175,7 @@ test('the prose behind each standing verdict is carried, with who cast it', () =
       parentSettledAt: null,
       proposedAreaPath: null,
       areaPathSettledAt: null,
+      kind: null,
       agentId: 'a1',
       taskId: 't1',
       commentRef: null,
@@ -212,14 +216,14 @@ test('the files the goal has been edited in are carried, attributed and in the o
     ...bare(),
     files: [
       file({ path: 'src/dispatcher/rules/issuePickup.ts', originRef: 'issue:12:part:pickup' }),
-      file({ path: 'docs/spec/06-issue-pickup.md', createdAt: '2026-07-29T10:00:00.000Z' }),
+      file({ path: 'docs/spec/issue-pickup.md', createdAt: '2026-07-29T10:00:00.000Z' }),
     ],
   });
   assert.match(text, /src\/dispatcher\/rules\/issuePickup\.ts/);
   assert.match(text, /issue:12:part:pickup/, 'attributed to the work that wrote it, as the pad is');
-  assert.match(text, /docs\/spec\/06-issue-pickup\.md/, 'a promoted doc is a place this goal has been written too');
+  assert.match(text, /docs\/spec\/issue-pickup\.md/, 'a promoted doc is a place this goal has been written too');
   assert.ok(
-    text.indexOf('issuePickup.ts') < text.indexOf('06-issue-pickup.md'),
+    text.indexOf('issuePickup.ts') < text.indexOf('spec/issue-pickup.md'),
     'most recently written first, as the store returned them',
   );
 });
@@ -315,14 +319,13 @@ function systemFor(): System {
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       repoRoot: gitRepo(),
       heartbeatIntervalMs: 999_999,
       maxConcurrentAgents: 3,
     }),
-    { backend: new FakePtyBackend(), errorMirror: () => {} },
+    { errorMirror: () => {} },
   );
 }
 
@@ -364,6 +367,33 @@ test('the goal file join folds the whole subtree to one row per path, newest wri
     assert.equal(store.agents.listGoalFiles('issue:3').length, 0, 'a goal nobody has worked has nothing to say');
   } finally {
     store.close();
+  }
+});
+
+test('the goal file join reaches a goal’s tasks through indexes rather than scanning every agent', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'goal-files-'));
+  try {
+    const path = join(dir, 'db.sqlite');
+    new Store(path).close();
+    const db = new Database(path, { readonly: true });
+    const plan = (
+      db
+        .prepare(
+          `EXPLAIN QUERY PLAN SELECT f.path FROM agent_files f
+             JOIN agents a ON a.id = f.agent_id
+             JOIN tasks t ON t.id = a.task_id
+            WHERE t.kind = 'code' AND (t.origin_ref = ? OR (t.origin_ref >= ? AND t.origin_ref < ?))`,
+        )
+        .all('issue:7', 'issue:7:', 'issue:7;') as { detail: string }[]
+    )
+      .map((r) => r.detail)
+      .join(' | ');
+    db.close();
+    assert.match(plan, /USING INDEX idx_tasks_origin/);
+    assert.match(plan, /USING INDEX idx_agents_task/);
+    assert.doesNotMatch(plan, /SCAN a\b/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
@@ -502,13 +532,12 @@ function systemWithWorktrees(): System {
       selfUpdate: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
       maxConcurrentAgents: 6,
     }),
-    { backend: new FakePtyBackend(), worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
 }
 

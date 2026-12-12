@@ -7,12 +7,18 @@
 
 # LubbDubb
 
-A self-hosted, always-running **orchestration harness** for one software engineer's work — a
+A self-hosted, always-running **orchestration harness** for one person who owns a product's direction as well as its delivery — a
 _cockpit_ that watches your inputs (issues, PRs, CI, review comments), decides what to do on a
 heartbeat, and dispatches Claude Code agents to do it, escalating to you only what genuinely needs
 judgment.
 
 The name is the heartbeat: the server's core is a periodic pulse that drives everything.
+
+> **This is the `v2` branch.** One supervisor per goal now decides what the rule pipeline used to,
+> post-merge proof is driven by the project's own skills, and every decision streams to a Feed tab.
+> Start with [`docs/trying-v2.md`](docs/trying-v2.md); the design is in
+> [`docs/spec/`](docs/README.md). The rest of this file is the overview; where it and the specification
+> differ, the specification holds.
 
 > **Where to read what.** [`docs/mission.md`](docs/mission.md) is why it exists and what it changes
 > about the job. This file is the overview: what the harness does, how work flows through
@@ -46,59 +52,59 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 
 ### Taking work in
 
-| Feature                | What it is                                                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Opt-in watching**    | One `${labelPrefix}-watch` tag decides what is acted on, on issues and pull requests alike. Nothing outside it is touched. → [06][s06]       |
-| **Two providers**      | GitHub and Azure DevOps behind per-capability seams, plus a `fake` provider the whole suite runs on. → [15][s15]                             |
-| **Tracker states**     | Where the provider has workflow states, pickup is gated on them and the harness moves the item to in-progress and in-review. → [06][s06]     |
-| **Priority and order** | Priority labels weight pickup; the ranked plan ships as **Up next** with a cut-line at current headroom, re-orderable by you. → [05][s05]    |
-| **Tickets board**      | Every open and closed item, as a table or a column-per-state board you drag cards across — the drop's cost said before it lands. → [17][s17] |
-| **Attachments**        | Images attached to a brief follow the issue to whichever agent works it, stored outside every worktree. → [12][s12]                          |
+| Feature                | What it is                                                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Opt-in watching**    | One `${labelPrefix}-watch` tag decides what is acted on, on issues and pull requests alike. Nothing outside it is acted on. → [issue-pickup][s06]  |
+| **Two providers**      | GitHub and Azure DevOps behind per-capability seams, plus a `fake` provider the whole suite runs on. → [integrations][s15]                         |
+| **Tracker states**     | Where the provider has workflow states, pickup is gated on them and the harness moves the item to in-progress and in-review. → [issue-pickup][s06] |
+| **Priority and order** | Priority labels weight pickup; the ranked plan ships as **Up next** with a cut-line at current headroom, re-orderable by you. → [dispatch][s05]    |
+| **Tickets board**      | Every open and closed item, as a table or a column-per-state board you drag cards across — the drop's cost said before it lands. → [17][s17]       |
+| **Attachments**        | Images attached to a brief follow the issue to whichever agent works it, stored outside every worktree. → [artifacts][s12]                         |
 
 ### Deciding
 
-| Feature                  | What it is                                                                                                                                          |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A rule pipeline**      | Two dozen named rules walked in a declared order, each proposing work from the world. The order is data, not numbers on a comment. → [05][s05]      |
-| **A bounded vocabulary** | The dispatcher can only ever ask for one of eleven validated actions; anything malformed is rejected and audited, never executed. → [05][s05]       |
-| **Per-check CI policy**  | What to do about _which_ check went red — fix it, fix it with guidance, hold it because it is not ours, or escalate once. → [02][s02]               |
-| **The decision log**     | Executed, deferred, rejected and skipped alike, each with its reason and the rule that produced it, expandable to why that rule exists. → [18][s18] |
-| **Cooldowns and caps**   | Per-origin attempt caps and cooldowns, so a dispatch that keeps failing escalates instead of looping. → [05][s05]                                   |
+| Feature                  | What it is                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A rule pipeline**      | Two dozen named rules walked in a declared order, each proposing work from the world. The order is data, not numbers on a comment. → [dispatch][s05] |
+| **A bounded vocabulary** | The dispatcher can only ever ask for one of eleven validated actions; anything malformed is rejected and audited, never executed. → [dispatch][s05]  |
+| **Per-check CI policy**  | What to do about _which_ check went red — fix it, fix it with guidance, hold it because it is not ours, or escalate once. → [02][s02]                |
+| **The decision log**     | Executed, deferred, rejected and skipped alike, each with its reason and the rule that produced it, expandable to why that rule exists. → [18][s18]  |
+| **Cooldowns and caps**   | Per-origin attempt caps and cooldowns, so a dispatch that keeps failing escalates instead of looping. → [dispatch][s05]                              |
 
 ### Doing the work
 
-| Feature                   | What it is                                                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Agents in worktrees**   | A bounded pool of checkouts leased to branches and switched rather than recreated, so a branch that comes back starts warm. → [09][s09]        |
-| **A typed tool channel**  | An MCP server agents call back on — read the world, raise what they learned, open a pull request, report a check. → [11][s11]                  |
-| **A permission backstop** | An agent hitting a command outside the allow-list asks you rather than hanging. → [11][s11]                                                    |
-| **Models per rule**       | Named profiles — a model and the depth it runs at — assigned per dispatch rule, so a conflict fix and a plan are not priced alike. → [02][s02] |
-| **Jobs and schedules**    | An ad-hoc prompt queued from the cockpit, or queued for you on a cron expression. Both wait for a slot like everything else. → [13][s13]       |
-| **Crash recovery**        | Agents orphaned by a restart are parked, and the pulse is held, until you restore, requeue or remove each one. → [10][s10]                     |
-| **Live transcripts**      | Click an agent and read what it is doing, type into it, and see what it produced mid-run. → [10][s10], [12][s12]                               |
+| Feature                   | What it is                                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Agents in worktrees**   | A bounded pool of checkouts leased to branches and switched rather than recreated, so a branch that comes back starts warm. → [worktrees][s09]         |
+| **A typed tool channel**  | An MCP server agents call back on — read the world, raise what they learned, open a pull request, report a check. → [tool-channel][s11]                |
+| **A permission backstop** | An agent hitting a command outside the allow-list asks you rather than hanging. → [tool-channel][s11]                                                  |
+| **Models per rule**       | Named profiles — a model and the depth it runs at — assigned per dispatch rule, so a conflict fix and a plan are not priced alike. → [02][s02]         |
+| **Jobs and schedules**    | An ad-hoc prompt queued from the cockpit, or queued for you on a cron expression. Both wait for a slot like everything else. → [jobs-and-tickets][s13] |
+| **Crash recovery**        | Agents orphaned by a restart are parked, and the pulse is held, until you restore, requeue or remove each one. → [runtime][s10]                        |
+| **Live transcripts**      | Click an agent and read what it is doing, type into it, and see what it produced mid-run. → [runtime][s10], [artifacts][s12]                           |
 
 ### Pull requests
 
-| Feature                | What it is                                                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Health predicates**  | Failing CI, behind or conflicting with its base, unhandled review threads, ready to merge — one agent per branch, top concern first. → [07][s07]     |
-| **The fleet review**   | Off by default: the harness reads a pull request of its own before a person is asked, with a triage that picks how thoroughly. → [07][s07]           |
-| **Answering a review** | Every unhandled thread goes to one agent, replied to through the harness — signed, recorded, and resolved on the provider's own threads. → [07][s07] |
-| **Stacks**             | A part is based on the part it depends on; a red base is attributed to the PR that owns it, and merging is bottom-up. → [07][s07]                    |
-| **Waiting on you**     | A pull request somebody assigned you, who asked, and how long it has been sitting there. → [17][s17]                                                 |
+| Feature                | What it is                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Health predicates**  | Failing CI, behind or conflicting with its base, unhandled review threads, ready to merge — one agent per branch, top concern first. → [pull-requests][s07]     |
+| **The fleet review**   | Off by default: the harness reads a pull request of its own before a person is asked, with a triage that picks how thoroughly. → [pull-requests][s07]           |
+| **Answering a review** | Every unhandled thread goes to one agent, replied to through the harness — signed, recorded, and resolved on the provider's own threads. → [pull-requests][s07] |
+| **Stacks**             | A part is based on the part it depends on; a red base is attributed to the PR that owns it, and merging is bottom-up. → [pull-requests][s07]                    |
+| **Waiting on you**     | A pull request somebody assigned you, who asked, and how long it has been sitting there. → [17][s17]                                                            |
 
 ### The funnel, per goal
 
-| Feature            | What it is                                                                                                                                                |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Goal appraisal** | Is there a goal here to work from? A refusal says what is missing, on the ticket, and lifts when the goal text changes. → [08][s08]                       |
-| **Planning**       | One pull request, or a dependency-chained decomposition into parts each with its own branch and scope — or "this is already done". → [08][s08]            |
-| **Plan approval**  | Always. A plan carries risks, scope-outs and how anyone will know it worked, and can be discussed with a conversational planner. → [08][s08]              |
-| **Assessment**     | Asked of what was delivered, not of the agent's confidence. Its `no` arm replans, adds a part, or escalates. → [08][s08]                                  |
-| **Blocked**        | An agent stopped by something that is not its goal says so, with its reason; the goal waits in your queue until you release it. → [06][s06]               |
-| **Validation**     | Checks that can only be answered by running the delivered thing, written for a person — or handed to your own Claude Code. → [20][s20]                    |
-| **Retrospective**  | One write-up per delivered goal, from the shared scratchpad and the harness's own record of what it cost. → [13][s13]                                     |
-| **Close-out**      | The harness never closes a ticket. It files a standing obligation with your name on it, which settles once the tracker stops listing it open. → [13][s13] |
+| Feature            | What it is                                                                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Goal appraisal** | Is there a goal here to work from? A refusal says what is missing, on the ticket, and lifts when the goal text changes. → [planning][s08]                               |
+| **Planning**       | One pull request, or a dependency-chained decomposition into parts each with its own branch and scope — or "this is already done". → [planning][s08]                    |
+| **Plan approval**  | Always. A plan carries risks, scope-outs and how anyone will know it worked, and can be discussed in your own Claude Code. → [planning][s08]                            |
+| **Assessment**     | Asked of what was delivered, not of the agent's confidence. Its `no` arm replans, adds a part, or escalates. → [planning][s08]                                          |
+| **Blocked**        | An agent stopped by something that is not its goal says so, with its reason; the goal waits in your queue until you release it. → [issue-pickup][s06]                   |
+| **Validation**     | Checks that can only be answered by running the delivered thing, written for a person — or handed to your own Claude Code. → [20][s20]                                  |
+| **Retrospective**  | One write-up per delivered goal, from the shared scratchpad and the harness's own record of what it cost. → [jobs-and-tickets][s13]                                     |
+| **Close-out**      | The harness never closes a ticket. It files a standing obligation with your name on it, which settles once the tracker stops listing it open. → [jobs-and-tickets][s13] |
 
 ### After it lands
 
@@ -107,31 +113,33 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 | **Environments**         | Off by default. The commit each PR landed as, and whether each environment has it yet — asked with your own command, three-valued. → [24][s24]     |
 | **Arrivals**             | Arriving somewhere can be what opens what a delivered goal owes you, and what puts a line on the ticket. Both opt-in, per environment. → [24][s24] |
 | **Post-deploy watch**    | A goal declares what a running system must show; an arrival opens a window, and your telemetry is asked on a schedule. No model in it. → [29][s29] |
-| **The cross-fleet pool** | The distance above `fleet`: one namespace per fleet in a shared repository, with a corroboration model and a digest. → [28][s28]                   |
+| **The cross-fleet pool** | The distance above `fleet`: one namespace per fleet in a shared repository, with a daily digest. → [pool][s28]                                     |
 
 ### Watching the harness itself
 
-| Feature           | What it is                                                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Needs you**     | One rail: escalations, plan approvals, outbound proposals, permission requests, config health, and the obligations a delivery leaves. → [17][s17] |
-| **Insights**      | What runs cost, what they yielded and what came out — plus a live burn watch that surfaces a run several times its bucket's median. → [18][s18]   |
-| **The runway**    | Whether there is work left for the fleet, measured in fleet time — and whether the reason there is not is you. → [25][s25]                        |
-| **Config health** | One row per setting that can stop the fleet silently, each ending in a check against the real world rather than advice. → [26][s26]               |
-| **The error log** | The one path every caught failure funnels through: persisted, mirrored to stderr, streamed to the cockpit. → [18][s18]                            |
-| **Self-update**   | The harness watches its own build, drains, and hands off to a supervisor that replaces it. → [21][s21]                                            |
-| **Local runs**    | The machine's one dev environment, brought up and taken down from the cockpit, with its output in the pane the fleet already has. → [23][s23]     |
-| **Pets**          | A vivarium at the foot of the rail. Your actions drop eggs; the eggs hatch. It gates nothing. → [22][s22]                                         |
+| Feature           | What it is                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Needs you**     | The home page: every goal in flight on one line, a signal where one is stopped on you, and the ask in front below it. → [11][n11]               |
+| **PRs**           | The pull requests waiting on you — assigned for review, or yours and the fleet's — each a press away from a Claude chat. → [11][n11]            |
+| **Insights**      | What runs cost, what they yielded and what came out — plus a live burn watch that surfaces a run several times its bucket's median. → [18][s18] |
+| **The runway**    | Whether there is work left for the fleet, measured in fleet time — and whether the reason there is not is you. → [supply][s25]                  |
+| **Config health** | One row per setting that can stop the fleet silently, each ending in a check against the real world rather than advice. → [setup][s26]          |
+| **The error log** | The one path every caught failure funnels through: persisted, mirrored to stderr, streamed to the cockpit. → [18][s18]                          |
+| **Self-update**   | The harness watches its own build, drains, and hands off to a supervisor that replaces it. → [21][s21]                                          |
+| **Local runs**    | The machine's one dev environment, brought up and taken down from the cockpit, with its output in the pane the fleet already has. → [23][s23]   |
+| **Pets**          | A vivarium on the Pets page. Your actions drop eggs; the eggs hatch. It gates nothing. → [22][s22]                                              |
 
 ## The flow of work
 
-Two entry points, one path. A prompt states a goal and a ticket is found or created for it; a ticket
-states its own. Everything downstream keys on the ticket, so work started from a prompt is as
+Three entry points, one path. A prompt or an accepted suggestion states a goal and a ticket is found
+or created for it; a ticket states its own. Everything downstream keys on the ticket, so work started from a prompt is as
 recoverable, reviewable and reportable as work started from the tracker.
 
 ```mermaid
 flowchart TD
     P([Start with a prompt]) --> G[Goal is stated]
     T([Start with a ticket]) --> TK
+    S([Accept a suggestion]) --> G
     G -- find or create --> TK[Ticket]
     TK --> V{Enough information<br/>to proceed?}
     V -- no --> AL[Say what is missing,<br/>on the ticket]
@@ -219,20 +227,26 @@ Two things are deliberately fixed: every act reaching the outside world is autho
 
 ## Getting started
 
-Node **>=22.12** and git. A fresh clone installs with `npm ci` — `node-pty` is a
-native build, so it is not instant (on npm 12+ it builds because `package.json`
-lists it in `allowScripts`).
+Node **>=22.12**, git, and Claude Code (`claude`) on the PATH, logged in. A fresh clone installs with
+`npm ci` — `better-sqlite3` is a native module, so it is not instant.
+
+**Start here: `/setup-lubbdubb`.** After `npm ci`, open Claude Code in this clone and run it. It
+finds or creates the repository the fleet works on, asks how your team works, writes your config, and
+scouts your repository to write the [project skills](docs/project-skills/README.md) and any extension
+it needs. Until a config exists, `npm start` reminds you of it, and so does the cockpit's
+**Point it at a project** panel.
+
+To set it up by hand instead:
 
 ```bash
-npm ci                                               # native dep: node-pty
+npm ci                                               # native dep: better-sqlite3
 cp lubbdubb.config.example.json lubbdubb.config.json # your local config (gitignored)
 npm start                                            # builds the cockpit, serves on 127.0.0.1:4300
 ```
 
 Every key in the config is optional and the harness boots with no file at all — but the defaults
-select the real Claude Code runtime, while the shipped example selects the mock one (`agentMode: "raw"`
-against the built-in `fake` providers). So copy it for a first run and the whole loop turns with no
-model or provider credentials. From then on the cockpit's **Config** page edits that same file
+run real Claude Code agents, and the shipped example points them at the built-in `fake` providers. So
+copy it for a first run and the whole loop turns with no provider credentials, on your Claude login. From then on the cockpit's **Config** page edits that same file
 directly, key by key, leaving its comments and ordering alone — hand-editing and the form are two ways
 at one file.
 
@@ -240,7 +254,7 @@ at one file.
 `npm run start:server` skips the build and serves whatever `web/dist` already holds, and
 **`npm run serve`** runs the server under the supervisor that can replace it — which is what
 self-update needs, and the way to run it under systemd, NSSM or a long-lived terminal.
-→ [docs/spec/21](docs/spec/21-self-update.md#applying-it)
+→ [self-update](docs/spec/self-update.md#applying-it)
 
 Boot prints what it decided, and the link to open:
 
@@ -273,7 +287,7 @@ Until it is installed the cockpit shows a banner under the top bar; **Install it
 whose button runs `claude plugin marketplace add` and `claude plugin install` for you at user scope, and
 removes the hand-registered `lubbdubb` MCP server and the old `/lubbdubb` skill if you had them. Restart
 open Claude Code sessions to pick it up. Skip it and nothing breaks: every check simply falls to the fleet.
-→ [docs/spec/11](docs/spec/11-mcp-tools.md#the-plugin)
+→ [tool-channel](docs/spec/tool-channel.md#the-plugin)
 
 Then: use **Inject event** to simulate the world moving (a CI failure, a review comment) and watch the
 harness react; click an agent to see its live transcript and type into it; answer items in **Needs
@@ -284,13 +298,13 @@ changed.
 
 **Needs you** also carries the configuration checks — one row per setting that can stop the fleet
 silently, each ending in a check against the real world rather than a sentence of advice. On a fresh
-install that rail is the shortest route from the mock loop to a working deployment.
-→ [docs/spec/26](docs/spec/26-setup.md)
+install that page is the shortest route from the mock loop to a working deployment.
+→ [setup](docs/spec/setup.md)
 
 ## Configuration
 
 Every key is optional, and every key, its default and its precedence is in
-[`docs/spec/02-configuration.md`](docs/spec/02-configuration.md). These are the ones that decide
+[configuration](docs/spec/configuration.md). These are the ones that decide
 whether a deployment works at all:
 
 | Key                            | Default                     | Why it matters                                                                                                                                            |
@@ -298,9 +312,8 @@ whether a deployment works at all:
 | `repoRoot`                     | the directory you launch in | The git repository worktrees are cut from. Left alone, the harness works on **its own** checkout.                                                         |
 | `integrations`                 | all `fake`                  | Which provider serves each capability — `sourceControl`, `issues`, `pool`. `fake` is the mock world the suite runs on.                                    |
 | `github` / `azureDevOps`       | unset                       | The provider's own target: owner and repo, or organization, project and repository.                                                                       |
-| `userId`                       | unset                       | Who you are to the provider. **Pickup reads label authorship**, so without it nothing is ever picked up and nothing says why. → [06][s06]                 |
+| `userId`                       | unset                       | Who you are to the provider. **Pickup reads label authorship**, so without it nothing is ever picked up and nothing says why. → [issue-pickup][s06]       |
 | `ownWorkOnly`                  | `true`                      | Whether the world arrives filtered to you: your watch tags, your pull requests. A team decision, so it belongs in the project layer.                      |
-| `agentMode`                    | `stream`                    | `stream` runs a real model. `raw` is the mock agent — argv over a terminal — and what the example config and the tests use.                               |
 | `maxConcurrentAgents`          | `3`                         | The fleet's **one** size knob: the worktree pool is this plus a slack of two, read live, so raising it raises the pool with it.                           |
 | `defaultBranch`                | `"main"`                    | The integration branch. Not auto-detected, and a PR targeting anything else is treated as stacked.                                                        |
 | `heartbeatIntervalMs`          | `30000`                     | The gap between timer-driven cycles while the fleet is busy; `idleHeartbeatIntervalMs` (5 min) while it is not. Everything is also triggerable on demand. |
@@ -321,7 +334,6 @@ A first real deployment is about six lines:
   "integrations": { "sourceControl": "github", "issues": "github" },
   "github": { "owner": "acme", "repo": "app" },
   "userId": "your-github-login",
-  "agentMode": "stream",
   "maxConcurrentAgents": 3,
   "defaultBranch": "main"
 }
@@ -335,7 +347,7 @@ CLI) for Azure DevOps, `LUBBDUBB_TOKEN` for the cockpit — all from the environ
 **Several switches no longer exist.** Planning, plan approval, the goal appraisal, the assessment, the
 retrospective, validation, the tool channel and the permission backstop are all unconditional. A
 config still naming one of them is warned about and ignored, and the warning says what replaced it.
-→ [docs/spec/02](docs/spec/02-configuration.md#retired-keys)
+→ [configuration](docs/spec/configuration.md#old-keys)
 
 ### Sharing a config with your team
 
@@ -345,7 +357,7 @@ each person's own file wins over it key by key. So the CI routing, the environme
 branch and the tracker's state names are written once in the project, while who you are (`userId`),
 which models you dispatch on (`agentModels`) and how many agents your machine runs stay local. Every
 key is legal in it except `repoRoot` — the file is found _through_ `repoRoot`, so it cannot be the
-thing that sets it. → [docs/spec/02](docs/spec/02-configuration.md#the-project-layer)
+thing that sets it. → [configuration](docs/spec/configuration.md#the-project-layer)
 
 ## Development
 
@@ -353,14 +365,14 @@ thing that sets it. → [docs/spec/02](docs/spec/02-configuration.md#the-project
 npm run dev        # server with reload
 npm run web:dev    # cockpit with HMR (proxies /api + /ws)
 npm test           # unit + integration tests (node:test)
-npm run smoke      # full end-to-end with real node-pty + a git worktree
+npm run smoke      # end-to-end on a git worktree, a faked agent and the real tool bridge
 npm run check      # format, lint, typecheck ×2, knip, test — concurrently, in one shot
 ```
 
 `npm run check` is the gate CI enforces. It runs its stages in parallel and reports every failure
 rather than stopping at the first; a warm run costs about as long as the test suite alone.
 
-See [`docs/spec/19-development.md`](docs/spec/19-development.md) for the test seams, the coverage and
+See [development](docs/spec/development.md) for the test seams, the coverage and
 and security workflows.
 
 ## Documentation
@@ -379,25 +391,26 @@ and security workflows.
 
 [MIT](LICENSE). Copyright (c) 2026 Adam Awan.
 
-[s02]: docs/spec/02-configuration.md
-[s05]: docs/spec/05-dispatcher.md
-[s06]: docs/spec/06-issue-pickup.md
-[s07]: docs/spec/07-pull-requests.md
-[s08]: docs/spec/08-planning.md
-[s09]: docs/spec/09-execution.md
-[s10]: docs/spec/10-agent-runtimes.md
-[s11]: docs/spec/11-mcp-tools.md
-[s12]: docs/spec/12-artifacts-and-files.md
-[s13]: docs/spec/13-jobs-and-tickets.md
-[s15]: docs/spec/15-integrations.md
-[s17]: docs/spec/17-cockpit.md
-[s18]: docs/spec/18-observability.md
-[s20]: docs/spec/20-validation.md
-[s21]: docs/spec/21-self-update.md
-[s22]: docs/spec/22-pets.md
-[s23]: docs/spec/23-local-runs.md
-[s24]: docs/spec/24-environments.md
-[s25]: docs/spec/25-supply.md
-[s26]: docs/spec/26-setup.md
-[s28]: docs/spec/28-cross-fleet-pool.md
-[s29]: docs/spec/29-post-deploy-watch.md
+[s02]: docs/spec/configuration.md
+[s05]: docs/spec/dispatch.md
+[s06]: docs/spec/issue-pickup.md
+[s07]: docs/spec/pull-requests.md
+[s08]: docs/spec/planning.md
+[s09]: docs/spec/worktrees.md
+[s10]: docs/spec/runtime.md
+[s11]: docs/spec/tool-channel.md
+[s12]: docs/spec/artifacts.md
+[s13]: docs/spec/jobs-and-tickets.md
+[s15]: docs/spec/integrations.md
+[s17]: docs/spec/cockpit.md
+[n11]: docs/spec/needs-you.md
+[s18]: docs/spec/observability.md
+[s20]: docs/spec/validation.md
+[s21]: docs/spec/self-update.md
+[s22]: docs/spec/pets.md
+[s23]: docs/spec/local-runs.md
+[s24]: docs/spec/environments.md
+[s25]: docs/spec/supply.md
+[s26]: docs/spec/setup.md
+[s28]: docs/spec/pool.md
+[s29]: docs/spec/post-merge.md#the-post-deploy-watch

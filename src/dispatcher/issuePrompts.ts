@@ -195,42 +195,6 @@ export const ISSUE_PROMPTS = {
       'branch {branch} only so you have the repository to read.',
     doc: 'Sent to a code agent when an operator hits Replan on an existing plan (rule `issue-plan`, with the plan row back in `planning`). Unlike {issue-plan} it amends rather than plans cold: {current} is the plan and its parts as they stand, and the prompt spells out that slugs are the merge key, that in-flight parts must be re-declared, and that the whole narrative is replaced rather than merged. Its `validation` bullet asks for the same prose **hint** {issue-plan} does and says the check set is written after delivery, so a replan re-aims the hint rather than editing checks. It also tells the agent its amendment is read as a diff, so the write-up should say what changed its mind. Placeholders: {number} {title} {body} {branch} {planFile} {current}.',
   },
-  'discuss-plan': {
-    placeholders: ['number', 'title', 'body', 'branch', 'planFile', 'current'],
-    template:
-      'An operator wants to talk through the delivery plan for issue #{number} ("{title}") before approving it. ' +
-      'This is a conversation, not a planning run: nothing is scheduled while you are talking, and your job is to ' +
-      'answer them well and amend the plan if they ask.\n\n{body}\n\n{current}\n\n' +
-      'How this works:\n\n' +
-      '- Read the repository and the plan above, then use the escalate tool to open the conversation. Open it on ' +
-      "the plan's own **open questions** if it has any — those are the decisions its author already flagged as " +
-      "the ones worth arguing about, and starting anywhere else wastes the operator's first reply. If it has " +
-      'none, say what you understand the plan to be and what you think is most worth questioning about it. ' +
-      'Escalating parks you until they reply; their reply arrives as your next turn.\n' +
-      '- Answer honestly. If they are right that the plan is wrong, say so. If they are wrong, say that too and ' +
-      'explain why — you have read the code and they may not have. A plan that ends up with one part is a fine ' +
-      'outcome of a conversation, and so is one that ends up with five.\n' +
-      '- Escalate again each time you need them, and keep going until they are satisfied.\n' +
-      '- When they are, submit the amended plan with the plan_submit tool (or write it to {planFile}), exactly as ' +
-      'a replan would: slugs are the merge key, re-declare every part that is already merged, dispatched or in ' +
-      'review, and a part you leave out is retired only if nothing was started for it. Re-state the whole ' +
-      'narrative — "diagnosis", "approach", "alternatives", "openQuestions", "verification", "evidence", ' +
-      '"risks", "outOfScope" and "document" are replaced by what you submit, not merged, and "diagnosis", ' +
-      '"approach" and "verification" stay bullets with no file paths in them. Rewrite ' +
-      '"openQuestions" in particular: the ones you have just settled with them are no longer open, and leaving ' +
-      'them standing puts the conversation you have had back in front of the person who had it.\n' +
-      '- If they end up wanting no change at all, submit the plan unchanged. Submitting is what ends the ' +
-      'conversation and puts the plan back in front of them for approval.\n\n' +
-      'Do not implement anything and do not open a pull request. You are on branch {branch} only so you have the ' +
-      'repository to read.',
-    retired: true,
-    doc:
-      '**Retired — no longer rendered.** Discuss no longer dispatches anything: the cockpit deep-links the ' +
-      'operator into their own Claude Code (`claude://code/new`), which reads the plan through `plan_read`, ' +
-      'argues about it with the repository open, and amends it through `plan_amend`. What this prompt ' +
-      'described was a dialogue conducted one line at a time through a text box in the plan sheet, which is ' +
-      'the friction that replaced it. An override left here still loads — it is simply not sent.',
-  },
   'plan-part': {
     placeholders: ['number', 'title', 'part', 'scope', 'branch', 'base', 'plan', 'done', 'remaining'],
     template:
@@ -295,42 +259,17 @@ export const ISSUE_PROMPTS = {
       'Part "{part}" of issue #{number} keeps failing: {attempts} agent attempt(s) produced no pull request. The rest of the plan may be stacked on it — please take a look.',
     doc: 'Escalated to a human when one part of a plan keeps failing to produce a PR. Placeholders: {number} {part} {attempts}.',
   },
-  'issue-pickup': {
-    placeholders: ['number', 'title', 'body', 'branch'],
-    template:
-      'GitHub issue #{number} ("{title}") needs resolving.\n\n{body}\n\nImplement the fix on branch {branch} and open a pull request that resolves it, using the open_pr tool — it resolves the branch and the base from your own origin and writes the issue reference itself. If that tool is unavailable, open the pull request yourself from {branch}. Whether the issue closes is yours to say in the body: reference the issue as "closes #{number}" only if this PR completes the whole thing; if work remains afterwards, reference it as "part of #{number}" so it stays open for the rest.',
-    retired: true,
-    doc: '**Retired — no longer rendered.** Rule `issue-pickup` worked an issue whole with no plan once the planner had spent its attempt cap; nothing is implemented without a plan now, and a capped planner escalates instead (`issue-plan-escalation`). Kept so an operator override of it still loads. Placeholders: {number} {title} {body} {branch}.',
-  },
   'issue-plan-escalation': {
     placeholders: ['number', 'title', 'attempts'],
     template:
       'Planning issue #{number} ("{title}") keeps failing: {attempts} planner attempt(s) produced no plan. Nothing is implemented for an issue without a plan, so it waits on you. Look at why the planner could not decompose it: usually the ticket needs rewriting, or the work is already done.',
     doc: 'Escalated to a human when the planner hits its attempt cap without submitting a plan (rule `issue-plan`). There is no fall-back to working the issue whole: every implementation reads a plan, so a planner that cannot write one stops the issue and asks. Placeholders: {number} {title} {attempts}.',
   },
-  'issue-pickup-escalation': {
-    placeholders: ['number', 'title', 'attempts'],
-    template:
-      'Auto-resolution of issue #{number} ("{title}") keeps failing: {attempts} agent attempt(s) produced no linked PR. Please take a look.',
-    retired: true,
-    doc: '**Retired — no longer rendered.** Raised when rule `issue-pickup` kept failing to produce a linked PR; that rule is retired. Kept so an operator override of it still loads. Placeholders: {number} {title} {attempts}.',
-  },
   'issue-assess': {
     placeholders: ['number', 'title', 'body', 'branch'],
     template:
       'Issue #{number} ("{title}") has had work done on it and has nothing in flight right now. Decide whether it is finished.\n\n{body}\n\nYou are in a read-only checkout of the default branch, so the repository you can see is the delivered state. Nothing here is on a branch and nothing you do is committed or pushed. Read it. Call world_read("issue", "issue:{number}") for the harness\'s own record of what was done — the pull requests that delivered this issue, including ones long gone from the world, each marked `observed` (the harness watched it merge) or `inferred` (it left the open list and the merge was assumed). An inferred merge is weaker evidence; say so if your verdict rests on one.\n\nThen call assess_issue:\n\n- "delivered" if what the issue asked for is actually present in the repository. This stops the harness scheduling anything further for it. It does NOT close the ticket — a human does that after testing, and your verdict is reversible.\n- "more_work" if something the issue asked for is missing. Say precisely what, because the next agent is given your words.\n\nDo not implement anything and do not open a pull request. Judge from what is there. If you genuinely cannot tell, say "more_work" and explain what you could not verify — a wrong "delivered" parks real work silently, while a wrong "more_work" costs one more agent.',
     doc: "Sent to a code agent for an issue that has had work and has nothing in flight (rule `issue-assess`). It reads the delivered state on the default branch plus the work graph via world_read, and casts a verdict with assess_issue. On `delivered` it also writes the goal's validation check set in the same turn, which is why the rule appends `assessAuthoringNote` and `authoringBriefing` after this text — the verdict is the moment nothing further is coming, so the reading that decided it is the reading a check set is written from, and a second agent tomorrow would re-derive it from the same checkout. Both are *appended* rather than interpolated, and the `assess_issue` tool's own answer repeats the ask, so an override that never learned the fold still hears it. They are rendered only for a goal that has a plan and no check set; rule `validation-plan` remains as the catch-up for a turn that ended before the second call. It runs in a read-only checkout rather than on a branch of its own (issue #396), so {branch} is the name its worktree is leased under and not a ref — it is still rendered for an override that predates that. Where each of the goal's pull requests is in that checkout — the merge commit a squash leaves no ancestry link to, and the branch — is *appended* after this text by `deliveredWorkBriefing` rather than interpolated, so an override that never learned of it cannot silently drop it; what each pull request was for stays with world_read, which an override telling the agent to ask is doing the right thing. Placeholders: {number} {title} {body} {branch}.",
-  },
-  'issue-assay': {
-    placeholders: ['number', 'title', 'body', 'branch'],
-    template:
-      'Nothing has been started for issue #{number} ("{title}"). Before anything is, decide whether there is a goal here an agent could work from.\n\n{body}\n\nYou are in a read-only checkout of the default branch, so what you can see is the repository as it stands. Nothing here is on a branch and nothing you do is committed or pushed. Read the ticket against it: do the things it names exist, does it say what "done" would look like, does it contradict itself or something already true of the code? Call world_read("issue", "issue:{number}") for the harness\'s own record of the issue, and read anything it points you at.\n\nThen call appraise_issue:\n\n- "workable" if there is an identifiable goal to start on. The bar is *actionable*, not *good* or *small* — an opinionated, large or awkward ticket is still workable, and saying so schedules nothing by itself.\n- "unclear" if starting would be guessing. Say exactly what you would need, addressed to the person who wrote the ticket: the specific question, not "it is vague". Nothing is dispatched for this issue while that stands, so a wrong "unclear" stops real work — but it is undone by an edit, a comment, or an operator clearing it.\n\nThen leave one note on this goal\'s scratchpad with scratch_append, on either verdict. Finding where in the repository this ticket lands is most of what you just did, and nothing else carries it out of here: the summary you hand appraise_issue is written to justify the verdict, and the next agent dispatched on this goal is given the title, the body and a branch name. Write where the goal lives — the files and areas you read to decide — what you found when you read them, and what you expect the shape of the work to be. On "unclear" it is worth more, not less: that hold ends when somebody edits the ticket, and whoever picks it up then should know what you went looking for and did not find.\n\nA paragraph, not a tour. It is read as testimony rather than instruction — the agent reading it is told to check anything it relies on, because the repository is the truth and your note is one agent\'s reading of it — so write what you actually saw, and no more of the codebase than that. A note longer than the pad takes is trimmed to fit rather than refused, so the end of a long one is lost without anyone being told.\n\nDo not implement anything, do not open a pull request, and do not edit the ticket. The note is an observation, not a head start: no design, no patch, nothing for the next agent to apply. If you are torn, say "workable": the agent that picks it up can escalate to a human from inside the work, which is a better place to ask from than here.',
-    retired: true,
-    doc:
-      '**Retired \u2014 renamed to `issue-appraisal`.** The goal appraisal was called an *assay* until ' +
-      'the rename, and the id followed the word. The old id stays loadable so a deployment holding an ' +
-      '`issue-assay.md` override still boots, but it is no longer rendered \u2014 move the wording to ' +
-      '`issue-appraisal`. Placeholders: {number} {title} {body} {branch}.',
   },
   'issue-appraisal': {
     placeholders: ['number', 'title', 'body', 'branch'],
@@ -352,20 +291,6 @@ export const ISSUE_PROMPTS = {
       'Then call report_investigation once with what you found and what should happen next: "plan" if there is a fix to make — every fix is planned, however small, so say so in your findings when it is one contained change — "close" if it is not a bug or is already fixed, "ask" if only the reporter can say what is missing. An operator reads your findings and decides; nothing is planned or dispatched for this issue until they do.\n\n' +
       'Do not implement anything, do not open a pull request, and do not edit the ticket.',
     doc: "Sent to a read-only code agent for a watched open issue carrying the investigate label, before it is planned (rule `issue-investigate`). It reproduces the bug, finds the root cause, says how sure it is, where in the code it lives and what else it touches, and records all of it with report_investigation along with a recommendation — plan, close or ask. There is no straight-to-pickup answer: every fix is planned, so the plan is what the assessor later reads delivery against. An override written when `pickup` was an answer still works — the tool reads it as `plan`. The findings wait on an operator; once they resolve them to plan, the findings are *appended* to the planner's prompt rather than interpolated, so an override of that template cannot drop them. Related tracker items are appended after this text. {branch} is the name its read-only worktree is leased under, not a ref. Placeholders: {number} {title} {body} {branch}.",
-  },
-  'criteria-alignment': {
-    placeholders: ['number', 'title', 'ticket', 'criteria', 'version'],
-    template:
-      "Issue #{number} (\"{title}\") has acceptance criteria of its own, and the operator has written theirs (version {version}) before any plan exists. Compare the two for the gist, not the wording: the operator's will not touch every point the ticket does and will phrase the ones they share differently, and that is fine.\n\n## The ticket's acceptance criteria\n\n{ticket}\n\n## The operator's criteria (version {version})\n\n{criteria}\n\nTag every point on either side with one of: matches (both say it), extra (only the operator says it), uncovered (only the ticket says it) or contradicts (the two disagree). Then give one verdict: aligned, partial or conflicting — conflicting only where a point contradicts. Record it with criteria_alignment, naming version {version}. You have no worktree, you are not planning or implementing anything, and nothing you write reaches the ticket: your reading is shown to the operator before planning starts.",
-    retired: true,
-    doc: "**Retired — no longer rendered.** Sent to the desk agent of rule `criteria-alignment`, which compared the operator's goal criteria with the ticket's own; goal criteria were removed and that rule is retired. Kept so an operator override of it still loads. Placeholders: {number} {title} {ticket} {criteria} {version}.",
-  },
-  'prediction-judge': {
-    placeholders: ['number', 'title'],
-    template:
-      'Before any plan existed for issue #{number} ("{title}"), the operator wrote down what they expected the plan to say. A plan has since been written, and the operator has marked their own prediction against it. You give a second, independent reading of the same comparison.\n\nCall prediction_judge with action "read" to be handed the prediction and the plan, then call it with action "mark" to mark each filled slot. That is the whole task: you have no worktree and no other tool, and nothing you write reaches the ticket or any other agent.',
-    retired: true,
-    doc: '**Retired — no longer rendered.** Sent to the sealed desk agent of rule `prediction-judge`; predictions were removed and that rule is retired. Kept so an operator override of it still loads. Placeholders: {number} {title}.',
   },
   'issue-retro': {
     placeholders: ['number', 'title', 'body'],

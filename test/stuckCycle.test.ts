@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { fleetStatus } from '../src/mcp/desktopOps.js';
 import { desktopDeps } from './support/desktop.js';
 import type { WorldSnapshot } from '../src/types.js';
 
 // A cycle that never returns takes the heartbeat with it, so nothing else is left to notice.
-// → docs/spec/04-harness-cycle.md#when-a-cycle-does-not-come-back
+// → docs/spec/pulse.md#when-a-cycle-does-not-come-back
 
 const tick = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -23,7 +23,6 @@ function testConfig(): Config {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -34,7 +33,6 @@ function testConfig(): Config {
 function build(): System {
   return buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
     stuckCycleAfterMs: 60,
   });

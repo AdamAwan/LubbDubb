@@ -2,7 +2,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import { featureSequenceOrigin } from '../../sequence/sequence.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `feature-sequence`)
+// → docs/spec/dispatch.md (rule `feature-sequence`)
 
 export function featureSequence(s: StageContext): void {
   for (const feature of s.sequenceableFeatures) {

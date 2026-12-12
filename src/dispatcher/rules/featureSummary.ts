@@ -2,7 +2,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import { featureSummaryOrigin, standingMoves, summaryHeld } from '../../featureSummaries/featureSummary.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `feature-summary`)
+// → docs/spec/dispatch.md (rule `feature-summary`)
 
 const MOVES_IN_REASON = 6;
 

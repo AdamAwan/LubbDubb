@@ -1,6 +1,6 @@
 import { orderedProfiles, profileRank, type AgentModels } from './agents/modelPolicy.js';
 
-// → docs/spec/10-agent-runtimes.md
+// → docs/spec/runtime.md
 
 function modelLabelFor(prefix: string, profile: string): string {
   return prefix ? `${prefix}-model-${profile}` : '';

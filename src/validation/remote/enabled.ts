@@ -1,6 +1,6 @@
 import type { EnvironmentConfig } from '../../environments/policy.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 /**
  * Environments that declare a command able to put a `state` query to their store. The one predicate

@@ -1,6 +1,6 @@
 import type { GoalWatch, GoalWatchKind, WatchPlanRecord, WatchReadingVerdict, WatchWindow } from '../../types.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export interface WatchPlanRow {
   goal_ref: string;

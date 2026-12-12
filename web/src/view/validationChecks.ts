@@ -1,6 +1,6 @@
 import type { ValidationCheckView, ValidationResourceView } from '../types.js';
 
-// → docs/spec/17-cockpit.md#a-sheet-of-checks-is-a-queue
+// → docs/spec/cockpit.md#a-sheet-of-checks-is-a-queue
 
 interface CheckSet {
   live: ValidationCheckView[];
@@ -17,13 +17,13 @@ export function splitChecks(checks: readonly ValidationCheckView[]): CheckSet {
 
 /** Work still owed. `passed` and `waived` are the two states that settle a check; everything else —
  *  unrun, captured, failed, deferred, declined — is something somebody still has to answer.
- *  → docs/spec/20-validation.md#states */
+ *  → docs/spec/validation.md#states */
 export function isOwed(check: Pick<ValidationCheckView, 'state'>): boolean {
   return check.state !== 'passed' && check.state !== 'waived';
 }
 
 /** What one *Mark all passed* press settles: a person's checks still owed, short of one already failed.
- *  → docs/spec/20-validation.md#marking-them-all-passed */
+ *  → docs/spec/validation.md#marking-them-all-passed */
 export function markableAsPassed(live: readonly ValidationCheckView[]): ValidationCheckView[] {
   return live.filter((c) => isOwed(c) && c.state !== 'failed' && c.actor === 'human');
 }

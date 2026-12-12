@@ -5,7 +5,7 @@ import { HeadRow } from './panel.js';
 import { Button } from './button.js';
 import { logControl } from '../cockpit/usage.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function Modal({
   face,
@@ -70,11 +70,10 @@ export function Modal({
   );
 }
 
-type ModalFace = 'modal' | 'sheet' | 'drawer' | 'panel' | 'hatch' | 'prompt';
+type ModalFace = 'modal' | 'drawer' | 'panel' | 'hatch' | 'prompt';
 
 const FACES: Record<ModalFace, { backdrop: string; surface: string; element: 'div' | 'section' }> = {
   modal: { backdrop: 'plan-modal-backdrop', surface: 'plan-modal', element: 'div' },
-  sheet: { backdrop: 'plan-modal-backdrop', surface: 'plan-sheet', element: 'div' },
   drawer: { backdrop: 'drawer-backdrop', surface: 'drawer', element: 'div' },
   panel: { backdrop: 'cn-backdrop', surface: 'cn-panel', element: 'section' },
   hatch: { backdrop: 'cn-backdrop', surface: 'cn-hatch', element: 'div' },
@@ -82,6 +81,10 @@ const FACES: Record<ModalFace, { backdrop: string; surface: string; element: 'di
 };
 
 const OPEN: Array<{ close: () => void }> = [];
+
+export function anyLayerOpen(): boolean {
+  return OPEN.length > 0;
+}
 
 /**
  * Arm Escape for one layer and return its disarm.

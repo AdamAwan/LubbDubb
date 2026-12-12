@@ -10,19 +10,22 @@ import { Ref } from '../components/refs.js';
 import { buildPrPage } from '../view/prPage.js';
 import { oneLine } from '../view/needLines.js';
 import { relTime } from '../components/util.js';
-import { KIND_VERB, holdingLabel } from './QueueRail.js';
+import { KIND_VERB, holdingLabel } from './askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 import { BareButton, Button, ButtonRow } from '../components/button.js';
 import { taskBody } from './taskAsks.js';
+import { AskFrameLines } from './askFrame.js';
+import { fleetStallBody, recoveryBody } from './fleetAsks.js';
 import { placementBody } from './placementAsks.js';
+import { orderBody } from './orderAsks.js';
 import { AssignButtons, assignBody } from './assignAsks.js';
 import { botPrBody } from './botPrAsks.js';
-import { findingsBody, intakeBody, Lines, profileBody, questionsBody } from './appraisalAsks.js';
+import { findingsBody, heldAtIntake, intakeBody, Lines, profileBody, questionsBody } from './appraisalAsks.js';
 import { assignAskOf } from '../view/askGroups.js';
 import { quickAnswer } from '../view/quickAnswer.js';
 import type { QuickAnswer } from '../view/quickAnswer.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function NeedsBand({
   row,
@@ -42,7 +45,7 @@ export function NeedsBand({
    * between the navigation and the pane it selects leaves the two reading as
    * unrelated surfaces, and three hundred pixels of band is what put the pane's
    * own content below the fold.
-   * → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+   * → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
    */
   line?: boolean;
 }): JSX.Element | null {
@@ -81,7 +84,10 @@ export function NeedsBand({
           Open
         </BareButton>
       </header>
-      <div className="cn-in">{body}</div>
+      <div className="cn-in">
+        <AskFrameLines frame={row.frame} />
+        {body}
+      </div>
     </div>
   );
 }
@@ -89,7 +95,7 @@ export function NeedsBand({
 /**
  * An ask whose answer does not fit on a row: the row is its headline and the press opens the whole of
  * it underneath, where the operator already is. The card's own Open still takes it to the ask panel.
- * → docs/spec/17-cockpit.md#a-row-opens-in-place
+ * → docs/spec/cockpit.md#a-row-opens-in-place
  */
 function FoldLine({ row, view, actions }: { row: NeedRow; view: CockpitView; actions: CockpitActions }): JSX.Element {
   const [open, setOpen] = useState(false);
@@ -105,7 +111,7 @@ function FoldLine({ row, view, actions }: { row: NeedRow; view: CockpitView; act
         <LineFace row={row} now={view.now} />
         {/* The verb, drawn as the press it is. It is a span rather than a button because
             the row *is* the button — nesting a second one is invalid.
-            → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */}
+            → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */}
         <span className="cn-needs-do">
           {row.verb ?? KIND_VERB[row.kind]} {open ? '\u25be' : '\u25b8'}
         </span>
@@ -247,6 +253,7 @@ const BODY_OF: Partial<Record<NeedRow['kind'], BodyOf>> = {
   profile: profileBody,
   findings: findingsBody,
   placement: placementBody,
+  order: orderBody,
   limit: limitBody,
   assigned: assignedBody,
   assign: assignBody,
@@ -255,6 +262,8 @@ const BODY_OF: Partial<Record<NeedRow['kind'], BodyOf>> = {
   description_wrong: descriptionFeedbackBody,
   description_note: descriptionFeedbackBody,
   dispatch: dispatchBody,
+  recovery: recoveryBody,
+  fleet_stall: fleetStallBody,
 };
 
 /**
@@ -307,7 +316,7 @@ function assignedBody(row: NeedRow, view: CockpitView): ReactNode {
      fact that says how much of an evening this is. Drawn through `buildPrPage`,
      the pull request page's own reading, so the two cannot disagree about which
      thread is still open.
-     → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+     → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
   const page = buildPrPage(view.state, pr.number);
   const waiting = (page?.threads ?? []).filter((t) => t.state === 'open' || t.state === 'reopened');
   return (
@@ -348,7 +357,7 @@ function describeBody(row: NeedRow, view: CockpitView): ReactNode {
   return (
     <>
       {/* The pull request's own description card, so the ask is answered where it is asked.
-          → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer */}
+          → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer */}
       <PrDescription prNumber={waiting.prNumber} open desktopFolder={view.state.config.desktopFolder} now={view.now} />
       <RefLine to={`pr:${waiting.prNumber}`} title="Read the change you are describing" />
     </>
@@ -365,7 +374,7 @@ function descriptionFeedbackBody(row: NeedRow, view: CockpitView, actions: Cockp
           ? 'An agent read your description against the diff and found it saying something the change does not do. Worth fixing before a reviewer meets it.'
           : 'An agent read your description against the diff. Nothing in it is wrong, but the change does something a reviewer may want told. Yours to take or leave.'}
       </p>
-      {/* → docs/spec/07-pull-requests.md#what-the-check-raises */}
+      {/* → docs/spec/pull-request-descriptions.md#what-the-check-raises */}
       <PrPress
         prNumber={feedback.prNumber}
         label="Read what it found"
@@ -403,28 +412,31 @@ function escalationBody(row: NeedRow, view: CockpitView, actions: CockpitActions
   const escalation = view.state.escalations.find((e) => e.id === row.id);
   if (!escalation) return null;
   return (
-    <EscalationCard
-      escalation={escalation}
-      proposal={view.proposalFor.get(escalation.id)}
-      resumedAt={escalation.agentId ? (view.agentById.get(escalation.agentId)?.resumedAt ?? null) : null}
-      now={view.now}
-      refUrls={view.state.refUrls}
-      desktopFolder={view.state.config.desktopFolder}
-      onAnswer={(text) => actions.answerEscalation(escalation.id, text)}
-      onAnswerQuestions={(answers) => actions.answerQuestions(escalation.id, answers)}
-      onDecide={(id, verdict, note, acknowledged, answers, declined) =>
-        actions.decideProposal(id, verdict, note, acknowledged, answers, declined)
-      }
-      onBackOut={(id, verdict, note) => actions.backOutProposal(id, verdict, note)}
-      onOverrule={(issueNumber, proposalId, text) => actions.overruleShortfall(issueNumber, proposalId, text)}
-      onPermission={(id, allow, note) => actions.decidePermission(id, allow, note)}
-      onDismiss={(id, note) => actions.dismissEscalation(id, note)}
-      onOpenAgent={(id) => actions.select(id)}
-      onComplete={(id) => actions.completeAgent(id)}
-      stallExpiresAt={escalation.agentId ? (view.stallExpiryByAgent.get(escalation.agentId) ?? null) : null}
-      onExtend={(id) => actions.extendStall(id)}
-      onViewPlan={(id) => actions.viewPlan(id)}
-    />
+    <>
+      <EscalationCard
+        escalation={escalation}
+        proposal={view.proposalFor.get(escalation.id)}
+        resumedAt={escalation.agentId ? (view.agentById.get(escalation.agentId)?.resumedAt ?? null) : null}
+        now={view.now}
+        refUrls={view.state.refUrls}
+        desktopFolder={view.state.config.desktopFolder}
+        onAnswer={(text) => actions.answerEscalation(escalation.id, text)}
+        onAnswerQuestions={(answers) => actions.answerQuestions(escalation.id, answers)}
+        onDecide={(id, verdict, note, acknowledged, answers, declined) =>
+          actions.decideProposal(id, verdict, note, acknowledged, answers, declined)
+        }
+        onBackOut={(id, verdict, note) => actions.backOutProposal(id, verdict, note)}
+        onOverrule={(issueNumber, proposalId, text) => actions.overruleShortfall(issueNumber, proposalId, text)}
+        onPermission={(id, allow, note) => actions.decidePermission(id, allow, note)}
+        onDismiss={(id, note) => actions.dismissEscalation(id, note)}
+        onOpenAgent={(id) => actions.select(id)}
+        onComplete={(id) => actions.completeAgent(id)}
+        stallExpiresAt={escalation.agentId ? (view.stallExpiryByAgent.get(escalation.agentId) ?? null) : null}
+        onExtend={(id) => actions.extendStall(id)}
+        onViewPlan={(id) => actions.viewPlan(id)}
+      />
+      {heldAtIntake(escalation, view, actions)}
+    </>
   );
 }
 

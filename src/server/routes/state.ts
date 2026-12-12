@@ -22,7 +22,7 @@ import { buildStateSections, buildStateSnapshot, STATE_SECTIONS } from '../state
 import { checked } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const StateQuery = z.object({
   sections: z
@@ -96,26 +96,35 @@ function registerStateRoute(
   app.get(
     '/api/state',
     checked({ query: StateQuery }, async ({ query }) =>
-      system.runtimeHealth.timings.timeStateBuild(query.sections === undefined ? 'whole' : 'sections', () =>
+      system.runtimeHealth.timings.timeStateBuild(query.sections === undefined ? 'whole' : 'sections', (part) =>
         query.sections === undefined
-          ? buildStateSnapshot(system, {
-              artifactSigner,
-              attachmentSigner,
-              localValidationFileSigner,
-              validationCaptureSigner,
-              remoteCaptureSigner,
-              remoteRecordingSigner,
-              setup: setup.latest,
-            })
-          : buildStateSections(system, query.sections, {
-              artifactSigner,
-              attachmentSigner,
-              localValidationFileSigner,
-              validationCaptureSigner,
-              remoteCaptureSigner,
-              remoteRecordingSigner,
-              setup: setup.latest,
-            }),
+          ? buildStateSnapshot(
+              system,
+              {
+                artifactSigner,
+                attachmentSigner,
+                localValidationFileSigner,
+                validationCaptureSigner,
+                remoteCaptureSigner,
+                remoteRecordingSigner,
+                setup: setup.latest,
+              },
+              part,
+            )
+          : buildStateSections(
+              system,
+              query.sections,
+              {
+                artifactSigner,
+                attachmentSigner,
+                localValidationFileSigner,
+                validationCaptureSigner,
+                remoteCaptureSigner,
+                remoteRecordingSigner,
+                setup: setup.latest,
+              },
+              part,
+            ),
       ),
     ),
   );

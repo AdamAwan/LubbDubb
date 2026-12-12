@@ -7,11 +7,10 @@ import { join } from 'node:path';
 import { validationReadyPass } from '../src/validation/ready.js';
 import { ValidationReadyDesk } from '../src/validation/readyDesk.js';
 import { FakeWorldStore } from '../src/integrations/fake/fakeWorld.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import type { HumanTask, Issue, IssueDelivery, ValidationCheck } from '../src/types.js';
 
 function delivery(number: number, over: Partial<IssueDelivery> = {}): IssueDelivery {
@@ -81,6 +80,8 @@ function task(over: Partial<HumanTask> = {}): HumanTask {
     id: 'hum_1',
     title: 'Run the validation checks for issue #12',
     detail: null,
+    whyYou: null,
+    blocking: null,
     originRef: 'issue:12',
     partId: null,
     kind: 'validate',
@@ -321,7 +322,6 @@ function build(): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -329,7 +329,6 @@ function build(): System {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
     },
@@ -500,4 +499,40 @@ test('a row standing on a set that goes back to proposed is retracted, and retur
   system.store.validation.releaseValidationPlan('issue:12');
   desk.run({ issues: [issue(12)] });
   assert.equal(system.store.humanTasks.getHumanTask(filed[0]!.id)!.status, 'open');
+});
+
+test('a reject retracts the bench row the release filed, and leaves the rows for the next planner', () => {
+  const system = build();
+  const desk = new ValidationReadyDesk(system.store);
+  system.store.validation.ingestValidation('issue:12', {
+    checks: [
+      {
+        id: 'merged-branch-gone',
+        seq: 0,
+        title: 'A squash-merged part branch is gone on both sides',
+        do: 'Run the harness against the fixture repo…',
+        expect: 'No reap ref, locally or on the remote.',
+        proof: null,
+        uses: [],
+        covers: [],
+        fleetCandidate: false,
+        candidateWhy: null,
+      },
+    ],
+    resources: [],
+    supersededReason: 'the plan no longer declares it',
+    amendNote: 'the plan was re-read',
+  });
+  system.store.verdicts.recordDelivery({ originRef: 'issue:12', summary: 'PR #40 landed it', by: 'assessor' });
+  system.store.validation.recordValidationAuthoring('issue:12', { note: 'wrote one check', emptyReason: null });
+  system.store.validation.releaseValidationPlan('issue:12');
+  desk.run({ issues: [issue(12)] });
+  const filed = system.store.humanTasks.listHumanTasksOfKind('validate');
+  assert.equal(filed.length, 1);
+  assert.equal(filed[0]!.status, 'open');
+
+  system.store.validation.withdrawValidationAuthoring('issue:12');
+  desk.run({ issues: [issue(12)] });
+  const retracted = system.store.humanTasks.getHumanTask(filed[0]!.id)!;
+  assert.equal(retracted.status, 'declined', 'a sent-back set is no longer accepted, so the bench row goes too');
 });

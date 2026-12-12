@@ -5,7 +5,7 @@ import { describeTargetPr } from '../../pr/prDescription.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/07-pull-requests.md#the-agents-draft
+// → docs/spec/pull-request-descriptions.md#the-agents-draft
 
 export const prDescribe: ToolFactory = ({ deps, task, ok }) => ({
   description:

@@ -4,7 +4,7 @@ import { Tag, type TagTone } from '../components/tag.js';
 import { relTime, waitedFor } from '../components/util.js';
 import { stateColour } from '../stateColour.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function StateChip({
   state,

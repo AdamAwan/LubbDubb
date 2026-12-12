@@ -1,15 +1,24 @@
 import { execFile } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { promisify } from 'node:util';
+import { isBareCommandName, resolveExecutable } from '../agents/resolveCommand.js';
 import { runGit } from '../git/gitCli.js';
 import { azCliAccessToken } from '../integrations/azure/azureAuth.js';
 import { OctokitGitHubApi } from '../integrations/github/octokitGitHubApi.js';
 import { installRoot } from '../selfUpdate/buildStanding.js';
+import { firstLine } from '../primitives.js';
 import type { RemoteTarget } from './remote.js';
 
-// → docs/spec/26-setup.md
+// → docs/spec/setup.md
 
 const run = promisify(execFile);
+
+// → docs/spec/setup.md#the-four-outcomes
+export type AgentVersionProbe =
+  | { kind: 'ok'; version: string }
+  | { kind: 'not-found'; bare: boolean }
+  | { kind: 'timed-out'; afterMs: number }
+  | { kind: 'failed'; detail: string };
 
 /**
  * The small, slow facts Setup needs that nothing else in the harness reads.
@@ -29,7 +38,7 @@ export interface SetupProbes {
   gitEmail(repoRoot: string): Promise<string | null>;
   commitFor(repoRoot: string, ref: string): Promise<string | null>;
   remoteHead(repoRoot: string): Promise<string | null>;
-  agentVersion(command: string): Promise<string | null>;
+  agentVersion(command: string): Promise<AgentVersionProbe>;
   viewerLogin(target: RemoteTarget, token: string): Promise<string | null>;
   installRoot(): string | null;
   azSignedIn(): Promise<boolean>;
@@ -41,6 +50,9 @@ export class RealSetupProbes implements SetupProbes {
 
   private azOkAtMs: number | null = null;
   private static readonly AZ_TTL_MS = 5 * 60 * 1000;
+  private static readonly AGENT_VERSION_TIMEOUT_MS = 20_000;
+
+  constructor(private readonly opts: { agentVersionTimeoutMs?: number } = {}) {}
 
   async originUrl(repoRoot: string): Promise<string | null> {
     try {
@@ -95,12 +107,30 @@ export class RealSetupProbes implements SetupProbes {
     }
   }
 
-  async agentVersion(command: string): Promise<string | null> {
+  async agentVersion(command: string): Promise<AgentVersionProbe> {
+    let resolved: string;
     try {
-      const { stdout } = await run(command, ['--version'], { timeout: 5_000 });
-      return stdout.trim() || null;
+      resolved = resolveExecutable(command);
     } catch {
-      return null;
+      return { kind: 'not-found', bare: isBareCommandName(command) };
+    }
+    const timeout = this.opts.agentVersionTimeoutMs ?? RealSetupProbes.AGENT_VERSION_TIMEOUT_MS;
+    try {
+      const { stdout } = await run(resolved, ['--version'], { timeout });
+      const version = stdout.trim();
+      return version ? { kind: 'ok', version } : { kind: 'failed', detail: 'printed no version' };
+    } catch (err) {
+      const e = err as NodeJS.ErrnoException & {
+        killed?: boolean;
+        signal?: NodeJS.Signals | null;
+        code?: number | string;
+        stderr?: string;
+      };
+      if (e.killed === true || (e.signal !== null && e.signal !== undefined)) {
+        return { kind: 'timed-out', afterMs: timeout };
+      }
+      const line = typeof e.stderr === 'string' ? firstLine(e.stderr) : null;
+      return { kind: 'failed', detail: line ? `exit ${e.code} — ${line}` : e.message };
     }
   }
 

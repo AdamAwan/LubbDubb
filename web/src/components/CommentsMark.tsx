@@ -4,7 +4,7 @@ import { PrMark } from './prMark.js';
 import { Icon } from './icons.js';
 import { Tip, useTip } from './tip.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function CommentsMark({
   comments,

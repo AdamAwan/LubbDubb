@@ -1,6 +1,6 @@
 import type { AskDraft, AskInputs } from './queue.js';
 
-// → docs/spec/04-harness-cycle.md#when-the-fleet-stops-dispatching
+// → docs/spec/pulse.md#when-the-fleet-stops-dispatching
 
 const REFUSAL_CHARS = 200;
 

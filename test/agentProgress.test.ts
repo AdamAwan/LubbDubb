@@ -67,6 +67,7 @@ function label(agentId: string, prNumber: number, threadId: string): PrThreadLab
     path: null,
     author: null,
     authorIsBot: null,
+    pointed: null,
     agentId,
     taskId: 't',
     answeredAt: '2026-01-01T00:00:00Z',
@@ -176,7 +177,15 @@ test('ended agents and origins with nothing to measure have no reading', () => {
 
 test('thread labels are read back for just the agents asked about', () => {
   const store = new Store(':memory:');
-  const input = { aboutComment: false, changedCode: true, resolved: true, path: null, author: null, authorIsBot: null };
+  const input = {
+    aboutComment: false,
+    changedCode: true,
+    resolved: true,
+    path: null,
+    author: null,
+    authorIsBot: null,
+    pointed: null,
+  };
   store.prThreadLabels.recordThreadLabel({ ...input, prNumber: 1, threadId: 'x', agentId: 'a1', taskId: 't1' });
   store.prThreadLabels.recordThreadLabel({ ...input, prNumber: 1, threadId: 'y', agentId: 'a2', taskId: 't2' });
   assert.deepEqual(

@@ -85,6 +85,7 @@ test('the PR concern pass owns the concerns, and is the only stage that does', (
       'pr-ci-gate',
       'pr-base-update',
       'pr-base-update-conflict',
+      'pr-answers-fix',
       'pr-merge-ready',
     ],
     'one pass over the open PRs, because at most one agent works a branch',

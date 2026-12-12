@@ -17,7 +17,7 @@ import { CloseOutAsk } from './closeOutAsk.js';
 import { goalPageFor, TalkAnswers, TaskAnswers, TaskLede } from './taskAnswers.js';
 import { openGoalChecks } from './jump.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const LIVE_AGENT: readonly string[] = ['starting', 'running', 'waiting'];
 
@@ -101,7 +101,7 @@ function BenchAsk({
  * The bench row that asks for the goal's checks — `validate` — drawn as the runners and the checks
  * themselves rather than the desk's sentence naming them: the strip with the OK a waiting page needs,
  * then the rows. `checksBelow` is the goal page, where both are a pane away.
- * → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+ * → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
  */
 function ChecksAsk({
   task,
@@ -140,14 +140,7 @@ function ChecksAsk({
       />
       <RunStrip page={page} view={view} actions={actions} />
       <GoalChecks page={page} view={view} actions={actions} />
-      <TalkAnswers
-        task={task}
-        view={view}
-        actions={actions}
-        issueNumber={page.issue.number}
-        question="what is stopping these checks passing?"
-        label="Stuck? Talk it through"
-      />
+      <TalkAnswers task={task} view={view} actions={actions} label="Stuck? Talk it through" />
     </>
   );
 }
@@ -156,7 +149,7 @@ function ChecksAsk({
  * The goal page's stand-in for the rows: they are a pane away there, and a second live copy above the
  * tab row is the ask drawing the page it is standing on. So it says how many and offers the way to
  * them, counted off the snapshot rather than building the whole goal page to do it.
- * → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+ * → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
  */
 function ChecksBelow({
   originRef,
@@ -229,7 +222,7 @@ function GoalChecks({
  * looking for the watch label: the label alone ignores `ownWorkOnly` and the
  * precedence a paused or delivered goal takes, so a list derived that way would
  * name issues the count behind it never counted.
- * → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+ * → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
  */
 function SupplyAsk({
   task,
@@ -328,7 +321,7 @@ function WatchFinding({
  * A reading only a person can take: the query, period filled in, is the row's own detail; under it a box
  * to paste what it returned — rows as JSON, or a measure's one number — and a second for a signal's
  * presence rows. The answer goes through the same contract a harness reading does.
- * → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+ * → docs/spec/post-merge.md#a-source-only-the-operator-can-run
  */
 function WatchReadingAsk({
   task,
@@ -395,7 +388,7 @@ function WatchReadingAsk({
 
 /* The Feature and the stories it names are links, and the row's two answers are buttons: watch the
    lot, or dismiss it until another unseen story appears.
-   → docs/spec/06-issue-pickup.md#a-watched-feature-reports-the-children-nothing-can-see */
+   → docs/spec/issue-pickup.md#a-watched-feature-reports-the-children-nothing-can-see */
 function UnwatchedAsk({
   task,
   view,

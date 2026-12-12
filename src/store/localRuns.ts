@@ -4,7 +4,7 @@ import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { CostDelta, LocalRun, LocalRunStatus, LocalRunUsageDelta } from '../types.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const LOCAL_RUN_COLUMNS: ColumnMigrations = {
   local_runs: {

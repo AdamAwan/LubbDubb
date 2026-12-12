@@ -1,4 +1,4 @@
-// → docs/spec/26-setup.md
+// → docs/spec/setup.md
 
 export interface RemoteTarget {
   provider: 'github' | 'azure';

@@ -6,7 +6,7 @@ import { DesktopLink } from '../components/DesktopLink.js';
 import { discussionPrompt } from '../cockpit/desktopLink.js';
 import type { TagTone } from '../components/tag.js';
 
-// → docs/spec/29-post-deploy-watch.md#the-outcome
+// → docs/spec/post-merge.md#the-outcome
 
 const TONE: Record<WatchOutcome['outcome'], TagTone> = {
   worked: 'green',

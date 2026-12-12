@@ -3,12 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import { buildStateSections, buildStateSnapshot, STATE_SECTIONS } from '../src/server/stateSnapshot.js';
 import type { StateSection } from '../src/wire.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { workedAsOnePart } from './support/plans.js';
 import { partBranch, partOrigin } from '../src/plans/parts.js';
@@ -20,7 +19,6 @@ function testConfig() {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -29,7 +27,7 @@ function testConfig() {
 }
 
 function build() {
-  return buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  return buildSystem(testConfig(), { worktrees: new FakeWorktreeManager() });
 }
 
 test('every key a full snapshot ships belongs to exactly one section', () => {
@@ -64,7 +62,7 @@ test('a sectioned build answers those sections and nothing else, plus refUrls', 
 
   assert.deepEqual(
     Object.keys(patch).sort(),
-    ['control', 'decisions', 'errors', 'refUrls', 'worldEvents'].sort(),
+    ['control', 'decisions', 'errors', 'refUrls'].sort(),
     'the goal enrichment, the fleet and the plan graph are not built at all',
   );
 

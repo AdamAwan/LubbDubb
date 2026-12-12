@@ -7,14 +7,13 @@ import { ConfirmButton } from './ConfirmButton.js';
 import { AsyncButton, SubmitButton, useAsyncAction } from './AsyncButton.js';
 import { FlagChips } from './FlagChips.js';
 import { Modal } from './Modal.js';
-import { EjectModal } from './Ejection.js';
 import { FilesList } from './FilesList.js';
 import { TranscriptPane } from './TranscriptPane.js';
-import { Button } from './button.js';
+import { BareButton, Button } from './button.js';
 import { Tag } from './tag.js';
 import { ProfilePicker } from './ProfilePicker.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const TRANSCRIPT_POLL_MS = 5_000;
 
@@ -30,12 +29,13 @@ type AgentDrawerProps = {
   onClose: () => void;
   onRespond: (text: string) => Promise<unknown>;
   onKill: () => Promise<unknown> | unknown;
-  onEject?: (reason: string) => Promise<unknown>;
   onComplete: () => Promise<unknown> | unknown;
   onInterrupt: () => Promise<unknown> | unknown;
   onResume: () => Promise<unknown> | unknown;
   profiles: { name: string; description: string }[];
   onLift: (profile: string) => Promise<unknown>;
+  /** Opens the trace of the agent's task: why it was started. */
+  onTrace?: () => void;
 };
 
 export function AgentDrawer({
@@ -50,14 +50,13 @@ export function AgentDrawer({
   onClose,
   onRespond,
   onKill,
-  onEject,
   onComplete,
   onInterrupt,
   onResume,
   profiles,
   onLift,
+  onTrace,
 }: AgentDrawerProps) {
-  const [ejecting, setEjecting] = useState(false);
   const [text, setText] = useState('');
   const send = useAsyncAction();
 
@@ -77,8 +76,14 @@ export function AgentDrawer({
         onKill={onKill}
         onComplete={onComplete}
         onInterrupt={onInterrupt}
-        onEjectOpen={onEject !== undefined ? () => setEjecting(true) : undefined}
       />
+      {onTrace !== undefined && (
+        <p className="muted small">
+          <BareButton usage="orchestrator.open" onClick={onTrace}>
+            Why was this agent started? Trace it
+          </BareButton>
+        </p>
+      )}
       {task && hasOriginContext(task) && (
         <OriginContext
           task={task}
@@ -93,14 +98,6 @@ export function AgentDrawer({
       <FilesList files={files} />
       <TranscriptPane text={output} streamId={agent.id} label="Agent transcript" usage="agent.expand" />
       {canRespond && <ReplyForm text={text} setText={setText} send={send} onRespond={onRespond} />}
-      {ejecting && onEject !== undefined && (
-        <EjectModal
-          agentId={agent.id}
-          title={task ? task.title : agent.id}
-          onEject={onEject}
-          onClose={() => setEjecting(false)}
-        />
-      )}
     </Modal>
   );
 }
@@ -176,7 +173,6 @@ function DrawerHead({
   onKill,
   onComplete,
   onInterrupt,
-  onEjectOpen,
 }: {
   agent: Agent;
   task: TaskSummary | null;
@@ -186,7 +182,6 @@ function DrawerHead({
   onKill: () => Promise<unknown> | unknown;
   onComplete: () => Promise<unknown> | unknown;
   onInterrupt: () => Promise<unknown> | unknown;
-  onEjectOpen: (() => void) | undefined;
 }) {
   return (
     <div className="drawer-head">
@@ -218,13 +213,6 @@ function DrawerHead({
             pendingLabel="Finishing…"
             onConfirm={onComplete}
           />
-        )}
-        {/* Drawn between the two that cost nothing and the one that throws the
-            conversation away, in the order of what each costs. */}
-        {isLive && onEjectOpen !== undefined && (
-          <Button usage="agent.expand" onClick={onEjectOpen} title="Stop this agent and hold its work for you">
-            Eject…
-          </Button>
         )}
         {agent.status !== 'done' && (
           <ConfirmButton

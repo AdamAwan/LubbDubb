@@ -1,15 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import { Store } from '../src/store/store.js';
 import { HistoryRetentionDesk } from '../src/retention/historyRetention.js';
 import { ErrorLog } from '../src/errorLog.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
 import { DAY_MS } from '../src/primitives.js';
 
 const START = Date.parse('2026-01-01T00:00:00.000Z');
@@ -68,8 +70,8 @@ test('old finished history goes: transcripts, decisions and task prompts — the
   assert.equal(store.tasks.getTask(task.id)?.status, 'done', 'the task row is kept');
   assert.ok(store.agents.getAgent(agent.id), 'the agent row is kept');
   assert.deepEqual(
-    { transcriptChunks: sweep.transcriptChunks, decisions: sweep.decisions, taskPrompts: sweep.taskPrompts },
-    { transcriptChunks: 1, decisions: 1, taskPrompts: 1 },
+    { transcripts: sweep.transcripts, decisions: sweep.decisions, taskPrompts: sweep.taskPrompts },
+    { transcripts: 1, decisions: 1, taskPrompts: 1 },
   );
   store.close();
 });
@@ -117,17 +119,6 @@ test('recent history, live work and anything a person may still open are kept', 
   store.transcripts.appendTranscript(dead.id, 'crashed output');
   store.transcripts.flushTranscript(dead.id);
 
-  const ejected = finished(store, 'done', 'ejected output');
-  store.ejections.recordEjection({
-    originRef: 'issue:7',
-    branch: null,
-    worktreePath: null,
-    agentId: ejected.agent.id,
-    taskId: ejected.task.id,
-    sessionId: null,
-    reason: 'taking it over',
-  });
-
   const asked = finished(store, 'failed', 'asked output');
   store.escalations.createEscalation({
     type: 'answer_question',
@@ -147,8 +138,6 @@ test('recent history, live work and anything a person may still open are kept', 
   assert.equal(store.tasks.getTask(active.id)?.prompt, 'live brief', 'an active task');
   assert.equal(store.transcripts.getTranscript(dead.id), 'crashed output', 'a crash still awaiting recovery');
   assert.equal(store.tasks.getTask(crashed.id)?.prompt, 'crashed brief', 'the brief a requeue would quote');
-  assert.equal(store.transcripts.getTranscript(ejected.agent.id), 'ejected output', 'an unsettled ejection');
-  assert.equal(store.tasks.getTask(ejected.task.id)?.prompt, 'a long brief', 'the brief an ejection hands over');
   assert.equal(store.transcripts.getTranscript(asked.agent.id), 'asked output', 'an agent with an open escalation');
   assert.equal(store.transcripts.getTranscript(recent.agent.id), 'recent output', 'inside the window');
   assert.equal(store.tasks.getTask(recent.task.id)?.prompt, 'a long brief', 'inside the window');
@@ -169,9 +158,9 @@ test('the sweep works in batches until nothing old is left', async () => {
   const sweep = await desk(store, 90, { batchRows: 2 }).sweep();
 
   assert.equal(sweep.decisions, 5);
-  assert.equal(sweep.transcriptChunks, 7);
+  assert.equal(sweep.transcripts, 3, 'one file an agent, however many chunks it was written in');
   assert.equal(sweep.taskPrompts, 3);
-  assert.equal(sweep.batches, 3 + 4 + 2, 'two rows a batch: three for decisions, four for chunks, two for prompts');
+  assert.equal(sweep.batches, 3, 'two rows a batch: three for decisions; files are removed whole');
   assert.equal(store.decisions.listDecisions().length, 0);
   store.close();
 });
@@ -219,9 +208,15 @@ test('a new database is incremental, so the freed pages go back to the disk', as
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-retention-'));
   try {
     const { store } = clockedStore(join(dir, 'store.db'));
-    for (let i = 0; i < 20; i++) finished(store, 'done', 'x'.repeat(20_000));
+    for (let i = 0; i < 20; i++)
+      store.decisions.recordDecision({
+        cycleId: 'cyc',
+        action: { type: 'no_op', reason: 'idle' },
+        outcome: 'skipped',
+        detail: 'x'.repeat(20_000),
+      });
     const sweep = await desk(store).sweep();
-    assert.equal(sweep.transcriptChunks, 20);
+    assert.equal(sweep.decisions, 20);
     assert.equal(sweep.freePagesLeft, 0, 'every page the deletes freed was handed back');
     store.close();
   } finally {
@@ -235,13 +230,12 @@ test('buildSystem wires the sweep off historyRetentionDays, ninety days by defau
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw' as const,
     repoRoot: dir,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
   };
-  const opts = () => ({ worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() });
+  const opts = () => ({ worktrees: new FakeWorktreeManager(), spawner: new FakeStreamSpawner() });
   const system = buildSystem(loadConfig(base), opts());
   assert.equal(system.config.historyRetentionDays, 90);
   assert.equal(system.retention.enabled, true);
@@ -250,4 +244,91 @@ test('buildSystem wires the sweep off historyRetentionDays, ninety days by defau
   const off = buildSystem(loadConfig({ ...base, historyRetentionDays: 0 }), opts());
   assert.equal(off.retention.enabled, false);
   off.store.close();
+});
+
+test('decisions keep their own, shorter window: a 40-day-old decision goes while a 40-day-old transcript stays', async () => {
+  const { store, set } = clockedStore();
+  set(START + 60 * DAY_MS);
+  const { agent } = finished(store);
+  decide(store);
+  const sweep = await new HistoryRetentionDesk({
+    store,
+    retentionDays: 90,
+    decisionRetentionDays: 30,
+    errors: new ErrorLog(store),
+    now: () => START + 100 * DAY_MS,
+  }).sweep();
+  assert.equal(sweep.decisions, 1);
+  assert.equal(store.decisions.listDecisions().length, 0);
+  assert.equal(store.transcripts.getTranscript(agent.id), 'output');
+  store.close();
+});
+
+test('a transcript and a prompt are files beside the database, and a reopened store reads them', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-text-'));
+  try {
+    const path = join(dir, 'store.db');
+    const first = new Store(path);
+    const { task, agent } = finished(first, 'done', 'transcript text');
+    first.close();
+    assert.deepEqual(readdirSync(join(dir, 'store.db-files')).sort(), ['task-prompts', 'transcripts']);
+    const tables = new Database(path, { readonly: true })
+      .prepare(`SELECT name FROM sqlite_master WHERE name IN ('agent_transcripts', 'task_prompts')`)
+      .all();
+    assert.deepEqual(tables, [], 'neither text table is in the database');
+    const again = new Store(path);
+    assert.equal(again.transcripts.getTranscript(agent.id), 'transcript text');
+    assert.equal(again.tasks.getTask(task.id)?.prompt, 'a long brief');
+    again.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an older database has its transcripts and prompts moved to files and its tables dropped, and becomes incremental', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-text-'));
+  try {
+    const path = join(dir, 'store.db');
+    const old = new Database(path);
+    old.pragma('auto_vacuum = NONE');
+    old.exec(`
+      CREATE TABLE agent_transcripts (agent_id TEXT NOT NULL, seq INTEGER NOT NULL, chunk TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (agent_id, seq));
+      INSERT INTO agent_transcripts VALUES ('agent_a', 1, 'two', 'x'), ('agent_a', 0, 'one ', 'x'), ('agent b/../c', 0, 'odd id', 'x');
+      CREATE TABLE task_prompts (task_id TEXT PRIMARY KEY, prompt TEXT NOT NULL);
+      INSERT INTO task_prompts VALUES ('task_1', 'the brief');`);
+    assert.equal(old.pragma('auto_vacuum', { simple: true }), 0);
+    old.close();
+
+    const store = new Store(path);
+    assert.equal(store.transcripts.getTranscript('agent_a'), 'one two', 'chunks joined in seq order');
+    assert.equal(store.transcripts.getTranscript('agent b/../c'), 'odd id', 'an id that is no file name');
+    store.close();
+    const db = new Database(path, { readonly: true });
+    assert.deepEqual(
+      db.prepare(`SELECT name FROM sqlite_master WHERE name IN ('agent_transcripts', 'task_prompts')`).all(),
+      [],
+    );
+    assert.equal(db.pragma('auto_vacuum', { simple: true }), 2, 'the one-time VACUUM made it incremental');
+    db.close();
+    assert.deepEqual(readdirSync(join(dir, 'store.db-files', 'task-prompts')), ['task_1.gz']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a brief file with no task row is removed by the sweep', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-text-'));
+  try {
+    const path = join(dir, 'store.db');
+    const { store } = clockedStore(path);
+    const live = store.tasks.createTask({ kind: 'code', title: 'l', prompt: 'kept', branch: null, originRef: null });
+    store.tasks.updateTask(live.id, { status: 'running' });
+    writeFileSync(join(`${path}-files`, 'task-prompts', 'task_orphan.gz'), gzipSync('left by a crash'));
+    const sweep = await desk(store).sweep();
+    assert.equal(sweep.taskPrompts, 1);
+    assert.deepEqual(readdirSync(join(`${path}-files`, 'task-prompts')), [`${live.id}.gz`]);
+    store.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

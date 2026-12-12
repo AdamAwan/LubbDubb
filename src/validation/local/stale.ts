@@ -1,6 +1,6 @@
 import type { LocalRun, LocalValidation } from '../../types.js';
 
-// → docs/spec/32-local-validation.md
+// → docs/spec/validation.md#local-validation
 
 export function validationRunStale(row: LocalValidation, live: LocalRun | null): string | null {
   if (live === null) return 'the local environment was stopped';

@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeUpstreamIssues } from '../src/tickets/fakeUpstream.js';
 import { composeFaultReports, findLeak, leakTerms } from '../src/faultReports/compose.js';
@@ -110,13 +109,11 @@ test('GET /api/errors/reports scrubs the fault log of this install', async () =>
     auth: { enabled: false } as never,
     dbPath: ':memory:',
     labelPrefix: 'zqxprefix',
-    agentMode: 'raw',
     heartbeatIntervalMs: 999_999,
     startPaused: true,
   });
   const system = buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
     upstream: new FakeUpstreamIssues(),
   });

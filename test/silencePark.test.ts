@@ -1,11 +1,11 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { type Spawner, type StreamChild } from '../src/agents/streamJsonSession.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 
@@ -55,7 +55,6 @@ function streamConfig(patch: Record<string, unknown> = {}) {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'stream',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -124,12 +123,14 @@ test('the countdown settles the wedge, and the settle is what reaps the process'
 });
 
 test('a long step is not a wedge: anything on stdout starts the window over', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
   const { system, child, agentId } = await dispatched({ agentStallParkMs: 60_000 });
 
   for (let i = 0; i < 3; i += 1) {
-    await past(WINDOW_MS * 0.5);
+    mock.timers.tick(WINDOW_MS * 0.5);
     child.toolCall('Bash');
   }
+  mock.timers.reset();
 
   assert.equal(
     system.store.escalations.listOpenEscalations().length,

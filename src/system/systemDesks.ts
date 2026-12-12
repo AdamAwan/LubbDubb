@@ -9,11 +9,13 @@ import { fetchRemote } from '../git/gitCli.js';
 import { boundedFetch, CYCLE_FETCH_WAIT_MS } from '../git/boundedFetch.js';
 import { PlanReconciler } from '../plans/planReconciler.js';
 import { AppraisalDesk } from '../intake/appraisalDesk.js';
+import { TrackerFieldsDesk } from '../tickets/trackerFieldsDesk.js';
 import { TicketSweep } from '../tickets/sweep.js';
 import { trackerCoordinates } from '../mcp/findings.js';
 import { PrNamingDesk } from '../pr/prNamingDesk.js';
 import { PrBodyEditDesk } from '../pr/prBodyEditDesk.js';
 import { PrDescriptionDesk } from '../pr/prDescriptionDesk.js';
+import { PrAnswersDesk, answersBlockFor } from '../pr/prAnswersDesk.js';
 import { DeliveryCloseOutDesk } from '../delivery/closeOutDesk.js';
 import { UnwatchedChildDesk } from '../features/unwatchedDesk.js';
 import { ValidationAskDesk } from '../validation/askDesk.js';
@@ -63,7 +65,7 @@ import { BotPrRiskDesk } from '../botPrs/riskDesk.js';
 import type { Fleet } from './systemFleet.js';
 import type { Channels } from './system.js';
 
-// → docs/spec/01-overview.md
+// → docs/spec/overview.md
 
 export type IntakeDesks = ReturnType<typeof buildIntakeDesks>;
 
@@ -85,6 +87,7 @@ export function buildIntakeDesks(config: Config, opts: BuildOptions, base: Found
   });
 
   const appraisals = new AppraisalDesk({ store, sink, errors });
+  const trackerFields = new TrackerFieldsDesk({ store, slots: base.connector, errors });
   const prAuthorConfigured = config.ownWorkOnly && config.userId !== undefined;
   const naming = new PrNamingDesk({
     sink,
@@ -93,7 +96,13 @@ export function buildIntakeDesks(config: Config, opts: BuildOptions, base: Found
     template: prompts.render('pr-title', {}),
     errors,
   });
-  const prDescriptions = new PrDescriptionDesk({ sink, store, errors });
+  const prDescriptions = new PrDescriptionDesk({
+    sink,
+    store,
+    errors,
+    answersBlock: answersBlockFor(store, config.prAnswers.enabled),
+  });
+  const prAnswers = new PrAnswersDesk({ sink, store, enabled: config.prAnswers.enabled, errors });
   const prBodyEdits = new PrBodyEditDesk({ store });
 
   const prWatch = new PrWatchDesk({
@@ -120,7 +129,19 @@ export function buildIntakeDesks(config: Config, opts: BuildOptions, base: Found
     errors,
   });
   const prAssign = new PrAssignDesk({ store, sink, errors, operator: config.userId, prAuthorConfigured });
-  return { plans, appraisals, naming, prDescriptions, prBodyEdits, prWatch, prWorkItems, branchReaps, prAssign };
+  return {
+    plans,
+    appraisals,
+    trackerFields,
+    naming,
+    prDescriptions,
+    prAnswers,
+    prBodyEdits,
+    prWatch,
+    prWorkItems,
+    branchReaps,
+    prAssign,
+  };
 }
 
 export type EnvironmentDesks = ReturnType<typeof buildEnvironmentDesks>;
@@ -203,6 +224,7 @@ export function buildEnvironmentDesks(
     watchAsks,
     appErrorPayloads,
     appErrorTriage,
+    environmentObserver,
     ...buildRemoteValidationDesks(config, opts, base, { observer: environmentObserver, prober }, proposals),
   };
 }
@@ -227,7 +249,7 @@ function appErrorReader(config: Config, opts: BuildOptions, base: Foundation): A
 
 export type LessonDesks = ReturnType<typeof buildLessonDesks>;
 
-/** → docs/spec/41-repo-lessons.md#the-record-and-the-desk */
+/** → docs/spec/repo-lessons.md#the-record-and-the-desk */
 export function buildLessonDesks(config: Config, base: Foundation) {
   const { store, sink, errors, connector, watchLabel, lessonReading } = base;
   const lessonPrs = new LessonPrReading({ source: connector, errors });
@@ -325,7 +347,7 @@ function buildRemoteValidationDesks(
 
   // A tenant preparation the last process left open. The command outlives the harness, so one still
   // running is followed, and only one that is gone is closed as not knowable from here.
-  // → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+  // → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
   remoteRuns.resumeTenantPrepares();
 
   const remoteIntents = new RemoteIntentDesk({

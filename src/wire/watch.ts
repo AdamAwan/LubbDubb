@@ -23,7 +23,7 @@ export interface GoalWatchCheckView {
 
 /**
  * An open `watch_reading` ask with everything needed to answer it: the query as it will be judged, with
- * the period filled in, in its source's language. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+ * the period filled in, in its source's language. → docs/spec/post-merge.md#a-source-only-the-operator-can-run
  */
 export interface WatchAskView extends WatchAsk {
   checkTitle: string;

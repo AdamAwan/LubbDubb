@@ -5,14 +5,17 @@ import { DEFAULT_CONTAINER_TYPES, DEFAULT_PARENTED_TYPES } from '../issueRelatio
 import { DEFAULT_PLANNING, type PlanningPolicy } from '../plans/planning.js';
 import { DEFAULT_BURN, validateBurnPolicy, type BurnPolicy } from '../insights/spendBurn.js';
 import { DEFAULT_RUNWAY, validateRunwayPolicy, type RunwayPolicy } from '../supply/runway.js';
+import type { TrackerSlot } from '../sink/actionSink.js';
+import { validateTrackerFields } from '../integrations/azure/trackerFields.js';
 import type { SelfUpdatePolicy } from '../selfUpdate/upgradePlan.js';
 import { DEFAULT_VALIDATION, type ValidationPolicy } from '../validation/policy.js';
-import { DEFAULT_EJECTION, type EjectionPolicy } from '../ejection/policy.js';
 import { DEFAULT_PR_REVIEW, type PrReviewPolicy } from '../review/policy.js';
 import { DEFAULT_BOT_PRS, type BotPrPolicy } from '../botPrs/policy.js';
 import { DEFAULT_LOCAL_RUN, type LocalRunPolicy } from '../localRun/policy.js';
+import { DEFAULT_LOCAL_QUEUE, type LocalQueuePolicy } from '../localQueue/policy.js';
 import { DEFAULT_LOCAL_VALIDATION, type LocalValidationPolicy } from '../validation/local/policy.js';
 import { DEFAULT_LESSONS, type LessonPolicy } from '../lessons/policy.js';
+import { DEFAULT_INSIGHTS, type InsightsPolicy } from '../insights/policy.js';
 import { validateCiPolicy, type CiPolicy } from '../ci/ciPolicy.js';
 import { validatePolicyCheckModes, type PolicyCheckModes } from '../integrations/azure/policyKinds.js';
 import { validateAgentModels, type AgentModels } from '../agents/modelPolicy.js';
@@ -24,21 +27,40 @@ import { validateEnvironments, validateOperatorTenants, type EnvironmentConfig }
 import { DEFAULT_READ_LANES } from '../world/readPlan.js';
 import type { IssueSequencing } from '../sequence/readiness.js';
 import { DEFAULT_SEQUENCE_MAX_CHILDREN } from '../sequence/sequence.js';
-import { dropRetiredKeys, refuseRemovedKeys } from './retiredKeys.js';
+import { DEFAULT_SUPERVISOR, type SupervisorPolicy } from '../supervisor/policy.js';
+import { DEFAULT_PRIORITIES, type PrioritiesPolicy } from '../priorities/policy.js';
+import { DEFAULT_STANDUP, type StandupPolicy } from '../standup/policy.js';
+import { DEFAULT_PR_ANSWERS, type PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
+import { DEFAULT_SIGNALS, type SignalsPolicy } from '../signals/policy.js';
+import { DEFAULT_SOURCES, type SourcesPolicy } from '../sources/sources.js';
+import { DEFAULT_SKILL_PLUGIN, type SkillPluginPolicy } from '../skills/projectSkills.js';
+import { DEFAULT_INBOX, type InboxPolicy, type InboxTeamsConfig } from '../inbox/policy.js';
+import { envLayer, mergeLayers, readFileLayer } from './configLayers.js';
 import {
-  validateAgentMode,
   validateAppErrors,
   validateExtensions,
   validateFleetStall,
   validateLessons,
   validatePool,
   validateReview,
+  validateTurnPolicies,
   validateWorkItemStates,
 } from './configChecks.js';
 
-// → docs/spec/02-configuration.md
+export { DEEP_MERGED_BLOCKS } from './configLayers.js';
+
+// → docs/spec/configuration.md
 
 export interface Config {
+  supervisor: SupervisorPolicy;
+  priorities: PrioritiesPolicy;
+  standup: StandupPolicy;
+  /** The four questions answered on a pull request. → docs/spec/pull-request-answers.md */
+  prAnswers: PrAnswersPolicy;
+  signals: SignalsPolicy;
+  sources: SourcesPolicy;
+  /** The inbox's sorting turn. → docs/spec/inbox.md#sorting-a-drop */
+  inbox: InboxPolicy;
   heartbeatIntervalMs: number;
   idleHeartbeatIntervalMs: number;
   hotReadMaxAgeMs: number;
@@ -76,22 +98,26 @@ export interface Config {
   spendBurn: BurnPolicy;
   runway: RunwayPolicy;
   pets: PetPolicy;
-  /** The listen loop's sending by itself. → docs/spec/44-needs-you.md#sending-by-itself */
+  /** The listen loop's sending by itself. → docs/spec/needs-you.md#sending-by-itself */
   listen: ListenPolicy;
   /**
    * Use every agent draft as if the operator had pressed
    * **Use the agent's** at the open. Off by default.
-   * → docs/spec/07-pull-requests.md#the-agents-draft
+   * → docs/spec/pull-request-descriptions.md#the-agents-draft
    */
   autoUseAgentDescriptions: boolean;
   selfUpdate: SelfUpdatePolicy;
   validation: ValidationPolicy;
-  ejection: EjectionPolicy;
   review: PrReviewPolicy;
   botPrs: BotPrPolicy;
   localRun: LocalRunPolicy;
   localValidation: LocalValidationPolicy;
+  /** → docs/spec/local-queue.md#configuration */
+  localQueue: LocalQueuePolicy;
+  /** The Claude Code plugin the project's skills come from. → docs/spec/project-knowledge.md#a-skill-plugin */
+  skillPlugin: SkillPluginPolicy;
   lessons: LessonPolicy;
+  insights: InsightsPolicy;
   closedPrWindowMs: number;
   closedPrCatchUpMs: number;
   environments: EnvironmentConfig[];
@@ -108,13 +134,9 @@ export interface Config {
   upNextOverrideTtlMs: number;
   /** Consecutive cycles with work above the cut-line, room under the cap and nothing started before the fleet reads as stalled; 0 turns it off. */
   fleetStallCycles: number;
-  agentMode: 'stream' | 'raw';
   agentPermissionMode: string;
   agentModels?: AgentModels;
   agentAllowedTools: string[];
-  agentPromptDelayMs: number;
-  agentSubmitDelayMs: number;
-  agentWaitingPatterns: string[];
   agentStallNudges: number;
   agentStallParkMs: number;
   agentStallExtendMs: number;
@@ -122,6 +144,7 @@ export interface Config {
   agentResumeAttempts: number;
   mcpArgsRetentionDays: number;
   historyRetentionDays: number;
+  decisionRetentionDays: number;
   recordingRetentionDays: number;
   claudeCommand: string;
   claudeArgs: string[];
@@ -133,8 +156,12 @@ export interface Config {
   deskRoot: string;
   attachmentRoot: string;
   validationRoot: string;
+  /** Where supervisors' own scripts are kept. → docs/spec/source-reads.md#scripts */
+  scriptsDir: string;
   localRunRoot: string;
   discussionsDir?: string;
+  /** Teams as an inbox source, read through an MCP server. → docs/spec/inbox.md#teams */
+  inboxTeams?: InboxTeamsConfig;
   repoRoot: string;
   defaultBranch: string;
   dbPath: string;
@@ -154,7 +181,7 @@ interface RemoteValidationPolicy {
    * goal is an unreviewed test nobody maintains and nobody can attribute, failing mysteriously
    * against a product that moved on — a second suite grown by accident. Thirty days, and the sweep
    * that applies it names what it removed.
-   * → docs/spec/36-remote-validation.md#the-one-off-script
+   * → docs/spec/remote-validation.md#the-one-off-script
    */
   scriptGraceMs: number;
   /**
@@ -162,13 +189,13 @@ interface RemoteValidationPolicy {
    * one thing that leaves the machine: the link on a posted capture. Null — the default — posts the
    * comment without one, because the harness does not otherwise know its own address and the only
    * one it can name is a loopback, which in a ticket is a dead end dressed as a link.
-   * → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+   * → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
    */
   captureLinkBase: string | null;
   /**
    * The operator's own tenant per environment, answering where the environment declares `tenantEnv`.
    * Operator layer only: the project file refuses it.
-   * → docs/spec/36-remote-validation.md#an-operators-own-tenant
+   * → docs/spec/remote-validation.md#an-operators-own-tenant
    */
   tenants?: Readonly<Record<string, string>>;
 }
@@ -198,6 +225,7 @@ export interface AzureDevOpsConfig {
     workItemTag?: string;
   };
   policyChecks?: PolicyCheckModes;
+  fields?: Partial<Record<TrackerSlot, string>>;
 }
 
 interface PoolConfig {
@@ -219,6 +247,13 @@ export interface ReviewAreaRule {
 }
 
 const DEFAULTS: Config = {
+  supervisor: DEFAULT_SUPERVISOR,
+  priorities: DEFAULT_PRIORITIES,
+  standup: DEFAULT_STANDUP,
+  prAnswers: DEFAULT_PR_ANSWERS,
+  signals: DEFAULT_SIGNALS,
+  sources: DEFAULT_SOURCES,
+  inbox: DEFAULT_INBOX,
   heartbeatIntervalMs: 30 * 1000,
   idleHeartbeatIntervalMs: 5 * 60 * 1000,
   hotReadMaxAgeMs: DEFAULT_READ_LANES.hotMaxAgeMs,
@@ -264,12 +299,14 @@ const DEFAULTS: Config = {
     snoozeMs: 30 * 60 * 1000,
   },
   validation: DEFAULT_VALIDATION,
-  ejection: DEFAULT_EJECTION,
   review: DEFAULT_PR_REVIEW,
   botPrs: DEFAULT_BOT_PRS,
   localRun: DEFAULT_LOCAL_RUN,
   localValidation: DEFAULT_LOCAL_VALIDATION,
+  localQueue: DEFAULT_LOCAL_QUEUE,
+  skillPlugin: DEFAULT_SKILL_PLUGIN,
   lessons: DEFAULT_LESSONS,
+  insights: DEFAULT_INSIGHTS,
   closedPrWindowMs: 6 * 60 * 60 * 1000,
   closedPrCatchUpMs: 7 * 24 * 60 * 60 * 1000,
   environments: [],
@@ -284,7 +321,6 @@ const DEFAULTS: Config = {
   ci: { checks: [] },
   upNextOverrideTtlMs: 7 * 24 * 60 * 60 * 1000,
   fleetStallCycles: 10,
-  agentMode: 'stream',
   agentPermissionMode: 'auto',
   agentAllowedTools: [
     'Bash(npm:*)',
@@ -301,9 +337,6 @@ const DEFAULTS: Config = {
     'WebFetch',
     'WebSearch',
   ],
-  agentPromptDelayMs: 1200,
-  agentSubmitDelayMs: 60,
-  agentWaitingPatterns: [],
   agentStallNudges: 2,
   agentStallParkMs: 300_000,
   agentStallExtendMs: 900_000,
@@ -311,6 +344,7 @@ const DEFAULTS: Config = {
   agentResumeAttempts: 3,
   mcpArgsRetentionDays: DEFAULT_MCP_ARGS_RETENTION_DAYS,
   historyRetentionDays: 90,
+  decisionRetentionDays: 30,
   recordingRetentionDays: 14,
   claudeCommand: 'claude',
   claudeArgs: [],
@@ -321,10 +355,11 @@ const DEFAULTS: Config = {
   deskRoot: '.lubbdubb/desk',
   attachmentRoot: '.lubbdubb/attachments',
   validationRoot: '.lubbdubb/validation',
+  scriptsDir: '.lubbdubb/scripts',
   localRunRoot: '.lubbdubb/local-run',
   repoRoot: process.cwd(),
   defaultBranch: 'main',
-  dbPath: '.lubbdubb/lubbdubb.sqlite',
+  dbPath: '.lubbdubb/lubbdubb-v2.sqlite',
   port: 4300,
   host: '127.0.0.1',
   auth: { enabled: true, tokenFile: '.lubbdubb/cockpit-token' },
@@ -337,10 +372,15 @@ function resolveRootPaths(merged: Config): void {
   merged.deskRoot = resolve(merged.repoRoot, merged.deskRoot);
   merged.attachmentRoot = resolve(merged.repoRoot, merged.attachmentRoot);
   merged.validationRoot = resolve(merged.repoRoot, merged.validationRoot);
+  merged.scriptsDir = resolve(merged.repoRoot, merged.scriptsDir);
   merged.localRunRoot = resolve(merged.repoRoot, merged.localRunRoot);
   if (merged.discussionsDir !== undefined && merged.discussionsDir.trim() !== '') {
     merged.discussionsDir = resolve(merged.repoRoot, merged.discussionsDir);
   } else delete merged.discussionsDir;
+
+  const teamsMcp = merged.inboxTeams?.mcpConfig;
+  if (teamsMcp !== undefined && teamsMcp.trim() !== '')
+    merged.inboxTeams = { ...merged.inboxTeams, mcpConfig: resolve(merged.repoRoot, teamsMcp) };
 
   merged.promptTemplatesDir = resolve(merged.repoRoot, merged.promptTemplatesDir);
   merged.extensions = merged.extensions.map((path) => resolve(merged.repoRoot, path));
@@ -354,6 +394,13 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.planning = { ...DEFAULTS.planning, ...overrides.planning };
   merged.pets = { ...DEFAULTS.pets, ...overrides.pets };
   merged.listen = { ...DEFAULTS.listen, ...overrides.listen };
+  merged.supervisor = { ...DEFAULTS.supervisor, ...overrides.supervisor };
+  merged.priorities = { ...DEFAULTS.priorities, ...overrides.priorities };
+  merged.standup = { ...DEFAULTS.standup, ...overrides.standup };
+  merged.prAnswers = { ...DEFAULTS.prAnswers, ...overrides.prAnswers };
+  merged.signals = { ...DEFAULTS.signals, ...overrides.signals };
+  merged.sources = { ...DEFAULTS.sources, ...overrides.sources };
+  merged.inbox = { ...DEFAULTS.inbox, ...overrides.inbox };
   merged.spendBurn = { ...DEFAULTS.spendBurn, ...overrides.spendBurn };
   merged.runway = { ...DEFAULTS.runway, ...overrides.runway };
   merged.selfUpdate = { ...DEFAULTS.selfUpdate, ...overrides.selfUpdate };
@@ -362,7 +409,10 @@ function mergeConfig(overrides: Partial<Config> = {}): Config {
   merged.botPrs = { ...DEFAULTS.botPrs, ...overrides.botPrs };
   merged.localRun = { ...DEFAULTS.localRun, ...overrides.localRun };
   merged.localValidation = { ...DEFAULTS.localValidation, ...overrides.localValidation };
+  merged.localQueue = { ...DEFAULTS.localQueue, ...overrides.localQueue };
+  merged.skillPlugin = { ...DEFAULTS.skillPlugin, ...overrides.skillPlugin };
   merged.lessons = { ...DEFAULTS.lessons, ...overrides.lessons };
+  merged.insights = { ...DEFAULTS.insights, ...overrides.insights };
   merged.remoteValidation = { ...DEFAULTS.remoteValidation, ...overrides.remoteValidation };
   merged.auth = { ...DEFAULTS.auth, ...overrides.auth };
   merged.ci = { checks: overrides.ci?.checks ?? DEFAULTS.ci.checks };
@@ -376,49 +426,6 @@ export function baselineConfig(project: Partial<Config> = {}): Config {
 
 export function defaultConfig(): Config {
   return mergeConfig();
-}
-
-export const DEEP_MERGED_BLOCKS = [
-  'integrations',
-  'planning',
-  'pets',
-  'listen',
-  'spendBurn',
-  'runway',
-  'selfUpdate',
-  'validation',
-  'ejection',
-  'review',
-  'botPrs',
-  'localRun',
-  'localValidation',
-  'lessons',
-  'remoteValidation',
-  'auth',
-  'ci',
-  'github',
-  'azureDevOps',
-  'pool',
-] as const;
-
-const DEEP_MERGED_SUBBLOCKS: Partial<Record<(typeof DEEP_MERGED_BLOCKS)[number], readonly string[]>> = {
-  azureDevOps: ['filters'],
-};
-
-function mergeLayers(lower: Partial<Config>, upper: Partial<Config>): Partial<Config> {
-  const merged: Partial<Config> = { ...lower, ...upper };
-  for (const key of DEEP_MERGED_BLOCKS) {
-    if (lower[key] === undefined && upper[key] === undefined) continue;
-    const block: Record<string, unknown> = { ...lower[key], ...upper[key] };
-    for (const sub of DEEP_MERGED_SUBBLOCKS[key] ?? []) {
-      const below = (lower[key] as Record<string, unknown> | undefined)?.[sub];
-      const above = (upper[key] as Record<string, unknown> | undefined)?.[sub];
-      if (below === undefined && above === undefined) continue;
-      block[sub] = { ...(below as object), ...(above as object) };
-    }
-    (merged as Record<string, unknown>)[key] = block;
-  }
-  return merged;
 }
 
 export function loadDeploymentConfig(overrides: Partial<Config> = {}): Config {
@@ -461,31 +468,6 @@ function deploymentLayers(fromFile: Partial<Config>, overrides: Partial<Config>)
   return mergeLayers(projectConfigLayer(projectConfigFilePath(repoRoot)), operator);
 }
 
-function envLayer(): Partial<Config> {
-  const fromEnv: Partial<Config> = {};
-  if (process.env.PORT) fromEnv.port = Number(process.env.PORT);
-  if (process.env.LUBBDUBB_HOST) fromEnv.host = process.env.LUBBDUBB_HOST;
-  if (process.env.LUBBDUBB_DB) fromEnv.dbPath = process.env.LUBBDUBB_DB;
-  if (process.env.LUBBDUBB_REPO_ROOT) fromEnv.repoRoot = process.env.LUBBDUBB_REPO_ROOT;
-  return fromEnv;
-}
-
-function readFileLayer(text: string, filePath: string): Partial<Config> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch (err) {
-    throw new Error(`Failed to parse ${filePath}: ${(err as Error).message}`, { cause: err });
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`Failed to parse ${filePath}: the config file must hold a JSON object`);
-  }
-  refuseRemovedKeys(parsed, filePath);
-  const fromFile = parsed as Partial<Config>;
-  dropRetiredKeys(fromFile, filePath);
-  return fromFile;
-}
-
 export function loadConfigFromText(text: string, filePath = configFilePath()): Config {
   return loadConfig(deploymentLayers(readFileLayer(text, filePath), {}));
 }
@@ -493,11 +475,12 @@ export function loadConfigFromText(text: string, filePath = configFilePath()): C
 export function loadConfig(overrides: Partial<Config> = {}): Config {
   const merged = mergeConfig(overrides);
 
-  validateAgentMode(merged);
+  validateTurnPolicies(merged);
 
   validateCiPolicy(merged.ci);
 
   if (merged.azureDevOps?.policyChecks) validatePolicyCheckModes(merged.azureDevOps.policyChecks);
+  if (merged.azureDevOps?.fields) validateTrackerFields(merged.azureDevOps.fields);
 
   validateAgentModels(merged.agentModels);
 

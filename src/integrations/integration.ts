@@ -6,7 +6,11 @@ import type {
   BranchDeleteInput,
   CiCheckRequeueInput,
   IssueCloseInput,
+  IssueField,
+  IssueFieldInput,
   IssueCommentInput,
+  TrackerSlot,
+  IssueSlotInput,
   IssueCreateInput,
   IssueImageInput,
   IssueImageResult,
@@ -44,7 +48,7 @@ import type {
 } from '../types.js';
 import type { ReadPlan } from '../world/readPlan.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export type WorldCapability = 'sourceControl' | 'issues';
 
@@ -323,6 +327,17 @@ export function isIssueKeySearchCapable(x: Integration): x is Integration & Issu
   return typeof (x as Partial<IssueKeySearchCapable>).findIssuesByKeys === 'function';
 }
 
+export interface IssueFieldCapable {
+  setIssueField(input: IssueFieldInput): Promise<SendResult>;
+  /** False where the provider's API client cannot write the field, or the tracker keeps no such field. */
+  canSetIssueField(field: IssueField): boolean;
+}
+
+export function isIssueFieldCapable(x: Integration, field: IssueField): x is Integration & IssueFieldCapable {
+  const candidate = x as Partial<IssueFieldCapable>;
+  return typeof candidate.setIssueField === 'function' && (candidate.canSetIssueField?.(field) ?? false);
+}
+
 export interface IssueReopenCapable {
   reopenIssue(number: number): Promise<SendResult>;
   /** Answers false where the provider could reopen but this deployment has not said into which state. */
@@ -346,11 +361,25 @@ export interface IssueCommentCapable {
   upsertIssueComment(input: IssueCommentInput): Promise<SendResult>;
 }
 
+/** A provider that writes some of the harness's comments to dedicated fields instead. → docs/spec/tracker-fields.md */
+export interface TrackerSlotCapable {
+  slotField(slot: TrackerSlot | undefined): string | null;
+  setIssueSlot(input: IssueSlotInput): Promise<SendResult>;
+}
+
+export function writesSlotToField(
+  x: Integration,
+  slot: TrackerSlot | undefined,
+): x is Integration & TrackerSlotCapable {
+  const f = (x as Partial<TrackerSlotCapable>).slotField;
+  return typeof f === 'function' && f.call(x, slot) !== null;
+}
+
 export function isIssueCommentCapable(x: Integration): x is Integration & IssueCommentCapable {
   return typeof (x as Partial<IssueCommentCapable>).upsertIssueComment === 'function';
 }
 
-/** → docs/spec/40-discussions.md#pulling-tracker-comments-in */
+/** → docs/spec/discussions.md#pulling-tracker-comments-in */
 export interface IssueCommentReadable {
   listIssueComments(number: number, since: string | null): Promise<TrackerComment[]>;
 }

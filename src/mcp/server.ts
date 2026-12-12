@@ -20,9 +20,9 @@ import { buildTools } from './tools.js';
 import type { AgentToolTarget, McpIdentity, McpToolDeps } from './tools/context.js';
 import type { AreaPathTree } from '../intake/placement.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
-const BRIDGE_PATH = fileURLToPath(new URL('./bridge.mjs', import.meta.url));
+export const BRIDGE_PATH = fileURLToPath(new URL('./bridge.mjs', import.meta.url));
 
 interface McpBridgeServerOptions {
   store: Store;
@@ -35,6 +35,7 @@ interface McpBridgeServerOptions {
   reviewPublisher?: McpToolDeps['reviewPublisher'];
   checkSets?: boolean;
   autoUseAgentDescriptions?: boolean;
+  prAnswerBounds?: McpToolDeps['prAnswerBounds'];
   areaPaths?: () => AreaPathTree | null;
   permissions?: () => import('../agents/permissionDesk.js').PermissionDesk | undefined;
   openPr?: () => McpToolDeps['openPr'];
@@ -49,10 +50,13 @@ interface McpBridgeServerOptions {
   remoteReadings?: McpToolDeps['remoteReadings'];
   remoteListings?: McpToolDeps['remoteListings'];
   localRun?: McpToolDeps['localRun'];
+  localQueue?: McpToolDeps['localQueue'];
   investigateLabel?: McpToolDeps['investigateLabel'];
   handleAppraisal?: McpToolDeps['handleAppraisal'];
   discussions?: McpToolDeps['discussions'];
   lessons?: McpToolDeps['lessons'];
+  postMerge?: () => McpToolDeps['postMerge'];
+  projectLabels?: McpToolDeps['projectLabels'];
   repoRoot?: string;
   argsRetentionDays?: number;
   errors?: ErrorRecorder;
@@ -102,6 +106,7 @@ export class McpBridgeServer {
     if (!this.listening) return { token, configPath: null };
     const configPath = join(this.opts.configDir, `${token}.json`);
     try {
+      mkdirSync(this.opts.configDir, { recursive: true });
       writeFileSync(configPath, JSON.stringify(this.launchConfig(token, extra)), { mode: 0o600 });
     } catch (err) {
       this.opts.errors?.record({
@@ -213,6 +218,7 @@ export class McpBridgeServer {
         reviewPublisher: this.opts.reviewPublisher,
         checkSets: this.opts.checkSets,
         autoUseAgentDescriptions: this.opts.autoUseAgentDescriptions,
+        prAnswerBounds: this.opts.prAnswerBounds,
         areaPaths: this.opts.areaPaths,
         permissions: this.opts.permissions?.(),
         openPr: this.opts.openPr?.(),
@@ -227,10 +233,13 @@ export class McpBridgeServer {
         remoteReadings: this.opts.remoteReadings,
         remoteListings: this.opts.remoteListings,
         localRun: this.opts.localRun,
+        localQueue: this.opts.localQueue,
         investigateLabel: this.opts.investigateLabel,
         handleAppraisal: this.opts.handleAppraisal,
         discussions: this.opts.discussions,
         lessons: this.opts.lessons,
+        postMerge: this.opts.postMerge?.(),
+        projectLabels: this.opts.projectLabels,
         repoRoot: this.opts.repoRoot,
         errors: this.opts.errors,
       },

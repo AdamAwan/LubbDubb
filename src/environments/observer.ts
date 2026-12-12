@@ -12,7 +12,7 @@ import { READING_TIMEOUT_MS } from './prober.js';
 import type { WatchSourceLanguage } from '../types.js';
 import { commitsVariable, parseExposure, unexposed, type ExposureReading, type ExposureRequest } from './exposure.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export interface EnvironmentObservationRequest extends WatchPeriod {
   environment: string;

@@ -3,7 +3,7 @@ import { ciWatchNote, classifyWatchedChecks, type CiWatchVerdict } from '../../.
 import type { RawAction, StageContext } from '../context.js';
 import { directActUnperformed, type PrConcern } from './concern.js';
 
-// → docs/spec/05-dispatcher.md (the PR concern pass)
+// → docs/spec/dispatch.md (the PR concern pass)
 
 export function ciGateConcern(pr: PullRequest, s: StageContext, inherited: boolean): PrConcern | null {
   const gateVerdict = classifyWatchedChecks(pr.ciChecks, s.ci);

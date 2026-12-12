@@ -492,3 +492,17 @@ test('uppercase text outside a badge takes its size from the label ramp', () => 
   assert.deepEqual(offenders, [], `a label size nobody chose:\n${offenders.join('\n')}`);
   assert.ok(labels > 5, `only ${labels} uppercase rules found — the sweep is not reaching them`);
 });
+
+test('a corner is a radius token, so the whole cockpit rounds as one', () => {
+  const offenders: string[] = [];
+  for (const sheet of ['web/src/styles.css', 'web/src/console/console.css']) {
+    for (const { selector, declarations } of ruleBlocks(sheet)) {
+      const radius = declarations.get('border-radius');
+      if (radius === undefined) continue;
+      const parts = radius.split(/\s+/).filter((p) => p !== '0' && p !== '50%');
+      if (parts.some((p) => !/^var\(--(cn-)?r(-[a-z]+)?\)$/.test(p)))
+        offenders.push(`${sheet}: ${selector} → ${radius}`);
+    }
+  }
+  assert.deepEqual(offenders, [], 'border-radius takes var(--r-*) or var(--cn-r*), or 0 / 50%');
+});

@@ -1,10 +1,18 @@
-// → docs/spec/44-needs-you.md
+// → docs/spec/needs-you.md
 
 /** Why the harness sent a pull request by itself: a review asked of the operator, or one of theirs ready. */
 export type AutoSendWhy = 'review' | 'ready';
 
-/** What the Needs you page hands a listening Claude chat: one ask, or one pull request. */
-export type ListenItem = { kind: 'ask'; id: string } | { kind: 'pr'; number: number; why?: AutoSendWhy };
+/**
+ * What is handed to a listening Claude chat: one ask or one pull request from the Needs you page, a
+ * goal its supervisor wants to talk through, or the prompt any other Claude button in the cockpit opens
+ * with. → docs/spec/reaching-the-operator.md#a-conversation, docs/spec/needs-you.md#every-claude-button
+ */
+export type ListenItem =
+  | { kind: 'ask'; id: string }
+  | { kind: 'pr'; number: number; why?: AutoSendWhy }
+  | { kind: 'goal'; goal: number; why: string; skill: string; title: string }
+  | { kind: 'prompt'; prompt: string; title: string };
 
 export type ListenerState = 'listening' | 'busy' | 'off';
 

@@ -8,7 +8,7 @@ import { Button } from './button.js';
 import { Tag } from './tag.js';
 import { useNow } from '../hooks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function ClockMark() {
   return (

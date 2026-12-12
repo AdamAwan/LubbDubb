@@ -6,7 +6,7 @@ import type { GoalPageView } from './goalPage.js';
  * landing no probe has read — and `unplaced` is a landing the clone says is on no integration
  * branch, which is **dropped from the goal's `total`** and never probed for rather than counted
  * against it. Neither may fold into `absent`, which is a probe that looked and did not find it.
- * → docs/spec/24-environments.md#the-three-verdicts, [what counts](../../../docs/spec/24-environments.md#what-counts-as-a-landing)
+ * → docs/spec/environments.md#the-three-verdicts, [what counts](../../../docs/spec/environments.md#what-counts-as-a-landing)
  */
 export type GoalReachCell = 'reached' | 'absent' | 'unknown' | 'unplaced' | 'pending';
 
@@ -37,7 +37,7 @@ interface GoalReachMatrixView {
  * than only how many are.
  *
  * It computes no verdict of its own — every cell is a status the server already shipped, and a
- * part with no landing is `pending` rather than a guess. → docs/spec/24-environments.md
+ * part with no landing is `pending` rather than a guess. → docs/spec/environments.md
  *
  * @public the seam the Shipped pane's matrix is drawn from
  */

@@ -105,6 +105,16 @@ test('issue open->closed emits issue_closed; linking emits issue_linked', () => 
   ]);
 });
 
+test('an issue whose title or description changed emits issue_edited', () => {
+  assert.deepEqual(kinds(world({ issues: [issue()] }), world({ issues: [issue({ body: 'Now with steps' })] })), [
+    'issue_edited',
+  ]);
+  assert.deepEqual(kinds(world({ issues: [issue()] }), world({ issues: [issue({ title: 'Crash on save as' })] })), [
+    'issue_edited',
+  ]);
+  assert.deepEqual(kinds(world({ issues: [issue()] }), world({ issues: [issue({ labels: ['bug'] })] })), []);
+});
+
 test('a newly appeared issue emits issue_opened only', () => {
   assert.deepEqual(kinds(world(), world({ issues: [issue()] })), ['issue_opened']);
 });

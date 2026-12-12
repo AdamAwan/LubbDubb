@@ -1,11 +1,11 @@
 import type { ErrorRecorder } from '../errorLog.js';
 import { runGit, resolveCommit } from './gitCli.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/git.md
 
 // A read-only probe must never open a socket: on a partial clone every one of these
 // arguments can be an object this checkout has never fetched, and git would silently
-// turn the question into a promisor fetch. → docs/spec/09-execution.md#a-git-that-never-exits
+// turn the question into a promisor fetch. → docs/spec/git.md#a-git-that-never-exits
 const READ_ONLY = { noLazyFetch: true } as const;
 
 export interface BranchPresence {

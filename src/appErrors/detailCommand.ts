@@ -2,7 +2,7 @@ import { ERRORS_COMMAND_TIMEOUT_MS, runErrorsCommand } from './command.js';
 import { readSince } from './groups.js';
 import { errorsCommand } from './report.js';
 
-// → docs/spec/39-app-errors.md#the-detail-query
+// → docs/spec/app-errors.md#the-detail-query
 
 export const FINGERPRINT_TOKEN = '{fingerprint}';
 

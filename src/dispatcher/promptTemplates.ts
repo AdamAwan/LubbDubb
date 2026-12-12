@@ -4,27 +4,28 @@ import { ISSUE_PROMPTS } from './issuePrompts.js';
 import { VALIDATION_PROMPTS } from './validationPrompts.js';
 import { PULL_REQUEST_PROMPTS } from './pullRequestPrompts.js';
 import { TICKET_PROMPTS } from './ticketPrompts.js';
+import { SUPERVISOR_PROMPTS } from './supervisorPrompts.js';
+import { PRIORITIES_PROMPTS } from '../priorities/prompt.js';
+import { STANDUP_PROMPTS } from '../standup/prompt.js';
+import { SIGNALS_PROMPTS } from '../signals/prompt.js';
+import { INBOX_PROMPTS } from '../inbox/prompt.js';
+import { READ_QUESTION_PROMPTS } from '../sources/questionPrompt.js';
+import { PROMOTE_PROMPTS } from '../sources/promotePrompt.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 type PromptId =
   | 'issue-plan'
   | 'issue-replan'
   | 'issue-plan-escalation'
-  | 'discuss-plan'
   | 'plan-part'
   | 'plan-approval'
   | 'plan-amendment'
   | 'issue-shortfall'
   | 'plan-part-escalation'
-  | 'issue-pickup'
-  | 'issue-pickup-escalation'
   | 'issue-assess'
-  | 'issue-assay'
   | 'issue-appraisal'
   | 'issue-investigate'
-  | 'criteria-alignment'
-  | 'prediction-judge'
   | 'issue-retro'
   | 'feature-sequence'
   | 'feature-resequence'
@@ -37,9 +38,6 @@ type PromptId =
   | 'local-validation'
   | 'local-validation-fix'
   | 'remote-validation'
-  | 'obstacle-repair'
-  | 'obstacle-ticket-body'
-  | 'local-run'
   | 'pr-ci-fix'
   | 'pr-ci-gate'
   | 'pr-base-update-behind'
@@ -48,31 +46,38 @@ type PromptId =
   | 'pr-split'
   | 'pr-describe'
   | 'pr-description-check'
+  | 'pr-answers'
+  | 'pr-answers-fix'
   | 'pr-review'
   | 'pr-review-comment'
-  | 'review-pack-author'
-  | 'review-pack-check'
   | 'pr-concern-escalation'
-  | 'finding-ticket'
-  | 'docs-change'
-  | 'work-item-ticket'
   | 'raise-bug'
-  | 'blueprint-ticket'
   | 'work-item-ticket-body'
-  | 'blueprint-ticket-body'
   | 'brief-ticket-body'
   | 'app-error-ticket-body'
   | 'local-validation-ticket-body'
   | 'app-error-triage'
   | 'repo-lesson'
   | 'bot-pr-risk'
-  | 'pr-title';
+  | 'pr-title'
+  | 'supervisor'
+  | 'fleet-supervisor'
+  | 'environment-supervisor'
+  | 'feature-supervisor'
+  | 'module-supervisor'
+  | 'priorities'
+  | 'standup'
+  | 'signals'
+  | 'inbox-sort'
+  | 'inbox-teams-scan'
+  | 'inbox-match'
+  | 'read-question'
+  | 'source-script-promote';
 
 export interface TemplateDef {
   readonly placeholders: readonly string[];
   readonly template: string;
   readonly doc: string;
-  readonly retired?: true;
 }
 
 const REGISTRY: Record<PromptId, TemplateDef> = {
@@ -80,6 +85,13 @@ const REGISTRY: Record<PromptId, TemplateDef> = {
   ...VALIDATION_PROMPTS,
   ...PULL_REQUEST_PROMPTS,
   ...TICKET_PROMPTS,
+  ...SUPERVISOR_PROMPTS,
+  ...PRIORITIES_PROMPTS,
+  ...STANDUP_PROMPTS,
+  ...SIGNALS_PROMPTS,
+  ...INBOX_PROMPTS,
+  ...READ_QUESTION_PROMPTS,
+  ...PROMOTE_PROMPTS,
 };
 
 const KNOWN_IDS = Object.keys(REGISTRY) as PromptId[];
@@ -108,7 +120,6 @@ export interface PromptTemplateDescription {
   readonly placeholders: readonly string[];
   readonly template: string;
   readonly overridden: boolean;
-  readonly retired: boolean;
 }
 
 export class PromptTemplates {
@@ -129,7 +140,6 @@ export class PromptTemplates {
       placeholders: REGISTRY[id].placeholders,
       template: this.templates[id],
       overridden: this.overridden.has(id),
-      retired: REGISTRY[id].retired === true,
     }));
   }
 }

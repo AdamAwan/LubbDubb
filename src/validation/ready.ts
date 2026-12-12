@@ -5,7 +5,7 @@ import type { HumanTask, Issue, IssueDelivery, IssueShortfall, RemoteSheetRow, V
 import { liveChecks, outstandingChecks } from './verdict.js';
 import { fleetWillRun } from './steps.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 type ValidationReadyStep =
   | { kind: 'file'; originRef: string; title: string; detail: string }
@@ -20,7 +20,7 @@ interface ValidationReadyInput {
   checks: ReadonlyMap<string, readonly ValidationCheck[]>;
   /** The sheet rows an arrival assembled, by goal — one line each on the row's detail. */
   sheetRows: ReadonlyMap<string, readonly RemoteSheetRow[]>;
-  /** The environments whose sheet holds a row to OK and has no OK, by goal. → docs/spec/36-remote-validation.md#the-ok */
+  /** The environments whose sheet holds a row to OK and has no OK, by goal. → docs/spec/remote-validation.md#the-ok */
   awaitingOk: ReadonlyMap<string, readonly string[]>;
   opened: ReadonlySet<string> | null;
   /** Goals whose check set is released; null reads every set as released. */
@@ -101,7 +101,7 @@ function deliveryStep(
  * settled done comes back only when a page needs the OK again — a run the pin abandoned, an OK the page
  * outgrew — and never for a check, which is how it read before. A row the operator closed or declined
  * stays as they left it. The unmarked resolutions are the desk's own from before it marked them.
- * → docs/spec/20-validation.md#saying-so-on-the-bench
+ * → docs/spec/validation.md#saying-so-on-the-bench
  */
 function reopens(existing: HumanTask, awaiting: readonly string[]): boolean {
   if (existing.status !== 'done') return deskSettled(existing);
@@ -125,7 +125,7 @@ function admits(gate: ReadonlySet<string> | null, originRef: string): boolean {
  * `declined` is settled and owed to nobody: the operator read that row at the accept gate and said
  * no to it. Counting it here would put a row back on the bench as work the very press that struck
  * it out — the ask reading "1 check for you to run" against a check nobody is going to run.
- * → docs/spec/20-validation.md#declining-a-single-row
+ * → docs/spec/validation.md#declining-a-single-row
  */
 function owedToAPerson(check: ValidationCheck): boolean {
   if (check.state === 'passed' || check.state === 'waived' || check.state === 'declined') return false;

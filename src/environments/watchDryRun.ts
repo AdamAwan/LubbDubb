@@ -9,7 +9,7 @@ import { goalMergedAt } from './landings.js';
 import { resolveWatchSource, watchSources } from './watchSource.js';
 import type { WatchAsks } from './watchAsks.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export interface WatchDryRunner {
   run(originRef: string): Promise<string[]>;
@@ -130,7 +130,7 @@ function operatorDryRun(environment: EnvironmentConfig, check: GoalWatch): DryRu
 
 /**
  * What a dry run reads off a presence answer and the check's own — the harness's observation or a person's
- * answer to a baseline ask, folded the same way. → docs/spec/29-post-deploy-watch.md#the-dry-run
+ * answer to a baseline ask, folded the same way. → docs/spec/post-merge.md#the-dry-run
  */
 export function dryRunOf(
   environment: EnvironmentConfig,

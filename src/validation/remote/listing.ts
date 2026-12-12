@@ -6,7 +6,7 @@ import { stepArea } from '../steps.js';
 import { preflightRows } from './preflight.js';
 import { parseSelectorListing, type SelectorListing } from './runner.js';
 
-// → docs/spec/36-remote-validation.md#the-report-is-the-only-source-of-row-outcomes
+// → docs/spec/remote-validation.md#the-report-is-the-only-source-of-row-outcomes
 
 interface ListingDeps {
   store: Store;

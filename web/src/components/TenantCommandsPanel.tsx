@@ -5,7 +5,7 @@ import { elapsed, relTime } from './util.js';
 import { Collapsible } from './collapsible.js';
 import { useNow } from '../hooks.js';
 
-// → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+// → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
 
 const POLL_MS = 2000;
 const QUIET_MS = 5 * 60 * 1000;

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { bundledPlaywright } from '../src/validation/local/policy.js';
 
-// → docs/spec/32-local-validation.md#the-recording
+// → docs/spec/validation.md#the-recording
 
 const bundled = bundledPlaywright();
 if (typeof bundled === 'string') console.warn(`lubbdubb: the bundled @playwright/mcp is not usable — ${bundled}`);

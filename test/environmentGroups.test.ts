@@ -8,7 +8,7 @@ import { buildFeatureBoard } from '../src/features/featureBoard.js';
 import type { MirroredTicket } from '../src/store/tickets.js';
 import type { EnvironmentReading, GoalArrival, GoalLanding } from '../src/types.js';
 
-// → docs/spec/24-environments.md#groups
+// → docs/spec/environments.md#groups
 
 const PROD: EnvironmentConfig[] = [
   { name: 'liveEu', at: 'eu', group: 'prod', arrival: { opens: ['close_out'], comment: true } },
@@ -31,7 +31,8 @@ function landing(over: Partial<GoalLanding> & { prNumber: number; sha: string })
 }
 
 function reading(over: Partial<EnvironmentReading> & { sha: string; environment: string }): EnvironmentReading {
-  return { status: 'reached', detail: null, observedAt: '2026-01-02T00:00:00.000Z', ...over };
+  const observedAt = over.observedAt ?? '2026-01-02T00:00:00.000Z';
+  return { status: 'reached', detail: null, observedAt, statusSince: observedAt, ...over };
 }
 
 test('an ungrouped environment is a band of one, and a declared group is a band of its members', () => {

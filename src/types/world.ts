@@ -1,4 +1,4 @@
-// → docs/spec/03-world-model.md
+// → docs/spec/world-model.md
 
 export type CiStatus = 'passing' | 'failing' | 'pending' | 'unknown';
 
@@ -11,6 +11,15 @@ export interface CiCheck {
   expired?: boolean;
   evidenceRef?: string;
   requeueRef?: string;
+}
+
+/** One check's verdict on one head commit of a pull request, recorded each time it changes. */
+export interface CheckVerdict {
+  pr: number;
+  check: string;
+  headSha: string;
+  status: 'passing' | 'failing';
+  at: string;
 }
 
 export type MergeableState = 'dirty' | 'behind' | 'blocked' | 'clean' | 'unknown';
@@ -30,6 +39,8 @@ export interface PullRequest {
   approved?: boolean;
   /** Who stands approving it now, and when. Absent where the provider did not read it. */
   approvals?: PrApproval[];
+  /** Who stands requesting changes now, and when. Absent where the provider did not read it. */
+  changesRequested?: PrApproval[];
   mergeable?: boolean;
   baseBranch?: string;
   mergeableState?: MergeableState;
@@ -153,6 +164,8 @@ export type WorldEventKind =
   | 'pr_comment'
   | 'issue_opened'
   | 'issue_closed'
+  | 'issue_reopened'
+  | 'issue_edited'
   | 'issue_linked';
 
 export interface WorldEvent {

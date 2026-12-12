@@ -3,7 +3,7 @@ import type { PlanDocument } from './planDocument.js';
 import { validatePlanDocument } from './planDocument.js';
 import { liveParts, partHasWork } from './parts.js';
 
-// → docs/spec/08-planning.md#regrouping
+// → docs/spec/planning.md#regrouping
 
 interface RegroupGroup {
   slug: string;

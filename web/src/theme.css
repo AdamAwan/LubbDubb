@@ -33,7 +33,7 @@
  * including an inline one on `<html>`. The theme does not reach print, by
  * construction rather than by care.
  *
- * → docs/spec/17-cockpit.md#the-theme
+ * → docs/spec/cockpit.md#the-theme
  */
 
 /* ---------- Dark ----------
@@ -46,10 +46,10 @@
    Only the four values a card draws, and `test/cockpitTheme.test.ts` holds each
    against `:root` so this cannot drift from the palette it advertises. */
 [data-theme-swatch='dark'] {
-  --bg: #191b1c;
-  --panel: #313436;
-  --text: #e9e7e1;
-  --accent: #ff9c1a;
+  --bg: #0e0f13;
+  --panel: #16181d;
+  --text: #e9eaee;
+  --accent: #ff7a59;
 }
 
 /* ---------- Light ----------

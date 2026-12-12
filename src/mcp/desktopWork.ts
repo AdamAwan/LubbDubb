@@ -7,7 +7,7 @@ import { toolSchema } from './schema.js';
 import type { DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 const AGENT_ACTIONS = {
   respond: 'typed into the session; the agent carries on from it',

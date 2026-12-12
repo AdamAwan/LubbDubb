@@ -1,14 +1,14 @@
 # Proposal — telemetry a plan depends on
 
 **Status: under discussion.** Nothing here is built. It follows the validation page an operator answers
-once ([36](../spec/36-remote-validation.md#the-ok)).
+once ([remote-validation](../spec/remote-validation.md#the-ok)).
 
 ## The problem
 
 A watch check is declared at plan time, but the log line or metric it reads is often added by the work
 itself. Nothing makes sure a part is told to add it, or that it did. The dry run cannot tell — the line
 does not exist until the change deploys — and today it refuses a signal whose presence finds nothing,
-telling the planner to fix a query that is correct ([29](../spec/29-post-deploy-watch.md#the-dry-run)).
+telling the planner to fix a query that is correct ([post-merge](../spec/post-merge.md#the-dry-run)).
 The gap shows up only after arrival, as a watch that never hears anything.
 
 ## Direction

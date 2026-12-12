@@ -3,13 +3,16 @@ import type { ActionSink } from '../sink/actionSink.js';
 import type { Store } from '../store/store.js';
 import type { WorldSnapshot } from '../types.js';
 import { prState } from './prHealth.js';
+import { withAnswersBlock } from './prAnswersBlock.js';
 
-// → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+// → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
 
 interface PrDescriptionDeskDeps {
   sink: ActionSink;
   store: Store;
   errors?: ErrorRecorder;
+  /** The answers block a pull request carries, composed into every body pushed. → docs/spec/pull-request-answers.md#the-block */
+  answersBlock?: (prNumber: number) => string | null;
 }
 
 /**
@@ -29,6 +32,8 @@ export class PrDescriptionDesk {
 
   async run(world: WorldSnapshot): Promise<void> {
     const { sink, store, errors } = this.deps;
+    const withAnswers = (prNumber: number, body: string): string =>
+      withAnswersBlock(body, this.deps.answersBlock?.(prNumber) ?? null);
     const isClosed = closedPullRequests(world, store);
     for (const pending of store.prDescriptions.unpushedDescriptions()) {
       if (isClosed(pending.prNumber)) {
@@ -36,7 +41,7 @@ export class PrDescriptionDesk {
         continue;
       }
       try {
-        await sink.setPullBody({ prNumber: pending.prNumber, body: pending.body });
+        await sink.setPullBody({ prNumber: pending.prNumber, body: withAnswers(pending.prNumber, pending.body) });
         store.prDescriptions.markPushed(pending.id);
       } catch (err) {
         errors?.record({
@@ -51,7 +56,7 @@ export class PrDescriptionDesk {
         continue;
       }
       try {
-        await sink.setPullBody({ prNumber: pending.prNumber, body: pending.body });
+        await sink.setPullBody({ prNumber: pending.prNumber, body: withAnswers(pending.prNumber, pending.body) });
         store.prDescriptions.markDraftPushed(pending.originRef);
       } catch (err) {
         errors?.record({

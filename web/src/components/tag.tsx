@@ -1,12 +1,12 @@
 import type { JSX, ReactNode } from 'react';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * `captured` is a meaning rather than a hue name, and deliberately: it is the one state whose colour
  * must not be any of the six already spoken for — not amber, which means *still owed and nobody has
  * started*, and not green, which means *it passed*. A screen waiting to be looked at is neither.
- * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+ * → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
  */
 export type TagTone = 'red' | 'amber' | 'green' | 'blue' | 'violet' | 'accent' | 'grey' | 'captured';
 

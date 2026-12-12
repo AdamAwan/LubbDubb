@@ -4,13 +4,14 @@ import { EventEmitter } from 'node:events';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { workedAsOnePart } from './support/plans.js';
 
-// → docs/spec/18-observability.md#the-burn-watch
+// → docs/spec/observability.md#the-burn-watch
 
 const PROFILES = {
   fast: { model: 'haiku', rank: 1, description: 'mechanical work' },
@@ -42,7 +43,6 @@ function burnConfig(spendBurn: Partial<Config['spendBurn']>): Config {
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'stream',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,

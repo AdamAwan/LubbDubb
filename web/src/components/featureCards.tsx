@@ -91,7 +91,7 @@ export function BoardCard({
  * The headline is what makes the row an answer rather than an index entry, which is
  * why this shape only became possible once the summariser wrote one: a list of names
  * and bars says which Features exist and nothing about any of them.
- * → docs/spec/17-cockpit.md#the-board-at-length
+ * → docs/spec/cockpit.md#the-board-at-length
  */
 function FeatureRow({
   card,

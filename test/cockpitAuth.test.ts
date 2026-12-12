@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { request } from 'node:http';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig, type Config } from '../src/config/config.js';
+import { buildSystem } from './support/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import {
   authorizeRequest,
   createAuthThrottle,
@@ -14,7 +15,6 @@ import {
   guardRequest,
   resolveCockpitToken,
 } from '../src/server/auth.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { repoPath } from './support/paths.js';
 
@@ -23,7 +23,6 @@ function testConfig(overrides: Partial<Config> = {}): Config {
   return loadConfig({
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -61,7 +60,6 @@ test('every API route declared under routes/ refuses an unauthenticated request'
 
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app } = await buildApp(system);
@@ -92,7 +90,6 @@ test('every API route declared under routes/ refuses an unauthenticated request'
 test('the same routes answer normally once the token is presented', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -122,7 +119,6 @@ test('the same routes answer normally once the token is presented', async () => 
 test('a wrong token is refused, and the comparison survives a length mismatch', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -142,7 +138,6 @@ test('a wrong token is refused, and the comparison survives a length mismatch', 
 test('the SPA shell is deliberately not guarded — the token arrives in a fragment the browser never sends', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app } = await buildApp(system);
@@ -157,7 +152,6 @@ test('the SPA shell is deliberately not guarded — the token arrives in a fragm
 test('a flagged artifact opens by navigation with only the capability the snapshot minted', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -187,7 +181,6 @@ test('a flagged artifact opens by navigation with only the capability the snapsh
 test('an artifact capability is scoped to one flag and is not a cockpit credential', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -226,7 +219,6 @@ test('an artifact capability is scoped to one flag and is not a cockpit credenti
 test('a non-loopback Host is refused even with a valid token (DNS rebinding)', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -255,7 +247,6 @@ test('a non-loopback Host is refused even with a valid token (DNS rebinding)', a
 test('a cross-origin request is refused even with a valid token', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -283,7 +274,6 @@ test('a cross-origin request is refused even with a valid token', async () => {
 test('a loopback origin on another port is allowed, so the Vite dev proxy keeps working', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -373,7 +363,6 @@ test('the Bearer header is parsed without a backtracking regex', () => {
 test('a caller is shut out after repeated refusals, and successes never count toward it', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -418,7 +407,6 @@ test('a blocked source’s own requests do not extend its block', () => {
 test('a busy cockpit never throttles itself — successes are not counted', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -470,7 +458,6 @@ async function upgradeResult(port: number, query: string): Promise<'upgraded' | 
 test('the WebSocket upgrade is refused without a token and accepted with one', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app, cockpitUrl } = await buildApp(system);
@@ -551,7 +538,6 @@ test('auth.enabled survives a partial auth block in the config file', () => {
 test('the first refusal of a run is recorded and names the credential channel', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app } = await buildApp(system);
@@ -568,7 +554,6 @@ test('the first refusal of a run is recorded and names the credential channel', 
 test('later refusals are not recorded, and no refusal ever logs the presented token', async () => {
   const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const { app } = await buildApp(system);

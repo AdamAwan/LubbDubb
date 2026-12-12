@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-// → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+// → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
 
 const TAIL_LINES = 200;
 const TAIL_BYTES = 64 * 1024;

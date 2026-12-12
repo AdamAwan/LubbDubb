@@ -1,7 +1,7 @@
 import type { Agent, HumanTask, TaskSummary } from '../types.js';
 import { DISPATCH_RULES, type DispatchRuleId } from '../dispatcher/rules.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 export interface BurnPolicy {
   enabled: boolean;

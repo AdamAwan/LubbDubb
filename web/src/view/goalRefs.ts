@@ -1,6 +1,6 @@
 import type { AppState, Issue, PullRequest } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function belongsToGoal(candidate: string | null | undefined, ref: string): boolean {
   return candidate === ref || (candidate?.startsWith(`${ref}:`) ?? false);
@@ -50,7 +50,7 @@ function branchGoal(branch: string): string | null {
 /**
  * The goal a pull request belongs to, as `issue:<n>`, or null when no ticket owns it — the same
  * three ways {@link ownsPr} matches, read backwards. **Null is a real answer**: the harness works
- * ticketless pull requests as first-class subjects ([05](../../../docs/spec/05-dispatcher.md)).
+ * ticketless pull requests as first-class subjects ([dispatch](../../../docs/spec/dispatch.md)).
  *
  * @public shared with featureHolds, which reads a goal's pull requests by it
  */
@@ -101,6 +101,17 @@ export function standsFor(state: AppState, originRef: string | null): string | n
     ref = job.originRef;
   }
   return ref;
+}
+
+/** The goal's queued moves held on cooldown, by origin. → docs/spec/moves.md#lifting-a-cooldown */
+export function coolingOrigins(state: AppState, goal: number): string[] {
+  const queued = (state.upcoming?.items ?? [])
+    .filter((i) => i.status === 'cooldown' && goalOfOrigin(state, i.origin) === `issue:${goal}`)
+    .map((i) => i.origin);
+  const offered = (state.upcoming?.offered ?? [])
+    .filter((o) => o.goal === goal && o.held === 'cooldown')
+    .flatMap((o) => (o.origin === undefined ? [] : [o.origin]));
+  return [...new Set([...queued, ...offered])];
 }
 
 export function goalNumber(goalRef: string | null): number | null {
