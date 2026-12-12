@@ -4,6 +4,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
 import type { NeedRow } from '../view/needsYou.js';
 import { goalLine } from '../view/goalLine.js';
+import { AskRail, railGroups } from './askRail.js';
 import { askContext, type AskContext } from '../view/askContext.js';
 import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
 import { FAMILY_LABEL } from '../view/askFamilies.js';
@@ -166,7 +167,7 @@ interface CalloutState {
 }
 
 function useCallout(): CalloutState {
-  const [closed, setClosed] = useState(false);
+  const [closed, setClosed] = useState(true);
   const [enlarged, setEnlarged] = useState(false);
   return {
     closed,
@@ -180,32 +181,56 @@ function useCallout(): CalloutState {
   };
 }
 
-function CalloutFrame({ callout }: { callout: CalloutState }): JSX.Element {
-  const { enlarged } = callout;
-  return (
-    <span className="cn-ny-step cn-gl-callout-frame">
-      <Button
-        size="small"
-        usage="escalation.expand"
-        onClick={() => callout.setEnlarged(!enlarged)}
-        title={enlarged ? 'Back onto the line (Esc)' : 'Enlarge — centre the ask and dim the rest'}
-        aria-label={enlarged ? 'Shrink' : 'Enlarge'}
-      >
-        <Icon name={enlarged ? 'shrink' : 'enlarge'} />
-      </Button>
-      <Button size="small" usage="escalation.expand" onClick={callout.close} title="Close" aria-label="Close">
-        <Icon name="close" />
-      </Button>
-    </span>
-  );
-}
-
 function WhyFirst({ row }: { row: NeedRow | undefined }): JSX.Element | null {
   if (row?.priority === undefined) return null;
   return <p className="cn-gl-callout-why">Why first: {row.priority.reason}</p>;
 }
 
 const indexOfAsk = (asks: readonly NeedRow[], id: string | null): number => asks.findIndex((row) => row.id === id);
+
+function AskModal({
+  number,
+  total,
+  step,
+  onClose,
+  why,
+  children,
+}: {
+  number: number;
+  total: number;
+  step: (by: number) => void;
+  onClose: () => void;
+  why: ReactNode;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <div
+      className="cn-gl-callout-shade"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="cn-gl-callout cn-gl-callout-big"
+        role="dialog"
+        aria-label={`Ask ${String(number)} of ${String(total)}`}
+      >
+        <h3 className="cn-gl-callout-head">
+          <i className="cn-gl-num">{number}</i>
+          <span className="cn-ny-modal-count">of {total}</span>
+          <Stepper count={total} step={step} />
+          <span className="cn-ny-step cn-gl-callout-frame">
+            <Button size="small" usage="escalation.expand" onClick={onClose} title="Close (Esc)" aria-label="Close">
+              <Icon name="close" />
+            </Button>
+          </span>
+        </h3>
+        {why}
+        {children}
+      </div>
+    </div>
+  );
+}
 
 // → docs/spec/needs-you.md
 function Signals({
@@ -214,8 +239,11 @@ function Signals({
   problems,
   onPressed,
 }: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
-  const asks = view.needsYou;
   const line = goalLine(view);
+  const groups = railGroups(line, view.needsYou);
+  const asks = groups.flatMap((group) => group.rows);
+  const order = new Map(asks.map((row, i) => [row.id, i + 1]));
+  const [hovered, setHovered] = useState<string | null>(null);
   const index = Math.max(0, indexOfAsk(asks, view.needsAsk));
   const row = asks[index];
   const callout = useCallout();
@@ -230,88 +258,66 @@ function Signals({
     if (row !== undefined) actions.setNeeds({ needsAsk: row.id, needsFolded: !folded });
   };
   const feed = useSupervisorFeed();
-  useNeedsKeys(step, fold, () => (callout.enlarged ? callout.setEnlarged(false) : callout.close()));
-  const onLine = row !== undefined && !line.loose.some((r) => r.id === row.id);
-  const count = `${String(index + 1)} of ${String(asks.length)}`;
-  const focused = row !== undefined && (
-    <FocusedAsk
-      row={row}
-      context={askContext(view, line, row, feed)}
-      folded={folded}
-      onFold={fold}
-      view={view}
-      actions={actions}
-    />
-  );
+  useNeedsKeys(step, fold, callout.close);
+  const selected = callout.closed ? null : (row?.id ?? null);
   return (
     <>
-      <GoalLineStrip
-        line={line}
-        selected={row?.id ?? null}
-        pressed={linePressed(view.needsOpen, view.needsShut)}
-        onPick={pick}
-        onToggle={(goal, open) => actions.setNeeds(lineToggle(view, goal.ref, open))}
-        onAgent={(id) => actions.select(id)}
-        onFeature={(n) => actions.openFeature(n)}
-        onGoal={(ref) => actions.selectGoal(ref)}
-        control={{ enlarged: callout.enlarged, onClose: callout.close, onShrink: () => callout.setEnlarged(false) }}
-        callout={
-          onLine && !callout.closed ? (
-            <>
-              <h3 className="cn-gl-callout-head">
-                Ask {count}
-                <Stepper count={asks.length} step={step} />
-                <CalloutFrame callout={callout} />
-              </h3>
-              <WhyFirst row={row} />
-              {focused}
-            </>
-          ) : null
-        }
-      />
-      <BelowLine
-        ask={onLine ? null : (row ?? null)}
-        heading={
-          <h3>
-            Signal {count}
-            <Stepper count={asks.length} step={step} />
-          </h3>
-        }
-        focused={focused}
-        loose={line.loose}
-        selected={row?.id ?? null}
-        onPick={pick}
-        problems={problems}
-        onPressed={onPressed}
-        actions={actions}
-      />
+      <div className="cn-ny-split">
+        <GoalLineStrip
+          line={line}
+          selected={selected}
+          pressed={linePressed(view.needsOpen, view.needsShut)}
+          onPick={pick}
+          onToggle={(goal, open) => actions.setNeeds(lineToggle(view, goal.ref, open))}
+          onAgent={(id) => actions.select(id)}
+          onFeature={(n) => actions.openFeature(n)}
+          onGoal={(ref) => actions.selectGoal(ref)}
+          control={{ enlarged: false, onClose: callout.close, onShrink: callout.close }}
+          callout={null}
+          hover={{ order, hovered, onHover: setHovered }}
+        />
+        <AskRail
+          groups={groups}
+          order={order}
+          selected={selected}
+          hovered={hovered}
+          onHover={setHovered}
+          onPick={pick}
+        />
+      </div>
+      {row !== undefined && !callout.closed && (
+        <AskModal
+          number={order.get(row.id) ?? 0}
+          total={asks.length}
+          step={step}
+          onClose={callout.close}
+          why={<WhyFirst row={row} />}
+        >
+          <FocusedAsk
+            row={row}
+            context={askContext(view, line, row, feed)}
+            folded={folded}
+            onFold={fold}
+            view={view}
+            actions={actions}
+          />
+        </AskModal>
+      )}
+      <Wrong problems={problems} onPressed={onPressed} onPick={pick} actions={actions} />
     </>
   );
 }
 
-/** The card below the line: the ask in front where the line holds no train for it, the asks on no goal, and app errors. */
-function BelowLine({
-  ask,
-  heading,
-  focused,
-  ...rest
-}: {
-  ask: NeedRow | null;
-  heading: ReactNode;
-  focused: ReactNode;
-} & Parameters<typeof LooseAndWrong>[0]): JSX.Element | null {
-  const empty = rest.selected === null;
-  if (!empty && ask === null && rest.loose.length === 0 && rest.problems.length === 0) return null;
+function Wrong(props: {
+  problems: readonly ErrorProblem[];
+  onPressed: () => void;
+  onPick: (row: NeedRow) => void;
+  actions: CockpitActions;
+}): JSX.Element | null {
+  if (props.problems.length === 0) return null;
   return (
     <section className="cn-card cn-ny-focus">
-      {empty && <p className="cn-empty">Nothing is waiting on you.</p>}
-      {ask !== null && (
-        <>
-          {heading}
-          {focused}
-        </>
-      )}
-      <LooseAndWrong {...rest} />
+      <LooseAndWrong loose={[]} selected={null} {...props} />
     </section>
   );
 }
