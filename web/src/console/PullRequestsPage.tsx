@@ -34,7 +34,7 @@ import { GoalRef, PrStop } from './prStop.js';
 export function PullRequestsPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const page = useMemo(() => buildPrsPage(view.state, view.needsYou), [view.state, view.needsYou]);
   const { stops } = page;
-  const index = view.prsOpen === null ? -1 : stops.indexOf(view.prsOpen);
+  const index = view.prsOpen === null || stops.length === 0 ? -1 : Math.max(0, stops.indexOf(view.prsOpen));
   const open = index < 0 ? undefined : page.rows.get(stops[index] ?? -1);
   const step = (by: number): void => {
     const next = stepIndex(index, by, stops.length);
@@ -108,7 +108,12 @@ function SectionHead({ title, note, count }: { title: string; note: string; coun
 function StopNext({ page, index }: { page: PrsPage; index: number }): JSX.Element | null {
   if (page.stops.length < 2) return null;
   const next = page.rows.get(page.stops[(index + 1) % page.stops.length] ?? -1);
-  return next === undefined ? null : <span className="cn-prs-next">next: {prHeadline(next.pr.title)}</span>;
+  if (next === undefined) return null;
+  return (
+    <span className="cn-prs-next">
+      next: <Ref to={`pr:${next.pr.number}`} /> {prHeadline(next.pr.title)}
+    </span>
+  );
 }
 
 function Marks({

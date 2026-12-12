@@ -184,3 +184,43 @@ test('a rung that waits on nobody here claims no verb, in the stack beside the a
   assert.ok(payment);
   assert.ok(renderOpen(state, payment.number).includes('nothing from you'), 'the rail names a quiet rung as such');
 });
+
+test('a stopped landing says it stopped and why, and never reads as still landing', () => {
+  const state = quiet((s) => onYou(byBranch(s, 'issue/390/payment')));
+  const payment = byBranch(state, 'issue/390/payment');
+  const stack = state.stacks.find((st) => st.rungs.some((r) => r.prNumber === payment?.number));
+  assert.ok(stack && payment);
+  const at = new Date().toISOString();
+  state.stackLandings = [
+    {
+      ref: stack.ref,
+      offer: false,
+      blockedBy: '#414 CI failing',
+      blockedPr: null,
+      landing: {
+        id: 'l1',
+        ref: stack.ref,
+        rungs: stack.rungs.map((r) => r.prNumber),
+        status: 'stopped',
+        reason: '#414 CI failed',
+        createdAt: at,
+        updatedAt: at,
+      },
+      landed: 1,
+    },
+  ];
+  const html = renderOpen(state, payment.number);
+  assert.ok(html.includes('Landing stopped: #414 CI failed'));
+  assert.ok(!html.includes('merged so far'), 'a stopped landing reads as still landing');
+  assert.ok(html.includes('Held: #414 CI failing'));
+});
+
+test('a pull request that leaves the stops while open gives way to the first stop', () => {
+  const state = quiet((s) => {
+    onYou(byBranch(s, 'issue/390/payment'));
+    const other = s.world.pullRequests.find((pr) => !pr.branch.startsWith('issue/390/'));
+    onYou(other);
+  });
+  const html = renderOpen(state, 99999);
+  assert.match(html, /aria-label="Pull request 1 of 2"/);
+});

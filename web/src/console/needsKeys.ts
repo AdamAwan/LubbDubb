@@ -11,7 +11,7 @@ export function needsKey(
 ): number | 'fold' | 'close' | null {
   if (e.metaKey || e.ctrlKey || e.altKey) return null;
   const el = typeof Element !== 'undefined' && e.target instanceof Element ? e.target : null;
-  if (el?.closest('input, textarea, select, [contenteditable], dialog, [role="dialog"]') != null) return null;
+  if (el?.closest('input, textarea, select, [contenteditable], dialog') != null) return null;
   if (e.key === 'o') return 'fold';
   if (e.key === 'Escape') return 'close';
   return STEP[e.key] ?? null;

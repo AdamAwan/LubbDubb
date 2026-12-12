@@ -190,20 +190,33 @@ function Landing({
   actions: CockpitActions;
 }): JSX.Element | null {
   if (landing === null) return null;
-  if (landing.landing !== null) {
+  const record = landing.landing;
+  if (record?.status === 'standing') {
     return <p className="cn-prstop-land">Landing · {landing.landed} merged so far</p>;
   }
+  const stopped =
+    record?.status === 'stopped' ? (
+      <p className="cn-prstop-land cn-alarm">Landing stopped{record.reason === null ? '' : `: ${record.reason}`}</p>
+    ) : null;
   if (landing.offer) {
     return (
-      <AsyncButton
-        className={CONTROL_CLASS}
-        usage={{ counted: 'pr.accept' }}
-        onClick={() => actions.setStackLanding(stack.ref, true)}
-        title="Merge every rung, bottom first, each once the one beneath has landed — it stops and asks if a rung goes wrong"
-      >
-        Land all {stack.rungs.length}
-      </AsyncButton>
+      <>
+        {stopped}
+        <AsyncButton
+          className={CONTROL_CLASS}
+          usage={{ counted: 'pr.accept' }}
+          onClick={() => actions.setStackLanding(stack.ref, true)}
+          title="Merge every rung, bottom first, each once the one beneath has landed — it stops and asks if a rung goes wrong"
+        >
+          Land all {stack.rungs.length}
+        </AsyncButton>
+      </>
     );
   }
-  return landing.blockedBy === null ? null : <p className="cn-prstop-land cn-alarm">Held: {landing.blockedBy}</p>;
+  return (
+    <>
+      {stopped}
+      {landing.blockedBy !== null && <p className="cn-prstop-land cn-alarm">Held: {landing.blockedBy}</p>}
+    </>
+  );
 }

@@ -295,9 +295,10 @@ test('a row opens its pull request in a modal over the page, kept in the address
   assert.ok(first);
   const open = prsPage(render(view('prs', undefined, { prsOpen: first.number })));
   assert.match(open, /role="dialog" aria-label="Pull request \d+ of \d+"/);
-  assert.ok(
-    !prsPage(render(view('prs', undefined, { prsOpen: 99999 }))).includes('role="dialog"'),
-    'an unknown number opens nothing',
+  assert.match(
+    prsPage(render(view('prs', undefined, { prsOpen: 99999 }))),
+    /aria-label="Pull request 1 of/,
+    'a pull request no longer waiting gives way to the first',
   );
 });
 

@@ -2023,7 +2023,9 @@ Pressing a row opens its pull request in [the modal](needs-you.md#the-modal) Nee
 the dimmed tab, so stepping never moves it (`PrStop`, `web/src/console/prStop.tsx`). Its number is its
 place among the rows that wait on the operator — stack blocks first, each **bottom rung first**, then
 the sections in order — and Previous, Next and the keys follow it. The header says what Next opens.
-Close, Esc and a press on the dimmed page clear `?popen=`.
+Close, Esc and a press on the dimmed page clear `?popen=`. A pull request that leaves the stops while open — its merge answered,
+its thread replied to — gives way to the first stop, so answering one moves straight on, as on Needs
+you.
 
 - **The head**: the verb's section in its colour, the `<Ref>`s, how long it has waited, and the title,
   which opens the pull request's own page. Under it, the court's sentences in full.
@@ -2037,6 +2039,9 @@ Close, Esc and a press on the dimmed page clear `?popen=`.
   blocking one red, each saying what it waits on you for or _nothing from you_, then the merged parts
   and the base. A rung that waits on the operator opens in place; one that does not opens its page.
   Under it: **Land all** when the server offers it (`StackLandingView.offer`, which holds only while
-  every rung is clear), else the server's _Held: …_; while a landing stands, how many have merged.
+  every rung is clear), else the server's _Held: …_; while a landing stands (`status: 'standing'`),
+  how many have merged. A landing that stopped says so with its reason, above the offer or the held
+  reason: `landingFor` returns the stack's latest landing whatever its status, so a stopped one is never
+  read as still landing.
 - **Talk it through** sends the ask, or the pull request where it has none, to the listen loop; **Open
   pull request ↗** goes to the provider.

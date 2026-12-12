@@ -834,8 +834,10 @@ so a bad row costs what it held and never the boot.
   buttons show their key.
 - O folds or opens the ask in front.
 - Esc closes the modal.
-- A key with Ctrl, Alt or Meta held, or pressed in a field, an editable region or a dialog, is left
-  alone. ↑ and ↓ still scroll.
+- A key with Ctrl, Alt or Meta held, or pressed in a field, an editable region or a native `<dialog>`,
+  is left alone, and so is any key while another layer (`Modal`) is open. A press inside the step
+  modal itself still steps and closes: clicking one of its controls must not take the keys away. ↑ and
+  ↓ still scroll.
 - No key answers an ask. Merging, approving and sending to Claude stay presses on the ask's own
   controls, so a stray key can never act on the operator's behalf.
 
