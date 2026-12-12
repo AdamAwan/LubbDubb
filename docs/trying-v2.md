@@ -59,23 +59,23 @@ stage (`test/migrateFromV1.test.ts`):
 
 1. **Stop v1 with Ctrl-C** and let it finish shutting down. Its running workers are stopped and
    marked interrupted, to be resumed later.
-2. **Copy the database:** `git checkout v2 && npm ci && npm run migrate:v1`. It copies
-   `.lubbdubb/lubbdubb.sqlite` to `.lubbdubb/lubbdubb-v2.sqlite`, and refuses if v1 still has the file
-   open (or crashed: start and stop v1 once), or if a v2 database is already there. If your config
-   sets `dbPath`, pass `--from <v1 file> --to <new file>` and point `dbPath` at the new one. v1's file
-   is only read.
-3. **Add `"startPaused": true` to `lubbdubb.config.json`**, then `npm start`. Pressing Pause after
-   boot is not enough: the pause is not stored, and the first cycle runs before you can press it.
-4. **Settle the orphaned runs first.** Every worker v1 was running is listed in the cockpit as
+2. **Start v2:** `git checkout v2 && npm ci && npm start`. On its first start v2 copies
+   `.lubbdubb/lubbdubb.sqlite` to `.lubbdubb/lubbdubb-v2.sqlite` by itself and starts paused. It
+   refuses to start if v1 still has the file open (or crashed: start and stop v1 once). Once started,
+   it renames v1's file to `lubbdubb.sqlite.migrated-<date>.bak` and deletes that backup seven days
+   later; to go back to v1 within the week, rename it to `lubbdubb.sqlite` and check out `main`. If
+   your config sets `dbPath`, nothing is copied: run `npm run migrate:v1 -- --from <v1 file> --to
+   <your dbPath>` first, and add `"startPaused": true` to `lubbdubb.config.json` before starting.
+3. **Settle the orphaned runs first.** Every worker v1 was running is listed in the cockpit as
    orphaned by a restart, and **nothing moves — no cycle, no supervisor — until each is restored,
    requeued or removed.** Restore resumes the worker's own Claude session in its worktree. A worker
    from v1's `raw` mode has no session and can only be requeued (a fresh worker on the same branch)
    or removed. Settle a run before answering its worker's question if you can; an answer given first
    is still delivered when the run is restored, but is lost if the run is requeued or removed.
-5. **Read the Orchestrator tab's Feed.** Supervisors wake for goals with a move on offer and pick
+4. **Read the Orchestrator tab's Feed.** Supervisors wake for goals with a move on offer and pick
    while paused; nothing is dispatched. Answer any open asks; plan approvals and worker questions
    from v1 still work.
-6. **Press Resume**, and remove `startPaused` from the config.
+5. **Press Resume** (and remove `startPaused` from the config if you set it).
 
 What to expect:
 
@@ -85,8 +85,9 @@ What to expect:
   supervisor until a move is offered for it. A goal v1 already merged gets no post-merge proof plan;
   v1's assessment of it stands.
 - Requeued runs and other work with no goal run without asking a supervisor, as they do in v2 anyway.
-- **Going back:** v1's original file is untouched, so checking out `main` and starting v1 resumes from
-  where you copied it; anything done under v2 is not in it.
+- **Going back:** within seven days, rename `.lubbdubb/lubbdubb.sqlite.migrated-<date>.bak` back to
+  `lubbdubb.sqlite`, check out `main` and start v1; it resumes from where v2 copied it, and anything
+  done under v2 is not in it. After seven days the backup is gone.
 
 ## Post-merge proof
 

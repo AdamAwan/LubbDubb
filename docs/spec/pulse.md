@@ -63,8 +63,8 @@ writes a goal's fields onto its tracker item ([tracker-fields](tracker-fields.md
 Most passes that make their own outside reads already keep their own clock inside the desk, and
 are marked `pacesItself`: `schedules` and `botPrRisks` (cron), `updates`
 (`selfUpdate.checkIntervalMs`), `environments` (the health interval), `appErrors` (its read
-interval), `discussionPulls` (five minutes per discussion), `retention` and `recordingRetention`
-(daily), `cloneUpkeep` (a minute, repack hourly) and `areaPaths` (an hour, retried sooner after a
+interval), `discussionPulls` (five minutes per discussion), `retention`, `recordingRetention` and
+`v1BackupRetention` (daily), `cloneUpkeep` (a minute, repack hourly) and `areaPaths` (an hour, retried sooner after a
 failure). They run every cycle and return at once when not due.
 
 `reviewedElsewhere` has no clock: it runs the configured command once per pull request needing
