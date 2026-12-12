@@ -148,7 +148,8 @@ follow-ups to the validation page an operator answers once ([remote-validation](
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
 [`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run. A fourth,
 [`proposals/bosses.md`](proposals/bosses.md), holds what is still open about the feature and module
-supervisors.
+supervisors. A fifth, [`proposals/ci-on-v2.md`](proposals/ci-on-v2.md), waits for `v2` to reach
+`main` so CI, and its owning-spec report, runs on every pull request.
 
 A **build plan** — the staged order a spec still marked unbuilt gets built in — lives under `plans/`
 while it is being worked and is **deleted by the change that finishes the last stage**, for the same
