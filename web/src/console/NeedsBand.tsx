@@ -25,7 +25,7 @@ import { assignAskOf } from '../view/askGroups.js';
 import { quickAnswer } from '../view/quickAnswer.js';
 import type { QuickAnswer } from '../view/quickAnswer.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function NeedsBand({
   row,
@@ -45,7 +45,7 @@ export function NeedsBand({
    * between the navigation and the pane it selects leaves the two reading as
    * unrelated surfaces, and three hundred pixels of band is what put the pane's
    * own content below the fold.
-   * → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+   * → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
    */
   line?: boolean;
 }): JSX.Element | null {
@@ -95,7 +95,7 @@ export function NeedsBand({
 /**
  * An ask whose answer does not fit on a row: the row is its headline and the press opens the whole of
  * it underneath, where the operator already is. The card's own Open still takes it to the ask panel.
- * → docs/spec/17-cockpit.md#a-row-opens-in-place
+ * → docs/spec/cockpit.md#a-row-opens-in-place
  */
 function FoldLine({ row, view, actions }: { row: NeedRow; view: CockpitView; actions: CockpitActions }): JSX.Element {
   const [open, setOpen] = useState(false);
@@ -111,7 +111,7 @@ function FoldLine({ row, view, actions }: { row: NeedRow; view: CockpitView; act
         <LineFace row={row} now={view.now} />
         {/* The verb, drawn as the press it is. It is a span rather than a button because
             the row *is* the button — nesting a second one is invalid.
-            → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */}
+            → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */}
         <span className="cn-needs-do">
           {row.verb ?? KIND_VERB[row.kind]} {open ? '\u25be' : '\u25b8'}
         </span>
@@ -316,7 +316,7 @@ function assignedBody(row: NeedRow, view: CockpitView): ReactNode {
      fact that says how much of an evening this is. Drawn through `buildPrPage`,
      the pull request page's own reading, so the two cannot disagree about which
      thread is still open.
-     → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+     → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
   const page = buildPrPage(view.state, pr.number);
   const waiting = (page?.threads ?? []).filter((t) => t.state === 'open' || t.state === 'reopened');
   return (

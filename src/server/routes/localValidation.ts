@@ -6,7 +6,7 @@ import type { System } from '../../system/system.js';
 import type { LocalRun } from '../../types.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   const { localRun, localValidations, store, harness } = system;

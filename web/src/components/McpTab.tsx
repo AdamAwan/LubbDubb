@@ -5,7 +5,7 @@ import { Panel } from './panel.js';
 import { Button } from './button.js';
 import { PluginStep, usePluginStatus } from './PluginStep.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function McpTab() {
   const [mcp, setMcp] = useState<McpChannelPayload | null>(null);

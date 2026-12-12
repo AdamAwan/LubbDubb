@@ -11,7 +11,7 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import { listRunCaptures, runCaptureDir } from '../../localQueue/captures.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, ctx: RouteContext): void {
   registerArtifactFiles(app, ctx);
@@ -341,7 +341,7 @@ function sendGoalFile(
 
 /**
  * A validation file, sandboxed, or the one byte range asked for — what lets a `<video>` seek before
- * it has loaded. → docs/spec/16-http-api.md#byte-ranges
+ * it has loaded. → docs/spec/http-api.md#byte-ranges
  */
 function streamFile(req: FastifyRequest, reply: FastifyReply, file: string): FastifyReply {
   const size = statSync(file).size;

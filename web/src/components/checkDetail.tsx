@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { ValidationCheckActor, ValidationCheckState, ValidationStep, ValidationStepKind } from '../types.js';
 import { Collapsible } from './collapsible.js';
 
-// → docs/spec/validation.md#the-check, docs/spec/17-cockpit.md
+// → docs/spec/validation.md#the-check, docs/spec/cockpit.md
 
 /**
  * A check's steps, in the one shape both surfaces can hand over. The proposal carries less than the

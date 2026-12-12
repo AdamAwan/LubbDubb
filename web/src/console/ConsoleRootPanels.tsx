@@ -26,7 +26,7 @@ import { panelClose } from '../cockpit/usage.js';
 import { relTime } from '../components/util.js';
 import { Ref } from '../components/refs.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const PANEL_TITLE: Record<Exclude<ConsolePanel, null | { ask: string }>, string> = {
   faults: 'Faults',

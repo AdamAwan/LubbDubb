@@ -5,7 +5,7 @@ import { AsyncButton } from './AsyncButton.js';
 import { Modal } from './Modal.js';
 import { BareButton } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function QuestionnaireModal({
   prompt,

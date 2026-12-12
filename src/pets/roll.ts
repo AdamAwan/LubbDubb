@@ -2,7 +2,7 @@ import type { PetActionKind, PetRarity, PetSpecies } from '../types.js';
 import { RARITIES, resolveTier, tiersFor } from './catalogue.js';
 import type { PetRules } from './rules.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 export function hash32(input: string): number {
   let hash = 2166136261;

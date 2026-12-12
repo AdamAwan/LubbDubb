@@ -10,7 +10,7 @@ import './styles.css';
 import './console/console.css';
 import './theme.css';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 applyTheme(loadThemePrefs(), document.documentElement);
 

@@ -83,7 +83,7 @@ import { authFetch, del, json, post, put } from './apiTransport.js';
 export { UnauthorizedError } from './apiTransport.js';
 export type { WsClient } from './apiSocket.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export const api = {
   getState: (sections?: ReadonlySet<StateSection> | null) =>

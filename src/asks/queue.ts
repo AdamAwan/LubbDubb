@@ -13,7 +13,7 @@ import { fleetStallRows } from './stallAsks.js';
 import { assignAskRows, assignedPrRows, botPrRows, descriptionFeedbackRows, undescribedPartRows } from './prAsks.js';
 import { configRows, escalationRows, humanTaskRows, limitRows, recoveryRows } from './inboxAsks.js';
 
-// → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
+// → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code
 
 /** The snapshot fields the queue is derived from — a full `CockpitState` is one. */
 export type AskInputs = Pick<
@@ -113,7 +113,7 @@ export function focusOrder(a: Ranked, b: Ranked): number {
 /**
  * Every ask on the deployment, in the rail's order, each carrying its place in the one-at-a-time
  * order as `focusRank`. Pure over the snapshot, so the cockpit, Claude Code and the demo read one
- * derivation. → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
+ * derivation. → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code
  */
 export function buildAskQueue(
   state: AskInputs,

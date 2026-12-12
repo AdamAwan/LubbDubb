@@ -183,19 +183,19 @@ something new, and findings about the old text are about a different report.
 
 The issue's state snapshot carries the current record as `Issue.investigation`, null when there is
 none, and the standing's hold beside it as `Issue.investigationHold`
-([16](../v1/16-http-api.md#post-apiissuesnumberinvestigation)), and its pickup verdict reads
+([http-api](http-api.md#post-apiissuesnumberinvestigation)), and its pickup verdict reads
 `investigation`, with the reason, while the label holds it ([issue-pickup](issue-pickup.md#a-bug-whose-cause-is-not-known)).
 The three answers are declared once, `INVESTIGATION_RESOLUTIONS` in `src/intake/investigationResolutions.ts`:
 the type, the tool's `recommendation` enum, the route's body and the cockpit's buttons (through
 `src/wire.ts`) all read it, so the cockpit cannot offer an answer the route refuses.
 
-In the cockpit the findings are a **`findings` ask** on the rail, standing while `investigationHold` is
+In the cockpit the findings are a **`findings` ask** in Needs you, standing while `investigationHold` is
 set and the findings are unanswered — the hold, not the pickup verdict, which a higher-ranked status
 (`blocked`, say) would hide while the findings still hold the goal: the four fields drawn whole, the agent's recommendation marked on its button among the
 three resolutions, and **Investigate again** beside them. The goal header carries an `Investigation ·`
 chip for a current record: the operator's answer once resolved, and _waiting on you_ only on the
 findings ask's own terms — `investigationHold` — so with the label off it says nothing
-asks. → [17](../v1/17-cockpit.md#hue-is-the-kind-weight-is-the-group)
+asks. → [needs-you](needs-you.md#one-card)
 
 ## Resolving the findings
 

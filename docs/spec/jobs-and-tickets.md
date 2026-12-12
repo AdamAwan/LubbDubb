@@ -159,7 +159,7 @@ it does not retire it.
 
 The cockpit reads the field for a second reason: a `job:<id>` origin names the work in no way an
 operator can follow, so every surface that draws or routes on a dispatch origin resolves it through
-`standsFor` first — see [17](../v1/17-cockpit.md#a-job-origin-stands-in-for-other-work).
+`standsFor` first — see [cockpit](cockpit.md#a-job-origin-stands-in-for-other-work).
 
 #### Why a requeue never stands in for a _queued_ job
 
@@ -315,7 +315,7 @@ slot behind it — so a week of pause is one job waiting, not two thousand.
 
 `POST /api/schedules` writes one, `POST /api/schedules/:id` edits it (every field optional, so the
 pause toggle and a reworded prompt are one call), `POST /api/schedules/:id/run` fires it now, and
-`DELETE /api/schedules/:id` ends it. See [16](../v1/16-http-api.md#schedules).
+`DELETE /api/schedules/:id` ends it. See [http-api](http-api.md#schedules).
 
 Two decisions worth keeping:
 
@@ -431,7 +431,7 @@ together ([tool-channel](tool-channel.md#the-plugin)).
 
 ### The other filing kind — a bug the operator raised
 
-`POST /api/issues/:number/bug` ([16](../v1/16-http-api.md#post-apiissuesnumberbug)) is the same machinery
+`POST /api/issues/:number/bug` ([http-api](http-api.md#post-apiissuesnumberbug)) is the same machinery
 with a different author. A claim is an agent's testimony and a work-item filing is the harness
 accounting for its own work; this one is the **operator's** — they ran the thing and it does not do
 what they expect, which is the one fact about a goal no agent on it can derive, since none of them ran
@@ -526,7 +526,7 @@ a console change is the cost that makes the two worth telling apart at all.
 
 It is also why a human task is **not** drawn in the "Needs you" inbox. Filing the two together would
 put a thing that costs ten seconds beside a thing that costs an afternoon, under one heading that
-could only be honest about one of them. → [17](../v1/17-cockpit.md)
+could only be honest about one of them. → [cockpit](cockpit.md)
 
 ### How it blocks work: through a plan part, and only there
 
@@ -575,7 +575,7 @@ nothing will ever settle.
 
 The harness delivers a goal; it does not close the item in the tracker. That is settled and stays
 settled — a close is _admin work anyone can do at any moment_, and promoting it to the harness's own
-verdict is what retained runs exist to stop ([17](../v1/17-cockpit.md)). The other half is recording that
+verdict is what retained runs exist to stop ([cockpit](cockpit.md)). The other half is recording that
 the close is still **owed**: a reminder alone is not an obligation — nothing holds it, nothing settles
 it, and nothing says on Thursday that it never happened.
 
@@ -647,7 +647,7 @@ never in the open set, so nothing is ever owed for it.
 
 **The row can also do the close itself.** The obligation is a close in the tracker, so the row that
 states it carries the button that takes it: **Close on GitHub** / **Close on ADO** posts
-`POST /api/human-tasks/:id/close-ticket` ([16](../v1/16-http-api.md)), which closes the item through the
+`POST /api/human-tasks/:id/close-ticket` ([http-api](http-api.md)), which closes the item through the
 same outbound seam the plan back-out uses (`ActionSink.closeIssue`, reason `completed`) and settles
 the row with it. What it saves is the round trip — the operator was being asked to leave the cockpit,
 click once in a tracker, and come back to a row that would settle a pulse later.
@@ -665,7 +665,7 @@ Three things about it are deliberate:
   own.
 - **It is offered only where the tracker can take it.** `ActionSink.canCloseIssue()` is asked of the
   connector — per pulse for the row's own wording, and once per snapshot for `config.canCloseIssue`,
-  which is what decides whether the cockpit draws the button ([17](../v1/17-cockpit.md)). Where it answers
+  which is what decides whether the cockpit draws the button ([cockpit](cockpit.md)). Where it answers
   false the row reads exactly as it did before the button existed: close it in the tracker, and this
   settles itself. The route checks the same capability, because `closeIssue` throws where nothing
   implements it and an operator would read that as the write failing rather than as the deployment
@@ -838,6 +838,6 @@ click dismisses nothing.
 close-out sweep recognises its own row by finding it again, so a delete has it file the same
 obligation on the next pulse and the button reads as one that does nothing. The snapshot keeps
 shipping the row — the goal floor's close-out station reads it, including a decline no reading of the
-tracker can see — and it is the **bench** that stops drawing it. → [17](../v1/17-cockpit.md)
+tracker can see — and it is the **bench** that stops drawing it. → [cockpit](cockpit.md)
 
 Tests: `test/humanTasks.test.ts`, and the sweep's side in `test/deliveryCloseOut.test.ts`.

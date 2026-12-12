@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md#the-feature-summary
+// → docs/spec/cockpit.md#the-feature-summary
 
 type SummarySection = { kind: 'bullets'; items: string[] } | { kind: 'prose'; text: string };
 

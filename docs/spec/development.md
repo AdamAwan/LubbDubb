@@ -194,9 +194,9 @@ says what to do instead and links the spec that owns the reason. The current set
 | `75` passed to `exit` or compared with a `…code`                                      | lint, `src/` and `scripts/`                     | [self-update](self-update.md#applying-it)           |
 | `loadDeploymentConfig` called from a test                                             | lint, `test/` except `test/config.test.ts`      | [configuration](configuration.md#two-loaders)       |
 | a write to `tasks` outside `TaskStore`, or one that does not clear its list           | `test/taskListReads.test.ts`                    | [store](store.md#held-lists)                        |
-| a colour literal outside a custom-property declaration                                | `test/cockpitTheme.test.ts`                     | [17](../v1/17-cockpit.md#tokens)                    |
-| a route reading its own request                                                       | `test/requestValidation.test.ts`                | [16](../v1/16-http-api.md#request-validation)       |
-| an import of a module under `src/types/` or `src/wire/` rather than its barrel        | lint, all but `src/types*` and `src/wire*`      | [16](../v1/16-http-api.md#the-wire-contract)        |
+| a colour literal outside a custom-property declaration                                | `test/cockpitTheme.test.ts`                     | [cockpit](cockpit.md#tokens)                        |
+| a route reading its own request                                                       | `test/requestValidation.test.ts`                | [http-api](http-api.md#request-validation)          |
+| an import of a module under `src/types/` or `src/wire/` rather than its barrel        | lint, all but `src/types*` and `src/wire*`      | [http-api](http-api.md#the-wire-contract)           |
 
 The lint guards are the `SERVER_GUARDS`, `UPGRADE_EXIT` and `DEPLOYMENT_CONFIG_IN_TESTS` selectors in
 `eslint.config.js`, plus a `no-restricted-imports` pattern that keeps every import site on the
@@ -553,7 +553,7 @@ by the request after it. Cancelling `npm run serve` and starting it again works 
 `web:build` in front of it, not because of the relaunch — which is also why cockpit work belongs in
 `npm run web:dev` rather than in a watcher bolted to the supervisor. What a browser holding the
 previous `index.html` then asks for is handled in
-[16](../v1/16-http-api.md#the-spa-fallback).
+[http-api](http-api.md#the-spa-fallback).
 
 **`npm start` builds the cockpit first, and that is not a convenience.** The server needs no
 build step — tsx runs it from source — but the SPA does, and `web/dist` is gitignored, so it is
@@ -581,7 +581,7 @@ Three things about that cut are load-bearing:
 - **Every chunk is eager.** They are static imports of the entry, so the browser fetches the whole
   graph on load, as it would one file. A _lazy_ chunk — one fetched when a
   panel opens — would fail mid-session against a `web/dist` rebuilt underneath it, which is the one
-  staleness case [16](../v1/16-http-api.md#the-spa-fallback) does not already answer with "reload once".
+  staleness case [http-api](http-api.md#the-spa-fallback) does not already answer with "reload once".
   Nothing here is worth a second one.
 - **Only `.ts`/`.tsx` are matched.** `main.tsx` imports `styles.css`, `console.css` and `theme.css`
   in that order, and the last overrides the first two. A CSS module grouped into a chunk takes that
@@ -602,7 +602,7 @@ what settle whether a new cut is worth making.
 `npm run demo` (`scripts/demo.ts`) is for planning and reviewing cockpit design without a live
 deployment: a fresh harness has no goals, agents or PRs, and a surface drawn against an empty store
 cannot be judged. It runs the cockpit's own Vite dev server (`web/vite.config.ts` in mode `demo`, which leaves out its proxy to the server) and
-answers the API itself from [the fixture world](../v1/17-cockpit.md#the-fixture-world) —
+answers the API itself from [the fixture world](cockpit.md#the-fixture-world) —
 `buildFixtureState` in `test/support/cockpitFixtures.ts`, the same `AppState` the render tests use.
 
 - **The fixture world is the demo's only data.** It is typed against `src/wire.ts` and kept coherent by

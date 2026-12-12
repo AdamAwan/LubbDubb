@@ -7,7 +7,7 @@ import { focusOrder } from '../src/asks/queue.js';
    this file is about: `holding` is zero on most asks, so what was left to order
    them was `raisedAt` — and the oldest ask on a deployment is almost always the
    one about work that never started.
-   → docs/spec/17-cockpit.md#one-ask-at-a-time */
+   → docs/spec/cockpit.md#one-ask-at-a-time */
 
 type Ranked = Omit<AskRow, 'focusRank'>;
 

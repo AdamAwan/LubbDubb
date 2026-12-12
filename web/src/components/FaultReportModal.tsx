@@ -6,7 +6,7 @@ import { Button, ButtonRow } from './button.js';
 import { copyText, ExtLink } from './util.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function FaultReportModal({
   load,

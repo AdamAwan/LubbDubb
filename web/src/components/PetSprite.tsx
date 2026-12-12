@@ -3,7 +3,7 @@ import type { PetView } from '../types.js';
 import { petLabel } from '../pets/reveal.js';
 import { SpeciesSprite } from './SpeciesSprite.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function PetSprite({
   pet,

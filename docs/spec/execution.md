@@ -50,8 +50,8 @@ as its own awaits take, and every action behind it in the plan waits.
 ## What is being readied
 
 An action the executor has picked up but not yet turned into an agent is on the **readying board** —
-`ReadyingBoard` (`src/executor/readying.ts`), shipped on the state snapshot as `readying` and drawn as
-its own row on the cockpit's Fleet card ([17](../v1/17-cockpit.md#work-that-is-not-an-agent-yet)).
+`ReadyingBoard` (`src/executor/readying.ts`), shipped on the state snapshot as `readying`. The cockpit reads it to count a goal as
+staffed; no page draws it as a row ([cockpit](cockpit.md#what-ships-and-nothing-draws)).
 
 It exists because the serial loop's waits are long. The slow one is
 [handing a slot over](worktrees.md#handing-a-slot-over): a `git clean -ffdx` plus a cold checkout, which on a large
@@ -199,7 +199,7 @@ settled `interrupted` on the way out, and the two surfaces that carry `decisions
 sort by it. What a fleet stuck that way presents as is a fleet with nothing to do — nothing paused,
 nothing red, an "Up next" queue that keeps refilling, and no symptom but work not happening.
 
-So the cockpit derives a **`dispatch` row on the queue rail** ([17](../v1/17-cockpit.md#the-queue-rail--needs-you))
+So the cockpit derives a **`dispatch` row on the queue rail** ([cockpit](cockpit.md#the-ask-queue))
 from the decision log it is already shipped: a dispatch whose origin has been `rejected` on **three
 separate pulses running** raises an ask naming the origin, the refusal in the words the thrower wrote,
 and how long it has been going on.
@@ -685,7 +685,7 @@ _change the button to primary_, _the permission is wrong_, _the loading icon spi
 Without their words the next agent would re-read the same ticket that had already produced the thing
 the operator was unhappy with. The rows are in
 [store](store.md#operator-instructions-on-a-goal); the routes that write them are in
-[16](../v1/16-http-api.md#post-apiissuesnumberinstruction).
+[http-api](http-api.md#post-apiissuesnumberinstruction).
 
 **Writing one also restarts the goal**, and that half belongs to the route rather than to this note.
 An operator presses **More work** on a goal that looks finished, which is precisely a goal the funnel
@@ -693,7 +693,7 @@ has parked — a standing delivery, or a plan that has rolled up `complete` — 
 route only wrote rows, the words reached the cockpit and no agent. The route therefore writes the
 `more_work` conclusion whatever verdict is standing (which retracts a delivery) and sends a settled
 plan back to a planner. What that costs and why it is the honest reading is argued where the route is
-specified, in [16](../v1/16-http-api.md#post-apiissuesnumberinstruction).
+specified, in [http-api](http-api.md#post-apiissuesnumberinstruction).
 
 `recordDispatchTask` appends `operatorInstructionsNote(...)` (`src/goalInstructions.ts`, pure) to the
 dispatch prompt whenever the goal carries an instruction nobody has concluded yet.
@@ -745,7 +745,7 @@ change, the broken screen, a before/after pair. They are written once under `att
 (`src/jobs/attachmentFiles.ts`) and recorded in `job_attachments`, keyed on the ref they belong to —
 `job:<id>` for a brief that dispatches, and the `issue:<n>` it was filed as for one that becomes a
 ticket. See [store](store.md#brief-attachments) for the rows, and
-[16](../v1/16-http-api.md#launching-a-brief) for how they arrive.
+[http-api](http-api.md#launching-a-brief) for how they arrive.
 
 `recordDispatchTask` appends `attachmentsNote(...)` (`src/jobs/attachments.ts`, pure) to the dispatch
 prompt: one line per image giving its **absolute path**, the mime **sniffed from its bytes**, and the

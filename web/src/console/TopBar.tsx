@@ -21,7 +21,7 @@ import { ListenPill } from './listenControls.js';
 import { environmentsReading, menuEntries, usageReading } from './topBarReadings.js';
 import type { LocalQueueGlance } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'watch', 'local', 'inbox', 'insights'];
 

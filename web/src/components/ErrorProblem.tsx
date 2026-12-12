@@ -7,7 +7,7 @@ import { Button } from './button.js';
 import { Ref } from './refs.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/app-errors.md#on-the-goal, docs/spec/44-needs-you.md#somethings-wrong
+// → docs/spec/app-errors.md#on-the-goal, docs/spec/needs-you.md#somethings-wrong
 
 /** How the error came to be put on the goal, said first, because a guess and a stack trace are not the same evidence. */
 function problemBasis(p: ErrorProblem): string {

@@ -40,7 +40,7 @@ import { supervisorSection } from './stateSupervisor.js';
 import { cockpitEnvironments, trackerName, workItemStateRules } from './stateConfigRules.js';
 import type { PartTimer } from '../runtimeHealth.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export const STATE_SECTIONS: readonly StateSection[] = [
   'harness',

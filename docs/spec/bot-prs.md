@@ -210,7 +210,7 @@ back verbatim. Like the close, it drops the cached reading and runs a manual cyc
 ## One put on you that is in trouble
 
 A bot's pull request assigned to the operator is, while nobody watches it, an ordinary
-[`assigned`](../v1/17-cockpit.md#the-queue-rail--needs-you) row: a review is waiting on them, and Needs you
+[`assigned`](cockpit.md#the-ask-queue) row: a review is waiting on them, and Needs you
 already says so. Once it is **failing** it is a different question, and one only they can answer — so
 Needs you asks it as its own kind, `bot_pr` (`botPrRows`, `src/asks/prAsks.ts`), and the `assigned` row
 for that pull request is not drawn; the same pull request is never asked about twice.
@@ -252,7 +252,7 @@ three has a desktop tool.
 ## The tab
 
 `web/src/components/BotPrsPage.tsx`, tab `bots`, labelled **Bot PRs**, off `GET /api/bot-prs`
-([v1 16](../v1/16-http-api.md)). It is not in the top bar ([feed](feed.md#navigation)); it opens by address, and
+([http-api](http-api.md)). It is not in the top bar ([feed](feed.md#navigation)); it opens by address, and
 `CockpitConfig.botPrs` says whether `botPrs.authors` is non-empty. With it empty the tab explains the key
 it is missing.
 
@@ -306,7 +306,7 @@ never re-read, a backlog drains in order.
   harness first saw the expression, so a firing missed while the harness was down is **not made up** on
   boot — the next slot is. An expression that never fires is recorded through `errors.record` once and
   schedules nothing.
-- **On a press.** `POST /api/bot-prs/risk` ([v1 16](../v1/16-http-api.md)), the tab's **Summarise risk** button.
+- **On a press.** `POST /api/bot-prs/risk` ([http-api](http-api.md)), the tab's **Summarise risk** button.
 
 Either way the desk lists the bot pull requests **itself**, straight from the provider rather than through the reader's minute of reuse, because the heads a run pins are the ones its verdicts are written against, and it needs the bodies the reading does not ship. On the schedule the pulse does not wait for the assembly ([v1 04](../v1/04-harness-cycle.md)); a press does, and answers with how many it took. Nothing is opened when nothing is unread. **One run is out at a time**, and that is the
 store's: a partial unique index over `bot_pr_risk_runs` in `pending` or `dispatched` refuses a second, so

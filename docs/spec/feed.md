@@ -233,7 +233,7 @@ cycle's row, on a pending pick in the Supervisor tab's Wakes view, and on a work
 
 ## Navigation
 
-This replaces the tab list and the queue rail in `docs/v1/17-cockpit.md`.
+This replaces the tab list and the queue rail in `cockpit.md`.
 
 - The top bar offers Home ([needs-you](needs-you.md#home)), Needs you, PRs ([needs-you](needs-you.md#pull-requests)), Orchestrator, Tickets,
   Watch ([post-merge](post-merge.md#the-watch-tab)), Local ([local-queue](local-queue.md#in-the-cockpit)), Sources

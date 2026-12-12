@@ -146,7 +146,7 @@ test('a link to the retired work tab lands where its triage went', () => {
   assert.equal(readPlace('?tab=work&goal=issue:142').goal, 'issue:142', 'and keeps the rest of the place');
 });
 
-/* The vivarium panel is the Pets page now. → docs/spec/22-pets.md#the-pets-page */
+/* The vivarium panel is the Pets page now. → docs/spec/pets.md#the-pets-page */
 test('a link to the retired vivarium panel lands on the Pets page', () => {
   assert.equal(readPlace('?panel=pets').tab, 'pets');
   assert.equal(readPlace('?panel=pets').panel, null, 'and opens no panel over it');

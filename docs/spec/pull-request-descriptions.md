@@ -218,7 +218,7 @@ is a control.
 - **The plan board keeps the standing, and only the standing.** Each part with an open pull request
   carries `describe it →` in amber or `described`, because the board is where an operator reads which
   of five parts wants a sentence without opening five pages. The card is the way to the page; the
-  badge is a reading on it. → [17](../v1/17-cockpit.md#it-is-written-where-the-change-is-read)
+  badge is a reading on it. → [cockpit](cockpit.md#it-is-written-where-the-change-is-read)
 
 ### The rail asks for it, and nothing waits on the answer
 
@@ -288,7 +288,7 @@ footer instead.
 - **Whose description stood is counted, and reaches the pool.** A part's first version is a
   person's; a hand-over on a part nobody described — pressed or by `autoUseAgentDescriptions` — is the
   agent's. A revision is not a second choice. Locally, the ledger counts the first as an act and the
-  press is `pr-description.accept`. → [34](../v1/34-usage-metrics.md#who-decided)
+  press is `pr-description.accept`. → [usage-metrics](usage-metrics.md#who-decided)
 
 ### The field is free, and the four questions are hints
 
@@ -500,7 +500,7 @@ All of it in one transaction, because a pinned chain beside an unpinned body rec
 with state that looks fixed.
 
 Dropping the draft row drops with it the sighting the usage metric kept of a draft the operator took
-for the first pull request ([34](../v1/34-usage-metrics.md)). That is a count, not a decision, and
+for the first pull request ([usage-metrics](usage-metrics.md)). That is a count, not a decision, and
 a part that restarts inside the digest window loses a day's agent side of it; keeping the row would
 mean a hand-over on record for a pull request that is no longer the part's, which is the state the
 operator was shown as "already described".
@@ -521,7 +521,7 @@ across its pull requests — numbering a second pull request's first version 1 w
 first one's. What the chain _means_ is carried by `supersedes`, which points at the newest version
 written for the same pull request and is null for the first of each. So "the first description
 somebody wrote for a pull request" is `supersedes IS NULL`, which is what the usage metric counts
-([34](../v1/34-usage-metrics.md)).
+([usage-metrics](usage-metrics.md)).
 
 So `version` is not "the nth rewrite of this pull request's description", and nothing drawing it for
 a person may read it that way: a second pull request described once holds version 2 with no history

@@ -87,7 +87,7 @@ the operator once, and never moves it")
 ## A conversation
 
 `open_conversation { why, skill?, reason }` (`src/supervisor/tools/openConversation.ts`) sends one
-item to the listen loop (`docs/v1/44-needs-you.md`), which opens a linked desktop session for it.
+item to the listen loop (`needs-you.md`), which opens a linked desktop session for it.
 
 The item is a new `ListenItem` kind:
 
@@ -185,7 +185,7 @@ of these into an `operator_answered` event for the goal. Like every source it on
   response is `{instruction}`, with no `conclusion` and no `replanned`. This supersedes
   `docs/spec/planning.md`'s "An instruction written on a goal whose plan has rolled up `complete`"
   bullet (the door into `planning` it names) and its amendments-section sentence "more work on a
-  delivered goal is an instruction on the goal", and supersedes `docs/v1/16-http-api.md`'s account of
+  delivered goal is an instruction on the goal", and supersedes `http-api.md`'s account of
   the `/instruction` route writing a `more_work` conclusion and rewinding a settled plan, and of
   `DELETE /instruction/:id` describing a plan "sent back to a planner" that stays in `planning`. A
   goal whose plan is already finished and that is not delivered is left exactly as the instruction

@@ -1,6 +1,6 @@
 import type { UsageEvent } from './events.js';
 
-// → docs/spec/34-usage-metrics.md
+// → docs/spec/usage-metrics.md
 
 export const USAGE_COPY: Record<UsageEvent, { label: string; blurb: string }> = {
   'plan.view': { label: 'Opened a plan', blurb: 'The plan page was reached' },

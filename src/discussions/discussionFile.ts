@@ -37,7 +37,7 @@ import {
   withMissingIds,
 } from './parse.js';
 
-// → docs/spec/40-discussions.md
+// → docs/spec/discussions.md
 
 export const DISCUSSIONS_OFF = 'Discussions are off: discussionsDir is not set in lubbdubb.config.json.';
 

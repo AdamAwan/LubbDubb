@@ -82,7 +82,7 @@ test('a validate ask draws one check in full — the first still owed — and th
   /* The sheet is a queue, not a table: nine checks drawn open together is nine checks' worth of
      prose and controls competing for a decision that is always about one of them. So exactly one
      row is full, and it is the head of the queue rather than whichever the operator last touched.
-     → docs/spec/17-cockpit.md#a-sheet-of-checks-is-a-queue */
+     → docs/spec/cockpit.md#a-sheet-of-checks-is-a-queue */
   const full = html.split('pm-vrow open').length - 1;
   assert.equal(full, 1, 'the ask draws more than one check in full');
   const lines = html.split('class="vq-line ').length - 1;
@@ -97,7 +97,7 @@ test('a validate ask offers a conversation in place of Done and Decline', () => 
   const html = decode(askBody(v, validateRow(v)));
   /* The row settles itself once nothing is owed, so the only reason it is still standing is a check
      that is not good enough — and that is a conversation, not a button.
-     → docs/spec/17-cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal */
+     → docs/spec/cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal */
   assert.doesNotMatch(html, />Done</, 'Done dismisses an ask that settles itself');
   assert.doesNotMatch(html, />Decline</, 'Decline dismisses an ask that settles itself');
   assert.match(html, /Stuck\? Talk it through/);
@@ -174,7 +174,7 @@ test('on the goal page an ask that is about the checks does not draw them a seco
     assert.ok(live.length > 0, `the goal the ${kind} row is about has no checks`);
     /* The rows are a pane away on this surface, and drawn here too they are a second live copy of
        one control — above the tab row, pushing it off the screen.
-       → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+       → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
     assert.ok(!html.includes('pm-vrow'), `the ${kind} ask redraws the check sheet on the goal page`);
     assert.ok(
       html.includes(`The ${live.length} check`) || html.includes('The 1 check'),
@@ -255,7 +255,7 @@ test('an assigned pull request draws its waiting threads and its reasons apart',
    draws a row per ask now and the whole of one is the ask panel's, drawn by this
    same `needBody` — so the rules they are about are asserted here, where the
    body is, rather than lost with the band.
-   → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+   → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
 
 test('a profile proposal is answered on the ask, both ways', () => {
   const state = buildFixtureState();

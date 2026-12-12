@@ -17,7 +17,7 @@ import {
   QuickAnswers,
 } from './EscalationParts.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type Acknowledgements = ReturnType<typeof useAcknowledgements>;
 type Declines = ReturnType<typeof useCheckDeclines>;

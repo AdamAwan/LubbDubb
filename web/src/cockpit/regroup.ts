@@ -1,6 +1,6 @@
 import type { PlanAtom, PlanPartView } from '../types.js';
 
-// → docs/spec/17-cockpit.md#regrouping-the-atoms
+// → docs/spec/cockpit.md#regrouping-the-atoms
 
 export interface RegroupPart {
   slug: string;

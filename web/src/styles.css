@@ -10,7 +10,7 @@
  * **a colour written as a literal at a use site is a colour no theme can reach**,
  * which is a bug rather than a style preference. `test/cockpitTheme.test.ts`
  * refuses one anywhere outside a custom-property declaration.
- * → docs/spec/17-cockpit.md#tokens
+ * → docs/spec/cockpit.md#tokens
  */
 :root {
   /* Cool grey-slate. The orange accent is meant to be the only warm thing in the
@@ -146,7 +146,7 @@
      each step answers a question. `flush` versus padded does — it says whether
      the frame or its children own the inset, which is what a full-bleed header
      band needs — and 10px versus 14px does not. A second inset is a token
-     somebody adds on purpose. → docs/spec/17-cockpit.md#the-frame */
+     somebody adds on purpose. → docs/spec/cockpit.md#the-frame */
   --pad: 10px 12px;
 
   --font-ui: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
@@ -189,7 +189,7 @@ body {
      and every tick box on the config page would go orange. Inherited, `.cn`'s
      `--cn-accent` wins inside the console and this wins everywhere else — the modals,
      the drawer, the settings sheet — and no call site names it either way.
-     → docs/spec/17-cockpit.md#fields */
+     → docs/spec/cockpit.md#fields */
   accent-color: var(--accent);
 }
 
@@ -208,7 +208,7 @@ body {
    browser drew — and a `selector()` query a browser cannot evaluate leaves the
    `not` false, which is the right way round: it keeps the pseudo-elements, which is
    what an engine old enough to fail the query supports.
-   → docs/spec/17-cockpit.md#scrollbars */
+   → docs/spec/cockpit.md#scrollbars */
 @supports not selector(::-webkit-scrollbar) {
   html {
     scrollbar-width: thin;
@@ -279,7 +279,7 @@ body {
    with the surface**, because those are the two places the cockpit's registers
    genuinely differ: the console draws its labels in mono, and
    `--muted`/`--grey` against `--cn-fg-faint`/`--cn-fg-dim` are the two families
-   ([Tokens](../../docs/spec/17-cockpit.md#tokens)) rather than a namespace. So
+   ([Tokens](../../docs/spec/cockpit.md#tokens)) rather than a namespace. So
    there are two faces, `lb` and `cn-lb`, and a rule that wants the brighter step
    says so in one line of its own.
 
@@ -291,7 +291,7 @@ body {
    The named classes below are the labels that keep markup of their own. They join
    the rule rather than being renamed, because a rename of forty classes is a diff
    about names; this one is about the type.
-   → docs/spec/17-cockpit.md#the-eyebrow */
+   → docs/spec/cockpit.md#the-eyebrow */
 .lb,
 .lb-sm,
 .cn-lb,
@@ -408,7 +408,7 @@ body {
    value unconditionally, so a tint written on a tone class is a tint no theme can
    reach *inside* a tone. `grey` is the absence of a verdict rather than one of
    them, and so is the fallback every rule below names.
-   → docs/spec/17-cockpit.md#the-tag */
+   → docs/spec/cockpit.md#the-tag */
 .t-red {
   --tone: var(--cn-red);
   --tone-line: var(--cn-red-line);
@@ -458,7 +458,7 @@ body {
    surface that draws one. The tint was declared, computed and then thrown away, so
    the marks read as bare glyphs on a row and looked exactly like marks nobody had
    styled. `.rv.rv` is (0,2,0) and wins. The same rule `cn-refs` already keeps.
-   → docs/spec/17-cockpit.md#links */
+   → docs/spec/cockpit.md#links */
 
 /* The border is always drawn — the two weights are the same box, so a row of
    mixed tags keeps one baseline and the fill is the only thing ranking them.
@@ -516,7 +516,7 @@ body {
    a second button family in the first place. At (0,2,0) it does not, so one rule
    dresses a button wherever it sits and `primary` means one thing in the whole
    cockpit. Everything below is already (0,2,0) or higher and needs no doubling.
-   → docs/spec/17-cockpit.md#the-button */
+   → docs/spec/cockpit.md#the-button */
 .btn.btn {
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -663,7 +663,7 @@ a.btn {
    What a call site is still left to say is what makes its field *that* field: how
    wide it is, whether it grows, a mono face for an expression, a smaller size in a
    dense row. Nothing below restates a ground, an edge or a radius.
-   → docs/spec/17-cockpit.md#fields */
+   → docs/spec/cockpit.md#fields */
 input:where(:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range'])),
 textarea,
 select {
@@ -1045,7 +1045,7 @@ select:disabled {
    only genuinely toggled one, the sort above it, was the quietest. In/out is
    carried by the dash and the arrow, which survive a print sheet and an operator
    who cannot separate the hues; the fill was the one mark of the three that also
-   meant something else. → docs/spec/17-cockpit.md#links */
+   meant something else. → docs/spec/cockpit.md#links */
 .ref-goal.ref-goal,
 .ref-out.ref-out {
   display: inline-flex;
@@ -1228,7 +1228,7 @@ select:disabled {
    was four cards drawn two steps lighter and square in the middle of a console of
    `--cn-panel` cards with an 8px corner. The families still part company on the
    overlays, which mount outside the console; that is `Modal`'s `face`, not a box's.
-   → docs/spec/17-cockpit.md#the-frame */
+   → docs/spec/cockpit.md#the-frame */
 .pl {
   background: var(--cn-panel);
   border: 1px solid var(--cn-line);
@@ -1775,7 +1775,7 @@ select:disabled {
    The four answers to a plan (`PlanAnswers`), drawn on both the inbox card and
    the plan sheet — inside the console and outside it, which is why every value
    here is a shared token and none is a `--cn-` one.
-   → docs/spec/17-cockpit.md#the-four-answers-to-a-plan
+   → docs/spec/cockpit.md#the-four-answers-to-a-plan
    -------------------------------------------------------------------------- */
 /* The two ticket answers, set apart from the two about the plan. The rule is the
    whole point: they answer a different question, and a row of five peers is what
@@ -1843,7 +1843,7 @@ select:disabled {
 /* The caveats a plan raises, as boxes on the way to Approve. Amber rather than red:
    this is a precondition on a verdict, not a fault — the plan may be perfectly
    right and still say something its approver has to have read. Every colour is a
-   token, so it follows the theme (docs/spec/17-cockpit.md#tokens). */
+   token, so it follows the theme (docs/spec/cockpit.md#tokens). */
 /* The operator's own words on a released plan, drawn with the caveats they answer
    rather than in the write-up: they are the newest thing said about this work, and
    the write-up is the planner's. */
@@ -3448,7 +3448,7 @@ select:disabled {
    these classes every `<rect>` filled and every `<path>` closed in the UA default
    black, which drew the decomposition as three black slabs with its lettering
    invisible inside them. Fills and strokes are stated here, in tokens, for that
-   reason. → docs/spec/17-cockpit.md#the-map */
+   reason. → docs/spec/cockpit.md#the-map */
 .pm-map {
   margin: 6px 0 10px;
   overflow-x: auto;
@@ -6874,7 +6874,7 @@ select:disabled {
 }
 
 /* The collection and the catalogue are sections of one page now, stacked rather
-   than one drawn over the other. → docs/spec/22-pets.md#the-pets-page */
+   than one drawn over the other. → docs/spec/pets.md#the-pets-page */
 .pets {
   display: flex;
   flex-direction: column;
@@ -7037,7 +7037,7 @@ select:disabled {
    on the other surface, and the two are only alike until one of them changes.
 
    The one thing shared is `.pet-rarity`, because a tier chip is a tier chip.
-   → docs/spec/22-pets.md#the-pets-page */
+   → docs/spec/pets.md#the-pets-page */
 .species {
   display: flex;
   flex-direction: column;
@@ -7456,10 +7456,10 @@ select:disabled {
    layer *is* the theme an operator picks, so a hex at a use site is a surface
    that stays dark when somebody switches to Light. `test/cockpitTheme.test.ts`
    is the only thing in `npm run check` that reads CSS at all.
-   → docs/spec/17-cockpit.md#tokens
+   → docs/spec/cockpit.md#tokens
    --------------------------------------------------------------------------- */
 
-/* ---------- The feature board (docs/spec/17-cockpit.md#the-feature-board) ----------
+/* ---------- The feature board (docs/spec/cockpit.md#the-feature-board) ----------
    Shared-family: tokens only. One list of cards, each folded to a four-line brief
    — the standing, the bar, the reach, the movement — with what is in the way and
    who clears it counted beside the name. One card is open at a time, on `Place`.
@@ -7543,7 +7543,7 @@ select:disabled {
    the others' transparent, which is the faintest difference on a page whose
    references and reach chips were, until this change, filled — the two genuinely
    toggled controls on the board read as the quietest things on it.
-   → docs/spec/17-cockpit.md#the-feature-board */
+   → docs/spec/cockpit.md#the-feature-board */
 .cn-fb-sort .btn[aria-pressed='true'] {
   background: var(--cn-blue-fill);
   border-color: var(--cn-blue-line);
@@ -7604,7 +7604,7 @@ select:disabled {
    headline takes what is left, so the column that grows is the one that answers the
    question; the bar, the courts and the reach hold their own widths so a run of rows
    reads down its columns rather than as ragged sentences.
-   → docs/spec/17-cockpit.md#the-board-at-length */
+   → docs/spec/cockpit.md#the-board-at-length */
 .cn-fb-row {
   display: flex;
   align-items: center;
@@ -7730,7 +7730,7 @@ select:disabled {
    nobody is being asked to do anything about, and drawn as boxes beside the one
    that is, they made the right-hand end of every card a wall of three equal
    badges — the eye learns to skip all three, including the one that was asking.
-   → docs/spec/17-cockpit.md#in-the-way-grouped-by-who-clears-it */
+   → docs/spec/cockpit.md#in-the-way-grouped-by-who-clears-it */
 .cn-fb-court-quiet {
   font: 11px var(--cn-mono);
   color: var(--cn-fg-faint);
@@ -7740,7 +7740,7 @@ select:disabled {
    first and repeats out loud. It is the agent's own clause, quoted like everything
    else on the card — a *description* of where the work got to, which is what keeps it
    on the right side of the verdict this surface refuses.
-   → docs/spec/17-cockpit.md#how-far-along */
+   → docs/spec/cockpit.md#how-far-along */
 .cn-fb-headline {
   margin: 0;
   font-size: 16px;
@@ -7887,7 +7887,7 @@ select:disabled {
 }
 /* The hue lives in the border and the ink, never in a ground — the same rule the
    references keep one screen over: a tinted box on this card means selected, and a
-   reach chip is not a control at all. → docs/spec/17-cockpit.md#links */
+   reach chip is not a control at all. → docs/spec/cockpit.md#links */
 .cn-fb-r-reached {
   color: var(--cn-green-ink);
   border-color: var(--cn-green-line);
@@ -7967,7 +7967,7 @@ p.cn-fb-quiet {
    need from me, what is left — beside each other on the brief, where the answer to
    "how is X going" is actually read. `auto-fit` rather than three tracks because any
    of them can be absent, and a missing block must not leave a dead column beside the
-   others. → docs/spec/17-cockpit.md#the-feature-summary */
+   others. → docs/spec/cockpit.md#the-feature-summary */
 .cn-fb-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -8453,7 +8453,7 @@ p.cn-fb-quiet {
    It is drawn on three surfaces from one component, so everything below is on
    `.rv` itself rather than on any surface's class: the mark has to sit in a
    console row, a console masthead and a card without any of them reaching in.
-   → docs/spec/17-cockpit.md#the-fleet-reviews-mark */
+   → docs/spec/cockpit.md#the-fleet-reviews-mark */
 .rv.rv {
   position: relative;
   display: inline-flex;
@@ -8495,7 +8495,7 @@ button.rv.rv {
 
 /* The four tinted arms, in one rule: the mark carries a `t-*` tone alias beside
    its arm class, so the hue, the border and the fill are the tag's triple and not
-   a fifth copy of it. → docs/spec/17-cockpit.md#the-tag */
+   a fifth copy of it. → docs/spec/cockpit.md#the-tag */
 .rv-clear.rv-clear,
 .rv-findings.rv-findings,
 .rv-deciding.rv-deciding {
@@ -8663,7 +8663,7 @@ button.rv.rv {
    there that is not one: the others say how long something has been true, and this
    says somebody asked a question and it is unanswered. That is a verdict about the
    pull request, so it wears the same 22px box as the three verdicts beside it.
-   → docs/spec/17-cockpit.md#the-comments-mark */
+   → docs/spec/cockpit.md#the-comments-mark */
 .cm.cm {
   position: relative;
   display: inline-flex;
@@ -8763,7 +8763,7 @@ button.rv.rv {
    sentence is one hover away, where theirs is.
 
    The glyph is the **flask** — the test run, not its verdict. A tick would be a
-   green mark drawn red on the rows that matter. → docs/spec/17-cockpit.md#the-checks-mark */
+   green mark drawn red on the rows that matter. → docs/spec/cockpit.md#the-checks-mark */
 .ck.ck {
   position: relative;
   display: inline-flex;
@@ -8972,7 +8972,7 @@ button.rv.rv {
    prose: the verdict is on the set, so two checks have to be comparable at a
    glance — which one a person has to carry, which reads the store, what each
    journey actually is. Every colour is a token; a literal here is a colour no
-   theme can reach. → docs/spec/17-cockpit.md#tokens */
+   theme can reach. → docs/spec/cockpit.md#tokens */
 /* The checks and the planner's case side by side where the card is wide, stacked
    where it is not: one column of 400px text in a 2000px card is what made it tall. */
 .vp-ask {
@@ -9193,7 +9193,7 @@ button.rv.rv {
    rather than per surface, for the reason the button itself is: two controls
    side by side are the same object wherever they are, and a gap that depends on
    which panel you are in is a decision nobody made.
-   → docs/spec/17-cockpit.md#the-button */
+   → docs/spec/cockpit.md#the-button */
 .btn-row {
   display: flex;
   flex-wrap: wrap;
@@ -9422,7 +9422,7 @@ button.rv.rv {
 /* The goal page's banded list: a panel per band, its checks as lines inside it. No meter and nothing
    open until a row is clicked — the card header already carries the count, and a check drawn open
    is three hundred pixels of one answer above the list it belongs to.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .vq-band-dot {
   display: inline-block;
   vertical-align: middle;
@@ -9464,7 +9464,7 @@ button.rv.rv {
 }
 /* What a banded line says beyond its title: quiet text, never a chip. A chip is a box, a border and
    a shout, and a list of twelve rows carrying two each is what the pane was rebuilt to stop.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .vq-said {
   color: var(--muted);
   font-size: 11px;
@@ -9504,7 +9504,7 @@ button.rv.rv {
 }
 /* Banded, the line is a row rather than one control: the box writes the sheet's selection and the
    rest of the line opens the check, so the two cannot be one button.
-   → docs/spec/17-cockpit.md#which-checks-a-press-will-carry */
+   → docs/spec/cockpit.md#which-checks-a-press-will-carry */
 .vq-line-open {
   display: flex;
   align-items: center;
@@ -9595,7 +9595,7 @@ button.rv.rv {
 }
 
 /* The one fold. `FoldToggle` is the press, wherever it sits; `Collapsible` adds the box around a
-   body it owns — `panel` bordered with a header strip, `inline` a quiet reveal. → 17-cockpit.md */
+   body it owns — `panel` bordered with a header strip, `inline` a quiet reveal. → docs/spec/cockpit.md */
 .fold-toggle {
   display: inline-flex;
   align-items: center;

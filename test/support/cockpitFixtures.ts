@@ -14,7 +14,7 @@ import type {
 } from '../../web/src/types.js';
 import { fixtureSupervisorSection } from './supervisorFixtures.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * The screen the staging run handed back, inlined so the fixtures need no harness behind them. On a real
@@ -221,7 +221,7 @@ function fixturePart(seed: PartSeed): PlanPartView {
   };
 }
 
-// → docs/spec/17-cockpit.md#the-fixture-world
+// → docs/spec/cockpit.md#the-fixture-world
 const FIXTURE_FEATURE_SUMMARIES = false;
 
 /** The demo's urgent asks and why, until something on the server judges them. */
@@ -243,7 +243,7 @@ export function buildFixtureState(): AppState {
       /* The deployment's own shape, which is what the goal page's obligation tabs are derived
          from: staging carries the checks, the close-out and the watch; prod carries the close-out
          too, so that tab draws a picker; preview opens nothing and is observed and no more.
-         → docs/spec/17-cockpit.md#the-panes */
+         → docs/spec/cockpit.md#the-panes */
       environments: [
         {
           name: 'staging',
@@ -864,7 +864,7 @@ export function buildFixtureState(): AppState {
       // The arithmetic has to hold too: the cap is 5 with four agents out, so exactly one goal is
       // `eligible` — #341, which Up next is dispatching into the last slot — and the ready rest are
       // `blocked` for want of capacity.
-      // → docs/spec/17-cockpit.md#the-fixture-world
+      // → docs/spec/cockpit.md#the-fixture-world
       issues: [
         fixtureIssue({
           id: 'iss-300',
@@ -1290,7 +1290,7 @@ export function buildFixtureState(): AppState {
           },
           // The placement ask: a story on no team's board. The appraiser read the goal, found it
           // workable, and stopped on the one thing it cannot decide — which Feature owns it.
-          // → docs/spec/17-cockpit.md
+          // → docs/spec/cockpit.md
           appraisal: {
             verdict: 'workable',
             summary:
@@ -3979,7 +3979,7 @@ export function buildFixtureState(): AppState {
       },
       // A merged pull request on one of this goal's branches that no part of the plan claims — an
       // abandoned spike, kept because the Plan board has to be able to say "not in the plan" about
-      // something. → docs/spec/17-cockpit.md
+      // something. → docs/spec/cockpit.md
       {
         id: 'pr-397',
         number: 397,
@@ -4155,7 +4155,7 @@ export function buildFixtureState(): AppState {
       },
       // The bench row that asks for a delivered goal's checks. It is here because it is the one ask
       // whose body is not the ask — the cockpit draws issue #395's own check rows under it, with the
-      // ones still owed already open. → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+      // ones still owed already open. → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
       {
         id: 'hum-5',
         title: 'Run the validation checks for issue #395',
@@ -4605,7 +4605,7 @@ export function buildFixtureState(): AppState {
         answeredAt: null,
       },
       // The third shape a person's answer takes: not a judgement and not a missing credential, but a
-      // tool the agent is not allowed to reach for. → docs/spec/17-cockpit.md
+      // tool the agent is not allowed to reach for. → docs/spec/cockpit.md
       {
         id: 'esc-9',
         type: 'answer_question',

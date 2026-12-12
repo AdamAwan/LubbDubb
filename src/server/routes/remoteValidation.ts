@@ -8,7 +8,7 @@ import { checked, IssueNumberParams, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
 import type { TenantCommandOutput } from '../../wire.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const QueryParams = IssueNumberParams.extend({ queryId: z.string().min(1, 'queryId is required') });
 const ApprovalParams = QueryParams.extend({ environment: z.string().min(1, 'environment is required') });

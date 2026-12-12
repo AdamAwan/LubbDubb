@@ -22,7 +22,7 @@ import { buildStateSections, buildStateSnapshot, STATE_SECTIONS } from '../state
 import { checked } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const StateQuery = z.object({
   sections: z

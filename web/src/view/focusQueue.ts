@@ -2,7 +2,7 @@ import type { NeedRow } from './needsYou.js';
 import { KIND_LABEL } from './askKinds.js';
 import { plural } from './plural.js';
 
-// → docs/spec/17-cockpit.md#one-ask-at-a-time
+// → docs/spec/cockpit.md#one-ask-at-a-time
 
 const LOOK_ID = 'focus:look';
 export const LOOK_TITLE = 'Worth a look';

@@ -5,7 +5,7 @@ import { relTime } from '../components/util.js';
 import { PanelRows, type PanelRowModel } from './PanelRow.js';
 import { Tag, type TagTone } from '../components/tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function EnvironmentsPanel({ view }: { view: CockpitView }): JSX.Element {
   const readings = view.state.environmentHealth ?? [];

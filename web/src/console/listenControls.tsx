@@ -15,7 +15,7 @@ import { relTime } from '../components/util.js';
 import { askRef } from './askCard.js';
 import { prsOnYou } from '../view/prsOnYou.js';
 
-// → docs/spec/44-needs-you.md#the-claude-button
+// → docs/spec/needs-you.md#the-claude-button
 
 export function SentLine({ item, view }: { item: ListenItem; view: CockpitView }): JSX.Element | null {
   const at = view.state.listener.sent.find((entry) => sameItem(entry.item, item))?.sentAt;

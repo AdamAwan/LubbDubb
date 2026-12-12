@@ -2,7 +2,7 @@ import type { StateQuery } from '../types.js';
 import { renderMarkdown } from './markdown.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * The goal's state queries, as the plan sheet draws them: each declared query

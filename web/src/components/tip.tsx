@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type CSSProperties, type JSX, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const TIP_WIDTH = 320;
 

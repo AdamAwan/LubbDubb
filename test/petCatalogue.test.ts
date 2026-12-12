@@ -43,7 +43,7 @@ test('a species is only listed under an action that can actually draw it', () =>
 test('the catalogue publishes the acts an operator can take, and no retired one', () => {
   const live = new Set(PET_ACTION_KINDS);
   assert.equal(live.has('finding' as never), false, 'the retired kind is not an action an operator can take');
-  assert.equal(live.size, 7, 'seven actions, as the rate table in spec 22 lists them');
+  assert.equal(live.size, 7, 'seven actions, as the rate table in docs/spec/pets.md lists them');
 
   const drawn = new Set(PET_CATALOGUE.sources.map((row) => row.kind));
   assert.deepEqual([...drawn].sort(), [...live].sort(), 'the page draws its actions off the sources');

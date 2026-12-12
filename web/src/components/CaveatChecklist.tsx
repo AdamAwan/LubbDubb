@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { CaveatAnswerInput, PlanCaveat } from '../types.js';
 import { renderMarkdown } from './markdown.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function CaveatChecklist({
   caveats,

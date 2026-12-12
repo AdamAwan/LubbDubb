@@ -83,7 +83,7 @@ interface StackLandingView {
  * whether it is watched. The *declaration*, not a goal's reading of it — `GoalEnvironmentReach`
  * is the reading — because the goal page's obligation tabs are the deployment's shape and must
  * not change between two goals on it.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  */
 export interface CockpitEnvironment {
   name: string;
@@ -123,7 +123,7 @@ interface CockpitConfig {
   canPlaceWorkItem: boolean;
   featureBoard: boolean;
   featureSummaries: boolean;
-  /** `discussionsDir` is set, so the goal page draws its Discussion tab. → docs/spec/40-discussions.md#in-the-cockpit */
+  /** `discussionsDir` is set, so the goal page draws its Discussion tab. → docs/spec/discussions.md#in-the-cockpit */
   discussions: boolean;
   botPrs: boolean;
   /** Some environment declares an `errors` block, so the Errors tab has something to read. */
@@ -258,12 +258,12 @@ export interface CockpitState {
   /**
    * Every ask on the deployment, in the rail's order, derived on the server so the cockpit and
    * Claude Code read one queue. Its own section, read off whatever else the reply built.
-   * → docs/spec/17-cockpit.md#one-list-for-the-cockpit-and-for-claude-code
+   * → docs/spec/cockpit.md#one-list-for-the-cockpit-and-for-claude-code
    */
   asks: AskRow[];
-  /** How many small asks the harness answered itself that the operator has not checked yet. → docs/spec/43-handled-for-you.md */
+  /** How many small asks the harness answered itself that the operator has not checked yet. → docs/spec/handled.md */
   handledOpen: number;
-  /** Whether a Claude chat is running `/lubbdubb:listen`, and what it was sent. → docs/spec/44-needs-you.md */
+  /** Whether a Claude chat is running `/lubbdubb:listen`, and what it was sent. → docs/spec/needs-you.md */
   listener: ListenerView;
   /** Every supervisor's line and the newest feed rows. → docs/spec/feed.md#streaming */
   supervisor: SupervisorSection;

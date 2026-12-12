@@ -176,15 +176,15 @@ export interface System {
   attachments: AttachmentFiles;
   mcp: McpBridgeServer;
   desktop: McpDesktopServer;
-  /** Whether a Claude chat is running the listen loop, and what the Needs you page sent it. → docs/spec/44-needs-you.md#the-wait */
+  /** Whether a Claude chat is running the listen loop, and what the Needs you page sent it. → docs/spec/needs-you.md#the-wait */
   listener: Listener;
   plugin: ReturnType<typeof buildPluginDesk>;
   /** The project's extensions and the slots they fill. → docs/spec/extensions.md */
   extensions: ReturnType<typeof buildExtensionHost>;
   worktrees: Worktrees;
-  /** The one object every discussion read and write goes through. → docs/spec/40-discussions.md */
+  /** The one object every discussion read and write goes through. → docs/spec/discussions.md */
   discussions: Foundation['discussions'];
-  /** Pulls a discussion file's new tracker comments in. → docs/spec/40-discussions.md#pulling-tracker-comments-in */
+  /** Pulls a discussion file's new tracker comments in. → docs/spec/discussions.md#pulling-tracker-comments-in */
   discussionPulls: Foundation['discussionPulls'];
   errors: ErrorLog;
   /** Event-loop lag and slow store reads; started and stopped by `main`. → docs/spec/observability.md#the-runtime-watch */

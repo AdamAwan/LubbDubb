@@ -375,12 +375,12 @@ Every dimension is a closed vocabulary that already exists, and none of them is 
 | `byUsage`      | `UsageSubject` × `UsageVerb`                                           | times a person did it (no cost)                                               |
 | `byThroughput` | `ThroughputMeasure` (`src/insights/throughputMeasures.ts`)             | times it happened (no cost)                                                   |
 | `byFault`      | `ErrorLogEntry['source']`                                              | faults recorded (no cost)                                                     |
-| `byChoice`     | `DecisionChoice` × `person`/`agent` (`src/insights/choiceInsights.ts`) | whose answer stood (no cost), [v1 34](../v1/34-usage-metrics.md#who-decided)  |
+| `byChoice`     | `DecisionChoice` × `person`/`agent` (`src/insights/choiceInsights.ts`) | whose answer stood (no cost), [usage-metrics](usage-metrics.md#who-decided)   |
 | `byRule`       | `Task.rule`, a `DISPATCH_RULES` id (`src/dispatcher/rules.ts`)         | costUsd, runs — [the trend sections](#the-trend-sections)                     |
 | `byVersion`    | the harness build that ran that day                                    | 1 per day per build — [the trend sections](#the-trend-sections)               |
 | `lessons`      | an adopted lesson's pull request URL — not a day                       | misses and return dispatches before and after — [below](#the-lessons-section) |
 
-`byUsage` is what a person did, specified at [v1 34](../v1/34-usage-metrics.md#the-digest-section) and held to
+`byUsage` is what a person did, specified at [usage-metrics](usage-metrics.md#the-digest-section) and held to
 every rule stated here. Both halves of its key are closed vocabularies the harness owns
 (`src/usage/events.ts`), so it sums across projects like everything but `byCheck` and takes no
 project argument — the comparability `byCheck` has to be narrowed into is a property of this

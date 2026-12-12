@@ -5,7 +5,7 @@ import { orderedProfiles, resolveAgentProfile } from '../../agents/modelPolicy.j
 import type { AgentFilesPayload, AgentTranscript } from '../../wire.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const TranscriptQuery = z.object({
   from: z.coerce

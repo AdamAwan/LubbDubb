@@ -19,7 +19,7 @@ import { relTime } from '../components/util.js';
 import { Button } from '../components/button.js';
 import { Disclosure, type Fold } from './goalFold.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function Environments({
   page,

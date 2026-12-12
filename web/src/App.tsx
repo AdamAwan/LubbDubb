@@ -15,7 +15,7 @@ import type { CockpitActions } from './cockpit/actions.js';
 import { isProposed } from './view/watchChecks.js';
 import { useAgentOutput } from './cockpit/liveFeed.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function LockedOut({ error }: { error: UnauthorizedError }) {
   return (

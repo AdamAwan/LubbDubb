@@ -145,7 +145,7 @@ its way of making its own write visible: on a busy fleet most manual calls land 
 cycle and are coalesced without fetching anything, so the baseline the
 cockpit is served still describes the world as it was before the write. A route that has changed the
 outside world folds the change onto the baseline itself and then broadcasts — see the watch routes
-([16](../v1/16-http-api.md#why-both-watch-routes-patch-the-baseline)).
+([http-api](http-api.md#why-both-watch-routes-patch-the-baseline)).
 
 The [local cycle](#the-local-cycle) below does not weaken that. It is a third kind of thing rather than
 a manual cycle that skipped its fetch, it says so on its own report, and a route that has changed the
@@ -206,7 +206,7 @@ and skips **every pass whose subject is the world snapshot**:
 `connector.getState` and `recordWorldChanges` — plus every pass the
 [pulse registry](#the-pulse-registry) declares `readWorld: true`, which today is `plans`, `prWatch`,
 `prWorkItems`, `naming`, `branchReaps`, `updates`, `environments`, `appErrors`, `appErrorTracker`, `remoteValidation`,
-`pool` and `discussionPulls` ([40](../v1/40-discussions.md#pulling-tracker-comments-in)) at the `reconcile` phase, and `appraisals`, `areaPaths`,
+`pool` and `discussionPulls` ([discussions](discussions.md#pulling-tracker-comments-in)) at the `reconcile` phase, and `appraisals`, `areaPaths`,
 `closedBlocks` ([issue-pickup](issue-pickup.md#blocked-parks-the-goal-for-you)), `reviewedElsewhere` and `tickets` at the phases below it.
 
 Each of those already ran against this exact world, on the cycle that read it, and each is idempotent —
@@ -774,7 +774,7 @@ What it does:
   is usually the cause in its own words. Once: an hour of a standing fact as an hour of rows is the log
   an operator learns to scroll past ([observability](observability.md#the-error-log)).
 - **For as long as it lasts** it is `fleetStall` on the `harness` section, and a `fleet_stall` row on
-  the Needs you rail — `blocking`, `now`, red ([17](../v1/17-cockpit.md#the-queue-rail--needs-you)). The row
+  the Needs you rail — `blocking`, `now`, red ([cockpit](cockpit.md#the-ask-queue)). The row
   is derived from the reading, so it goes the cycle a dispatch is executed, without anything to
   dismiss.
 

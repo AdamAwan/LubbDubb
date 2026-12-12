@@ -3,7 +3,7 @@ import { issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
 import type { Agent } from '../types.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 export interface RunClearOut {
   agents: number;

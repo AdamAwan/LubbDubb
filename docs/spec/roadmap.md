@@ -20,7 +20,7 @@ the bar's menu, read rather than worked on, like Record.
 
 ## Where it is
 
-The bar's menu ([v1 17](../v1/17-cockpit.md#the-bars-menu)) has up to seven rows, in reading order (Env only when environments are configured):
+The bar's menu ([cockpit](cockpit.md#the-bars-menu)) has up to seven rows, in reading order (Env only when environments are configured):
 Faults, Launch, Build, Env, Record, **Roadmap**, Config. v2 dropped v1's Signals row: nobody opened it, and
 the [feed](feed.md) covers what it showed, and the panel went with it ([feed](feed.md#navigation)). Roadmap has no value and never
 mutes. It opens the `roadmap` panel (`?panel=roadmap`).

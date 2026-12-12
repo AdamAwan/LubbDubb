@@ -18,7 +18,7 @@ import type { PlanPartView } from '../src/wire.js';
 const { PlanModal } = await import('../web/src/components/PlanModal.js');
 const { RefLinks } = await import('../web/src/components/refs.js');
 
-// → docs/spec/17-cockpit.md#the-proof-band
+// → docs/spec/cockpit.md#the-proof-band
 
 test('the band counts a plan’s four kinds of proof, and jumps rather than drawing rows', () => {
   const html = sheet({

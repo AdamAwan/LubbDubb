@@ -10,7 +10,7 @@ owns:
 # The look
 
 How the cockpit is drawn: calm and rounded rather than square and dense. It replaces the
-"square, everywhere" shape and the Dark palette in `docs/v1/17-cockpit.md#tokens`. Everything
+"square, everywhere" shape and the Dark palette in `cockpit.md#tokens`. Everything
 else there (tokens only, presets, the print sheet, links) still holds.
 
 ## Invariants
@@ -117,7 +117,7 @@ ask card's own sizes, so it covers as few rows as it can.
 
 ## The goal page
 
-The goal page is kept minimal. This replaces the header in `docs/v1/17-cockpit.md#the-headers-controls`
+The goal page is kept minimal. This replaces the header in `cockpit.md#the-headers-controls`
 and `#who-is-on-the-goal`.
 
 - The header is the goal's number and title, its type and state, and any problems on it. It draws

@@ -44,7 +44,7 @@ export function prOriginNumber(originRef: string | null): number | null {
 
 const STANDS_FOR_DEPTH = 4;
 
-/** A `job:<id>` origin read through to the work it redoes. → docs/spec/17-cockpit.md#a-job-origin-stands-in-for-other-work */
+/** A `job:<id>` origin read through to the work it redoes. → docs/spec/cockpit.md#a-job-origin-stands-in-for-other-work */
 export function standsFor(
   originRef: string | null,
   job: (id: string) => { originRef: string | null } | null | undefined,

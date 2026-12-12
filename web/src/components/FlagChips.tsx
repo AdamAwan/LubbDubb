@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import type { AgentFlag } from '../types.js';
 import { artifactHref } from './util.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function FlagChips({
   flags,

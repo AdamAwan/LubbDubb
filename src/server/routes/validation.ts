@@ -6,7 +6,7 @@ import type { RouteContext } from './context.js';
 import { issueOrigin } from '../../plans/planning.js';
 import { noteFailedReading } from '../../validation/sendBack.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const requiredNote = (field: string, what: string): z.ZodType<string, unknown> => {
   const message = `${field} is required — ${what}`;

@@ -3,7 +3,7 @@ import { effectivePickupStates } from '../dispatcher/issuePickup.js';
 import { watchSourceDeclarations } from '../environments/watchSource.js';
 import type { CockpitState } from '../wire.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function workItemStateRules(config: Config): CockpitState['config']['stateRules'] {
   const pickup = effectivePickupStates({
@@ -28,7 +28,7 @@ export function trackerName(provider: string): CockpitState['config']['trackerNa
 /* The declaration, in promotion order, and never a goal's reading of it: the goal page's
    obligation tabs are the deployment's shape, so a goal that has reached nothing draws the
    same row as one that has arrived everywhere.
-   → docs/spec/17-cockpit.md#the-panes */
+   → docs/spec/cockpit.md#the-panes */
 export function cockpitEnvironments(config: Config): CockpitState['config']['environments'] {
   return config.environments.map((env) => ({
     name: env.name,

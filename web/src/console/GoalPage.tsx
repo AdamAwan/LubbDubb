@@ -49,7 +49,7 @@ import { WatchOutcomeCard } from './goalWatchOutcome.js';
 import { watchSourceChoices } from '../components/WatchSourceChip.js';
 import { Instructions, Reference, Sequence, Spend, Tail, Ticket } from './goalCards.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function GoalPage({
   page,
@@ -65,15 +65,15 @@ export function GoalPage({
      the rule answers once, on arrival at this goal, and the answer is held until
      the operator picks a pane or leaves. The operator's pick beats it and is the
      only thing read once made.
-     → docs/spec/17-cockpit.md#which-pane-opens */
+     → docs/spec/cockpit.md#which-pane-opens */
   const opening = useGoalLanding(`issue:${page.issue.number}`, page);
   /* A `?pane=` from a deployment that draws that pane, or a bookmark from before it stopped
      doing so, would otherwise select a tab the row does not carry and leave the panel empty.
-     → docs/spec/17-cockpit.md#the-panes */
+     → docs/spec/cockpit.md#the-panes */
   const picked = pickedGoalTab(page, view.goalTab);
   const tab = picked ?? opening.tab;
   /* Which asks the open pane owns, and which stay rows above the navigation.
-     → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
+     → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
   const asks = splitGoalAsks(page, view.state.escalations, tab);
   return (
     <div className="cn-goal">
@@ -82,11 +82,11 @@ export function GoalPage({
           ask on several pull requests folded into one. A row is answered where it
           stands or opened in place, and costs the page one line where a band cost
           it three hundred.
-          → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */}
+          → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */}
       <AskLines rows={asks.lines} below={asks.below} view={view} actions={actions} />
       {/* The stages are the tabs, and the tabs are cut out of the panel they
           select: one object, so the row cannot read as a strip that merely sits
-          above the pane. → docs/spec/17-cockpit.md#the-panes */}
+          above the pane. → docs/spec/cockpit.md#the-panes */}
       <TabbedPanel
         tabs={goalTabs(page, tab, picked, opening)}
         selected={tab}
@@ -94,12 +94,12 @@ export function GoalPage({
         onSelect={(id) => actions.openGoalTab(id as GoalTab)}
         label="This goal"
       >
-        {/* → docs/spec/17-cockpit.md#a-goal-with-no-parent-feature */}
+        {/* → docs/spec/cockpit.md#a-goal-with-no-parent-feature */}
         {tab === 'ask' && <OrphanBand issue={page.issue} view={view} actions={actions} />}
         {/* The pane's own asks, in full and first: this is the pane the ask is
             about, and one line of small print above the navigation is not what a
             filled primary button inside the pane is competing with.
-            → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */}
+            → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */}
         {asks.inPane.length > 0 && (
           <div className="cn-paneasks" id={PANE_ASKS_ANCHOR}>
             <AskItems rows={asks.inPane} view={view} actions={actions} />
@@ -170,7 +170,7 @@ function AskItems({
 /**
  * Carries the landing between renders. The decision is `goalLanding`'s — this
  * only holds its answer, which is what keeps the rule out of a render's reach.
- * → docs/spec/17-cockpit.md#which-pane-opens
+ * → docs/spec/cockpit.md#which-pane-opens
  */
 function useGoalLanding(ref: string, page: GoalPageView): GoalTabOpening {
   const held = useRef<GoalLanding | null>(null);
@@ -200,7 +200,7 @@ function goalTabs(page: GoalPageView, tab: GoalTab, chosen: GoalTab | null, open
             that said only "Validate" would be an obligation with nowhere to be discharged,
             and which environment owes what is configuration the operator wrote weeks ago.
             Two of them and the pane itself carries a picker.
-            → docs/spec/17-cockpit.md#the-panes */}
+            → docs/spec/cockpit.md#the-panes */}
           {carrier !== null && (
             <i className="cn-tabp-on" title={carrier.title}>
               {carrier.text}
@@ -263,7 +263,7 @@ function WorkPane({
  * runner — the machine in front of the operator, then each environment the goal has a sheet for —
  * and each of those draws *runs*: a press, and what the last few carried. A runner panel never
  * re-lists the checks, which is what made three cards read as three sets of tests.
- * → docs/spec/17-cockpit.md#the-validate-pane, docs/spec/remote-validation.md
+ * → docs/spec/cockpit.md#the-validate-pane, docs/spec/remote-validation.md
  */
 function ValidatePane({
   page,
@@ -288,7 +288,7 @@ function ValidatePane({
       {/* Before the list, because the question an operator arrives with is whether a run would
           answer some of it. The standings are computed once, here, and handed to both halves: the
           bands and the strip's count of what is still unanswered are one reading, and two of them
-          would be free to disagree. → docs/spec/17-cockpit.md#the-validate-pane */}
+          would be free to disagree. → docs/spec/cockpit.md#the-validate-pane */}
       <RunStrip page={page} view={view} actions={actions} />
       <Validation
         page={page}
@@ -301,7 +301,7 @@ function ValidatePane({
       {/* The runners, below the list they answer. Each one is a panel of its own runs — the press
           and what the last few carried — because a run is the unit of work here: one environment,
           one tenant, one dev environment, so a press takes a set of checks and a second press
-          queues behind it. → docs/spec/17-cockpit.md#the-validate-pane */}
+          queues behind it. → docs/spec/cockpit.md#the-validate-pane */}
       <LocalValidation page={page} view={view} actions={actions} fold={folds.localValidation} />
       {/* A sheet is assembled for an arrival and answers rows of the set above it, so it is
           drawn with the set rather than with the arrival. → docs/spec/remote-validation.md */}
@@ -320,7 +320,7 @@ function ValidatePane({
  * every environment, and the record an operator starts reading when they close — spend, the
  * tail, and this goal's subtree of the work graph. The record is an archive and not a step,
  * which is why it folds in here rather than taking a tab of its own.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  */
 function ClosePane({
   page,
@@ -368,7 +368,7 @@ function ClosePane({
  * The post-deploy watch: what this goal declared should be asked of a live environment, and
  * what the window opened on its arrival has read back. Last, and after the close, because a
  * watch opens on an arrival in production — which for most deployments happens *after* the
- * work is closed. → docs/spec/post-merge.md#the-post-deploy-watch, docs/spec/17-cockpit.md#the-panes
+ * work is closed. → docs/spec/post-merge.md#the-post-deploy-watch, docs/spec/cockpit.md#the-panes
  */
 function WatchPane({
   page,
@@ -419,7 +419,7 @@ function WatchPane({
  *
  * It writes the same `?sheet=` the sheet card has always been picked through, so the pick an
  * operator makes here is the one the address bar carries.
- * → docs/spec/17-cockpit.md#the-panes
+ * → docs/spec/cockpit.md#the-panes
  */
 function ObligationPicker({
   page,

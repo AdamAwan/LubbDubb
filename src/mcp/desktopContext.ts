@@ -80,9 +80,9 @@ export interface DesktopToolDeps {
     setWorkItemParent(input: WorkItemParentInput): Promise<SendResult>;
     setWorkItemAreaPath(input: WorkItemAreaPathInput): Promise<SendResult>;
   };
-  /** The foundation's sink, so each comment is recorded as the harness's own. → docs/spec/40-discussions.md#publishing */
+  /** The foundation's sink, so each comment is recorded as the harness's own. → docs/spec/discussions.md#publishing */
   comments: Pick<ActionSink, 'upsertIssueComment'>;
-  /** The one object every discussion read and write goes through. → docs/spec/40-discussions.md#the-desktop-tools */
+  /** The one object every discussion read and write goes through. → docs/spec/discussions.md#the-desktop-tools */
   discussions: DiscussionFiles;
   discussionPulls: Pick<DiscussionPullDesk, 'pull'>;
   errors?: ErrorRecorder;
@@ -93,9 +93,9 @@ export interface DesktopToolDeps {
   asks(): AskSnapshot;
   /** What `pr_read` reads, with no queue built — `prInputs` in `src/server/askReads.ts`. */
   prInputs(): PrReadInputs;
-  /** The listen loop `ask_wait` holds open. → docs/spec/44-needs-you.md#the-wait */
+  /** The listen loop `ask_wait` holds open. → docs/spec/needs-you.md#the-wait */
   listener: Pick<Listener, 'wait'>;
-  /** The running `listen` policy, read at each call. → docs/spec/44-needs-you.md#sending-by-itself */
+  /** The running `listen` policy, read at each call. → docs/spec/needs-you.md#sending-by-itself */
   listen(): ListenPolicy;
   /** Where the cockpit is served, for a link to the ask an answer here cannot give; null where none is. */
   cockpitUrl: string | null;

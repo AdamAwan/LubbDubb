@@ -30,7 +30,7 @@ import type {
   FeatureWorkingRow,
 } from '../wire.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export const FEATURE_CHILDREN = 25;
 

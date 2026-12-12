@@ -616,7 +616,7 @@ by the pure `stallReason(lastWords)`: a headline saying the agent stopped withou
 line, and then a quote of the **end** of its last turn (capped at 240 characters, elided from the
 front). "Blocked until CI goes green on PR #412" is the whole diagnosis, and it is always the last
 thing said rather than the first. The blank line is load-bearing — the cockpit's escalation card
-splits a prompt on the first one into a headline and a body ([17](../v1/17-cockpit.md)), so the quote reads
+splits a prompt on the first one into a headline and a body ([cockpit](cockpit.md)), so the quote reads
 as evidence under the claim rather than as part of it.
 
 #### When nobody answers the stop
@@ -685,7 +685,7 @@ somebody acts on it.
 
 The cockpit draws the clock as a `done in 4m 12s` chip on the escalation card, off the wire's
 `stallParks` — the agent id and the deadline, asked of the fleet rather than read off the row's
-sentence, for the reason `parkedOnLimit` is ([17](../v1/17-cockpit.md)). The card carries both verbs beside
+sentence, for the reason `parkedOnLimit` is ([cockpit](cockpit.md)). The card carries both verbs beside
 the transcript link: Mark work done, which is the countdown reaching zero now, and Give me 15 minutes,
 which is not.
 
@@ -788,7 +788,7 @@ working read identically.
 
 A result's label is `↳ result` (or `↳ error`) followed by the stamp and a dim `· N lines` suffix
 giving the **pre-truncation** total, the count omitted when the result is a single line. The cockpit folds that suffix into
-the collapsed summary of the tool call ([17](../v1/17-cockpit.md)), and the server is the only side that
+the collapsed summary of the tool call ([cockpit](cockpit.md)), and the server is the only side that
 still knows what was cut. The cap can be this high because the drawer hides result bodies by default:
 a collapsed block is only worth opening if the whole result is inside it.
 
@@ -807,14 +807,14 @@ message indented under it, and emitted on the `output` event so an open drawer s
 
 The runtime renders the protocol's own events, and the protocol only ever carries what the agent says,
 so without this an answer typed into the drawer would leave **no trace at all** — and the cockpit
-deliberately does not refetch after one ([17](../v1/17-cockpit.md)), so the pane would sit unchanged until
+deliberately does not refetch after one ([cockpit](cockpit.md)), so the pane would sit unchanged until
 the agent next spoke. It would read exactly like a box that does nothing.
 
 - **The echo goes out only where the message did.** `respond` on an agent with no live session
   refuses, and refuses before it writes: a transcript claiming a message was sent to a session that
   is gone is worse than silence.
 - **The first message of a dispatch is not echoed.** A task prompt is kilobytes and no cockpit
-  surface reads one ([16](../v1/16-http-api.md)); the transcript is the agent's working record, not a copy
+  surface reads one ([http-api](http-api.md)); the transcript is the agent's working record, not a copy
   of its brief. A **resume**'s carry-on message _is_ echoed — it is a sentence, sent into a
   conversation the operator has already been reading.
 
@@ -974,7 +974,7 @@ operator can see it, a `fast` agent is an hour into it. The **burn watch** is wh
 the time": it flags the run on spend, steps or runtime and names the rung above its profile in the
 notice ([observability](observability.md#the-burn-watch)). It never lifts anything itself — a lift throws away
 the work in flight and spends more to redo it, which is not a call a threshold can make. `AgentManager.lift(agentId, profile)`, reached
-through [`POST /api/agents/:id/profile`](../v1/16-http-api.md#post-apiagentsidprofile), moves that run onto
+through [`POST /api/agents/:id/profile`](http-api.md#post-apiagentsidprofile), moves that run onto
 another profile without giving up what it has learnt.
 
 It is a **re-dispatch the operator asks for by hand**, and every rule of
@@ -1081,7 +1081,7 @@ held `handleWaiting` early-returns, so an agent whose alert was dismissed could 
   question put to a human; this one has no answer. It would sit in the queue as a message nobody can
   reply to, under a heading that says somebody must. The park is drawn on the _agent_ instead — the
   fleet row, the drawer, and a `limit` row in "Needs you" built from the fleet rather than from an
-  escalation ([17](../v1/17-cockpit.md#the-queue-rail--needs-you)).
+  escalation ([cockpit](cockpit.md#the-ask-queue)).
 - An agent that had **already** parked on a question keeps that question on its row. The escalation it
   raised is still open and still the thing a human must answer; overwriting the reason would leave that
   inbox row pointing at a sentence about a limit.
@@ -1132,7 +1132,7 @@ wording load-bearing.
   the CLI's payload, and there is no moment to wait for. Picking one would be the harness guessing at
   another service's accounting and waking an agent into an account still spent — a launch, a fresh MCP
   credential and a turn, and then a re-park. An unparseable reading takes the same arm, for the same
-  reason. `POST /api/agents/:id/resume` ([16](../v1/16-http-api.md#post-apiagentsidresume)) is the way out of
+  reason. `POST /api/agents/:id/resume` ([http-api](http-api.md#post-apiagentsidresume)) is the way out of
   those, and stays the way to end any park ahead of its window.
 - **No headroom check.** `countLiveAgents` counts `waiting`, so a parked agent has held its slot the
   whole time it was parked: resuming it changes no count and can crowd out nothing.

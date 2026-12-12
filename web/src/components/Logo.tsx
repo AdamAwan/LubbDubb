@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 
-// → docs/spec/17-cockpit.md#the-ident
+// → docs/spec/cockpit.md#the-ident
 
 const BEAT = '34,80 46,80 51,71 57,89 62,80 70,80 73,76 76,84 79,80 86,80';
 const FLAT = '34,80 86,80';

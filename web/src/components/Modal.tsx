@@ -5,7 +5,7 @@ import { HeadRow } from './panel.js';
 import { Button } from './button.js';
 import { logControl } from '../cockpit/usage.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function Modal({
   face,

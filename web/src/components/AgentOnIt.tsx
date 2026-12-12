@@ -3,7 +3,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { Icon } from './icons.js';
 import { BareButton } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function AgentOnIt({
   agentId,

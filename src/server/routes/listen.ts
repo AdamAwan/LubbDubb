@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { checked } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md, docs/spec/44-needs-you.md#the-wait
+// → docs/spec/http-api.md, docs/spec/needs-you.md#the-wait
 
 const SendBody = z.object({
   item: z.discriminatedUnion('kind', [

@@ -13,7 +13,7 @@ import { BareButton, Button } from './button.js';
 import { Tag } from './tag.js';
 import { ProfilePicker } from './ProfilePicker.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const TRANSCRIPT_POLL_MS = 5_000;
 

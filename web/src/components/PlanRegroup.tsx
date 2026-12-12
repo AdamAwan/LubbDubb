@@ -14,7 +14,7 @@ import { AsyncButton } from './AsyncButton.js';
 import { Button } from './button.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md#regrouping-the-atoms
+// → docs/spec/cockpit.md#regrouping-the-atoms
 
 export function PlanRegroup({
   parts,

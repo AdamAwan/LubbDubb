@@ -9,7 +9,7 @@ import { rollAction } from './roll.js';
 import { PET_RULES, type PetRules } from './rules.js';
 import { collectActions } from './scan.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 export interface PetPolicy {
   enabled: boolean;

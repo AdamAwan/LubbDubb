@@ -4,7 +4,7 @@ import { Ref } from './refs.js';
 import { relTime } from './util.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function WorkRow({ node, nodes, now }: { node: WorkNodeView; nodes: WorkNodeView[]; now: number }): JSX.Element {
   return (

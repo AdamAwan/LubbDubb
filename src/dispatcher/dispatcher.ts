@@ -116,7 +116,7 @@ export interface DispatchContext {
   shortfalls?: IssueShortfall[];
   appraisals?: IssueAppraisal[];
   investigations?: IssueInvestigation[];
-  /** Each issue's discussion file, read at most once a cycle. → docs/spec/40-discussions.md */
+  /** Each issue's discussion file, read at most once a cycle. → docs/spec/discussions.md */
   discussion?: DiscussionReader;
   retrospectiveOrigins?: string[];
   featureStandings?: { number: number; title: string; key: string; lines: string[] }[];

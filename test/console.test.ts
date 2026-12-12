@@ -560,7 +560,7 @@ test('an unanswered profile proposal reaches the rail, not only the goal page', 
      `needBody`, asserted in `test/askBodies.test.ts`, and reached by pressing
      the row. Drawn here as well it is the same reading twice, and it is what put
      the pane's own content below the fold.
-     → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+     → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
   assert.ok(html.includes('cn-needs-line'), 'the ask reaches the goal page as a row');
   assert.ok(!html.includes('Use “deep”'), 'and not as a second copy of the body');
 });
@@ -569,7 +569,7 @@ test('the ask row on the goal page wears its kind’s tone and glyph', () => {
   const ref = goalRef();
   /* An ask that is a row on this pane: the plan's own is the plan card's in both
      of its states, and an ask the open pane is about is drawn in full there.
-     → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
+     → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
   const v = goalView(() => {}, ref, [], [], 'ask');
   const row = v.needsYou.find((n) => n.goalRef === ref && n.opens === 'goal' && n.kind !== 'plan');
   assert.ok(row, 'the demo goal must carry an ask drawn as a row on its own page');
@@ -586,7 +586,7 @@ test('the ask rows are tiles, so the answer sits under the question on any width
   assert.ok(lines.includes('cn-needs-line'), 'the rows are drawn inside the tiled list');
   assert.ok(!html.includes('cn-needs-fold-open'), 'a row starts folded, a tile like the rest');
 
-  /* → docs/spec/17-cockpit.md#the-ask-rows-are-tiles */
+  /* → docs/spec/cockpit.md#the-ask-rows-are-tiles */
   const css = repoText('web/src/console/console.css');
   const rule = (selector: string): string => {
     const at = css.indexOf(`\n${selector} {`);
@@ -1629,7 +1629,7 @@ test('the local run panel offers Validate only while the environment is idle', (
   );
 });
 
-/* The plan pane's pull requests. → docs/spec/17-cockpit.md#a-part-and-its-pull-request */
+/* The plan pane's pull requests. → docs/spec/cockpit.md#the-plan */
 test('a part wears the row of the pull request carrying it, and no second list repeats it', () => {
   const html = render(goalView(() => {}, 'issue:390', [], [], 'plan'));
   assert.ok(html.includes('class="cn-partpr'), 'the part draws the pull request as a row');

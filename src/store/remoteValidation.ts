@@ -187,7 +187,7 @@ export class RemoteValidationStore {
 
   /**
    * Who wrote each query a person stood behind: their own, or an agent's they approved somewhere.
-   * → docs/spec/34-usage-metrics.md#who-decided
+   * → docs/spec/usage-metrics.md#who-decided
    */
   listQueryAuthorship(): { authored: string; createdAt: string }[] {
     const rows = this.ctx

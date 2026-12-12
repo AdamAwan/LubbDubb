@@ -25,8 +25,8 @@ works against that.
 **Insights** is one page headed **What should you change?** over a fixed seven days. It draws five
 vitals, where the fleet's effort went, whether the supervisors' advice is taken, whether review
 triage points at the faults, the **findings** the overseer can act on ranked by what they
-cost, what was checked and is fine, and the raw records one click down. It replaces every tab, window
-and scope of [v1 17](../v1/17-cockpit.md#insights) and the routes behind them.
+cost, what was checked and is fine, and the raw records one click down. It replaces every earlier tab, window and
+scope and the routes behind them ([what it replaces](#what-it-replaces)).
 
 ## Invariants
 

@@ -244,4 +244,4 @@ export type {
   OfferedMove,
 } from '../../src/wire.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md

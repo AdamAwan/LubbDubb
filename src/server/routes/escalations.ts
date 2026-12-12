@@ -7,7 +7,7 @@ import type { System } from '../../system/system.js';
 import type { Escalation } from '../../types.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 function answerRefusal({ store, recovery }: System, id: string, item: Escalation | null): string | null {
   const pending = store.escalations.pendingProposalForEscalation(id);

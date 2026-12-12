@@ -11,7 +11,7 @@ How the cockpit's built files are served, and how an open tab moves onto a new b
 rebuilds `web/dist` and restarts the server ([self-update](self-update.md#applying-it)); a browser
 still holding the last bundle would keep its old JavaScript, and a reload could be answered from the
 browser's cache, so the operator would have to force-refresh to see what they upgraded for. This adds to v1's
-[SPA fallback](../v1/16-http-api.md#the-spa-fallback), which still holds.
+[SPA fallback](http-api.md#the-spa-fallback), which still holds.
 
 ## Invariants
 

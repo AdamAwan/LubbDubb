@@ -3,7 +3,7 @@ import type { System } from '../system/system.js';
 import type { StateSection } from '../wire.js';
 import type { AgentFlag, FeedKind, FeedRow, WorldEvent } from '../types.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export type ServerEvent =
   | { type: 'cycle:start'; cycleId: string; source: string }
@@ -29,7 +29,7 @@ const LOCAL_RUN_COALESCE_MS = 400;
 /** The feed rows that mark a supervisor's line changing: its status, its timers or its picks. → docs/spec/feed.md#streaming */
 const MOVES_LINE: ReadonlySet<FeedKind> = new Set(['woke', 'action', 'decided', 'error', 'slept']);
 
-/** The sections whose every change can move the ask queue. → docs/spec/16-http-api.md#the-asks-section */
+/** The sections whose every change can move the ask queue. → docs/spec/http-api.md#the-asks-section */
 const FEEDS_ASKS: ReadonlySet<StateSection> = new Set(['goals', 'plans', 'queue', 'inbox']);
 
 function withAsks(event: ServerEvent): ServerEvent {

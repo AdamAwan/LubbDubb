@@ -3,7 +3,7 @@ import { renderMarkdown } from './markdown.js';
 import { Tag } from './tag.js';
 import { WatchSourceChip } from './WatchSourceChip.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * The post-deploy watch, as the plan sheet draws it: each declared check with its

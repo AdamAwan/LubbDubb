@@ -1,6 +1,6 @@
 import type { InboxDrop, LaterItem, LaterMatch, TeamsScanStatus } from '../types.js';
 
-// → docs/spec/16-http-api.md, docs/spec/inbox.md
+// → docs/spec/http-api.md, docs/spec/inbox.md
 
 export interface InboxPayload {
   /** False where `discussionsDir` is unset. */

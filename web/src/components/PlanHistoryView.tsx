@@ -3,7 +3,7 @@ import { relTime } from './util.js';
 import { HeadRow } from './panel.js';
 import { Tag, type TagTone } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function HistoryView({ history, now }: { history: PlanHistory | null; now: number }) {
   if (history === null) return <p className="empty">The history for this plan could not be read.</p>;

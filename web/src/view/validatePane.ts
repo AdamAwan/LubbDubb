@@ -10,7 +10,7 @@ import type {
 } from '../types.js';
 import { isOwed } from './validationChecks.js';
 
-// → docs/spec/17-cockpit.md#the-validate-pane
+// → docs/spec/cockpit.md#the-validate-pane
 
 /**
  * Which of the pane's four bands a check sits in. The bands answer one question — *who has a run for
@@ -20,7 +20,7 @@ import { isOwed } from './validationChecks.js';
  * `yours` is the residue rather than a judgement. Whether the fleet could carry a check's first step
  * is the server's reading (`fleetCanStart`, three-valued), and a cockpit re-deriving it would be a
  * second opinion drawn beside the sheet's own — the same refusal `idleReason` exists for.
- * → docs/spec/17-cockpit.md#the-validate-pane, docs/spec/remote-validation.md#a-row-no-press-can-read
+ * → docs/spec/cockpit.md#the-validate-pane, docs/spec/remote-validation.md#a-row-no-press-can-read
  */
 export type CheckBand = 'running' | 'open' | 'yours' | 'answered';
 
@@ -103,7 +103,7 @@ function runners(checks: readonly ValidationCheckView[], standings: ReadonlyMap<
 /**
  * What a band already implies about the state of a check in it. A row that says it again is a chip
  * carrying no news, and a list of twelve of them is twelve boxes of shouting between the reader and
- * the two rows that are actually odd. → docs/spec/17-cockpit.md#the-validate-pane
+ * the two rows that are actually odd. → docs/spec/cockpit.md#the-validate-pane
  */
 const BAND_IMPLIES: Record<CheckBand, ValidationCheckState | null> = {
   running: null,

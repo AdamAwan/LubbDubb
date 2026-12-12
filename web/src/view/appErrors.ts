@@ -244,7 +244,7 @@ export function problemHandled(p: ErrorProblem): boolean {
 /**
  * What Needs you asks about: the unhandled ones, linked or guessed with at least medium confidence, one
  * per error key — filing is per key, so a fault seen in two regions is one ask.
- * → docs/spec/44-needs-you.md#somethings-wrong
+ * → docs/spec/needs-you.md#somethings-wrong
  */
 export function needsYouProblems(payload: AppErrorsPayload): ErrorProblem[] {
   const seen = new Set<string>();

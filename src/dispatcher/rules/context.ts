@@ -80,7 +80,7 @@ export interface StageContext {
    * for a planned part, which skips only the first. → docs/spec/story-sequencing.md
    */
   issueHold: (issueNumber: number, opts?: { sequence: boolean }) => IssueHold | null;
-  /** The appended Discussion section, or ''. → docs/spec/40-discussions.md#what-agents-read */
+  /** The appended Discussion section, or ''. → docs/spec/discussions.md#what-agents-read */
   discussionNote: (issueNumber: number) => string;
   /** What a part's builder or its reviewer must line the work up with, or ''. → docs/spec/feature-supervisor.md#building-to-the-ruling */
   alignmentNote: (issueNumber: number, audience: 'build' | 'review') => string;

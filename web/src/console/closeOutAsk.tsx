@@ -14,7 +14,7 @@ import { REACH_TONE } from './goalEnvironments.js';
 import { openGoalChecks } from './jump.js';
 import { goalPageFor, TalkAnswers, TaskAnswers, TaskLede } from './taskAnswers.js';
 
-// → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+// → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
 
 /**
  * What closing the goal is closing: the goal, where it is, what was checked and what landed. On the

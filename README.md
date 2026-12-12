@@ -127,7 +127,7 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 | **The error log** | The one path every caught failure funnels through: persisted, mirrored to stderr, streamed to the cockpit. → [18][s18]                          |
 | **Self-update**   | The harness watches its own build, drains, and hands off to a supervisor that replaces it. → [21][s21]                                          |
 | **Local runs**    | The machine's one dev environment, brought up and taken down from the cockpit, with its output in the pane the fleet already has. → [23][s23]   |
-| **Pets**          | A vivarium on the overview's floor. Your actions drop eggs; the eggs hatch. It gates nothing. → [22][s22]                                       |
+| **Pets**          | A vivarium on the Pets page. Your actions drop eggs; the eggs hatch. It gates nothing. → [22][s22]                                              |
 
 ## The flow of work
 
@@ -402,12 +402,12 @@ and security workflows.
 [s12]: docs/spec/artifacts.md
 [s13]: docs/spec/jobs-and-tickets.md
 [s15]: docs/spec/integrations.md
-[s17]: docs/v1/17-cockpit.md
+[s17]: docs/spec/cockpit.md
 [n11]: docs/spec/needs-you.md
 [s18]: docs/spec/observability.md
 [s20]: docs/spec/validation.md
 [s21]: docs/spec/self-update.md
-[s22]: docs/v1/22-pets.md
+[s22]: docs/spec/pets.md
 [s23]: docs/spec/local-runs.md
 [s24]: docs/spec/environments.md
 [s25]: docs/spec/supply.md

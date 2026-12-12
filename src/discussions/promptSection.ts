@@ -2,7 +2,7 @@ import type { DiscussionDocument, DiscussionEntry } from '../types.js';
 import { acceptedIdeas, answeredQuestions, notesNewestFirst, sharedEntries, standingDecisions } from './entries.js';
 import { discussionPair, type DiscussionReader } from './reader.js';
 
-// → docs/spec/40-discussions.md#what-agents-read
+// → docs/spec/discussions.md#what-agents-read
 
 const SECTION_BUDGET = 6000;
 

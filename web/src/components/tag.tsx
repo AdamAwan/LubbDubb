@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * `captured` is a meaning rather than a hue name, and deliberately: it is the one state whose colour

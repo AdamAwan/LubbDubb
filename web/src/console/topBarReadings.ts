@@ -4,7 +4,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { age, fmtUsd, relTime } from '../components/util.js';
 import { panelUsage } from '../cockpit/usage.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface EnvironmentsReading {
   value: string;
