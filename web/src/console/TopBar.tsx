@@ -23,7 +23,17 @@ import type { LocalQueueGlance } from '../types.js';
 
 // → docs/spec/cockpit.md
 
-const TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'feed', 'tickets', 'watch', 'local', 'inbox', 'insights'];
+export const NAV_TABS: readonly ConsoleTab[] = [
+  'home',
+  'needs',
+  'prs',
+  'feed',
+  'tickets',
+  'watch',
+  'local',
+  'inbox',
+  'insights',
+];
 
 const NEW_ISSUE_URL = 'https://github.com/AdamAwan/LubbDubb/issues/new';
 
@@ -54,7 +64,7 @@ function Nav({ view, actions }: { view: CockpitView; actions: CockpitActions }):
 
   return (
     <nav className="cn-nav">
-      {TABS.map((tab) => {
+      {NAV_TABS.map((tab) => {
         const badge = navBadge(tab, view);
         return (
           <BareButton

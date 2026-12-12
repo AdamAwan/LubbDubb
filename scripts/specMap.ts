@@ -321,6 +321,66 @@ function report(map: SpecMap): string {
   return `${out.join('\n')}\n`;
 }
 
+interface UnchangedOwner {
+  readonly spec: Spec;
+  readonly paths: readonly string[];
+}
+
+export function unchangedOwners(changed: readonly string[], root = ROOT): UnchangedOwner[] {
+  const code = changed.filter((p) => !p.endsWith('CLAUDE.md'));
+  const map = buildMap(root, code);
+  const touched = new Set(changed.filter((p) => p.startsWith(`${SPEC_DIR}/`)).map((p) => p.slice(SPEC_DIR.length + 1)));
+  return map.specs.flatMap((spec) => {
+    const paths = code.filter((p) => map.owner.get(p) === spec.file);
+    return paths.length > 0 && !touched.has(spec.file) ? [{ spec, paths }] : [];
+  });
+}
+
+function slug(spec: Spec): string {
+  return spec.file.replace(/\.md$/, '');
+}
+
+function someOf(paths: readonly string[], tick: string): string {
+  const shown = paths.slice(0, 3).map((p) => `${tick}${p}${tick}`);
+  return paths.length > 3 ? `${shown.join(', ')} and ${paths.length - 3} more` : shown.join(', ');
+}
+
+export function ownersQuestion(owners: readonly UnchangedOwner[]): string {
+  if (owners.length === 0) return '';
+  const clauses = owners.map((o) => `${someOf(o.paths, '')}, owned by ${slug(o.spec)} (${SPEC_DIR}/${o.spec.file})`);
+  return (
+    `This touches ${clauses.join('; and ')}. ` +
+    `Update ${owners.length === 1 ? 'that spec' : 'each spec'} in this change if behaviour it states changed, or say why not — ` +
+    '"no behaviour change" in one line is an answer.'
+  );
+}
+
+function ownersReport(owners: readonly UnchangedOwner[]): string {
+  const head = '## Owning specs';
+  if (owners.length === 0) return `${head}\n\nEvery spec that owns a changed path changed too.\n`;
+  const rows = owners.map(
+    (o) =>
+      `- **${slug(o.spec)}** (\`${SPEC_DIR}/${o.spec.file}\`) is unchanged; this changes ${someOf(o.paths, '`')}, which it owns.`,
+  );
+  return [
+    head,
+    '',
+    'This pull request changes code whose owning spec it does not touch. If behaviour a spec states changed, update it; otherwise say so in the description. This check reports and does not fail.',
+    '',
+    ...rows,
+    '',
+  ].join('\n');
+}
+
+function owners(args: readonly string[]): string {
+  const given = args.filter((a) => a !== '--markdown');
+  const changed = (given.length > 0 ? given : readFileSync(0, 'utf8').split('\n'))
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+  const found = unchangedOwners(changed);
+  return args.includes('--markdown') ? ownersReport(found) : ownersQuestion(found);
+}
+
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'index') {
@@ -330,10 +390,12 @@ async function main(): Promise<void> {
     const map = buildMap(ROOT, args.length > 0 ? args : undefined);
     const paths = args.length > 0 ? args : map.paths;
     for (const p of paths) process.stdout.write(`${p}\t${map.owner.get(p) ?? '-'}\n`);
+  } else if (command === 'owners') {
+    process.stdout.write(owners(args));
   } else if (command === 'report') {
     process.stdout.write(report(buildMap()));
   } else {
-    process.stderr.write('usage: specMap.ts index | map [path…] | report\n');
+    process.stderr.write('usage: specMap.ts index | map [path…] | owners [--markdown] [path…] | report\n');
     process.exitCode = 2;
   }
 }
