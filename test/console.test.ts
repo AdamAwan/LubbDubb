@@ -1260,9 +1260,9 @@ test('the ask panel closes itself once the row it was drawing is settled', () =>
 });
 
 test('each tab replaces the last, and a selected goal outranks every one of them', () => {
-  assert.ok(render(view({ tab: 'needs' })).includes('cn-ny-focus'), 'Needs you draws its ask');
-  assert.ok(!render(view({ tab: 'tickets' })).includes('cn-ny-focus'), 'a tab replaces the one before it');
-  assert.ok(!render(view({ tab: 'insights' })).includes('cn-ny-focus'));
+  assert.ok(render(view({ tab: 'needs' })).includes('cn-ny-rail'), 'Needs you draws its asks');
+  assert.ok(!render(view({ tab: 'tickets' })).includes('cn-ny-rail'), 'a tab replaces the one before it');
+  assert.ok(!render(view({ tab: 'insights' })).includes('cn-ny-rail'));
 
   const v = goalView();
   for (const tab of ['tickets', 'insights'] as const) {

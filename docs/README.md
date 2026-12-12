@@ -78,7 +78,7 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | [Handled for you](spec/handled.md)           | The small asks the harness answers itself: the fixed list of them, the record, the undo, and the page                                           |
 | [Insights](spec/insights.md)                 | What should you change: vitals, findings, effort, trends, labels, who judges, before and after                                                  |
 | [The look](spec/look.md)                     | How the cockpit is drawn: rounded corners, the calm palette, spacing                                                                            |
-| [Needs you](spec/needs-you.md)               | The home page: the line of goals, their signals, and the ask in front                                                                           |
+| [Needs you](spec/needs-you.md)               | The home page: the line of goals, a numbered stop per ask, the ask rail and the ask modal                                                       |
 | [Pets](spec/pets.md)                         | The vivarium: the eggs an operator's actions drop, hatching, beats, growth, the Pets page and authenticity                                      |
 | [The roadmap panel](spec/roadmap.md)         | The roadmap in the cockpit: stages, features, and why each exists                                                                               |
 | [Usage metrics](spec/usage-metrics.md)       | What a person does with the cockpit: the event registry, every button naming its event, surface reach, and the usage and choice digest sections |
