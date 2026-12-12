@@ -207,6 +207,13 @@ in `.github/workflows/ci.yml` pipes the pull request's diff (`base...head`, from
 checkout) through `npm run spec:owners -- --markdown` into the job summary. It reports and never
 fails the build; it fails once the map has settled and false alarms are rare.
 
+### The recurring audit
+
+> **Not yet built:** nothing runs it yet.
+
+A recurring audit reads the specs whose owned code changed since its last run against that code, as
+a safety net for what the hook, the CI report and the mirror tests miss.
+
 ### Guards
 
 A `CLAUDE.md` sharp edge whose violation a selector or a grep can see is a failing check rather than
