@@ -377,7 +377,7 @@ know — and everything from the declaration onwards is a scripted pass with no 
 | An APM                 | Nothing here stores telemetry, draws a time series, or is somewhere to go and look. It asks a declared question on a schedule and keeps the answers for one goal, for days.                                                                                                  |
 | Anomaly detection      | No baseline is inferred, no threshold is learned, no reading is scored. An expectation is declared or the check does not exist.                                                                                                                                              |
 | An alerting system     | A finding is a bench row on one goal. There is no routing, no severity ladder, no on-call. The team's existing alerts are unaffected and unduplicated.                                                                                                                       |
-| A dispatch input       | Same rule as the rest of `src/environments/`: nothing under `src/dispatcher/` may import it. A regression files a row and draws a card; the route from a reading to new work is an operator's click. → [v1 05](../v1/05-dispatcher.md)                                       |
+| A dispatch input       | Same rule as the rest of `src/environments/`: nothing under `src/dispatcher/` may import it. A regression files a row and draws a card; the route from a reading to new work is an operator's click. → [dispatch](dispatch.md)                                               |
 | A provider integration | An environment's telemetry is a **command**, exactly as its deployed commit is. Application Insights is one answer; the harness holds no opinion and ships no SDK. → [Asking the environment](#asking-the-environment)                                                       |
 | A gate                 | A watch holds nothing by default. It reports, and the close-out carries what it says. One opt-in makes it hold, and it is off. → [What a finding does](#what-a-finding-does)                                                                                                 |
 | A point-in-time read   | A window accumulates and asks _is this behaving_. _Is the data this change writes shaped correctly_ is one reading taken at a moment somebody chose, which is a `state` row on a validation sheet and lives there. → [remote-validation](remote-validation.md#two-lifetimes) |
@@ -640,7 +640,7 @@ exists: what _worked_ would look like, in words.
 
 #### The planner, at plan time, writes a hint
 
-The plan document carries **`watchHint`** ([v1 08](../v1/08-planning.md#the-plan-document),
+The plan document carries **`watchHint`** ([planning](planning.md#the-plan-document),
 `src/plans/planDocument.ts`, its schema in `src/plans/watchHint.ts`), and it is **required** wherever
 `watchNote` is appended — that is, wherever some environment declares a `watch`. It is one of two
 shapes, and a hint carrying both or neither is refused:
@@ -689,7 +689,7 @@ still running.
 
 #### The operator ticks the hint
 
-The hint is a caveat on the approval card ([v1 08](../v1/08-planning.md#what-the-plan-raises-is-acknowledged-not-merely-rendered)),
+The hint is a caveat on the approval card ([planning](planning.md#what-the-plan-raises-is-acknowledged-not-merely-rendered)),
 id `watch`, labelled **How we'll know it worked**, with the intents — one line each, `**signal** · logs —
 The statement job stops timing out`, its `why` in brackets — or `Nothing to watch:` and the `none`
 reason, as its detail (`watchHintDetail`, `src/plans/watchHint.ts`). `planCaveats` raises it from the
@@ -1009,7 +1009,7 @@ This is a deliberate departure from `at`, which passes **nothing** in, and the r
 departure is worth stating because it is the rule that keeps it safe. `at` refuses a parameter
 because an operator's command that never learned about a `{commit}` placeholder would silently
 answer a wider question — the prompt-template failure in another costume
-([v1 05](../v1/05-dispatcher.md#prompt-templates)). A per-goal query is unavoidably a parameter, so instead of
+([dispatch](dispatch.md#prompt-templates)). A per-goal query is unavoidably a parameter, so instead of
 avoiding the failure the harness makes it **observable**:
 
 - the harness appends its own projection to a `kql` query it hands over, carrying the check's id
@@ -1100,7 +1100,7 @@ and the dry run is the backstop that means none of them has to be complete:
   own diff. This covers the case nothing else can.
 - **`schema`**, prose on the environment: what table structured logs land in, what the role names
   are, where properties live. Fifteen lines an operator writes once, appended to the prompt —
-  appended, never interpolated ([v1 09](../v1/09-execution.md)).
+  appended, never interpolated ([execution](execution.md)).
 - **`describe`**, an optional command whose output is cached and appended the same way. A schema
   query, a sample row, whatever answers "what does this look like" on that stack.
 - **The repository.** What an author gets wrong once — a property that arrives as a string and needs
@@ -1303,7 +1303,7 @@ Two ways to answer it, and both land in the same place:
   paste it again and a reading of `unknown` they never meant would stand. → `POST
 /api/watch-asks/:id/answer` ([http-api](http-api.md#post-apiwatch-asksidanswer))
 - **Have Claude run it**: the desktop channel's `watch_reading` tool
-  ([v1 11](../v1/11-mcp-tools.md#the-desktop-channel)) lists the open asks and records an answer. The operator's
+  ([tool-channel](tool-channel.md#the-desktop-channel)) lists the open asks and records an answer. The operator's
   own Claude Code, on their own machine, holds the credential the harness does not, so it can run the
   query with the operator's `sqlcmd` or their client of choice and hand back the rows. It records
   `read_by: 'operator'`, because a person's session ran it under a person's credential.
@@ -1650,17 +1650,17 @@ Three outlets, and no fourth. `src/environments/` is a lens: nothing under `src/
 import it, which is asserted structurally, so a watch **cannot** spend an agent even by accident.
 
 - **A `human_tasks` row** on the goal, naming the check, what it expected, what it read, why the
-  check was declared and the query that read it ([v1 13](../v1/13-jobs-and-tickets.md#human-tasks)). One row
+  check was declared and the query that read it ([jobs-and-tickets](jobs-and-tickets.md#human-tasks)). One row
   per watch that settled or is settling regressed, never one per reading.
 - **The goal page**, which draws every check on every environment whether or not anything is wrong,
   and puts a regressed one on the header's problem strip ([cockpit](cockpit.md#something-wrong-on-the-goal)).
 - **A bug**, through the filing job that already exists (`src/tickets/bugFiling.ts`), behind an operator's
   click. The reading rides as the operator's own report, so the fleet is handed the numbers rather
   than a paraphrase, and the bug is related back to the goal by `IssueCreateInput` rather than by a
-  sentence in a prompt ([v1 13](../v1/13-jobs-and-tickets.md#filing-a-ticket)).
+  sentence in a prompt ([jobs-and-tickets](jobs-and-tickets.md#filing-a-ticket)).
 
 The click is the bound. Arms A and B of a shortfall are put to a person before they happen because
-they spend a fleet ([v1 13](../v1/13-jobs-and-tickets.md)); a watch that filed its own bugs is the same loop
+they spend a fleet ([jobs-and-tickets](jobs-and-tickets.md)); a watch that filed its own bugs is the same loop
 with a log spike as its trigger and nothing on the outside of it.
 
 #### The bench row
@@ -1774,7 +1774,7 @@ asks as a thunk, read only where some environment declares a `holds`.
 
 Built, and the reason it had to be. The activity feed is the obvious place to put a regression, and `deliveryHold` expires a standing
 delivery verdict on **any** world event matching the goal's issue ref
-([v1 03](../v1/03-world-model.md)) — so a watch reading written as one would un-park the goal it just reported
+([world-model](world-model.md)) — so a watch reading written as one would un-park the goal it just reported
 on and hand the finished fix straight back to the fleet to do again. Nothing errors, and the
 re-dispatch of completed work looks like the harness deciding there is more to do. Watch readings
 have their own table and their own wire list, and the cockpit merges them at the feed's door, which
@@ -1886,7 +1886,7 @@ A staged environment adds one block to its `watch`:
 **Query authors are told.** Where any watched environment declares an `exposure`, the watch note a
 watch's author reads (`watchPlanNote`, `src/plans/planning.ts`) appends a paragraph naming it: every query — signal, measure and presence alike — is scoped to traffic on a build carrying
 the change, as that environment's `schema` says to. Appended after the schema prose, never
-interpolated ([v1 05](../v1/05-dispatcher.md#prompt-templates)). Unscoped, "zero failures" may only mean nobody
+interpolated ([dispatch](dispatch.md#prompt-templates)). Unscoped, "zero failures" may only mean nobody
 has upgraded yet. The planner's `watchNote` carries the environments' schema prose and not this
 paragraph: a hint has no query to scope. → [Exposure](#exposure)
 
@@ -2116,7 +2116,7 @@ which grows with the fleet's work and not with time. → [Closing](#closing)
 ### The watch's tests
 
 At the `buildSystem` seam with `FakeEnvironmentObserver` injected beside `FakeEnvironmentProber`
-([v1 19](../v1/19-development.md)), plus unit tests on the pure halves — `test/watchResult.test.ts`,
+([development](development.md)), plus unit tests on the pure halves — `test/watchResult.test.ts`,
 `test/watchDryRun.test.ts`, `test/watchVerdict.test.ts`, `test/watchWindow.test.ts`,
 `test/watchDesk.test.ts` and `test/watchFinding.test.ts`. The ones that earn their place are the silences:
 

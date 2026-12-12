@@ -20,7 +20,7 @@ owns:
 repository, read and shown so that the week somebody spends triaging them gets shorter.
 
 Every other pull request the harness reads is one it can act on: the fleet's own, or one a person put
-on the operator ([v1 07](../v1/07-pull-requests.md#whose-pull-request-is-it)). A bot's is neither. On the
+on the operator ([pull-requests](pull-requests.md#whose-pull-request-is-it)). A bot's is neither. On the
 default `ownWorkOnly` a bot's pull requests never reach the world at all
 ([integrations](integrations.md#what-a-snapshot-is-scoped-to)), and a deployment that turns the filter off to
 see them hands the fleet every other author's work besides. So this is a **second, separate read**,
@@ -65,7 +65,7 @@ of provider coordinates and credentials the rest of the harness does not have.
 time, for when [the risk summary](#the-risk-summary) runs by itself. Empty leaves only the button.
 
 It is deliberately **not** `review.machineAuthors`. That list answers _is this commenter a person_ for
-the review readings ([v1 18](../v1/18-observability.md#telling-a-person-from-a-machine)) and defaults to
+the review readings ([observability](observability.md#telling-a-person-from-a-machine)) and defaults to
 `\[bot\]$`, which on GitHub would sweep in every app that ever opened a pull request. Naming a bot here
 is naming work to be tended; naming one there is classifying a voice.
 
@@ -122,7 +122,7 @@ fixes, base updates, review replies and the merge path all fire on it. Two thing
   and which is what lets Needs you [ask about one in trouble](#one-put-on-you-that-is-in-trouble).
 - **It is not somebody else's.** The provider sets `PullRequest.botAuthored`, and `isSomeoneElsesPr`
   answers no for it, so the cycle does not hide it
-  ([v1 07](../v1/07-pull-requests.md#whose-pull-request-is-it)).
+  ([pull-requests](pull-requests.md#whose-pull-request-is-it)).
 
 It is still **not** `isOurPr`: the harness does not rename it, reap its branch or link it to a work item,
 because the bot owns those. The watch label is the only opt-in, and nothing seeds it — a person adds it.
@@ -144,7 +144,7 @@ dependency, and there are four answers, only one of which is a fix on this branc
 
 `pr-ci-failing` on a pull request with `botAuthored` set appends `dependencyCiBrief`
 (`src/botPrs/ciBrief.ts`) to the CI-fix prompt. It is appended, never interpolated, so a deployment that
-overrides `pr-ci-fix` still gets it ([v1 05](../v1/05-dispatcher.md#what-a-ci-fix-dispatch-carries)). It carries:
+overrides `pr-ci-fix` still gets it ([dispatch](dispatch.md#what-a-ci-fix-dispatch-carries)). It carries:
 
 - the package and the versions it moves between, read from the title and body by
   [`readDependencyUpdate`](#reading-the-update);
@@ -159,7 +159,7 @@ release from the provider for it, as the risk desk does, because a rule cannot w
 
 ### The outcome — `dependency_outcome`
 
-The agent records which answer it reached with `dependency_outcome` ([v1 11](../v1/11-mcp-tools.md)), and for
+The agent records which answer it reached with `dependency_outcome` ([tool-channel](tool-channel.md)), and for
 anything but `adapted` then **escalates**: whether to close the pull request and wait for the next bump,
 or take on the migration, is a person's call. The tool:
 
@@ -169,7 +169,7 @@ or take on the migration, is a person's call. The tool:
 - refuses `upstream-bug` without `upstream_url`: a regression nobody can point at is `unclear`;
 - replaces an earlier outcome on the same head.
 
-It is stored in `bot_pr_outcomes`, one row per (pull request, head) ([v1 14](../v1/14-persistence.md)).
+It is stored in `bot_pr_outcomes`, one row per (pull request, head) ([store](store.md)).
 
 ### The hold
 
@@ -218,7 +218,7 @@ for that pull request is not drawn; the same pull request is never asked about t
 `botPrTroubles(pr)` decides it, off the world alone: the pull request is `botAuthored`, carries
 `attention.assignedToYou`, and either `ciNeedsAttention` (a failing, non-advisory check) or `isConflicted`.
 `assignedToYou` is what makes the cut "nobody is working it": the verdict sets it only when the
-assignment is the court ([v1 07](../v1/07-pull-requests.md#a-pull-request-a-person-put-on-you)), which a watched
+assignment is the court ([pull-requests](pull-requests.md#a-pull-request-a-person-put-on-you)), which a watched
 bot pull request with a concern never is — the fleet is on it. One merely behind its base, or waiting on
 review with green CI, is not in trouble and stays the `assigned` row.
 
@@ -301,14 +301,14 @@ never re-read, a backlog drains in order.
 
 `BotPrRiskDesk` (`src/botPrs/riskDesk.ts`, on `System.botPrRisks`) opens a run two ways:
 
-- **On a schedule.** It is a pulse pass beside `schedules` ([v1 04](../v1/04-harness-cycle.md)), firing when
+- **On a schedule.** It is a pulse pass beside `schedules` ([pulse](pulse.md)), firing when
   `botPrs.riskSchedule` comes round. The next firing is held in memory, computed from the moment the
   harness first saw the expression, so a firing missed while the harness was down is **not made up** on
   boot — the next slot is. An expression that never fires is recorded through `errors.record` once and
   schedules nothing.
 - **On a press.** `POST /api/bot-prs/risk` ([http-api](http-api.md)), the tab's **Summarise risk** button.
 
-Either way the desk lists the bot pull requests **itself**, straight from the provider rather than through the reader's minute of reuse, because the heads a run pins are the ones its verdicts are written against, and it needs the bodies the reading does not ship. On the schedule the pulse does not wait for the assembly ([v1 04](../v1/04-harness-cycle.md)); a press does, and answers with how many it took. Nothing is opened when nothing is unread. **One run is out at a time**, and that is the
+Either way the desk lists the bot pull requests **itself**, straight from the provider rather than through the reader's minute of reuse, because the heads a run pins are the ones its verdicts are written against, and it needs the bodies the reading does not ship. On the schedule the pulse does not wait for the assembly ([pulse](pulse.md)); a press does, and answers with how many it took. Nothing is opened when nothing is unread. **One run is out at a time**, and that is the
 store's: a partial unique index over `bot_pr_risk_runs` in `pending` or `dispatched` refuses a second, so
 it holds across a restart rather than only within one. A press while one is out is a 409.
 
@@ -316,7 +316,7 @@ it holds across a restart rather than only within one. A press while one is out 
 
 Everything the agent reads is fetched by the harness when the run opens and **appended** to the rendered
 `bot-pr-risk` prompt as the run's `briefing` (`riskBriefing`, `src/botPrs/riskBrief.ts`) — never
-interpolated, for the reason every appended brief is ([v1 05](../v1/05-dispatcher.md#prompt-templates)), and never
+interpolated, for the reason every appended brief is ([dispatch](dispatch.md#prompt-templates)), and never
 fetched by the agent, which has no checkout and needs none. Per pull request:
 
 - the package, its versions and the kind of jump, and CI on the head;
@@ -344,13 +344,13 @@ re-reading providers, and what the agent was shown is on file beside what it sai
 
 ### The dispatch — rule `bot-pr-risk`
 
-The rule ([v1 05](../v1/05-dispatcher.md#the-rule-book)) puts one desk agent on the pending run at origin
+The rule ([dispatch](dispatch.md#the-rule-book)) puts one desk agent on the pending run at origin
 `bot-prs:risk:<run id>`. The dispatch claims the row (`pending` → `dispatched`) through the executor, as
 a remote validation run is claimed. There is no cooldown budget and no escalation: a run is one
 assembly, re-proposed each pulse until it dispatches, and it sits at the bottom of the book with the
 Feature desks because it produces no work.
 
-The agent answers with `bot_pr_risk` ([v1 11](../v1/11-mcp-tools.md)) once per pull request. The tool resolves
+The agent answers with `bot_pr_risk` ([tool-channel](tool-channel.md)) once per pull request. The tool resolves
 the run from the task's origin, refuses a number outside the batch, and writes the verdict against the
 head **the agent was shown**, not whatever the head is now — so a push that lands mid-run leaves the new
 head unread. Calling it again for the same pull request replaces the verdict. It answers with the

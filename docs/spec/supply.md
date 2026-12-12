@@ -45,7 +45,7 @@ supply  = inflight + queued                      (goals)
 runway  = supply × medianLeadTime ÷ max(1, cap)  (minutes)
 ```
 
-The median comes off `IssueRun`'s `startedAt → completedAt` ([v1 13](../v1/13-jobs-and-tickets.md)), which is
+The median comes off `IssueRun`'s `startedAt → completedAt` ([jobs-and-tickets](jobs-and-tickets.md)), which is
 the only span that already contains a goal's whole tail — the CI fixes, the review threads, the
 assessment and the write-up that follow its pull request. Agent durations would miss all of it and
 read a goal as twenty minutes of work when it occupies the fleet for three hours.
@@ -86,9 +86,9 @@ that demonstrably completed — the completion being the evidence the fleet was 
 open-ended treatment is spec'd for the standing delivery below and for nothing else.
 
 **A `burn` row is not a hold**, and it is the one worth stating: a burn notice kills nothing
-([v1 18](../v1/18-observability.md)) — the expensive agent carries straight on while the row stands, so the
+([observability](observability.md)) — the expensive agent carries straight on while the row stands, so the
 fleet is working through every minute of it. **An `ask` without a `part_id` is not a hold** either,
-by `HumanTask`'s own rule ([v1 13](../v1/13-jobs-and-tickets.md)): a standalone ask blocks nothing, because
+by `HumanTask`'s own rule ([jobs-and-tickets](jobs-and-tickets.md)): a standalone ask blocks nothing, because
 the agent that filed it gets on with what it can. Only a part is a scheduling node the reconciler
 holds work behind. **A `supply` row is never a hold**: this reading must not describe itself, the
 same rule the debt count follows.
@@ -133,7 +133,7 @@ which is the safe direction for a warning.
 
 The subtraction is recomputed from the tables on every read. A `held_ms` on `issue_runs` would be
 faster and would need an additive `ALTER TABLE`, a `ColumnMigrations` entry and a one-time backfill
-([v1 14](../v1/14-persistence.md#migrations)) — three things that fail silently if any is omitted — to buy a
+([store](store.md#migrations)) — three things that fail silently if any is omitted — to buy a
 walk over a few hundred rows that the pulse and the snapshot already pay for `issue_runs` itself.
 Worse, it would go stale: a hold answered after the run completed changes the answer, and a stored
 column written once would not know.
@@ -144,13 +144,13 @@ nothing, so the observed rate falls towards zero, so the runway computed from it
 infinity — the warning suppresses itself exactly when it is due. Capacity over median lead time is
 self-consistent: it says how fast the fleet drains when saturated, which is the question.
 
-**Median, never mean**, for the burn watch's reason ([v1 18](../v1/18-observability.md)): one nine-day goal in
+**Median, never mean**, for the burn watch's reason ([observability](observability.md)): one nine-day goal in
 the history would drag a mean upward until a fleet with a fortnight of backlog reported a week of
 runway.
 
 ## The buckets
 
-There is no new taxonomy. `issuePickupStatus` ([v1 06](../v1/06-issue-pickup.md)) already sorts every open
+There is no new taxonomy. `issuePickupStatus` ([issue-pickup](issue-pickup.md)) already sorts every open
 issue, and the lens re-reads that one function's answer — it never asks the world a second question
 of its own, which is what stops it and the dispatcher coming to different conclusions about the
 same issue.
@@ -182,7 +182,7 @@ feature must stay quiet.
 
 ### The reservoir counts issues, and a container is a way in
 
-A container (a Feature or an Epic — [v1 06](../v1/06-issue-pickup.md)) is never dispatched at, so it is worth
+A container (a Feature or an Epic — [issue-pickup](issue-pickup.md)) is never dispatched at, so it is worth
 nothing to the fleet on its own. But one watch write on it cascades to every descendant, so it is
 worth reporting: `reservoirContainers` counts the unwatched ones **beside** the reservoir rather than
 adding to it. Its children are already in the reservoir under their own numbers, and counting them
@@ -219,7 +219,7 @@ the one diagnosis of a runway that has gone permanently dark, which is the state
 adopted a repository full of already-closed tickets is in on its first day.
 
 **`unknown` is not folded into anything**, on the reach verdict's grounds
-([v1 24](../v1/24-environments.md#the-three-verdicts)): a deployment two days old and one that has run dry
+([environments](environments.md#the-three-verdicts)): a deployment two days old and one that has run dry
 present identically to anything that rounds "cannot say" down to "nothing left".
 
 **`idleSlots` comes off the pulse's own headroom**, never `cap − inflight`. They are different
@@ -262,7 +262,7 @@ caller free to report a debt the history beside it does not contain.
 
 ## What it files
 
-A `supply` human task ([v1 13](../v1/13-jobs-and-tickets.md)), on `SpendBurnDesk`'s terms: store-only, it
+A `supply` human task ([jobs-and-tickets](jobs-and-tickets.md)), on `SpendBurnDesk`'s terms: store-only, it
 dispatches nobody, holds nothing, and no rule reads what it writes. `healthy` and `unknown` file
 nothing.
 
@@ -337,7 +337,7 @@ and reads `healthy` over a row that is still standing.
 
 - **Paused.** `idleSlots` is zero by definition and nothing here is news to whoever pressed the
   button.
-- **The recovery hold.** No pulse runs at all ([v1 04](../v1/04-harness-cycle.md#the-crash-recovery-hold)),
+- **The recovery hold.** No pulse runs at all ([pulse](pulse.md#the-crash-recovery-hold)),
   and the banner above the console already says so.
 - **Below `minimumRuns`** — on the duration arms only.
 - **`runway.enabled: false`.** Files nothing **and still settles standing rows**, so turning it off

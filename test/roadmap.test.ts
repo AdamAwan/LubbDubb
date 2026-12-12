@@ -62,7 +62,7 @@ test('every started feature has its open work on the finish list', () => {
   const specs = readdirSync('docs/spec');
   for (const stage of ROADMAP) {
     for (const feature of stage.features) {
-      if (feature.spec === null || feature.spec.startsWith('v1/')) continue;
+      if (feature.spec === null) continue;
       const file = specs.find((name) => name === `${feature.spec}.md`);
       assert.ok(file, `${feature.name} names spec ${feature.spec}, which docs/spec/ does not have`);
       if (feature.status !== 'started') continue;

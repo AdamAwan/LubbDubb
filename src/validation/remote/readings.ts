@@ -248,7 +248,7 @@ export class RemoteReadingDesk {
    *   one has not carried the check out — and a `passed` here would be green about something else,
    *   which is the thing this reading exists to refuse.
    * - **Otherwise the row is `captured`**, never `passed`: nobody has looked yet, and a result is
-   *   declared and never derived. → 20-validation.md#states
+   *   declared and never derived. → docs/spec/validation.md#states
    */
   private async withScreen(
     run: RemoteRun,

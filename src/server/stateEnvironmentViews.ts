@@ -86,7 +86,7 @@ export function buildEnvironmentReach(input: {
   }).map((goal) => ({
     ...goal,
     // Folded here rather than in the cockpit, off the same rows the sheet card draws.
-    // → 36-remote-validation.md#the-cockpit
+    // → docs/spec/remote-validation.md#the-cockpit
     environments: goal.environments.map((env) => {
       const sheet = sheetByGoalEnvironment.get(`${goal.goalRef} ${env.environment}`);
       return { ...env, sheet: sheetFold(sheet), noSheet: sheet === undefined ? noSheet(goal.goalRef, env) : null };

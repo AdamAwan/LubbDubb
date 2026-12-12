@@ -17,7 +17,6 @@ keeps them honest, the one gate every change passes, the test seam, and the scri
 
 ## Invariants
 
-- **A document in `docs/v1/` is never edited, added or removed.** A change to inherited behaviour is specified here instead. → [§](#where-a-change-is-specified) · `test/v1Frozen.test.ts`
 - **A spec owns a subsystem, not a change: its title names a thing that exists, and a change edits the spec that owns the behaviour rather than adding one.** → [§](#what-a-spec-is) · _no test_
 - **Each fact has one owner; every other spec links to it.** → [§](#what-a-spec-is) · _no test_
 - **Every spec declares a `summary` and the paths it `owns:` in its frontmatter, every glob there matches a path, and the index in `docs/README.md` is the one that frontmatter generates.** → [§](#the-ownership-map) · `test/specMap.test.ts`
@@ -112,10 +111,8 @@ test can decide whether a diff changed behaviour, so this is asked by the Stop h
 ([below](#what-holds-the-documentation-honest)) rather than held as an invariant.
 
 - Behaviour this specification describes: change the document that describes it.
-- Behaviour no document here describes yet, which `docs/v1/` still does: extend the document here
-  that owns the subsystem, or add one named for that subsystem if none does, and state the behaviour
-  in it outright. Do not edit `docs/v1/`: it is a frozen record, and `test/v1Frozen.test.ts` holds a
-  digest of every file in it and fails on any change.
+- Behaviour no document here describes yet: extend the document that owns the subsystem, or add
+  one named for that subsystem if none does, and state the behaviour in it outright.
 - An invariant gains its test in the change that makes it testable. `_no test_` on a built behaviour
   is a debt, and the "Not yet built" marker at a document's top is removed by the change that makes
   it false.
@@ -233,9 +230,6 @@ the owner's consent. Two hooks hold that, in every Claude Code session in the re
   shell command is judged one part at a time (split at `&&`, `||`, `;`, `|` and new lines), so
   reading the mission and writing another file in one command does not ask. A body passed as a file
   (`body=@file`, `--body-file`) is read from that file.
-
-`docs/v1/` is outside those checks. Its paths go stale as v2 removes what they name, which is why it
-is a record and not a reference.
 
 ## Fresh clone
 

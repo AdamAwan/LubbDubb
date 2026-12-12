@@ -18,7 +18,6 @@ and watch a product lives in that product's own repository.
 
 - **Nothing is dispatched, proposed or raised for a goal unless that goal's supervisor chose it**, except the pass-through acts the configuration names and a goal's plan, which always goes straight to the operator's card ([moves](moves.md#a-plan-goes-straight-to-the-operator)). → [§](#who-decides) · `test/supervisorMoves.test.ts`
 - **The supervisor only ever chooses; the harness validates, ranks, authorizes and records** so a wrong choice costs one refused or wasted attempt and never an unguarded act. → [§](#the-fence) · `test/supervisorMoves.test.ts`
-- **`docs/v1/` is a frozen record and is never edited**; where it disagrees with `docs/spec/` or with the code, it is the one that is wrong. → [§](#what-v2-inherits) · `test/v1Frozen.test.ts`
 - **A table v2 removed is dropped on boot**, `ejections` among them. → [§](#removed) · `test/retiredTableDrop.test.ts`
 - **Only `src/store/` touches SQLite; every other module goes through `Store`.** A second importer of the driver is a second place the schema and its migrations can disagree. → [§](#standing-invariants) · `test/storeModules.test.ts`
 - **At most one agent works a given origin.** The origin de-dup gates every dispatch, so a concern still in flight is never staffed twice. → [§](#standing-invariants) · `test/ruleDispatcher.test.ts`
@@ -219,22 +218,20 @@ Shutdown on `SIGINT`/`SIGTERM`: stop the heartbeat, `agents.interruptAll()` (int
 the next boot can offer those agents for restore), close the MCP server, close the HTTP server, close
 the store, exit 0.
 
-## What v2 inherits
+## The specification
 
-Everything this specification does not describe behaves as v1 specified it: the providers,
-asks, the cockpit, validation and environments. That specification is preserved, frozen, in `docs/v1/`.
+`docs/spec/` is the whole specification: a behaviour of the product is described in the document
+that owns it, or it is not specified ([development](development.md#where-a-change-is-specified)).
 
-- A source comment that cites a numbered spec file (`docs/spec/NN-…`) is citing v1: read the file
-  of that name in `docs/v1/`. v2's specs are named by slug.
-- `docs/v1/` is not maintained. A change to inherited behaviour is specified by adding or extending
-  a document here, never by editing the frozen one.
+- A file under a numbered name (`docs/spec/NN-…`) is a stub pointing at the spec that replaced it;
+  specs are named by slug ([development](development.md#slugs)).
 - The directory notes (`CLAUDE.md` beside the code) stay authoritative for sharp edges.
 
 ## Removed
 
 What v1 had and v2 does not, one line each.
 
-- **Ejection** ([v1 35](../v1/35-ejection.md), all of it): the agent drawer's **Eject…** button and
+- **Ejection**, all of it: the agent drawer's **Eject…** button and
   dialog; the `/api/agents/:id/eject` and `/api/ejections/:id/settle` routes; the `ejection_read`,
   `ejection_note` and `ejection_settle` desktop tools and the plugin's `eject` skill; its holds on the
   dispatcher, executor, job briefs, worktree pool and retention sweep; the pulse's `ejectionExpiries`
@@ -281,28 +278,28 @@ What v1 had and v2 does not, one line each.
   fake, the offering refresh, the `remote_selector_offerings` table (dropped on boot) and the
   `validation_checks.area` and `.expects` columns (rebuilt away); an area is a `suite` step's
   ([remote-validation](remote-validation.md#how-a-check-comes-to-have-an-area)).
-- **The runway band on the Fleet card** ([v1 25](../v1/25-supply.md)): `/api/state` still carries
+- **The runway band on the Fleet card**: `/api/state` still carries
   `runway` and the bench still gets the `supply` row; no page draws the band
   ([supply](supply.md#in-the-cockpit)).
-- **The pool's pages** ([v1 28](../v1/28-cross-fleet-pool.md)): the pool scope on Insights with its
+- **The pool's pages**: the pool scope on Insights with its
   Trend tab, release cards and project picker, and the pool status panel. The digest is still
   published and mirrored, and `GET /api/pool` still answers, with no cockpit reader
   ([pool](pool.md#in-the-cockpit)).
-- **The repo lessons' drafts list on the Causes tab** ([v1 41](../v1/41-repo-lessons.md)): the lessons
+- **The repo lessons' drafts list on the Causes tab**: the lessons
   reading is published to the pool and drawn nowhere ([repo-lessons](repo-lessons.md#did-it-work)).
-- **Setup's `agentMode` write and the `agent` check's `raw` arm** ([v1 26](../v1/26-setup.md)): the
+- **Setup's `agentMode` write and the `agent` check's `raw` arm**: the
   confirm sheet writes `maxConcurrentAgents` alone, and the check reads only whether `claudeCommand`
   runs ([setup](setup.md#the-agent-runtime-check)).
-- **The vivarium strip** ([v1 22](../v1/22-pets.md#the-vivarium)): the enclosure on the rail's floor
+- **The vivarium strip**: the enclosure on the rail's floor
   and on Focus mode's, with its "counting since" date. Pets are still put out and kept, and the Pets
   page still opens from `?tab=pets`; nothing draws the put-out four ([pets](pets.md#the-vivarium)).
-- **The Work tab** ([v1 17](../v1/17-cockpit.md#the-work-tab)): its goal rows, Later fold and the `row`
+- **The Work tab**: its goal rows, Later fold and the `row`
   and `later` place keys; `?tab=inflight` opens Needs you ([needs-you](needs-you.md#the-line)).
-- **The queue card's action bar and the Settings modal** ([v1 17](../v1/17-cockpit.md#the-action-bar)):
+- **The queue card's action bar and the Settings modal**:
   an ask row's acts sit on its card and page ([needs-you](needs-you.md#the-ask-card)), and settings is
   the Config page, which `?settings` still opens ([cockpit](cockpit.md#settings)). The `spend` and
   `reliability` place keys went with the modals they opened.
-- **The `agent:finding` socket frame** ([v1 16](../v1/16-http-api.md#the-websocket)): nothing
+- **The `agent:finding` socket frame**: nothing
   sends it ([http-api](http-api.md#the-websocket)).
 
 ## What is built

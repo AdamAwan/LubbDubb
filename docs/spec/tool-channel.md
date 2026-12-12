@@ -154,7 +154,7 @@ delivering the issue, `conclude_part` for a part agent, `assess_issue` for an as
 - **It records a delivery, not a plan.** `issue_deliveries` already means "what the issue asked for is
   present; schedule nothing further", and `deliveryHold` already gates `eligibleIssues` — the list
   the planner would otherwise be re-dispatched from. `by` is `planner`, a third author beside
-  the assessor and the operator ([06](../v1/06-issue-pickup.md#the-delivery-park-delivered)), so the cockpit and the
+  the assessor and the operator ([issue-pickup](issue-pickup.md#the-delivery-park-delivered)), so the cockpit and the
   close-out card can say who decided it. Nothing is written to the plan graph, and a goal parked this
   way shows no decomposition at all.
 - **`detail` is required, where an assessment's is optional.** An assessor corroborates work the

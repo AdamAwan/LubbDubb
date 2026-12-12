@@ -295,7 +295,7 @@ now. Folded together, one of them is on the wrong schedule, and the windowed one
 When a goal's change needs coverage the suite does not have — **or invalidates coverage the suite
 already has** — the planner declares a part for it: _add end-to-end coverage for checkout with a saved
 card_, or _amend the checkout area to accept the new confirmation step_. It is built, reviewed and
-merged like every other part ([v1 08](../v1/08-planning.md)).
+merged like every other part ([planning](planning.md)).
 
 A part declares the area it covers in an optional `coverage` field on the plan document
 (`src/plans/planDocument.ts`), stored on `plan_parts.coverage` (`src/store/plans.ts`) and carried back
@@ -305,7 +305,7 @@ runner is the area a `suite` step of a test plan written later names, against th
 code ([How a check comes to have an area](#how-a-check-comes-to-have-an-area)). Everything else about
 it is an ordinary part: it produces code, it has per-part `acceptance`, it merges, and
 `partDeclarationNote` (`src/plans/parts.ts`) shows the building agent the area it was asked to cover.
-→ [v1 08](../v1/08-planning.md#the-seven-narrative-fields)
+→ [planning](planning.md#the-seven-narrative-fields)
 
 **Amending an existing spec is the normal case, not a conflict.** A goal that changes behaviour is
 supposed to change the statement of that behaviour, in the same change, reviewed by the same reviewer.
@@ -342,7 +342,7 @@ That makes the **declaration** the decision, which is where it belongs:
   Nothing counts test parts and nothing rewards a longer list.
 - **It is decided once, at plan time**, by whoever is deciding what the goal is made of — not per
   arrival, and not by the harness at a later moment when the cost is already sunk.
-- **It is visible at plan approval and an operator can strike it** ([v1 08](../v1/08-planning.md#the-approval-gate)),
+- **It is visible at plan approval and an operator can strike it** ([planning](planning.md#the-approval-gate)),
   which is what the plan sheet's proof band draws it for ([cockpit](cockpit.md#the-proof-band)).
   That is the pressure valve — a person deciding this goal does not need it — rather than a weaker
   hold every goal skips silently.
@@ -367,7 +367,7 @@ nothing red.
 
 **A replan does not retract a merged test part.** A merged spec is ordinary repository code and the
 part that produced it is closed; a replan that wants it different declares a _new_ part to amend it,
-which is the route any other goal takes to the same file ([v1 08](../v1/08-planning.md#amending-a-running-plan)).
+which is the route any other goal takes to the same file ([planning](planning.md#amending-a-running-plan)).
 
 ### How a check comes to have an area
 
@@ -856,7 +856,7 @@ one was. The sheet's view carries the intent (`RemoteSheetView.intent`), and the
 
 **Ship day.** A sheet with no intent reads as one awaiting its OK. The boot that creates the table writes
 a `consumed` one for every sheet already there, and never again
-([v1 14](../v1/14-persistence.md#when-a-null-means-something)).
+([store](store.md#when-a-null-means-something)).
 
 ### The pin asks whether the work is still there
 
@@ -1233,7 +1233,7 @@ It is read in `resolveTenant` (`src/validation/remote/tenants.ts`), and refused 
 `projectConfigLayer` and `validateOperatorTenants` (`src/environments/policy.ts`).
 
 - **It answers only a `tenantEnv` environment**, and only where the variable is unset or blank — the
-  variable wins, env over file, as in [v1 02](../v1/02-configuration.md#precedence). A `tenant` literal is the
+  variable wins, env over file, as in [configuration](configuration.md#precedence). A `tenant` literal is the
   project's and an `ensureTenant` name is its command's; neither is the operator's to override.
 - **It is a name, and surfaces draw it**, as a variable's value is: the standing, the lock and the
   brief carry `adam` itself — the same footing as a literal `tenant`, which is the shape a failed row
@@ -1241,13 +1241,13 @@ It is read in `resolveTenant` (`src/validation/remote/tenants.ts`), and refused 
 - **Operator layer only.** `lubbdubb.project.json` setting it refuses to boot, naming
   `lubbdubb.config.json`: a tenant in the shared file is one person's handed to everyone. This is why
   it is a map on `remoteValidation` and not a merge of `environments` by name — `environments` is a list
-  that replaces wholesale ([v1 02](../v1/02-configuration.md#precedence)), and merging it by name would change
+  that replaces wholesale ([configuration](configuration.md#precedence)), and merging it by name would change
   how every environment field layers to fix the one per-person value in it.
 - **An entry nothing would read is refused at load** — a name no environment has, one whose
   environment declares no `tenantEnv`, or an empty name. Left alone it would look like it works.
 - **Neither set is `blocked`**, naming the key and the variable; the harness still invents nothing. The
   wording asks for a tenant's _name_ and never for a credential — no secret is a config key
-  ([v1 02](../v1/02-configuration.md#secrets)).
+  ([configuration](configuration.md#secrets)).
 - Read at boot, like `environments`: a change takes a restart.
 
 The two operator acts on a tenant are one route,
@@ -1629,7 +1629,7 @@ row is about it — and a run abandoned through `blocked` keeps no recording.
 `GET /validation-captures/recording/:runId` serves it, capability-signed on the run alone (`remote-recording:<run>`)
 streamed, and answers a byte range so the player can seek ([http-api](http-api.md#byte-ranges)). It
 is deleted `recordingRetentionDays` after the run ended, and `recording` set back to null
-([v1 14](../v1/14-persistence.md#recording-retention)). **The file name is never a parameter**: it is read off the
+([store](store.md#recording-retention)). **The file name is never a parameter**: it is read off the
 run's own row, the capture route's rule. The signed URL reaches the cockpit as
 `RemoteRunView.recordingUrl`, and the sheet card draws a player under the run line.
 
@@ -1668,7 +1668,7 @@ the image they judged; only a reset, which means _nothing to attribute_, clears 
 **A capture is not an artefact URL, and the difference is retention.** The publish command's report
 is the run's, swept on the runner's own schedule; a screenshot a person still has to look at outlives
 the run that took it and is held with the goal's validation directory
-([v1 12](../v1/12-artifacts-and-files.md)). A capture that expired before anybody opened it would leave a row
+([artifacts](artifacts.md)). A capture that expired before anybody opened it would leave a row
 asking for a judgement about an image that is gone.
 
 So `validation_checks.capture` holds a **file name** and never a path or a URL — the resource name's
@@ -1742,7 +1742,7 @@ the sheet reads as a run that answered.
 
 A run is carried out by a dispatched agent, `src/dispatcher/rules/remoteValidation.ts`, a
 `DISPATCH_PIPELINE` entry and a `STAGES` module like any other rule
-([v1 05](../v1/05-dispatcher.md#the-rule-book)). An inline `raw.push` of a `dispatch_*` action would bypass
+([dispatch](dispatch.md#the-rule-book)). An inline `raw.push` of a `dispatch_*` action would bypass
 both the headroom cut and the Up next queue.
 
 **Why an agent at all**, when nothing here asks a model to judge anything: the run needs a checkout at
@@ -1756,7 +1756,7 @@ The listing is the one thing the pinned checkout is worth more than the harness'
 beyond running the suite, and it is why the denominator moved here.
 
 - A **code** agent — a run runs things — in a **read-only checkout**
-  ([v1 09](../v1/09-execution.md#the-read-only-checkout)) leased under `validate-remote/issue/<n>/<runId>`,
+  ([worktrees](worktrees.md#the-read-only-checkout)) leased under `validate-remote/issue/<n>/<runId>`,
   origin `issue:<n>:validate-remote:<runId>`. The name is a lease key and no ref is minted.
 - **Pinned to the deployed commit, never to a branch.** The specs that describe the deployed build are
   the ones in it, and a branch tip describes a product nobody is running.
@@ -1792,10 +1792,10 @@ beyond running the suite, and it is why the denominator moved here.
 
 **A new `issue:<n>:…` origin is declared, with its role, in `src/issueOrigins.ts`**, and
 `validate-remote:<run>` is declared **evidence** beside `validate:`, `validate-failure:` and
-`validate-local:` ([v1 05](../v1/05-dispatcher.md#the-issue-origin-vocabulary)). A run is
+`validate-local:` ([dispatch](dispatch.md#the-issue-origin-vocabulary)). A run is
 evidence about delivered work, not work. Left out it reads as `unrecognised`: it stops expanding under
-a goal's priority flag ([v1 05](../v1/05-dispatcher.md#marking-a-goal-a-priority)) and its spend files under
-"other" rather than the phase it belongs to ([v1 18](../v1/18-observability.md)). Neither is red.
+a goal's priority flag ([dispatch](dispatch.md#marking-a-goal-a-priority)) and its spend files under
+"other" rather than the phase it belongs to ([observability](observability.md)). Neither is red.
 
 `POST /api/issues/:number/remote-validation/:environment/cancel` settles an open run `abandoned`. It
 is required rather than a convenience, `validate-locally/cancel`'s reason: it is how a run is called
@@ -1895,7 +1895,7 @@ the screen has no use for a token that expires.
 The run's agent is launched with a **second MCP server** beside the harness's own, exactly
 as a local validation's is: `localValidation.browser`, one `--mcp-config` document either way, with the
 grant derived in `src/mcp/names.ts` and **server-level** (`mcp__browser`) because that tool set belongs
-to whoever wrote the server ([v1 11](../v1/11-mcp-tools.md#launch-flags), [validation](validation.md#the-browser)).
+to whoever wrote the server ([tool-channel](tool-channel.md#launch-flags), [validation](validation.md#the-browser)).
 There is no browser inside a headless `claude -p`, and without one the agent can invoke the project's
 runner and nothing else.
 
@@ -2003,7 +2003,7 @@ it.
 ### The lens boundary
 
 `src/environments/` is a lens and nothing under `src/dispatcher/` may import it, asserted structurally
-([v1 05](../v1/05-dispatcher.md)). `src/validation/remote/` sits on the same side of that line as far as the
+([dispatch](dispatch.md)). `src/validation/remote/` sits on the same side of that line as far as the
 dispatcher is concerned: **the rule reads the run rows out of the store and imports nothing from
 either directory.** Everything the agent must know reaches it as a rendered string on the prompt, the
 arrangement [post-merge](post-merge.md#who-writes-it-and-when) already makes for the watch's notes.
@@ -2043,13 +2043,13 @@ never re-predicates an index that already exists ([store](store.md)).
 to the listing the run took, before anything is invoked; one takes the path to the report, once, at
 the end. They are the same design made twice — a narrow origin fence, and no field carrying a
 verdict, a selector or a count — and `RULE_TOOLS['remote-validation']` carries both
-([v1 11](../v1/11-mcp-tools.md#which-tools-an-agent-is-advertised)), because a tool granted and advertised to
+([tool-channel](tool-channel.md#which-tools-an-agent-is-advertised)), because a tool granted and advertised to
 nobody is named by a prompt and callable by no agent's own list.
 
 `remote_validation_report`, `src/mcp/tools/remoteValidationReport.ts`, named in
 `MCP_TOOL_NAMES` and built in `buildTools`, classified `point-of-use` and named **only in the
 `remote-validation` prompt's own tool section**
-([v1 11](../v1/11-mcp-tools.md#where-a-tool-is-named-to-the-agent)). An addendum entry would advertise it to
+([tool-channel](tool-channel.md#where-a-tool-is-named-to-the-agent)). An addendum entry would advertise it to
 every planner and part agent in the fleet.
 
 **It has no field an agent could state an outcome in.** It takes where the report landed, where the
@@ -2073,13 +2073,13 @@ That split is what keeps [the runner contract](#the-report-is-the-only-source-of
 rather than aspirational: a tool with a `result` field is a tool through which a model's opinion
 becomes a reading, and the model in this loop has every reason to believe the goal works and no way to
 have watched a spec run. The three fields are asserted on the **derived** `inputSchema` rather than on
-the handler ([v1 11](../v1/11-mcp-tools.md#the-advertised-schema-is-derived-never-written)), because what an
+the handler ([tool-channel](tool-channel.md#the-advertised-schema-is-derived-never-written)), because what an
 agent can say is what it was advertised, and an extra key is rejected rather than ignored.
 
 The field was called `handback` until the three validation paths were given one word for the fact, and
 the old name is **refused by name** rather than ignored as an unrecognised key: the handler answers a
 call carrying it with a message naming `blocked`, `RETIRED_TOOL_NAMES`' rule one layer down
-([v1 11](../v1/11-mcp-tools.md#retired-tools)). `.strict()` would already reject it, but as _unrecognized key_ —
+([tool-channel](tool-channel.md#retired-tools)). `.strict()` would already reject it, but as _unrecognized key_ —
 which reads to an agent as a tool it does not understand rather than as a word that moved.
 
 A `blocked` answer writes **no readings**, leaves every row exactly as it was, and carries the agent's
@@ -2128,7 +2128,7 @@ name** and says which configuration is missing, rather than storing a query noth
 **Neither name is ever deleted once shipped.** A withdrawn tool name goes in `RETIRED_TOOL_NAMES`
 (`src/mcp/names.ts`) and answers with a refusal pointing at what replaced it, because a name that is
 simply gone comes back as an unknown method — a broken channel rather than an out-of-date prompt,
-appearing in no reading at all ([v1 11](../v1/11-mcp-tools.md#retired-tools)).
+appearing in no reading at all ([tool-channel](tool-channel.md#retired-tools)).
 
 **The desktop channel gets neither tool.** That credential is long-lived and lives in a home
 directory, and its guarantee is that there is no code path from a desktop connection to a fleet tool
@@ -2142,7 +2142,7 @@ A new `PromptId`, **`remote-validation`**, in the registry in
 [`docs/prompt-templates/remote-validation.md`](../prompt-templates/remote-validation.md).
 
 **Everything the agent must read is appended to the rendered prompt, never interpolated**
-([v1 05](../v1/05-dispatcher.md#prompt-templates)): the environment's name and its profile alias, the declared
+([dispatch](dispatch.md#prompt-templates)): the environment's name and its profile alias, the declared
 listing and runner commands, the selectors for the confirmed rows, the tenant, the listing, report
 and artefact directories, the deployed commit, and the rules of the run — that the listing is taken
 first and answered with a path, that the report is the only thing that decides anything, that it must
@@ -2174,7 +2174,7 @@ Two notes are appended to prompts that already exist, both rendered strings rath
   because it spreads the same shape, so a discussion that was never handed the bar has the capability
   and not the invitation, and the one correction a person at their keyboard cannot make is the one
   that declares the coverage a goal turned out to need
-  ([v1 08](../v1/08-planning.md#discussing-a-plan));
+  ([planning](planning.md#discussing-a-plan));
 - the **`state_declare` instruction** on the prompt that dispatches work —
   `stateDeclareNote` in `src/plans/planning.ts`, computed in `src/system/system.ts`, threaded through
   `RuleContext` and appended to the `plan-part` rendering, so nothing under
@@ -2247,7 +2247,7 @@ reading no run took — the press's deterministic rows — and on a run that nev
   and the delivery is what parks the goal: writing one un-parks it, settles the close-out obligation
   and declines the validation bench row — the reading deleting the rows it was reported into, with
   delivered work handed back to the fleet.
-  → [v1 14](../v1/14-persistence.md#issue-verdicts-and-the-exclusion-matrix)
+  → [store](store.md#issue-verdicts-and-the-exclusion-matrix)
 - **The sheet writes no issue verdict at all.** The four kinds are conclusion, delivery, shortfall and
   appraisal, and a reading is none of them; what a sheet moves is `validationVerdict`, through the
   check rows, which is the one answer every surface already reads
@@ -2256,7 +2256,7 @@ reading no run took — the press's deterministic rows — and on a run that nev
   hand-rolled `DELETE`.
 - **No reading is ever a `WorldEvent`.** `deliveryHold` expires a standing delivery verdict on **any**
   world event matching the goal's issue ref, so a reading written as one would un-park the goal it
-  just reported on and hand delivered work back to the fleet ([v1 03](../v1/03-world-model.md)). Sheet readings
+  just reported on and hand delivered work back to the fleet ([world-model](world-model.md)). Sheet readings
   have their own table and their own wire list, and the cockpit merges them at the feed's door — which
   is what arrivals and watch readings already do, for this exact reason. It is also what keeps a flaky
   row from ever holding a goal: **no reading creates or clears a hold.**
@@ -2344,7 +2344,7 @@ red. It is settled `abandoned`, with a reason an operator can read afterwards, w
 `remote_runs` keeps its rows for ([Persistence](#persistence)). It is
 [validation](validation.md#the-desk)'s second arm one subsystem over, and it asks the same predicate:
 `isActiveTask` over the task row the flip named, so a turn boundary or a park is not a gone agent
-([v1 10](../v1/10-agent-runtimes.md), [v1 13](../v1/13-jobs-and-tickets.md)).
+([runtime](runtime.md), [jobs-and-tickets](jobs-and-tickets.md)).
 
 It runs **below** the three passes above and **inside the same early return**, so a deployment where
 no environment declares a `validate` block sweeps nothing and — the point of putting it inside rather
@@ -2452,7 +2452,7 @@ beside twenty other rows. **No agent can write it** — nothing in `src/mcp/` to
 **The browser the run's agent drives is `localValidation.browser`, and there is no key here for it.**
 One block, two dispatches ([the browser the run drives](#the-browser-the-run-drives)); it is **live**,
 so an operator who configures one does not restart the harness to use it, and the brief reads it off
-the running config each pulse. → [v1 02](../v1/02-configuration.md), [validation](validation.md#the-browser)
+the running config each pulse. → [configuration](configuration.md), [validation](validation.md#the-browser)
 
 **Every command is declared in committed project config. Env vars carry parameters only.** A command
 sourced from per-machine config moves the mechanism out of the half the project owns and makes what a
@@ -2523,7 +2523,7 @@ throw**.
 `reseed` controls, through `RemoteIntentDesk` and `RemoteRunDesk` exactly as these routes are — so a
 session asked to validate on an environment hands it to the harness rather than running the
 project's runner against the tenant itself. A reseed there is refused until the tenant it destroys is
-named back. → [v1 11](../v1/11-mcp-tools.md#remote-validation-from-the-desktop)
+named back. → [tool-channel](tool-channel.md#remote-validation-from-the-desktop)
 
 **Waiving is not here.** A check the product has moved past is waived through
 `POST /api/issues/:number/validation/:checkId/waive` ([validation](validation.md#routes)), which already
@@ -2533,9 +2533,9 @@ rule.
 
 ## Persistence
 
-→ [v1 14](../v1/14-persistence.md). One new module, `src/store/remoteValidation.ts`, taking a `StoreContext`
+→ [store](store.md). One new module, `src/store/remoteValidation.ts`, taking a `StoreContext`
 and delegated to from `src/store/store.ts` under the same method names
-([v1 14](../v1/14-persistence.md#shape)). `src/store/` stays the only directory that touches SQLite and the
+([store](store.md#shape)). `src/store/` stays the only directory that touches SQLite and the
 writes are synchronous, which is what keeps the harness logic race-free.
 
 | Table                    | One row per                   | Written                                                                                                                                                                                                                                                                                          |
@@ -2641,7 +2641,7 @@ needs `FakeStateReader` and `FakeTenantKeeper`, which are about commands the har
 Three rules hold them honest:
 
 - **Tests build a whole `System`** via `buildSystem(config, opts)` with the fakes injected and
-  `dbPath: ':memory:'` ([v1 19](../v1/19-development.md)). The two remaining seams are `opts` keys —
+  `dbPath: ':memory:'` ([development](development.md)). The two remaining seams are `opts` keys —
   `stateReader`, `tenants` — beside `backend`, `streamSpawner`, `sink`, `gitObserver`,
   `worktrees` and `errorMirror`, each defaulting to its command implementation. **A
   test that configures a `validate` block and injects no `tenants` is the same hazard `stateReader`'s
@@ -2657,7 +2657,7 @@ Three rules hold them honest:
   to discover.
 - **A test that dispatches the run agent must inject `worktrees`.** `config.repoRoot` defaults to
   `process.cwd()`, so without `FakeWorktreeManager` the test leases a slot in your own checkout
-  ([v1 19](../v1/19-development.md#why-a-test-must-not-dispatch-through-the-real-worktree-manager)) — which is
+  ([development](development.md#why-a-test-must-not-dispatch-through-the-real-worktree-manager)) — which is
   `test/CLAUDE.md`'s standing rule for **any** test that dispatches a code agent, and this is one.
 
 **Extending a seam means adding to the interface _and_ its scripted fake in the same change.** All

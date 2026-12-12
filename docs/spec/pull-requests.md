@@ -1758,7 +1758,7 @@ directions, because a human's answer must outrank the seeder just as much as the
 one.
 
 The one thing the seeding will not do is tag a pull request carrying the retired
-`${labelPrefix}-ignore` tag ([06](../v1/06-issue-pickup.md#the-retired-ignore-tag)): everywhere else that
+`${labelPrefix}-ignore` tag ([issue-pickup](issue-pickup.md#one-tag-two-states)): everywhere else that
 label is inert, and this is the single path that could wake the fleet on work somebody parked under
 the old model.
 

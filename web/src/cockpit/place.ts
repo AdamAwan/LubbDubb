@@ -40,7 +40,7 @@ export interface Place extends OrchPlace {
   discussionState: DiscussionEntryState | null;
   configTab: ConfigTab;
   configGroup: string | null;
-  /** Which environment's validation sheet is open on the goal page. → 36-remote-validation.md */
+  /** Which environment's validation sheet is open on the goal page. → docs/spec/remote-validation.md */
   sheetEnvironment: string | null;
   collapsed: number[];
   ticketWatch: TicketWatchFilter;

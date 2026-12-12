@@ -86,7 +86,7 @@ and recording a failure must never throw.
 **A refused dispatch is deliberately not one of these.** `ensure` refusing a lease is a decision the
 harness made and audits as such, and the failure mode worth catching is not the refusal but its
 _repetition_ — which the queue rail derives from `decisions`
-([09](../v1/09-execution.md#a-refusal-that-keeps-repeating)). Recording it here instead would put a hundred
+([execution](execution.md#a-refusal-that-keeps-repeating)). Recording it here instead would put a hundred
 rows an hour of one standing fact into the one list whose shape means "something threw once", in the
 one record an operator clears. What the log does get is the fleet-wide consequence, once: the
 [stalled-fleet watch](pulse.md#when-the-fleet-stops-dispatching) writes one entry per
@@ -177,7 +177,7 @@ Each cycle also records its dispatcher rationale as a `no_op`/`skipped` row deta
 `` `[${source}] ${rationale}` ``, so an idle cycle is as explainable as a busy one.
 
 When any provider served a last-good slice, the detail carries `[stale: <integration ids>]`
-between the source and the rationale ([03](../v1/03-world-model.md#worldsnapshot)). The cycle still decides
+between the source and the rationale ([world-model](world-model.md#worldsnapshot)). The cycle still decides
 — a stale world is the best available one — but the row says what it decided against, because a
 decision that looks wrong months later is most often a decision taken against a world that had
 stopped updating, and the error log recording the provider failure is not what a reader of the
@@ -193,13 +193,13 @@ Only **executed** dispatches count as attempts, because a deferred one never ran
 `EscalationInbox.dismissEscalationsForAgent` also writes decision rows, under the synthetic cycle id
 `agent-lifecycle`, recording why an orphaned escalation was auto-dismissed — whether it was reached by
 a terminal-state listener or by the pulse's `tidyDeadAgents` sweep
-([10](../v1/10-agent-runtimes.md#the-questions-a-dead-agent-leaves-behind)).
+([runtime](runtime.md#the-questions-a-dead-agent-leaves-behind)).
 
 ## The activity feed
 
 `world_events` is the world's counterpart to the decision log: what changed out there, rather than what
 the harness chose. Rows are produced by the pure `diffWorlds` and stamped by the store. See
-[03](../v1/03-world-model.md) for the full event vocabulary and the two rules that shape it (a new object
+[world-model](world-model.md) for the full event vocabulary and the two rules that shape it (a new object
 emits only its appearance; a removal emits nothing).
 
 The very first cycle over a fresh store records **only** the baseline — no diff, no "everything is
@@ -215,7 +215,7 @@ Two sources that must not be conflated, both off the stream transport.
   timestamped `usage_events` row.
 - **The account's usage windows** — every stream agent's `rate_limit_event` carries them, and they
   land in `account_rate_limits` as one row for the fleet
-  ([10](../v1/10-agent-runtimes.md#the-account-usage-windows)) **and** in `rate_limit_readings` as a series
+  ([runtime](runtime.md#the-account-usage-windows)) **and** in `rate_limit_readings` as a series
   ([store](store.md#the-accounts-usage-windows-and-their-history)). The chip reads the row; the
   allowance vital's runway reads the series ([insights](insights.md#vitals)).
 
@@ -382,7 +382,7 @@ work takes — and each covers a blind spot in the others:
 
 - **Spend** is `Agent.costUsd`, folded on from each `result` event.
 - **Steps** is `Agent.steps`, one per `activity` event: the runtime's own statement that the agent
-  did something ([10](../v1/10-agent-runtimes.md#the-session-contract)).
+  did something ([runtime](runtime.md#the-session-contract)).
 - **Runtime** is wall-clock from `Agent.startedAt`, which needs no reporting from the agent at all.
 
 **Spend on its own is blind to exactly the run this exists to catch.** `recordAgentUsage` lands only
@@ -462,7 +462,7 @@ the same judgement as a button on the row ([needs-you](needs-you.md)).
 tell the two apart — a bucket mixes a one-line fix with a goal that touches nine files. Killing on a
 threshold would eventually kill work that was going to land. Lifting on one would be worse: it throws
 away the work in flight and spends more money to redo it. The verdict is a `burn` human task
-([13](../v1/13-jobs-and-tickets.md#human-tasks)): visible, holding nothing, and answered the same two ways
+([jobs-and-tickets](jobs-and-tickets.md#human-tasks)): visible, holding nothing, and answered the same two ways
 a bench row is. What the operator lacked was not the stop button but the prompt to go and look.
 
 **The title carries no figure and the detail carries all of them.** The same dedup that forces one
@@ -485,7 +485,7 @@ A flaky runner, a stale assertion, a missing `.js` extension and a real defect a
 same dollars and the same row everywhere else the harness draws one. `remedies` is the record that says
 **why** the fleet came back to a pull request (`src/remedies/remedies.ts`, `src/store/remedies.ts`).
 
-**The agent that fixed it writes it.** `report_remedy` ([11](../v1/11-mcp-tools.md)) is called at the end
+**The agent that fixed it writes it.** `report_remedy` ([tool-channel](tool-channel.md)) is called at the end
 of a `pr:<n>:ci` or `pr:<n>:comments` dispatch, and the knowledge is at its cheapest exactly then:
 that agent read the failing assertion the harness put in its prompt
 ([pull-requests](pull-requests.md)) and then made the fix. A post-hoc classifier over CI logs would be a
@@ -539,7 +539,7 @@ account landed.
 ### The note a later dispatch carries
 
 `src/remedies/priorRemedies.ts` renders the record back into the prompt of the **next** agent
-dispatched for a red or a review ([05](../v1/05-dispatcher.md#the-rule-book)), which is the half that
+dispatched for a red or a review ([dispatch](dispatch.md#the-rule-book)), which is the half that
 reduces the work rather than merely measuring it. The saving is the one `ciEvidence` already argues
 for — **turns, not bytes**: an agent handed "the last three reds on `format:check` were line endings"
 goes to the formatter, where an agent handed the check name alone reproduces the whole gate to find
@@ -558,7 +558,7 @@ silently cut, exactly as `ciEvidenceNote` names its own: an agent that reads a p
 whole one concludes something from the absence of an entry that was merely trimmed.
 
 The note and the **ask** are separate, and both are appended rather than interpolated
-([05](../v1/05-dispatcher.md#prompt-templates)). The ask — "call `report_remedy` before you finish" —
+([dispatch](dispatch.md#prompt-templates)). The ask — "call `report_remedy` before you finish" —
 renders unconditionally, because the account is the thing being asked for and a fleet with nothing
 recorded yet is the fleet that most needs it. One sentence of it is conditional: where `lessons.minGoals`
 is on, it says the same miss on several goals is what a later agent drafts a fix to the repository
@@ -580,7 +580,7 @@ cannot say it at the right grain: a `pr:<n>:comments` dispatch answers every unh
 pull request at once and files **one** remedy, so `clarity` on that row means "something in this
 round was about naming, comments or structure" and nothing more. The question "how much review time
 goes on code comments, and where in the tree" is a count of **threads**, so it is recorded where
-threads are answered one at a time — on `reply_to_review` ([11](../v1/11-mcp-tools.md#reply_to_review)).
+threads are answered one at a time — on `reply_to_review` ([tool-channel](tool-channel.md#reply_to_review)).
 
 `pr_thread_labels` is the record. Insights reads it ([insights](insights.md)), and so does the
 repo-lesson grouping ([lessons](repo-lessons.md)).
@@ -771,7 +771,7 @@ arithmetic is pinned on a `TimingLedger` built directly (`test/runtimeHealth.tes
 lives in the cockpit's live feed only, so a reload or a drawer opened mid-run starts from the next
 chunk. Nothing derives a fleet-wide "last line" from it: a frame per chunk to every socket is the
 largest traffic the socket could carry, for a line no surface draws. `note_progress` (see
-[11](../v1/11-mcp-tools.md#note_progress)) is the durable, attributed account of what an agent is doing, and
+[tool-channel](tool-channel.md#note_progress)) is the durable, attributed account of what an agent is doing, and
 the harness's progress reading the measured one.
 
 ## Debug logging

@@ -480,7 +480,7 @@ read off deltas ([observability](observability.md)).
   it comes up. It is the one spend figure an operator sees while the money is still being spent, which
   is where the decision to keep it running is made. Absent, not `$0.00`, when nothing was measured.
 - **On the goal**, folded into `Issue.spend` — a local run's origin _is_ the goal, so it attributes by
-  name with no lineage hop ([v1 18](../v1/18-observability.md#per-goal-spend)). The count is
+  name with no lineage hop ([observability](observability.md#per-goal-spend)). The count is
   `IssueSpend.localRuns`, kept apart from `agents` because the goal page prints that figure as
   "Agents" and a local run is not one.
 - **In the 5h/7d gauges and the pets' beats**, because `Store.sumUsageCostSince` adds both tables.

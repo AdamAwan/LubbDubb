@@ -71,7 +71,7 @@ that pass the filter in.
 
 **GitHub's issue sweep being unfiltered is the surprising one.** The ownership label
 looks like a scope and is not: it is read _per issue_ into `labelsAddedByViewer`, which
-is what gates pickup ([v1 06](../v1/06-issue-pickup.md)), while the sweep itself fetches every
+is what gates pickup ([issue-pickup](issue-pickup.md)), while the sweep itself fetches every
 open issue so the harness can see one before anybody labels it.
 
 The [cross-fleet pool](pool.md#only-a-slice-a-fleet-had-to-itself-may-cross)
@@ -104,8 +104,8 @@ until it is. → [bot-prs](bot-prs.md#working-one-as-the-fleets-own)
 
 Both real providers fetch, beside the open pull requests, the ones that have recently **left** the open
 set — `WorldSnapshot.closedPullRequests`. It is the only place a merge is ever seen: the retarget of a
-stacked rung ([v1 07](../v1/07-pull-requests.md)), the branch reap, the landing sweep ([v1 24](../v1/24-environments.md))
-and the closed-PR archive ([v1 14](../v1/14-persistence.md#the-closed-pull-request-archive)) are all fed from
+stacked rung ([pull-requests](pull-requests.md)), the branch reap, the landing sweep ([environments](environments.md))
+and the closed-PR archive ([store](store.md#the-closed-pull-request-archive)) are all fed from
 this one list.
 
 **The window is the ordinary reach; the sweep mark is what makes it a floor rather than a claim.**
@@ -173,7 +173,7 @@ comments created strictly after `since`, oldest first, for pulling them into a d
 `PrAssignCapable` puts a person on a pull request: `addPullAssignee` on GitHub, `addPullReviewer`
 (by identity id, as an optional reviewer) on Azure. It reaches callers as `PrAssignSink`, a
 capability beside `ActionSink` in the same way `IssueImageSink` is. Only the cockpit's assign ask
-writes one ([v1 07](../v1/07-pull-requests.md#asking-who-should-look-at-it)), and a provider without it simply
+writes one ([pull-requests](pull-requests.md#asking-who-should-look-at-it)), and a provider without it simply
 never raises the ask. The same capability finds people to offer past the shortlist, `findAssignees`:
 GitHub's `listAssignees` (every login the repository accepts, filtered locally), Azure's
 `IdentityPicker/Identities` search (the identity id a reviewer is added by). On the read side, both providers report `PullRequest.assignees`: GitHub's
@@ -224,7 +224,7 @@ beside `closeIssue`, with `canReopenIssue()` as its probe in the same optional-c
 `IssueReopenCapable` carries an optional `canReopenIssue()` that `isIssueReopenCapable` asks. On GitHub
 it is `GitHubApi.reopenIssue`; on Azure it is a `System.State` patch to the first of
 `issuePickupStates`, and `canReopenIssue` is false where none is named — a blank state is normalised to
-none once, when the integration is built ([v1 02](../v1/02-configuration.md)).
+none once, when the integration is built ([configuration](configuration.md)).
 
 ### Uploading an image to a ticket
 
@@ -244,7 +244,7 @@ not:
 So `CompositeConnector` exposes it as `IssueImageSink` — `canAttachIssueImage()` beside
 `attachIssueImage()` — and every caller is expected to have a **working** answer for false. The one
 caller is the remote validation capture posting
-([v1 36](../v1/36-remote-validation.md#posting-the-screen-to-the-ticket)): the image where it can be had, a
+([remote-validation](remote-validation.md#posting-the-screen-to-the-ticket)): the image where it can be had, a
 comment carrying a link where it cannot. A caller that treated false as a failure would turn a fact
 about a provider into an incident.
 
@@ -258,7 +258,7 @@ reads, and an image is neither markdown nor HTML. It is the comment that later e
 URL that goes through the ordinary body path.
 
 `PrCloseCapable` closes a pull request **without merging it** — the plan part restart's superseded PR
-([v1 08](../v1/08-planning.md#restarting-a-part)), and nothing else: no rule reaches it, because a reviewable
+([planning](planning.md#restarting-a-part)), and nothing else: no rule reaches it, because a reviewable
 pull request is only ever closed because a person said so. Its own capability rather than a method on
 `PrMergeCapable` for `IssueCloseCapable`'s reason — merging and abandoning are different operations
 reached through different fields, and a provider may have one without the other. Both providers here
@@ -274,7 +274,7 @@ is false.
 `TicketHistoryCapable` lists the tracker's items **across states**, which nothing else here does, and
 that is precisely why it is its own capability rather than a widening of `snapshot()`. The snapshot is
 _the world the harness acts on_, and that is open items by definition — a rule that could see a closed
-one would eventually act on it. This reads history for [the ticket mirror](../v1/14-persistence.md#the-ticket-mirror),
+one would eventually act on it. This reads history for [the ticket mirror](store.md#the-ticket-mirror),
 and it is narrowed **exactly as each provider's own open listing is**: `workItemTag` and
 `workItemAssignedTo` on Azure, nothing on GitHub. The mirror therefore always holds the population the
 harness works, never a wider one — and on GitHub, where there is no issue-side assignee filter
@@ -291,7 +291,7 @@ silence). It is also why the mirror's one-month floor is a floor rather
 than a cut — asking by last-changed brings back older items that are still alive.
 
 `IssueCloseCapable` **closes** a tracker item — the plan back-out's "this is not really an issue"
-([v1 08](../v1/08-planning.md#backing-out-of-a-plan)). Its input is the number and a reason in the two
+([planning](planning.md#backing-out-of-a-plan)). Its input is the number and a reason in the two
 readings every tracker distinguishes (`completed` / `not_planned`); the operator's words are a
 separate `upsertIssueComment`, because a close reason is a provider's own two-word vocabulary and
 prose does not fit in it. It is its own capability rather than a method on `WorkItemStateCapable` for
@@ -300,7 +300,7 @@ prose does not fit in it. It is its own capability rather than a method on `Work
 belongs to the project's process template rather than to the harness.
 
 So Azure is capable **only where the deployment has said the words**: `issueCompletedState` and
-`issueNotPlannedState` ([v1 02](../v1/02-configuration.md#closing-an-item)) name the state each of the two
+`issueNotPlannedState` ([configuration](configuration.md#closing-an-item)) name the state each of the two
 reasons moves the work item to, and `closeIssue` is that one `System.State` patch. This is the one
 capability whose probe is not purely structural — `IssueCloseCapable` carries an optional
 `canCloseIssue()`, and `isIssueCloseCapable` asks it, so an integration that _could_ close but has
@@ -314,7 +314,7 @@ failure and says the item is still open, rather than closing it into the other r
 
 `IssueCreateCapable` **creates** a tracker item — the seam the four filing arms had no answer for, so
 each of them composed a `gh`/`az` command as a string and spent a desk agent typing it back
-([v1 13](../v1/13-jobs-and-tickets.md#filing-a-ticket)). Its input is provider-neutral and every provider
+([jobs-and-tickets](jobs-and-tickets.md#filing-a-ticket)). Its input is provider-neutral and every provider
 answers the parts it has:
 
 | Field       | GitHub                                                    | Azure DevOps                                                                                                                           |
@@ -362,15 +362,15 @@ decision — made once, in `GET /api/issues/filing-target`
 ([http-api](http-api.md#get-apiissuesfiling-target)).
 
 `PrBaseUpdateCapable` merges a pull request's **base into it** — the arm of rule `pr-base-update` that
-costs no agent ([v1 05](../v1/05-dispatcher.md#pr-base-update--two-arms)). GitHub implements it with
+costs no agent ([dispatch](dispatch.md#pr-base-update--two-arms)). GitHub implements it with
 `PUT /repos/{owner}/{repo}/pulls/{n}/update-branch`; **Azure DevOps has no equivalent and does not
 implement it**, which is exactly the asymmetry a per-capability interface exists for. Note that it is
 _not_ `PrBaseCapable`: one changes which branch a pull request merges into, the other merges that
 branch in.
 
 `CiCheckRequeueCapable` queues a **fresh run of an expired CI check** — the arm of rule `pr-ci-gate`
-that costs no agent ([v1 05](../v1/05-dispatcher.md#pr-ci-gate-a-check-that-waits-rather-than-fails),
-[v1 09](../v1/09-execution.md#requeue_ci_check--the-expired-build-without-an-agent)). **Only Azure implements
+that costs no agent ([dispatch](dispatch.md#pr-ci-gate-a-check-that-waits-rather-than-fails),
+[execution](execution.md#requeue_ci_check--the-expired-build-without-an-agent)). **Only Azure implements
 it**, and only because only Azure has the state: a blocking build policy that sits `queued` forever
 with nothing in flight. It is deliberately not a method on `CiEvidenceCapable`, the other per-check
 provider call — that one reads a failure, this one writes. `ok: false` covers one case more than
@@ -387,12 +387,12 @@ not the source-control one, because the write is a work-item PATCH: Azure derive
 to open a pull request already linked. The artifact id is `{projectId}/{repositoryId}/{prId}` encoded
 into a single vstfs path segment, so both GUIDs are resolved (and cached for the client's life)
 rather than the configured names used. A duplicate relation comes back as a 400 and is absorbed;
-anything else — a PAT without **Work Items (write)** — surfaces. → [v1 07](../v1/07-pull-requests.md#linking-the-work-item)
+anything else — a PAT without **Work Items (write)** — surfaces. → [pull-requests](pull-requests.md#linking-the-work-item)
 
 `CiEvidenceCapable` is the one that reads rather than writes, and it is here because it is asked per
 act rather than per pulse. It fetches the **failing output** of a red check so a CI-fix dispatch
 carries the assertion instead of only the check's name — see
-[v1 05](../v1/05-dispatcher.md#what-a-ci-fix-dispatch-carries) for what is done with it, and `src/ci/ciEvidence.ts`
+[dispatch](dispatch.md#what-a-ci-fix-dispatch-carries) for what is done with it, and `src/ci/ciEvidence.ts`
 for why the excerpt is shaped the way it is. Both providers implement it, and both cover their own
 job system and not their third-party status channel:
 
@@ -428,15 +428,15 @@ Implements both seams:
   `updatePrBranch` answers `{ok: false}` instead: it is the outbound act with a second way to get
   done (the code agent the rule falls back to), so a provider without the endpoint is a configuration
   rather than a fault, and throwing would fill an Azure deployment's Errors panel with a fact about
-  its provider. → [v1 09](../v1/09-execution.md#update_pr_branch--the-base-merge-without-an-agent)
+  its provider. → [execution](execution.md#update_pr_branch--the-base-merge-without-an-agent)
   `linkWorkItem` answers it for the mirror-image reason: on GitHub the link is **already made**, by the
   reference in the body, so there is nothing to do and nothing failed. Its caller writes no
   `pr_work_item_links` row for an `ok: false`, which is what keeps the retry alive if that deployment
-  ever moves to Azure. → [v1 07](../v1/07-pull-requests.md#linking-the-work-item)
+  ever moves to Azure. → [pull-requests](pull-requests.md#linking-the-work-item)
   `requeueCiCheck` is the third, for `updatePrBranch`'s reason word for word: rule `pr-ci-gate`
   dispatches a code agent for the gate when the write is unavailable, so a provider without the operation — GitHub, which has no expired-policy state to
   begin with — is a configuration rather than a fault.
-  → [v1 09](../v1/09-execution.md#requeue_ci_check--the-expired-build-without-an-agent)
+  → [execution](execution.md#requeue_ci_check--the-expired-build-without-an-agent)
 - **`resolveRefUrl(ref)`** — the first `RefResolvable`, or `null`.
 - **`listTicketHistory(since)`** — the first `TicketHistoryCapable`, or `[]`. The **second** routed
   read that answers rather than throwing, for `readCiFailureEvidence`'s reason: the mirror it fills is
@@ -449,7 +449,7 @@ Implements both seams:
   null is a tracker with no such concept at all. `AreaPathDirectory` (`src/intake/areaPaths.ts`) is
   what calls it, from the pulse and under its own TTL, because both its readers — the `appraise_issue`
   argument schema and the state snapshot — are synchronous.
-  → [v1 06](../v1/06-issue-pickup.md#where-the-goal-belongs-the-placement-proposals-issue-463)
+  → [issue-pickup](issue-pickup.md#where-the-goal-belongs-the-placement-proposals)
 - **`canPlaceWorkItem()` / `setWorkItemParent` / `setWorkItemAreaPath`** — where a work item sits on
   the backlog. **One capability for the two writes**, unlike every split above and for the mirror of
   their reason: those exist because GitHub genuinely has one half and not the other, and these two are
@@ -504,13 +504,13 @@ ticket body and the opened PR body — and every one of them reaches a provider 
 surfaces that exist _and_ the ones added later.
 
 **A pull request body signs itself, once.** It is the one surface that already carries a line saying
-who opened it — the footer's automation note ([v1 07](../v1/07-pull-requests.md#the-footer)) — so the footer
+who opened it — the footer's automation note ([pull-requests](pull-requests.md#the-footer)) — so the footer
 writes the marker and takes the sign-off's own trailing clause (`signOffTail`), and `signed()` then
 leaves the body alone; signed twice, a reviewer would meet two rules and two robot lines under a
 two-line description, the second calling a pull request body a comment. Six call sites each remembering to sign is six that
 can quietly become five, on a comment that reads perfectly and is attributed to the wrong author.
 Same reasoning as appending to a rendered prompt rather than interpolating into it
-([v1 05](../v1/05-dispatcher.md#prompt-templates)).
+([dispatch](dispatch.md#prompt-templates)).
 
 **Only prose is signed.** A label, a merge, a title rewrite, a state transition and a branch delete
 are _acts_: they carry no voice for a reader to mistake for a human's, and a footer is not a thing
@@ -660,7 +660,7 @@ Behaviour worth knowing:
   the pull request on its own machines and answers `202` with a job message rather than a commit, so
   there is nothing to return: the next snapshot is what reports the branch no longer behind. A refusal
   (`422` — the head moved, or the merge is not in fact clean) throws, which is the signal the harness
-  falls back to a code agent on. → [v1 09](../v1/09-execution.md#update_pr_branch--the-base-merge-without-an-agent)
+  falls back to a code agent on. → [execution](execution.md#update_pr_branch--the-base-merge-without-an-agent)
 - **A review thread is handled when the reviewer resolved it, or when the fleet answered it** — the
   same two arms as the Azure provider, because both trackers carry a real resolution verdict. Whether
   the fleet answered is a row in `pr_replies_sent`, never the reply's author
@@ -685,26 +685,26 @@ Behaviour worth knowing:
   snapshot uses, so a caller holds only the root comment id and a fixture knows one id fewer. A
   thread already resolved returns without mutating.
 
-- Auth is `GITHUB_TOKEN` only; `github.owner`/`github.repo` are required. See [v1 02](../v1/02-configuration.md).
+- Auth is `GITHUB_TOKEN` only; `github.owner`/`github.repo` are required. See [configuration](configuration.md).
 
 **A pull request assigned to you** is `assignees[].login` off the list payload, matched against the
 viewer — so `viewerAssignment` is `assignee` or absent, and it costs no request of its own. Requested
 reviewers are deliberately **not** read on this provider: a review request is a different obligation,
 and under a team review rule it is one the operator's whole org shares. The same match widens the
 `prAuthor` filter, since a pull request that never enters the world cannot report anything
-([v1 02](../v1/02-configuration.md#ownworkonly)).
+([configuration](configuration.md#ownworkonly)).
 
 **Whose pull request it is** is that same `user.login` against the viewer, reported as
 `viewerAuthored` — on the closed-PR window too, because the branch reap acts on that list. It is what
 keeps the fleet off the assigned pull requests the widened filter just admitted, and a provider that
 does not resolve it costs the operator that gate silently
-([v1 07](../v1/07-pull-requests.md#whose-pull-request-is-it)).
+([pull-requests](pull-requests.md#whose-pull-request-is-it)).
 
 **Who opened it** is `user.login` off the same list payload, and **whether the viewer has already
 approved** is their own latest review in `listPullReviews` — the read the snapshot already makes for
 `computeApproved`, asked of one reviewer rather than all of them. Latest-per-reviewer, on the same
 three states that move a stance, so a later `CHANGES_REQUESTED` takes an earlier approval back. Both
-are for the assignment row alone ([v1 07](../v1/07-pull-requests.md#a-pull-request-a-person-put-on-you)), and
+are for the assignment row alone ([pull-requests](pull-requests.md#a-pull-request-a-person-put-on-you)), and
 neither costs a request.
 
 ## The `azure` provider
@@ -729,19 +729,19 @@ Behaviour worth knowing:
   everyone in that team. Group identities also arrive as `vstfs:///…` descriptors rather than UPNs, so
   the match fails twice over, and the flag is checked anyway rather than relying on that. The
   comparison is case-insensitive, because a UPN is. The same match widens the `prAuthor` filter
-  ([v1 02](../v1/02-configuration.md#ownworkonly)).
+  ([configuration](configuration.md#ownworkonly)).
 - **Whose pull request it is.** `createdBy.uniqueName` against the viewer's UPN, case-insensitively,
   reported as `viewerAuthored` — on the closed list as well as the active one, because the branch reap
   acts on that. Compared on the UPN and never on `displayName`, which is a label two people can share.
   This is the gate that keeps the fleet off the pull requests the widened reviewer match just admitted
-  ([v1 07](../v1/07-pull-requests.md#whose-pull-request-is-it)).
+  ([pull-requests](pull-requests.md#whose-pull-request-is-it)).
 - **Who opened it, and whether you have answered.** `createdBy.displayName` (the UPN behind it, and
   nothing where Azure reports neither) becomes `PullRequest.author`; the viewer's own vote of 10 or 5
   in the same reviewer list becomes `viewerApproved`, and every non-group reviewer's vote of 10 or 5
-  becomes `approvals` (name only — Azure keeps no time for a vote; [v1 07](../v1/07-pull-requests.md#what-a-merge-ask-shows)). **Their vote, never `computeApproved`'s fold** —
+  becomes `approvals` (name only — Azure keeps no time for a vote; [pull-requests](pull-requests.md#what-a-merge-ask-shows)). **Their vote, never `computeApproved`'s fold** —
   a pull request a colleague approved is still waiting on the review this operator was asked for, and
   reading the aggregate would clear their row on somebody else's answer. Both are read for the
-  assignment row alone ([v1 07](../v1/07-pull-requests.md#a-pull-request-a-person-put-on-you)), off the payload
+  assignment row alone ([pull-requests](pull-requests.md#a-pull-request-a-person-put-on-you)), off the payload
   the filter already reads.
 - **CI status comes from branch-policy _evaluations_, not the PR `statuses` endpoint.** That endpoint
   returns every status ever posted across _all_ iterations, so a stale `failed` from a superseded push
@@ -770,7 +770,7 @@ Behaviour worth knowing:
   cannot merge and send an agent the CI-fix prompt to investigate a failure that does not exist. The
   one thing it moves is `classifyWatchedChecks`, which watches an expired check with no `ci.checks`
   rule naming it, so rule `pr-ci-gate` acts on it
-  ([v1 07](../v1/07-pull-requests.md#ci-checks), [v1 05](../v1/05-dispatcher.md#pr-ci-gate-a-check-that-waits-rather-than-fails))
+  ([pull-requests](pull-requests.md#ci-checks), [dispatch](dispatch.md#pr-ci-gate-a-check-that-waits-rather-than-fails))
   rather than the pull request reading `elsewhere` / "CI is still running" indefinitely.
 - **The evaluation's own id is carried too, as the check's `requeueRef`** — the handle a requeue is
   addressed to, and set only beside `expired`, which is the only state a fresh run answers. That is
@@ -784,7 +784,7 @@ Behaviour worth knowing:
   `ok: false` for that, which is what sends the gate back to the agent it always had rather than
   leaving it waiting on a build nobody started. An evaluation that arrives without an id carries no
   `requeueRef` at all, which reads the same way.
-  → [v1 09](../v1/09-execution.md#requeue_ci_check--the-expired-build-without-an-agent)
+  → [execution](execution.md#requeue_ci_check--the-expired-build-without-an-agent)
 - **Resolving a thread is a PATCH on the thread with `status: 'fixed'`**, not a write on a comment:
   Azure's resolution verdict lives on the thread, and `fixed` is one of the four statuses the resolved
   arm of `buildUnresolvedComments` already reads — so a thread the harness resolves settles on the
@@ -839,7 +839,7 @@ field cannot be updated more than once in the same update` — so a two-op `remo
   `errorPolicy: 'omit'` keeps one unreadable id from faulting a batch, and an id that comes back
   unread is dropped rather than rendered as a number — but an unreadable _parent_ leaves
   `Issue.parent` `undefined`, never `null`, so it cannot be mistaken for an orphan
-  ([v1 03](../v1/03-world-model.md#relations)). A hydration failure is recorded through `errors` and then
+  ([world-model](world-model.md#relations)). A hydration failure is recorded through `errors` and then
   dropped: the issues still ship without relations, because losing the annotation is cheaper than
   losing the world.
 - **Closed PRs** use `queryTimeRangeType=closed` + `minTime` with `status=all`: one request covering
@@ -888,7 +888,7 @@ forms all show Repro Steps and not Description — and every other type, includi
 never heard of, in `System.Description`. The two halves stay symmetrical because the read folds in
 both fields whatever the type: a filed Bug reads back as its Repro Steps under a "Repro steps"
 heading, never as an empty body. The same rule is what the operator-instruction amend commands name
-([v1 06](../v1/06-issue-pickup.md)): an agent is told to read every field and to write the amended body back
+([issue-pickup](issue-pickup.md)): an agent is told to read every field and to write the amended body back
 with `az boards work-item update --fields`, into Repro Steps for a Bug and Description otherwise —
 never to read `System.Description` alone.
 
@@ -905,7 +905,7 @@ rate-limited request. Two mechanisms cut it, and they are deliberately different
   has already paid for. A caller that finds its token unmoved reuses what it holds and issues
   nothing. Entries are bounded, dropped for entities that have left the active/open set, and expire
   on the bound their **lane** gives them — a minute for a pull request something is happening to,
-  five for one nothing is ([v1 04](../v1/04-harness-cycle.md#hot-and-cold)). The cache states no window of its
+  five for one nothing is ([pulse](pulse.md#hot-and-cold)). The cache states no window of its
   own: a constant there and a lane above it would be two clocks for one decision, and the shorter
   would silently win.
 
@@ -915,7 +915,7 @@ rate-limited request. Two mechanisms cut it, and they are deliberately different
     harness's own `setWorkItemTag` writes included. So an item whose `changedAt` has not moved cannot
     fold to a different answer, and `listWorkItemUpdates` is pure cost. The care is not incidental:
     `labelsAddedByViewer` gates pickup fleet-wide, and a wrong empty answer stops every dispatch with
-    nothing going red ([v1 06](../v1/06-issue-pickup.md)). An item Azure reported _without_ a `changedAt` is
+    nothing going red ([issue-pickup](issue-pickup.md)). An item Azure reported _without_ a `changedAt` is
     therefore never gated and never cached — it is read afresh every pulse, which costs a request and
     can only be right.
   - **Branch-policy evaluations are gated on two things at once.** The head commit is not a token for
@@ -1036,7 +1036,7 @@ rejects, and the cycle is recorded as failed rather than deciding against a worl
 vanished. The next pulse tries again.
 
 **A degraded slice sets `stale: true` on the `WorldSlice`**, and `CompositeConnector` folds those
-into `WorldSnapshot.staleSources` ([v1 03](../v1/03-world-model.md#worldsnapshot)). Without the mark, a cycle deciding against a world several
+into `WorldSnapshot.staleSources` ([world-model](world-model.md#worldsnapshot)). Without the mark, a cycle deciding against a world several
 hours old is indistinguishable from a cycle deciding against a world that simply had not changed —
 including in the decision log, which is the record an operator reads when the harness does something
 that looks wrong. The error log carries the failure and the decision log carries the caveat,
@@ -1105,7 +1105,7 @@ can. Four things do that, and they are read in this order.
   - Some fields no token covers: `mergeable_state` turns `behind`/`dirty` because the _base_ branch
     advanced, and an issue gains a cross-reference because a pull request elsewhere named it —
     neither touches the entity's own `updated_at`. Rather than reuse those forever, **every entry
-    expires**, on the bound its [lane](../v1/04-harness-cycle.md#hot-and-cold) gives it: a minute for an
+    expires**, on the bound its [lane](pulse.md#hot-and-cold) gives it: a minute for an
     entity something is happening to, five for one nothing is. The cold default is the idle
     heartbeat, so nothing is staler than an idle fleet's reading, the hot handful are five times
     fresher, and everything the faster pulse adds is a read, not a blind spot. The cache is also
@@ -1148,7 +1148,7 @@ reason the snapshot's cost is worth this much attention.
 ### What the cadence costs
 
 The default pulse is 30s busy / 5 minutes idle, and the honest question about that is what an hour of
-it spends. The lane split ([v1 04](../v1/04-harness-cycle.md#hot-and-cold)) makes the answer depend on the
+it spends. The lane split ([pulse](pulse.md#hot-and-cold)) makes the answer depend on the
 _shape_ of the fleet rather than only its size, so here it is per entity, per hour, at the defaults
 (120 pulses in a busy hour; hot backstop 60s, cold 300s).
 
@@ -1235,7 +1235,7 @@ The trigger for revisiting is concrete: GitHub records a notice on **every** rat
 recovered or not, precisely because it is the early warning that the read has outgrown its heartbeat.
 Those notices standing in the Errors panel are the signal, and the levers to reach for first are
 `coldReadMaxAgeMs` and `heartbeatIntervalMs` — both config, both the operator's
-([v1 02](../v1/02-configuration.md#the-cadence-keys)).
+([configuration](configuration.md#the-cadence-keys)).
 
 **CI evidence is deliberately not part of that budget.** The failing output of a red check is fetched
 when a CI-fix agent is actually dispatched — one or two requests per failing check, once, in the

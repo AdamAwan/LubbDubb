@@ -84,9 +84,7 @@ function Feature({ feature }: { feature: RoadmapFeature }): JSX.Element {
           {feature.spec !== null && (
             <>
               <dt>Spec</dt>
-              <dd className="cn-rm-spec">
-                {feature.spec.startsWith('v1/') ? `docs/v1/ ${feature.spec.slice(3)}` : `docs/spec/ ${feature.spec}`}
-              </dd>
+              <dd className="cn-rm-spec">{`docs/spec/ ${feature.spec}`}</dd>
             </>
           )}
         </dl>

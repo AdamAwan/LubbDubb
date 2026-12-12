@@ -88,21 +88,21 @@ advertisements an hour is not traffic worth saving to buy that.
 
 ### The check is on the cycle's critical path
 
-The `updates` pass sits in the [reconcile phase](../v1/04-harness-cycle.md#the-pulse-registry), which is the
+The `updates` pass sits in the [reconcile phase](pulse.md#the-pulse-registry), which is the
 first `runPulse` of every cycle, well before `dispatcher.decide` — and `UpdateDesk.check` queues
 behind its own in-flight promise, so a check that never settles takes every later one with it. It is
 there because a fifteen-minute floor makes it nearly free and because the standing it writes is read
 by the same cycle's asks.
 
 What makes that safe is that nothing it awaits is unbounded: every `runGit` call carries a deadline
-([09](../v1/09-execution.md#a-git-that-never-exits)), and `readBuildStanding` funnels a rejection into
+([git](git.md#a-git-that-never-exits)), and `readBuildStanding` funnels a rejection into
 `gitOrNull`'s null or an `unavailable` reading. A git that hangs would not fail, so nothing would catch
 it, and the cycle awaiting it would never return
-([04](../v1/04-harness-cycle.md#when-a-cycle-does-not-come-back)).
+([pulse](pulse.md#when-a-cycle-does-not-come-back)).
 
 ### Why this is not on `GitObserver`
 
-[09](../v1/09-execution.md#worktrees) documents that seam as read-only and **fetch-free**, so its callers
+[worktrees](worktrees.md#worktrees) documents that seam as read-only and **fetch-free**, so its callers
 own how often the remote is touched. This asks a different question about a different repository and
 owns its own network policy, so it is a separate reader rather than a method there.
 
@@ -356,7 +356,7 @@ hidden silently; the line above the commands says what to run to get the button 
 `RecoveryDesk.settleUpgrade`, called from `main.ts` after `detect` and before the boot cycle. Under
 `applying`, and only under it, each orphan that is **`interrupted` and restorable** is restored
 without anyone being asked. Everything else falls to the ordinary recovery panel and still holds the
-pulse ([10](../v1/10-agent-runtimes.md#auto-restore-after-an-upgrade)).
+pulse ([runtime](runtime.md#auto-restore-after-an-upgrade)).
 
 Two fences, both load-bearing:
 
@@ -369,7 +369,7 @@ Two fences, both load-bearing:
 The verdict was decided **before** the shutdown, not here: an operator who pressed apply with agents
 running was told in the refusal they overrode that those agents come back. This is the second half of
 a decision already taken, not the harness deciding on its own — which is the thing
-[10](../v1/10-agent-runtimes.md) exists to have stopped doing.
+[runtime](runtime.md) exists to have stopped doing.
 
 The intent is cleared once this has run, so a second restart restores nothing.
 
@@ -414,7 +414,7 @@ with rows still claiming to be live.
 
 The handler stops the harness first, so no new cycle starts, and closes the store last, after
 waiting — at most ten seconds — for a cycle a route had already started to finish
-([04](../v1/04-harness-cycle.md#a-route-starts-its-cycle-and-replies)).
+([pulse](pulse.md#a-route-starts-its-cycle-and-replies)).
 
 ## The project reading
 

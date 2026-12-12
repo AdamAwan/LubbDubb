@@ -950,7 +950,7 @@ The chain a dispatch resolves through is then three levels, in `resolveAgentProf
 - **The pin is keyed on the origin, never on the run.** That is what keeps `resolveAgentProfile` pure:
   a retry runs the same profile, a re-dispatch resolves the same one, and a boot-resumed agent
   re-launches on what its task row stored. Escalating on attempt count would break all three, and is a
-  separate argument — see [10](../v1/10-agent-runtimes.md#launch-arguments).
+  separate argument — see [runtime](runtime.md#launch-arguments).
 - **It wins in both directions.** A pin is not an escalation; the same mechanism pins one noisy goal to
   the cheapest profile. The word is _pin_, not _bump_, for exactly that reason — you name a profile,
   not a direction.
@@ -988,7 +988,7 @@ vocabulary cannot be told.
 **A proposal that differs from what is already standing holds the funnel** until it is answered
 (from a `workable` appraisal the harness answers it itself, straight after the verdict, and shows it
 with an undo — [below](#a-proposal-is-taken-without-asking-and-can-be-put-back)),
-as a second arm on `appraisalHold` — see [06](../v1/06-issue-pickup.md). Blocking rather than informing, for the
+as a second arm on `appraisalHold` — see [the second arm](#the-second-arm-an-unanswered-profile-proposal). Blocking rather than informing, for the
 reason the `unclear` arm blocks: informing is what the cockpit already does for every verdict, and the
 dispatch the gate exists to price correctly would happen anyway. What makes it safe is what makes the
 first arm safe:

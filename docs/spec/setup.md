@@ -46,7 +46,7 @@ from a harness that is broken. This document owns the surface that closes that g
 ## What it is, and what it deliberately is not
 
 **A reading, not a wizard.** The config page already draws every configurable leaf
-([v1 02](../v1/02-configuration.md#fields)); what an operator lacks is not a form but the knowledge of which
+([configuration](configuration.md#fields)); what an operator lacks is not a form but the knowledge of which
 of those keys stop the fleet, and whether each one actually works against the real world. So each
 thing this asks about ends in a **check**, and every check is one of this repo's catalogued silent
 failures — the ones where nothing errors, nothing goes red and the fleet simply does nothing.
@@ -65,10 +65,10 @@ none of the checks is worse than no count, and a remedy with no control attached
 There are two, an operator can configure only one, and the one time they are the same directory is
 the one time every surface here has to say which it means.
 
-| Which                    | Where it comes from                                | What it is                                                                                                                                                                                   |
-| ------------------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The project**          | `config.repoRoot`                                  | What the fleet works on: worktrees are cut from it, `.lubbdubb/` lives in it, and the team's `lubbdubb.project.json` is read from it.                                                        |
-| **LubbDubb's own build** | `installRoot()`, `src/selfUpdate/buildStanding.ts` | The directory the running build sits in, resolved from the running module and from **nothing an operator can configure**. What the Build reading watches ([v1 21](../v1/21-self-update.md)). |
+| Which                    | Where it comes from                                | What it is                                                                                                                                                                                |
+| ------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The project**          | `config.repoRoot`                                  | What the fleet works on: worktrees are cut from it, `.lubbdubb/` lives in it, and the team's `lubbdubb.project.json` is read from it.                                                     |
+| **LubbDubb's own build** | `installRoot()`, `src/selfUpdate/buildStanding.ts` | The directory the running build sits in, resolved from the running module and from **nothing an operator can configure**. What the Build reading watches ([self-update](self-update.md)). |
 
 They coincide only when LubbDubb is dogfooding itself, which is how this repo is developed. But
 `repoRoot` defaults to `process.cwd()`, so **on a default start the prefill always proposes the
@@ -88,13 +88,13 @@ asking them to be a worse copy of their own repository.
 | **The project** | `config.repoRoot`       | The repository the fleet works on — and the one answer everything is read through. |
 
 The email is not stored. What is written is the login it resolves to, as `userId`
-([v1 02](../v1/02-configuration.md#userid)). Two providers answer differently, and the difference is real
+([configuration](configuration.md#userid)). Two providers answer differently, and the difference is real
 rather than cosmetic: Azure DevOps identifies people by UPN, so the address **is** the identity;
 GitHub identifies people by login, which nothing offline can derive from an address, so it is asked
 of the credential.
 
 The project is first because the team's `lubbdubb.project.json` is found _through_ it
-([v1 02](../v1/02-configuration.md#the-project-layer)). Naming the repository is therefore not one answer of
+([configuration](configuration.md#the-project-layer)). Naming the repository is therefore not one answer of
 two — it is what turns the remaining questions into readings.
 
 ## What the two answers derive
@@ -141,14 +141,14 @@ the first hour rather than the steady state.
 **There is no second writer.** `writes` is handed to `POST /api/config/preview` and then to
 `POST /api/config` exactly as a config-page edit is, so it walks the same refusal ladder, the same
 surgical splice — which leaves an operator's comments, key order and blank lines alone
-([v1 02](../v1/02-configuration.md#writing-the-file)) — and the same `LiveConfig.apply`. A writer here would
+([configuration](configuration.md#writing-the-file)) — and the same `LiveConfig.apply`. A writer here would
 be a second opinion about what a save means, and the first thing it would get wrong is the file
 somebody is going to hand-edit tomorrow. The same is true of a one-click fix from the rail: it is the
 same route, with the same ladder, for a smaller `set`.
 
 It follows that this inherits the honest answer to "when does this take effect": `maxConcurrentAgents`
 has an arm and applies now; everything else lands in the file and is reported as waiting for a restart
-([v1 02](../v1/02-configuration.md#liveness)).
+([configuration](configuration.md#liveness)).
 
 ## The checks
 
@@ -157,7 +157,7 @@ deployment has selected the cross-fleet pool ([below](#a-fleet-with-no-name)), `
 where it has prompt overrides ([below](#an-override-that-names-a-retired-tool)), `restart` only when
 the file has moved ahead of the process ([below](#a-fault-the-file-has-already-answered)), and `clone`
 wherever the pulse reads the project's object store
-([v1 09](../v1/09-execution.md#the-clones-object-store)). They outlive the first three minutes on purpose. That is the argument for their being checks rather than wizard steps: `credential` is how an
+([git](git.md#the-clones-object-store)). They outlive the first three minutes on purpose. That is the argument for their being checks rather than wizard steps: `credential` is how an
 operator finds out on a Tuesday that a token expired, and `eligibility` is how they find out that a
 filter of their own is hiding every tagged item on the tracker.
 
@@ -165,13 +165,13 @@ filter of their own is hiding every tagged item on the tracker.
 | -------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pointed`      | both capabilities are still `fake`                     | the invented world reads exactly like a real one                                                                                                   |
 | `credential`   | no route into the selected provider answers            | asked of **both** capabilities, since a deployment may read issues from one provider and PRs from another                                          |
-| `identity`     | `userId` is unset                                      | tickets it files go unassigned and its branches are not named as yours ([v1 02](../v1/02-configuration.md#userid))                                 |
+| `identity`     | `userId` is unset                                      | tickets it files go unassigned and its branches are not named as yours ([configuration](configuration.md#userid))                                  |
 | `fleet`        | the pool is selected and `fleetId` is unset            | the fleet publishes nothing and reads nobody, which is what a deployment that never opted in looks like ([pool](pool.md#a-fleet-with-no-name-yet)) |
 | `eligibility`  | tagged work exists and none of it is yours             | the fleet is idle **and correct**, which is the hardest state to tell from broken                                                                  |
 | `wiring`       | nothing tagged, and nothing ever picked up             | the same, on the one day an empty panel is unreadable because none has ever been full                                                              |
 | `watch`        | `labelPrefix` is empty                                 | `warn` — the watch gate is off and every open item is worked; the fix restores `lubbdubb`. `unknown` until a cycle has read the world              |
 | `agent`        | `claudeCommand` does not resolve, or `--version` fails | every dispatch fails at spawn ([below](#the-agent-runtime-check))                                                                                  |
-| `billing`      | `ANTHROPIC_API_KEY` is in the environment              | agents inherit it and the CLI prefers a key with no prompt, so the whole fleet bills the API ([v1 02](../v1/02-configuration.md#secrets))          |
+| `billing`      | `ANTHROPIC_API_KEY` is in the environment              | agents inherit it and the CLI prefers a key with no prompt, so the whole fleet bills the API ([configuration](configuration.md#secrets))           |
 | `prompt-tools` | a prompt override names a retired tool                 | the call is answered with a refusal, so nothing errors — every dispatch on that prompt spends a turn on nothing                                    |
 | `restart`      | the file holds changes this process is not running     | `warn`, not `bad` — the harness works, it is just not working on what the operator last wrote                                                      |
 | `clone`        | the project is a partial clone, or over its pack limit | `warn` — every git that touches an object it lacks fetches it on demand, and the clone grows a pack per fetch with nothing failing                 |
@@ -232,7 +232,7 @@ As one standing check it would be a permanent scold for doing nothing wrong, so 
   the fleet sits still, and nothing anywhere says so. It **cannot** fire on an empty backlog: it needs
   tagged items to exist before it has anything to compare. Its fix is `ownWorkOnly: false`, which is
   also the escape hatch for a provider that cannot report label authorship at all
-  ([v1 06](../v1/06-issue-pickup.md)) — the two are indistinguishable from here, and the same fix serves both.
+  ([issue-pickup](issue-pickup.md)) — the two are indistinguishable from here, and the same fix serves both.
 - **`wiring`** is the first-hour question — _has this ever picked anything up_ — and is gated on
   `issue_runs` being empty, the durable record of every goal this harness has ever had a run at
   (`src/store/runs.ts`). One pickup and it is gone permanently, which is what makes it finite by
@@ -309,7 +309,7 @@ operator that bouncing the fleet will answer it.
 ### A fault the file has already answered
 
 Most keys are restart-only — a key is live only if `src/config/configApply.ts` holds an arm for it
-([v1 02](../v1/02-configuration.md#liveness)) — and `integrations` and `userId` are two of the ones that are
+([configuration](configuration.md#liveness)) — and `integrations` and `userId` are two of the ones that are
 not. So an operator can write both, watch nothing happen, and open this reading to be told to point
 the harness at a project they have already pointed it at. Every surface involved tells the truth: the
 reading is built from the **running** config, and the running config really is the shipped mock.
@@ -354,7 +354,7 @@ falls between the two and reaches no surface at all.
 `ok`, `warn`, `bad`, and **`unknown`** — and a reader must not fold the last into `bad`. A credential
 that could not be asked and a credential that answered no are different news, and only the second is
 about the operator's configuration. This is the same discipline as the three-valued reach verdict in
-[v1 24](../v1/24-environments.md#the-three-verdicts), for the same reason: a surface that states the wrong one
+[environments](environments.md#the-three-verdicts), for the same reason: a surface that states the wrong one
 says something untrue in the operator's own words.
 
 **An `unknown` check draws no row**, and that is not the fold: it is the check saying it could not
@@ -390,7 +390,7 @@ kinds it gets is the whole of what the harness is honestly able to do about it.
 ran a shell string on the operator's behalf would put arbitrary execution behind the most sensitive
 reading the cockpit draws. It is also not merely a policy: nothing in this process can change the
 environment of a process that is already running, which is the same fact that keeps every secret out
-of the config file ([v1 02](../v1/02-configuration.md#secrets)). The fix says so, in the operator's terms,
+of the config file ([configuration](configuration.md#secrets)). The fix says so, in the operator's terms,
 rather than leaving the absence of a button to be read as an oversight.
 
 ### Confidence picks the control
