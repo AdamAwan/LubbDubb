@@ -19,7 +19,7 @@ import type { AzureDevOpsApi } from '../src/integrations/azure/azureDevOpsApi.js
 import type { BotPr, BotPullRequest, UpdateKind } from '../src/types.js';
 import type { BotPrsPayload } from '../src/wire.js';
 
-// → docs/spec/37-bot-prs.md#the-risk-summary
+// → docs/spec/bot-prs.md#the-risk-summary
 
 const RENOVATE_BODY = [
   '| Package | Change |',

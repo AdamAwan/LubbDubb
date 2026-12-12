@@ -48,7 +48,7 @@ import type {
 } from '../types.js';
 import type { ReadPlan } from '../world/readPlan.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export type WorldCapability = 'sourceControl' | 'issues';
 

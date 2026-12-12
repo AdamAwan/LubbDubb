@@ -11,7 +11,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import { detailRequest, type AppErrorDetailOutput, type AppErrorDetailRunner } from './detailCommand.js';
 import { appErrorTriageRunId } from './triageOrigin.js';
 
-// → docs/spec/39-app-errors.md#agent-triage
+// → docs/spec/app-errors.md#agent-triage
 
 export const MAX_TRIAGE_REASON = 600;
 

@@ -5,7 +5,7 @@ import { AsyncButton } from './AsyncButton.js';
 import { Ref } from './refs.js';
 import { Tag, type TagTone } from './tag.js';
 
-// → docs/spec/39-app-errors.md#in-the-cockpit
+// → docs/spec/app-errors.md#in-the-cockpit
 
 const TRACKER_TONE: Record<ErrorTracker['status'], TagTone> = {
   none: 'grey',

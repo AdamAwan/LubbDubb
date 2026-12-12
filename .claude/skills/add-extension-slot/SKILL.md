@@ -5,8 +5,8 @@ description: Add a new extension slot to LubbDubb, so a behaviour only one proje
 
 # Adding an extension slot
 
-The contract is [42 § Adding a slot](../../../docs/v1/42-extensions.md#adding-a-slot). Read it and
-[42 § When to use one](../../../docs/v1/42-extensions.md#when-to-use-one) first. This skill is the
+The contract is [extensions § Adding a slot](../../../docs/spec/extensions.md#adding-a-slot). Read it and
+[extensions § When to use one](../../../docs/spec/extensions.md#when-to-use-one) first. This skill is the
 how-to. The worked example is the tenant slots: `src/extensions/slots.ts`,
 `src/validation/remote/extensionTenants.ts`, `test/extensionTenants.test.ts`, and
 [A tenant from the project's extension](../../../docs/spec/remote-validation.md#a-tenant-from-the-projects-extension).
@@ -19,7 +19,7 @@ is the reading slots (`deployedCommits`, `appErrors`, `appErrorDetail`, `watchRe
 `src/appErrors/extensionReader.ts`, `test/extensionReadings.test.ts`, and the "From the project's
 extension" sections of [environments](../../../docs/spec/environments.md#from-the-projects-extension),
 [post-merge](../../../docs/spec/post-merge.md#from-the-projects-extension) and
-[39](../../../docs/v1/39-app-errors.md#from-the-projects-extension).
+[app-errors](../../../docs/spec/app-errors.md#from-the-projects-extension).
 
 ## 1. Find the seam
 
@@ -113,7 +113,7 @@ existing tests and operators read it.
 
 ## 7. Specs and check
 
-- Spec 42: add a row to [The slots](../../../docs/v1/42-extensions.md#the-slots).
+- The extensions spec: add a row to [The slots](../../../docs/spec/extensions.md#the-slots).
 - Teach it to project authors: add a row to the slots table in `plugin/skills/extension/SKILL.md` and
   a stub in `plugin/skills/extension/starter.ts`. `test/extensionSkill.test.ts` fails without them.
 - The feature's own spec: add a section on the extension path, and an `## Invariants` bullet that the

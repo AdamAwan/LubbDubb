@@ -26,7 +26,7 @@ import type {
   GitHubApi,
 } from './githubApi.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const RESOLVE_THREAD_MUTATION = `
   mutation ($threadId: ID!) {

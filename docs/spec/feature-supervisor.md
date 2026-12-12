@@ -70,8 +70,7 @@ Feature work item it belongs to, or none.
   `{ feature: <number> }` or `{ feature: null }`. A throw, a timeout (one minute) or a wrong-shaped
   answer is recorded through `errors.record` and reads as _unknown_, which leaves the item where it
   was last placed. Opted in with no loaded extension filling the slot, the harness refuses to start
-  (`checkFeatureExtension`). This is a slot beyond those [v1 42](../v1/42-extensions.md#the-slots)
-  lists; the plugin's extension skill teaches it.
+  (`checkFeatureExtension`). The slot is in [extensions](extensions.md#the-slots), and the plugin's extension skill teaches it.
 
 The answer is a Feature work item, so a project whose features are labels or folders answers with
 the work item that stands for each.
@@ -373,7 +372,7 @@ Acceptance criteria are their own field only where the tracker keeps one: Azure 
 (`Microsoft.VSTS.Common.AcceptanceCriteria`). GitHub keeps them in the description, so there a
 change to them is a change to the description, and `acceptanceCriteria` is refused saying so. The
 world reads an Azure work item's acceptance criteria into its body
-([15](../v1/15-integrations.md#where-a-work-items-body-lives)), so the body as suggested guards them
+([integrations](integrations.md#where-a-work-items-body-lives)), so the body as suggested guards them
 as it guards the description.
 
 `wireStoryChanges` (`src/supervisor/feature/storyChanges.ts`) acts on an answer that starts with

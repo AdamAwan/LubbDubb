@@ -8,7 +8,7 @@ import type { AppErrorGroupView, AppErrorsPayload } from '../wire.js';
 import { groupId } from './link.js';
 import { MOVED } from './states.js';
 
-// → docs/spec/39-app-errors.md#the-tracker-lock
+// → docs/spec/app-errors.md#the-tracker-lock
 
 /** Neither tracker client sets a request timeout, and a search still running holds every later pass. */
 const SEARCH_DEADLINE_MS = 30_000;

@@ -1,4 +1,4 @@
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const MAX_ENTRIES = 256;
 

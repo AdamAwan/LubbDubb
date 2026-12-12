@@ -792,7 +792,7 @@ investigator's attempt cap is spent (`escalate` or `hold`) the arm answers nothi
 through to the plan route, as the dispatcher does. Both sides read one `InvestigationStanding` per issue
 — the current record, whether the label is on, the record in force and the hold — built once by
 `investigationStandings` (`src/intake/investigation.ts`), the only place the label rule is applied. `investigation` counts as in flight wherever `planning` does — the
-runway ([25](../v1/25-supply.md)), the Overview's goals in flight and a Feature's fleet holds — and the
+runway ([supply](supply.md)), the Overview's goals in flight and a Feature's fleet holds — and the
 cockpit's word for it is _investigating_. The `findings` ask stands on the first reason's case, read
 off the snapshot's `investigationHold` rather than this status, which a higher-ranked one can hide
 ([17](../v1/17-cockpit.md)).
@@ -1210,7 +1210,7 @@ existed renders no checklist and still says the rest.
 Because it is the harness explaining, on somebody else's ticket, why it will not act, the operator
 must be able to read it without opening the tracker: `/api/state` ships it as `issue.appraisal.commentRef`
 — a canonical comment ref beside the verdict, resolved through `buildRefUrls` like every other link
-(see [15](../v1/15-integrations.md#comment-refs)). The cockpit draws it on the issue row **beside** the two
+(see [integrations](integrations.md#comment-refs)). The cockpit draws it on the issue row **beside** the two
 appraisal overrides, never among them: those change the verdict, this only opens what was already said. A
 verdict whose comment has not been written yet, and a provider that cannot build a URL, both draw
 nothing.

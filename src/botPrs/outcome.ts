@@ -1,7 +1,7 @@
 import type { Store } from '../store/store.js';
 import type { BotPrOutcome, BotPrOutcomeKind, PullRequest } from '../types.js';
 
-// → docs/spec/37-bot-prs.md#when-ci-fails-on-one
+// → docs/spec/bot-prs.md#when-ci-fails-on-one
 
 export const MAX_OUTCOME_SUMMARY = 600;
 

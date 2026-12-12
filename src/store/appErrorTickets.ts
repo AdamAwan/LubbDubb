@@ -1,7 +1,7 @@
 import type { AppErrorDismissal, AppErrorTicketSearch, AppErrorTrackerStatus } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/store.md, docs/spec/39-app-errors.md#the-tracker-lock
+// → docs/spec/store.md, docs/spec/app-errors.md#the-tracker-lock
 
 export class AppErrorTicketStore {
   constructor(private readonly ctx: StoreContext) {}
@@ -23,7 +23,7 @@ export class AppErrorTicketStore {
     return (this.ctx.prep(`SELECT * FROM app_error_tickets ORDER BY error_key`).all() as SearchRow[]).map(searchOf);
   }
 
-  /** The operator's "Not it": the error under `key` was not caused by `goalRef`. → docs/spec/39-app-errors.md#not-it */
+  /** The operator's "Not it": the error under `key` was not caused by `goalRef`. → docs/spec/app-errors.md#not-it */
   dismiss(key: string, goalRef: string, at: string): void {
     this.ctx
       .prep(

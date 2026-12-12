@@ -35,7 +35,7 @@ interface RemoteValidationDeskDeps {
    * How a captured screen is put in front of somebody who never opens the cockpit. The image half is
    * `Partial` because it is a capability only some providers have — Azure DevOps has an attachment
    * API and GitHub has none — and a caller has a working answer either way.
-   * → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+   * → docs/spec/integrations.md#uploading-an-image-to-a-ticket
    */
   sink: ActionSink & Partial<IssueImageSink>;
   /** Where a goal's validation directory is, which is where a capture outlives the run that took it. */

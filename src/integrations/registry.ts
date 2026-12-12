@@ -19,7 +19,7 @@ import { watchLabelFor } from '../watchLabels.js';
 import { compile } from '../botPrs/reader.js';
 import type { WatchedBotOpts } from './watchedBots.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 type ProviderFactory = (ctx: IntegrationContext, world: FakeWorldStore, clients: ProviderClients) => Integration;
 
@@ -103,7 +103,7 @@ const REGISTRY: Record<WorldCapability, Record<string, ProviderFactory>> = {
    whole repository, always**, because the ownership label annotates an issue rather
    than scoping the sweep. The pool reads this to decide which of a fleet's throughput
    measures are its own to publish, so a wrong entry here is a silent over-count on a
-   shared project. → docs/spec/15-integrations.md, docs/spec/28-cross-fleet-pool.md */
+   shared project. → docs/spec/integrations.md, docs/spec/pool.md */
 export const VIEWER_SCOPED: Record<WorldCapability, Record<string, boolean>> = {
   sourceControl: { fake: false, github: true, azure: true },
   issues: { fake: false, github: false, azure: true },

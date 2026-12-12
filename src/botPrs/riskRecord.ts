@@ -2,7 +2,7 @@ import type { Store } from '../store/store.js';
 import type { BotPrRiskLevel } from '../types.js';
 import { botPrRiskRunId } from './riskOrigin.js';
 
-// → docs/spec/37-bot-prs.md#the-risk-summary
+// → docs/spec/bot-prs.md#the-risk-summary
 
 export const MAX_RISK_SUMMARY = 400;
 

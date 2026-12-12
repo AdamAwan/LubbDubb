@@ -1,7 +1,7 @@
 import type { Store } from '../store/store.js';
 import { readRunway, runwayPass, type RunwayInput, type RunwayPolicy, type RunwayReading } from './runway.js';
 
-// → docs/spec/25-supply.md
+// → docs/spec/supply.md
 
 type DeskInput = Omit<RunwayInput, 'policy' | 'runs' | 'humanTasks' | 'escalations' | 'standing'>;
 

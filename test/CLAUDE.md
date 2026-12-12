@@ -16,7 +16,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   unless the test passes its own. A test that builds a system any other way files live issues and
   comments on LubbDubb's tracker (`POST /api/issues`, `POST /api/insights/upstream`) and reads it on
   every fleet look, and passes while doing it.
-  → [15](../docs/v1/15-integrations.md)
+  → [integrations](../docs/spec/integrations.md)
 - **A test that configures an environment with a `validate` block must inject `stateReader` _and_
   `tenants`.** The defaults are the real `CommandStateReader`, which spawns the project's own
   `validate.state.run` against a **deployed store**, and the real `CommandTenantKeeper`, which spawns

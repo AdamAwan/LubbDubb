@@ -1,7 +1,7 @@
 import { sentence } from '../primitives.js';
 import type { EnvironmentConfig } from './policy.js';
 
-// → docs/spec/42-extensions.md#the-slots — the reading keys, each refused beside the command it replaces.
+// → docs/spec/extensions.md#the-slots — the reading keys, each refused beside the command it replaces.
 
 type EnvironmentErrors = NonNullable<EnvironmentConfig['errors']>;
 type EnvironmentWatch = NonNullable<EnvironmentConfig['watch']>;

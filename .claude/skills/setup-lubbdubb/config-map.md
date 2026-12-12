@@ -49,7 +49,7 @@ How each answer in Step 3 becomes config. **P** = personal (`lubbdubb.config.jso
 | Environments, and how to read the deployed commit | `environments[]: { name, at }` — `at` prints a SHA          | T     | `[]`; file only, written by hand                  |
 | What an arrival should do                         | `environments[].arrival: { opens, comment, workItemState }` | T     | → `docs/spec/environments.md`                     |
 | Telemetry to watch after release                  | `watch-release` skill; `environments[].watch`               | T     | → `docs/spec/post-merge.md#the-post-deploy-watch` |
-| App errors to triage                              | `environments[].errors`                                     | T     | → `docs/v1/39-app-errors.md`                      |
+| App errors to triage                              | `environments[].errors`                                     | T     | → `docs/spec/app-errors.md`                       |
 | One local dev environment to bring up             | `localRun.instruction`, `localRun.url`                      | T     | unset; → `docs/spec/local-runs.md`                |
 | How long to watch at most                         | `supervisor.maxWatchMs`                                     | T     | 21 days                                           |
 

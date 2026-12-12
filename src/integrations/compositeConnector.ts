@@ -96,7 +96,7 @@ import {
   type ReleaseNotesReadable,
 } from './integration.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const RICH_SLOTS: ReadonlySet<ValueSlot> = new Set(['proofPlan', 'proofResults']);
 
@@ -341,7 +341,7 @@ export class CompositeConnector
   /**
    * Whether any provider can hold an image for a ticket at all. False is not a failure and has a
    * working answer behind it — a comment carrying a link — so a caller reads this rather than
-   * catching a throw. → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+   * catching a throw. → docs/spec/integrations.md#uploading-an-image-to-a-ticket
    */
   canAttachIssueImage(): boolean {
     return this.integrations.some(isIssueImageCapable);

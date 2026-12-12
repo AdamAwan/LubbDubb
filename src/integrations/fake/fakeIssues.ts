@@ -37,7 +37,7 @@ import type { TrackerComment, TrackerItem } from '../../types.js';
 import type { FakeWorldStore } from './fakeWorld.js';
 import { bodyCarriesKey, issueBodyWithRefs } from '../../tickets/searchKey.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const KINDS: ReadonlySet<InjectableEvent['kind']> = new Set([
   'new_issue',

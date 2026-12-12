@@ -1,4 +1,4 @@
-// → docs/spec/37-bot-prs.md#what-the-agent-is-given
+// → docs/spec/bot-prs.md#what-the-agent-is-given
 
 const LOCKFILES = new Set([
   'package-lock.json',

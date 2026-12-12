@@ -62,7 +62,7 @@ export interface DispatchContext {
   retainedIssues?: number[];
   modelPins?: { labelPrefix: string; models: AgentModels };
   priorRemedies?: Remedy[];
-  /** Outcomes on the current heads of watched bot pull requests. → docs/spec/37-bot-prs.md#when-ci-fails-on-one */
+  /** Outcomes on the current heads of watched bot pull requests. → docs/spec/bot-prs.md#when-ci-fails-on-one */
   botPrOutcomes?: BotPrOutcome[];
   botPrRisks?: BotPrRisk[];
   prReviews?: PrReview[];
@@ -98,11 +98,11 @@ export interface DispatchContext {
   /** Merge commits per goal, read for a local validation running on the integration branch. */
   goalLandings?: GoalLanding[];
   remoteRuns?: RemoteRunBrief[];
-  /** The one risk run waiting for its agent, if there is one. → 37-bot-prs.md#the-risk-summary */
+  /** The one risk run waiting for its agent, if there is one. → docs/spec/bot-prs.md#the-risk-summary */
   botPrRiskRun?: PendingBotPrRiskRun | null;
-  /** The one app error triage run waiting for its agent. → 39-app-errors.md#agent-triage */
+  /** The one app error triage run waiting for its agent. → docs/spec/app-errors.md#agent-triage */
   appErrorTriageRun?: PendingAppErrorTriageRun | null;
-  /** The one repo-lesson draft waiting for its agent. → 41-repo-lessons.md#drafting-a-lesson */
+  /** The one repo-lesson draft waiting for its agent. → docs/spec/repo-lessons.md#drafting-a-lesson */
   lessonDraft?: PendingLessonDraft | null;
   priorityOverrides?: PriorityOverride[];
   goalPriorities?: GoalPriority[];

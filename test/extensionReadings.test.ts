@@ -18,7 +18,7 @@ import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { GoalWatchInput } from '../src/types.js';
 import { gitRepo } from './support/gitRepo.js';
 
-// → docs/spec/42-extensions.md#the-slots
+// → docs/spec/extensions.md#the-slots
 
 const HOUR = 60 * 60 * 1000;
 

@@ -143,7 +143,7 @@ said nothing.
 
 `src/environments/extensionProber.ts`. `"atExtension": true` in place of `at` hands
 "which commit is this environment at" to the project's extension, through the `deployedCommits` slot of
-[v1 42](../v1/42-extensions.md#the-slots). Only what answers changes: the head record, the clone's verdicts, the
+[extensions](extensions.md#the-slots). Only what answers changes: the head record, the clone's verdicts, the
 interval and everything downstream are the same.
 
 - **Opt-in per environment.** An environment without the key keeps `CommandEnvironmentProber` even
@@ -171,7 +171,7 @@ Every probe that answers also records **where the environment is**, in `environm
 commits it named (joined by a space, the several-services rule above), the head before that, when it
 was last observed, and `changed_at` — **when the harness noticed the head move**. Nothing else keeps
 an environment's head over time: reach is per landing and arrivals are per goal, and "since the
-deploy" ([v1 39](../v1/39-app-errors.md#the-deploy-window)) needs to know when it moved.
+deploy" ([app-errors](app-errors.md#the-deploy-window)) needs to know when it moved.
 
 - **The first head ever recorded is no deploy**: `changed_at` stays null, because the harness cannot
   say when that build arrived. Only a head that differs from the one held moves `previous_sha` and
@@ -325,7 +325,7 @@ the clone places off the integration branch carries nothing.
 Two landings sharing one `sha` is the correct shape here: each part gets its own row in the
 [reach matrix](#every-part-every-environment), with the same verdicts as the rung that carried it.
 App-error linking reads the same rows and so sees both goals in one deploy with one diff, which it
-reports as a tie rather than choosing ([v1 39](../v1/39-app-errors.md#frames-against-diffs)).
+reports as a tie rather than choosing ([app-errors](app-errors.md#frames-against-diffs)).
 
 ### When a held goal is going nowhere
 
@@ -559,7 +559,7 @@ because each failure is otherwise silent in the same direction:
 - an empty **`arrival.workItemState`**, which names no column. A blank state word would be written to
   the tracker and refused there, one arrival at a time, on the deployment that meant a real one;
 - an **`errors`** block whose `list` is empty or carries no `{since}`
-  — → [v1 39](../v1/39-app-errors.md#configuring-an-environment);
+  — → [app-errors](app-errors.md#configuring-an-environment);
 - a **`group`** named after an environment, or one whose members disagree about `arrival`
   — → [Groups](#groups).
 
@@ -893,7 +893,7 @@ arrived, report the delivered goals held behind an environment that is going now
 watch's own window pass ([post-merge](post-merge.md#the-window)).
 
 The probe pass also records each environment's [head](#the-head). The app-error read
-([v1 39](../v1/39-app-errors.md#the-desk)) is **not** a pass here: it is its own pulse entry, `appErrors`,
+([app-errors](app-errors.md#the-desk)) is **not** a pass here: it is its own pulse entry, `appErrors`,
 directly below this desk, so the head it holds a reading against is the one this pulse recorded.
 
 The placing pass runs **above** the probe, because a landing it marks as not on the integration branch

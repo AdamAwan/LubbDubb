@@ -1,7 +1,7 @@
 import type { AzWorkItemComment, AzWorkItemCommentRef } from './azureDevOpsApi.js';
 import { withApiVersion, type AzureTransport } from './azureTransport.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const WORK_ITEM_COMMENTS_API_VERSION = '7.1-preview.4';
 

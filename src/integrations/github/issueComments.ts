@@ -1,7 +1,7 @@
 import type { Octokit } from '@octokit/rest';
 import type { GhIssueComment } from './githubApi.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export async function listIssueComments(
   octokit: Octokit,

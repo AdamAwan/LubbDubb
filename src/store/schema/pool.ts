@@ -1,5 +1,5 @@
 export const POOL_SCHEMA = `
--- The cross-fleet pool's mirror of everybody else's documents (docs/spec/28-cross-fleet-pool.md).
+-- The cross-fleet pool's mirror of everybody else's documents (docs/spec/pool.md).
 --
 -- **Derived and wholly replaceable**: rewritten on every poll, so dropping it and
 -- re-polling gives an identical one. That is what keeps the pool from becoming
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS pool_publications (
 -- Which harness version this fleet ran on each UTC day — this fleet's own record,
 -- not the mirror's, and the only place one exists: the envelope's harnessVersion
 -- is today's alone. Written by the pool desk, so a day the pool was off is a day
--- with no row. → docs/spec/28-cross-fleet-pool.md#the-version-section
+-- with no row. → docs/spec/pool.md#the-trend-sections
 CREATE TABLE IF NOT EXISTS pool_harness_days (
   day      TEXT NOT NULL,            -- a UTC day, YYYY-MM-DD
   version  TEXT NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS pool_harness_days (
 -- Everybody else's adopted repo lessons, from the digest's lessons section: counts
 -- and a link, never a title or a check name. Replaced and expired with that fleet's
 -- digest rows. Two fleets on one repository publish one lesson under one URL, so the
--- read keeps one row per pr_url. → docs/spec/28-cross-fleet-pool.md#the-lessons-section
+-- read keeps one row per pr_url. → docs/spec/pool.md#the-lessons-section
 CREATE TABLE IF NOT EXISTS pool_lessons (
   fleet_id            TEXT NOT NULL,
   project             TEXT NOT NULL,

@@ -6,7 +6,7 @@ import { AsyncButton } from '../components/AsyncButton.js';
 import { Ref } from '../components/refs.js';
 import { ButtonRow } from '../components/button.js';
 
-// → docs/spec/37-bot-prs.md#one-put-on-you-that-is-in-trouble
+// → docs/spec/bot-prs.md#one-put-on-you-that-is-in-trouble
 
 export function botPrBody(row: NeedRow, view: CockpitView, actions: CockpitActions): ReactNode {
   const pr = view.state.world.pullRequests.find((p) => p.number === row.prNumber);

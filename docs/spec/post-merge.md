@@ -175,13 +175,13 @@ past its gate, and the operator can still reach the supervisor.
 
 ## An error on the goal
 
-An app error put on the goal ([v1 39](../v1/39-app-errors.md#on-the-goal)) is news the supervisor
+An app error put on the goal ([app-errors](app-errors.md#on-the-goal)) is news the supervisor
 needs while it watches a release: it may be the harm the proof plan looks for. An `app_error` event is
 enqueued for the goal: _<state> error on <environment>: <title> (<count>, <basis>)_, carrying the
 environment, the group's key, state, count, first and last sighting, how it was put on the goal — the
 link's `how` and `why`, or the triage agent's confidence and reason — and what the tracker holds under
 its key. It is keyed `app_error:<goal>:<environment>:<fingerprint>:<state>:<anchor>`, the anchor
-being the episode's ([v1 39](../v1/39-app-errors.md#agent-triage)), so one episode is raised once and
+being the episode's ([app-errors](app-errors.md#agent-triage)), so one episode is raised once and
 a group that returns, or spikes after a later deploy, is raised again.
 
 - **Which errors.** The ones Needs you asks about: put on the goal by a link, or by a triage guess at
@@ -1059,7 +1059,7 @@ A reading is killed after 30 seconds, and the kill answers nothing.
 
 In `src/environments/extensionObserver.ts`, `"watch": { "extension": true, … }` hands an
 environment's readings and its exposure to the project's extension, through the `watchReading` and
-`watchExposure` slots of [v1 42](../v1/42-extensions.md#the-slots). Only what answers changes: windows,
+`watchExposure` slots of [extensions](extensions.md#the-slots). Only what answers changes: windows,
 verdicts, the bench row and the cockpit are the same.
 
 - **Opt-in per environment.** `RoutedEnvironmentObserver` is the one object that picks, per environment;

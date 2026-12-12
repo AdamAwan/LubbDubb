@@ -23,7 +23,7 @@ export interface EnvironmentConfig {
 interface EnvironmentErrors {
   list?: string;
   detail?: string;
-  /** The project's extension lists the error groups and answers the detail. → docs/spec/39-app-errors.md#from-the-projects-extension */
+  /** The project's extension lists the error groups and answers the detail. → docs/spec/app-errors.md#from-the-projects-extension */
   extension?: true;
 }
 

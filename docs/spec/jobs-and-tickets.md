@@ -344,11 +344,11 @@ Tests: `test/jobSchedules.test.ts`.
 ## Filing a ticket
 
 Six things file a tracker item: unrecorded **work**, a **brief**, a **bug** an operator raised, an
-**app error** pressed on the Errors tab ([39](../v1/39-app-errors.md#the-presses)), a **repo lesson**
-too large to make as a pull request ([41](../v1/41-repo-lessons.md#a-pull-request-or-a-ticket)), and a
+**app error** pressed on the Errors tab ([app-errors](app-errors.md#the-presses)), a **repo lesson**
+too large to make as a pull request ([repo-lessons](repo-lessons.md#a-pull-request-or-a-ticket)), and a
 **local validation that failed on the integration branch**, filed as a bug against its goal
 ([validation](validation.md#when-it-fails)). All six go through `ActionSink.createIssue`
-([15](../v1/15-integrations.md)), and none of them asks a model to run a `gh` / `az` command.
+([integrations](integrations.md)), and none of them asks a model to run a `gh` / `az` command.
 
 - **What the harness must supply is the one thing nothing else can infer: which tracker.**
   `trackerCoordinates(config)` (pure, `src/mcp/findings.ts`) names it from the same config block the
@@ -366,7 +366,7 @@ too large to make as a pull request ([41](../v1/41-repo-lessons.md#a-pull-reques
   (`src/tickets/filing.ts`) resolves all four per call, so every arm files identically.
 - **An app error's key is a field too.** `searchKey` on the filing reaches `IssueCreateInput` and the
   provider carries it where its search finds it — an Azure DevOps tag, lines in a GitHub body
-  ([39](../v1/39-app-errors.md#the-key-on-the-ticket)). The field is optional and provider-neutral: a repo
+  ([app-errors](app-errors.md#the-key-on-the-ticket)). The field is optional and provider-neutral: a repo
   lesson's ticket carries `lesson:<groupKey>`, every other arm leaves it out, and nothing in a provider
   knows whose key it is. It is the cross-fleet lock: a bug filed without it is
   invisible to every other fleet's search, so it is never left to a template or a prompt.
@@ -377,7 +377,7 @@ too large to make as a pull request ([41](../v1/41-repo-lessons.md#a-pull-reques
   `ticketFiler`, from `lesson_conclude` (`LessonOutcomeDesk`, `src/lessons/outcomeDesk.ts`): the
   operator decides whether the fleet takes a lesson's refactor on, so filing it must not also dispatch
   for it. Its body is the agent's account of the change and the harness's evidence.
-  → [41](../v1/41-repo-lessons.md#the-outcome)
+  → [repo-lessons](repo-lessons.md#the-outcome)
 - **One arm keeps a desk agent, and three do not.** Where the whole body is already harness- or
   operator-composed text (unrecorded work, a brief, an error group's telemetry), a desk agent would
   spend a slot on one API call. Where the body is a judgement — writing up a symptom an operator
@@ -417,7 +417,7 @@ and the pickup states, plus **`blockers`** (nothing can be filed from this deplo
   are not created _as_ anything (GitHub) a `type` is **refused**, not dropped, because dropping it
   files a story the operator was told was a bug (`chooseFilingType`, `src/tickets/ticketTypes.ts`).
 - **The brief's body is the request and nothing else.** No paragraph about the harness opens a ticket
-  the operator wrote. The sign-off already says who filed it ([15](../v1/15-integrations.md#signing-what-the-harness-says)).
+  the operator wrote. The sign-off already says who filed it ([integrations](integrations.md#signing-what-the-harness-says)).
 - **`job_create`'s answer names what the item actually carried** — the tracker, the tag, the assignee,
   the type — rather than asserting a watch tag it may not have written. On `labelPrefix: ''` there is
   no tag and the gate is off, and a fixed sentence saying "carrying the watch tag" would be a claim the
@@ -454,7 +454,7 @@ Four things differ, each for a reason worth keeping:
   and not parent/child, which is legal whatever process template the project runs, where a parent link
   from a User Story to a Bug is refused outright by some of them. On GitHub it is a `#<story>`
   cross-reference in the body, which GitHub draws on both issues. Both are `relatedTo` on
-  `createIssue` ([15](../v1/15-integrations.md)) and neither is a sentence an agent could drop. The type is
+  `createIssue` ([integrations](integrations.md)) and neither is a sentence an agent could drop. The type is
   `issueBugType` rather than the head of `issueFilingTypes`: what a process calls its bug type is
   exactly what varies (the Basic process calls it "Issue"), and matching on the word would file a
   story as a bug on the one project it is wrong for.
@@ -778,7 +778,7 @@ Tests: `test/validationReady.test.ts`.
   origin here would file it onto whichever goal happened to be last in the world. Exactly one is ever
   open: a change of state settles the standing row and files the new wording, which is also what
   gives the notification chain one banner per transition rather than one per pulse. It holds nothing
-  and stops nothing. → [25](../v1/25-supply.md#what-it-files)
+  and stops nothing. → [supply](supply.md#what-it-files)
 - **`POST /api/human-tasks`**, the operator's own: the same row with no agent behind it, which is
   exactly what a null `agentId` means. There is no `requestedBy` column, so nothing can disagree with
   the ids beside it. Both arms validate through the same pure `validateHumanTask`

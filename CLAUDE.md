@@ -90,7 +90,7 @@ tripped from anywhere.
   Type, labels, assignee and the bug/story relation are arguments to `ActionSink.createIssue`,
   resolved by `ticketFiler` (`src/tickets/filing.ts`). Told to an agent instead, each failure is
   silent: a ticket without the watch label is created, linked, shown complete, and **never dispatched
-  for**. → [jobs-and-tickets](docs/spec/jobs-and-tickets.md#filing-a-ticket), [15](docs/v1/15-integrations.md)
+  for**. → [jobs-and-tickets](docs/spec/jobs-and-tickets.md#filing-a-ticket), [integrations](docs/spec/integrations.md)
 
 ### The decider
 

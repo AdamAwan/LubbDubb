@@ -1,4 +1,4 @@
-/** → docs/spec/39-app-errors.md */
+/** → docs/spec/app-errors.md */
 export type AppErrorReadStatus = 'ok' | 'unknown';
 
 export type AppErrorState = 'new' | 'returned' | 'spiking' | 'steady' | 'gone';
@@ -52,7 +52,7 @@ export interface AppErrorSpike {
 /** What made a link: the group's frames in a goal's landed diff, its first sighting on another environment, its operation. */
 export type AppErrorLinkHow = 'frame-match' | 'test-arrival' | 'route-hint';
 
-/** Which goal an error group is probably the work of, and how that was decided. → docs/spec/39-app-errors.md#linking-a-group-to-work */
+/** Which goal an error group is probably the work of, and how that was decided. → docs/spec/app-errors.md#linking-a-group-to-work */
 export interface AppErrorLink {
   /** Null when the evidence did not single out one goal — `why` says what it did find. */
   goalRef: string | null;
@@ -73,7 +73,7 @@ export interface AppErrorTracker {
   note: string | null;
 }
 
-/** → docs/spec/39-app-errors.md#agent-triage */
+/** → docs/spec/app-errors.md#agent-triage */
 export type AppErrorTriageVerdict = 'caused-by' | 'pre-existing' | 'unclear';
 
 export type AppErrorTriageConfidence = 'low' | 'medium' | 'high';
@@ -151,7 +151,7 @@ export interface AppErrorOnGoal {
   basis: 'linked' | 'guess';
 }
 
-/** An operator's "Not it": the error under `key` was not caused by `goalRef`. → docs/spec/39-app-errors.md#not-it */
+/** An operator's "Not it": the error under `key` was not caused by `goalRef`. → docs/spec/app-errors.md#not-it */
 export interface AppErrorDismissal {
   key: string;
   goalRef: string;

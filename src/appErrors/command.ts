@@ -1,7 +1,7 @@
 import { exec } from 'node:child_process';
 import { firstLine } from '../primitives.js';
 
-// → docs/spec/39-app-errors.md#seams
+// → docs/spec/app-errors.md#seams
 
 export const ERRORS_COMMAND_TIMEOUT_MS = 60_000;
 

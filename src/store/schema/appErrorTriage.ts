@@ -1,6 +1,6 @@
 export const APP_ERROR_TRIAGE_SCHEMA = `
 -- One batch of moved, unlinked app error groups put in front of one read-only
--- triage agent (docs/spec/39-app-errors.md#agent-triage). Opened by
+-- triage agent (docs/spec/app-errors.md#agent-triage). Opened by
 -- AppErrorTriageDesk, automatically or on an operator's Triage press; claimed by
 -- the dispatch that starts its agent, and settled once that agent's task is no
 -- longer active. The briefing is assembled once, when the run opens.

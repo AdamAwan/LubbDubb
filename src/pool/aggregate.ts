@@ -10,7 +10,7 @@ import { USAGE_COPY } from '../usage/eventCopy.js';
 import { ruleName } from '../insights/ruleNames.js';
 import { quantile } from '../primitives.js';
 
-// → docs/spec/28-cross-fleet-pool.md
+// → docs/spec/pool.md
 
 interface PoolRollupRow {
   key: string;

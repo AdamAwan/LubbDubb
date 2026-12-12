@@ -7,7 +7,7 @@ import { POOL_SCHEMA_VERSION, POOL_STALE_DAYS, parsePoolDocument } from '../src/
 import { PoolDesk } from '../src/pool/poolDesk.js';
 import type { PoolDigestDocument } from '../src/types.js';
 
-// → docs/spec/28-cross-fleet-pool.md#a-mirrored-fleet-expires-after-a-week
+// → docs/spec/pool.md#a-mirrored-fleet-expires-after-a-week
 
 const SCOPED = { pullRequests: true, issues: true };
 

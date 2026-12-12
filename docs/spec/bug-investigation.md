@@ -42,7 +42,7 @@ operator answers it.
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Read off the ticket's type    | A `Bug` type and a `bug` tag say how the reporter filed it, not whether the cause is known. Plenty of bug reports name the line; plenty of stories are bugs. The appraisal, which already reads the ticket against the repository, judges that. → [who sets it](#the-label) |
 | A fix                         | The investigator is in a read-only checkout and its prompt and tool both say not to implement. Its findings are testimony for the agent that does the work, never a patch.                                                                                                  |
-| A verdict in the matrix       | It answers neither _is this finished_ nor _can it be worked from_. It parks nothing on its own: the hold it feeds is lifted the moment the label comes off. → [store](store.md#issue-verdicts-and-the-exclusion-matrix)                                               |
+| A verdict in the matrix       | It answers neither _is this finished_ nor _can it be worked from_. It parks nothing on its own: the hold it feeds is lifted the moment the label comes off. → [store](store.md#issue-verdicts-and-the-exclusion-matrix)                                                     |
 | Something that acts by itself | The agent's `recommendation` is advice. Only an operator's resolution moves the issue, and _close_ and _ask_ close nothing and post nothing. → [resolving them](#resolving-the-findings)                                                                                    |
 
 ## The label
@@ -67,7 +67,7 @@ Three hands put it on:
 - **An operator, from the Errors tab.** Investigate on an app error group files its bug — or finds the
   one already open under its key — with the watch tag and this label, as `labels` on the create or
   through `requestInvestigation` (`src/issueWatch.ts`) on a ticket that already exists
-  ([39](../v1/39-app-errors.md#the-presses)). It is the operator's hand, not the appraiser's, so it is not
+  ([app-errors](app-errors.md#the-presses)). It is the operator's hand, not the appraiser's, so it is not
   recorded as the once below.
 - **The goal appraisal, once ever per issue.** `appraise_issue` takes an optional `investigate` flag,
   honoured only with `workable` — an `unclear` ticket gets its questions first, and a goal nobody can

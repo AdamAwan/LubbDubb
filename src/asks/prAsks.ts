@@ -21,7 +21,7 @@ function assignedLine(pr: OpenPullRequest): string {
 
 /**
  * What is wrong with a bot's pull request the operator is on and the fleet is not.
- * → docs/spec/37-bot-prs.md#one-put-on-you-that-is-in-trouble
+ * → docs/spec/bot-prs.md#one-put-on-you-that-is-in-trouble
  */
 export function botPrTroubles(pr: OpenPullRequest): string[] {
   if (pr.botAuthored !== true || pr.attention?.assignedToYou === undefined) return [];
@@ -55,7 +55,7 @@ export function assignedPrRows(state: AskInputs): AskDraft[] {
   return rows;
 }
 
-/** → docs/spec/37-bot-prs.md#one-put-on-you-that-is-in-trouble */
+/** → docs/spec/bot-prs.md#one-put-on-you-that-is-in-trouble */
 export function botPrRows(state: AskInputs): AskDraft[] {
   const rows: AskDraft[] = [];
   for (const pr of state.world.pullRequests) {

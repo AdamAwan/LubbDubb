@@ -281,6 +281,18 @@ What v1 had and v2 does not, one line each.
   fake, the offering refresh, the `remote_selector_offerings` table (dropped on boot) and the
   `validation_checks.area` and `.expects` columns (rebuilt away); an area is a `suite` step's
   ([remote-validation](remote-validation.md#how-a-check-comes-to-have-an-area)).
+- **The runway band on the Fleet card** ([v1 25](../v1/25-supply.md)): `/api/state` still carries
+  `runway` and the bench still gets the `supply` row; no page draws the band
+  ([supply](supply.md#in-the-cockpit)).
+- **The pool's pages** ([v1 28](../v1/28-cross-fleet-pool.md)): the pool scope on Insights with its
+  Trend tab, release cards and project picker, and the pool status panel. The digest is still
+  published and mirrored, and `GET /api/pool` still answers, with no cockpit reader
+  ([pool](pool.md#in-the-cockpit)).
+- **The repo lessons' drafts list on the Causes tab** ([v1 41](../v1/41-repo-lessons.md)): the lessons
+  reading is published to the pool and drawn nowhere ([repo-lessons](repo-lessons.md#did-it-work)).
+- **Setup's `agentMode` write and the `agent` check's `raw` arm** ([v1 26](../v1/26-setup.md)): the
+  confirm sheet writes `maxConcurrentAgents` alone, and the check reads only whether `claudeCommand`
+  runs ([setup](setup.md#the-agent-runtime-check)).
 
 ## What is built
 

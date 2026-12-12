@@ -3,7 +3,7 @@ import { poolDocumentAddress, poolDocumentPath, serialisePoolDocument } from '..
 import type { PoolFetchedDocument, PoolTransport } from '../../pool/transport.js';
 import type { PoolClockDocument, PoolDocument } from '../../types.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export class FakePoolTransport implements PoolTransport {
   readonly id = 'pool:fake';

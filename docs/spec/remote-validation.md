@@ -1154,7 +1154,7 @@ that has the easy one:
 | `tenant`          | A literal name — **the shape to prefer**. A stable name means a failed row points at something that still exists and can be opened.                                                                                                                                                                                                     |
 | `tenantEnv`       | A **per-operator** tenant. Config names an env var; its trimmed value is the tenant's name, and the lock and every surface carry it ([below](#a-tenants-name-is-its-name)). Unset, the operator's own `remoteValidation.tenants` answers ([below](#an-operators-own-tenant)); neither set blocks the press, naming both.                |
 | `ensureTenant`    | An idempotent command, where tenancy is provisioned on demand. Possibly very slow, so it is an **operator-invoked setup step, never run per arrival**; a missing tenant produces a legible `blocked` naming the command. It **prints the tenant it provisioned**, and that name — the project's own — is what is stamped and locked on. |
-| `tenantExtension` | `true`: the project's [extension](../v1/42-extensions.md) provisions and reseeds the tenant, through its `ensureTenant` and `reseedTenant` slots ([below](#a-tenant-from-the-projects-extension)). Otherwise as `ensureTenant`.                                                                                                         |
+| `tenantExtension` | `true`: the project's [extension](extensions.md) provisions and reseeds the tenant, through its `ensureTenant` and `reseedTenant` slots ([below](#a-tenant-from-the-projects-extension)). Otherwise as `ensureTenant`.                                                                                                                  |
 
 An environment that supplies none of the three permits no row kind that needs one, and says so. A
 deterministic row needs none, so such an environment presses on the **empty key** — the absence,
@@ -1259,7 +1259,7 @@ demand it runs `ensureTenant` first, and where it declares a `reseed` it runs th
 
 In `src/validation/remote/extensionTenants.ts`, `"validate": { "tenantExtension": true }`
 hands an environment's tenant to the project's own code instead of to shell commands — the first slot
-of [v1 42](../v1/42-extensions.md#the-slots). It is the `ensureTenant` shape with an extension where the command
+of [extensions](extensions.md#the-slots). It is the `ensureTenant` shape with an extension where the command
 was: the same gate, the same route, the same `remote_tenants` stamps, preparation record, lock and
 half-seeded reading. Only what answers changes.
 
@@ -1287,7 +1287,7 @@ half-seeded reading. Only what answers changes.
   where a command's output would be. The time of the last line is the tail's `lastOutputAt`, so the
   panel's _Nothing printed for …_ stall reading works the same; before the slot's first line it is
   null, as for a command that has printed nothing. A line after the slot has settled is dropped
-  ([v1 42](../v1/42-extensions.md#calling-a-slot)), so a slot left running past its timeout never writes into
+  ([extensions](extensions.md#calling-a-slot)), so a slot left running past its timeout never writes into
   the next preparation's output.
 - **The reseed control is drawn destructive** only where an extension fills `reseedTenant`; provisioning
   alone is not. Both the gate and the cockpit's tenant panel read this from the desk's
@@ -1299,7 +1299,7 @@ half-seeded reading. Only what answers changes.
 - **A failed or timed-out slot aborts its signal and nothing more.** The harness owns no process the
   extension spawned, so killing its whole tree is the extension's job, unlike a command's
   ([below](#the-command-outlives-the-harness-and-the-row-follows-it)); a throw from a handler it left behind is contained under its
-  name ([v1 42](../v1/42-extensions.md#handlers-that-outlive-the-call)).
+  name ([extensions](extensions.md#handlers-that-outlive-the-call)).
 
 ### Reseeding is destructive, and the gate says so
 
@@ -1853,7 +1853,7 @@ pass below assembly, and three things about it are rules this codebase already h
 
 **The image where the provider can hold it, a link where it cannot.** These are not two designs and a
 compromise between them; they are one design and a provider capability that is genuinely uneven
-([v1 15](../v1/15-integrations.md#uploading-an-image-to-a-ticket)).
+([integrations](integrations.md#uploading-an-image-to-a-ticket)).
 
 - **Azure DevOps holds the image.** The desk uploads the bytes through `IssueImageSink`, and the
   comment embeds the URL the tracker gave back for its own copy. The screen is _in_ the discussion,
@@ -2618,7 +2618,7 @@ environment moves. A reading with no commit beside it is a reading of a product 
 `ensureTenant`, `reseed`. There is an **injectable seam with a scripted fake for each command the
 harness spawns**, or a test run provisions a tenant, drives a browser against somebody's acceptance
 environment, or queries a deployed store — and passes while doing it. That is the `FakeUpstreamIssues`
-lesson exactly ([v1 15](../v1/15-integrations.md)): the failure is not that the test breaks, it is that it
+lesson exactly ([integrations](integrations.md)): the failure is not that the test breaks, it is that it
 succeeds.
 
 | Seam                                                   | Implementations                                                                                                                                                                                                                                                                  | Covers                   |

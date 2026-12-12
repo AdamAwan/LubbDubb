@@ -1,7 +1,7 @@
 import type { BotPrOutcome, BotPrOutcomeKind } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/store.md, docs/spec/37-bot-prs.md#when-ci-fails-on-one
+// → docs/spec/store.md, docs/spec/bot-prs.md#when-ci-fails-on-one
 
 export class BotPrOutcomeStore {
   constructor(private readonly ctx: StoreContext) {}

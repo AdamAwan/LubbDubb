@@ -1,7 +1,7 @@
 import type { ErrorRecorder } from '../errorLog.js';
 import type { WorkItemReading } from '../sink/actionSink.js';
 
-// → docs/spec/41-repo-lessons.md#the-lessons-own-work-item
+// → docs/spec/repo-lessons.md#the-lessons-own-work-item
 
 interface LessonParentDeps {
   /** `lessons.parentWorkItem`; null files no Task. */

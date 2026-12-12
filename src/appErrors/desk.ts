@@ -7,7 +7,7 @@ import type { AppErrorReader } from './reader.js';
 import { errorsCommand } from './report.js';
 import { errorsListCommand } from '../environments/readingExtensions.js';
 
-// → docs/spec/39-app-errors.md#the-desk
+// → docs/spec/app-errors.md#the-desk
 
 interface AppErrorDeskDeps {
   store: Store;

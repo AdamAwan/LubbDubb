@@ -16,7 +16,7 @@ import { areasForPath } from '../review/areas.js';
 import { lessonPrsForGroup } from './lessonOrigin.js';
 import { RETRO_MISS_KIND } from '../retro/retro.js';
 
-// → docs/spec/41-repo-lessons.md#noticing-a-repeat-miss
+// → docs/spec/repo-lessons.md#noticing-a-repeat-miss
 
 export const LESSON_WINDOW_MS = 30 * DAY_MS;
 

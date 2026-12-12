@@ -11,7 +11,7 @@ import { buildLessonInsights, lessonInsightsSince } from '../src/insights/lesson
 import { LESSON_WINDOW_MS } from '../src/lessons/groups.js';
 import type { LessonDraft, Remedy } from '../src/types.js';
 
-// → docs/spec/41-repo-lessons.md#did-it-work
+// → docs/spec/repo-lessons.md#did-it-work
 
 const DAY = 24 * 60 * 60 * 1000;
 const MERGED = Date.parse('2026-06-01T00:00:00Z');

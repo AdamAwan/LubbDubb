@@ -13,7 +13,7 @@ export function investigateLabelFor(prefix: string): string {
   return prefix ? `${prefix}-investigate` : 'investigate';
 }
 
-/** What a repo lesson's pull request or ticket carries. → docs/spec/41-repo-lessons.md#the-outcome */
+/** What a repo lesson's pull request or ticket carries. → docs/spec/repo-lessons.md#the-outcome */
 export function lessonLabelFor(prefix: string): string {
   return prefix ? `${prefix}-lesson` : 'lesson';
 }
