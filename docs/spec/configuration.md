@@ -1303,7 +1303,12 @@ history of its own. A carry-over boot:
   itself — neither of which the operator asked v2 to do;
 - **finishes the carry-over only after its boot cycle has run**, the last step of `main.ts`
   (`finishV1Carry`): v1's file is renamed to `lubbdubb.sqlite.migrated-<ISO time>.bak` beside it,
-  then the marker is removed. A boot that fails before then leaves both.
+  then the marker is removed. A boot that fails before then leaves both. The marker goes once the
+  boot cycle has run even when the rename does not happen: a v1 file whose `-wal`, `-shm` or
+  `-journal` is there again means v1 was started after the copy, and renaming a live file would
+  leave v1 writing into a backup due for deletion, so it is left in place and the boot records why;
+  a rename that fails (a file locked on Windows) is recorded the same way. Either way the pause has
+  done its job, and keeping the marker would pause every later boot.
 
 Renaming rather than deleting is the week's grace: an operator who wants v1 back renames the backup
 to `lubbdubb.sqlite` and checks out `main`. The pulse's `v1BackupRetention` desk

@@ -133,3 +133,14 @@ test('pruning a directory that does not exist does nothing', () => {
   const { root } = dir();
   assert.deepEqual(pruneV1Backups(join(root, 'missing', 'lubbdubb.sqlite'), Date.now()), []);
 });
+
+test('finishing leaves a v1 file that is open again in place, and still ends the carry-over', () => {
+  const { root, from } = dir();
+  writeFileSync(from, 'v1 rows');
+  const first = adopt(root, from);
+  assert.ok(first);
+  writeFileSync(`${from}-wal`, '');
+  assert.throws(() => finishV1Carry(first, new Date()), /v1 is running again/);
+  assert.equal(readFileSync(from, 'utf8'), 'v1 rows');
+  assert.equal(adopt(root, from), null);
+});

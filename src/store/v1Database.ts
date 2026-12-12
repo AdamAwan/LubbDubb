@@ -71,9 +71,15 @@ export function adoptV1Database(dbPath: string, from = V1_DB_PATH): Carry {
 }
 
 export function finishV1Carry(carry: NonNullable<Carry>, now: Date): string | null {
-  const backup = existsSync(carry.from) ? retireV1Database(carry.from, now) : null;
-  rmSync(markerOf(carry.to), { force: true });
-  return backup;
+  try {
+    if (!existsSync(carry.from)) return null;
+    const open = sidecars(carry.from).filter((p) => existsSync(p));
+    if (open.length > 0)
+      throw new Error(`${open.join(' and ')} exist, so v1 is running again; its file is left where it is.`);
+    return retireV1Database(carry.from, now);
+  } finally {
+    rmSync(markerOf(carry.to), { force: true });
+  }
 }
 
 const backupPrefix = (from: string): string => `${basename(from)}.migrated-`;

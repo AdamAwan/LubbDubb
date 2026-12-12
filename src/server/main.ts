@@ -19,7 +19,6 @@ import { adoptV1Database, finishV1Carry, V1_BACKUP_KEEP_DAYS, type Carry } from 
 // → docs/spec/self-update.md#where-the-shutdown-handlers-are-registered
 
 const HANDOFF_GRACE_MS = 250;
-
 const SHUTDOWN_CYCLE_DEADLINE_MS = 10_000;
 
 async function drainCycle(system: System): Promise<void> {
