@@ -11,7 +11,7 @@ import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { buildApp } from '../src/server/app.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { MenuItem } from '../src/types.js';
-import { copyV1Database } from '../scripts/migrateFromV1.js';
+import { copyV1Database } from '../src/store/v1Database.js';
 import { loadSupervisedConfig as loadConfig } from './support/config.js';
 import { FakeStreamSpawner } from './support/fakeStream.js';
 import { repoText } from './support/paths.js';

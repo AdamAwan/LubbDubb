@@ -203,7 +203,11 @@ owns it.
 
 1. `loadDeploymentConfig()` — the entry point's loader, the one that reads `lubbdubb.config.json` and
    the env overrides ([configuration](configuration.md#two-loaders)).
+   On the default `dbPath` with no v2 database yet, `adoptV1Database` then copies v1's file over and
+   the config is started paused ([configuration](configuration.md#carried-over-on-first-boot)).
 2. `buildSystem(config)` — wires everything; opens the database and applies the schema + migrations.
+   Then v1's file, if this boot copied it, is renamed to a dated backup, and backups seven days old
+   are deleted, now and daily.
 3. `system.mcp.listen()`. A false return is a supported outcome: agents then run on the sentinels
    alone.
 4. `system.recovery.detect()` — parks every agent orphaned by the previous run for an operator's

@@ -6,6 +6,7 @@ owns:
   - src/supervisor/policy.ts
   - src/server/runningConfig.ts
   - scripts/migrateFromV1.ts
+  - src/store/v1Database.ts
 ---
 
 # Configuration
@@ -27,13 +28,15 @@ loaders. There is no other configuration mechanism. Every key is read and valida
 - **A config file on disk that fails to parse or validate is recorded through `errors.record` and dropped, leaving the running config untouched.** A half-typed file is normal, and applying one would take the fleet down over a missing brace. → [§](#the-watcher) · `test/configWatch.test.ts`
 - **Branch names are operator-neutral — `issue/<n>` — and never carry `userId`.** `openPrForIssue` and four other sites re-derive the branch from the issue number alone, so an operator segment would orphan an in-flight issue's pull request. → [§](#userid) · `test/issuePickup.test.ts`
 - **No secret is ever a config key, and the harness never sets `ANTHROPIC_API_KEY`.** Tokens come from the environment so the file stays safe to paste, and a stray API key moves the whole fleet onto API billing. → [§](#secrets) · `test/configFields.test.ts`
-- **The default database is never v1's file**, so trying this build cannot migrate a schema that `main` still has to read. → [§](#the-database) · `test/config.test.ts`
+- **The default database is never v1's file**, so v2 never migrates the schema of the file `main` reads; it works on a copy. → [§](#the-database) · `test/config.test.ts`
 - **A goal's supervisor always decides; there is no rules mode.** → [§](#decider) · `test/config.test.ts`
 - **An empty `effort` on a fleet-wide turn launches with no `--effort` flag**, and a set one must be a known level; `model` and `skill` may not be empty. → [§](#effort) · `test/turnEffort.test.ts`
 - **`planning.fileBudget` defaults to 8.** → [§](#planningfilebudget) · `test/config.test.ts`
 - **`decisionRetentionDays` defaults to 30**, apart from `historyRetentionDays`. → [§](#loop-and-capacity) · `test/historyRetention.test.ts`
 - **A key nothing reads boots silently; there is no retired-key list.** → [§](#old-keys) · _no test_
-- **A v1 database migrates by copy, and no boot rewrites its rows**, dropping only the tables that are retired and moving transcripts and briefs to files; the original file is only read, so v1 can go back to it. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
+- **A v1 database migrates by copy, and no boot rewrites its rows**, dropping only the tables that are retired and moving transcripts and briefs to files. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
+- **On the default `dbPath`, a first boot with no v2 database carries v1's over by itself and starts paused**; a v2 database that exists is never replaced, and a v1 file still open refuses the boot rather than copy half of it. → [§](#carried-over-on-first-boot) · `test/v1Database.test.ts`
+- **Once that boot has opened the copy, v1's file is renamed to a dated backup, and the backup is deleted seven days later**, so v1 can go back to it only by hand and only within the week. → [§](#carried-over-on-first-boot) · `test/v1Database.test.ts`
 - **Work v1 left in flight holds the pulse until the operator settles each orphaned run**, so a migrated goal moves only after that. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 
 ## Two loaders
@@ -1254,7 +1257,9 @@ agent are told the number, so work arrives as more, smaller pull requests
 
 `dbPath` defaults to `.lubbdubb/lubbdubb-v2.sqlite`, never `.lubbdubb/lubbdubb.sqlite`, the file a
 checkout of v1 on `main` uses. The harness adds tables and migrates on boot, so run against that file
-it would leave a schema `main` might not read. A new file means a first boot starts with no history and reads the tracker afresh.
+it would leave a schema `main` might not read. A first boot on the default path with v1's file beside
+it carries that file over ([§](#carried-over-on-first-boot)); with no v1 file, a new database starts
+with no history and reads the tracker afresh.
 
 An operator who sets `dbPath` or `LUBBDUBB_DB` explicitly gets what they set.
 
@@ -1263,7 +1268,39 @@ tickets. Nothing detects this.
 
 ## Migrating from v1
 
-An operator who wants v2 to carry on with what v1 has in flight copies v1's database to v2's path
+### Carried over on first boot
+
+An operator who upgrades a checkout from v1 to v2 and starts it has nothing to do: v2 carries v1's
+database over itself (`adoptV1Database`, `src/store/v1Database.ts`, called from `main.ts` before the
+store opens). It does so only when all of these hold:
+
+- `dbPath` is the default, so neither the file nor `LUBBDUBB_DB` named one. An operator who set it
+  chose their own file, and copies by hand with `npm run migrate:v1`.
+- No v2 database is there yet, nor its `-wal` or `-shm`. One that is has its own history, and is
+  never replaced, whatever state v1's file is in.
+- v1's `.lubbdubb/lubbdubb.sqlite` exists.
+
+The copy refuses exactly as `migrate:v1` does. A v1 file whose `-wal` or `-shm` is still there means
+v1 is running or crashed, and a copy could miss its newest writes, so the boot **refuses to start**
+and says why, rather than starting empty: an empty start would create the v2 file, and every later
+boot would then skip the carry-over for good. Setting `dbPath` is the way to start without v1's
+history.
+
+The boot that copied starts paused, as if `startPaused` were set (it is not written to the file), so
+nothing is dispatched before the operator has settled the orphaned runs ([below](#migrating-from-v1)).
+
+Once that boot has built the system, which is when the schema pass has run on the copy, v1's file is
+renamed to `lubbdubb.sqlite.migrated-<ISO time>.bak` beside it (`retireV1Database`). Renaming rather
+than deleting is the week's grace: an operator who wants v1 back renames the backup to
+`lubbdubb.sqlite` and checks out `main`. Each boot, and once a day while running, deletes a backup
+whose stamp is seven days old or more (`pruneV1Backups`); the time is in the name because the file's
+own mtime is v1's last write, not the handover. A boot that fails after the copy leaves v1's file where
+it was, and the next boot finds the v2 file and leaves both alone; deleting the v2 file retries the
+carry-over. Once the backup is gone, a checkout of `main` starts v1 on a new, empty database.
+
+### By hand
+
+An operator on a `dbPath` of their own who wants v2 to carry on with what v1 has in flight copies v1's database to that path
 and starts v2 on the copy. `npm run migrate:v1` (`scripts/migrateFromV1.ts`, `--from` and `--to`
 default to the two default paths) does the copy. It refuses when the source's `-wal` or `-shm` file
 exists, which means v1 is still running or did not shut down cleanly and the copy could miss its
@@ -1274,8 +1311,8 @@ v2 opens the copy as it opens any older database: the schema pass adds the super
 boot pass rewrites a v1 row. The one exception is a table v2 retired, such as `ejections`
 ([overview](overview.md#removed)), which is dropped as on any database ([store](store.md#retiring-a-table)).
 Transcripts and task briefs are written to files beside the copy and their rows dropped
-([store](store.md#moving-an-older-database)): the text is unchanged, only where it is kept. The original is never opened, so checking out main and starting v1 goes
-back to it as it was. v1 also opens the copy after v2 has run (it ignores the tables it does not know, and creates a retired one again, empty),
+([store](store.md#moving-an-older-database)): the text is unchanged, only where it is kept. The original is never opened by the copy, so until the
+backup is pruned it is v1's file exactly as v1 left it. v1 also opens the copy after v2 has run (it ignores the tables it does not know, and creates a retired one again, empty),
 and sees the runs v2 started as orphans, with no transcripts or briefs, since those are in v2's files.
 
 What happens to the work, in the order an operator meets it:
@@ -1299,8 +1336,9 @@ What happens to the work, in the order an operator meets it:
   question reaches the worker: typed in once it is restored, or, answered while it is still an orphan,
   `queued_for_dispatch` and sent to it when it is restored ([runtime](runtime.md#the-three-verdicts)). Requeuing or
   removing the worker dismisses its question, and the fresh run may ask it again.
-- **The pause is not inherited.** `startPaused` seeds it and nothing stores it, so v2 boots unpaused
-  unless the file says otherwise. Paused, supervisors still wake and pick, the picks wait, and
+- **The pause is not inherited.** `startPaused` seeds it and nothing stores it. The boot that carried
+  v1's database over starts paused ([§](#carried-over-on-first-boot)); a boot on a copy made by hand,
+  and every later boot, starts unpaused unless the file says otherwise. Paused, supervisors still wake and pick, the picks wait, and
   resuming dispatches them. Without `startPaused` the boot cycle runs before anyone can press Pause;
   it dispatches only what passes through, and nothing a supervisor picks, since its first wake comes
   after that cycle.
