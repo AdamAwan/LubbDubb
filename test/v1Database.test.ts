@@ -7,7 +7,7 @@ import type { ErrorRecorder } from '../src/errorLog.js';
 import type { ErrorLogEntry, ErrorLogInput } from '../src/types.js';
 import { DAY_MS } from '../src/primitives.js';
 import { V1BackupRetentionDesk } from '../src/retention/v1BackupRetention.js';
-import { adoptV1Database, pruneV1Backups, retireV1Database } from '../src/store/v1Database.js';
+import { adoptV1Database, finishV1Carry, pruneV1Backups } from '../src/store/v1Database.js';
 
 // → docs/spec/configuration.md#migrating-from-v1
 
@@ -33,10 +33,25 @@ const adopt = (root: string, from: string) => inDir(root, () => adoptV1Database(
 test('a first boot with only a v1 database copies it to the v2 path', () => {
   const { root, from, to } = dir();
   writeFileSync(from, 'v1 rows');
-  const adopted = adopt(root, from);
-  assert.deepEqual(adopted, { copied: true, from: realpathSync(from), to: join(realpathSync(root), V2_DEFAULT) });
+  const carry = { from: realpathSync(from), to: join(realpathSync(root), V2_DEFAULT) };
+  assert.deepEqual(adopt(root, from), { ...carry, copied: true });
   assert.equal(readFileSync(to, 'utf8'), 'v1 rows');
   assert.equal(readFileSync(from, 'utf8'), 'v1 rows');
+});
+
+test('a boot that died after the copy carries on the carry-over, and finishing it ends that', () => {
+  const { root, from, to } = dir();
+  writeFileSync(from, 'v1 rows');
+  const first = adopt(root, from);
+  assert.ok(first);
+  writeFileSync(to, 'v2 rows since');
+  const again = adopt(root, from);
+  assert.deepEqual(again, { ...first, copied: false });
+  assert.equal(readFileSync(to, 'utf8'), 'v2 rows since');
+  const backup = finishV1Carry(first, new Date('2026-12-01T10:20:30.400Z'));
+  assert.equal(backup, join(realpathSync(root), 'lubbdubb.sqlite.migrated-2026-12-01T10-20-30-400Z.bak'));
+  assert.equal(existsSync(from), false);
+  assert.equal(adopt(root, from), null);
 });
 
 test('a v2 database that already exists is never replaced, even while v1 looks open', () => {
@@ -45,22 +60,30 @@ test('a v2 database that already exists is never replaced, even while v1 looks o
   writeFileSync(`${from}-wal`, '');
   mkdirSync(dirname(to));
   writeFileSync(to, 'v2 rows');
-  assert.deepEqual(adopt(root, from), { copied: false });
+  assert.equal(adopt(root, from), null);
   assert.equal(readFileSync(to, 'utf8'), 'v2 rows');
 });
 
 test('with no v1 database there is nothing to carry over', () => {
   const { root, from, to } = dir();
-  assert.deepEqual(adopt(root, from), { copied: false });
+  assert.equal(adopt(root, from), null);
+  assert.equal(existsSync(to), false);
+});
+
+test('a deleted v2 database whose transcripts folder is left is not carried over again', () => {
+  const { root, from, to } = dir();
+  writeFileSync(from, 'v1 rows');
+  mkdirSync(`${to}-files`, { recursive: true });
+  assert.equal(adopt(root, from), null);
   assert.equal(existsSync(to), false);
 });
 
 test('a dbPath the operator set is never carried over to', () => {
   const { root, from } = dir();
   writeFileSync(from, 'v1 rows');
-  assert.deepEqual(
+  assert.equal(
     inDir(root, () => adoptV1Database('mine.sqlite', from)),
-    { copied: false },
+    null,
   );
   assert.equal(existsSync(join(root, 'mine.sqlite')), false);
 });
@@ -77,12 +100,12 @@ test('retiring moves v1 aside under a dated name, and the backup is deleted only
   const { root, from } = dir();
   writeFileSync(from, 'v1 rows');
   const at = new Date('2026-12-01T10:20:30.400Z');
-  const backup = retireV1Database(from, at);
-  assert.equal(backup, join(root, 'lubbdubb.sqlite.migrated-2026-12-01T10-20-30-400Z.bak'));
-  assert.equal(existsSync(from), false);
+  const backup = finishV1Carry({ from, to: join(root, V2_DEFAULT), copied: true }, at);
+  assert.ok(backup !== null);
   assert.equal(readFileSync(backup, 'utf8'), 'v1 rows');
 
   writeFileSync(join(root, 'lubbdubb.sqlite.migrated-garbage.bak'), '');
+  mkdirSync(join(root, 'lubbdubb.sqlite.migrated-2026-01-01T00-00-00-000Z.bak'));
   writeFileSync(join(root, 'other.sqlite.migrated-2026-01-01T00-00-00-000Z.bak'), '');
 
   const recorded: ErrorLogInput[] = [];
@@ -100,6 +123,7 @@ test('retiring moves v1 aside under a dated name, and the backup is deleted only
   assert.equal(existsSync(backup), false);
   assert.deepEqual(recorded, []);
   assert.deepEqual(readdirSync(root).sort(), [
+    'lubbdubb.sqlite.migrated-2026-01-01T00-00-00-000Z.bak',
     'lubbdubb.sqlite.migrated-garbage.bak',
     'other.sqlite.migrated-2026-01-01T00-00-00-000Z.bak',
   ]);

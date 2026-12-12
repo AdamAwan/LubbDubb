@@ -36,8 +36,8 @@ loaders. There is no other configuration mechanism. Every key is read and valida
 - **`decisionRetentionDays` defaults to 30**, apart from `historyRetentionDays`. → [§](#loop-and-capacity) · `test/historyRetention.test.ts`
 - **A key nothing reads boots silently; there is no retired-key list.** → [§](#old-keys) · _no test_
 - **A v1 database migrates by copy, and no boot rewrites its rows**, dropping only the tables that are retired and moving transcripts and briefs to files. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
-- **On the default `dbPath`, a first boot with no v2 database carries v1's over by itself and starts paused**; a v2 database that exists is never replaced, and a v1 file still open refuses the boot rather than copy half of it. → [§](#carried-over-on-first-boot) · `test/v1Database.test.ts`
-- **Once that boot has opened the copy, v1's file is renamed to a dated backup, and the backup is deleted seven days later**, so v1 can go back to it only by hand and only within the week. → [§](#carried-over-on-first-boot) · `test/v1Database.test.ts`
+- **On the default `dbPath`, a first boot with no v2 database carries v1's over by itself, and every boot until one finishes starts paused**; a v2 database that exists is never replaced, and a v1 file still open refuses the boot rather than copy half of it. → [§](#carried-over-on-first-boot) · `test/v1Database.test.ts`
+- **Once a carry-over boot has run its boot cycle, v1's file is renamed to a dated backup, and the backup is deleted seven days later**, so v1 can go back to it only by hand and only within the week. → [§](#carried-over-on-first-boot) · `test/v1Database.test.ts`
 - **Work v1 left in flight holds the pulse until the operator settles each orphaned run**, so a migrated goal moves only after that. → [§](#migrating-from-v1) · `test/migrateFromV1.test.ts`
 
 ## Two loaders
@@ -1273,33 +1273,46 @@ tickets. Nothing detects this.
 
 An operator who upgrades a checkout from v1 to v2 and starts it has nothing to do: v2 carries v1's
 database over itself (`adoptV1Database`, `src/store/v1Database.ts`, called from `main.ts` before the
-store opens, which decides all of the following itself). It does so only when all of these hold:
+store opens, which decides all of the following itself). It copies only when all of these hold:
 
-- `dbPath` is the default, so neither the file nor `LUBBDUBB_DB` named one. An operator who set it
-  chose their own file, and copies by hand with `npm run migrate:v1`.
-- No v2 database is there yet, nor its `-wal` or `-shm`. One that is has its own history, and is
-  never replaced, whatever state v1's file is in.
+- `dbPath` is the default value. An operator who set another chose their own file, and copies by
+  hand with `npm run migrate:v1`. The test is on the value, so one who sets the default path
+  explicitly is treated as not having set it.
+- No v2 database is there yet: not the file, its `-wal` or `-shm`, nor its `-files` folder of
+  transcripts and briefs. One that is has its own history and is never replaced, whatever state
+  v1's file is in; a `-files` folder left behind by a deleted copy counts, since a second copy would
+  move v1's transcripts into it again and double them.
 - v1's `.lubbdubb/lubbdubb.sqlite` exists.
 
-The copy refuses exactly as `migrate:v1` does. A v1 file whose `-wal` or `-shm` is still there means
-v1 is running or crashed, and a copy could miss its newest writes, so the boot **refuses to start**
-and says why, rather than starting empty: an empty start would create the v2 file, and every later
-boot would then skip the carry-over for good. Setting `dbPath` is the way to start without v1's
-history.
+The copy refuses exactly as `migrate:v1` does. A v1 file whose `-wal`, `-shm` or `-journal` is still
+there means v1 is running or crashed, and a copy could miss its newest writes, so the boot **refuses
+to start** and says why, rather than starting empty: an empty start would create the v2 file, and
+every later boot would then skip the carry-over for good. Setting `dbPath` is the way to start
+without v1's history. v1 running with none of those files open is not detected.
 
-The boot that copied starts paused, as if `startPaused` were set (it is not written to the file), so
-nothing is dispatched before the operator has settled the orphaned runs ([below](#migrating-from-v1)).
+**The carry-over lasts until a boot finishes, not one boot.** A copy writes a marker beside the v2
+file, `lubbdubb-v2.sqlite.from-v1`, holding v1's path. While it is there, every boot is a carry-over
+boot, whether it copied or not: a boot that died after the copy (an extension failing to load, the
+port taken) leaves the marker, and the next one carries on rather than reading the v2 file as a
+history of its own. A carry-over boot:
 
-Once that boot has built the system, which is when the schema pass has run on the copy, v1's file is
-renamed to `lubbdubb.sqlite.migrated-<ISO time>.bak` beside it (`retireV1Database`). Renaming rather
-than deleting is the week's grace: an operator who wants v1 back renames the backup to
-`lubbdubb.sqlite` and checks out `main`. The pulse's `v1BackupRetention` desk
+- **starts paused**, as if `startPaused` were set (nothing is written to the file), so nothing is
+  dispatched before the operator has settled the orphaned runs ([below](#migrating-from-v1));
+- **clears the upgrade intent it copied from v1**. A v1 that last exited for a self-update left one
+  saying so, and honouring it would restore the pause v1 had (unpausing) and restore v1's workers by
+  itself — neither of which the operator asked v2 to do;
+- **finishes the carry-over only after its boot cycle has run**, the last step of `main.ts`
+  (`finishV1Carry`): v1's file is renamed to `lubbdubb.sqlite.migrated-<ISO time>.bak` beside it,
+  then the marker is removed. A boot that fails before then leaves both.
+
+Renaming rather than deleting is the week's grace: an operator who wants v1 back renames the backup
+to `lubbdubb.sqlite` and checks out `main`. The pulse's `v1BackupRetention` desk
 (`src/retention/v1BackupRetention.ts`, on a `DailySweep` like the other retention desks, so on the
-boot cycle and then daily) deletes a backup whose stamp is seven days old or more (`pruneV1Backups`).
-It is built only on the default `dbPath`, the one case a backup is made in. The time is in the name because the file's
-own mtime is v1's last write, not the handover. A boot that fails after the copy leaves v1's file where
-it was, and the next boot finds the v2 file and leaves both alone; deleting the v2 file retries the
-carry-over. Once the backup is gone, a checkout of `main` starts v1 on a new, empty database.
+boot cycle and then daily) deletes a backup file whose stamp is seven days old or more
+(`pruneV1Backups`). It is built only on the default `dbPath`, the one case a backup is made in. The
+time is in the name because the file's own mtime is v1's last write, not the handover. Once the backup
+is gone, a checkout of `main` starts v1 on a new, empty database. To retry a carry-over from scratch,
+delete the v2 file, its sidecars, its `-files` folder and the marker.
 
 ### By hand
 
@@ -1339,8 +1352,8 @@ What happens to the work, in the order an operator meets it:
   question reaches the worker: typed in once it is restored, or, answered while it is still an orphan,
   `queued_for_dispatch` and sent to it when it is restored ([runtime](runtime.md#the-three-verdicts)). Requeuing or
   removing the worker dismisses its question, and the fresh run may ask it again.
-- **The pause is not inherited.** `startPaused` seeds it and nothing stores it. The boot that carried
-  v1's database over starts paused ([§](#carried-over-on-first-boot)); a boot on a copy made by hand,
+- **The pause is not inherited.** `startPaused` seeds it and nothing stores it. A carry-over boot starts
+  paused ([§](#carried-over-on-first-boot)); a boot on a copy made by hand,
   and every later boot, starts unpaused unless the file says otherwise. Paused, supervisors still wake and pick, the picks wait, and
   resuming dispatches them. Without `startPaused` the boot cycle runs before anyone can press Pause;
   it dispatches only what passes through, and nothing a supervisor picks, since its first wake comes

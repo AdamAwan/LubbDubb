@@ -206,8 +206,7 @@ owns it.
    On the default `dbPath` with no v2 database yet, `adoptV1Database` then copies v1's file over and
    the config is started paused ([configuration](configuration.md#carried-over-on-first-boot)).
 2. `buildSystem(config)` — wires everything; opens the database and applies the schema + migrations.
-   Then v1's file, if this boot copied it, is renamed to a dated backup; the pulse's
-   `v1BackupRetention` desk deletes it a week later.
+   On a carry-over boot, the upgrade intent copied from v1 is cleared before `restorePause`.
 3. `system.mcp.listen()`. A false return is a supported outcome: agents then run on the sentinels
    alone.
 4. `system.recovery.detect()` — parks every agent orphaned by the previous run for an operator's
@@ -217,6 +216,8 @@ owns it.
 5. `buildApp(system)` and `app.listen({ port: config.port, host: config.host })` — loopback
    (`127.0.0.1`) unless the operator overrode it ([http-api](http-api.md#authentication)).
 6. `harness.start()` (the heartbeat) and one immediate `harness.runCycle('boot')`.
+7. On a carry-over boot, `finishV1Carry` renames v1's file to a dated backup, which the pulse's
+   `v1BackupRetention` desk deletes a week later.
 
 Shutdown on `SIGINT`/`SIGTERM`: stop the heartbeat, `agents.interruptAll()` (interrupt, not kill, so
 the next boot can offer those agents for restore), close the MCP server, close the HTTP server, close

@@ -14,7 +14,7 @@ import { withDeadline } from '../primitives.js';
 import { existsSync } from 'node:fs';
 import { installRoot } from '../selfUpdate/buildStanding.js';
 import { setupBootLine, setupSkillIn } from '../setup/skill.js';
-import { adoptV1Database, retireV1Database, V1_BACKUP_KEEP_DAYS } from '../store/v1Database.js';
+import { adoptV1Database, finishV1Carry, V1_BACKUP_KEEP_DAYS, type Carry } from '../store/v1Database.js';
 
 // → docs/spec/self-update.md#where-the-shutdown-handlers-are-registered
 
@@ -120,21 +120,24 @@ function announceExtensions(system: System): void {
   for (const name of system.extensions.names()) console.log(`[lubbdubb] extension "${name}" loaded`);
 }
 
-function adoptV1(config: Config): { config: Config; from: string | null } {
-  const adopted = adoptV1Database(config.dbPath);
-  if (!adopted.copied) return { config, from: null };
+function adoptV1(config: Config): { config: Config; carry: Carry } {
+  const carry = adoptV1Database(config.dbPath);
+  if (carry === null) return { config, carry };
   console.log(
-    `[lubbdubb] carried v1's database over: ${adopted.from} copied to ${adopted.to}. Starting paused — ` +
-      'settle any orphaned runs in the cockpit, then press Resume.',
+    carry.copied
+      ? `[lubbdubb] carried v1's database over: ${carry.from} copied to ${carry.to}.`
+      : `[lubbdubb] carrying v1's database over continues: the last boot on ${carry.to} did not finish.`,
   );
-  return { config: { ...config, startPaused: true }, from: adopted.from };
+  console.log('[lubbdubb] starting paused — settle any orphaned runs in the cockpit, then press Resume.');
+  return { config: { ...config, startPaused: true }, carry };
 }
 
-function retireV1(system: System, from: string | null): void {
-  if (from === null) return;
+function finishV1(system: System, carry: Carry): void {
+  if (carry === null) return;
   try {
-    const backup = retireV1Database(from, new Date());
-    console.log(`[lubbdubb] v1's database moved to ${backup}; it is deleted in ${V1_BACKUP_KEEP_DAYS} days`);
+    const backup = finishV1Carry(carry, new Date());
+    if (backup !== null)
+      console.log(`[lubbdubb] v1's database moved to ${backup}; it is deleted in ${V1_BACKUP_KEEP_DAYS} days`);
   } catch (err) {
     system.errors.record({ source: 'boot', message: `Moving v1's database aside failed: ${(err as Error).message}` });
   }
@@ -167,9 +170,8 @@ async function bootSystem(config: Config): Promise<System> {
 }
 
 async function main(): Promise<void> {
-  const { config, from: v1From } = adoptV1(loadDeploymentConfig());
+  const { config, carry } = adoptV1(loadDeploymentConfig());
   const system = await bootSystem(config);
-  retireV1(system, v1From);
   process.on('uncaughtException', (err) => {
     try {
       if (system.extensions.contain(err)) return;
@@ -246,6 +248,7 @@ async function main(): Promise<void> {
     setTimeout(() => void shutdown(UPGRADE_EXIT_CODE)(), HANDOFF_GRACE_MS);
   };
 
+  if (carry !== null) system.updates.clearIntent();
   const pausedBack = system.updates.restorePause();
   if (pausedBack !== null && pausedBack)
     console.log('[lubbdubb] dispatch is still paused after the upgrade — it was paused before it');
@@ -257,6 +260,7 @@ async function main(): Promise<void> {
 
   system.harness.start();
   await system.harness.runCycle('boot');
+  finishV1(system, carry);
 }
 
 main().catch((err) => {
