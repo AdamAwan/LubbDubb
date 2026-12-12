@@ -216,7 +216,7 @@ function renderIndex(specs: readonly Spec[]): string {
   return AREAS.map((area) => {
     const rows = specs
       .filter((s) => s.area === area)
-      .map((s) => `| [${s.title}](spec/${s.file}) | ${s.summary.replace(/\|/g, '\\|')} |`);
+      .map((s) => `| [${s.title}](spec/${s.file}) | ${s.summary.replace(/[\\|]/g, '\\$&')} |`);
     const heading = area.charAt(0).toUpperCase() + area.slice(1);
     return [`### ${heading}`, '', '| Spec | What it specifies |', '| --- | --- |', ...rows].join('\n');
   }).join('\n\n');
