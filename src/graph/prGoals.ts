@@ -2,7 +2,7 @@ import { issueOriginNumber } from '../issueOrigins.js';
 import type { WorkNode } from '../types.js';
 import { prNumberOf } from '../primitives.js';
 
-// → docs/spec/41-repo-lessons.md#a-remedys-goal
+// → docs/spec/repo-lessons.md#a-remedys-goal
 
 /** Each pull request in the work graph mapped to the `issue:<n>` root its `parentRef` chain reaches. */
 export function prGoalIndex(nodes: readonly WorkNode[]): Map<number, string> {

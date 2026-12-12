@@ -11,10 +11,9 @@ import {
   loadPromptTemplates,
 } from '../src/dispatcher/promptTemplates.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { overridePath } from '../web/src/components/PromptsTab.js';
 import type { DispatchContext } from '../src/dispatcher/dispatcher.js';
 import type { WorldSnapshot } from '../src/types.js';
@@ -89,6 +88,16 @@ test('loadPromptTemplates: unknown filename throws', () => {
   }
 });
 
+test('an override for a prompt id v2 removed refuses to start, naming the file', () => {
+  const dir = tmpDir();
+  try {
+    writeFileSync(join(dir, 'issue-pickup.md'), 'Handle #{number}.');
+    assert.throws(() => loadPromptTemplates(dir), /"issue-pickup\.md".*names no known prompt id/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('loadPromptTemplates: unknown placeholder throws', () => {
   const dir = tmpDir();
   try {
@@ -130,37 +139,6 @@ test('describe: every id carries its doc, placeholders and effective text', () =
   assert.equal(part.template, renderTemplate(stripTemplateDoc(sampleTemplateFile('plan-part')), {}));
 });
 
-test('the issue-pickup prompts are retired, and an override of one still loads', () => {
-  const retired = defaultPromptTemplates()
-    .describe()
-    .filter((t) => t.retired)
-    .map((t) => t.id);
-  assert.ok(retired.includes('issue-pickup'));
-  assert.ok(retired.includes('issue-pickup-escalation'));
-  assert.equal(
-    defaultPromptTemplates()
-      .describe()
-      .find((t) => t.id === 'issue-plan-escalation')?.retired,
-    false,
-  );
-
-  const dir = tmpDir();
-  try {
-    writeFileSync(join(dir, 'issue-pickup.md'), 'Handle #{number} on {branch}.');
-    writeFileSync(join(dir, 'issue-pickup-escalation.md'), 'Issue #{number} is stuck.');
-    const book = loadPromptTemplates(dir).describe();
-    assert.deepEqual(
-      book
-        .filter((t) => t.overridden)
-        .map((t) => t.id)
-        .sort(),
-      ['issue-pickup', 'issue-pickup-escalation'],
-    );
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 test('describe: overridden is true only for ids the loader actually replaced', () => {
   const dir = tmpDir();
   try {
@@ -191,14 +169,12 @@ test('GET /api/prompts serves the book the dispatcher renders from, overrides an
       auth: { enabled: false } as never,
       dbPath: ':memory:',
       labelPrefix: '',
-      agentMode: 'raw',
       heartbeatIntervalMs: 999_999,
       startPaused: true,
       promptTemplatesDir: dir,
     });
     const system = buildSystem(config, {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       errorMirror: () => {},
     });
     const { app } = await buildApp(system);

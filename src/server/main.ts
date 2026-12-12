@@ -4,13 +4,18 @@ import { loadDeploymentConfig, type Config } from '../config/config.js';
 import { watchConfigFile } from '../config/configWatch.js';
 import { UPGRADE_EXIT_CODE } from '../selfUpdate/handoff.js';
 import { buildSystem, type System } from '../system/system.js';
+import { ClaudePluginCli } from '../plugin/desk.js';
+import { resolveProjectSkills } from '../skills/projectSkills.js';
 import { loadExtensions } from '../extensions/load.js';
 import { EXTENSION_SLOTS } from '../extensions/slots.js';
 import { browserPreflight } from '../validation/local/ffmpeg.js';
 import { buildApp } from './app.js';
 import { withDeadline } from '../primitives.js';
+import { existsSync } from 'node:fs';
+import { installRoot } from '../selfUpdate/buildStanding.js';
+import { setupBootLine, setupSkillIn } from '../setup/skill.js';
 
-// → docs/spec/21-self-update.md#where-the-shutdown-handlers-are-registered
+// → docs/spec/self-update.md#where-the-shutdown-handlers-are-registered
 
 const HANDOFF_GRACE_MS = 250;
 const SHUTDOWN_CYCLE_DEADLINE_MS = 10_000;
@@ -102,17 +107,46 @@ function resumeLocalRun(system: System): void {
         'watch the running-locally panel',
     );
   else if (interrupted.outcome === 'settled')
-    console.log(`[lubbdubb] the local run of ${interrupted.run.originRef} did not survive: ${interrupted.reason}`);
+    console.log(
+      `[lubbdubb] the local run of ${interrupted.run.originRef} did not survive: ${interrupted.reason} — ` +
+        'what it left running is being taken down',
+    );
+  else void system.localRun.stop('the harness restarted and found a stack in the local-run checkout that no run owns');
 }
 
 function announceExtensions(system: System): void {
   for (const name of system.extensions.names()) console.log(`[lubbdubb] extension "${name}" loaded`);
 }
 
+function stopDesks(system: System): void {
+  system.harness.stop();
+  system.localCycles.stop();
+  system.supervisor.desk.stop();
+  system.priorities?.stop();
+  system.standup?.stop();
+  system.signals?.stop();
+  system.inboxSorter?.stop();
+  system.inboxMatcher?.stop();
+  if (system.teams !== null && !('off' in system.teams)) system.teams.stop();
+  system.runtimeHealth.stop();
+}
+
+function startWatching(system: System): void {
+  announceExtensions(system);
+  system.store.tasks.listTasks();
+  system.runtimeHealth.start();
+}
+
+async function bootSystem(config: Config): Promise<System> {
+  const extensions = await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS });
+  const cli = new ClaudePluginCli(config.claudeCommand);
+  const projectSkills = await resolveProjectSkills(config.repoRoot, config.skillPlugin, cli);
+  return buildSystem(config, { extensions, projectSkills });
+}
+
 async function main(): Promise<void> {
   const config = loadDeploymentConfig();
-  const extensions = await loadExtensions({ paths: config.extensions, book: EXTENSION_SLOTS });
-  const system = buildSystem(config, { extensions });
+  const system = await bootSystem(config);
   process.on('uncaughtException', (err) => {
     try {
       if (system.extensions.contain(err)) return;
@@ -122,8 +156,7 @@ async function main(): Promise<void> {
     console.error('[lubbdubb] fatal:', err);
     process.exit(1);
   });
-  announceExtensions(system);
-  system.runtimeHealth.start();
+  startWatching(system);
 
   clearVivarium(system);
 
@@ -135,11 +168,15 @@ async function main(): Promise<void> {
 
   const desktopReady = await system.desktop.listen();
 
+  await system.supervisor.channel.listen();
+
   const crashed = system.recovery.detect();
 
   const { app, hub, cockpitUrl, tokenPath, apiUrl } = await buildApp(system);
   await app.listen({ port: config.port, host: config.host });
   announceCockpit(config, cockpitUrl, tokenPath, mcpReady);
+  const setupLine = setupBootLine(existsSync(system.configFile), setupSkillIn(installRoot()));
+  if (setupLine !== null) console.log(setupLine);
   announceDesktop(system, config, desktopReady);
   publishPlugin(system, config, apiUrl);
 
@@ -163,16 +200,16 @@ async function main(): Promise<void> {
     console.log(
       exitCode === UPGRADE_EXIT_CODE ? '\n[lubbdubb] going down for an upgrade...' : '\n[lubbdubb] shutting down...',
     );
-    system.harness.stop();
-    system.localCycles.stop();
-    system.runtimeHealth.stop();
+    stopDesks(system);
     stopConfigWatch();
     stopProjectConfigWatch();
     system.agents.interruptAll();
     system.localRunWatch.stop();
+    system.localQueue.stopWatching();
     system.localRun.stopFast('the harness shut down');
     await system.mcp.close();
     await system.desktop.close();
+    await system.supervisor.channel.close();
     await app.close();
     await drainCycle(system);
     system.store.close();
@@ -193,6 +230,7 @@ async function main(): Promise<void> {
   settleRecovery(system, crashed);
   resumeLocalRun(system);
   system.localRunWatch.start();
+  system.localQueue.startWatching();
 
   system.harness.start();
   await system.harness.runCycle('boot');

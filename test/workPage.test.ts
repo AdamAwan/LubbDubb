@@ -4,18 +4,8 @@ import { buildViewModel, type CockpitView } from '../web/src/view/viewModel.js';
 import type { OpenPullRequest, PlanPart } from '../web/src/types.js';
 import { withAsks } from './support/asks.js';
 import { buildFixtureState } from './support/cockpitFixtures.js';
-import {
-  byFeature,
-  goalsOfWork,
-  inFlight,
-  laterStages,
-  NO_GOAL,
-  prReading,
-  workParts,
-  type GoalWork,
-} from '../web/src/view/workPage.js';
+import { goalsOfWork, inFlight, NO_GOAL, prReading, workParts, type GoalWork } from '../web/src/view/workPage.js';
 import { goalInChat, inChat } from '../web/src/view/needsYouPage.js';
-import { OVERVIEW_IN_FLIGHT, WORK_IN_FLIGHT } from '../web/src/view/pickup.js';
 
 type State = CockpitView['state'];
 
@@ -33,11 +23,9 @@ function view(mutate: (state: State) => void = () => {}): CockpitView {
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
-    tab: 'inflight',
+    tab: 'needs',
   });
 }
 
@@ -48,7 +36,17 @@ const goal = (goals: readonly GoalWork[], ref: string): GoalWork => {
 };
 
 function work(over: Partial<GoalWork> & { ref: string }): GoalWork {
-  return { issue: undefined, parts: [], asks: [], prs: [], agents: [], holds: [], stages: [], ...over };
+  return {
+    issue: undefined,
+    parts: [],
+    asks: [],
+    prs: [],
+    agents: [],
+    early: { Intake: 0, Plan: 0 },
+    holds: [],
+    stages: [],
+    ...over,
+  };
 }
 
 test('goals of work: a prioritised goal first, then those with a pressing ask, then other asks, then the rest; no goal last', () => {
@@ -101,38 +99,6 @@ test('in flight: by pickup status, or by an open pull request or a live agent wh
   assert.equal(
     inFlight(work({ ref: 'issue:1', issue: issue('delivered'), prs: [{ number: 9 } as OpenPullRequest] })),
     true,
-  );
-});
-
-test('the Work tab’s in-flight set and the overview’s differ in exactly parked, escalated and delivered', () => {
-  const only = (a: ReadonlySet<string>, b: ReadonlySet<string>) => [...a].filter((s) => !b.has(s)).sort();
-  assert.deepEqual(only(WORK_IN_FLIGHT, OVERVIEW_IN_FLIGHT), ['escalated', 'parked']);
-  assert.deepEqual(only(OVERVIEW_IN_FLIGHT, WORK_IN_FLIGHT), ['delivered']);
-});
-
-test('by feature: goals grouped under their parent in first-seen order, each one under none on its own', () => {
-  const under = (n: number | null, ref: string): GoalWork =>
-    work({
-      ref,
-      issue: { parent: n === null ? null : { number: n, title: `F${n}` } } as unknown as GoalWork['issue'],
-    });
-  const { features, loose } = byFeature([
-    under(null, 'a'),
-    under(7, 'b'),
-    under(3, 'c'),
-    under(7, 'd'),
-    under(null, 'e'),
-  ]);
-  assert.deepEqual(
-    features.map((g) => [g.number, g.title, g.goals.map((w) => w.ref)]),
-    [
-      [7, 'F7', ['b', 'd']],
-      [3, 'F3', ['c']],
-    ],
-  );
-  assert.deepEqual(
-    loose.map((w) => w.ref),
-    ['a', 'e'],
   );
 });
 
@@ -190,16 +156,6 @@ test('work parts: each part with its pull request, a mark and a tone', () => {
   );
 });
 
-test('later stages: only the stages past Build with something to say, in order', () => {
-  const stages = laterStages(goal(goalsOfWork(view()), 'issue:395').stages);
-  assert.ok(stages.length > 0);
-  assert.ok(stages.every((s) => s.stage.tone !== 'grey'));
-  assert.deepEqual(
-    stages.map((s) => s.name),
-    ['Validate', 'Close', 'Watch'].filter((n) => stages.some((s) => s.name === n)),
-  );
-});
-
 test('in chat: the item the chat is on, or one sent and not yet done; a goal is in chat if any of its items is', () => {
   const listener = {
     state: 'busy',
@@ -226,16 +182,17 @@ test('an ask raised on no goal is on the No goal row', () => {
   assert.deepEqual(none.asks.map((a) => a.id).sort(), loose.map((a) => a.id).sort());
 });
 
-test('stages: five per goal in order, Plan approved for an active plan, Build reading its parts; none on the No goal row', () => {
+test('stages: six per goal in order, Intake done and Plan approved for an active plan, Build reading its parts; none on the No goal row', () => {
   const goals = goalsOfWork(view());
   const row = goal(goals, 'issue:390');
   assert.deepEqual(
     row.stages.map((s) => s.name),
-    ['Plan', 'Build', 'Validate', 'Close', 'Watch'],
+    ['Intake', 'Plan', 'Build', 'Validate', 'Close', 'Watch'],
   );
-  assert.equal(row.stages[0]?.stage.reading, 'approved');
-  assert.match(row.stages[1]?.count ?? '', /^\d+\/\d+$/);
-  const build = row.stages[1]?.stage;
+  assert.equal(row.stages[0]?.stage.tone, 'green');
+  assert.equal(row.stages[1]?.stage.reading, 'approved');
+  assert.match(row.stages[2]?.count ?? '', /^\d+\/\d+$/);
+  const build = row.stages[2]?.stage;
   assert.ok(build);
   const merged = row.parts.filter((p) => p.status === 'merged' || p.status === 'concluded').length;
   assert.ok(build.done !== null && Math.abs(build.done - (merged / row.parts.length) * 100) < 1e-9);
@@ -250,6 +207,6 @@ test('stages: a plan awaiting approval reads amber on Plan', () => {
       plan.status = 'awaiting_approval';
     }),
   );
-  const plan = goal(goals, 'issue:390').stages[0]?.stage;
+  const plan = goal(goals, 'issue:390').stages[1]?.stage;
   assert.equal(plan?.tone, 'amber');
 });

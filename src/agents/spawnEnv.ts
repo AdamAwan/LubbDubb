@@ -1,4 +1,4 @@
-// → docs/spec/10-agent-runtimes.md#what-an-agent-does-not-inherit
+// → docs/spec/runtime.md#what-an-agent-does-not-inherit
 
 /**
  * Harness credentials an agent must never inherit.

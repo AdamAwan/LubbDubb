@@ -2,7 +2,7 @@ import type { AppErrorGroup, AppErrorSpike, AppErrorState } from '../types.js';
 import { DAY_MS, utcDay } from '../primitives.js';
 import { QUIET_MS, dayStart } from './groups.js';
 
-// → docs/spec/39-app-errors.md#states
+// → docs/spec/app-errors.md#states
 
 export type MovedState = Extract<AppErrorState, 'new' | 'returned' | 'spiking'>;
 

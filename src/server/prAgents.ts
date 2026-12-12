@@ -2,7 +2,7 @@ import type { Agent, Job, PullRequest, TaskSummary } from '../types.js';
 import type { PrAgent, PrAgentsPayload } from '../wire.js';
 import { groupBy, prOriginNumber, standsFor } from '../primitives.js';
 
-// → docs/spec/45-ado-overlay.md#which-pull-request-an-agent-is-on
+// → docs/spec/integrations.md#which-pull-request-an-agent-is-on
 
 interface PrAgentsInputs {
   agents: readonly Agent[];

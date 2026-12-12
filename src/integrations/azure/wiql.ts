@@ -1,4 +1,4 @@
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export function buildOpenWorkItemQuery(tag?: string, assignedTo?: string): string {
   return workItemQuery(["[System.State] NOT IN ('Closed', 'Done', 'Removed', 'Resolved')"], tag, assignedTo);

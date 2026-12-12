@@ -1,4 +1,5 @@
 import { supersededReason } from '../admission.js';
+import { conflictsNote } from '../../plans/featureReview.js';
 import { budgetNote } from '../../pr/prSplit.js';
 import { atomNote } from '../../plans/atoms.js';
 import { PLAN_FILE } from '../../plans/planDocument.js';
@@ -12,7 +13,7 @@ import type { RuleHeld } from '../admission.js';
 import type { Issue, Plan } from '../../types.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `issue-plan`)
+// → docs/spec/dispatch.md (rule `issue-plan`)
 
 function planHold(
   s: StageContext,
@@ -91,6 +92,7 @@ export function issuePlan(s: StageContext): void {
           atomNote() +
           relatedWorkNote(issue, s.pickup.containerTypes, s.parentCandidates, s.pickup.parentedTypes) +
           investigationNote(investigationStanding(s.investigations, issue.number)) +
+          conflictsNote() +
           s.watchNote +
           s.testPartNote +
           s.screenCheckNote,

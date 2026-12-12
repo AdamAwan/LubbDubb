@@ -6,10 +6,11 @@ import { settlePlacement } from '../intake/placementSettle.js';
 import { MAX_INSTRUCTION, withdrawGoalInstruction, writeGoalInstruction } from '../goalInstructions.js';
 import { issueConclusionOrigin } from '../issueConclusion.js';
 import { desktopIssueRef } from '../validation/desktop.js';
+import { checkGap, coreGapChoiceFields, settleGap, type CheckedGap, type LabelDeps } from '../insights/labels.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const goalGate: DesktopToolFactory = (deps) => ({
   description:
@@ -246,13 +247,60 @@ export const goalPlacement: DesktopToolFactory = (deps) => ({
   },
 });
 
+const CONVERSATION = 'conversation';
+
+function gapDeps(deps: DesktopToolDeps): LabelDeps {
+  return { store: deps.store, projectLabels: deps.briefConfig().insights.labels };
+}
+
+function gapSchema() {
+  return z
+    .object(coreGapChoiceFields(false))
+    .describe(
+      'Only when the operator corrected something the supervisor should have known: what was missing, as ' +
+        '`{label, line, source?}` or `{propose, source?}`. Leave it out for a note that only decides something.',
+    );
+}
+
+function checkInstructGap(
+  labels: LabelDeps,
+  raw: unknown,
+): { ok: true; value: CheckedGap | null } | { ok: false; error: string } {
+  if (raw === undefined) return { ok: true, value: null };
+  const parsed = gapSchema().safeParse(raw);
+  if (!parsed.success) return { ok: false, error: `gap: ${parsed.error.issues[0]?.message}` };
+  return checkGap(labels, parsed.data, CONVERSATION, false);
+}
+
+function withdrawInstruction(
+  deps: DesktopToolDeps,
+  issue: number,
+  originRef: string,
+  withdraw: string,
+  withGap: boolean,
+): ToolCallResult {
+  if (withGap) return toolError('`gap` goes with `text`: it labels the note being written, not one taken back.');
+  const outcome = withdrawGoalInstruction(deps.store, originRef, withdraw);
+  if (!outcome.ok)
+    return toolError(`No standing instruction "${withdraw}" — call goal_read for what is actually standing.`);
+  return toolJson({
+    issue,
+    withdrawn: withdraw,
+    standing: outcome.standing,
+    means:
+      outcome.standing === 0
+        ? 'nothing of yours stands on this goal now.'
+        : 'the rest of your instructions still stand and still reach the next agent.',
+  });
+}
+
 export const goalInstruct: DesktopToolFactory = (deps) => ({
   description:
     'Tell the fleet what you want on a goal, in your own words. The text stands in front of every agent ' +
-    'dispatched on it until one concludes the goal, and writing it restarts the goal: a delivery is retracted ' +
-    'and a finished plan goes back to a planner. Use it when the thing built is not the thing you wanted and ' +
-    'the ticket does not say why. `withdraw` takes one back by id — which stops the words standing, but does ' +
-    'not un-retract the delivery or re-finish the plan.',
+    'dispatched on it until one concludes the goal. If the goal was marked delivered, writing it retracts ' +
+    'that delivery so the goal is worked again; it does not touch a plan, finished or not. Use it when the ' +
+    'thing built is not the thing you wanted and the ticket does not say why. `withdraw` takes one back by ' +
+    'id — which stops the words standing, but does not un-retract the delivery.',
   inputSchema: toolSchema(
     z.object({
       issue: z.number().describe('The goal number, e.g. 284.'),
@@ -261,6 +309,7 @@ export const goalInstruct: DesktopToolFactory = (deps) => ({
         .describe(`What you want done, in your own words. At most ${MAX_INSTRUCTION} characters.`)
         .optional(),
       withdraw: z.string().describe('The id of a standing instruction to take back, from goal_read.').optional(),
+      gap: gapSchema().optional(),
     }),
   ),
   handler: async (args) => {
@@ -277,35 +326,22 @@ export const goalInstruct: DesktopToolFactory = (deps) => ({
           'does not undo that, so doing both in one call would leave a restart nobody asked for.',
       );
 
-    if (withdraw) {
-      const outcome = withdrawGoalInstruction(deps.store, originRef, withdraw);
-      if (!outcome.ok)
-        return toolError(`No standing instruction "${withdraw}" — call goal_read for what is actually standing.`);
-      return toolJson({
-        issue: ref.issue,
-        withdrawn: withdraw,
-        standing: outcome.standing,
-        means:
-          outcome.standing === 0
-            ? 'nothing of yours stands on this goal now, and the operator `more_work` verdict the write left ' +
-              'went with it. A delivery it retracted stays retracted and a plan it sent back stays in planning.'
-            : 'the rest of your instructions still stand and still reach the next agent.',
-      });
-    }
+    if (withdraw) return withdrawInstruction(deps, ref.issue, originRef, withdraw, args.gap !== undefined);
 
     if (text.length > MAX_INSTRUCTION) return toolError(`text is too long (max ${MAX_INSTRUCTION} characters).`);
-    const { instruction, conclusion, replanned } = writeGoalInstruction(deps.store, originRef, text);
+    const labels = gapDeps(deps);
+    const gap = checkInstructGap(labels, args.gap);
+    if (!gap.ok) return toolError(`${gap.error}. Nothing was written.`);
+    const { instruction } = writeGoalInstruction(deps.store, originRef, text);
+    if (gap.value !== null) settleGap(labels, `instruct:${instruction.id}`, ref.issue, gap.value, CONVERSATION);
     await deps.runCycle();
     return toolJson({
       issue: ref.issue,
       instruction: { id: instruction.id, at: instruction.createdAt },
-      conclusion: conclusion.verdict,
-      replanned: replanned === null ? null : { plan: replanned.id, status: replanned.status },
+      ...(gap.value !== null ? { gap: { label: gap.value.choice.label, source: gap.value.source } } : {}),
       means:
-        'the goal is back in front of the fleet and your words go with every dispatch on it until an agent ' +
-        'concludes it. The ticket is not edited from here — an agent decides whether what you asked for ' +
-        'changes the goal itself, and amends it if it does.' +
-        (replanned === null ? '' : ' Its finished plan has gone back to a planner, which will amend it.'),
+        'your words go with every dispatch on this goal until an agent concludes it. The ticket is not edited ' +
+        'from here — an agent decides whether what you asked for changes the goal itself, and amends it if it does.',
     });
   },
 });

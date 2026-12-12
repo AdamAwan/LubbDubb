@@ -1,4 +1,4 @@
-import { issueOriginRef } from '../issueOrigins.js';
+import { issueOriginHead, issueOriginRef, issueOriginRole } from '../issueOrigins.js';
 import type {
   Decision,
   Issue,
@@ -14,7 +14,7 @@ import type {
 } from '../types.js';
 import { deliveryHold } from '../delivery/delivery.js';
 import { containerPickupReason, isContainerIssue } from '../issueRelations.js';
-import { appraisalHold, appraisalOrigin, hasWorkStarted, isAppraised } from '../intake/appraisal.js';
+import { appraisalHold, appraisalOrigin, isAppraised } from '../intake/appraisal.js';
 import {
   investigateOrigin,
   investigationStanding,
@@ -27,8 +27,9 @@ import { issueOrigin, planOrigin, plannerVerdict, resolvePlanRoute, type PlanRou
 import { liveParts, planProgress } from '../plans/parts.js';
 import { isActiveTask } from '../tasks.js';
 import type { IssueSequencing } from '../sequence/readiness.js';
+import { groupBy } from '../primitives.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export interface IssuePickupPolicy {
   watchLabel?: string;
@@ -158,6 +159,62 @@ export interface IssuePickupContext {
 
 type HeldStatus = IssuePickupStatus | null;
 
+// → docs/spec/store.md#one-pass-per-build-not-one-per-goal
+const indexes = new WeakMap<object, Map<string, { length: number; value: unknown }>>();
+
+function indexOn<T, V>(rows: readonly T[], kind: string, build: (rows: readonly T[]) => V): V {
+  let kinds = indexes.get(rows);
+  if (kinds === undefined) indexes.set(rows, (kinds = new Map()));
+  const held = kinds.get(kind);
+  if (held !== undefined && held.length === rows.length) return held.value as V;
+  const value = build(rows);
+  kinds.set(kind, { length: rows.length, value });
+  return value;
+}
+
+function firstBy<T>(
+  rows: readonly T[] | undefined,
+  kind: string,
+  key: (row: T) => string | number,
+  want: string | number,
+): T | null {
+  if (rows === undefined) return null;
+  const byKey = indexOn(rows, kind, (all) => {
+    const map = new Map<string | number, T>();
+    for (const row of all) if (!map.has(key(row))) map.set(key(row), row);
+    return map;
+  });
+  return byKey.get(want) ?? null;
+}
+
+function activeTaskFor(tasks: readonly TaskSummary[], origin: string): TaskSummary | null {
+  return firstBy(
+    indexOn(tasks, 'active', (all) => all.filter(isActiveTask)),
+    'byOrigin',
+    (t) => t.originRef ?? '',
+    origin,
+  );
+}
+
+function partsOfPlan(parts: readonly PlanPart[] | undefined, planId: string): PlanPart[] {
+  return parts === undefined
+    ? []
+    : (indexOn(parts, 'byPlan', (all) => groupBy(all, (p) => p.planId)).get(planId) ?? []);
+}
+
+function workStarted(issueNumber: number, tasks: readonly TaskSummary[]): boolean {
+  return indexOn(tasks, 'worked', (all) => {
+    const worked = new Set<number>();
+    for (const t of all) {
+      const head = issueOriginHead(t.originRef);
+      if (head === null) continue;
+      const role = issueOriginRole(head.issueNumber, t.originRef);
+      if (role === 'work' || role === 'evidence') worked.add(head.issueNumber);
+    }
+    return worked;
+  }).has(issueNumber);
+}
+
 function closedStatus(run: IssueRun | null): IssuePickupStatus {
   if (run !== null && run.dismissedAt === null) {
     return {
@@ -174,7 +231,7 @@ function closedStatus(run: IssueRun | null): IssuePickupStatus {
 }
 
 function endedStatus(issue: Issue, ctx: IssuePickupContext): HeldStatus {
-  const run = ctx.runs?.find((r) => r.issueNumber === issue.number) ?? null;
+  const run = firstBy(ctx.runs, 'byIssue', (r) => r.issueNumber, issue.number);
   if (issue.state !== 'open') return closedStatus(run);
   if (run?.dismissedAt == null) return null;
   return { eligible: false, status: 'abandoned', reasons: ['abandoned; nothing is scheduled for it again'] };
@@ -206,7 +263,7 @@ function planGateStatus(planVerdict: PlanRouteVerdict, plan: Plan | null, parts:
 }
 
 function activeStatus(origin: string, ctx: IssuePickupContext): HeldStatus {
-  const active = ctx.tasks.find((t) => t.originRef === origin && isActiveTask(t));
+  const active = activeTaskFor(ctx.tasks, origin);
   if (!active) return null;
   const reason =
     active.status === 'running'
@@ -218,10 +275,14 @@ function activeStatus(origin: string, ctx: IssuePickupContext): HeldStatus {
 }
 
 function standingHoldStatus(issue: Issue, origin: string, ctx: IssuePickupContext): HeldStatus {
-  const held = deliveryHold(ctx.deliveries?.find((d) => d.originRef === origin) ?? null, issue, {
-    pickupStates: ctx.policy.pickupStates,
-    signals: ctx.deliverySignals,
-  });
+  const held = deliveryHold(
+    firstBy(ctx.deliveries, 'byOrigin', (d) => d.originRef, origin),
+    issue,
+    {
+      pickupStates: ctx.policy.pickupStates,
+      signals: ctx.deliverySignals,
+    },
+  );
   if (held) return { eligible: false, status: 'delivered', reasons: [held] };
 
   const block = ctx.goalBlocks?.get(origin);
@@ -263,7 +324,7 @@ function planningRouteStatus(issue: Issue, ctx: IssuePickupContext, route: PlanR
   if (route.route === 'awaiting_approval') {
     return { eligible: false, status: 'planning', reasons: ['awaiting your approval of the plan'] };
   }
-  const planner = ctx.tasks.find((t) => t.originRef === planOrigin(issue.number) && isActiveTask(t));
+  const planner = activeTaskFor(ctx.tasks, planOrigin(issue.number));
   if (!planner && route.planner === 'dispatch') {
     if (ctx.paused) return { eligible: false, status: 'blocked', reasons: ['dispatch paused'] };
     if (ctx.headroom <= 0) return { eligible: false, status: 'blocked', reasons: ['no agent capacity'] };
@@ -295,9 +356,9 @@ export function issuePickupStatus(issue: Issue, ctx: IssuePickupContext): IssueP
   const ended = endedStatus(issue, ctx);
   if (ended) return ended;
 
-  const plan = ctx.plans?.find((p) => p.originRef === issueOrigin(issue.number)) ?? null;
+  const plan = firstBy(ctx.plans, 'byOrigin', (p) => p.originRef, issueOrigin(issue.number));
   const investigation = investigationStanding(ctx.investigations, issue.number);
-  const parts = plan ? (ctx.planParts ?? []).filter((p) => p.planId === plan.id) : [];
+  const parts = plan ? partsOfPlan(ctx.planParts, plan.id) : [];
   const planVerdict = resolvePlanRoute({
     plan,
     verdict: plannerVerdict(issue.number, plan, ctx.now, ctx.recentDecisions, ctx.cooldown),
@@ -319,7 +380,7 @@ export function issuePickupStatus(issue: Issue, ctx: IssuePickupContext): IssueP
 
 function appraisalFor(issue: Issue, ctx: IssuePickupContext): string | null {
   const origin = issueOriginRef('root', issue.number);
-  const stored = ctx.appraisals?.find((a) => a.originRef === origin) ?? null;
+  const stored = firstBy(ctx.appraisals, 'byOrigin', (a) => a.originRef, origin);
   return (
     appraisalHold(stored, issue) ??
     preplanAgentReason(issue, ctx, {
@@ -345,9 +406,9 @@ interface PreplanAgent {
 
 /** Why a read-only agent that runs before the planner holds the issue, or null once it no longer can. */
 function preplanAgentReason(issue: Issue, ctx: IssuePickupContext, agent: PreplanAgent): string | null {
-  if (agent.settled || hasWorkStarted(issue.number, ctx.tasks)) return null;
-  if (ctx.plans?.some((p) => p.originRef === issueOrigin(issue.number))) return null;
-  const running = ctx.tasks.find((t) => t.originRef === agent.origin && isActiveTask(t));
+  if (agent.settled || workStarted(issue.number, ctx.tasks)) return null;
+  if (firstBy(ctx.plans, 'byOrigin', (p) => p.originRef, issueOrigin(issue.number)) !== null) return null;
+  const running = activeTaskFor(ctx.tasks, agent.origin);
   if (running) return running.status === 'waiting' ? agent.waiting : agent.running;
   const verdict = dispatchVerdict(agent.origin, ctx.now, ctx.recentDecisions, ctx.cooldown);
   if (verdict.kind === 'escalate' || verdict.kind === 'hold') return null;

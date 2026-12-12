@@ -2,7 +2,7 @@ import type { ValidationCheck, ValidationStep, ValidationStepKind } from '../typ
 import { harnessReadable } from '../environments/watchSource.js';
 import { declaresTenant } from '../environments/policy.js';
 
-// → docs/spec/20-validation.md#the-test-plan
+// → docs/spec/validation.md#the-test-plan
 
 export const STEP_KINDS: readonly ValidationStepKind[] = [
   'browser',
@@ -18,7 +18,7 @@ export const STEP_KINDS: readonly ValidationStepKind[] = [
  * What the deployment declares it can drive, folded once across every configured environment. This
  * is the whole of what decides who carries a step: a step whose kind nothing here permits is a step
  * the fleet cannot carry, which is a fact about the configuration rather than a nomination.
- * → docs/spec/20-validation.md#who-carries-a-step
+ * → docs/spec/validation.md#who-carries-a-step
  */
 export interface StepCapabilities {
   /** Some environment declares a `validate.browser` block. */
@@ -138,7 +138,7 @@ export function resolveSteps(declared: readonly DeclaredStep[], caps: StepCapabi
  * The check's area: the first `suite` step that names one, and nothing else. It is no longer
  * inherited from the `coverage` of a test part the check happens to `covers` — inheritance made a
  * check automatable by accident, a `covers` entry being a bibliography rather than a decision about
- * what runs. → docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area
+ * what runs. → docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area
  */
 export function stepArea(steps: readonly ValidationStep[]): string | null {
   for (const step of steps) {
@@ -151,7 +151,7 @@ export function stepArea(steps: readonly ValidationStep[]): string | null {
  * The concrete spec names the check expects its area to run: the first `suite` step that names any.
  * An empty list normalises to null, because an author who wrote `expects: []` named no expectation
  * and did not say the area runs nothing — the two readings are a pass and a block apart.
- * → docs/spec/36-remote-validation.md#an-expected-spec-the-runner-does-not-offer
+ * → docs/spec/remote-validation.md#an-expected-spec-the-runner-does-not-offer
  */
 export function stepExpects(steps: readonly ValidationStep[]): string[] | null {
   for (const step of steps) {
@@ -169,7 +169,7 @@ export function stepExpects(steps: readonly ValidationStep[]): string[] | null {
  *
  * It is never folded with the area. A check may declare both, and they are two different pieces of
  * evidence about the same goal rather than one that stands in for the other.
- * → docs/spec/36-remote-validation.md#the-one-off-script
+ * → docs/spec/remote-validation.md#the-one-off-script
  */
 export function stepScript(steps: readonly ValidationStep[]): string | null {
   for (const step of steps) {
@@ -187,7 +187,7 @@ export function stepScript(steps: readonly ValidationStep[]): string | null {
  *
  * A `browser` step is only the fleet's where `resolveSteps` gave it to them; with no `validate.browser`
  * block, or no tenant to act inside, it is already a person's and names the declaration that would
- * have carried it. → docs/spec/20-validation.md#who-carries-a-step
+ * have carried it. → docs/spec/validation.md#who-carries-a-step
  */
 export function stepDriven(steps: readonly ValidationStep[]): boolean {
   if (stepArea(steps) !== null || stepScript(steps) !== null) return false;
@@ -200,7 +200,7 @@ export function stepDriven(steps: readonly ValidationStep[]): boolean {
  * the 3rd* is not the same row as one a person always drove, and a sweep that simply nulled the
  * field would rewrite how a green row was earned. Returns null where there was nothing to remove, so
  * the caller writes nothing.
- * → docs/spec/36-remote-validation.md#the-one-off-script
+ * → docs/spec/remote-validation.md#the-one-off-script
  */
 export function sweptScripts(steps: readonly ValidationStep[], at: string): ValidationStep[] | null {
   if (!steps.some((step) => step.script !== null)) return null;
@@ -210,7 +210,7 @@ export function sweptScripts(steps: readonly ValidationStep[], at: string): Vali
 /**
  * Whether this check hands a screen back — a `screenshot` step, which captures and asserts nothing.
  * A check carrying one reaches `captured` rather than `passed`, and it is a person who says which of
- * the two it becomes. → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+ * the two it becomes. → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
  */
 export function handsBackAScreen(steps: readonly ValidationStep[]): boolean {
   return steps.some((step) => step.kind === 'screenshot');
@@ -223,7 +223,7 @@ export function handsBackAScreen(steps: readonly ValidationStep[]): boolean {
  *
  * A **deferred** person's step costs the sequence nothing and is not a boundary — the run completes
  * and somebody looks afterwards.
- * → docs/spec/20-validation.md#an-inline-person-and-a-deferred-one-are-not-the-same-step
+ * → docs/spec/validation.md#an-inline-person-and-a-deferred-one-are-not-the-same-step
  */
 export function segmentBoundary(steps: readonly ValidationStep[]): number | null {
   const at = steps.findIndex((step) => step.actor === 'human' && step.when === 'inline');

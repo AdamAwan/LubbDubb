@@ -1,4 +1,4 @@
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const EMITTED_TAGS = new Set([
   'p',
@@ -171,7 +171,7 @@ function inline(text: string): string {
  * It is built from the parsed `src` and `alt` and never passed through, which keeps this converter's
  * escape-by-default posture intact. Bodies carry agent-authored text, and a rule that let a raw tag
  * through for images would let one through for everything shaped like it.
- * → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+ * → docs/spec/integrations.md#uploading-an-image-to-a-ticket
  */
 function emphasis(text: string): string {
   return text

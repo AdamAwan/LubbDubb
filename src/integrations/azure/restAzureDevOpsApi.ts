@@ -44,10 +44,12 @@ import { RestPullThreads } from './restPullThreads.js';
 import { mergeStrategyFor } from './sourceControl.js';
 import { parseTags } from './workItems.js';
 import { workItemBodyField } from './workItemBody.js';
+import { trackerFieldMap } from './trackerFields.js';
+import type { TrackerSlot } from '../../sink/actionSink.js';
 import { buildOpenWorkItemQuery, buildTagsQuery, buildWorkItemHistoryQuery } from './wiql.js';
 import { searchIdentities } from './restIdentities.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const CONNECTION_DATA_API_VERSION = '7.1-preview.1';
 
@@ -80,12 +82,16 @@ export class RestAzureDevOpsApi implements AzureDevOpsApi {
     this.threads = new RestPullThreads(this.http, this.repoUrl, (id) => this.pullUrl(id));
   }
 
+  private harnessFields: ReadonlySet<string> = new Set();
+
   static create(
-    cfg: { organization: string; project: string; repository: string },
+    cfg: { organization: string; project: string; repository: string; fields?: Partial<Record<TrackerSlot, string>> },
     auth: AzureAuth,
     log?: (message: string) => void,
   ): RestAzureDevOpsApi {
-    return new RestAzureDevOpsApi(cfg.organization, cfg.project, cfg.repository, auth, fetch, log);
+    const api = new RestAzureDevOpsApi(cfg.organization, cfg.project, cfg.repository, auth, fetch, log);
+    api.harnessFields = new Set(trackerFieldMap(cfg.fields).values());
+    return api;
   }
 
   private get orgUrl(): string {
@@ -251,7 +257,8 @@ export class RestAzureDevOpsApi implements AzureDevOpsApi {
         { method: 'POST', body: JSON.stringify({ ids: chunk, $expand: 'Relations', errorPolicy: 'omit' }) },
       );
       for (const w of batch.value)
-        if (w && typeof w.id === 'number') items.push(toWorkItem(w, `${this.projectUrl}/_workitems/edit/${w.id}`));
+        if (w && typeof w.id === 'number')
+          items.push(toWorkItem(w, `${this.projectUrl}/_workitems/edit/${w.id}`, this.harnessFields));
     }
     return items;
   }
@@ -431,6 +438,16 @@ export class RestAzureDevOpsApi implements AzureDevOpsApi {
     await this.addRelation(id, {
       rel: 'System.LinkTypes.Hierarchy-Reverse',
       url: `${this.orgUrl}/_apis/wit/workItems/${parentId}`,
+    });
+  }
+
+  async setWorkItemField(id: number, field: string, value: string | null): Promise<void> {
+    const op =
+      value === null ? { op: 'remove', path: `/fields/${field}` } : { op: 'add', path: `/fields/${field}`, value };
+    await this.http.request(withApiVersion(`${this.orgUrl}/_apis/wit/workitems/${id}`), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json-patch+json' },
+      body: JSON.stringify([op]),
     });
   }
 

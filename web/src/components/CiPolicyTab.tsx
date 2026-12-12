@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import type { CiPolicyDescription, CiRuleDescription, PolicyKindDescription } from '../types.js';
 import { Tag, type TagTone } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function CiPolicyTab() {
   const [policy, setPolicy] = useState<CiPolicyDescription | null>(null);

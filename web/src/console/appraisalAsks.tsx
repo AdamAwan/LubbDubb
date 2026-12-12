@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { NeedRow } from '../view/needsYou.js';
-import type { Issue } from '../types.js';
+import type { Escalation, Issue } from '../types.js';
 import { AsyncButton } from '../components/AsyncButton.js';
 import { DesktopLink } from '../components/DesktopLink.js';
 import { ButtonRow } from '../components/button.js';
@@ -10,7 +10,7 @@ import { goalIssue } from '../view/goalRefs.js';
 import { discussionPrompt, discussPrompt } from '../cockpit/desktopLink.js';
 import { awaitedFindings, awaitedProfile, FINDINGS_ANSWERS } from '../view/issueAsks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function rowIssue(row: NeedRow, view: CockpitView): Issue | undefined {
   return row.goalRef === null ? undefined : goalIssue(view.state, row.goalRef);
@@ -52,7 +52,41 @@ export function intakeBody(row: NeedRow, view: CockpitView, actions: CockpitActi
   );
 }
 
-/** → docs/spec/40-discussions.md#where-else-it-is-reached-from */
+function supervisorGoal(escalation: Escalation): number | null {
+  const mark = escalation.context.supervisor;
+  if (typeof mark !== 'object' || mark === null) return null;
+  const { goal } = mark as Record<string, unknown>;
+  return typeof goal === 'number' ? goal : null;
+}
+
+/**
+ * The intake hold, drawn under the supervisor's own card on a goal held at intake: the queue raises
+ * no separate intake ask while that card is open. → docs/spec/reaching-the-operator.md#a-card
+ */
+export function heldAtIntake(escalation: Escalation, view: CockpitView, actions: CockpitActions): ReactNode {
+  const goal = supervisorGoal(escalation);
+  const issue = goal === null ? undefined : goalIssue(view.state, `issue:${goal}`);
+  if (issue?.appraisal?.verdict !== 'unclear') return null;
+  return (
+    <>
+      <p className="cn-tick">
+        <strong>Held at intake</strong> — nothing is dispatched for it until the ticket&rsquo;s text changes or you
+        override the hold.
+      </p>
+      <ButtonRow bar>
+        <AsyncButton
+          usage="intake.accept"
+          onClick={() => actions.setIssueAppraisal(issue.number, 'workable')}
+          title="Work it anyway — the harness stops holding pickup and runs a cycle now"
+        >
+          Override → workable
+        </AsyncButton>
+      </ButtonRow>
+    </>
+  );
+}
+
+/** → docs/spec/discussions.md#where-else-it-is-reached-from */
 export function questionsBody(row: NeedRow, view: CockpitView): ReactNode {
   const issue = rowIssue(row, view);
   if (!issue) return null;

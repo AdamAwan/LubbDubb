@@ -3,7 +3,7 @@ import { strictObject } from '../schemaErrors.js';
 import type { StateQueryInput } from '../types.js';
 import { aggregatingQueryRefusal, aggregatingTail } from './watchQueryShape.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 const MAX_QUERIES = 20;
 

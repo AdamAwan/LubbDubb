@@ -3,16 +3,14 @@ import type { JSX, ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions, ConsolePanel } from '../cockpit/actions.js';
 import type { NeedRow } from '../view/needsYou.js';
-import { holdingLabel, subjectLabel } from './QueueRail.js';
+import { holdingLabel, subjectLabel } from './askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../view/askKinds.js';
 import { needBody } from './NeedsBand.js';
 import { openGoalForAsk } from './jump.js';
-import { queueRow } from './Overview.js';
 import { projectName } from '../view/updateAsks.js';
-import { WorldSignals } from './WorldSignals.js';
 import { EnvironmentsPanel } from './EnvironmentsPanel.js';
-import { PanelRows } from './PanelRow.js';
 import { RecordPanel } from '../components/RecordPanel.js';
+import { RoadmapPanel } from '../components/RoadmapPanel.js';
 import { LaunchPanel } from '../components/LaunchPanel.js';
 import { SetupPanel } from '../components/SetupPanel.js';
 import { BuildPanel } from '../components/BuildPanel.js';
@@ -28,7 +26,7 @@ import { panelClose } from '../cockpit/usage.js';
 import { relTime } from '../components/util.js';
 import { Ref } from '../components/refs.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const PANEL_TITLE: Record<Exclude<ConsolePanel, null | { ask: string }>, string> = {
   faults: 'Faults',
@@ -38,28 +36,33 @@ const PANEL_TITLE: Record<Exclude<ConsolePanel, null | { ask: string }>, string>
   tenants: 'Tenant commands',
   setup: 'Setup',
   record: 'The record',
-  upnext: 'Up next',
-  signals: 'World signals',
+  roadmap: 'Roadmap',
   environments: 'Environments',
 };
 
-function PanelShell({
+export function PanelShell({
   title,
+  face = 'panel',
+  heading = true,
+  closeLabel = 'Close',
   closeUsage,
   onClose,
   children,
 }: {
   title: string;
+  face?: 'panel' | 'side';
+  heading?: boolean;
+  closeLabel?: string;
   closeUsage: ControlUsage;
   onClose: () => void;
   children: ReactNode;
 }): JSX.Element {
   return (
-    <Modal face="panel" label={title} closeUsage={closeUsage} onClose={onClose}>
+    <Modal face={face} label={title} closeUsage={closeUsage} onClose={onClose}>
       <header className="cn-panel-head">
-        <h2>{title}</h2>
+        {heading && <h2>{title}</h2>}
         <Button usage={closeUsage} onClick={onClose}>
-          Close
+          {closeLabel}
         </Button>
       </header>
       {children}
@@ -97,7 +100,7 @@ export function renderPanel(view: CockpitView, actions: CockpitActions): JSX.Ele
  * the operator had just clicked. The ask's own sentence then arrived below them at
  * body size, indistinguishable from the evidence under it. What the panel is for
  * is that sentence, so the body leads with it at headline size and the head gives
- * way. → docs/spec/17-cockpit.md#the-queue-rail--needs-you
+ * way. → docs/spec/feed.md#navigation
  */
 function AskShell({
   row,
@@ -185,13 +188,6 @@ function panelBody(
   switch (panel) {
     case 'faults':
       return <FaultLog view={view} actions={actions} />;
-    case 'upnext': {
-      const items = view.upNext;
-      if (items.length === 0) return <p className="cn-empty">Nothing is queued.</p>;
-      return <PanelRows rows={items.map((item) => queueRow(item, view, actions))} />;
-    }
-    case 'signals':
-      return <WorldSignals view={view} />;
     case 'environments':
       return <EnvironmentsPanel view={view} />;
     case 'localRun':
@@ -207,6 +203,8 @@ function panelBody(
       return <SetupPanel onClose={() => actions.openPanel(null)} />;
     case 'record':
       return <RecordPanel now={view.now} />;
+    case 'roadmap':
+      return <RoadmapPanel />;
     case 'build':
       return (
         <BuildPanel

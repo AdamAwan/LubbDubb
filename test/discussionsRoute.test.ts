@@ -4,9 +4,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import type { Issue } from '../src/types.js';
@@ -24,14 +23,13 @@ function build(opts: { discussions: boolean; vault?: boolean }): { system: Syste
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       repoRoot,
       deskRoot: join(root, 'desk'),
       worktreeRoot: join(root, 'wt'),
       heartbeatIntervalMs: 999_999,
       ...(opts.discussions ? { discussionsDir: join(notes, 'discussions') } : {}),
     }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend(), errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), errorMirror: () => {} },
   );
   return { system, folder: join(notes, 'discussions', 'widgets') };
 }

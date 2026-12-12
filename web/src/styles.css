@@ -10,25 +10,25 @@
  * **a colour written as a literal at a use site is a colour no theme can reach**,
  * which is a bug rather than a style preference. `test/cockpitTheme.test.ts`
  * refuses one anywhere outside a custom-property declaration.
- * → docs/spec/17-cockpit.md#tokens
+ * → docs/spec/cockpit.md#tokens
  */
 :root {
   /* Cool grey-slate. The orange accent is meant to be the only warm thing in the
      frame, so the ground stays cool: on a warm one it competed with the surface
      it sits on rather than sitting on it. */
-  --bg: #191b1c;
-  --well: #16181a;
-  --panel: #313436;
-  --panel-2: #292c2e;
-  --border: #3d4144;
-  --text: #e9e7e1;
+  --bg: #0e0f13;
+  --well: #11131a;
+  --panel: #16181d;
+  --panel-2: #1d2027;
+  --border: #262a33;
+  --text: #e9eaee;
   /* One step lighter than the sampled value: a cooler ground is darker in
      perceived value, and the warm grey carried straight over landed at 4.44
      against `--panel` — under AA, where it had been over it. */
-  --muted: #9e9e99;
-  --accent: #ff9c1a;
-  --blue: #5b9ec9;
-  --green: #6fbf5a;
+  --muted: #a3a9b6;
+  --accent: #ff7a59;
+  --blue: #8ab4ff;
+  --green: #5fd39a;
   --amber: #f2c14e;
   --red: #d9483b;
   --grey: #6a6d6f;
@@ -133,11 +133,12 @@
   --feat-10: #d6a86a;
   --feat-11: #8fb0e8;
 
-  /* Square, everywhere. A rounded corner is a soft edge on an instrument. */
-  --r-sm: 0;
-  --r-md: 0;
-  --r-lg: 0;
-  --r-pill: 0;
+  /* Rounded, everywhere: the calm look. → docs/spec/look.md#shape */
+  --r-xs: 3px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
 
   /* The inset a frame gives its contents, where the frame gives one at all. One
      value, not a ramp: the cockpit reached five paddings between 6px 8px and
@@ -145,7 +146,7 @@
      each step answers a question. `flush` versus padded does — it says whether
      the frame or its children own the inset, which is what a full-bleed header
      band needs — and 10px versus 14px does not. A second inset is a token
-     somebody adds on purpose. → docs/spec/17-cockpit.md#the-frame */
+     somebody adds on purpose. → docs/spec/cockpit.md#the-frame */
   --pad: 10px 12px;
 
   --font-ui: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
@@ -188,7 +189,7 @@ body {
      and every tick box on the config page would go orange. Inherited, `.cn`'s
      `--cn-accent` wins inside the console and this wins everywhere else — the modals,
      the drawer, the settings sheet — and no call site names it either way.
-     → docs/spec/17-cockpit.md#fields */
+     → docs/spec/cockpit.md#fields */
   accent-color: var(--accent);
 }
 
@@ -207,7 +208,7 @@ body {
    browser drew — and a `selector()` query a browser cannot evaluate leaves the
    `not` false, which is the right way round: it keeps the pseudo-elements, which is
    what an engine old enough to fail the query supports.
-   → docs/spec/17-cockpit.md#scrollbars */
+   → docs/spec/cockpit.md#scrollbars */
 @supports not selector(::-webkit-scrollbar) {
   html {
     scrollbar-width: thin;
@@ -278,7 +279,7 @@ body {
    with the surface**, because those are the two places the cockpit's registers
    genuinely differ: the console draws its labels in mono, and
    `--muted`/`--grey` against `--cn-fg-faint`/`--cn-fg-dim` are the two families
-   ([Tokens](../../docs/spec/17-cockpit.md#tokens)) rather than a namespace. So
+   ([Tokens](../../docs/spec/cockpit.md#tokens)) rather than a namespace. So
    there are two faces, `lb` and `cn-lb`, and a rule that wants the brighter step
    says so in one line of its own.
 
@@ -290,7 +291,7 @@ body {
    The named classes below are the labels that keep markup of their own. They join
    the rule rather than being renamed, because a rename of forty classes is a diff
    about names; this one is about the type.
-   → docs/spec/17-cockpit.md#the-eyebrow */
+   → docs/spec/cockpit.md#the-eyebrow */
 .lb,
 .lb-sm,
 .cn-lb,
@@ -307,8 +308,6 @@ body {
 .pm-vbody b,
 .pm-vamend-head i,
 .pad-decision-label,
-.sp-sub,
-.sp-tbl th,
 .tickets-flabel,
 .tickets-thead,
 .tickets-rows .tickets-why h4,
@@ -333,8 +332,6 @@ body {
 .species-landed,
 .pet-stage,
 .cn-read span,
-.cn-rail-head h2,
-.cn-railsub,
 .cn-ctlcap,
 .cn-tkk,
 .cn-needs > header,
@@ -360,8 +357,6 @@ body {
 .world-group-kind,
 .dispatch-reason-label,
 .pm-stat span,
-.sp-sub,
-.sp-tbl th,
 .tickets-flabel,
 .tickets-thead,
 .cfg-railhead,
@@ -411,7 +406,7 @@ body {
    value unconditionally, so a tint written on a tone class is a tint no theme can
    reach *inside* a tone. `grey` is the absence of a verdict rather than one of
    them, and so is the fallback every rule below names.
-   → docs/spec/17-cockpit.md#the-tag */
+   → docs/spec/cockpit.md#the-tag */
 .t-red {
   --tone: var(--cn-red);
   --tone-line: var(--cn-red-line);
@@ -461,7 +456,7 @@ body {
    surface that draws one. The tint was declared, computed and then thrown away, so
    the marks read as bare glyphs on a row and looked exactly like marks nobody had
    styled. `.rv.rv` is (0,2,0) and wins. The same rule `cn-refs` already keeps.
-   → docs/spec/17-cockpit.md#links */
+   → docs/spec/cockpit.md#links */
 
 /* The border is always drawn — the two weights are the same box, so a row of
    mixed tags keeps one baseline and the fill is the only thing ranking them.
@@ -470,8 +465,7 @@ body {
    rail's `\u21b5`, a count's dot — that the alternative is a margin invented at the
    call site.
 
-   The radius is `--cn-r-sm` and not `--r-sm` for the tones' reason below: one tag
-   means one corner, and a literal here would be a corner no theme can reach. */
+   One tag means one corner, from a token. → docs/spec/look.md#shape */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -481,11 +475,11 @@ body {
   font-weight: 600;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  border-radius: var(--cn-r-sm);
-  padding: 3px 6px;
+  border-radius: var(--r-sm);
+  padding: 4px 8px;
   white-space: nowrap;
   border: 1px solid var(--tone-line, var(--cn-line));
-  background: none;
+  background: var(--tone-fill, var(--cn-panel-2));
   color: var(--tone, var(--cn-fg-dim));
 }
 /* An id the operator types back — a rule name, a prompt id. These are lowercase
@@ -520,15 +514,19 @@ body {
    a second button family in the first place. At (0,2,0) it does not, so one rule
    dresses a button wherever it sits and `primary` means one thing in the whole
    cockpit. Everything below is already (0,2,0) or higher and needs no doubling.
-   → docs/spec/17-cockpit.md#the-button */
+   → docs/spec/cockpit.md#the-button */
 .btn.btn {
   background: var(--panel-2);
   border: 1px solid var(--border);
   color: var(--text);
-  padding: 6px 12px;
-  border-radius: 7px;
+  padding: 8px 16px;
+  min-height: 36px;
+  border-radius: var(--r-md);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 13.5px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
   /* A <button> does not inherit the page's font, so without this every control
      wearing `.btn` renders in the UA's Arial while the text beside it does not.
      It only became visible when `a.btn` arrived: an anchor *does* inherit, so the
@@ -546,9 +544,9 @@ body {
   border-color: var(--blue);
 }
 .btn.primary {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: var(--on-light);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-warm);
   font-weight: 600;
 }
 .btn.danger {
@@ -663,7 +661,7 @@ a.btn {
    What a call site is still left to say is what makes its field *that* field: how
    wide it is, whether it grows, a mono face for an expression, a smaller size in a
    dense row. Nothing below restates a ground, an edge or a radius.
-   → docs/spec/17-cockpit.md#fields */
+   → docs/spec/cockpit.md#fields */
 input:where(:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range'])),
 textarea,
 select {
@@ -720,16 +718,11 @@ select:disabled {
   gap: 4px;
   padding: 2px 6px;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--r-pill);
   background: var(--panel-2);
 }
 .fleet-control.paused {
   border-color: var(--amber-line);
-}
-.fc-label {
-  color: var(--muted);
-  font-size: 12px;
-  margin-right: 2px;
 }
 .fc-count {
   font-variant-numeric: tabular-nums;
@@ -1050,13 +1043,14 @@ select:disabled {
    only genuinely toggled one, the sort above it, was the quietest. In/out is
    carried by the dash and the arrow, which survive a print sheet and an operator
    who cannot separate the hues; the fill was the one mark of the three that also
-   meant something else. → docs/spec/17-cockpit.md#links */
+   meant something else. → docs/spec/cockpit.md#links */
 .ref-goal.ref-goal,
 .ref-out.ref-out {
   display: inline-flex;
   align-items: center;
-  padding: 0 5px;
+  padding: 0 6px;
   border: 1px solid var(--link-line);
+  border-radius: var(--r-sm);
   line-height: 1.5;
   cursor: pointer;
 }
@@ -1095,6 +1089,7 @@ select:disabled {
 }
 .ref-pair.ref-pair > .ref-goal.ref-goal {
   border-right: 0;
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
   /* The pair gives way from the *number*, never from the arm. Drawn in a group
      narrower than it wants — a row's refs column, which is a ceiling a narrow
      card takes back — a pair that cannot shrink is clipped at the group's edge,
@@ -1116,6 +1111,7 @@ select:disabled {
   padding: 0 5px;
   border: 1px solid var(--link-line);
   border-left-style: dashed;
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
   line-height: 1.5;
   font-size: 0.85em;
   color: var(--muted);
@@ -1148,7 +1144,7 @@ select:disabled {
 }
 .count {
   background: var(--panel-2);
-  border-radius: 20px;
+  border-radius: var(--r-pill);
   padding: 1px 9px;
   font-size: 12px;
   color: var(--muted);
@@ -1157,6 +1153,61 @@ select:disabled {
   color: var(--muted);
   font-style: italic;
   padding: 8px 0;
+}
+
+/* ---------- the page: every tab's frame → docs/spec/look.md#the-page ---------- */
+.pg {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 10px 4px 48px;
+}
+.pg-reading {
+  max-width: 1040px;
+}
+.pg-wide {
+  max-width: 1400px;
+}
+.pg-full {
+  max-width: 1800px;
+}
+.pg-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pg-titles {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 36px;
+}
+.pg-title {
+  margin: 0;
+  font: 600 22px/1.25 var(--cn-ui);
+  letter-spacing: -0.3px;
+  color: var(--cn-fg);
+}
+.pg-count {
+  font: 12px var(--cn-mono);
+  color: var(--cn-fg-faint);
+}
+.pg-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.pg-blurb {
+  margin: 0;
+  font-size: 13px;
+  color: var(--cn-fg-dim);
+  max-width: 80ch;
 }
 
 /* ---------- the frame, and the head row ----------
@@ -1175,7 +1226,7 @@ select:disabled {
    was four cards drawn two steps lighter and square in the middle of a console of
    `--cn-panel` cards with an 8px corner. The families still part company on the
    overlays, which mount outside the console; that is `Modal`'s `face`, not a box's.
-   → docs/spec/17-cockpit.md#the-frame */
+   → docs/spec/cockpit.md#the-frame */
 .pl {
   background: var(--cn-panel);
   border: 1px solid var(--cn-line);
@@ -1264,7 +1315,7 @@ select:disabled {
   padding: 8px 10px;
   border: 1px solid var(--amber-line);
   background: var(--amber-fill);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 13px;
 }
 .park-notice b {
@@ -1356,7 +1407,7 @@ select:disabled {
   max-width: 72ch;
   margin: 16px 0;
   padding: 10px 14px;
-  border-radius: 7px;
+  border-radius: var(--r-md);
   background: var(--well);
   color: var(--muted);
   font-size: 13px;
@@ -1424,8 +1475,9 @@ select:disabled {
   margin-bottom: 0;
 }
 .btn.small {
-  padding: 3px 9px;
-  font-size: 12px;
+  padding: 4px 11px;
+  min-height: 28px;
+  font-size: 12.5px;
 }
 
 /* The download pair on an insight panel. Ghost buttons and a dim label: taking a
@@ -1566,8 +1618,7 @@ select:disabled {
   /* The panel is a scroll box on screen and a run of pages here: a pane that
      keeps its own height prints the first screenful and drops the rest. */
   #print-sheet .read-modal,
-  #print-sheet .cn-prod,
-  #print-sheet .sp {
+  #print-sheet .cn-prod {
     max-height: none;
     height: auto;
     overflow: visible;
@@ -1582,21 +1633,10 @@ select:disabled {
   #print-sheet .pm-head {
     display: none !important;
   }
-  /* Two columns at a screen's width, stacked at a page's. */
-  #print-sheet .sp-cols {
-    display: block;
-  }
-  #print-sheet .sp-col + .sp-col {
-    margin-top: 16px;
-  }
   #print-sheet tr,
   #print-sheet .cn-row,
-  #print-sheet .sp-tile,
   #print-sheet svg {
     break-inside: avoid;
-  }
-  #print-sheet .sp-sub {
-    break-after: avoid;
   }
 }
 
@@ -1615,7 +1655,7 @@ select:disabled {
   overflow: auto;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--r-md);
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--muted);
@@ -1667,8 +1707,14 @@ select:disabled {
 }
 .esc-quick {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 8px 0;
+}
+.esc-quick .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
 }
 
 /* The way into the plan behind a plan approval. Full width and toned like the
@@ -1727,7 +1773,7 @@ select:disabled {
    The four answers to a plan (`PlanAnswers`), drawn on both the inbox card and
    the plan sheet — inside the console and outside it, which is why every value
    here is a shared token and none is a `--cn-` one.
-   → docs/spec/17-cockpit.md#the-four-answers-to-a-plan
+   → docs/spec/cockpit.md#the-four-answers-to-a-plan
    -------------------------------------------------------------------------- */
 /* The two ticket answers, set apart from the two about the plan. The rule is the
    whole point: they answer a different question, and a row of five peers is what
@@ -1767,7 +1813,7 @@ select:disabled {
   padding: 10px 12px;
   border: 1px solid var(--accent-line);
   background: var(--accent-fill);
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 .pa-drawer.pa-close {
   border-color: var(--red-line);
@@ -1795,7 +1841,7 @@ select:disabled {
 /* The caveats a plan raises, as boxes on the way to Approve. Amber rather than red:
    this is a precondition on a verdict, not a fault — the plan may be perfectly
    right and still say something its approver has to have read. Every colour is a
-   token, so it follows the theme (docs/spec/17-cockpit.md#tokens). */
+   token, so it follows the theme (docs/spec/cockpit.md#tokens). */
 /* The operator's own words on a released plan, drawn with the caveats they answer
    rather than in the write-up: they are the newest thing said about this work, and
    the write-up is the planner's. */
@@ -2043,7 +2089,7 @@ select:disabled {
   min-height: 0;
   background: var(--well);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 12px 14px;
   overflow: auto;
   font-family: var(--font-mono);
@@ -2075,7 +2121,7 @@ select:disabled {
 .terminal .tool-block > summary {
   cursor: pointer;
   list-style: none;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   padding: 0 3px;
   margin: 0 -3px;
 }
@@ -2110,7 +2156,7 @@ select:disabled {
   font-size: 12px;
   line-height: 1.5;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 /* Jump-to-latest: shown only when the stream ran ahead while scrolled up. */
 .term-jump {
@@ -2138,7 +2184,7 @@ select:disabled {
   padding: 10px 12px;
   background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   display: flex;
   flex-direction: column;
   /* One rhythm for the whole block: the rows inside carry no margins of their
@@ -2675,7 +2721,7 @@ select:disabled {
 .prompt-modal {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 16px;
   width: min(820px, 100%);
   max-height: 85vh;
@@ -2699,7 +2745,7 @@ select:disabled {
   overflow-wrap: anywhere;
   background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   padding: 12px;
   margin: 0;
   font-size: 12px;
@@ -3400,7 +3446,7 @@ select:disabled {
    these classes every `<rect>` filled and every `<path>` closed in the UA default
    black, which drew the decomposition as three black slabs with its lettering
    invisible inside them. Fills and strokes are stated here, in tokens, for that
-   reason. → docs/spec/17-cockpit.md#the-map */
+   reason. → docs/spec/cockpit.md#the-map */
 .pm-map {
   margin: 6px 0 10px;
   overflow-x: auto;
@@ -3632,7 +3678,7 @@ select:disabled {
 .pm-wquery {
   background: var(--well);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 11px;
   margin: 2px 0 0;
   overflow-x: auto;
@@ -3649,7 +3695,7 @@ select:disabled {
   margin-top: 5px;
 }
 .pm-wread {
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   margin: 6px 0 0;
   padding: 5px 7px;
@@ -3922,7 +3968,7 @@ select:disabled {
   padding: 6px 9px;
   border: 1px solid var(--amber);
   border-left-width: 3px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   color: var(--amber);
 }
@@ -3934,7 +3980,7 @@ select:disabled {
   padding: 6px 9px;
   border: 1px solid var(--amber);
   border-left-width: 3px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   color: var(--amber);
 }
@@ -3957,7 +4003,7 @@ select:disabled {
   padding: 6px 9px;
   border: 1px solid var(--amber);
   border-left-width: 3px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   color: var(--amber);
 }
@@ -4463,34 +4509,8 @@ select:disabled {
 .qn-foot .btn {
   margin-left: auto;
 }
-/* ============================ the spend panel ============================
-
-   The chrome the two reading panels share — the spend breakdown behind the Power
-   gauge (`components/SpendModal.tsx`) and the reliability breakdown behind the
-   Yield gauge (`components/ReliabilityModal.tsx`). Both are shell-side rather
-   than console-side because they fetch, so their styles are here rather than in
-   `console.css` — the seam is the same one that puts the retrospective and the
-   settings modal in this file.
-
-   The classes below are named for what they are (`.read-modal`, `.sp-well`)
-   rather than for the first panel that wanted them, because two panels now do.
-   What is specific to one — the phase palette, the outcome palette — is scoped
-   under that panel's own root class further down.
-
-   Three conventions hold it together and all three are load-bearing.
-
-   **Phase colour is a variable, not a value.** The component names a phase
-   (`var(--sp-landing)`) and this block decides what that looks like. Seven are
-   needed and the palette has six that read apart at swatch size, so `--sp-job`
-   is the one new hue — deliberately outside the alarm colours, because a job is
-   not a warning. `--sp-ci` is the one that *is* an alarm colour, and it is the
-   only phase that should be: it is the money a red pipeline is charging.
-
-   **Tables here are read down a column, so every numeric cell is tabular.** A
-   ranked table whose figures do not line up is a list.
-
-   **Sunk faces, not raised ones.** Every box in this panel is a reading and none
-   of them is a control, which is the distinction `.sp-well` carries everywhere. */
+/* The reading modal: a wide panel over a scrim, for a reading an operator came to
+   study rather than glance at. */
 
 .read-backdrop {
   position: fixed;
@@ -4515,754 +4535,10 @@ select:disabled {
   font-size: 13px;
   color: var(--text);
 }
-/* The caveat under a reading — the denominator said out loud, what a table is a
-   partition of. It was the *modal head's* one-line gloss once and still carried
-   that head's `margin-left: auto`, which in the page's grid shrink-wraps the
-   paragraph and pins it to the right edge: on a wide screen the sentence
-   qualifying a table sat a thousand pixels from the table's own left margin,
-   reading as though it belonged to something else. Left, and to a measure. */
-.sp-note {
-  max-width: 96ch;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--grey);
-}
-/* This panel's section caption. Its own rule rather than a console class, which
-   lives in the other stylesheet and belongs to the console's type scale. */
-.sp-sub {
-  font-family: var(--font-mono);
-  color: var(--grey);
-  margin: 12px 0 6px;
-}
-/* This panel's sunk face: every box in it is a reading, never a control. Its own
-   rule rather than a console class, for `.sp-sub`'s reason — that one belongs to
-   the other stylesheet and to the console's own recessed vocabulary. */
-.sp-well {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-}
-
-/* The axis labels inside this panel's SVGs. */
-.sp-axis {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  fill: var(--grey);
-  letter-spacing: 0.04em;
-}
-/* ============================ spend ============================
-
-   The breakdown behind the Power gauge. Two conventions hold it together and
-   both are load-bearing.
-
-   **Phase colour is a variable, not a value.** The panel's components name a
-   phase (`var(--sp-landing)`) and this block decides what that looks like, which
-   keeps the palette in the stylesheet where the rest of the shell's is. Eight are
-   needed and the token palette has six that read apart at swatch size, so
-   `--sp-job` is the one new hue — deliberately outside the alarm colours, because
-   a job is not a warning — and `--sp-local` is a mix of two, because a local run is
-   the operator's own work and reads as a neighbour of the fleet's rather than a
-   ninth voice. `--sp-ci` is the one phase that *is* an alarm colour, and the only
-   one that should be: it is what a red pipeline is charging.
-
-   **Tables here are read down a column, so every numeric cell is tabular.** A
-   ranked table whose figures do not line up is a list. */
-
-.sp {
-  display: grid;
-  gap: 4px;
-  --sp-deliberation: var(--blue);
-  --sp-build: var(--green);
-  --sp-ci: var(--red);
-  --sp-landing: var(--accent);
-  --sp-evidence: var(--amber);
-  /* The eighth phase, and the palette's seven distinguishable hues were spent on the
-     first seven — so this one is mixed from two of them rather than written as a
-     literal, which is what keeps it following the theme an operator picked. */
-  --sp-local: color-mix(in srgb, var(--blue) 45%, var(--green));
-  /* The ninth, mixed for the eighth's reason and from the two it sits between: what
-     a repair of the retired obstacle board cost, kept so its past spend still reads. */
-  --sp-obstacle: color-mix(in srgb, var(--red) 55%, var(--violet));
-  --sp-job: var(--violet);
-  --sp-other: var(--grey);
-}
-
-/* ============================ allowance ============================
-
-   The Allowance tab, which is the spend panel's own conventions applied to a
-   percentage instead of to money — so it rides `.sp` for its tiles, tables and
-   wells and adds only what is its own.
-
-   **A goal's colour is its slot, not its identity.** The palette has five voices
-   and a window can hold more goals than that, so the component picks a slot by
-   `issueNumber % 5` — which means the colour is stable for a goal across every
-   redraw of the tab and says nothing about which goal it is. The legend is the
-   table, exactly as it is on Economics: the swatch is a lookup into the bar above
-   it, never a name.
-
-   **The residual is drawn as a different *kind* of thing, not a sixth voice.**
-   Hatched rather than filled, because "the account moved and no agent of ours was
-   spending" is not another goal — a solid segment beside the goals invites
-   reading it as one, which is the single misreading this tab can cause. */
-
-.al {
-  --al-goal-0: var(--blue);
-  --al-goal-1: var(--amber);
-  --al-goal-2: var(--violet);
-  --al-goal-3: var(--green);
-  /* The fifth voice, and the palette's distinguishable hues are spent — so it is
-     mixed rather than written as a literal, which is what keeps it following the
-     theme an operator picked. `--sp-local` is the same decision. */
-  --al-goal-4: color-mix(in srgb, var(--blue) 45%, var(--violet));
-  /* Neither of these is a voice. A run that reached no goal and a run that
-     reported nothing are both *absences*, and they read as grey for that reason —
-     the second fainter, because it did not even spend. */
-  --al-unattributed: var(--grey);
-  --al-unmeasured: color-mix(in srgb, var(--grey) 45%, var(--well));
-}
-
-.al .al-line {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-
-.al .al-dot {
-  fill: var(--well);
-  stroke: var(--accent);
-  stroke-width: 1.4;
-}
-
-.al .al-now {
-  fill: var(--accent);
-  stroke: var(--well);
-}
-
-.al .al-spent {
-  fill: var(--red);
-  stroke: var(--well);
-  stroke-width: 1.4;
-}
-
-/* An inference, drawn as one: the rise across an idle stretch happened, and what
-   is unknown is what happened inside it. */
-.al .al-gap,
-.al .al-projection {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.6;
-  stroke-dasharray: 2 4;
-  opacity: 0.6;
-}
-
-.al .al-reset {
-  stroke: var(--muted);
-  stroke-width: 1;
-}
-
-.al .al-lane {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  opacity: 0.85;
-  cursor: default;
-}
-
-.al .al-lane-unmeasured {
-  opacity: 0.5;
-}
-
-/* Focusable because focus is how a reader without a pointer reaches the readout —
-   so the focus ring has to be visible against a bar of any colour. */
-.al .al-lane:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-  opacity: 1;
-}
-
-.al .al-lane:hover {
-  opacity: 1;
-}
-
-/* The reading the readout is about, marked on the line: a readout that names a
-   moment and does not say which one is a second reading to reconcile. */
-.al .al-mark path {
-  stroke: var(--accent);
-  stroke-width: 1;
-  stroke-dasharray: 2 3;
-  fill: none;
-}
-
-.al .al-mark circle {
-  fill: var(--accent);
-  stroke: var(--well);
-  stroke-width: 1.4;
-}
-
-/* The chart's one readout, for the plot and the band together: a pointer is in
-   one place, and the thing under it is either a reading or a run. It never takes
-   the pointer — a tooltip that can be hovered is a tooltip that flickers. */
-.al .al-tip {
-  position: absolute;
-  z-index: 2;
-  transform: translate(-50%, calc(-100% - 10px));
-  max-width: 280px;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  pointer-events: none;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--text);
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  box-shadow: 0 4px 14px var(--shadow);
-}
-
-.al .al-tip span + span {
-  color: var(--muted);
-}
-
-/* --- the lane band ---
-
-   HTML rather than SVG, laid out in percentages of the same box the plot is drawn
-   in, so a bar still stands under the stretch of line it ran during. Two things
-   it buys and SVG was costing: a gutter that can hold a `<Ref>`, and a readout
-   that is the cockpit's own element rather than the browser's `<title>` tooltip —
-   which arrives a second late, cannot be styled, and never arrives at all on a
-   touch screen. */
-
-.al .al-chart {
-  position: relative;
-}
-
-/* The band's caption is HTML, so it takes `--muted` as a colour where the plot's
-   captions take it as a fill; the rest of the vocabulary is `.al-cap`'s. */
-.al .al-band-cap {
-  margin: 10px 0 6px;
-  color: var(--muted);
-}
-
-.al .al-band {
-  display: grid;
-  align-items: center;
-  row-gap: 8px;
-}
-
-/* A name on the glass rather than in a readout, which is no name at all on a
-   screenshot, a touch screen, or to a reader who does not hover. */
-.al .al-row-name {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--text);
-  text-align: right;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-right: 12px;
-}
-
-/* The runs that reached no goal are an absence, and the row says so the way the
-   bar does — fainter, not another voice. */
-.al .al-row-name-none {
-  color: var(--grey);
-}
-
-/* A track behind the bars, so a row with one short run still reads as a row
-   rather than as a mark floating in the panel. */
-.al .al-track {
-  position: relative;
-  height: 20px;
-  border-radius: 3px;
-  background: var(--veil);
-}
-
-.al .al-idle-stripe {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background: var(--veil);
-}
-
-/* The chart's own captions, in the panel-heading vocabulary rather than the
-   axis's: they name a panel, they do not measure one. */
-.al .al-cap {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  fill: var(--muted);
-}
-
-.al .al-grid {
-  stroke: var(--border-lo);
-  stroke-width: 1;
-  fill: none;
-}
-
-/* 100% is where the fleet stops, so it is drawn in the alarm vocabulary rather
-   than as the last gridline. */
-.al .al-park {
-  stroke: var(--red);
-  stroke-width: 1;
-  stroke-dasharray: 3 4;
-  opacity: 0.7;
-  fill: none;
-}
-
-.al .al-park-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  fill: var(--red);
-}
-
-/* The stretch nothing watched, shaded through both panels so the lanes and the
-   line agree about where it was. */
-.al .al-idle {
-  fill: var(--veil);
-}
-
-.al .al-parked {
-  fill: var(--red);
-  opacity: 0.07;
-}
-
-.al .al-idle-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  fill: var(--grey);
-}
-
-/* Weight under the line, not a second reading: the fill is what makes a step
-   chart read as consumption rather than as a path. */
-.al .al-area {
-  fill: var(--accent);
-  opacity: 0.07;
-  stroke: none;
-}
-
-.al .al-endpoint {
-  font-family: var(--font-mono);
-  font-size: 15px;
-  fill: var(--accent);
-}
-
-/* The hatch is the point — see the block note. `repeating-linear-gradient` rather
-   than an SVG pattern because this is a `<span>` in the bar and a `<span>` in the
-   table, and one declaration serves both. */
-.al .al-residual {
-  background: repeating-linear-gradient(45deg, var(--al-unattributed) 0 2px, transparent 2px 5px), var(--well);
-}
-
-.al .al-swatch {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  margin-right: 7px;
-  vertical-align: baseline;
-}
-
-.al .al-title {
-  color: var(--muted);
-  margin-left: 7px;
-}
-
-.al .al-warn {
-  color: var(--red);
-}
-
-.al .al-residual-row td {
-  color: var(--muted);
-}
-
-/* --- the headline figures --- */
-
-.sp-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-  gap: 8px;
-}
-.sp-tile {
-  padding: 9px 11px;
-  display: grid;
-  gap: 2px;
-}
-.sp-tile .lb {
-  font-family: var(--font-mono);
-  color: var(--grey);
-}
-.sp-tile .vl {
-  font-family: var(--font-display);
-  font-size: 23px;
-  letter-spacing: 0.02em;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.sp-tile .vl small {
-  color: var(--grey);
-  font-size: 15px;
-  margin: 0 2px;
-}
-.sp-tile .sb {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-/* A change, on the trend tab. Colour is the *direction the reading moves in*, not
-   the sign of the number: falling money is `good` and falling completion is
-   `bad`, and the caller decides which by passing the tone. Doing it by sign here
-   would paint a halved completion rate green. `level` is its own tone rather than
-   an absence, because "we changed nothing" is an answer. */
-.sp-delta {
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.sp-delta.good {
-  color: var(--green);
-}
-.sp-delta.bad {
-  color: var(--red);
-}
-.sp-delta.level {
-  color: var(--grey);
-}
 /* The trend's tab strip sits inside the reading panel, so it takes the panel's
    own gutter rather than the settings modal's tighter one. */
 .read-modal .settings-tabs {
   margin: 10px 0 2px;
-}
-
-/* --- the two panels: phases, and the trend --- */
-
-/* The gutter is wide because what meets across it is usually two dense tables,
-   and the right-hand edge of one is a column of figures: at 12px the last number
-   of the left table and the first word of the right one read as one string. */
-.sp-cols {
-  display: flex;
-  gap: 26px;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-.sp-col {
-  flex: 1 1 420px;
-  min-width: 300px;
-}
-.sp-col .sp-sub {
-  margin-top: 6px;
-}
-
-/* The whole fleet's spend as one bar. Sunk, because it is a reading and not a
-   control, and the segments meet with no gap: this is a partition, and a gutter
-   between slices would draw money that went nowhere. */
-.sp-bar {
-  display: flex;
-  height: 22px;
-  padding: 3px;
-  overflow: hidden;
-}
-.sp-bar .sg {
-  height: 100%;
-  min-width: 1px;
-}
-
-.sp-graph {
-  padding: 8px;
-  /* A graph does not get better for being wider, and past about 1.3x its own
-     viewBox it gets worse: the labels are drawn in user units, so a chart given
-     the whole page scales its axis text up with the bars and arrives in a
-     typeface size nothing else on the panel uses. The two-column charts sit
-     under this bound already; the trend's three, which have a section each,
-     would otherwise be drawn at twice their size. */
-  max-width: 800px;
-}
-/* The allowance timeline is laid out in a 1000-unit viewBox rather than 620,
-   because it spends the first sixth of its width naming the lane rows. Drawn at
-   `.sp-graph`'s bound it would be scaled to four fifths and arrive with axis text
-   smaller than anything else on the panel; this is the same 1:1 rule as the bound
-   above, applied to a wider box. */
-.al-wide {
-  max-width: 1000px;
-}
-
-.sp-graph svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-/* --- the tables --- */
-
-.sp-tbl {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  margin-top: 4px;
-}
-.sp-tbl th {
-  color: var(--grey);
-  text-align: left;
-  padding: 0 8px 5px 0;
-  border-bottom: 1px solid var(--border);
-}
-.sp-tbl td {
-  padding: 6px 8px 6px 0;
-  border-bottom: 1px solid var(--border-lo);
-  color: var(--muted);
-  vertical-align: top;
-}
-.sp-tbl tr:last-of-type td {
-  border-bottom: 0;
-}
-.sp-tbl .n {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  /* Gutter on the *left*, because these columns are right-aligned: padding on the
-     trailing edge of a right-aligned cell pushes the figure off its own axis,
-     while two neighbouring numbers with no gutter between them read as one. */
-  padding-left: 18px;
-  padding-right: 0;
-}
-/* A table that spans the page rather than sitting in one of the two columns is
-   capped: its leading column is a short label and every column after it is a
-   figure, so all the slack a wide page hands it lands in the middle — the
-   Causes guard table drew four names down one edge and their own numbers down
-   the other, a thousand pixels of nothing between a row and its own reading. The
-   bound is generous against what these tables actually want (the widest, By
-   goal, measures ~870px), so nothing is squeezed; what it removes is only the
-   drift. The `.sp-col` tables are untouched — their column already bounds them. */
-.sp > .sp-tbl,
-.rl > .sp-tbl,
-.sp > .sp-bar,
-.rl > .sp-bar {
-  max-width: 1040px;
-}
-
-/* A left-aligned column that *follows* a right-aligned one has no gutter at the
-   join: `.n` pays its own on the leading edge and nothing on the trailing, which
-   is right between two figures and wrong here — the Causes table met its reddest
-   check with no space at all, drawing `4 of 9format:check` under a header that
-   read `UNDOCUMENTEDREDDEST CHECK`. The cell after pays for the join. */
-.sp-tbl .n + th,
-.sp-tbl .n + td {
-  padding-left: 18px;
-}
-.sp-tbl td.b {
-  color: var(--text);
-  font-weight: 600;
-}
-.sp-tbl .sw {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 7px;
-  vertical-align: -1px;
-}
-.sp-tbl .nm {
-  color: var(--text);
-}
-.sp-tbl .ph {
-  text-transform: capitalize;
-}
-/* The sentence under a row's name. It is the phase's definition and the reason
-   the legend is also the table — a colour with no gloss is a colour to look up. */
-.sp-tbl .bl {
-  display: block;
-  margin-left: 17px;
-  font-size: 9.5px;
-  color: var(--grey);
-  line-height: 1.45;
-}
-.sp-tbl .bl.mono {
-  margin-left: 0;
-  letter-spacing: 0.04em;
-}
-.sp-tbl.wide .bl {
-  margin-left: 0;
-}
-.sp-tbl .bar {
-  width: 34%;
-  min-width: 120px;
-  padding-left: 18px;
-}
-/* The remainder row. Dimmed and last, because it is the figure that keeps the
-   rows above it honest rather than one of them. */
-.sp-tbl tr.rest td {
-  color: var(--grey);
-  border-top: 1px solid var(--border);
-}
-.sp-gone {
-  color: var(--grey);
-  font-style: italic;
-}
-
-/* One goal's phase split, drawn at the width of its share of the fleet — so the
-   row's bar carries two readings at once: how much of the budget this goal was,
-   and what inside it the money went on. */
-.sp-gbar {
-  display: flex;
-  height: 11px;
-  min-width: 2px;
-}
-.sp-gbar .sg {
-  height: 100%;
-  min-width: 1px;
-}
-
-/* --- what the numbers are --- */
-
-.sp-method {
-  margin-top: 10px;
-  padding: 9px 12px 12px;
-}
-/* Folded shut. Every tab carried a wall of method prose under its figures, and
-   read end to end once it is never read again — so the caveats stay one click
-   from the numbers they qualify rather than three screens of them.
-   → docs/spec/17-cockpit.md#the-method-note-is-folded */
-.sp-method > .fold-head .fold-label {
-  font-family: var(--font-mono);
-  font-size: var(--label-size-sm);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-}
-.sp-method p {
-  margin: 0 0 7px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.6;
-  color: var(--muted);
-}
-.sp-method p:last-of-type {
-  margin-bottom: 0;
-}
-.sp-method b {
-  color: var(--text);
-  font-weight: 600;
-}
-.sp-method .mono {
-  color: var(--text);
-}
-.sp-method .dim {
-  color: var(--grey);
-}
-
-/* ========================== reliability ==========================
-
-   The breakdown behind the Yield gauge (`components/ReliabilityModal.tsx`). It
-   borrows the whole of the spend panel's chrome — `.read-modal`, `.sp-tiles`,
-   `.sp-tbl`, `.sp-well`, `.sp-graph` — and adds exactly one thing: a palette for
-   how a run *ended*.
-
-   **Outcome colour is a variable, not a value**, for the phase palette's reason.
-   The two palettes are deliberately different in kind: a phase is a category and
-   its colours only have to read apart, while an outcome is a *verdict* and its
-   colours carry the alarm vocabulary — green finished, red failed. Grey
-   is doing real work here: a killed run is not a fault, and colouring it like one
-   would make every steered fleet look broken. */
-
-.rl {
-  display: grid;
-  gap: 4px;
-  --rl-done: var(--green);
-  --rl-failed: var(--red);
-  /* A crash is a failure the harness only found out about at boot, so it is a
-     shade of the same alarm rather than a colour of its own. */
-  --rl-crashed: color-mix(in srgb, var(--red) 75%, var(--well));
-  --rl-killed: var(--grey);
-  --rl-interrupted: var(--amber);
-  /* The CI graph's two, named for the verdict rather than for an outcome: these
-     colour a pipeline's answer, not an agent's ending. */
-  --rl-green: var(--green);
-  --rl-red: var(--red);
-}
-
-/* ============================ throughput ============================
-
-   The Throughput tab, which is the spend panel's chrome over counts rather than
-   money. One palette, keyed by the *measure* rather than by a chart, because the
-   same colour has to mean "merged" in the timeline, in its key and in the totals
-   table — three components that would otherwise each pick their own.
-
-   The pairs are deliberate: what comes in is the cool half of a hue and what goes
-   out is the warm one, so a bar chart of the conversation reads as two directions
-   rather than two categories. Abandoned is grey for the reliability panel's
-   reason — a pull request somebody closed is a decision, not a fault. */
-
-.tp {
-  display: grid;
-  gap: 4px;
-  --tp-issue-opened: var(--violet);
-  --tp-issue-closed: color-mix(in srgb, var(--violet) 55%, var(--green));
-  --tp-pr-opened: var(--blue);
-  --tp-pr-merged: var(--green);
-  --tp-pr-closed: var(--grey);
-  --tp-pr-approved: var(--accent);
-  --tp-review-received: var(--amber);
-  --tp-reply-sent: color-mix(in srgb, var(--amber) 45%, var(--blue));
-}
-
-/* The key under a graph. The swatches are the graph's own variables, so a theme
-   change moves both together and there is no second palette to keep in step. */
-.tp-key {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 0 4px 2px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.tp-key .sw {
-  margin-left: 8px;
-}
-.tp-key .sw:first-child {
-  margin-left: 0;
-}
-/* The one row in the totals table the harness can vouch for as its own. Said
-   beside the name rather than in a column, because it is true of one row and a
-   column of blanks would read as a measurement that failed. */
-.tp-ours {
-  margin-left: 6px;
-  padding: 0 4px;
-  border: 1px solid var(--border-lo);
-  border-radius: 2px;
-  font-size: 10px;
-  color: var(--muted);
-}
-
-/* The completion bar inside a phase row. Narrower than the spend panel's goal
-   bar and always full width, because this one is a *ratio* and not a share of
-   the fleet — a phase with three runs and a phase with three hundred are both
-   asking the same question of their own bar. */
-.rl-rate {
-  display: inline-flex;
-  width: 100%;
-  height: 9px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: var(--panel-2);
-}
-.rl-rate .sg {
-  display: block;
-  height: 100%;
-}
-/* Said in the alarm colour, because it is the one cell in these tables that is
-   about *now* rather than about the window. */
-.rl-still {
-  color: var(--red);
-  font-weight: 600;
 }
 
 /* The age on a court chip whose pull request has been waiting on a reviewer past
@@ -5298,23 +4574,12 @@ select:disabled {
    reported. It alone is let out, past the rail that filters it, which reads as the
    board using the room rather than as an edge that failed to line up. */
 .tickets > * {
+  width: 100%;
   max-width: 1400px;
+  margin-inline: auto;
 }
 .tickets > .tb {
   max-width: none;
-}
-.tickets-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 0 0 10px;
-}
-.tickets-head h1 {
-  margin: 0;
-  font-size: 19px;
-  line-height: 1.3;
-  font-weight: 600;
 }
 .tickets-n {
   font: 600 11px var(--cn-mono);
@@ -5322,7 +4587,7 @@ select:disabled {
   background: var(--cn-panel-2);
   border: 1px solid var(--cn-line);
   padding: 2px 7px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   font-style: normal;
 }
 .tickets-hint {
@@ -5404,18 +4669,16 @@ select:disabled {
    column is what makes a history scannable; independently laid-out rows read as
    ragged.
 
-   The watch track is 146px because the three-segment control measures 134 and each
-   row re-applies the 10px gap inside its own subgrid: at 128 the switch outgrew its
-   cell and sat under the state chip, which reads as a gap too small rather than as
-   the overflow it was. Sized to its content, so it moves when the content does. */
+   The watch track is max-content: a fixed width drifted from the switch it holds,
+   which then outgrew its cell and sat under the state chip. */
 .tickets-rows {
   display: grid;
-  grid-template-columns: 66px minmax(0, 1fr) 146px 96px 82px 84px auto;
+  grid-template-columns: 66px minmax(0, 1fr) max-content 96px 82px 84px auto;
 }
 /* Grouped by feature, the heading says which feature a row is under, so the column
    would be a third copy of it. Flat, there is no heading, so it comes back. */
 .tickets-rows:not(.grouped) {
-  grid-template-columns: 66px minmax(0, 1fr) 150px 146px 96px 82px 84px auto;
+  grid-template-columns: 66px minmax(0, 1fr) 150px max-content 96px 82px 84px auto;
 }
 .tickets-thead,
 .tickets-row {
@@ -5584,7 +4847,7 @@ select:disabled {
   background: var(--cn-green-fill);
   border: 1px solid var(--cn-green-line);
   padding: 2px 7px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   font-style: normal;
 }
 
@@ -5621,7 +4884,7 @@ select:disabled {
   margin-left: auto;
   padding: 3px 9px;
   border: 1px solid var(--cn-amber-line-hi);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--cn-panel-2);
   font-size: 11.5px;
   color: var(--cn-fg);
@@ -5653,7 +4916,7 @@ select:disabled {
   gap: 6px;
   padding: 3px 9px;
   border: 1px solid var(--cn-line);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--cn-panel-2);
   font-size: 11.5px;
   color: var(--cn-fg-dim);
@@ -5709,12 +4972,12 @@ select:disabled {
 .tickets-sw {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .tickets-stripe {
   width: 10px;
   height: 16px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
 }
 .f0 {
   background: var(--feat-0);
@@ -5942,7 +5205,7 @@ select:disabled {
   min-width: 0;
   max-width: 100%;
   padding: 3px 8px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--cn-line);
   background: var(--cn-panel-2);
 }
@@ -6036,7 +5299,7 @@ select:disabled {
   position: relative;
   background: var(--cn-panel);
   border: 1px solid var(--cn-line);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   padding: 7px 9px 7px 11px;
   overflow: hidden;
   /* A flex item with no explicit basis shrinks to fit a full column; the cards are
@@ -6940,7 +6203,7 @@ select:disabled {
   align-items: center;
   padding: 3px 7px;
   border: 1px solid var(--cn-line);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font: 600 10px/1.3 var(--cn-mono);
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -7423,7 +6686,7 @@ select:disabled {
   width: 18px;
   height: 10px;
   border: 1px solid var(--cn-line);
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .th-presetn {
   font-size: 11px;
@@ -7609,12 +6872,7 @@ select:disabled {
 }
 
 /* The collection and the catalogue are sections of one page now, stacked rather
-   than one drawn over the other. → docs/spec/22-pets.md#the-pets-page */
-.pets-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
+   than one drawn over the other. → docs/spec/pets.md#the-pets-page */
 .pets {
   display: flex;
   flex-direction: column;
@@ -7777,7 +7035,7 @@ select:disabled {
    on the other surface, and the two are only alike until one of them changes.
 
    The one thing shared is `.pet-rarity`, because a tier chip is a tier chip.
-   → docs/spec/22-pets.md#the-pets-page */
+   → docs/spec/pets.md#the-pets-page */
 .species {
   display: flex;
   flex-direction: column;
@@ -8152,436 +7410,8 @@ select:disabled {
   max-width: 78ch;
 }
 
-/* ---------------------------------------------------------------------------
- * Causes — the Yield panel's third reading (why the fleet came back)
- *
- * Scoped to `.rl` like the outcome palette above and for the same reason: these
- * are a *verdict* vocabulary, not a category one. The order they are declared in
- * is the order they are drawn in, and it is what an operator can do about each —
- * run the gate, hand over what is written, write down what is not, accept it. So
- * the ramp runs from the alarm colours through to grey, and the one an operator
- * can actually act on is the accent rather than a hue of its own: it is the row
- * this whole section exists to surface.
- * ------------------------------------------------------------------------- */
-.rl {
-  --rm-local_check: var(--amber);
-  --rm-documented: color-mix(in srgb, var(--amber) 45%, var(--grey));
-  --rm-undocumented: var(--accent);
-  --rm-unpreventable: var(--grey);
-}
-
-/* One account in the "lately" list. A bordered row rather than a card: it is a
-   dense list of testimony, and eight cards is a wall. */
-.rm-row {
-  display: grid;
-  gap: 2px;
-  padding: 7px 0;
-  border-top: 1px solid var(--border);
-}
-.rm-row .rm-when {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-/* ============================ MCP usage ==========================
-
-   The Insights MCP tab (`components/McpUsageTab.tsx`). It borrows the whole of
-   the spend panel's chrome — `.sp-tiles`, `.sp-tbl`, `.sp-bar`, `.sp-method` —
-   and adds two things of its own: a palette for *how a tool is named*, and the
-   alarm block.
-
-   **Naming colour is a variable, not a value**, for the phase palette's reason,
-   and the palette is a category one rather than a verdict one: `addendum` and
-   `point-of-use` are two places a tool can be named, neither better than the
-   other. The alarm colours are the cockpit's existing red and amber, because a
-   silent run *is* the alarm vocabulary — a fleet that cannot reach its tools is
-   the thing this tab exists to shout about.
-
-   → docs/spec/17-cockpit.md#mcp */
-
-.mc {
-  display: grid;
-  gap: 4px;
-  /* Where a tool is named. Two categories that must read apart and neither of
-     which is a verdict — so two of the palette's distinguishable hues, and not
-     the alarm ones. */
-  --mc-addendum: var(--blue);
-  --mc-point-of-use: var(--violet);
-  /* A withdrawn name. Grey is doing real work here for the reason it does in the
-     outcome palette: a retired tool is not a fault in itself, and colouring it
-     like one would put an alarm beside every deployment that has never called it. */
-  --mc-retired: var(--grey);
-  /* A name that was never a tool. Amber rather than grey: unlike a retired name,
-     traffic here is always a prompt or a model reaching for something that has
-     never existed, and it is the one class that is a finding by existing. */
-  --mc-unknown: var(--amber);
-  --mc-desktop: var(--accent);
-  /* The two channels, on the one graphic that draws them together. The fleet
-     takes the addendum's hue because the fleet's traffic *is* mostly addendum
-     tools; the desktop takes the accent, which is the cockpit's "yours". */
-  --mc-ch-fleet: var(--blue);
-  --mc-ch-desktop: var(--accent);
-}
-
-/* A count that is a fault, and one that is simply absent. Separated because an
-   em dash and a red 4 in the same column are two different readings and the eye
-   has to be able to skip the first. */
-.mc-bad {
-  color: var(--red);
-}
-.mc-none {
-  color: var(--grey);
-}
-
-/* --- the alarm: runs that reached nothing --- */
-
-/* Above every table rather than as a row inside one, because it is the reading
-   that invalidates the others: a per-tool count taken over a window in which
-   three runs could not reach the channel is a count with three runs missing. */
-.mc-alarm {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--red-line);
-  background: var(--red-fill);
-  display: grid;
-  gap: 6px;
-}
-.mc-alarm h3 {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--red);
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.mc-alarm h3 .when {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 400;
-  color: var(--muted);
-}
-.mc-alarm p {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-  max-width: 96ch;
-}
-.mc-alarm b,
-.mc-alarm code {
-  color: var(--text);
-}
-.mc-alarm code {
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-.mc-runs {
-  list-style: none;
-  margin: 2px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0;
-}
-.mc-runs li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 5px 0;
-  border-top: 1px solid var(--red-line);
-  font-size: 12px;
-}
-.mc-run-what {
-  color: var(--text);
-}
-.mc-run-meta {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--muted);
-}
-.mc-more {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-/* The live config read, and the only thing on the tab that is not a fold of the
-   window. Amber rather than red: nothing has necessarily gone wrong yet, which
-   is the whole point of drawing it before a run goes dark. */
-.mc-hazard {
-  margin-top: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--amber-line);
-  background: var(--amber-fill);
-  font-size: 12px;
-  color: var(--muted);
-  max-width: 96ch;
-}
-.mc-hazard b {
-  color: var(--text);
-}
-.mc-hazard code {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text);
-}
-
-/* --- the quiet tools, and why --- */
-
-/* A list rather than a table, because each row is a *verdict with its evidence*
-   and not a set of figures read down a column: the reader wants one tool's whole
-   case at a time, which is the shape a row of cells cannot hold. */
-.mc-quiet {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0;
-  border-top: 1px solid var(--border);
-}
-.mc-quiet li {
-  display: grid;
-  gap: 3px;
-  padding: 9px 0 10px 11px;
-  border-bottom: 1px solid var(--border-lo);
-  /* The severity stripe. One property set per verdict below, so the row's
-     urgency reads before any of its words do. */
-  border-left: 2px solid var(--verdict, var(--grey));
-}
-.mc-quiet li:last-of-type {
-  border-bottom: 0;
-}
-/* Ordered by what wants doing about it: a tool refusing every call and a retired
-   name still being reached for are both live faults; a tool nothing named is a
-   gap; the last two are readings. */
-.mc-q-always-refused {
-  --verdict: var(--red);
-}
-.mc-q-retired {
-  --verdict: var(--accent);
-}
-.mc-q-never-named {
-  --verdict: var(--amber);
-}
-.mc-q-named-never-called {
-  --verdict: var(--blue);
-}
-.mc-q-desktop-unused {
-  --verdict: var(--grey);
-}
-.mc-q-tool {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text);
-}
-.mc-q-verdict {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--verdict, var(--text));
-}
-.mc-q-when {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--grey);
-}
-.mc-quiet p {
-  margin: 0;
-  max-width: 96ch;
-}
-.mc-q-why {
-  font-size: 12px;
-  color: var(--muted);
-}
-/* The evidence the verdict was reached on, in the figures' own typeface so it
-   reads as a reading rather than as more prose. A verdict without it is a claim
-   the operator has to take on trust. */
-.mc-q-ev {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--grey);
-}
-.mc-q-ev b {
-  color: var(--muted);
-  font-weight: 600;
-}
-/* The tool's own words. Quoted and dimmed, because it is testimony rather than
-   the cockpit speaking. */
-.mc-q-refusal {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--red);
-}
-.mc-q-fix {
-  font-size: 11.5px;
-  color: var(--text);
-}
-
-/* Where a tool is named, as a chip. Bordered in its own colour so the bar, the
-   chip and the stripe are one vocabulary rather than three. */
-.cls {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 1px 6px;
-  border: 1px solid currentColor;
-  white-space: nowrap;
-}
-.cls.addendum {
-  color: var(--mc-addendum);
-}
-.cls.point-of-use {
-  color: var(--mc-point-of-use);
-}
-.cls.retired {
-  color: var(--mc-retired);
-}
-
-.cls.unknown {
-  color: var(--mc-unknown);
-}
-.cls.desktop {
-  color: var(--mc-desktop);
-}
-
-/* A refusal inside a table cell. Wrapped rather than truncated: the message is
-   the whole reason the row is there, and an elided one sends the reader to the
-   export to learn what a tool actually said. */
-.mc-refusal {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.mc-split-key {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin: 5px 0 0;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--muted);
-}
-.mc-split-key .sw {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
-  vertical-align: -1px;
-}
-
-/* ---------------------------------------------------------------------------
-   Insights — the page that replaced the Spend, Yield and Output panels.
-
-   The chrome only: the head, the time bar, the tabs. Everything inside a tab is
-   drawn with the `sp-*` and `rl-*` families above, unchanged, because the tabs
-   are the same tables those panels drew — what moved is where they are read, not
-   how. → docs/spec/17-cockpit.md#insights
-   --------------------------------------------------------------------------- */
-.insights {
-  padding: 14px 16px 28px;
-  /* Capped for the tickets tab's reason, and it matters more here: every reading
-     on this page is a table read *across* — a phase against its share, a goal
-     against its runs — and a row stretched to a 2560px monitor puts the two ends
-     of one fact far enough apart that the eye loses the line between them. The
-     graphs would grow to fill it and say nothing more for the width. */
-  max-width: 1400px;
-}
-.insights-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-/* The page's heading is the question the tab answers, so it carries a sentence
-   rather than a word — it gets the room a title gets and nothing sits beside it.
-   → docs/spec/17-cockpit.md#one-tab-one-question */
-.insights-head h2 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.insights-gap {
-  flex: 1 1 auto;
-}
-
-/* The one control the whole page obeys. Above the tabs rather than inside one,
-   because it is page state: switching tabs keeps the window, which is the whole
-   argument for the five of them sharing a surface. */
-.insights-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 12px 0 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--well);
-}
-.insights-meta {
-  font-size: 12px;
-  color: var(--muted);
-}
-.insights-win {
-  display: inline-flex;
-  border: 1px solid var(--border-lo);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.insights-win button {
-  font: inherit;
-  font-size: 12px;
-  padding: 3px 11px;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  border-right: 1px solid var(--border-lo);
-  cursor: pointer;
-}
-.insights-win button:last-child {
-  border-right: 0;
-}
-.insights-win button:hover {
-  color: var(--text);
-  background: var(--panel-2);
-}
-.insights-win button.on {
-  color: var(--text);
-  background: var(--accent-fill);
-}
-
-/* What the session window was anchored to. Drawn between the control and the
-   tabs because it qualifies the whole page rather than one reading of it — the
-   same reason the time bar is above the tabs and not inside one. The loose
-   variant is the two cases the harness could not anchor: a warning tint, because
-   a span that is not the account's window while the control is asking about the
-   account's window is the one thing here a reader must not skim past. */
-.insights-anchor {
-  margin: 8px 0 0;
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--muted);
-  border: 1px solid var(--border-lo);
-  border-left: 3px solid var(--accent);
-  border-radius: 4px;
-  background: var(--well);
-}
-.insights-anchor b {
-  color: var(--text);
-  font-weight: 600;
-}
-.insights-anchor.is-loose {
-  border-left-color: var(--amber);
-}
-
+/* A row of tabs over a page's sections, drawn as folder tabs on the page's rule.
+   The Environments page uses it (`components/AppErrorsPage.tsx`). */
 .insights-tabs {
   display: flex;
   gap: 2px;
@@ -8597,7 +7427,7 @@ select:disabled {
   background: transparent;
   border: 1px solid transparent;
   border-bottom: 0;
-  border-radius: 5px 5px 0 0;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
   cursor: pointer;
 }
 .insights-tabs button:hover {
@@ -8609,229 +7439,6 @@ select:disabled {
   background: var(--panel);
   border-color: var(--border);
   border-bottom: 1px solid var(--panel);
-}
-.insights-body {
-  padding-top: 14px;
-}
-/* Prose on this page is a caveat about the table above it, and a caveat set to
-   the full width of the page is a two-hundred-character line. Scoped here rather
-   than on `.empty`, which is a whole-cockpit class and carries one-line notices
-   everywhere else. */
-.insights-body .empty {
-  max-width: 96ch;
-}
-
-/* The Economics headline: `spent ÷ landed = per landed change`, with what never
-   landed beside it. The operators are drawn because they *are* the reading — a
-   row of four unrelated boxes would leave the division to the reader, which is
-   what three separate panels used to do. */
-/* Flex rather than the `sp-tiles` grid it otherwise shares, because the two
-   operators are punctuation and a grid track is not: `auto-fit` gave each of
-   them a full `1fr` column, so on a wide screen the sentence arrived as three
-   figures marooned a couple of hundred pixels apart with a lone glyph adrift in
-   each gap — the division still true and no longer legible as one. Here the
-   tiles take the width and the operators take the space a character needs. */
-.sp-ratio {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 8px;
-}
-.sp-ratio > .sp-tile {
-  /* The cap is for the *wrapped* row: a tile left alone on the last line grows
-     to the whole width otherwise, and a headline figure set in a box four times
-     the size of its neighbours reads as the important one. Nothing on an unwrapped
-     row reaches it. */
-  flex: 1 1 168px;
-  max-width: 420px;
-}
-.sp-ratio > .sp-op {
-  flex: 0 0 auto;
-}
-.sp-op {
-  display: flex;
-  align-items: center;
-  padding: 0 4px;
-  font-size: 18px;
-  color: var(--muted);
-}
-.sp-tile.sp-key {
-  border-color: var(--accent);
-  background: var(--accent-fill);
-}
-.sp-tile.sp-leak {
-  border-color: var(--red-line);
-  background: var(--red-fill);
-}
-.sp-tile.sp-leak .vl {
-  color: var(--red);
-}
-/* The second alarm tone, and the only tile on the page that carries it: a tool
-   the fleet cannot reach is a fault (`sp-leak`, red), while a tool nothing has
-   named is a gap somebody has to close — amber, because the fleet is working and
-   something is being left on the table. Beside `sp-leak` rather than in the MCP
-   block because it is the same family of tile and the pair is only legible read
-   together. */
-.sp-tile.sp-watch {
-  border-color: var(--amber-line);
-  background: var(--amber-fill);
-}
-.sp-tile.sp-watch .vl {
-  color: var(--amber);
-}
-
-/* ---------------------------------------------------------------------------
-   The cross-fleet pool (docs/spec/28-cross-fleet-pool.md).
-
-   Every colour here is a custom property already on `:root` — nothing is a
-   literal, because a hex at a use site is a surface that stays dark when somebody
-   switches to Light, and the only thing in `check` that reads CSS at all is
-   `test/cockpitTheme.test.ts`. Nothing new is declared either: the pool is a view
-   of the same readings the Insights tabs beside it draw, so it borrows their
-   palette rather than growing one that could drift from it.
-   --------------------------------------------------------------------------- */
-.pool {
-  display: grid;
-  gap: 14px;
-  max-width: 1040px;
-}
-/* The pool's Trend tab. → docs/spec/28-cross-fleet-pool.md#the-trend-tab */
-.pt-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.pt-chart svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.pt-mark {
-  font-family: var(--font-mono);
-  font-size: 10px;
-}
-.pt-releases {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 10px;
-}
-.pt-release {
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-}
-.pt-ver {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--blue);
-}
-.pt-big {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-}
-.pool-table .pt-on td {
-  background: var(--fold-fill);
-}
-.pt-link {
-  text-align: left;
-  color: var(--link-ink);
-}
-.pool-section > h3 {
-  margin: 0;
-  font-size: 13px;
-}
-.pool-note {
-  margin: 2px 0 6px;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-}
-.pool-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-.pool-table th,
-.pool-table td {
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--cn-line-soft);
-  text-align: left;
-}
-.pool-table th.num,
-.pool-table td.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The two readings that are never optional. Drawn beside the tables rather than
-   inside one, because they are the denominator every share above them is a share
-   *of* — a cause table read without them is a list of anecdotes. */
-.pool-caveats {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.pool-caveat {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  padding: 8px 10px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-md);
-  background: var(--cn-panel-2);
-}
-.pool-caveat-n {
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-  color: var(--cn-amber);
-}
-
-/* Said in the page's own voice rather than drawn as an empty table: "no check
-   costs much" and "this reading does not apply across projects" are different
-   facts, and only one of them is true. */
-.pool-refusal {
-  margin: 0;
-  padding: 8px 10px;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-  border-left: 2px solid var(--cn-line);
-}
-
-.pool-wide {
-  color: var(--cn-amber);
-  font-size: 11px;
-}
-
-.pool-fleets {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.pool-fleet {
-  display: inline-flex;
-  gap: 6px;
-  align-items: baseline;
-  padding: 3px 8px;
-  font-size: 12px;
-  border: 1px solid var(--cn-line);
-  border-radius: var(--r-md);
-}
-/* A fleet ahead of this build, drawn as such rather than as one that has
-   published nothing — read as absence it would say nobody else knows anything. */
-.pool-fleet.ahead {
-  border-color: var(--cn-amber);
-  color: var(--cn-amber);
-}
-.pool-fleet-p,
-.pool-fleet-at {
-  color: var(--cn-fg-dim);
-}
-/* A fleet whose digest stopped being updated: still named, and dimmed, because its
-   rows have been dropped from every total on the page. */
-.pool-fleet.stale {
-  border-style: dashed;
-  color: var(--cn-fg-dim);
 }
 
 /* ---------------------------------------------------------------------------
@@ -8847,31 +7454,15 @@ select:disabled {
    layer *is* the theme an operator picks, so a hex at a use site is a surface
    that stays dark when somebody switches to Light. `test/cockpitTheme.test.ts`
    is the only thing in `npm run check` that reads CSS at all.
-   → docs/spec/17-cockpit.md#tokens
+   → docs/spec/cockpit.md#tokens
    --------------------------------------------------------------------------- */
 
-/* ---------- The feature board (docs/spec/17-cockpit.md#the-feature-board) ----------
+/* ---------- The feature board (docs/spec/cockpit.md#the-feature-board) ----------
    Shared-family: tokens only. One list of cards, each folded to a four-line brief
    — the standing, the bar, the reach, the movement — with what is in the way and
    who clears it counted beside the name. One card is open at a time, on `Place`.
    Nothing here asserts that a Feature is late, at risk or slipping. */
 
-.cn-fb {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.cn-fb-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.cn-fb-head h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-}
 .cn-fb-ad {
   display: flex;
   align-items: flex-start;
@@ -8879,7 +7470,7 @@ select:disabled {
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--cn-accent) 45%, var(--cn-line));
   border-left: 3px solid var(--cn-accent);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--cn-accent) 8%, var(--cn-panel));
 }
 .cn-fb-ad-main {
@@ -8937,7 +7528,7 @@ select:disabled {
 /* The flag is the one control on a card that is *on* rather than available, so it takes
    the same amber the court chip beside it takes — what wants you, and what you have told
    the fleet to want. Off, it is an ordinary ghost button and says nothing.
-   → docs/spec/05-dispatcher.md#marking-a-goal-a-priority */
+   → docs/spec/dispatch.md#marking-a-goal-a-priority */
 .cn-fb-priority[aria-pressed='true'] {
   background: var(--cn-amber-fill);
   border-color: var(--cn-amber-line);
@@ -8950,7 +7541,7 @@ select:disabled {
    the others' transparent, which is the faintest difference on a page whose
    references and reach chips were, until this change, filled — the two genuinely
    toggled controls on the board read as the quietest things on it.
-   → docs/spec/17-cockpit.md#the-feature-board */
+   → docs/spec/cockpit.md#the-feature-board */
 .cn-fb-sort .btn[aria-pressed='true'] {
   background: var(--cn-blue-fill);
   border-color: var(--cn-blue-line);
@@ -9011,7 +7602,7 @@ select:disabled {
    headline takes what is left, so the column that grows is the one that answers the
    question; the bar, the courts and the reach hold their own widths so a run of rows
    reads down its columns rather than as ragged sentences.
-   → docs/spec/17-cockpit.md#the-board-at-length */
+   → docs/spec/cockpit.md#the-board-at-length */
 .cn-fb-row {
   display: flex;
   align-items: center;
@@ -9095,7 +7686,7 @@ select:disabled {
 .cn-fb-hue {
   width: 4px;
   align-self: stretch;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   flex: none;
 }
 .cn-fb-top {
@@ -9137,7 +7728,7 @@ select:disabled {
    nobody is being asked to do anything about, and drawn as boxes beside the one
    that is, they made the right-hand end of every card a wall of three equal
    badges — the eye learns to skip all three, including the one that was asking.
-   → docs/spec/17-cockpit.md#in-the-way-grouped-by-who-clears-it */
+   → docs/spec/cockpit.md#in-the-way-grouped-by-who-clears-it */
 .cn-fb-court-quiet {
   font: 11px var(--cn-mono);
   color: var(--cn-fg-faint);
@@ -9147,7 +7738,7 @@ select:disabled {
    first and repeats out loud. It is the agent's own clause, quoted like everything
    else on the card — a *description* of where the work got to, which is what keeps it
    on the right side of the verdict this surface refuses.
-   → docs/spec/17-cockpit.md#how-far-along */
+   → docs/spec/cockpit.md#how-far-along */
 .cn-fb-headline {
   margin: 0;
   font-size: 16px;
@@ -9217,7 +7808,7 @@ select:disabled {
 .cn-fb-bar {
   display: flex;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   overflow: hidden;
   background: var(--cn-track);
 }
@@ -9278,7 +7869,7 @@ select:disabled {
 
 /* Four values drawn four ways, and `unknown` never as `absent`: an expired
    credential and work that has not shipped read identically otherwise.
-   → docs/spec/24-environments.md#the-three-verdicts */
+   → docs/spec/environments.md#the-three-verdicts */
 .cn-fb-reach {
   display: inline-flex;
   gap: 5px;
@@ -9294,7 +7885,7 @@ select:disabled {
 }
 /* The hue lives in the border and the ink, never in a ground — the same rule the
    references keep one screen over: a tinted box on this card means selected, and a
-   reach chip is not a control at all. → docs/spec/17-cockpit.md#links */
+   reach chip is not a control at all. → docs/spec/cockpit.md#links */
 .cn-fb-r-reached {
   color: var(--cn-green-ink);
   border-color: var(--cn-green-line);
@@ -9374,7 +7965,7 @@ p.cn-fb-quiet {
    need from me, what is left — beside each other on the brief, where the answer to
    "how is X going" is actually read. `auto-fit` rather than three tracks because any
    of them can be absent, and a missing block must not leave a dead column beside the
-   others. → docs/spec/17-cockpit.md#the-feature-summary */
+   others. → docs/spec/cockpit.md#the-feature-summary */
 .cn-fb-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -9647,7 +8238,7 @@ p.cn-fb-quiet {
   padding-top: 2px;
 }
 /* What a held story waits behind — a line of the story, not a second list of the
-   same stories. → docs/spec/33-story-sequencing.md#the-feature-page */
+   same stories. → docs/spec/story-sequencing.md#the-feature-page */
 .cn-fb-waits .cn-refs {
   margin-left: 2px;
 }
@@ -9855,13 +8446,12 @@ p.cn-fb-quiet {
 
    One glyph, tinted by what the reviewer said, with the words in a tooltip of the
    cockpit's own rather than the browser's `title` — which arrives a second late,
-   cannot be styled, and never arrives at all on a touch screen (the same reason
-   the allowance band has `.al-tip`).
+   cannot be styled, and never arrives at all on a touch screen.
 
    It is drawn on three surfaces from one component, so everything below is on
    `.rv` itself rather than on any surface's class: the mark has to sit in a
    console row, a console masthead and a card without any of them reaching in.
-   → docs/spec/17-cockpit.md#the-fleet-reviews-mark */
+   → docs/spec/cockpit.md#the-fleet-reviews-mark */
 .rv.rv {
   position: relative;
   display: inline-flex;
@@ -9903,7 +8493,7 @@ button.rv.rv {
 
 /* The four tinted arms, in one rule: the mark carries a `t-*` tone alias beside
    its arm class, so the hue, the border and the fill are the tag's triple and not
-   a fifth copy of it. → docs/spec/17-cockpit.md#the-tag */
+   a fifth copy of it. → docs/spec/cockpit.md#the-tag */
 .rv-clear.rv-clear,
 .rv-findings.rv-findings,
 .rv-deciding.rv-deciding {
@@ -10071,7 +8661,7 @@ button.rv.rv {
    there that is not one: the others say how long something has been true, and this
    says somebody asked a question and it is unanswered. That is a verdict about the
    pull request, so it wears the same 22px box as the three verdicts beside it.
-   → docs/spec/17-cockpit.md#the-comments-mark */
+   → docs/spec/cockpit.md#the-comments-mark */
 .cm.cm {
   position: relative;
   display: inline-flex;
@@ -10171,7 +8761,7 @@ button.rv.rv {
    sentence is one hover away, where theirs is.
 
    The glyph is the **flask** — the test run, not its verdict. A tick would be a
-   green mark drawn red on the rows that matter. → docs/spec/17-cockpit.md#the-checks-mark */
+   green mark drawn red on the rows that matter. → docs/spec/cockpit.md#the-checks-mark */
 .ck.ck {
   position: relative;
   display: inline-flex;
@@ -10256,7 +8846,7 @@ button.rv.rv {
 .ck-dot {
   width: 6px;
   height: 6px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--grey);
 }
 
@@ -10376,142 +8966,11 @@ button.rv.rv {
   border-color: transparent;
 }
 
-/* --- Insights · Usage: the operator ledger, and what was reached ----------- */
-
-/* The ledger. A table because these *are* figures read down a column — six spans
-   of one question per row — which is the one shape the reach list below is not. */
-.ug-tbl {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 4px 0 0;
-  font-size: 12px;
-}
-.ug-tbl th,
-.ug-tbl td {
-  padding: 7px 8px 7px 0;
-  border-bottom: 1px solid var(--border-lo);
-  text-align: right;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text);
-}
-.ug-tbl thead th {
-  text-align: right;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--grey);
-  border-bottom: 1px solid var(--border);
-}
-.ug-tbl th[scope='row'],
-.ug-tbl thead th:first-child {
-  text-align: left;
-  font-family: inherit;
-  display: table-cell;
-}
-.ug-tbl th[scope='row'] {
-  font-weight: 400;
-}
-.ug-label {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text);
-}
-.ug-blurb {
-  display: block;
-  margin: 0;
-  font-size: 11px;
-  color: var(--muted);
-  max-width: 96ch;
-}
-/* Outstanding for longer than the whole window — the one figure in the table that
-   is a *finding* rather than a count, so it is the one that carries a colour. */
-.ug-late {
-  color: var(--amber);
-}
-.ug-rate {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-  max-width: 96ch;
-}
-.ug-rate b {
-  color: var(--text);
-}
-
-/* The reach verdicts. `.mc-quiet`'s shape and its argument: each row is a verdict
-   with its evidence, and the reader wants one surface's whole case at a time. */
-.ug-reach {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0;
-  border-top: 1px solid var(--border);
-}
-.ug-reach li {
-  display: grid;
-  gap: 3px;
-  padding: 9px 0 10px 11px;
-  border-bottom: 1px solid var(--border-lo);
-  /* The severity stripe, one property set per verdict below, so the row's urgency
-     reads before any of its words do. */
-  border-left: 2px solid var(--verdict, var(--grey));
-}
-.ug-reach li:last-of-type {
-  border-bottom: 0;
-}
-/* Ordered by what wants doing about it. A surface nothing links to is the
-   harness's own navigation at fault; a linked one nobody visited is an entry
-   point that is not landing; a visited one nobody operated is the surface's own.
-   `operated` and `console-dark` are readings rather than faults. */
-.ug-v-never-linked {
-  --verdict: var(--red);
-}
-.ug-v-linked-never-visited {
-  --verdict: var(--amber);
-}
-.ug-v-visited-never-operated {
-  --verdict: var(--blue);
-}
-.ug-v-operated {
-  --verdict: var(--green);
-}
-.ug-v-console-dark {
-  --verdict: var(--grey);
-}
-.ug-r-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-}
-.ug-r-verdict {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--verdict, var(--text));
-}
-.ug-reach p {
-  margin: 0;
-}
-/* The evidence the verdict was reached on, in the figures' own typeface so it
-   reads as a reading rather than as more prose. */
-.ug-ev {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--grey);
-}
-.ug-ev b {
-  color: var(--muted);
-}
-
 /* The validation check set as it is proposed (`CheckSetAsk`). Rows rather than
    prose: the verdict is on the set, so two checks have to be comparable at a
    glance — which one a person has to carry, which reads the store, what each
    journey actually is. Every colour is a token; a literal here is a colour no
-   theme can reach. → docs/spec/17-cockpit.md#tokens */
+   theme can reach. → docs/spec/cockpit.md#tokens */
 /* The checks and the planner's case side by side where the card is wide, stacked
    where it is not: one column of 400px text in a 2000px card is what made it tall. */
 .vp-ask {
@@ -10602,7 +9061,7 @@ button.rv.rv {
 /* A struck row stays legible and stops asserting: the operator is still reading the
    set they are accepting, and a row greyed out of existence is a row they cannot
    check they struck the right one of.
-   → docs/spec/20-validation.md#declining-a-single-row */
+   → docs/spec/validation.md#declining-a-single-row */
 .vp-struck .vp-body {
   opacity: 0.55;
 }
@@ -10620,7 +9079,7 @@ button.rv.rv {
 .vp-why {
   min-width: 26ch;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--panel);
   color: var(--text);
   padding: 3px 7px;
@@ -10668,7 +9127,7 @@ button.rv.rv {
 }
 /* A `state` step is the one kind whose consent this card does not carry, so it
    is the one kind drawn apart from the others.
-   → docs/spec/36-remote-validation.md#a-query-is-approved-by-a-person-before-it-is-ever-run */
+   → docs/spec/remote-validation.md#a-query-is-approved-by-a-person-before-it-is-ever-run */
 .vp-kind-state {
   color: var(--amber);
 }
@@ -10732,7 +9191,7 @@ button.rv.rv {
    rather than per surface, for the reason the button itself is: two controls
    side by side are the same object wherever they are, and a gap that depends on
    which panel you are in is a decision nobody made.
-   → docs/spec/17-cockpit.md#the-button */
+   → docs/spec/cockpit.md#the-button */
 .btn-row {
   display: flex;
   flex-wrap: wrap;
@@ -10806,7 +9265,7 @@ button.rv.rv {
 }
 /* A `state` step reads the deployed store, which is the one kind whose query this
    card does not carry the consent for.
-   → docs/spec/36-remote-validation.md#a-query-is-approved-by-a-person-before-it-is-ever-run */
+   → docs/spec/remote-validation.md#a-query-is-approved-by-a-person-before-it-is-ever-run */
 .cd-kind-query {
   color: var(--amber);
 }
@@ -10907,7 +9366,7 @@ button.rv.rv {
 .vq-pip {
   width: 14px;
   height: 5px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--border);
 }
 .vq-pip.passed {
@@ -10961,7 +9420,7 @@ button.rv.rv {
 /* The goal page's banded list: a panel per band, its checks as lines inside it. No meter and nothing
    open until a row is clicked — the card header already carries the count, and a check drawn open
    is three hundred pixels of one answer above the list it belongs to.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .vq-band-dot {
   display: inline-block;
   vertical-align: middle;
@@ -11003,7 +9462,7 @@ button.rv.rv {
 }
 /* What a banded line says beyond its title: quiet text, never a chip. A chip is a box, a border and
    a shout, and a list of twelve rows carrying two each is what the pane was rebuilt to stop.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .vq-said {
   color: var(--muted);
   font-size: 11px;
@@ -11043,7 +9502,7 @@ button.rv.rv {
 }
 /* Banded, the line is a row rather than one control: the box writes the sheet's selection and the
    rest of the line opens the check, so the two cannot be one button.
-   → docs/spec/17-cockpit.md#which-checks-a-press-will-carry */
+   → docs/spec/cockpit.md#which-checks-a-press-will-carry */
 .vq-line-open {
   display: flex;
   align-items: center;
@@ -11134,7 +9593,7 @@ button.rv.rv {
 }
 
 /* The one fold. `FoldToggle` is the press, wherever it sits; `Collapsible` adds the box around a
-   body it owns — `panel` bordered with a header strip, `inline` a quiet reveal. → 17-cockpit.md */
+   body it owns — `panel` bordered with a header strip, `inline` a quiet reveal. → docs/spec/cockpit.md */
 .fold-toggle {
   display: inline-flex;
   align-items: center;
@@ -11142,7 +9601,7 @@ button.rv.rv {
   margin: -3px -6px;
   padding: 3px 8px 3px 6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: none;
   font: inherit;
   letter-spacing: inherit;
@@ -11166,7 +9625,7 @@ button.rv.rv {
   width: 18px;
   height: 18px;
   border: 1px solid var(--cn-line);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   font: normal 600 14px/1 var(--cn-mono);
   color: var(--cn-fg-dim);
   transition: transform 120ms ease;
@@ -11208,7 +9667,7 @@ button.rv.rv {
 .fold-panel {
   margin-top: 10px;
   border: 1px solid var(--cn-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--fold-fill);
   overflow: hidden;
 }

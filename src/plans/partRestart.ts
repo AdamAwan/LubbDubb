@@ -5,7 +5,7 @@ import type { PlanPart, TaskSummary } from '../types.js';
 import type { Worktrees } from '../worktree/worktreeManager.js';
 import { partBranch, partSettled } from './parts.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 interface PartRestartContext {
   store: Store;

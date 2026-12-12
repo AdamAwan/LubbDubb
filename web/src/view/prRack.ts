@@ -1,7 +1,7 @@
 import type { AppState, OpenPullRequest } from '../types.js';
 import { goalNumber, goalOfPr } from './goalRefs.js';
 
-// → docs/spec/17-cockpit.md#grouped-by-goal-stacks-as-a-tree
+// → docs/spec/cockpit.md#grouped-by-goal-a-stack-as-one-block
 
 interface RackRung {
   pr: OpenPullRequest;

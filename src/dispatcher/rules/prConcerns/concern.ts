@@ -2,7 +2,7 @@ import type { Decision } from '../../../types.js';
 import type { DispatchRuleId } from '../../rules.js';
 import type { RawAction } from '../context.js';
 
-// → docs/spec/05-dispatcher.md (the PR concern pass)
+// → docs/spec/dispatch.md (the PR concern pass)
 
 export interface PrConcern {
   rule: DispatchRuleId;

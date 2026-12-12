@@ -2,7 +2,10 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { ErrorRecorder } from '../../errorLog.js';
 import type {
   IssueCloseInput,
+  IssueFieldInput,
   IssueCommentInput,
+  TrackerSlot,
+  IssueSlotInput,
   IssueCreateInput,
   IssueImageInput,
   IssueImageResult,
@@ -27,6 +30,7 @@ import type {
   IssueCreateCapable,
   IssueKeySearchCapable,
   IssueLabelCapable,
+  IssueFieldCapable,
   IssueReopenCapable,
   RefResolvable,
   TicketHistoryCapable,
@@ -39,12 +43,14 @@ import type {
 } from '../integration.js';
 import type { AzureDevOpsApi, AzWorkItem, AzWorkItemUpdate } from './azureDevOpsApi.js';
 import { azureRefUrl } from './refUrl.js';
+import { workItemField } from './workItemBody.js';
+import { signOff } from '../../sink/signOff.js';
 import { chunkIds, sameTag } from './restHelpers.js';
 import { sameIdentity } from '../../pr/prOwnership.js';
 import { HydrationCache } from '../hydrationCache.js';
 import { hydrationMaxAgeMs, issueReadRef, type ReadPlan } from '../../world/readPlan.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 interface AzureWorkItemsOpts {
   api: AzureDevOpsApi;
@@ -60,7 +66,11 @@ interface AzureWorkItemsOpts {
   notPlannedState?: string;
   /** The state a reopened work item moves to — the first of `issuePickupStates`. */
   reopenState?: string;
+  /** The work item field each tracker slot is written to instead of a comment. */
+  fields?: ReadonlyMap<TrackerSlot, string>;
 }
+
+const FIELD_REF = 'field:';
 
 export class AzureDevOpsWorkItemsIntegration
   implements
@@ -79,6 +89,7 @@ export class AzureDevOpsWorkItemsIntegration
     IssueKeySearchCapable,
     WorkItemReadCapable,
     IssueReopenCapable,
+    IssueFieldCapable,
     TicketHistoryCapable
 {
   readonly id = 'issues:azure';
@@ -266,7 +277,7 @@ export class AzureDevOpsWorkItemsIntegration
    * image later, because Azure DevOps prunes attachments no work item references; the relation is
    * what holds it. A relation that fails is **not** swallowed — the caller is told, and its fallback
    * is a comment carrying a link, which is a worse answer rather than no answer.
-   * → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+   * → docs/spec/integrations.md#uploading-an-image-to-a-ticket
    */
   async attachIssueImage(input: IssueImageInput): Promise<IssueImageResult> {
     const attachment = await this.opts.api.createWorkItemAttachment(input.fileName, input.bytes);
@@ -281,12 +292,37 @@ export class AzureDevOpsWorkItemsIntegration
       .map((c) => ({ id: String(c.id), author: c.author, body: c.text, createdAt: c.createdDate }));
   }
 
+  slotField(slot: TrackerSlot | undefined): string | null {
+    if (slot === undefined || this.opts.api.setWorkItemField === undefined) return null;
+    return this.opts.fields?.get(slot) ?? null;
+  }
+
+  async setIssueSlot(input: IssueSlotInput): Promise<SendResult> {
+    const field = this.slotField(input.slot);
+    if (field === null) throw new Error(`no work item field is named for ${input.slot}`);
+    await this.opts.api.setWorkItemField!(input.number, field, input.value);
+    return { ok: true, ref: `${FIELD_REF}${field}` };
+  }
+
   async upsertIssueComment(input: IssueCommentInput): Promise<SendResult> {
+    const field = this.slotField(input.slot);
+    if (field !== null) {
+      try {
+        await this.opts.api.setWorkItemField!(input.number, field, input.body);
+        return { ok: true, ref: `${FIELD_REF}${field}` };
+      } catch (err) {
+        this.opts.errors?.record({
+          source: 'provider',
+          message: `writing ${field} on work item ${input.number} failed, so it went to a comment: ${(err as Error).message}`,
+        });
+      }
+    }
+    const body = field === null ? input.body : signOff(input.body, 'html', 'comment');
     const existing = input.commentRef === null ? null : Number(input.commentRef);
     const ref =
       existing !== null && Number.isInteger(existing)
-        ? await this.opts.api.updateWorkItemComment(input.number, existing, input.body)
-        : await this.opts.api.createWorkItemComment(input.number, input.body);
+        ? await this.opts.api.updateWorkItemComment(input.number, existing, body)
+        : await this.opts.api.createWorkItemComment(input.number, body);
     return { ok: true, ref: String(ref.id) };
   }
 
@@ -348,6 +384,17 @@ export class AzureDevOpsWorkItemsIntegration
 
   canReopenIssue(): boolean {
     return this.reopenState !== undefined;
+  }
+
+  canSetIssueField(): boolean {
+    return this.opts.api.setWorkItemField !== undefined;
+  }
+
+  async setIssueField(input: IssueFieldInput): Promise<SendResult> {
+    if (this.opts.api.setWorkItemField === undefined)
+      throw new Error('this Azure DevOps client cannot write a work item field');
+    await this.opts.api.setWorkItemField(input.number, workItemField(input.field, input.type ?? ''), input.value);
+    return { ok: true };
   }
 
   async reopenIssue(number: number): Promise<SendResult> {

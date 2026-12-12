@@ -2,55 +2,54 @@ import { useMemo, useState, type JSX, type ReactNode } from 'react';
 import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions } from '../cockpit/actions.js';
 import type { Agent, ListenItem } from '../types.js';
-import { assignedToYou, prsOnYou, type PrOnYou } from '../view/prsOnYou.js';
-import { askFamilies, FAMILY_LABEL, type AskFamily, type AskFamilyGroup } from '../view/askFamilies.js';
+import type { NeedRow } from '../view/needsYou.js';
+import { goalLine } from '../view/goalLine.js';
+import { AskRail, railRows, useRailShut } from './askRail.js';
+import { askContext, type AskContext } from '../view/askContext.js';
+import { useSupervisorFeed } from '../cockpit/supervisorFeed.js';
+import { FAMILY_LABEL } from '../view/askFamilies.js';
+import { GoalLineStrip } from './GoalLine.js';
 import { plural } from '../view/plural.js';
-import { tabUsage } from '../cockpit/usage.js';
-import { BareButton } from '../components/button.js';
+import { BareButton, Button } from '../components/button.js';
 import { Tag } from '../components/tag.js';
-import { FoldToggle } from '../components/collapsible.js';
+import { Icon } from '../components/icons.js';
 import { Elapsed } from '../components/Elapsed.js';
-import { goalPrCards, PrCards } from './PrCards.js';
+import { relTime } from '../components/util.js';
 import { agentLamp } from './fleetRows.js';
-import { HandledLine } from './QueueRail.js';
 import { AskCard } from './askCard.js';
+import { useNeedsKeys } from './needsKeys.js';
 import { ClaudeButton, ListenerStatus, SentLine } from './listenControls.js';
 import { ErrorProblemItem } from '../components/ErrorProblem.js';
 import { useAppErrors } from '../components/useAppErrors.js';
 import { needsYouProblems, type ErrorProblem } from '../view/appErrors.js';
+import { ComingUp, OrchestratorStrip } from './orchestratorStrip.js';
+import { SupervisorLinks } from '../components/segmented.js';
+import { Page } from '../components/Page.js';
 
-// → docs/spec/44-needs-you.md
-
-/** Off to the overview, out of any goal opened over it. */
-function openOverview(actions: CockpitActions): void {
-  actions.selectGoal(null);
-  actions.openTab('overview');
-}
+// → docs/spec/needs-you.md
 
 export function NeedsYouPage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const listener = view.state.listener;
   const folder = view.state.config.desktopFolder;
-  const pullRequests = view.state.world.pullRequests;
-  const prs = useMemo(() => prsOnYou(pullRequests), [pullRequests]);
   return (
-    <div className="cn-ny">
-      <header className="cn-ny-head">
-        <h2>Needs you</h2>
-        <span className="cn-ny-counts">
-          {plural(view.needsYou.length, 'ask')} · {plural(prs.length, 'pull request')}
-        </span>
-        <ListenerStatus asks={view.needsYou} listener={listener} folder={folder} />
-      </header>
-      <FleetPanel view={view} actions={actions} />
-      <div className="cn-ny-cols">
-        {view.state.config.appErrors ? (
-          <AsksWithErrors view={view} actions={actions} />
-        ) : (
-          <AsksColumn view={view} actions={actions} problems={NO_PROBLEMS} onPressed={() => undefined} />
-        )}
-        <PrsColumn view={view} actions={actions} prs={prs} />
+    <Page
+      title="Needs you"
+      width="full"
+      className="cn-ny"
+      count={plural(view.needsYou.length, 'ask')}
+      actions={<ListenerStatus asks={view.needsYou} listener={listener} folder={folder} />}
+    >
+      <OrchestratorStrip view={view} actions={actions} />
+      {view.state.config.appErrors ? (
+        <SignalsWithErrors view={view} actions={actions} />
+      ) : (
+        <Signals view={view} actions={actions} problems={NO_PROBLEMS} onPressed={() => undefined} />
+      )}
+      <div className="cn-ny-below">
+        <FleetPanel view={view} actions={actions} />
+        <ComingUp view={view} actions={actions} />
       </div>
-    </div>
+    </Page>
   );
 }
 
@@ -63,7 +62,7 @@ function agentState(agent: Agent, view: CockpitView): { word: string; tone: 'red
   return null;
 }
 
-// → docs/spec/44-needs-you.md#the-fleet-panel
+// → docs/spec/needs-you.md#the-fleet-panel
 function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
   const rank = (agent: Agent): number =>
     view.escalationByAgent.has(agent.id) ? 0 : view.limitParked.has(agent.id) || agent.status === 'waiting' ? 1 : 2;
@@ -80,14 +79,6 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
         <div className="cn-ny-fleet-cap" aria-hidden="true">
           <i style={{ width: `${String(fill)}%` }} />
         </div>
-        <BareButton
-          usage={tabUsage('overview')}
-          className="cn-ny-fleet-open"
-          onClick={() => openOverview(actions)}
-          title="Open the overview — the fleet, its queue and the cap"
-        >
-          Overview ›
-        </BareButton>
       </div>
       {sorted.length === 0 ? (
         <p className="cn-empty">No agents out.</p>
@@ -125,242 +116,273 @@ function FleetPanel({ view, actions }: { view: CockpitView; actions: CockpitActi
 
 const NO_PROBLEMS: readonly ErrorProblem[] = [];
 
-/** A family, with the app errors that stand in "Something's wrong". */
-type ProblemGroup = AskFamilyGroup<ErrorProblem>;
-
-/** The app errors that stand in "Something's wrong", read off the Errors tab's one poll. → docs/spec/44-needs-you.md#somethings-wrong */
-function AsksWithErrors({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  const { reading, reload } = useAppErrors();
-  const problems = useMemo(() => (reading === null ? NO_PROBLEMS : needsYouProblems(reading)), [reading]);
-  return <AsksColumn view={view} actions={actions} problems={problems} onPressed={reload} />;
+interface SignalsProps {
+  view: CockpitView;
+  actions: CockpitActions;
 }
 
-function AsksColumn({
+/** The app errors that stand under the focused ask, read off the Errors page's one poll. */
+function SignalsWithErrors(props: SignalsProps): JSX.Element {
+  const { reading, reload } = useAppErrors();
+  const problems = useMemo(() => (reading === null ? NO_PROBLEMS : needsYouProblems(reading)), [reading]);
+  return <Signals {...props} problems={problems} onPressed={reload} />;
+}
+
+/** The operator's own opens and folds on the line, read off the address. */
+function linePressed(open: readonly string[], shut: readonly string[]): ReadonlyMap<string, boolean> {
+  return new Map([...shut.map((ref) => [ref, false] as const), ...open.map((ref) => [ref, true] as const)]);
+}
+
+function lineToggle(view: CockpitView, ref: string, open: boolean): { needsOpen: string[]; needsShut: string[] } {
+  const others = (refs: readonly string[]): string[] => refs.filter((r) => r !== ref);
+  return open
+    ? { needsOpen: [...others(view.needsOpen), ref], needsShut: others(view.needsShut) }
+    : { needsOpen: others(view.needsOpen), needsShut: [...others(view.needsShut), ref] };
+}
+
+function Stepper({ count, step }: { count: number; step: (by: number) => void }): JSX.Element | null {
+  if (count < 2) return null;
+  return (
+    <span className="cn-ny-step">
+      <Button size="small" usage="escalation.expand" onClick={() => step(-1)} title="Previous ask (← or K)">
+        <Icon name="prev" />
+        <kbd className="cn-kbd">←</kbd>
+      </Button>
+      <Button size="small" usage="escalation.expand" onClick={() => step(1)} title="Next ask (→ or J)">
+        <Icon name="next" />
+        <kbd className="cn-kbd">→</kbd>
+      </Button>
+    </span>
+  );
+}
+
+function WhyFirst({ row }: { row: NeedRow | undefined }): JSX.Element | null {
+  if (row?.priority === undefined) return null;
+  return <p className="cn-gl-callout-why">Why first: {row.priority.reason}</p>;
+}
+
+const indexOfAsk = (asks: readonly NeedRow[], id: string | null): number => asks.findIndex((row) => row.id === id);
+
+function AskModal({
+  number,
+  total,
+  step,
+  onClose,
+  why,
+  children,
+}: {
+  number: number;
+  total: number;
+  step: (by: number) => void;
+  onClose: () => void;
+  why: ReactNode;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <div
+      className="cn-gl-callout-shade"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="cn-gl-callout cn-gl-callout-big"
+        role="dialog"
+        aria-label={`Ask ${String(number)} of ${String(total)}`}
+      >
+        <h3 className="cn-gl-callout-head">
+          <i className="cn-gl-num">{number}</i>
+          <span className="cn-ny-modal-count">of {total}</span>
+          <Stepper count={total} step={step} />
+          <span className="cn-ny-step cn-gl-callout-frame">
+            <Button size="small" usage="escalation.expand" onClick={onClose} title="Close (Esc)" aria-label="Close">
+              <Icon name="close" />
+            </Button>
+          </span>
+        </h3>
+        {why}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// → docs/spec/needs-you.md
+function Signals({
   view,
   actions,
   problems,
   onPressed,
+}: SignalsProps & { problems: readonly ErrorProblem[]; onPressed: () => void }): JSX.Element {
+  const line = goalLine(view);
+  const rail = railRows(line, view.needsYou);
+  const asks = rail.map((r) => r.row);
+  const [shut, shutRail] = useRailShut();
+  const order = new Map(asks.map((row, i) => [row.id, i + 1]));
+  const [hovered, setHovered] = useState<string | null>(null);
+  const index = Math.max(0, indexOfAsk(asks, view.needsAsk));
+  const row = view.needsAsk === null ? undefined : asks[index];
+  const pick = (next: NeedRow | undefined): void => {
+    if (next !== undefined) actions.setNeeds({ needsAsk: next.id, needsFolded: false });
+  };
+  const close = (): void => actions.setNeeds({ needsAsk: null, needsFolded: false });
+  const step = (by: number): void =>
+    pick(asks[row === undefined ? (by > 0 ? 0 : asks.length - 1) : (index + by + asks.length) % asks.length]);
+  const folded = view.needsFolded && row !== undefined && view.needsAsk === row.id;
+  const fold = (): void => {
+    if (row !== undefined) actions.setNeeds({ needsAsk: row.id, needsFolded: !folded });
+  };
+  const feed = useSupervisorFeed();
+  useNeedsKeys(step, fold, close);
+  const selected = row?.id ?? null;
+  return (
+    <>
+      <div className={shut ? 'cn-ny-split cn-ny-split-shut' : 'cn-ny-split'}>
+        <GoalLineStrip
+          line={line}
+          selected={selected}
+          pressed={linePressed(view.needsOpen, view.needsShut)}
+          onPick={pick}
+          onToggle={(goal, open) => actions.setNeeds(lineToggle(view, goal.ref, open))}
+          onAgent={(id) => actions.select(id)}
+          onFeature={(n) => actions.openFeature(n)}
+          onGoal={(ref) => actions.selectGoal(ref)}
+          hover={{ order, hovered, onHover: setHovered }}
+        />
+        <AskRail
+          rows={rail}
+          shut={shut}
+          onShut={shutRail}
+          order={order}
+          selected={selected}
+          hovered={hovered}
+          onHover={setHovered}
+          onPick={pick}
+        />
+      </div>
+      {row !== undefined && (
+        <AskModal
+          number={order.get(row.id) ?? 0}
+          total={asks.length}
+          step={step}
+          onClose={close}
+          why={<WhyFirst row={row} />}
+        >
+          <FocusedAsk
+            row={row}
+            context={askContext(view, line, row, feed)}
+            folded={folded}
+            onFold={fold}
+            view={view}
+            actions={actions}
+          />
+        </AskModal>
+      )}
+      <Wrong problems={problems} onPressed={onPressed} actions={actions} />
+    </>
+  );
+}
+
+function Wrong({
+  problems,
+  onPressed,
+  actions,
 }: {
-  view: CockpitView;
-  actions: CockpitActions;
   problems: readonly ErrorProblem[];
   onPressed: () => void;
-}): JSX.Element {
-  const asks = view.needsYou;
-  const groups = askFamilies(asks, { wrong: problems });
-  const total = asks.length + problems.length;
-  const [pressed, setPressed] = useState<ReadonlyMap<AskFamily, boolean>>(() => new Map());
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const isOpen = (group: ProblemGroup): boolean =>
-    pressed.get(group.family) ?? (group.family === 'wrong' || group.rows.some((row) => row.urgency !== 'later'));
-  const setOpen = (family: AskFamily, open: boolean): void => setPressed((was) => new Map(was).set(family, open));
-  const jump = (family: AskFamily): void => {
-    setOpen(family, true);
-    document.getElementById(`cn-ny-family-${family}`)?.scrollIntoView({ block: 'start' });
-  };
+  actions: CockpitActions;
+}): JSX.Element | null {
+  if (problems.length === 0) return null;
   return (
-    <section className="cn-card cn-ny-col">
-      <h3>
-        From the orchestrator <i className="cn-n">{total}</i>
-      </h3>
-      {groups.length > 1 && <FamilyChips groups={groups} onJump={jump} />}
-      <div className="cn-ny-scroll">
-        {total === 0 ? (
-          <p className="cn-empty">Nothing is waiting on you.</p>
-        ) : (
-          groups.map((group) => (
-            <AskFamilyFold
-              key={group.family}
-              group={group}
-              onPressed={onPressed}
-              open={isOpen(group)}
-              onToggle={(open) => setOpen(group.family, open)}
-              expanded={expanded}
-              onExpand={(id) => setExpanded((was) => (was === id ? null : id))}
-              view={view}
-              actions={actions}
-            />
-          ))
-        )}
-        <HandledLine view={view} actions={actions} />
+    <section className="cn-card cn-ny-focus">
+      <div className="cn-ny-list">
+        <h4 className="cn-ny-wrong">{FAMILY_LABEL.wrong}</h4>
+        {problems.map((p) => (
+          <div key={`${p.environment}/${p.key}`} className="cn-ny-item">
+            <ErrorProblemItem problem={p} compact={false} onPressed={onPressed} actions={actions} />
+          </div>
+        ))}
       </div>
     </section>
   );
 }
 
-// → docs/spec/44-needs-you.md#from-the-orchestrator
-function FamilyChips({
-  groups,
-  onJump,
-}: {
-  groups: readonly ProblemGroup[];
-  onJump: (family: AskFamily) => void;
-}): JSX.Element {
-  return (
-    <nav className="cn-ny-chiprow" aria-label="Ask groups">
-      {groups.map((group) => (
-        <BareButton
-          key={group.family}
-          usage="escalation.expand"
-          className="cn-ny-chip"
-          onClick={() => onJump(group.family)}
-          title={`Go to ${FAMILY_LABEL[group.family]}${group.now > 0 ? ` — ${String(group.now)} to answer now` : ''}`}
-        >
-          <span>{FAMILY_LABEL[group.family]}</span>
-          <b>{group.size}</b>
-          {group.now > 0 && <i className="cn-ny-nowdot" aria-label={`${String(group.now)} to answer now`} />}
-        </BareButton>
-      ))}
-    </nav>
-  );
-}
-
-function AskFamilyFold({
-  group,
-  onPressed,
-  open,
-  onToggle,
-  expanded,
-  onExpand,
-  view,
+function Thinks({
+  said,
+  now,
   actions,
 }: {
-  group: ProblemGroup;
-  onPressed: () => void;
-  open: boolean;
-  onToggle: (open: boolean) => void;
-  expanded: string | null;
-  onExpand: (id: string) => void;
-  view: CockpitView;
+  said: NonNullable<AskContext['thinks']>;
+  now: number;
   actions: CockpitActions;
 }): JSX.Element {
   return (
-    <div className={`cn-ny-family cn-ny-family-${group.family}`} id={`cn-ny-family-${group.family}`}>
-      <div className="cn-ny-family-head">
-        <FoldToggle
-          subject="escalation"
-          open={open}
-          onToggle={onToggle}
-          hint={false}
-          label={
-            <>
-              {FAMILY_LABEL[group.family]} <i className="cn-n">{group.size}</i>
-            </>
-          }
-        />
-        {group.now > 0 && <span className="cn-ny-family-now">{group.now} now</span>}
-      </div>
-      {open && (
-        <div className="cn-ny-list">
-          {group.rows.map((row) => {
-            const item: ListenItem = { kind: 'ask', id: row.id };
-            return (
-              <div key={row.id} className="cn-ny-item">
-                <AskCard
-                  row={row}
-                  view={view}
-                  expanded={expanded === row.id}
-                  onExpand={() => onExpand(row.id)}
-                  actions={actions}
-                  claude={<ClaudeButton item={item} view={view} actions={actions} />}
-                />
-                <SentLine item={item} view={view} />
-              </div>
-            );
-          })}
-          {group.extra.map((p) => (
-            <div key={`${p.environment}/${p.key}`} className="cn-ny-item">
-              <ErrorProblemItem problem={p} compact={false} onPressed={onPressed} actions={actions} />
-            </div>
-          ))}
-        </div>
+    <div className="cn-ny-thinks">
+      <span className="cn-ny-thinks-who">The supervisor · {relTime(said.at, now)}</span>
+      <p>{said.text}</p>
+      <span className="cn-ny-thinks-links">
+        <SupervisorLinks goal={said.goal} actions={actions} />
+      </span>
+    </div>
+  );
+}
+
+function IfYes({ context }: { context: AskContext }): JSX.Element | null {
+  const { ifYes, waiting } = context;
+  if (ifYes === null && waiting === null) return null;
+  return (
+    <aside className="cn-ny-ifyes" aria-label="What answering moves">
+      {ifYes !== null && (
+        <section>
+          <h4>If you {ifYes.words}</h4>
+          <ul>
+            {ifYes.outcomes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
       )}
-    </div>
+      {waiting !== null && (
+        <section>
+          <h4>Waiting on this</h4>
+          <p>{waiting}</p>
+        </section>
+      )}
+    </aside>
   );
 }
 
-// → docs/spec/44-needs-you.md#pull-requests-waiting-on-you
-function PrsColumn({
+function FocusedAsk({
+  row,
+  context,
+  folded,
+  onFold,
   view,
   actions,
-  prs,
 }: {
+  row: NeedRow;
+  context: AskContext;
+  folded: boolean;
+  onFold: () => void;
   view: CockpitView;
   actions: CockpitActions;
-  prs: readonly PrOnYou[];
 }): JSX.Element {
-  const open = view.state.world.pullRequests.length;
-  const assigned: PrOnYou[] = [];
-  const own: PrOnYou[] = [];
-  for (const row of prs) (assignedToYou(row.pr) ? assigned : own).push(row);
+  const item: ListenItem = { kind: 'ask', id: row.id };
   return (
-    <div className="cn-ny-prcol">
-      <PrBox
-        title="Assigned to you"
-        empty="Nobody has asked you to review anything."
-        prs={assigned}
-        view={view}
-        actions={actions}
-      />
-      <PrBox
-        title="Your pull requests"
-        empty="None of yours or the fleet’s is waiting on you."
-        prs={own}
-        view={view}
-        actions={actions}
-        tail={
-          open > 0 && (
-            <BareButton usage={tabUsage('overview')} className="cn-ny-all" onClick={() => openOverview(actions)}>
-              All {open} open →
-            </BareButton>
-          )
-        }
-      />
-    </div>
-  );
-}
-
-function PrBox({
-  title,
-  empty,
-  prs,
-  view,
-  actions,
-  tail,
-}: {
-  title: string;
-  empty: string;
-  prs: readonly PrOnYou[];
-  view: CockpitView;
-  actions: CockpitActions;
-  tail?: ReactNode;
-}): JSX.Element {
-  const cards = goalPrCards(
-    prs.map(({ pr }) => pr),
-    view,
-  ).map((card) => {
-    const item: ListenItem = { kind: 'pr', number: card.pr.number };
-    return {
-      ...card,
-      action: <ClaudeButton item={item} view={view} actions={actions} compact />,
-      below: <SentLine item={item} view={view} />,
-    };
-  });
-  return (
-    <section
-      className={prs.length === 0 ? 'cn-card cn-ny-col cn-ny-prbox cn-ny-prbox-empty' : 'cn-card cn-ny-col cn-ny-prbox'}
-    >
-      <h3>
-        {title} <i className="cn-n">{prs.length}</i>
-        {tail}
-      </h3>
-      <div className="cn-ny-scroll">
-        {prs.length === 0 ? (
-          <p className="cn-empty">{empty}</p>
-        ) : (
-          <PrCards cards={cards} view={view} actions={actions} ghosts />
-        )}
+    <div className="cn-ny-item cn-ny-front">
+      {!folded && <IfYes context={context} />}
+      <div className="cn-ny-front-card">
+        <AskCard
+          row={row}
+          view={view}
+          expanded={!folded}
+          onExpand={onFold}
+          actions={actions}
+          claude={<ClaudeButton item={item} view={view} actions={actions} />}
+          lead={context.thinks !== null && <Thinks said={context.thinks} now={view.now} actions={actions} />}
+        />
+        <SentLine item={item} view={view} />
       </div>
-    </section>
+    </div>
   );
 }

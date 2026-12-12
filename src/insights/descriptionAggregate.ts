@@ -1,7 +1,7 @@
 import { descriptionStanding } from '../pr/prDescription.js';
 import type { DescriptionQuestion, PrDescriptionVersion } from '../types.js';
 
-// → docs/spec/18-observability.md#how-a-description-stood
+// → docs/spec/observability.md#how-a-description-stood
 
 /**
  * What the aggregate is allowed to see of a description: how it stood, and which of

@@ -3,7 +3,7 @@ import { prState } from '../pr/prHealth.js';
 import { prOriginNumber, standsFor } from '../primitives.js';
 import type { Agent, AgentProgress, Job, PrThreadLabel, TaskSummary, WorldSnapshot } from '../types.js';
 
-// → docs/spec/11-mcp-tools.md#progress-the-harness-measures
+// → docs/spec/tool-channel.md#progress-the-harness-measures
 
 const ISSUE_WORK_STAGES = ['Reading', 'Making changes', 'PR open'] as const;
 const PR_FIX_STAGES = ISSUE_WORK_STAGES.slice(0, 2);

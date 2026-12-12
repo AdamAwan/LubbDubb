@@ -17,7 +17,7 @@ import { issueBranch } from '../dispatcher/issuePickup.js';
 import { jobBranch } from '../jobs/naming.js';
 import { isLessonBranch } from '../lessons/lessonOrigin.js';
 
-// → docs/spec/14-persistence.md#the-work-graph
+// → docs/spec/store.md#work-graph
 
 export interface WorkGraphInput {
   world: WorldSnapshot;

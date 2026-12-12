@@ -1,7 +1,7 @@
 import type { Store } from '../store/store.js';
 import type { IssueDelivery, IssueInstruction } from '../types.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 type OverruleOutcome =
   { ok: true; delivery: IssueDelivery; instruction: IssueInstruction } | { ok: false; error: string };

@@ -3,7 +3,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { Button } from '../components/button.js';
 import { usePluginStatus } from '../components/PluginStep.js';
 
-// → docs/spec/17-cockpit.md#the-plugin
+// → docs/spec/cockpit.md#the-plugin
 
 export function PluginBand({ actions }: { actions: CockpitActions }): JSX.Element | null {
   const status = usePluginStatus();

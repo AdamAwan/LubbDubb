@@ -12,7 +12,7 @@ import type { CockpitView } from '../web/src/view/viewModel.js';
 import type { EnvironmentHealthReading } from '../web/src/types.js';
 import type { GoalPartView, GoalTab } from '../web/src/view/goalPage.js';
 import type { CockpitActions, ConsolePanel } from '../web/src/cockpit/actions.js';
-import { KIND_VERB } from '../web/src/console/QueueRail.js';
+import { KIND_VERB } from '../web/src/console/askRows.js';
 import { KIND_LABEL, KIND_SYMBOL, KIND_TONE } from '../web/src/view/askKinds.js';
 import { oneLine } from '../web/src/view/needLines.js';
 import { askRows, withAsks } from './support/asks.js';
@@ -47,11 +47,9 @@ function view(over: Partial<CockpitView> = {}): CockpitView {
       viewingRetro: null,
       hatching: null,
       viewingScratchpad: null,
-      insightsView: 'economics',
-      insightsWindow: '7d',
       selectedGoal: null,
       consolePanel: null,
-      tab: 'overview',
+      tab: 'home',
     }),
     ...over,
   };
@@ -183,7 +181,7 @@ test('the bar folds its ways-in behind one menu, and keeps the two gauges out of
   const keys = menuEntries(view(), actions).map((entry) => entry.key);
   assert.deepEqual(
     keys,
-    ['faults', 'launch', 'build', 'env', 'signals', 'record', 'config'],
+    ['faults', 'launch', 'build', 'env', 'record', 'roadmap', 'config'],
     'a way-in went missing from the menu, or arrived in a different order',
   );
 
@@ -223,22 +221,21 @@ test('the two ways out ride the readings, together, online and off', () => {
   }
 });
 
-test('Pets left the nav for the vivarium strip, which says so', () => {
+test('the bar offers the v2 tabs and the shell draws no pets strip', () => {
   const html = render(view());
   const nav = html.split('</nav>')[0] ?? '';
-  assert.ok(!nav.includes('>Pets'), 'Pets is a nav destination again');
-
-  const strip = /<button[^>]*class="cn-viv-bar"[^>]*>([\s\S]*?)<\/button>/.exec(html)?.[1];
-  assert.ok(strip !== undefined, 'the vivarium drew no strip');
-  assert.ok(strip.includes('cn-viv-name'), 'the strip does not name where it goes');
-  assert.ok(strip.includes('>Pets<'), 'the strip is captioned rather than labelled with the nav’s own word');
-  assert.ok(strip.includes('cn-viv-chev'), 'nothing on the strip says it goes anywhere');
+  for (const label of ['Needs you', 'PRs', 'Orchestrator', 'Tickets', 'Insights']) {
+    assert.ok(nav.includes(`>${label}`), `${label} is missing from the bar`);
+  }
+  for (const label of ['Overview', 'Work', 'Pets', 'Features', 'Errors', 'Bot PRs']) {
+    assert.ok(!nav.includes(`>${label}`), `${label} is a nav destination again`);
+  }
+  assert.ok(!html.includes('cn-viv-bar'), 'the pets strip is drawn again');
 });
 
-test('a dropped socket draws no gauge, no rail and no situation area', () => {
+test('a dropped socket draws no gauge and no situation area', () => {
   const html = render(view({ connected: false }));
   assert.ok(html.includes('Off the air'));
-  assert.ok(!html.includes('cn-rail'), 'the rail must not render while offline');
   assert.ok(!html.includes('cn-sit'), 'the situation area must not render while offline');
 });
 
@@ -350,379 +347,6 @@ test('a panel draws its backdrop and its close button, both of them ways out', (
   assert.ok(html.includes('<h2>Faults</h2>'));
 });
 
-/** The rail's whenever fold as `FoldToggle` draws it: the count is the label, and the hint says which way it stands. */
-function railFold(count: number, hint: 'show' | 'hide'): string {
-  return `<span class="fold-label">${count} holding nothing</span><span class="fold-hint">${hint}</span>`;
-}
-
-test('the rail carries every ask that holds something, and folds the rest behind a count', () => {
-  const html = render(view());
-  const v = view();
-  assert.ok(v.needsYou.length > 0, 'the fixtures must carry at least one ask');
-  const decoded = decode(html);
-  const pressing = v.needsYou.filter((row) => row.urgency !== 'later');
-  const folded = v.needsYou.filter((row) => row.urgency === 'later');
-  for (const row of pressing) assert.ok(decoded.includes(row.title), `the rail dropped ${row.kind}`);
-  if (folded.length > 0) {
-    assert.ok(
-      decoded.includes(railFold(folded.length, 'show')),
-      'an ask the fold hides is still counted on the control that opens it — a queue may drop nothing silently',
-    );
-  }
-});
-
-test('the whenever fold opens on its own once no ask is left that the fleet cannot get past', () => {
-  const all = view().needsYou;
-  const later = all.filter((row) => row.urgency === 'later');
-  const mine = all.filter((row) => row.urgency === 'next');
-  assert.ok(later.length > 0 && mine.length > 0, 'the fixtures must carry both tiers');
-
-  const shut = decode(render(view({ needsYou: all })));
-  assert.ok(
-    shut.includes(railFold(later.length, 'show')),
-    'with a `now` ask on the rail the whenever pile stays folded',
-  );
-
-  const open = decode(render(view({ needsYou: [...mine, ...later] })));
-  assert.ok(
-    open.includes(railFold(later.length, 'hide')),
-    'with no `now` ask left there is nothing to fold the whenever pile against',
-  );
-  for (const row of later) assert.ok(open.includes(decode(row.title)), `the fold kept ${row.kind} shut`);
-});
-
-test('a row states what it is holding, and a row holding nothing draws no count', () => {
-  const rows = [
-    {
-      id: 'a',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'Holds two',
-      goalRef: 'issue:1',
-      agentId: 'a1',
-      holding: 2,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'b',
-      kind: 'bench',
-      urgency: 'next',
-      group: 'yours',
-      title: 'Holds nothing',
-      goalRef: 'issue:1',
-      agentId: null,
-      holding: 0,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-  ] as CockpitView['needsYou'];
-
-  const html = render(view({ needsYou: rows }));
-  assert.ok(html.includes('holding 2 parts'));
-  assert.ok(!html.includes('holding 0'), 'a zero is not a reading — draw no count');
-});
-
-test('one part is held, not "1 parts" — the count and the noun agree', () => {
-  const rows = [
-    {
-      id: 'a',
-      kind: 'bench',
-      urgency: 'now',
-      group: 'yours',
-      title: 'Holds exactly one',
-      goalRef: 'issue:1',
-      agentId: null,
-      holding: 1,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-  ] as CockpitView['needsYou'];
-
-  const html = render(view({ needsYou: rows }));
-  assert.ok(html.includes('holding 1 part<'), 'a single held part reads in the singular');
-  assert.ok(!html.includes('holding 1 parts'));
-});
-
-test('the vivarium comes after the situation area, not inside the rail', () => {
-  const html = render(view());
-  const rail = html.indexOf('cn-rail');
-  const sit = html.indexOf('cn-sit');
-  const viv = html.indexOf('cn-viv');
-  assert.ok(viv > 0, 'the demo snapshot ships a vivarium');
-  assert.ok(rail < sit, 'the rail is drawn before the situation area');
-  assert.ok(sit < viv, 'the enclosure is the last thing in the body, not a strip in the middle of it');
-});
-
-/* The focus shape draws the creatures on its own card, so the shell must not draw
-   the strip as well — both at once is the vivarium twice, on the one surface that
-   argues for a single thing at full voice.
-   → docs/spec/22-pets.md#the-focus-shapes-floor */
-test('focus mode takes the vivarium strip with the rail', () => {
-  const html = render(view({ overviewShape: 'focus' }));
-  assert.ok(!html.includes('cn-viv-bar'), 'the banner is drawn under a shape that draws its own pets');
-  assert.ok(!html.includes('cn-viv-since'), 'the date the banner carried outlived it');
-  assert.ok(html.includes('cn-ov-focus-pets'), 'the shape drew no creatures of its own either');
-
-  const cards = render(view({ overviewShape: 'cards' }));
-  assert.ok(cards.includes('cn-viv-bar'), 'the strip lost its home on the shape that has one');
-});
-
-test('an empty queue collapses the rail rather than removing it', () => {
-  const html = render(view({ needsYou: [] }));
-  assert.ok(html.includes('cn-rail'), 'a surface that vanishes when quiet reads as one that broke');
-  assert.ok(html.includes('cn-rail-empty'));
-});
-
-test('a group with no rows draws no heading; a group with rows draws its own', () => {
-  const blockingOnly = [
-    {
-      id: 'a',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'Only blocking',
-      goalRef: 'issue:1',
-      agentId: 'a1',
-      holding: 1,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-  ] as CockpitView['needsYou'];
-  const bothGroups = [
-    ...blockingOnly,
-    {
-      id: 'b',
-      kind: 'bench',
-      urgency: 'next',
-      group: 'yours',
-      title: 'Yours too',
-      goalRef: 'issue:1',
-      agentId: null,
-      holding: 0,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-  ] as CockpitView['needsYou'];
-
-  const onlyHtml = render(view({ needsYou: blockingOnly }));
-  assert.ok(onlyHtml.includes('Blocking'), 'the non-empty group must draw its heading');
-  assert.ok(!onlyHtml.includes('Yours to do'), 'an empty group must draw no heading');
-
-  const bothHtml = render(view({ needsYou: bothGroups }));
-  assert.ok(bothHtml.includes('Blocking'));
-  assert.ok(bothHtml.includes('Yours to do'), 'both groups present must draw both headings');
-});
-
-test('the rail renders array order within a group, never a re-sort', () => {
-  const rows = [
-    {
-      id: 'yours-1',
-      kind: 'bench',
-      urgency: 'next',
-      group: 'yours',
-      title: 'Yours first in the array',
-      goalRef: 'issue:1',
-      agentId: null,
-      holding: 0,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'blocking-low',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'Blocking low holder',
-      goalRef: 'issue:2',
-      agentId: 'a1',
-      holding: 1,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'blocking-high',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'Blocking high holder',
-      goalRef: 'issue:3',
-      agentId: 'a2',
-      holding: 5,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-  ] as CockpitView['needsYou'];
-
-  const html = render(view({ needsYou: rows }));
-  const yoursPos = html.indexOf('Yours first in the array');
-  const lowPos = html.indexOf('Blocking low holder');
-  const highPos = html.indexOf('Blocking high holder');
-
-  assert.ok(yoursPos !== -1 && lowPos !== -1 && highPos !== -1, 'every row must still render');
-  assert.ok(lowPos < highPos, 'the blocking group must keep array order, not re-sort by holding');
-});
-
-test('every row that opens something is a button; only the recovery hold is not', () => {
-  const rows = [
-    {
-      id: 'clickable',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'Opens a goal',
-      goalRef: 'issue:9',
-      opens: 'goal',
-      agentId: 'a1',
-      holding: 1,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'no-goal',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'Opens the ask panel',
-      goalRef: null,
-      opens: 'ask',
-      agentId: 'a3',
-      holding: 0,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'recovery',
-      kind: 'recovery',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'Answered on the banner above',
-      goalRef: null,
-      opens: null,
-      agentId: null,
-      holding: 0,
-      raisedAt: '',
-    },
-  ] as CockpitView['needsYou'];
-
-  const html = render(view({ needsYou: rows }));
-
-  const rowWrapper = (title: string): string => {
-    const titlePos = html.indexOf(title);
-    assert.ok(titlePos !== -1, `row "${title}" must render`);
-    const before = html.slice(0, titlePos);
-    const matches = [...before.matchAll(/<(button|div)\b([^>]*)>/g)].filter(([, , attrs]) =>
-      /class="cn-q cn-t-(?:red|amber|blue|green)(?: cn-parked)?(?: cn-dim)?"/.test(attrs ?? ''),
-    );
-    const last = matches.at(-1);
-    assert.ok(last, `no cn-q wrapper found before "${title}"`);
-    const tag = last[1];
-    assert.ok(tag, `unmatched capture group for "${title}"`);
-    return tag;
-  };
-
-  assert.equal(rowWrapper('Opens a goal'), 'button', 'a row that opens a goal is a button');
-  assert.equal(
-    rowWrapper('Opens the ask panel'),
-    'button',
-    'an ask with no goal page still has somewhere to go, so it is a button',
-  );
-  assert.equal(
-    rowWrapper('Answered on the banner above'),
-    'div',
-    'the recovery row opens nothing and must not be wrapped in a button',
-  );
-});
-
-test('every act a rail card carries is in the card’s action bar', () => {
-  // Every card drawn, fold included: the bar's rule is about the card, and half
-  // the kinds that carry acts are asks that hold nothing.
-  const v = view();
-  const html = render(
-    view({ needsYou: v.needsYou.map((row) => ({ ...row, urgency: row.urgency === 'later' ? 'next' : row.urgency })) }),
-  );
-  const rail = html.slice(html.indexOf('cn-rail'), html.indexOf('cn-sit'));
-  const cards = rail.split(/(?=<(?:button|div)[^>]*class="cn-q(?: |"))/).filter((c) => /class="cn-q(?: |")/.test(c));
-  assert.ok(cards.length > 0, 'the demo snapshot must fill the rail');
-
-  const ACT = /class="btn btn|ref-pair|ref-goal|cn-copy|cn-inline/g;
-  let withActs = 0;
-  for (const card of cards) {
-    const acts = [...card.matchAll(ACT)].map((m) => m.index ?? 0);
-    if (acts.length === 0) continue;
-    withActs += 1;
-    const bar = card.indexOf('class="cn-qfoot');
-    assert.ok(bar !== -1, `a card carrying an act draws the bar to put it in: ${card.slice(0, 120)}`);
-    for (const at of acts) {
-      assert.ok(at > bar, `an act above the bar is an act back in the body: ${card.slice(at - 40, at + 40)}`);
-    }
-  }
-  assert.ok(withActs >= 3, 'the demo must exercise the bar on more than one kind of card');
-});
-
-test('every kind of ask draws in its own tone, under its own glyph', () => {
-  const kinds = Object.keys(KIND_LABEL) as (keyof typeof KIND_LABEL)[];
-
-  const symbols = kinds.map((k) => KIND_SYMBOL[k]);
-  assert.equal(new Set(symbols).size, symbols.length, 'two kinds sharing a glyph is a glyph that says nothing');
-  for (const sym of symbols) {
-    assert.equal([...sym].length, 1, `"${sym}" must be a single character`);
-    const cp = sym.codePointAt(0) ?? 0;
-    assert.ok(cp < 0x10000, `"${sym}" must be a BMP glyph, not an emoji codepoint`);
-    assert.ok(!/[\uFE0E\uFE0F]/.test(sym), `"${sym}" must carry no variation selector`);
-  }
-
-  const rows = kinds.map((kind, i) => ({
-    id: `row-${i}`,
-    kind,
-    urgency: 'now' as const,
-    group: i % 2 === 0 ? 'blocking' : 'yours',
-    title: `The ${kind} row`,
-    goalRef: null,
-    originRef: null,
-    opens: kind === 'recovery' ? null : 'ask',
-    agentId: null,
-    holding: 0,
-    raisedAt: '2026-01-01T00:00:00.000Z',
-  })) as CockpitView['needsYou'];
-
-  const html = render(view({ needsYou: rows }));
-  for (const kind of kinds) {
-    const pos = html.indexOf(`The ${kind} row`);
-    assert.ok(pos !== -1, `the ${kind} row must render`);
-    const row = html.slice(html.lastIndexOf('<', html.lastIndexOf('cn-q cn-t-', pos)), pos);
-    assert.ok(row.includes(`cn-q cn-t-${KIND_TONE[kind]}`), `the ${kind} row must wear its own tone, not the group's`);
-    assert.ok(row.includes(KIND_SYMBOL[kind]), `the ${kind} row must draw its glyph beside the word`);
-    assert.ok(row.includes(KIND_LABEL[kind]), `and the word beside the glyph — the symbol is a second reading`);
-  }
-});
-
-test("the group is drawn as weight within the kind's own hue", () => {
-  const rows = [
-    {
-      id: 'parked',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'An agent is parked on this',
-      goalRef: null,
-      originRef: null,
-      opens: 'ask',
-      agentId: 'a1',
-      holding: 0,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'unparked',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'yours',
-      title: 'Nothing is waiting on this',
-      goalRef: null,
-      originRef: null,
-      opens: 'ask',
-      agentId: null,
-      holding: 0,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-  ] as CockpitView['needsYou'];
-
-  const html = render(view({ needsYou: rows }));
-  assert.ok(html.includes('class="cn-q cn-t-blue cn-parked"'), 'a blocking row carries the parked weight');
-  assert.ok(html.includes('class="cn-q cn-t-blue"'), 'and a row nothing is parked on carries the tone alone');
-});
-
 function goalRef(): string {
   const ref = view().needsYou.find((n) => n.kind === 'plan' && n.goalRef !== null)?.goalRef;
   assert.ok(ref, 'the fixtures must carry a plan ask that names a goal');
@@ -752,11 +376,9 @@ function goalView(
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: ref,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 }
 
@@ -773,12 +395,10 @@ function prView(prNumber: number, ref: string | null = 'issue:412'): CockpitView
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: ref,
     selectedPr: prNumber,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 }
 
@@ -794,7 +414,7 @@ test('the crumb draws every rung of the ladder, not just the one beneath', () =>
   const html = decode(render(view));
   const crumb = /<nav class="cn-crumb"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1];
   assert.ok(crumb, 'the pull request page draws a crumb');
-  assert.ok(crumb.includes('Overview'), 'the tab the page hangs off is on the trail');
+  assert.ok(crumb.includes('Home'), 'the tab the page hangs off is on the trail');
   const goal = view.prPage?.goal;
   assert.ok(goal, 'the fixture opens the pull request over a goal');
   assert.ok(crumb.includes(`#${goal.number}`), 'and so is the goal it was reached from');
@@ -901,19 +521,15 @@ test('a goal can still be sent back for more work, not only marked done', () => 
   assert.ok(standing.includes('Withdraw'), 'and there is a way to take it back');
 });
 
-test('the goal header captions its groups and draws the run state as one control', () => {
+test('the goal header is one row of main actions, with the rest behind More', () => {
   const html = render(goalView());
-
-  for (const caption of ['Run state', 'Steer the work', 'Leave this page']) {
-    assert.ok(html.includes(caption), `the group caption "${caption}" is what explains the controls under it`);
+  for (const label of ['Give instructions', 'Open ticket', '>More<']) {
+    assert.ok(html.includes(label), `the main row carries ${label}`);
   }
-
-  assert.match(html, /class="cn-ctlseg"/, 'the run states share one control');
-  for (const state of ['Working', 'Done']) {
-    assert.ok(html.includes(state), `${state} is a segment of the run state`);
+  for (const hidden of ['Run state', 'Prioritise', 'Leave this page']) {
+    assert.ok(!html.includes(hidden), `${hidden} waits behind More`);
   }
-
-  assert.ok(!html.includes('More work'), 'no control or chip carries the old ambiguous words');
+  assert.ok(!html.includes('Harness verdict'), 'the header carries no verdict chips');
 });
 
 test('an unanswered profile proposal reaches the rail, not only the goal page', () => {
@@ -943,24 +559,23 @@ test('an unanswered profile proposal reaches the rail, not only the goal page', 
      `needBody`, asserted in `test/askBodies.test.ts`, and reached by pressing
      the row. Drawn here as well it is the same reading twice, and it is what put
      the pane's own content below the fold.
-     → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+     → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
   assert.ok(html.includes('cn-needs-line'), 'the ask reaches the goal page as a row');
   assert.ok(!html.includes('Use “deep”'), 'and not as a second copy of the body');
 });
 
-test('the ask row on the goal page wears the tone and glyph its rail row does', () => {
+test('the ask row on the goal page wears its kind’s tone and glyph', () => {
   const ref = goalRef();
   /* An ask that is a row on this pane: the plan's own is the plan card's in both
      of its states, and an ask the open pane is about is drawn in full there.
-     → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
+     → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
   const v = goalView(() => {}, ref, [], [], 'ask');
   const row = v.needsYou.find((n) => n.goalRef === ref && n.opens === 'goal' && n.kind !== 'plan');
   assert.ok(row, 'the demo goal must carry an ask drawn as a row on its own page');
 
   const html = render(v);
   assert.ok(html.includes(`cn-needs-line cn-t-${KIND_TONE[row.kind]}`), "the row takes the kind's tone");
-  assert.ok(html.includes(`cn-q cn-t-${KIND_TONE[row.kind]}`), 'and the rail row it came from takes the same one');
-  assert.ok(html.includes(KIND_SYMBOL[row.kind]), 'the glyph is drawn on both');
+  assert.ok(html.includes(KIND_SYMBOL[row.kind]), 'and its glyph');
 });
 
 test('the ask rows are tiles, so the answer sits under the question on any width of screen', () => {
@@ -970,7 +585,7 @@ test('the ask rows are tiles, so the answer sits under the question on any width
   assert.ok(lines.includes('cn-needs-line'), 'the rows are drawn inside the tiled list');
   assert.ok(!html.includes('cn-needs-fold-open'), 'a row starts folded, a tile like the rest');
 
-  /* → docs/spec/17-cockpit.md#the-ask-rows-are-tiles */
+  /* → docs/spec/cockpit.md#the-ask-rows-are-tiles */
   const css = repoText('web/src/console/console.css');
   const rule = (selector: string): string => {
     const at = css.indexOf(`\n${selector} {`);
@@ -1030,69 +645,6 @@ test('a selected goal draws its page instead of the overview', () => {
   assert.ok(html.includes('cn-goal'));
   assert.ok(v.goalPage !== null);
   assert.ok(decode(html).includes(String(v.goalPage!.issue.title)));
-});
-
-test('the rail marks the open goal’s asks and mutes the rest', () => {
-  const ref = goalRef();
-  const rows = [
-    {
-      id: 'mine',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'On the open goal',
-      goalRef: ref,
-      opens: 'goal',
-      agentId: 'a1',
-      holding: 0,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'other',
-      kind: 'escalation',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'On some other goal',
-      goalRef: 'issue:9999',
-      opens: 'ask',
-      agentId: 'a2',
-      holding: 0,
-      raisedAt: '2026-01-01T00:00:00.000Z',
-    },
-    {
-      id: 'recovery',
-      kind: 'recovery',
-      urgency: 'now',
-      group: 'blocking',
-      title: 'Answered on the banner above',
-      goalRef: null,
-      opens: null,
-      agentId: null,
-      holding: 0,
-      raisedAt: '',
-    },
-  ] as CockpitView['needsYou'];
-
-  const opened = render({ ...goalView(), needsYou: rows });
-  const wrapper = (title: string): string => {
-    const before = opened.slice(0, opened.indexOf(title));
-    const tag = [...before.matchAll(/<(?:button|div)\b[^>]*class="cn-q(?: [^"]*)?"[^>]*>/g)].at(-1);
-    assert.ok(tag, `no cn-q wrapper found before "${title}"`);
-    return tag[0];
-  };
-
-  assert.match(wrapper('On the open goal'), /aria-current="true"/, 'an ask on the open goal is the current row');
-  assert.doesNotMatch(wrapper('On the open goal'), /cn-dim/, 'the current row is never the muted one');
-  assert.match(wrapper('On some other goal'), /cn-dim/, 'another goal’s ask recedes while this one is open');
-  assert.doesNotMatch(
-    wrapper('Answered on the banner above'),
-    /cn-dim/,
-    'the recovery hold blocks every goal, so it is nobody else’s business to mute',
-  );
-
-  const overview = render(view({ needsYou: rows }));
-  assert.ok(!overview.includes('cn-dim'), 'the rail mutes nothing while the overview is drawn');
-  assert.ok(!overview.includes('aria-current'), 'no row is current while no goal is open');
 });
 
 test('the ask is drawn above the plan, which is the whole point of the page', () => {
@@ -1255,7 +807,6 @@ test('a held goal is a way into the goal it names', () => {
   const row = v.needsYou.find((n) => n.kind === 'intake');
   assert.ok(row, 'the fixtures must carry a goal the appraisal refused');
   assert.equal(row.opens, 'goal', 'a held goal has a page, so the row opens it');
-  assert.ok(decode(render(v)).includes(row.title), 'and the rail draws it');
 });
 
 test('every config section in the strip has a render arm', () => {
@@ -1521,20 +1072,6 @@ test('a goal with no measured spend draws no spend row rather than $0.00', () =>
   assert.ok(!unmeasured.includes('$0.00'), 'null is "never measured", not zero');
 });
 
-test('with no goal selected the overview draws its cards, and neither feed is one of them', () => {
-  const html = render(view());
-  for (const title of ['Fleet', 'Goals in flight', 'Pull requests']) {
-    assert.ok(html.includes(title), `the overview is missing ${title}`);
-  }
-  assert.ok(!html.includes('World signals'), 'world signals is still drawing on the overview');
-  assert.ok(
-    html.includes('Up next is determined by world signals'),
-    'the fleet card offers no way to the signals the queue is decided off',
-  );
-  assert.ok(!html.includes('<h3>Up next'), 'the queue is still drawing as a card of its own');
-  assert.match(html, /\d+ queued/, 'the fleet card does not say how much is queued behind it');
-});
-
 test('an unwell environment reads on the bar, and no card draws it', () => {
   const v = view();
   const html = render(v);
@@ -1550,52 +1087,6 @@ test('the environments panel draws every reading, in the check’s own words', (
 
   const none = decode(render({ ...v, consolePanel: 'environments', state: { ...v.state, environmentHealth: [] } }));
   assert.ok(none.includes('No environment declares a health check'), 'an empty panel that explains nothing');
-});
-
-test('the queue’s asks are counted on the glass, not folded away with the rows', () => {
-  const v = view();
-  const items = v.upNext;
-  const asking = items.filter((i) => i.status === 'unapproved').length;
-  const text = decode(render(v).replace(/<[^>]*>/g, ''));
-  assert.ok(text.includes(`${items.length} queued`), 'the fleet card does not state the size of its queue');
-  if (asking > 0) assert.ok(text.includes(`${asking} on you`), 'a queued ask is folded away with nothing saying so');
-});
-
-test('an empty rack still draws — a surface that vanishes reads as one that broke', () => {
-  const v = view();
-  const html = render({ ...v, state: { ...v.state, world: { ...v.state.world, pullRequests: [] } } });
-  assert.ok(html.includes('Pull requests'));
-});
-
-test('an unwatched PR is drawn spent, not at the same weight as the ones being worked', () => {
-  const v = view();
-  const prs = v.state.world.pullRequests;
-  const first = prs[0];
-  assert.ok(first, 'the fixtures must carry an open PR');
-  const ignored = {
-    ...first,
-    labels: [],
-    attention: {
-      status: 'unwatched' as const,
-      reasons: [`not tagged "${v.state.config.watchLabel}" — the harness is leaving it alone`],
-    },
-  };
-  const html = render({
-    ...v,
-    state: { ...v.state, world: { ...v.state.world, pullRequests: [ignored, ...prs.slice(1)] } },
-  });
-  const row = html.split(/<div class="cn-prcard(?=[ "])/).find((chunk) => chunk.includes(ignored.title));
-  assert.ok(row, 'the unwatched PR is still listed — one that vanishes is the other bug');
-  assert.ok(row.slice(0, row.indexOf('"', 1)).includes('cn-spent'), 'the unwatched PR’s card carries the spent tone');
-  assert.ok(row.includes('Tag this PR'), 'the watch switch does not read as one that is off');
-  assert.ok(!row.includes('>unwatched</button>'), 'the rack drew the court as a word again');
-  assert.ok(!row.includes('cn-prcard-l2'), 'an unwatched card spent a second line on what it is waiting for');
-  assert.ok(!row.includes('the harness is leaving it alone'), 'the row drew a reason nobody will read');
-});
-
-test('a goal row is a way into its page', () => {
-  const html = render(view());
-  assert.ok(html.includes('cn-goal-row'));
 });
 
 test('a goal the appraisal refused is raised on the rail, quoted whole, with its override under it', () => {
@@ -1750,7 +1241,7 @@ test('the ask panel says what the ask is about, and says so when there is no goa
   const { v, row } = orphanAsk();
   const orphan = decode(render({ ...v, consolePanel: { ask: row.id } }));
   assert.match(orphan, /No linked goal/, 'an ask with no goal must say so in those words');
-  assert.match(orphan, /#9999/, 'and still name the pull request it was raised on');
+  assert.match(orphan, /9999/, 'and still name the pull request it was raised on');
 
   const onGoal = v.needsYou.find((n) => n.goalRef !== null);
   assert.ok(onGoal, 'the fixtures must carry an ask that names a goal');
@@ -1769,9 +1260,9 @@ test('the ask panel closes itself once the row it was drawing is settled', () =>
 });
 
 test('each tab replaces the last, and a selected goal outranks every one of them', () => {
-  assert.ok(render(view()).includes('Goals in flight'), 'the overview is the tab the console opens on');
-  assert.ok(!render(view({ tab: 'tickets' })).includes('Goals in flight'), 'a tab replaces the one before it');
-  assert.ok(!render(view({ tab: 'insights' })).includes('Goals in flight'));
+  assert.ok(render(view({ tab: 'needs' })).includes('cn-ny-rail'), 'Needs you draws its asks');
+  assert.ok(!render(view({ tab: 'tickets' })).includes('cn-ny-rail'), 'a tab replaces the one before it');
+  assert.ok(!render(view({ tab: 'insights' })).includes('cn-ny-rail'));
 
   const v = goalView();
   for (const tab of ['tickets', 'insights'] as const) {
@@ -1781,7 +1272,7 @@ test('each tab replaces the last, and a selected goal outranks every one of them
 
 test('the work graph is a panel reached from the bar, not a nav destination', () => {
   const nav = render(view()).split('</nav>')[0] ?? '';
-  for (const label of ['Overview', 'Work', 'Tickets', 'Insights']) {
+  for (const label of ['Tickets', 'Insights']) {
     assert.ok(nav.includes(`>${label}`), `the nav is missing ${label}`);
   }
   assert.ok(!nav.includes('>Obstacles'), 'the obstacle board was removed, and its tab with it');
@@ -1808,10 +1299,9 @@ test('Insights is where the three cost readings went, and they did not stay behi
   assert.ok(!bar.includes('Yield'), 'the bar states a subject once');
 
   const page = render(view({ tab: 'insights' }));
-  assert.ok(page.includes('insights-bar'), 'the Insights tab draws its window control');
+  assert.match(page, /class="pg pg-wide cn-ins[ "]/, 'the Insights tab draws its one page');
   assert.ok(!page.includes('read-backdrop'), 'Insights is a destination, not a modal over the console');
-  assert.ok(page.includes('cn-rail'), 'the queue rail stays in frame while a reading is open');
-  assert.ok(!render(view()).includes('insights-bar'), 'and no other tab draws it');
+  assert.doesNotMatch(render(view()), /class="pg pg-wide cn-ins[ "]/, 'and no other tab draws it');
 });
 
 test('the shell renders the console, and the drawer that the console only asks for', () => {
@@ -2115,11 +1605,9 @@ test('the local run panel offers Validate only while the environment is idle', (
           viewingRetro: null,
           hatching: null,
           viewingScratchpad: null,
-          insightsView: 'economics',
-          insightsWindow: '7d',
           selectedGoal: null,
           consolePanel: 'localRun',
-          tab: 'overview',
+          tab: 'home',
         }),
       }),
     );
@@ -2140,7 +1628,7 @@ test('the local run panel offers Validate only while the environment is idle', (
   );
 });
 
-/* The plan pane's pull requests. → docs/spec/17-cockpit.md#a-part-and-its-pull-request */
+/* The plan pane's pull requests. → docs/spec/cockpit.md#the-plan */
 test('a part wears the row of the pull request carrying it, and no second list repeats it', () => {
   const html = render(goalView(() => {}, 'issue:390', [], [], 'plan'));
   assert.ok(html.includes('class="cn-partpr'), 'the part draws the pull request as a row');
@@ -2172,11 +1660,25 @@ test('a pull request no part carries is drawn as a part with nothing known about
   assert.ok(html.includes('no part of the plan names this'), 'which says why it is standing on its own');
 });
 
-test('the header counts the agents and carries who they are on its tooltip', () => {
-  const html = render(goalView(() => {}, 'issue:390'));
-  const at = html.indexOf('class="cn-ghagents"');
-  assert.notEqual(at, -1, 'the count is its own reading, with the glyph the cockpit says agent with');
-  const mark = html.slice(at - 120, at + 200);
-  assert.match(mark, /title="[^"]+"/, 'and a tooltip saying who they are');
-  assert.ok(!html.includes('>On this goal'), 'the card that listed them on the Plan pane is gone');
+test('every tab is drawn in the one centred page, under one heading', () => {
+  const tabs = [
+    'home',
+    'needs',
+    'prs',
+    'tickets',
+    'features',
+    'bots',
+    'handled',
+    'inbox',
+    'errors',
+    'insights',
+    'pets',
+    'config',
+    'feed',
+  ] as const;
+  for (const tab of tabs) {
+    const html = render(view({ tab }));
+    assert.match(html, /<div class="pg pg-(reading|wide|full)[ "]/, `${tab} is framed by Page`);
+    assert.equal(html.match(/<h1 class="pg-title">/g)?.length, 1, `${tab} has one page title`);
+  }
 });

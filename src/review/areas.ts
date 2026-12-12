@@ -1,6 +1,6 @@
 import type { ReviewAreaRule } from '../config/config.js';
 
-// → docs/spec/18-observability.md#which-part-of-the-code-a-review-thread-was-about
+// → docs/spec/observability.md#which-part-of-the-code-a-review-thread-was-about
 
 /**
  * The areas a path belongs to, or null where the thread names no path at all.
@@ -21,11 +21,4 @@ export function areasForPath(path: string | null, rules: readonly ReviewAreaRule
     if (pattern.test(path) && !areas.includes(rule.area)) areas.push(rule.area);
   }
   return areas;
-}
-
-/** Every area name the rules can produce, in the order they are declared. */
-export function areaNames(rules: readonly ReviewAreaRule[]): string[] {
-  const names: string[] = [];
-  for (const rule of rules) if (!names.includes(rule.area)) names.push(rule.area);
-  return names;
 }

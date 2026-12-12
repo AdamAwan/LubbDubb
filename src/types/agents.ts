@@ -45,7 +45,7 @@ export interface Agent {
 /**
  * How far along a live agent is, as the harness measures it — never a claim the agent makes.
  * `count` is work items handled out of those there are; `stage` is which of a fixed run of stages
- * it has reached. → docs/spec/11-mcp-tools.md#progress-the-harness-measures
+ * it has reached. → docs/spec/tool-channel.md#progress-the-harness-measures
  */
 export interface AgentProgress {
   agentId: string;

@@ -3,7 +3,7 @@ import { DELIVERY_AUTHOR } from './delivery.js';
 import { DESK_SETTLED, deskSettled } from '../benchSettlement.js';
 import type { HumanTask, Issue, IssueDelivery, IssueShortfall, ValidationVerdict } from '../types.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 type CloseOutStep =
   | { kind: 'file'; originRef: string; title: string; detail: string }
@@ -17,7 +17,7 @@ interface CloseOutInput {
   existing: readonly HumanTask[];
   validation: ReadonlyMap<string, { verdict: ValidationVerdict; outstanding: readonly string[] }>;
   opened: ReadonlySet<string> | null;
-  /** Goals with validation still ahead of the close: an open `validate` row, or an unanswered check set. */
+  /** Goals with validation still ahead of the close: an open `validate` row, or a pending validation-plan proposal. */
   validating: ReadonlySet<string>;
   watch: ReadonlyMap<string, string>;
   watchCleared: ReadonlySet<string> | null;

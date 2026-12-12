@@ -7,9 +7,11 @@ import { z } from 'zod';
 import { checked, IdParams } from '../validation.js';
 import { localValidationOutputDir } from '../../validation/local/origin.js';
 import { validationGoalDir, validationResourcePath } from '../../validation/resources.js';
+import { issueOriginRef } from '../../issueOrigins.js';
+import { listRunCaptures, runCaptureDir } from '../../localQueue/captures.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, ctx: RouteContext): void {
   registerArtifactFiles(app, ctx);
@@ -104,7 +106,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
    * The screen a `screenshot` step handed back. The file **name** is never a parameter: it is read
    * off the check's own row, so the only thing a caller can name is a check — a capture is held with
    * the goal's validation directory, which also holds its resources, and a route that took a name
-   * would serve any of them. → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+   * would serve any of them. → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
    */
   app.get(
     '/validation-captures/:originRef/:checkId',
@@ -130,7 +132,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
    *
    * The file name is no more a parameter here than it is on the check's route — it is read off the
    * reading, and the goal it resolves against comes off the reading too.
-   * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+   * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
    */
   app.get(
     '/validation-captures/run/:runId/:rowId',
@@ -150,7 +152,7 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
 
   /**
    * A remote run's video. The file name is never a parameter: it is read off the run's own row, so
-   * the only thing a caller can name is a run. → docs/spec/36-remote-validation.md#the-runs-recording
+   * the only thing a caller can name is a run. → docs/spec/remote-validation.md#the-runs-recording
    */
   app.get(
     '/validation-captures/recording/:runId',
@@ -167,6 +169,72 @@ function registerValidationCaptures(app: FastifyInstance, { system, artifactKey 
       );
     }),
   );
+
+  /**
+   * A supervisor worker's capture, a screenshot or a video. The file name is read off the evidence
+   * row, so a caller names only a goal and a row. → docs/spec/post-merge.md#evidence
+   */
+  app.get(
+    '/validation-captures/evidence/:goal/:id',
+    { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } },
+    checked({ params: EvidenceCaptureParams }, async ({ params, req, reply }) => {
+      const { goal, id } = params;
+      if (capabilityRefused(artifactKey, req, evidenceCaptureSubject(goal, id)))
+        return reply.code(401).send({ error: 'missing or invalid capture capability' });
+      const capture = store.supervisor.evidenceCapture(goal, id);
+      if (!capture) return reply.code(404).send({ error: 'capture not found' });
+      return (
+        sendGoalFile(req, reply, config.validationRoot, issueOriginRef('root', goal), capture) ??
+        reply.code(404).send({ error: 'capture not found' })
+      );
+    }),
+  );
+
+  /**
+   * A local queue run's video or screenshot. The name must be one the run's own capture folder lists,
+   * which holds only media, so nothing else in the goal's directory can be named.
+   * → docs/spec/local-queue.md#what-a-run-records
+   */
+  app.get(
+    '/validation-captures/local/:entry/:name',
+    { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } },
+    checked({ params: LocalCaptureParams }, async ({ params, req, reply }) => {
+      const { entry: id, name } = params;
+      if (capabilityRefused(artifactKey, req, localCaptureSubject(id)))
+        return reply.code(401).send({ error: 'missing or invalid capture capability' });
+      const entry = store.localQueue.get(id);
+      const dir = entry === null ? null : runCaptureDir(config.validationRoot, entry);
+      if (entry === null || dir === null || !listRunCaptures(config.validationRoot, entry).some((c) => c.name === name))
+        return reply.code(404).send({ error: 'capture not found' });
+      const file = confinedTo(dir, resolve(dir, name));
+      return file === null ? reply.code(404).send({ error: 'capture not found' }) : streamFile(req, reply, file);
+    }),
+  );
+}
+
+const LocalCaptureParams = z.object({ entry: z.string().min(1).max(100), name: z.string().min(1).max(500) });
+
+function localCaptureSubject(entry: string): string {
+  return `local-capture:${entry}`;
+}
+
+export function localCaptureSignerFor(key: Buffer): (entry: string) => string {
+  return (entry) => bucketedCapability(key, localCaptureSubject(entry));
+}
+
+const EvidenceCaptureParams = z.object({
+  goal: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().positive(),
+});
+
+function evidenceCaptureSubject(goal: number, id: number): string {
+  return `evidence-capture:${goal}:${id}`;
+}
+
+export type EvidenceCaptureSigner = (goal: number, id: number) => string;
+
+export function evidenceCaptureSignerFor(key: Buffer): EvidenceCaptureSigner {
+  return (goal, id) => bucketedCapability(key, evidenceCaptureSubject(goal, id));
 }
 
 const RemoteRecordingParams = z.object({ runId: z.string().min(1).max(200) });
@@ -201,7 +269,7 @@ export function remoteCaptureSignerFor(key: Buffer): (runId: string, rowId: stri
  * minted per boot (`src/server/app.ts`), so a posted link stops verifying at the next restart — which
  * is why the comment's **prose** is what it really carries — and the URL is a bearer capability, which
  * is why its subject is this one `(run, row)` and nothing wider.
- * → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+ * → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
  */
 export function remoteCaptureLinkSignerFor(key: Buffer): (runId: string, rowId: string) => string {
   return (runId, rowId) =>
@@ -273,7 +341,7 @@ function sendGoalFile(
 
 /**
  * A validation file, sandboxed, or the one byte range asked for — what lets a `<video>` seek before
- * it has loaded. → docs/spec/16-http-api.md#byte-ranges
+ * it has loaded. → docs/spec/http-api.md#byte-ranges
  */
 function streamFile(req: FastifyRequest, reply: FastifyReply, file: string): FastifyReply {
   const size = statSync(file).size;

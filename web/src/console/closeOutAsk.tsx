@@ -14,7 +14,7 @@ import { REACH_TONE } from './goalEnvironments.js';
 import { openGoalChecks } from './jump.js';
 import { goalPageFor, TalkAnswers, TaskAnswers, TaskLede } from './taskAnswers.js';
 
-// → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+// → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
 
 /**
  * What closing the goal is closing: the goal, where it is, what was checked and what landed. On the
@@ -43,14 +43,7 @@ export function CloseOutAsk({
   return (
     <>
       {!inPane && <CloseOutSummary page={page} view={view} actions={actions} />}
-      <TalkAnswers
-        task={task}
-        view={view}
-        actions={actions}
-        issueNumber={page.issue.number}
-        question="is this ready to close?"
-        label="Not ready? Talk it through"
-      />
+      <TalkAnswers task={task} view={view} actions={actions} label="Not ready? Talk it through" />
     </>
   );
 }

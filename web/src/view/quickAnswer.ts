@@ -3,7 +3,7 @@ import type { NeedRow } from './needsYou.js';
 import { goalIssue } from './goalRefs.js';
 import { awaitedProfile, placementAskOf } from './issueAsks.js';
 
-// → docs/spec/17-cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row
+// → docs/spec/cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row
 
 export interface QuickAnswer {
   issue: number;

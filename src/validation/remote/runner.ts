@@ -1,4 +1,4 @@
-// → docs/spec/36-remote-validation.md#the-runner-contract
+// → docs/spec/remote-validation.md#the-runner-contract
 
 /** One area the deployed runner says it offers, and how many tests it holds where it counted them. */
 interface SelectorOffer {

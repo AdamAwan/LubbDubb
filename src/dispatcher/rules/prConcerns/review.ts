@@ -16,7 +16,7 @@ import { issueForPr } from '../../../pr/prIssue.js';
 import type { StageContext } from '../context.js';
 import type { PrConcern } from './concern.js';
 
-// → docs/spec/05-dispatcher.md (the PR concern pass)
+// → docs/spec/dispatch.md (the PR concern pass)
 
 export function reviewConcern(
   pr: PullRequest,
@@ -47,7 +47,8 @@ export function reviewConcern(
         }) +
         s.reviewPublisher.note() +
         charterNote(mode === null ? null : (s.reviewCharters.modes[mode] ?? null), modeCharterHeading(mode)) +
-        reviewDiscussion(s, pr),
+        reviewDiscussion(s, pr) +
+        reviewAlignment(s, pr),
       dispatchReason:
         `PR #${pr.number} has not been reviewed by the fleet and no agent is on it` +
         (mode === null ? '.' : ` (${mode}${route === null ? ', by default' : ''}).`),
@@ -61,6 +62,11 @@ export function reviewConcern(
 function reviewDiscussion(s: StageContext, pr: PullRequest): string {
   const issue = issueForPr(pr, s.ctx.world.issues);
   return issue === null ? '' : s.discussionNote(issue.number);
+}
+
+function reviewAlignment(s: StageContext, pr: PullRequest): string {
+  const issue = issueForPr(pr, s.ctx.world.issues);
+  return issue === null ? '' : s.alignmentNote(issue.number, 'review') + s.signalsNote(issue.number, 'review', s.now);
 }
 
 function modeProfile(s: StageContext, mode: string | null): string | undefined {

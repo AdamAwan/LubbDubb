@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { PET_CATALOGUE } from '../src/pets/compendium.js';
 import { PET_RULES } from '../src/pets/rules.js';
@@ -44,7 +43,7 @@ test('a species is only listed under an action that can actually draw it', () =>
 test('the catalogue publishes the acts an operator can take, and no retired one', () => {
   const live = new Set(PET_ACTION_KINDS);
   assert.equal(live.has('finding' as never), false, 'the retired kind is not an action an operator can take');
-  assert.equal(live.size, 7, 'seven actions, as the rate table in spec 22 lists them');
+  assert.equal(live.size, 7, 'seven actions, as the rate table in docs/spec/pets.md lists them');
 
   const drawn = new Set(PET_CATALOGUE.sources.map((row) => row.kind));
   assert.deepEqual([...drawn].sort(), [...live].sort(), 'the page draws its actions off the sources');
@@ -102,7 +101,7 @@ test('the hour window is read as one run, wrapping midnight', () => {
 test('GET /api/pets/catalogue serves it whole', async () => {
   const system = buildSystem(
     loadConfig({ dbPath: ':memory:', heartbeatIntervalMs: 999_999, auth: { enabled: false } as never }),
-    { worktrees: new FakeWorktreeManager(), backend: new FakePtyBackend() },
+    { worktrees: new FakeWorktreeManager() },
   );
   const { app } = await buildApp(system);
   try {

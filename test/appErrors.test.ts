@@ -14,7 +14,7 @@ import {
 import { DAY_MS } from '../src/primitives.js';
 import { Store } from '../src/store/store.js';
 import { appErrorReading, appErrorState, BASELINE_DAYS, type AppErrorStateInput } from '../src/appErrors/states.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import type { AppErrorDay } from '../src/types.js';
 
 const ROW = {

@@ -1,5 +1,5 @@
 export const PETS_SCHEMA = `
--- Pets (docs/spec/22-pets.md). One vivarium per database: a deployment has one
+-- Pets (docs/spec/pets.md). One vivarium per database: a deployment has one
 -- collection however many projects it works across, so no row here names an owner.
 --
 -- The unique origin is the whole of what makes the scan idempotent. A roll is a

@@ -3,7 +3,7 @@ import { connect } from 'node:net';
 import { promisify } from 'node:util';
 import type { ErrorRecorder } from '../errorLog.js';
 
-// → docs/spec/23-local-runs.md
+// → docs/spec/local-runs.md
 
 const exec = promisify(execFile);
 
@@ -88,22 +88,25 @@ export function probePort(host: string, port: number, timeoutMs: number): Promis
 }
 
 const COMMAND_TIMEOUT_MS = 8_000;
+const POWERSHELL_TIMEOUT_MS = 30_000;
+const PROCESS_TABLE_MAX_AGE_MS = 5 * 60_000;
 
 export class CommandPortLister implements PortLister {
   private lastFailure: string | null = null;
+  private processes: { rows: ProcessRow[]; at: number } | null = null;
 
   constructor(private readonly errors?: ErrorRecorder) {}
 
   async listening(run: PortOwner): Promise<number[] | null> {
     try {
-      const [sockets, table] = process.platform === 'win32' ? await windowsTables() : await posixTables();
+      const [sockets, table] = process.platform === 'win32' ? await this.windowsTables() : await posixTables();
       const mine = owners(run, table);
       const held = new Set<number>();
       for (const row of sockets) if (mine.has(row.pid)) held.add(row.port);
       this.lastFailure = null;
       return [...held].sort((a, b) => a - b);
     } catch (err) {
-      const message = (err as Error).message;
+      const message = failureOf(err);
       if (message !== this.lastFailure) {
         this.lastFailure = message;
         this.errors?.record({ source: 'agent', message: `Could not list the local run's listening ports: ${message}` });
@@ -111,44 +114,80 @@ export class CommandPortLister implements PortLister {
       return null;
     }
   }
+
+  private async windowsTables(): Promise<[ListeningRow[], ProcessRow[]]> {
+    const [v4, v6] = await Promise.all([
+      run('netstat', ['-ano', '-p', 'TCP']),
+      run('netstat', ['-ano', '-p', 'TCPv6']),
+    ]);
+    const sockets = [...parseNetstat(v4), ...parseNetstat(v6)];
+    const held = this.processes;
+    if (held !== null && Date.now() - held.at < PROCESS_TABLE_MAX_AGE_MS && tableCovers(held.rows, sockets)) {
+      return [sockets, held.rows];
+    }
+    const rows = windowsProcessRows(await powershell(WIN_PROCESSES));
+    this.processes = { rows, at: Date.now() };
+    return [sockets, rows];
+  }
 }
 
-async function run(command: string, args: string[]): Promise<string> {
-  const { stdout } = await exec(command, args, {
-    timeout: COMMAND_TIMEOUT_MS,
-    windowsHide: true,
-    maxBuffer: 32 * 1024 * 1024,
-  });
-  return stdout;
+export function tableCovers(rows: readonly ProcessRow[], sockets: readonly ListeningRow[]): boolean {
+  const known = new Set(rows.map((row) => row.pid));
+  return sockets.every((socket) => known.has(socket.pid));
 }
 
-const WIN_SOCKETS = 'Get-NetTCPConnection -State Listen | Select-Object LocalPort,OwningProcess';
+async function run(command: string, args: string[], timeout = COMMAND_TIMEOUT_MS): Promise<string> {
+  try {
+    const { stdout } = await exec(command, args, { timeout, windowsHide: true, maxBuffer: 32 * 1024 * 1024 });
+    return stdout;
+  } catch (err) {
+    if (err !== null && typeof err === 'object') Object.assign(err, { timeoutMs: timeout });
+    throw err;
+  }
+}
+
+function failureOf(err: unknown): string {
+  const failed = err as Error & { killed?: boolean; cmd?: string; timeoutMs?: number };
+  if (failed.killed === true)
+    return `${failed.cmd ?? 'the command'} timed out after ${String((failed.timeoutMs ?? COMMAND_TIMEOUT_MS) / 1000)} s`;
+  return failed.message;
+}
+
 const WIN_PROCESSES = 'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine';
 
-async function windowsTables(): Promise<[ListeningRow[], ProcessRow[]]> {
-  const [sockets, processes] = await Promise.all([powershell(WIN_SOCKETS), powershell(WIN_PROCESSES)]);
-  return [
-    asRows(sockets).flatMap((row) => {
-      const port = integerOf(row, 'LocalPort');
-      const pid = integerOf(row, 'OwningProcess');
-      return port === null || pid === null ? [] : [{ port, pid }];
-    }),
-    asRows(processes).flatMap((row) => {
-      const pid = integerOf(row, 'ProcessId');
-      const ppid = integerOf(row, 'ParentProcessId');
-      const args = row.CommandLine;
-      return pid === null || ppid === null ? [] : [{ pid, ppid, args: typeof args === 'string' ? args : '' }];
-    }),
-  ];
+function windowsProcessRows(value: unknown): ProcessRow[] {
+  return asRows(value).flatMap((row) => {
+    const pid = integerOf(row, 'ProcessId');
+    const ppid = integerOf(row, 'ParentProcessId');
+    const args = row.CommandLine;
+    return pid === null || ppid === null ? [] : [{ pid, ppid, args: typeof args === 'string' ? args : '' }];
+  });
 }
 
 async function powershell(select: string): Promise<unknown> {
   const script = `[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string](${select} | ConvertTo-Json -Compress)))`;
-  const out = await run('powershell', ['-NoProfile', '-NonInteractive', '-Command', script]);
+  const out = await run('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], POWERSHELL_TIMEOUT_MS);
   const encoded = out.replace(/\s+/g, '');
   if (encoded === '') return [];
   const json = Buffer.from(encoded, 'base64').toString('utf8').trim();
   return json === '' || json === 'null' ? [] : (JSON.parse(json) as unknown);
+}
+
+/**
+ * The listening rows of `netstat -ano`. A listening socket is told by its remote end, `*:0`, rather
+ * than by its state column, which Windows translates.
+ */
+export function parseNetstat(out: string): ListeningRow[] {
+  const rows: ListeningRow[] = [];
+  for (const line of out.split('\n')) {
+    const cols = line.trim().split(/\s+/);
+    if (cols.length < 5 || !/^TCP/i.test(cols[0] ?? '')) continue;
+    if (!/:0$/.test(cols[2] ?? '')) continue;
+    const port = portOf(cols[1] ?? '');
+    const pid = Number(cols[cols.length - 1]);
+    if (port !== null && Number.isInteger(pid) && pid > 0) rows.push({ port, pid });
+  }
+  return rows;
 }
 
 function asRows(value: unknown): Record<string, unknown>[] {

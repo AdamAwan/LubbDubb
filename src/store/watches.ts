@@ -25,7 +25,7 @@ import {
 } from './rows/watches.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const WATCH_COLUMNS: ColumnMigrations = {
   goal_watches: {
@@ -50,7 +50,7 @@ export const WATCH_COLUMNS: ColumnMigrations = {
 /**
  * Every boot: drop what `watch_declare` left proposed (`live=0`, `authored='plan'`) and the readings taken
  * against it. Nothing reads or rules on such a row since the tool was retired, and the predicate is
- * idempotent, so a further pass deletes nothing. → docs/spec/14-persistence.md#retired-watch-proposals
+ * idempotent, so a further pass deletes nothing. → docs/spec/store.md#retired-watch-proposals
  */
 export function deleteRetiredWatchProposals(db: Database.Database): void {
   db.prepare(
@@ -132,7 +132,7 @@ export class WatchStore {
     ).map(hydrate);
   }
 
-  /** Who wrote each live watch, and when. → docs/spec/34-usage-metrics.md#who-decided */
+  /** Who wrote each live watch, and when. → docs/spec/usage-metrics.md#who-decided */
   listWatchAuthorship(): { authored: string; createdAt: string }[] {
     const rows = this.ctx.prep(`SELECT authored, created_at FROM goal_watches WHERE live=1`).all() as {
       authored: string;
@@ -222,7 +222,7 @@ export class WatchStore {
   /**
    * The checks a dry run puts to an environment: every one on the goal, the assessor's set while it is
    * still proposed included — the dry run is the one thing a proposal is allowed to do before the accept.
-   * → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+   * → docs/spec/post-merge.md#the-operator-accepts-the-set
    */
   listDryRunWatches(originRef: string): GoalWatch[] {
     return (
@@ -232,7 +232,7 @@ export class WatchStore {
 
   /**
    * `watch_plan`'s write: the whole watch, proposed. Every row on the goal that is not live is replaced —
-   * an earlier call's set, a sent-back set — and the declared checks land `live=0`, `authored='assessor'`. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+   * an earlier call's set, a sent-back set — and the declared checks land `live=0`, `authored='assessor'`. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
    */
   authorWatchPlan(
     originRef: string,
@@ -277,7 +277,7 @@ export class WatchStore {
   /**
    * The obligation, written when the assessor's `delivered` verdict is recorded on a goal the watch is asked
    * of. A goal that already has a record keeps it: a re-delivery re-asks only where something un-authored the
-   * watch on purpose. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+   * watch on purpose. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
    */
   oweWatchPlan(originRef: string): void {
     if (this.getWatchPlanRecord(originRef) !== null) return;
@@ -294,7 +294,7 @@ export class WatchStore {
   /**
    * The operator's accept: the proposed set goes live, together, and the record is stamped. Null where
    * nothing is authored and waiting. The dry run and baseline the proposal already took are kept —
-   * they are readings of that same question. → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+   * they are readings of that same question. → docs/spec/post-merge.md#the-operator-accepts-the-set
    */
   acceptWatchPlan(originRef: string): WatchPlanRecord | null {
     const record = this.getWatchPlanRecord(originRef);
@@ -310,7 +310,7 @@ export class WatchStore {
   /**
    * The operator's send-back: the stamp comes off and their words are kept for the next author. The
    * proposed rows stay, as the account of what was refused, until the next `watch_plan` replaces them.
-   * → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+   * → docs/spec/post-merge.md#the-operator-accepts-the-set
    */
   sendBackWatchPlan(originRef: string, words: string): WatchPlanRecord | null {
     const record = this.getWatchPlanRecord(originRef);
@@ -455,18 +455,37 @@ export class WatchStore {
     const rows = this.ctx
       .prep(`SELECT * FROM watch_readings ORDER BY read_at ASC, check_id ASC`)
       .all() as WatchReadingRow[];
-    return rows.map((r) => ({
-      goalRef: r.goal_ref,
-      environment: r.environment,
-      checkId: r.check_id,
-      readAt: r.read_at,
-      verdict: r.verdict as WatchCheckVerdict,
-      rows: r.rows_read,
-      value: r.value,
-      detail: r.detail,
-      readBy: r.read_by === 'operator' ? 'operator' : 'harness',
-    }));
+    return rows.map(hydrateReading);
   }
+
+  /** Each check's newest reading on each environment, of one goal or of all. */
+  listLatestWatchReadings(goalRef?: string): WatchReading[] {
+    const rows = (
+      goalRef === undefined
+        ? this.ctx.prep(`${LATEST_READINGS} ORDER BY w.read_at ASC, w.check_id ASC`).all()
+        : this.ctx.prep(`${LATEST_READINGS} WHERE w.goal_ref=? ORDER BY w.read_at ASC, w.check_id ASC`).all(goalRef)
+    ) as WatchReadingRow[];
+    return rows.map(hydrateReading);
+  }
+}
+
+const LATEST_READINGS = `SELECT w.* FROM watch_readings w
+  JOIN (SELECT goal_ref, environment, check_id, MAX(read_at) AS read_at
+          FROM watch_readings GROUP BY goal_ref, environment, check_id) n
+    USING (goal_ref, environment, check_id, read_at)`;
+
+function hydrateReading(r: WatchReadingRow): WatchReading {
+  return {
+    goalRef: r.goal_ref,
+    environment: r.environment,
+    checkId: r.check_id,
+    readAt: r.read_at,
+    verdict: r.verdict as WatchCheckVerdict,
+    rows: r.rows_read,
+    value: r.value,
+    detail: r.detail,
+    readBy: r.read_by === 'operator' ? 'operator' : 'harness',
+  };
 }
 
 function hydrateAsk(row: WatchAskRow): WatchAsk {

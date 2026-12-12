@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS pr_reviews (
   verdict     TEXT NOT NULL,   -- 'clear' | 'findings'
   summary     TEXT NOT NULL,
   findings    TEXT NOT NULL,   -- JSON array of strings
+  departures  TEXT,            -- JSON array of strings: where the diff departs from the plan, ruling or module
   agent_id    TEXT,
   reviewed_at TEXT NOT NULL,
   -- The provider's id for the thread the findings were published into, where one
@@ -21,5 +22,16 @@ CREATE TABLE IF NOT EXISTS pr_reviews (
   -- then meant — nothing recorded published this review — and it needs no backfill
   -- because there is nothing to read it from.
   published_thread TEXT
+);
+-- One row per pull request: the newest answers to the four questions, for one head commit.
+-- Replaced on re-answer, never appended. pushed_at is null while the block is owed to the body.
+CREATE TABLE IF NOT EXISTS pr_answers (
+  pr_number   INTEGER PRIMARY KEY,
+  head_sha    TEXT NOT NULL,
+  answers     TEXT NOT NULL,          -- JSON: question -> { kind, answer, restsOn } | { kind, why }
+  look_at     TEXT,                   -- JSON: paths a reviewer should read closely
+  agent_id    TEXT,
+  answered_at TEXT NOT NULL,
+  pushed_at   TEXT
 );
 `;

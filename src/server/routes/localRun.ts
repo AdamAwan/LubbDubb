@@ -4,8 +4,9 @@ import { absentOr } from '../../schemaErrors.js';
 import { issueOriginRef } from '../../issueOrigins.js';
 import { checked, optionalText, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
+import { operatorRequest } from './localQueue.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   const { localRun } = system;
@@ -21,6 +22,11 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
   app.post(
     '/api/local-run',
     checked({ body: StartBody }, async ({ body, reply }) => {
+      if (system.config.localQueue.on) {
+        const queued = system.localQueue.request(operatorRequest(system, body.issue, 'look', null));
+        hub.broadcast({ type: 'dirty' });
+        return { ok: true, queued: queued.entry };
+      }
       const result = await localRun.start(issueOriginRef('root', body.issue), body.ref);
       if (!result.ok) return reply.code(400).send({ error: result.error });
       hub.broadcast({ type: 'dirty' });
@@ -31,7 +37,9 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
   app.post(
     '/api/local-run/stop',
     checked({}, async () => {
-      void localRun.stop();
+      if (system.config.localQueue.on && system.store.localQueue.running()?.kind === 'look')
+        await system.localQueue.stop('stopped from the cockpit');
+      else void localRun.stop();
       hub.broadcast({ type: 'dirty' });
       return { ok: true };
     }),

@@ -1,3 +1,4 @@
+import { lookAtCovers } from '../pr/prAnswers.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import type { Store } from '../store/store.js';
 import type {
@@ -35,11 +36,12 @@ import { recordBotPrOutcome, type BotPrOutcomeInput, type BotPrOutcomeRecorded }
 import { remedyOrigin, type RemedySubmission } from '../remedies/remedies.js';
 import type { ReviewThreadLabelSubmission } from '../review/threadLabels.js';
 import { threadStamped } from '../review/prReviewState.js';
+import { threadMarkedMachine } from '../review/authors.js';
 import type { AgentToolTarget } from '../mcp/tools/context.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 import * as verdicts from './agentVerdicts.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 type LinkTicketResult = { ok: true; bug: BugFiling } | { ok: false; error: string };
 
@@ -359,6 +361,7 @@ export class AgentToolDesk implements AgentToolTarget {
         path: thread?.path ?? null,
         author: thread?.author ?? null,
         authorIsBot: this.threadAuthorIsMachine(thread),
+        pointed: this.threadPointed(input.prNumber, thread?.path ?? null),
         agentId,
         taskId: task.id,
       });
@@ -366,17 +369,24 @@ export class AgentToolDesk implements AgentToolTarget {
     });
   }
 
+  /** Whether the thread sits where the pull request's answers said to read closely; null where they named nowhere. */
+  private threadPointed(prNumber: number, path: string | null): boolean | null {
+    const lookAt = this.store.prReviews.answersOf(prNumber)?.lookAt ?? [];
+    if (lookAt.length === 0 || path === null) return null;
+    return lookAtCovers(lookAt, path);
+  }
+
   /**
-   * The two sources that are facts at observation time, folded into one. The provider's own word
-   * first; then the stamp the project declared, which is the only thing that sees a poster the
-   * provider reports as an ordinary user. Null is "neither said" — never "a person".
+   * The sources that are facts at observation time, folded into one. The provider's own word first;
+   * then the stamp, marker or property the project declared, which see a poster the provider reports
+   * as an ordinary user. Null is "none said" — never "a person".
    */
   private threadAuthorIsMachine(thread: PrReviewThread | null): boolean | null {
     if (thread === null) return null;
-    if (thread.authorIsBot !== undefined) return thread.authorIsBot;
+    if (thread.authorIsBot === true) return true;
     const policy = this.opts.reviewPolicy;
-    if (policy !== undefined && threadStamped(thread, policy)) return true;
-    return null;
+    if (policy !== undefined && (threadStamped(thread, policy) || threadMarkedMachine(thread, policy))) return true;
+    return thread.authorIsBot ?? null;
   }
 
   private findReviewThread(prNumber: number, threadId: string): PrReviewThread | null {

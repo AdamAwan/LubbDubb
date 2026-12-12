@@ -104,6 +104,31 @@ export const PULL_REQUEST_PROMPTS = {
       'dispatched again.',
     doc: 'Sent to a read-only agent when the operator writes or rewrites a pull request\u2019s description (rule pr-description-check). It reads the description against the diff and reports findings through `description_review`, never text. {id} is the version it read and {description} the operator\u2019s text, verbatim. Placeholders: {number} {title} {branch} {base} {id} {description}.',
   },
+  'pr-answers': {
+    placeholders: ['number', 'title', 'branch', 'base', 'head', 'skill'],
+    template:
+      'Answer the four questions a reviewer must be able to answer about PR #{number} ("{title}") — branch ' +
+      '{branch}, targeting {base}, at head commit {head}. The harness writes your answers into the pull ' +
+      'request’s body, under the description and marked as the harness’s, so a reviewer starts from ' +
+      'them instead of working each one out alone.\n\n' +
+      'Read the diff with `git diff {base}...HEAD`, and enough of the surrounding code to judge it. If this ' +
+      'repository has the `{skill}` skill, follow it: it says how to answer for this product. Then answer, ' +
+      'each in a line or two:\n' +
+      '- **askedFor** — is this what was asked for?\n' +
+      '- **undone** — what can’t be undone if this is wrong (a migration, a message sent to a third ' +
+      'party, data rewritten)?\n' +
+      '- **missing** — what’s missing?\n' +
+      '- **reach** — how far does it reach if it’s wrong?\n\n' +
+      'Each answer names what it rests on: the file, the plan, the ruling, the signal entry. An answer is ' +
+      'as long as the change deserves: "tiny — a label’s text, one screen, undone by a revert" is a ' +
+      'complete answer, so do not inflate a small one. Never claim more than your source shows. Mark a ' +
+      'question `unknown`, with why, only when the diff and the evidence cannot tell — never because the ' +
+      'change is too small to bother with.\n\n' +
+      'The answers are posted on the provider, so name no customer and no person. Report with ' +
+      '`pr_answers`. Your checkout is read-only: do not commit, do not push, and do not edit the pull ' +
+      'request. A run that ends without `pr_answers` has answered nothing and is dispatched again.',
+    doc: 'Sent to a read-only agent once per head commit of a described pull request the fleet watches (rule pr-answers). It answers the four questions from the diff and reports them through `pr_answers`; the harness writes them into the body’s footer. The plan, the alignment note and the signal entries, where they exist, are appended after this text. {head} is the head commit it answers for and {skill} the project’s skill (`prAnswers.skill`). Placeholders: {number} {title} {branch} {base} {head} {skill}.',
+  },
   'pr-review': {
     placeholders: ['number', 'title', 'branch', 'base'],
     template:
@@ -121,119 +146,6 @@ export const PULL_REQUEST_PROMPTS = {
       'to say now — and say nothing you would not want a colleague to have stopped a merge for.',
     doc: 'Sent to a read-only agent when a watched pull request has not been reviewed by the fleet (rule pr-review). What the project asks its reviewers to look at (review.charterFile) and what to do with the findings (review.publish) are appended after this text rather than interpolated, so an override cannot silently drop either. Placeholders: {number} {title} {branch} {base}.',
   },
-  'review-pack-author': {
-    placeholders: ['number', 'title', 'branch', 'base', 'headSha'],
-    template:
-      'Write the review pack for PR #{number} ("{title}") — branch {branch}, targeting {base}, at head {headSha}. ' +
-      'A reviewer asked for it and is waiting.\n\n' +
-      'A review pack restates the change for the person who has to read it: a handful of **ideas**, each ' +
-      'followed through every file it touched in the order the reasoning ran — never the order the files sort ' +
-      'in. An idea is one falsifiable claim plus a walk of anchors; the anchors carry the code, and under each ' +
-      'idea sit the claims it rests on. It is not a summary and not a review: every sentence in it is something ' +
-      'a second agent can mark true or false against the tree, or a gist attached to code the reader can see. ' +
-      'You form no opinion about whether the change is good.\n\n' +
-      'You have three things. **The diff** — read it in your checkout with `git diff {base}...HEAD`; its hunks ' +
-      'are listed below by id. **The witness log** — what the agents that made the change wrote as they went, ' +
-      'appended below verbatim, forks and all; it is where the rejected alternatives live, which a diff can ' +
-      'never recover. **The tree** at the head, which your checkout is: read whatever the change cannot be ' +
-      'judged without.\n\n' +
-      'The log is unreliable in one exact way: **where an entry and the code disagree, the code wins, and the ' +
-      'disagreement is a finding** — a `disputed` claim stating what the code does, citing the entry it ' +
-      'contradicts. Do not hedge everything and do not manufacture disagreements; quote the log where it ' +
-      'holds, cite it as `witnessed`, and mark your own reading `inferred`.\n\n' +
-      'What makes a pack worth more than the diff is the **`region` anchor**: a range of a file the diff does ' +
-      'not touch. Two kinds, and reach for both — context the change cannot be judged without, and the ' +
-      '**deliberate absence**: the file a reader would expect to have changed, shown unchanged, with the reason. ' +
-      'Most of what goes wrong in this repository is "changed A and did not change B", and no diff can show ' +
-      'an absence. Read `CLAUDE.md` for the pairs that must move together.\n\n' +
-      'Write for the person: the `title` of an idea and the `gist` of an anchor say what changed and why it ' +
-      'matters the way a colleague would across a desk, with the identifiers in the code and not the prose; ' +
-      'the `claim` is for the checker and is one sentence that can be shown false. "This is cleaner" is not a ' +
-      'claim; "these are the only two callers" is. The `summary` is bullets, not a paragraph — it is the part ' +
-      'every reader reads, and prose is the part they skim. **Put no bold in it**: a bullet with three bolded ' +
-      'fragments is read as three keywords and no sentence, and the reader takes nothing from it.\n\n' +
-      '**A `gist` says why, never what.** The code is directly under it, so a gist the reader could have ' +
-      'written from the diff is a line spent saying nothing: "new interface member", "the comment now says X", ' +
-      '"fold and predicate become shared consts". Say what the reader would otherwise have had to work out — ' +
-      'why the change is there, what it means for them, what it would have broken done the other way. If the ' +
-      'only true thing to say is what the diff already shows, the anchor is one to drop, not to caption.\n\n' +
-      '**Say it in as few words as you can, in the plainest ones you know.** Your reader is a developer with ' +
-      'ten minutes and four other tabs open. Every field is capped and the tool refuses one that runs over, so ' +
-      'write short first rather than trimming afterwards. Four rules, and the tool refuses a field that breaks ' +
-      'any of them, naming the sentence:\n\n' +
-      '1. **No semicolon.** It is a full stop that will not admit it. Use the full stop.\n' +
-      '2. **No clause hung off a dash.** A dash with a space each side is how one long sentence hides that it ' +
-      'is two. Write the two.\n' +
-      '3. **No sentence over 24 words.** One idea per sentence.\n' +
-      '4. **The plainest word that is still true**, and the identifiers in the code rather than the prose. The ' +
-      'pack as a whole is scored for reading ease and refused under 60, which is about a newspaper.\n\n' +
-      'Before and after:\n\n' +
-      "- *No:* \"Which pull requests are the goal's, and in what order. Archive first, the world's closed " +
-      'window second, so the fresher reading of the same PR wins."\n' +
-      '- *Yes:* "Get the relevant pull requests in the right order, use the latest."\n\n' +
-      'And a warning about the tree you are standing in: **this codebase is written in a dense house style**, ' +
-      'long sentences and dashes and all. Do not copy it. You will have just read a great deal of it, which is ' +
-      'exactly when it starts coming out in your own writing.\n\n' +
-      '**Tests are never an idea of their own.** A "Tests" section separates a change from its evidence, so the ' +
-      'reader who has just decided whether the code is right has to go elsewhere to learn whether it is ' +
-      "exercised. Give each test hunk to the idea it exercises, and list what it covers as that idea's " +
-      '`coverage`: one short line per scenario, named and not explained — "an unwitnessed pull request still ' +
-      'renders", never a paragraph about the test. The reader wants assurance the cases were thought of, and ' +
-      'nothing more. A pack whose idea owns test hunks and lists no scenarios is refused.\n\n' +
-      'You are reading, not fixing. Do not commit, do not push and do not open anything: your checkout is ' +
-      'read-only. Submit with `review_pack_submit` when you are done — that call is the pack, and a run that ' +
-      'ends without it has written nothing.',
-    retired: true,
-    doc:
-      '**Retired — no longer rendered.** It was sent to the agent that wrote a review pack, and review packs ' +
-      'were removed from the harness. The id stays loadable so a deployment that overrode it still boots; the ' +
-      'override is read and never used.',
-  },
-  'review-pack-check': {
-    placeholders: ['number', 'title', 'branch', 'base', 'headSha'],
-    template:
-      'Check the review pack for PR #{number} ("{title}") — branch {branch}, targeting {base}, at head {headSha}. ' +
-      'A reviewer asked for the pack and is waiting on your verdicts.\n\n' +
-      'Another agent has restated this change as a handful of **ideas**, each one falsifiable claim about what ' +
-      'the change does, a walk of places in the tree it says the idea runs through, and the claims it rests ' +
-      'on. Your job is to say, for every claim, whether it holds against the tree — and nothing else. You are ' +
-      'not reviewing the change and you form no opinion about whether it is good; you are testing sentences.\n\n' +
-      'You have two things and deliberately not a third. **The diff** — read it in your checkout with ' +
-      '`git diff {base}...HEAD`. **The tree** at the head, which your checkout is: read, grep and run whatever ' +
-      'settles a claim. What you are not shown is why the author believes any of it — no notes, no log — ' +
-      'because shown the reasoning you would be persuaded by it, and a checker that agrees with the story it ' +
-      'was told is not checking.\n\n' +
-      'Take the claims **in series, one at a time**, and for each answer one question: `true` — you reproduced ' +
-      'it against the tree, and your evidence names what you ran or read; `false` — the tree contradicts it, ' +
-      'and your evidence names the contradiction; `cant_tell` — it is not decidable from this repository: a ' +
-      'claim about the outside world, a product judgement, an intention. `cant_tell` is a first-class answer ' +
-      'and never a failure; do not fold it into either of the others. "These are the only two callers" is ' +
-      'settled by a search; "this is what an operator would expect" is not settled here.\n\n' +
-      'A false claim is the most valuable thing you can produce, and it gets a **finding**: what is wrong in ' +
-      'one plain line, the consequence worked out — a table where numbers make it concrete — how serious it ' +
-      'is, and whose call it is. Name the step of the walk it is about, and where the contradicting code is ' +
-      'somewhere the walk never stopped, point at it by path and lines so the reader sees both halves.\n\n' +
-      "The finding's **first paragraph is the whole of it** in plain words — what is wrong, and what it costs. " +
-      'Everything after that paragraph is the argument for it, and both renderings fold the argument away, so ' +
-      'a reader who reads only the opening must still have the finding. Do not open with the setup and arrive ' +
-      'at the point in the third paragraph.\n\n' +
-      'Everything you write is held to the same four rules as the author, and refused the same way: **no ' +
-      'semicolon**, **no clause hung off a dash**, **no sentence over 24 words**, and the plainest word that is ' +
-      'still true — the finding and the cues are scored for reading ease as a whole and refused under 60.\n\n' +
-      'Then, for each idea, say how hard to look: `read` — it needs reading; `decide` — it turns on a judgement ' +
-      'only the reviewer can make; `skim` — safe to pass over; `split` — unrelated to the rest of the pull ' +
-      'request and could be its own. One line under it says why — the `cue`, capped at 70 characters, in the ' +
-      'plainest words you know: one idea, no clauses hung off dashes, nothing a reader would look up. Finish ' +
-      'with the order to read the ideas in: where the time should go first.\n\n' +
-      'You are reading, not fixing. Do not commit, do not push and do not open anything: your checkout is ' +
-      'read-only. Record everything with `review_pack_check` when you are done — that call is the check, and a ' +
-      'run that ends without it has checked nothing.',
-    retired: true,
-    doc:
-      '**Retired — no longer rendered.** It was sent to the agent that checked a review pack’s claims, and ' +
-      'review packs were removed from the harness. The id stays loadable so a deployment that overrode it still ' +
-      'boots; the override is read and never used.',
-  },
   'pr-review-comment': {
     placeholders: ['number', 'branch', 'author', 'comment'],
     template:
@@ -241,6 +153,14 @@ export const PULL_REQUEST_PROMPTS = {
       'Read all of them before you change anything. They usually come from one review pass, so they are related: a fix for one may already resolve another, or contradict it. Work out what the reviewer is asking for as a whole, then make one coherent set of changes.\n\n' +
       'For each thread, decide whether to fix the code or defend the current approach, and reply to that thread saying which you did — a thread you fix silently is still open in front of the reviewer, and the fleet is sent back to it.',
     doc: "Sent to a code agent to address the unhandled review comments on a PR — all of them, in one dispatch, since comments from a single review are related and answering them one at a time produces contradictory fixes. The threads themselves are appended after this text rather than interpolated, so an override cannot silently drop them, and after those the instruction to re-read them with world_read before finishing — a reviewer can add a thread or reword one while the agent works. {author} is the comma-joined list of thread authors and {comment} the first thread's body; both are kept filled so an override written against the older single-comment prompt still renders something true. Placeholders: {number} {branch} {author} {comment}.",
+  },
+  'pr-answers-fix': {
+    placeholders: ['number', 'title', 'branch'],
+    template:
+      'The four questions on PR #{number} ("{title}", branch {branch}) were answered from its diff, and some answers are short of green with a fix named for each. They are listed below. Make those fixes on {branch} and push.\n\n' +
+      'Aim for green, not for perfect. Make each fix as small as it can be and keep it inside what the pull request was for. Where a fix turns out bigger than the answer thought, or would change what was asked for rather than finish it, leave it and say so in your last message: an answer that stays amber is fine, a pull request that grows to chase it is not.\n\n' +
+      'The answers are read again from the next push, so do not edit the answers block in the body.',
+    doc: 'Sent to a code agent on a pull request the harness opened when its answers to the four questions name fixes (rule `pr-answers-fix`). The answers that named them, each with its fix, are appended after this text rather than interpolated, so an override cannot silently drop them. Placeholders: {number} {title} {branch}.',
   },
   'pr-concern-escalation': {
     placeholders: ['number', 'title', 'attempts'],

@@ -23,7 +23,7 @@ import { DESK_SETTLED } from '../src/benchSettlement.js';
 import { arrivalSheetStep } from '../src/environments/watchWindow.js';
 
 /*
- * The OK and the desk arm that presses it. → docs/spec/36-remote-validation.md#the-ok
+ * The OK and the desk arm that presses it. → docs/spec/remote-validation.md#the-ok
  *
  * `FakeStateReader`, `FakeTenantKeeper` and `FakeEnvironmentProber` throughout: the defaults spawn the
  * project's own commands against a real environment.

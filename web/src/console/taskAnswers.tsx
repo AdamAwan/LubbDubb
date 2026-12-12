@@ -7,10 +7,9 @@ import type { GoalPageView } from '../view/goalPage.js';
 import { goalIssue } from '../view/goalRefs.js';
 import { HumanTaskActions } from '../components/HumanTaskActions.js';
 import { renderMarkdown } from '../components/markdown.js';
-import { DesktopLink } from '../components/DesktopLink.js';
-import { askPrompt } from '../cockpit/desktopLink.js';
+import { ClaudeButton } from './listenControls.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function noteOwedOnDone(task: HumanTask, view: CockpitView): string | null {
   if (task.kind !== 'close_out' || task.status !== 'open' || task.originRef === null) return null;
@@ -69,21 +68,17 @@ export function TaskAnswers({
 /**
  * The answers to an ask that settles itself once the work is done: the one act there is, if any, and
  * a conversation about why it is not done yet in place of a Done or a Decline.
- * → docs/spec/17-cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal
+ * → docs/spec/cockpit.md#an-ask-that-settles-itself-offers-a-conversation-not-a-dismissal
  */
 export function TalkAnswers({
   task,
   view,
   actions,
-  issueNumber,
-  question,
   label,
 }: {
   task: HumanTask;
   view: CockpitView;
   actions: CockpitActions;
-  issueNumber: number;
-  question: string;
   label: string;
 }): JSX.Element {
   return (
@@ -95,16 +90,7 @@ export function TalkAnswers({
       onDecline={null}
       onCloseTicket={closeTicketFor(task, view) ? (id, note) => actions.closeHumanTaskTicket(id, note) : null}
       tracker={view.state.config.trackerName}
-      extra={
-        <DesktopLink
-          usage="goal.open"
-          folder={view.state.config.desktopFolder}
-          prompt={`${askPrompt(issueNumber)}${question}`}
-          label={label}
-          fullSize
-          explain="answered from what the harness recorded about this goal — the plan, the pull requests, the checks and where the work has reached."
-        />
-      }
+      extra={<ClaudeButton item={{ kind: 'ask', id: task.id }} view={view} actions={actions} label={label} fullSize />}
     />
   );
 }

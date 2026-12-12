@@ -7,7 +7,7 @@ import type { Store } from '../../store/store.js';
 import type { GoalLanding, LocalRun, LocalValidation, WorldSnapshot } from '../../types.js';
 import { localValidationIsOpen } from './stale.js';
 
-// → docs/spec/32-local-validation.md#the-automatic-press
+// → docs/spec/validation.md#the-automatic-press
 
 interface Candidate {
   originRef: string;

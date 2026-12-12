@@ -4,8 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config/config.js';
 import { buildSystem, type System } from '../src/system/system.js';
-
-const scriptPath = join(process.cwd(), 'scripts/mock-agent.sh');
+import { FakeStreamSpawner } from '../test/support/fakeStream.js';
 
 function tempGitRepo(): string {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-smoke-repo-'));
@@ -121,30 +120,6 @@ async function smokeWorldRead({ frames, send }: Bridge): Promise<void> {
   log(`✓ world_read saw the harness's own PR #42: ci=${view.item.ciStatus} health=[${view.item.health.reasons}]`);
 }
 
-async function smokeReportFinding(system: System, agentId: string, { frames, send }: Bridge): Promise<void> {
-  const queuedBefore = system.store.jobs.listQueuedJobs().length;
-  send({
-    jsonrpc: '2.0',
-    id: 6,
-    method: 'tools/call',
-    params: {
-      name: 'report_finding',
-      arguments: { kind: 'duplicate', ref: 'issue:41', summary: 'Issue #12 asks for the same work as #41.' },
-    },
-  });
-  await waitFor('report_finding', () => frames.length >= 6, 5_000);
-  const filed = frames[5]?.result as ToolResult;
-  if (filed.isError) throw new Error(`report_finding failed: ${filed.content[0]?.text}`);
-  const finding = system.store.listFindings()[0];
-  if (!finding || finding.agentId !== agentId || finding.originRef !== 'issue:12:plan') {
-    throw new Error(`report_finding wrote the wrong attribution: ${JSON.stringify(finding)}`);
-  }
-  if (system.store.jobs.listQueuedJobs().length !== queuedBefore) {
-    throw new Error('report_finding queued work by itself — promotion must be the operator’s');
-  }
-  log(`✓ finding filed as ${finding.kind} on ${finding.ref} by ${finding.originRef}, and queued no work`);
-}
-
 async function smokeNoteProgress(system: System, agentId: string, { frames, send }: Bridge): Promise<void> {
   const notes = ['Reading the store schema', 'Running the full suite after the rename'];
   for (const [i, note] of notes.entries()) {
@@ -181,7 +156,6 @@ async function smokeToolCall(system: System): Promise<void> {
   await smokeNegotiate(bridge);
   await smokePlanSubmit(system, bridge);
   await smokeWorldRead(bridge);
-  await smokeReportFinding(system, agent.id, bridge);
   await smokeNoteProgress(system, agent.id, bridge);
 
   bridge.kill();
@@ -201,10 +175,8 @@ async function main(): Promise<void> {
   const repo = tempGitRepo();
   const config = loadConfig({
     dbPath: join(scratch, 'db.sqlite'),
-    dispatcher: 'rule',
-    agentMode: 'raw',
-    claudeCommand: 'bash',
-    claudeArgs: [scriptPath],
+    decider: 'rules',
+    labelPrefix: '',
     repoRoot: repo,
     worktreeRoot: join(scratch, 'wt'),
     deskRoot: join(scratch, 'desk'),
@@ -212,7 +184,8 @@ async function main(): Promise<void> {
     maxConcurrentAgents: 3,
   });
 
-  const system = buildSystem(config);
+  const agents = new FakeStreamSpawner();
+  const system = buildSystem(config, { streamSpawner: agents.spawn });
 
   console.log('1. Inject a PR and a CI failure, then pulse the harness.');
   system.connector.inject({ kind: 'new_pr', number: 42, title: 'Add caching', branch: 'feature/caching' });
@@ -220,12 +193,18 @@ async function main(): Promise<void> {
   await system.harness.runCycle('manual');
 
   const agent = system.store.agents.listAgentsByStatus('starting', 'running', 'waiting')[0];
-  if (!agent) throw new Error('no agent spawned');
+  if (!agent)
+    throw new Error(
+      `no agent spawned: ${JSON.stringify(system.store.decisions.listDecisions().map((d) => [d.outcome, d.detail]))}`,
+    );
   log(`agent ${agent.id} spawned (pid ${agent.pid ?? '?'}) in ${agent.cwd}`);
-  if (!agent.cwd.includes('feature-caching')) throw new Error('agent not in the expected worktree');
-  log('✓ code agent is running in a git worktree keyed by the PR branch');
+  if (system.store.tasks.getTask(agent.taskId)?.branch !== 'feature/caching')
+    throw new Error('agent not on the PR branch');
+  log('✓ code agent is running in a pooled git worktree on the PR branch');
 
-  console.log('2. Wait for the agent to hit a waiting state and escalate.');
+  console.log('2. The agent asks a question; the harness should escalate it.');
+  agents.last().say('Analyzing the task...');
+  agents.last().wait('Need a decision — should I proceed with the risky refactor?');
   await waitFor('agent waiting', () => system.store.agents.getAgent(agent.id)!.status === 'waiting');
   const esc = system.store.escalations.listOpenEscalations()[0];
   if (!esc) throw new Error('no escalation raised');
@@ -235,7 +214,12 @@ async function main(): Promise<void> {
   const result = system.escalations.answer(esc.id, 'Yes, proceed with the refactor.');
   log(`✓ routing = ${result.routing}`);
 
-  console.log('4. Wait for the agent to finish.');
+  if (!agents.last().writes.at(-1)?.includes('proceed with the refactor'))
+    throw new Error('the answer never reached the agent');
+  log('✓ the answer reached the agent as its next message');
+
+  console.log('4. The agent finishes; the harness should settle it.');
+  agents.last().finish('Applied the changes.');
   await waitFor('agent done', () => system.store.agents.getAgent(agent.id)!.status === 'done', 15_000);
   log('✓ agent completed');
 

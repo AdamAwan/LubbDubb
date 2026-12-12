@@ -7,7 +7,7 @@ import type { ValidationCheck, ValidationPlanRecord } from '../types.js';
 import { harnessReadable } from '../environments/watchSource.js';
 import { declaresTenant } from '../environments/policy.js';
 
-// → docs/spec/20-validation.md#when-the-check-set-is-written
+// → docs/spec/validation.md#when-the-check-set-is-written
 
 /**
  * The validation planner's dispatch origin. One per goal — there is one check set and it is written
@@ -32,7 +32,7 @@ export function validationPlanBranch(issueNumber: number): string {
  * answers `delivered` — one agent, two outputs, against code that by its own verdict is not moving
  * again — and the **validation planner**, which is now the catch-up for a turn that ended before it
  * got there. Widening this list is widening who may speak for the whole set.
- * → docs/spec/20-validation.md#when-the-check-set-is-written
+ * → docs/spec/validation.md#when-the-check-set-is-written
  */
 export function checkSetAuthoringIssue(originRef: string | null): number | null {
   return validationPlanIssue(originRef) ?? assessIssueNumber(originRef);
@@ -46,7 +46,7 @@ export function checkSetAuthoringIssue(originRef: string | null): number | null 
  * The second arm is the narrow one, and narrowing it is the whole of why a plan-time set is not
  * simply "authored". A plan document writes its checks before the code exists, so they carry no
  * `steps` and therefore no `area` — and an area is what lets the browser half run at all
- * ([36](../../docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area)). Counted as an
+ * ([remote-validation](../../docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area)). Counted as an
  * authored set, such a goal never sees a planner, never gains a step, and every check on it falls to
  * a person for good, on a deployment configured to automate them. Nothing is red, because a bench of
  * manual rows is what a bench of manual rows looks like.
@@ -55,7 +55,7 @@ export function checkSetAuthoringIssue(originRef: string | null): number | null 
  * passed, failed, waived, deferred — is work in progress and is left exactly where it is, because
  * re-authoring supersedes checks and withdraws what somebody already ran. A set whose live checks are
  * every one of them `unrun` has no reading to lose, and the planner writes a better one against the
- * merged code. → docs/spec/20-validation.md#a-plan-time-check-set-that-nobody-has-run
+ * merged code. → docs/spec/validation.md#a-plan-time-check-set-that-nobody-has-run
  */
 export function checkSetAuthored(input: {
   record: ValidationPlanRecord | null;
@@ -65,7 +65,7 @@ export function checkSetAuthored(input: {
   // A record carrying the planner's own `note` with no stamp is a set an operator sent back. The rows
   // it wrote are still there — that is deliberate, so the next planner amends rather than starts over
   // — and reading them as somebody's live set here would leave the goal with no planner and a refused
-  // check set nobody ever rewrites. → docs/spec/20-validation.md#when-an-operator-sends-a-check-set-back
+  // check set nobody ever rewrites. → docs/spec/validation.md#when-an-operator-sends-a-check-set-back
   if (input.record?.note != null) return false;
   return input.checks.some(planTimeCheckIsUnderway);
 }
@@ -165,7 +165,7 @@ export function authoringBriefing(input: {
  * `{token}` would drop the whole fold silently, on exactly the deployments that customised most.
  * It is rendered only for a goal that has a plan and no check set, which is the pair of gates rule
  * `validation-plan` was carrying on its own.
- * → docs/spec/20-validation.md#when-the-check-set-is-written
+ * → docs/spec/validation.md#when-the-check-set-is-written
  */
 export function assessAuthoringNote(): string {
   return `\n\n---\n
@@ -196,7 +196,7 @@ The rest of this section is what the check set is written from.
  * The operator meets `note` and `expect` on a card, at the moment they are deciding whether to
  * release the set — not in a document they sit down with. Written as one dense paragraph both are
  * read by skimming, which is how an operator accepts a set whose second half they never took in.
- * → docs/spec/20-validation.md#how-the-note-and-the-expect-are-written
+ * → docs/spec/validation.md#how-the-note-and-the-expect-are-written
  */
 const WRITING_NOTE = `## Write the note and every \`expect\` as grouped bullets
 
@@ -223,7 +223,7 @@ This is about form only. It removes nothing you would have said and adds nothing
  * The test plan, appended rather than interpolated for the reason everything an agent must read is:
  * `loadPromptTemplates` rejects only *unknown* placeholders, so an override that never learned this
  * would drop it silently, on exactly the deployments that customised most.
- * → docs/spec/20-validation.md#the-test-plan
+ * → docs/spec/validation.md#the-test-plan
  */
 const TEST_PLAN_NOTE = `## Give a check a test plan
 
@@ -325,7 +325,7 @@ that is what most checks have always been.
  * area with no vocabulary at all, and a repository that names things twice — a runner selecting on
  * tags while its config file carries human-readable project names — gives it two honest readings and
  * no way to tell which the runner will accept.
- * → docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area
+ * → docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area
  *
  * Empty where nothing declares a `validate` block — a deployment with no configured environment
  * still authors a check set, and every check on it is a person's.
@@ -353,7 +353,7 @@ export function validationPlanNote(
     if (validate === undefined) continue;
     const can: string[] = [];
     // Named by step kind, because that is the join the planner has to make: a step whose kind
-    // nothing here carries comes back to a person. → docs/spec/20-validation.md#who-carries-a-step
+    // nothing here carries comes back to a person. → docs/spec/validation.md#who-carries-a-step
     if (validate.browser !== undefined)
       can.push('drives a browser through the project’s own suite (`browser`, `suite`, `screenshot` steps)');
     if (validate.state !== undefined) can.push('reads the deployed store (`state` steps)');
@@ -383,7 +383,7 @@ export function validationPlanNote(
  * from a config file's project name, and never an answer. Nothing is stored, nothing is resolved, and
  * the run's own listing against the deployed commit decides. A command that will not run is therefore
  * not a blocked plan: it degrades to prose, which is what every check written before this was.
- * → docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area
+ * → docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area
  */
 function areaVocabulary(
   configured: readonly { name: string; validate?: { browser?: { listSelectors?: string } } }[],

@@ -5,7 +5,8 @@ import {
   type ReviewRouter,
 } from '../review/extensionReview.js';
 import { investigateLabelFor } from '../watchLabels.js';
-import type { Dispatcher, DispatchContext, DispatchResult, QueueItem } from './dispatcher.js';
+import type { Dispatcher, DispatchContext, DispatchGate, DispatchResult, QueueItem } from './dispatcher.js';
+import type { RankingEntry } from '../types.js';
 import type { PrRefStyle } from '../pr/prRef.js';
 import type { ValidatedAction } from './actions.js';
 import { parseActions } from './actions.js';
@@ -46,6 +47,8 @@ import { prReviewTriage } from './rules/prReviewTriage.js';
 import { prSplit } from './rules/prSplit.js';
 import { prDescribe } from './rules/prDescribe.js';
 import { prDescriptionCheck } from './rules/prDescriptionCheck.js';
+import { prAnswers } from './rules/prAnswers.js';
+import { DEFAULT_PR_ANSWERS, type PrAnswerBounds, type PrAnswersPolicy } from '../pr/prAnswersPolicy.js';
 import { workItemInReview } from './rules/workItemInReview.js';
 import { workItemBackToPickup } from './rules/workItemBackToPickup.js';
 import { workItemInProgress } from './rules/workItemInProgress.js';
@@ -60,6 +63,7 @@ import { planApproval } from './rules/planApproval.js';
 import { planBlocked } from './rules/planBlocked.js';
 import { planPart } from './rules/planPart.js';
 import { localValidation } from './rules/localValidation.js';
+import { localQueueRun } from './rules/localQueueRun.js';
 import { localValidationFix } from './rules/localValidationFix.js';
 import { validateCheck } from './rules/validateCheck.js';
 import { DEFAULT_LOCAL_VALIDATION, type LocalValidationPolicy } from '../validation/local/policy.js';
@@ -74,14 +78,16 @@ import { botPrRisk } from './rules/botPrRisk.js';
 import { appErrorTriage } from './rules/appErrorTriage.js';
 import { repoLesson } from './rules/repoLesson.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 export const STAGES: Record<OwnStageRuleId, (s: StageContext) => void> = {
   'manual-job': manualJob,
+  'local-queue-run': localQueueRun,
   'pr-review-triage': prReviewTriage,
   'pr-split': prSplit,
   'pr-describe': prDescribe,
   'pr-description-check': prDescriptionCheck,
+  'pr-answers': prAnswers,
   'pr-ci-failing': prConcerns,
   'work-item-in-progress': workItemInProgress,
   'work-item-in-review': workItemInReview,
@@ -126,6 +132,10 @@ interface RuleDispatcherOptions {
   reviewRouter?: ReviewRouter;
   reviewPublisher?: ReviewPublisher;
   watchNote?: string;
+  /** What a part's builder or reviewer must line the work up with. → docs/spec/feature-supervisor.md#building-to-the-ruling */
+  alignmentNote?: (issueNumber: number, audience: 'build' | 'review') => string;
+  /** The stored signal entries a pull request's reviewers are handed. → docs/spec/signals.md#who-reads-them-at-review */
+  signalsNote?: (issueNumber: number, audience: 'review' | 'description' | 'answers', nowIso: string) => string;
   watchPlanNote?: string;
   instrumentationNote?: string;
   localValidation?: () => LocalValidationPolicy;
@@ -137,6 +147,8 @@ interface RuleDispatcherOptions {
   validationPlanNote?: string;
   /** `lessons.minGoals` is on: rule `repo-lesson` is inert where it is not. */
   lessonsOn?: boolean;
+  /** `prAnswers`: rule `pr-answers` is inert where it is off or absent. → docs/spec/pull-request-answers.md */
+  prAnswers?: PrAnswersPolicy;
 }
 
 interface ReviewSeams {
@@ -149,6 +161,10 @@ function reviewSeamsOf(opts: RuleDispatcherOptions, review: PrReviewPolicy): Rev
     reviewRouter: opts.reviewRouter ?? defaultReviewRouter(),
     reviewPublisher: opts.reviewPublisher ?? defaultReviewPublisher(review),
   };
+}
+
+function answersSkillOf(policy: PrAnswersPolicy | undefined): string | null {
+  return policy?.enabled ? policy.skill : null;
 }
 
 export class RuleDispatcher implements Dispatcher {
@@ -165,6 +181,8 @@ export class RuleDispatcher implements Dispatcher {
   private readonly remoteValidationOn: boolean;
   private readonly checkSets: boolean;
   private readonly lessonsOn: boolean;
+  private readonly prAnswersSkill: string | null;
+  private readonly prAnswerBounds: PrAnswerBounds;
   private readonly review: PrReviewPolicy;
   private readonly reviewCharters: PrReviewCharters;
   private readonly reviewSeams: ReviewSeams;
@@ -185,6 +203,8 @@ export class RuleDispatcher implements Dispatcher {
       lessonsOn = false,
     } = opts;
     this.lessonsOn = lessonsOn;
+    this.prAnswersSkill = answersSkillOf(opts.prAnswers);
+    this.prAnswerBounds = { ...DEFAULT_PR_ANSWERS, ...opts.prAnswers };
     this.remoteValidationOn = remoteValidationOn;
     this.checkSets = checkSets;
     this.notes = promptNotes(opts);
@@ -215,7 +235,7 @@ export class RuleDispatcher implements Dispatcher {
     this.ci = ciPolicyOf(ci);
   }
 
-  async decide(ctx: DispatchContext): Promise<DispatchResult> {
+  async decide(ctx: DispatchContext, gate?: DispatchGate): Promise<DispatchResult> {
     const s = this.stageContext(ctx);
 
     const conditions: RuleConditions = {
@@ -227,12 +247,15 @@ export class RuleDispatcher implements Dispatcher {
       checkSets: this.checkSets,
       watch: this.notes.watchPlanNote !== '',
       lessons: this.lessonsOn,
+      prAnswers: this.prAnswersSkill !== null,
     };
     for (const rule of DISPATCH_PIPELINE) {
       if (rule.emittedBy !== undefined) continue;
       if (rule.enabled && !rule.enabled(conditions)) continue;
       STAGES[rule.id](s);
+      gate?.afterStage(rule.id, s);
     }
+    gate?.admit(s);
 
     const overrideRank = new Map((ctx.priorityOverrides ?? []).map((o) => [o.origin, o.rank]));
     const expedited = expeditedFor(ctx, s.openPrs, this.pickup.containerTypes);
@@ -241,7 +264,8 @@ export class RuleDispatcher implements Dispatcher {
         ? { ...c, held: undefined }
         : c,
     );
-    const ranked = rankByPriorityOverride(cleared, overrideRank, expedited);
+    const lead = new Map((ctx.priorityRanking ?? []).map((e) => [e.origin, e]));
+    const ranked = rankByPriorityOverride(cleared, overrideRank, expedited, (o) => lead.get(o)?.rank);
 
     let headroom = ctx.agentHeadroom;
     const priceOf = (
@@ -260,7 +284,7 @@ export class RuleDispatcher implements Dispatcher {
     for (const c of ranked) {
       if (s.activeOrigins.has(c.origin)) continue;
       const { origin, rule, title, kind, branch, reason } = c;
-      const flag = expedited(origin) ? { expedited: true } : {};
+      const flag = queueFlags(origin, expedited, lead);
       const priced = priceOf(origin, rule);
       if (c.held) {
         upcoming.push({ origin, rule, title, kind, branch, status: c.held, reason, ...flag, ...priced });
@@ -319,7 +343,14 @@ export class RuleDispatcher implements Dispatcher {
       ...watchLookups(ctx),
       ...gates,
       ...sequencing,
-      ...discussionView(ctx, sequencing.sequenceWaits, plansByOrigin, issueByNumber, this.pickup.containerTypes),
+      ...discussionView(
+        ctx,
+        sequencing.sequenceWaits,
+        plansByOrigin,
+        issueByNumber,
+        this.pickup.containerTypes,
+        sequencing.unansweredOrderWaits,
+      ),
       ...this.policies(),
       ...workItemGates(pickup),
       ctx,
@@ -364,6 +395,8 @@ export class RuleDispatcher implements Dispatcher {
     | keyof PromptNotes
     | 'checkSets'
     | 'lessonsOn'
+    | 'prAnswersSkill'
+    | 'prAnswerBounds'
     | 'validationRoot'
     | 'localValidation'
     | 'validationClaimMinutes'
@@ -381,6 +414,8 @@ export class RuleDispatcher implements Dispatcher {
       ...this.notes,
       checkSets: this.checkSets,
       lessonsOn: this.lessonsOn,
+      prAnswersSkill: this.prAnswersSkill,
+      prAnswerBounds: this.prAnswerBounds,
       validationRoot: this.validationRoot,
       localValidation: this.localValidation(),
       validationClaimMinutes: this.validation.desktopClaimMinutes,
@@ -397,6 +432,8 @@ type PromptNotes = Pick<
   | 'screenCheckNote'
   | 'validationPlanNote'
   | 'stateDeclareNote'
+  | 'alignmentNote'
+  | 'signalsNote'
 >;
 
 function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
@@ -408,6 +445,8 @@ function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
     screenCheckNote = '',
     validationPlanNote = '',
     stateDeclareNote = '',
+    alignmentNote = () => '',
+    signalsNote = () => '',
   } = opts;
   return {
     watchNote,
@@ -417,6 +456,8 @@ function promptNotes(opts: RuleDispatcherOptions): PromptNotes {
     screenCheckNote,
     validationPlanNote,
     stateDeclareNote,
+    alignmentNote,
+    signalsNote,
   };
 }
 
@@ -463,6 +504,18 @@ function expeditedFor(
     },
     containerTypes,
   );
+}
+
+function queueFlags(
+  origin: string,
+  expedited: (origin: string) => boolean,
+  lead: ReadonlyMap<string, RankingEntry>,
+): Pick<QueueItem, 'expedited' | 'ranked'> {
+  const placed = lead.get(origin);
+  return {
+    ...(expedited(origin) ? { expedited: true } : {}),
+    ...(placed ? { ranked: { rank: placed.rank, reason: placed.reason } } : {}),
+  };
 }
 
 function pinAction(action: RawAction, profile: string | null): RawAction {

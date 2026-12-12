@@ -2,15 +2,13 @@ import type {
   AppState,
   PrPerson,
   BugFiling,
-  Ejection,
-  EjectionOutcome,
   GoalWatchDeclaration,
   BuildReading,
-  InsightsWindow,
   InvestigationResolution,
   ListenItem,
   JobAttachmentInput,
   LocalRunView,
+  LocalQueuePayload,
   LocalValidationView,
   RecoveryVerdict,
   StackLanding,
@@ -23,14 +21,28 @@ import type {
   PrDescriptionVersion,
 } from './types.js';
 import type {
+  NotesCorrectedPayload,
   AgentFilesPayload,
-  AllowancePayload,
   GoalAgentsPayload,
+  InsightsPagePayload,
+  WatchPayload,
+  FindingActedPayload,
+  LabelDecidedPayload,
   AgentTranscript,
   CiPolicyPayload,
   BotPrsPayload,
   HandledAction,
   HandledPayload,
+  StandupsPage,
+  StandupStarted,
+  SignalsPage,
+  SourceHistoryPage,
+  SourceReadsPage,
+  ScriptPromoteStarted,
+  SignalsRefreshStarted,
+  InboxDrop,
+  InboxPayload,
+  LaterMatchesPayload,
   AppErrorsPayload,
   AppErrorDetail,
   AppErrorDismissPayload,
@@ -45,10 +57,6 @@ import type {
   McpChannelPayload,
   PluginInstallPayload,
   PluginStatusPayload,
-  McpUsagePayload,
-  UsagePayload,
-  PoolInsightsPayload,
-  PoolStatePayload,
   PromptsPayload,
   RetrospectivePayload,
   RunClearOut,
@@ -58,10 +66,6 @@ import type {
   ConfigSavePayload,
   ConfigPreviewPayload,
   ScratchpadPayload,
-  ReliabilityPayload,
-  ThroughputPayload,
-  SpendPayload,
-  SpendTrendPayload,
   WorkRootsPayload,
   TicketsPayload,
   DiscussionReading,
@@ -69,13 +73,17 @@ import type {
   FeatureSequence,
   WorkSubtreePayload,
   TenantCommandOutput,
+  SupervisorFeedPage,
+  SupervisorGoalPayload,
+  SupervisorTranscriptPayload,
+  TracePayload,
 } from '../../src/wire.js';
 import { authFetch, del, json, post, put } from './apiTransport.js';
 
 export { UnauthorizedError } from './apiTransport.js';
 export type { WsClient } from './apiSocket.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export const api = {
   getState: (sections?: ReadonlySet<StateSection> | null) =>
@@ -126,7 +134,7 @@ export const api = {
      is written. The part is resolved server-side from the record `open_pr` wrote, so
      the cockpit holds no mapping of its own; `originRef` comes back null for a pull
      request that is not a part's and the panel draws nothing.
-     → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+     → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
   getPrDescription: (prNumber: number) =>
     authFetch(`/api/prs/${prNumber}/description`).then((r) =>
       json<{
@@ -147,18 +155,15 @@ export const api = {
     authFetch(`/api/retrospectives/${encodeURIComponent(ref)}`).then((r) => json<RetrospectivePayload>(r)),
   getScratchpad: (ref: string) =>
     authFetch(`/api/scratchpads/${encodeURIComponent(ref)}`).then((r) => json<ScratchpadPayload>(r)),
-  getSpend: (window: InsightsWindow) => authFetch(`/api/spend?window=${window}`).then((r) => json<SpendPayload>(r)),
-  getSpendTrend: (window: InsightsWindow) =>
-    authFetch(`/api/spend/trend?window=${window}`).then((r) => json<SpendTrendPayload>(r)),
-  getAllowance: (window: InsightsWindow) =>
-    authFetch(`/api/allowance?window=${window}`).then((r) => json<AllowancePayload>(r)),
-  getReliability: (window: InsightsWindow) =>
-    authFetch(`/api/reliability?window=${window}`).then((r) => json<ReliabilityPayload>(r)),
-  getThroughput: (window: InsightsWindow) =>
-    authFetch(`/api/throughput?window=${window}`).then((r) => json<ThroughputPayload>(r)),
-  getMcpUsage: (window: InsightsWindow) =>
-    authFetch(`/api/mcp/usage?window=${window}`).then((r) => json<McpUsagePayload>(r)),
-  getUsage: (window: InsightsWindow) => authFetch(`/api/usage?window=${window}`).then((r) => json<UsagePayload>(r)),
+  getInsights: () => authFetch('/api/insights').then((r) => json<InsightsPagePayload>(r)),
+  getWatch: () => authFetch('/api/watch').then((r) => json<WatchPayload>(r)),
+  actOnFinding: (subject: string, action: string) =>
+    post<FindingActedPayload>('/api/insights/findings/act', { subject, action }),
+  decideLabel: (question: string, name: string, into: string | null) =>
+    post<LabelDecidedPayload>(
+      '/api/insights/labels/decide',
+      into === null ? { question, name, decision: 'approve' } : { question, name, decision: 'reject', into },
+    ),
   logUsageEvents: (events: unknown[]): Promise<void> =>
     authFetch('/api/usage/events', {
       method: 'POST',
@@ -169,11 +174,6 @@ export const api = {
       () => undefined,
       () => undefined,
     ),
-  getPoolInsights: (project: string | null) =>
-    authFetch(`/api/pool/insights${project === null ? '' : `?project=${encodeURIComponent(project)}`}`).then((r) =>
-      json<PoolInsightsPayload>(r),
-    ),
-  getPool: () => authFetch('/api/pool').then((r) => json<PoolStatePayload>(r)),
   getPetCatalogue: () => authFetch('/api/pets/catalogue').then((r) => json<PetCatalogue>(r)),
 
   getPrompts: () => authFetch('/api/prompts').then((r) => json<PromptsPayload>(r)),
@@ -189,9 +189,64 @@ export const api = {
   saveRawConfig: (edits: { text: string; baseline: string }) => post<ConfigSavePayload>('/api/config/raw', edits),
   getCiPolicy: () => authFetch('/api/ci-policy').then((r) => json<CiPolicyPayload>(r)),
   getHandled: () => authFetch('/api/handled').then((r) => json<HandledPayload>(r)),
+  getStandups: () => authFetch('/api/standups?limit=10').then((r) => json<StandupsPage>(r)),
+  writeStandup: () => post<StandupStarted>('/api/standups'),
+  getSignals: () => authFetch('/api/signals?limit=5').then((r) => json<SignalsPage>(r)),
+  refreshSignals: () => post<SignalsRefreshStarted>('/api/signals/refresh'),
+  getSourceReads: () => authFetch('/api/source-reads').then((r) => json<SourceReadsPage>(r)),
+  getSourceHistory: (owner?: number) =>
+    authFetch(owner === undefined ? '/api/source-history' : `/api/source-history?owner=${owner}`).then((r) =>
+      json<SourceHistoryPage>(r),
+    ),
+  stopSourceRead: (id: number) => post<{ ok: true; read: number }>(`/api/source-reads/${id}/stop`),
+  promoteSourceScript: (name: string) =>
+    post<ScriptPromoteStarted>(`/api/source-scripts/${encodeURIComponent(name)}/promote`),
+  getSupervisorFeed: (query: { goal: number | null; before: number }) =>
+    authFetch(
+      `/api/supervisor/feed?before=${query.before}${query.goal === null ? '' : `&goal=${query.goal}`}&limit=100`,
+    ).then((r) => json<SupervisorFeedPage>(r)),
+  getSupervisorGoal: (goal: number) =>
+    authFetch(`/api/supervisor/goal/${goal}`).then((r) => json<SupervisorGoalPayload>(r)),
+  getSupervisorTranscript: (goal: number, session: string | null) =>
+    authFetch(
+      `/api/supervisor/goal/${goal}/transcript${session === null ? '' : `?session=${encodeURIComponent(session)}`}`,
+    ).then((r) => json<SupervisorTranscriptPayload>(r)),
+  getTrace: (of: string) => authFetch(`/api/trace?of=${encodeURIComponent(of)}`).then((r) => json<TracePayload>(r)),
   checkHandled: (ids: number[]) => post<{ ok: true }>('/api/handled/check', { ids }),
   revertHandled: (id: number, direction: 'undo' | 'redo') =>
     post<{ ok: true; action: HandledAction }>(`/api/handled/${id}/${direction}`),
+  getInbox: () => authFetch('/api/inbox').then((r) => json<InboxPayload>(r)),
+  dropInInbox: (body: {
+    text: string;
+    from?: string;
+    about?: number;
+    attachments?: { name: string; data: string }[];
+  }) => post<{ ok: true; drop: InboxDrop }>('/api/inbox', body),
+  scanTeams: () => post<{ ok: true; started: boolean }>('/api/inbox/teams/scan'),
+  sortInboxAgain: (id: string) => post<{ ok: true }>(`/api/inbox/${encodeURIComponent(id)}/again`),
+  removeInboxDrop: (id: string) => post<{ ok: true }>(`/api/inbox/${encodeURIComponent(id)}/remove`),
+  settleInboxItem: (
+    id: string,
+    item: string,
+    action: 'accept' | 'park' | 'drop' | 'ticketed' | 'reopen',
+    home?: number,
+  ) =>
+    post<{ ok: true; drop: InboxDrop }>(
+      `/api/inbox/${encodeURIComponent(id)}/items/${encodeURIComponent(item)}`,
+      home === undefined ? { action } : { action, home },
+    ),
+  settleLaterItem: (id: string, action: 'move' | 'drop' | 'not-related', number?: number) =>
+    post<{ ok: true }>(
+      `/api/inbox/later/${encodeURIComponent(id)}`,
+      number === undefined ? { action } : { action, number },
+    ),
+  getLaterMatches: (number: number) =>
+    authFetch(`/api/inbox/related/${number}`).then((r) => json<LaterMatchesPayload>(r)),
+  getInboxImage: (id: string, file: string) =>
+    authFetch(`/api/inbox/${encodeURIComponent(id)}/images/${encodeURIComponent(file)}`).then(async (r) => {
+      if (!r.ok) throw new Error(`${r.status}`);
+      return URL.createObjectURL(await r.blob());
+    }),
   getBotPrs: () => authFetch('/api/bot-prs').then((r) => json<BotPrsPayload>(r)),
   getAppErrors: () => authFetch('/api/app-errors').then((r) => json<AppErrorsPayload>(r)),
   getAppErrorDetail: (environment: string, fingerprint: string) =>
@@ -225,6 +280,10 @@ export const api = {
           json<{ ok: true }>(r),
         ),
   pulse: () => post('/api/pulse'),
+  answerWaitingQuestion: (key: number, id: number, answer: string) =>
+    post<{ answered: number }>(`/api/supervisor/${key}/questions/${id}/answer`, { answer }),
+  correctBossNotes: (key: number, notes: string, reason: string) =>
+    put<NotesCorrectedPayload>(`/api/supervisor/${key}/notes`, { notes, reason }),
   clearErrors: () => post<{ ok: true; cleared: number }>('/api/errors/clear'),
   faultReports: () => authFetch('/api/errors/reports').then((r) => json<FaultReports>(r)),
   answerEscalation: (id: string, response: string) => post(`/api/escalations/${id}/answer`, { response }),
@@ -261,6 +320,10 @@ export const api = {
     post<{ ok: true; state: string }>(`/api/issues/${issueNumber}/state`, { state }),
   setGoalPriority: (issueNumber: number, priority: boolean) =>
     post<{ ok: true; priority: boolean }>(`/api/issues/${issueNumber}/priority`, { priority }),
+  snoozeGoal: (issueNumber: number, snoozed: boolean, until: string | null) =>
+    post<{ ok: true; snoozed: boolean; until: string | null }>(`/api/issues/${issueNumber}/snooze`, { snoozed, until }),
+  liftCooldown: (issueNumber: number, origins: string[]) =>
+    post<{ ok: true; lifted: string[] }>(`/api/issues/${issueNumber}/lift-cooldown`, { origins }),
   setIssueProfile: (issueNumber: number, profile: string | null) =>
     post<{ ok: true }>(`/api/issues/${issueNumber}/profile`, { profile: profile ?? '' }),
   setIssueParent: (issueNumber: number, parent: number | null) =>
@@ -353,6 +416,8 @@ export const api = {
     ),
   extendWatch: (issueNumber: number, environment: string) =>
     post<{ ok: true }>(`/api/issues/${issueNumber}/watch/${encodeURIComponent(environment)}/extend`),
+  shareDiscussionEntry: (issueNumber: number, id: string) =>
+    post<{ ok: true }>(`/api/discussions/${issueNumber}/entries/${encodeURIComponent(id)}/share`),
   discussWatchOutcome: (issueNumber: number) => post<{ ok: true }>(`/api/discussions/${issueNumber}/watch-outcome`),
   getPlanHistory: (planId: string) => authFetch(`/api/plans/${planId}/history`).then((r) => json<PlanHistory>(r)),
   passValidation: (issueNumber: number, checkIds: string[]) =>
@@ -418,7 +483,15 @@ export const api = {
     post<{ ok: true; build: BuildReading }>('/api/upgrade', { action, ...opts }),
   snoozeUpdate: (target: SnoozeTarget) => post<{ ok: true; build: BuildReading }>('/api/upgrade/snooze', { target }),
   startLocalRun: (issue: number, ref?: string) =>
-    post<{ ok: true; run: LocalRunView }>('/api/local-run', { issue, ...(ref === undefined ? {} : { ref }) }),
+    post<{ ok: true }>('/api/local-run', { issue, ...(ref === undefined ? {} : { ref }) }),
+  getLocalQueue: () => authFetch('/api/local-queue').then((r) => json<LocalQueuePayload>(r)),
+  queueLocal: (body: { issue: number; kind: 'test' | 'preview' | 'look'; ref?: string; show?: string; why?: string }) =>
+    post<{ ok: true }>('/api/local-queue', body),
+  removeLocal: (id: string) => post<{ ok: true }>(`/api/local-queue/${encodeURIComponent(id)}/remove`, {}),
+  requeueLocal: (id: string) => post<{ ok: true }>(`/api/local-queue/${encodeURIComponent(id)}/requeue`, {}),
+  stopLocalQueue: () => post<{ ok: true }>('/api/local-queue/stop', {}),
+  pauseLocalQueue: (paused: boolean) => post<{ ok: true }>('/api/local-queue/pause', { paused }),
+  reorderLocalQueue: () => post<{ ok: true }>('/api/local-queue/reorder', {}),
   stopLocalRun: () => post('/api/local-run/stop'),
   messageLocalRun: (text: string) => post<{ ok: true }>('/api/local-run/message', { text }),
   refreshLocalRun: () => post<{ ok: true; run: LocalRunView }>('/api/local-run/refresh'),
@@ -437,8 +510,4 @@ export const api = {
   liftAgentProfile: (id: string, profile: string) => post(`/api/agents/${id}/profile`, { profile }),
   resumeAgent: (id: string) => post(`/api/agents/${id}/resume`),
   extendStall: (id: string) => post<{ ok: true; expiresAt: string }>(`/api/agents/${id}/extend-stall`),
-  ejectAgent: (id: string, reason: string) =>
-    post<{ ok: true; ejection: Ejection }>(`/api/agents/${id}/eject`, { reason }),
-  settleEjection: (id: string, outcome: EjectionOutcome, note?: string) =>
-    post<{ ok: true; ejection: Ejection; jobId: string | null }>(`/api/ejections/${id}/settle`, { outcome, note }),
 };

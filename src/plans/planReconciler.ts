@@ -18,7 +18,7 @@ import {
 } from './parts.js';
 import type { PlanningPolicy } from './planning.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 interface PlanReconcilerDeps {
   store: Store;
@@ -202,6 +202,7 @@ export class PlanReconciler {
         number: issueNumber,
         body,
         commentRef: plan.statusCommentRef,
+        slot: 'plan',
       });
       if (result.ref && result.ref !== plan.statusCommentRef)
         this.deps.store.plans.setPlanStatusComment(plan.id, result.ref);

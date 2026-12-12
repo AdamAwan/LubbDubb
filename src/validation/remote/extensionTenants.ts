@@ -7,7 +7,7 @@ import { appendTail, type TenantTail } from './tenantLog.js';
 import { sentence } from '../../primitives.js';
 import { type TenantKeeper, type TenantOutcome, type TenantRequest, type TenantSteps } from './tenants.js';
 
-// → docs/spec/36-remote-validation.md#a-tenant-from-the-projects-extension
+// → docs/spec/remote-validation.md#a-tenant-from-the-projects-extension
 
 type TenantHost = Pick<ExtensionHost<ExtensionSlots>, 'provider' | 'call'>;
 

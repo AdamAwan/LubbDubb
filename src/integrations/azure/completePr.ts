@@ -1,7 +1,7 @@
 import type { MergeMethod, SendResult } from '../../sink/actionSink.js';
 import type { AzureDevOpsApi } from './azureDevOpsApi.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export async function completePr(
   api: AzureDevOpsApi,

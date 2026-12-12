@@ -18,6 +18,15 @@ export interface GoalPriority {
 export interface GoalPause {
   originRef: string;
   since: string;
+  /** When it ends on its own; null for a pause that lasts until the operator lifts it. */
+  until: string | null;
+}
+
+/** One stretch a goal was paused; `to` is null while it lasts until lifted. */
+export interface GoalPauseSpan {
+  originRef: string;
+  from: string;
+  to: string | null;
 }
 
 export interface GoalFile {
@@ -91,6 +100,8 @@ export type GoalAppraisalVerdict = 'workable' | 'unclear';
 
 export type AppraisalAuthor = 'appraiser' | 'operator';
 
+export type GoalKind = 'feature' | 'bug' | 'tech_debt';
+
 export interface IssueAppraisal {
   originRef: string;
   verdict: GoalAppraisalVerdict;
@@ -104,6 +115,7 @@ export interface IssueAppraisal {
   parentSettledAt: string | null;
   proposedAreaPath: string | null;
   areaPathSettledAt: string | null;
+  kind: GoalKind | null;
   agentId: string | null;
   taskId: string | null;
   commentRef: string | null;

@@ -22,7 +22,7 @@ import {
   type UnlinkedGroup,
 } from './triage.js';
 
-// → docs/spec/39-app-errors.md#agent-triage
+// → docs/spec/app-errors.md#agent-triage
 
 const ALREADY_OUT = 'a triage run is already out; press again when it ends';
 

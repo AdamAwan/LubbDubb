@@ -6,6 +6,7 @@ import type {
   PlanPart,
   ShortfallCause,
   Task,
+  GoalKind,
 } from '../types.js';
 import type { Store } from '../store/store.js';
 import { conclusionOrigin } from '../issueConclusion.js';
@@ -19,7 +20,7 @@ import { liveParts } from '../plans/parts.js';
 import { watchAskedOnDelivery } from '../validation/watchAuthoring.js';
 import type { AgentEmitter, AgentManagerOptions } from './agentContract.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export interface VerdictContext {
   store: Store;
@@ -142,7 +143,7 @@ export function recordAssessment(
   return { ok: true, issueOrigin: origin.issueOrigin, verdict };
 }
 
-/** The watch becomes owed on the assessor's `delivered`, and only where it is asked. → 29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks */
+/** The watch becomes owed on the assessor's `delivered`, and only where it is asked. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks */
 function oweWatch(ctx: VerdictContext, goalRef: string): void {
   if (ctx.opts.watchHintRequired !== true) return;
   const { watches, plans } = ctx.store;
@@ -211,7 +212,7 @@ export function recordAppraisal(
   verdict: GoalAppraisalVerdictName,
   summary: string,
   profile: string | null,
-  placement?: { missing?: string[]; parent: number | null; areaPath: string | null },
+  placement?: { missing?: string[]; parent: number | null; areaPath: string | null; kind?: GoalKind | null },
 ):
   | { ok: true; issueOrigin: string; verdict: GoalAppraisalVerdictName; profileHeld: boolean }
   | { ok: false; error: string } {
@@ -232,6 +233,7 @@ export function recordAppraisal(
     profileDiverges: profileHeld,
     proposedParent: placement?.parent ?? null,
     proposedAreaPath: placement?.areaPath ?? null,
+    ...(placement?.kind ? { kind: placement.kind } : {}),
     agentId,
     taskId: task.id,
   });

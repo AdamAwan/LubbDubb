@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { FakeAppErrorReader } from '../src/appErrors/fakeReader.js';
@@ -68,7 +67,6 @@ function build(over: { gitObserver?: FakeGitObserver; errors?: string } = {}): {
     },
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
     environmentProber: new FakeEnvironmentProber({ test: ['aaa'] }),
     appErrorReader: new FakeAppErrorReader({ test: over.errors ?? errorsOn('Orders.Submit') }),

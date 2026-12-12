@@ -4,7 +4,7 @@ import type { ErrorRow } from '../view/appErrors.js';
 import { api } from '../api.js';
 import { Collapsible } from './collapsible.js';
 
-// → docs/spec/39-app-errors.md#in-the-cockpit
+// → docs/spec/app-errors.md#in-the-cockpit
 
 type Loaded = Detail | 'loading' | 'failed';
 

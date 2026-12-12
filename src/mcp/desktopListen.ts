@@ -11,10 +11,16 @@ import type { DesktopToolFactory } from './desktopContext.js';
 import { toolSchema } from './schema.js';
 import { toolError, toolJson } from './protocol.js';
 
-// → docs/spec/44-needs-you.md
+// → docs/spec/needs-you.md
 
 const WAIT_NEXT = {
   item: 'Start a session or fork for it running `skill`, titled `title`, then call ask_wait again at once.',
+  goal:
+    'Start a session or fork for it running `skill`, titled `title`, and give it `why` as its opening context: ' +
+    'the goal’s supervisor wants this talked through. The session decides nothing on its own and ends by ' +
+    'leaving a note on the goal with goal_instruct saying what was decided — that note is how the supervisor ' +
+    'hears the outcome. When the operator corrected something the supervisor should have known, the note ' +
+    'passes `gap` saying what was missing. Then call ask_wait again at once.',
   none: 'Nothing was sent. Call ask_wait again, saying nothing.',
 };
 
@@ -24,15 +30,19 @@ const PR_TITLE: Record<AutoSendWhy | 'sent', string> = {
   sent: 'Talk through',
 };
 
-function itemSkill(item: ListenItem, policy: ListenPolicy): { skill: string; title: string } {
+function itemSkill(item: ListenItem, policy: ListenPolicy): { skill: string; title: string; why?: string } {
   if (item.kind === 'ask') return { skill: `/lubbdubb:next ${item.id} only`, title: `Talk through ask ${item.id}` };
+  if (item.kind === 'goal') return { skill: item.skill, title: item.title, why: item.why };
+  if (item.kind === 'prompt') return { skill: item.prompt.trim(), title: item.title };
   return { skill: `${prSkillOf(policy)} ${item.number}`, title: `${PR_TITLE[item.why ?? 'sent']} #${item.number}` };
 }
 
 export const askWait: DesktopToolFactory = (deps) => ({
   description:
     'Wait for what is sent to this chat — an ask (`id`) or a pull request (`number`) from the cockpit’s Needs ' +
-    'you page, or a pull request the harness sent by itself (`why`: review or ready). Returns at once when ' +
+    'you page, a pull request the harness sent by itself (`why`: review or ready), or a goal (`goal`) its ' +
+    'supervisor wants talked through (`why`: the opening context), or a prompt (`prompt`) any other cockpit ' +
+    'button sent. Returns at once when ' +
     'something is waiting; otherwise holds for up to ten minutes and returns `{ item: null }`, and the listen ' +
     'loop calls it again. An item comes with the `skill` line to run and the `title` to give its session. A ' +
     'newer ask_wait answers an older one with `superseded: true`. Each item is handed out once. Decides nothing.',
@@ -41,7 +51,8 @@ export const askWait: DesktopToolFactory = (deps) => ({
     const result = await deps.listener.wait();
     if (result.superseded === true) return toolJson({ ...result, next: 'Another ask_wait took over. Stop here.' });
     if (result.item === null) return toolJson({ ...result, next: WAIT_NEXT.none });
-    return toolJson({ ...result, ...itemSkill(result.item, deps.listen()), next: WAIT_NEXT.item });
+    const next = result.item.kind === 'goal' ? WAIT_NEXT.goal : WAIT_NEXT.item;
+    return toolJson({ ...result, ...itemSkill(result.item, deps.listen()), next });
   },
 });
 

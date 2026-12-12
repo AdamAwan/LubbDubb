@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { NOWHERE, placeQuery, readPlace, type Place } from './place.js';
 import type { UsageArrival } from '../types.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 type PlacePatch<P> = (P & Record<Exclude<keyof P, keyof Place>, never>) | ((place: Place) => Partial<Place>);
 

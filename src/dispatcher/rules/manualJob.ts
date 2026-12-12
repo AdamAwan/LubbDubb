@@ -1,7 +1,7 @@
 import { jobBranch } from '../../jobs/naming.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `manual-job`)
+// → docs/spec/dispatch.md (rule `manual-job`)
 
 export function manualJob(s: StageContext): void {
   for (const job of s.ctx.queuedJobs) {

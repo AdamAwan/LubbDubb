@@ -1,8 +1,9 @@
-import type { Agent, PrReview, PrReviewRoute, TaskSummary, WorldSnapshot } from '../types.js';
+import type { Agent, PrReview, PulsePassOutcome, PrReviewRoute, TaskSummary, WorldSnapshot } from '../types.js';
 import type { Store } from '../store/store.js';
 import type { ErrorRecorder } from '../errorLog.js';
 import type { LimitResumeFailure } from '../agents/agentManager.js';
 import type { AppraisalDesk } from '../intake/appraisalDesk.js';
+import type { TrackerFieldsDesk } from '../tickets/trackerFieldsDesk.js';
 import type { AreaPathDirectory } from '../intake/areaPaths.js';
 import type { SpendBurnDesk } from '../insights/spendBurnDesk.js';
 import type { PrReviewPolicy } from '../review/policy.js';
@@ -15,6 +16,7 @@ import type { PlanReconciler } from '../plans/planReconciler.js';
 import type { PrNamingDesk } from '../pr/prNamingDesk.js';
 import type { PrBodyEditDesk } from '../pr/prBodyEditDesk.js';
 import type { PrDescriptionDesk } from '../pr/prDescriptionDesk.js';
+import type { PrAnswersDesk } from '../pr/prAnswersDesk.js';
 import type { PrWatchDesk } from '../pr/prWatchDesk.js';
 import type { PrWorkItemDesk } from '../pr/prWorkItemDesk.js';
 import type { BranchReapDesk } from '../pr/branchReapDesk.js';
@@ -36,8 +38,11 @@ import type { RemoteIntentDesk } from '../validation/remote/intent.js';
 import type { PoolDesk } from '../pool/poolDesk.js';
 import type { CloneUpkeepDesk } from '../git/cloneUpkeep.js';
 import type { DiscussionPullDesk } from '../discussions/pullDesk.js';
+import type { PulseLedger } from './pulseLedger.js';
 
-// → docs/spec/04-harness-cycle.md
+// → docs/spec/pulse.md
+
+const MINUTE = 60_000;
 
 export interface PulseDeps {
   store: Store;
@@ -51,6 +56,7 @@ export interface PulseDeps {
   naming?: PrNamingDesk;
   prBodyEdits?: PrBodyEditDesk;
   prDescriptions?: PrDescriptionDesk;
+  prAnswers?: PrAnswersDesk;
   branchReaps?: BranchReapDesk;
   landings?: StackLandingDesk;
   validationAsks?: ValidationAskDesk;
@@ -68,13 +74,9 @@ export interface PulseDeps {
   validationReady?: ValidationReadyDesk;
   closeOuts?: DeliveryCloseOutDesk;
   unwatchedChildren?: UnwatchedChildDesk;
-  notices?: { run(prev: WorldSnapshot | null, next: WorldSnapshot): void };
-  graduations?: { run(): void };
-  clusters?: { run(): void };
   pool?: PoolDesk;
   discussionPulls?: DiscussionPullDesk;
   fleet?: { resumeExpiredParks(): LimitResumeFailure[]; completeExpiredStalls(): string[] };
-  ejections?: { sweepExpiries(): unknown[] };
   retention?: { run(): void };
   recordingRetention?: { run(): void };
   burn?: SpendBurnDesk;
@@ -85,11 +87,24 @@ export interface PulseDeps {
     tidyClosedBlocks(world: WorldSnapshot): unknown[];
   };
   appraisals?: AppraisalDesk;
+  trackerFields?: TrackerFieldsDesk;
   areaPaths?: AreaPathDirectory;
   localValidations?: { sweep(): void };
   localValidationAuto?: { run(world: WorldSnapshot): Promise<void> };
+  /** → docs/spec/local-queue.md#running-the-head */
+  localQueue?: { run(): Promise<void> };
+  /** `localQueue.on`: the queue's run is dispatched and rule `local-validation` stands down. */
+  localQueueOn?: () => boolean;
+  /** `localQueue.skill`, named in the queue's briefs. */
+  localQueueSkill?: () => string;
   localValidationTickets?: { run(): Promise<void> };
   tickets?: { run(): Promise<void> };
+  supervisorTimers?: { run(): void };
+  supervisorAppErrors?: { run(): void };
+  standingReads?: { run(): void };
+  supervisors?: { run(): void };
+  /** Where each pass's outcome is recorded; absent records nothing and paces nothing. */
+  pulseLedger?: PulseLedger;
 }
 
 export type PulsePhase =
@@ -116,6 +131,12 @@ interface PulseReadings {
 interface PulsePass<P extends PulsePhase = PulsePhase, I extends string = string> {
   id: I;
   readWorld: boolean;
+  /** Runs at most this often; absent runs on every cycle. */
+  every?: number;
+  /** Runs every cycle and the desk keeps its own, finer clock. */
+  pacesItself?: true;
+  /** The dep whose absence turns the pass off; absent names the dep of the pass's own id, null none. */
+  uses?: keyof PulseDeps | null;
   run(deps: PulseDeps, at: PulseReadings[P]): unknown;
 }
 
@@ -138,15 +159,16 @@ const ENTRIES = [
     { id: 'naming', readWorld: true, run: (d, at) => d.naming?.run(at.world) },
     { id: 'prBodyEdits', readWorld: true, run: (d, at) => d.prBodyEdits?.run(at.world) },
     { id: 'prDescriptions', readWorld: false, run: (d, at) => d.prDescriptions?.run(at.world) },
+    { id: 'prAnswers', readWorld: true, run: (d, at) => d.prAnswers?.run(at.world) },
     { id: 'branchReaps', readWorld: true, run: (d, at) => d.branchReaps?.run(at.world) },
     { id: 'landings', readWorld: false, run: (d, at) => d.landings?.settle(at.world) },
     { id: 'validationAsks', readWorld: false, run: (d) => d.validationAsks?.run() },
-    { id: 'schedules', readWorld: false, run: (d) => d.schedules?.run() },
-    { id: 'botPrRisks', readWorld: false, run: (d) => void d.botPrRisks?.run() },
-    { id: 'updates', readWorld: true, run: (d) => d.updates?.run() },
+    { id: 'schedules', pacesItself: true, readWorld: false, run: (d) => d.schedules?.run() },
+    { id: 'botPrRisks', pacesItself: true, readWorld: false, run: (d) => void d.botPrRisks?.run() },
+    { id: 'updates', pacesItself: true, readWorld: true, run: (d) => d.updates?.run() },
     { id: 'graph', readWorld: false, run: (d, at) => d.graph?.record(at.world) },
-    { id: 'environments', readWorld: true, run: (d, at) => d.environments?.run(at.world) },
-    { id: 'appErrors', readWorld: true, run: (d) => d.appErrors?.run() },
+    { id: 'environments', pacesItself: true, readWorld: true, run: (d, at) => d.environments?.run(at.world) },
+    { id: 'appErrors', pacesItself: true, readWorld: true, run: (d) => d.appErrors?.run() },
     { id: 'appErrorTracker', readWorld: true, run: (d) => d.appErrorTracker?.run() },
     { id: 'appErrorTriage', readWorld: false, run: (d) => d.appErrorTriage?.run() },
     { id: 'lessons', readWorld: false, run: (d, at) => d.lessons?.run(at.world) },
@@ -155,41 +177,53 @@ const ENTRIES = [
     { id: 'validationReady', readWorld: false, run: (d, at) => d.validationReady?.run(at.world) },
     { id: 'closeOuts', readWorld: false, run: (d, at) => d.closeOuts?.run(at.world) },
     { id: 'unwatchedChildren', readWorld: false, run: (d, at) => d.unwatchedChildren?.run(at.world) },
-    { id: 'notices', readWorld: true, run: (d, at) => d.notices?.run(at.previousWorld, at.world) },
-    { id: 'graduations', readWorld: false, run: (d) => d.graduations?.run() },
-    { id: 'clusters', readWorld: false, run: (d) => d.clusters?.run() },
-    { id: 'pool', readWorld: true, run: (d) => d.pool?.run() },
-    { id: 'discussionPulls', readWorld: true, run: (d, at) => d.discussionPulls?.run(at.world) },
+    { id: 'pool', every: 5 * MINUTE, readWorld: true, run: (d) => d.pool?.run() },
+    { id: 'discussionPulls', pacesItself: true, readWorld: true, run: (d, at) => d.discussionPulls?.run(at.world) },
+    { id: 'supervisorTimers', readWorld: false, run: (d) => d.supervisorTimers?.run() },
+    { id: 'supervisorAppErrors', readWorld: false, run: (d) => d.supervisorAppErrors?.run() },
+    { id: 'standingReads', readWorld: false, run: (d) => d.standingReads?.run() },
+    { id: 'trackerFields', every: MINUTE, readWorld: false, run: (d) => d.trackerFields?.run() },
   ]),
   ...phase('open', [
-    { id: 'parks', readWorld: false, run: (d) => resumeExpiredParks(d) },
-    { id: 'stalls', readWorld: false, run: (d) => d.fleet?.completeExpiredStalls() },
-    { id: 'ejectionExpiries', readWorld: false, run: (d) => d.ejections?.sweepExpiries() },
-    { id: 'retention', readWorld: false, run: (d) => d.retention?.run() },
-    { id: 'recordingRetention', readWorld: false, run: (d) => d.recordingRetention?.run() },
+    { id: 'parks', uses: 'fleet', readWorld: false, run: (d) => resumeExpiredParks(d) },
+    { id: 'stalls', uses: 'fleet', readWorld: false, run: (d) => d.fleet?.completeExpiredStalls() },
+    { id: 'retention', pacesItself: true, readWorld: false, run: (d) => d.retention?.run() },
+    { id: 'recordingRetention', pacesItself: true, readWorld: false, run: (d) => d.recordingRetention?.run() },
   ]),
-  ...phase('afterTasks', [{ id: 'reviewWaits', readWorld: false, run: (d, at) => foldReviewWaits(d, at) }]),
+  ...phase('afterTasks', [{ id: 'reviewWaits', uses: null, readWorld: false, run: (d, at) => foldReviewWaits(d, at) }]),
   ...phase('afterAgents', [
     { id: 'burn', readWorld: false, run: (d, at) => d.burn?.run({ agents: at.agents, tasks: at.tasks }) },
-    { id: 'deadAgents', readWorld: false, run: (d) => d.escalations?.tidyDeadAgents() },
-    { id: 'settledMerges', readWorld: false, run: (d) => d.escalations?.tidySettledMerges() },
-    { id: 'cloneUpkeep', readWorld: false, run: (d, at) => d.cloneUpkeep?.run({ agents: at.agents }) },
+    { id: 'deadAgents', uses: 'escalations', readWorld: false, run: (d) => d.escalations?.tidyDeadAgents() },
+    { id: 'settledMerges', uses: 'escalations', readWorld: false, run: (d) => d.escalations?.tidySettledMerges() },
+    {
+      id: 'cloneUpkeep',
+      pacesItself: true,
+      readWorld: false,
+      run: (d, at) => d.cloneUpkeep?.run({ agents: at.agents }),
+    },
   ]),
   ...phase('afterVerdicts', [
     { id: 'appraisals', readWorld: true, run: (d, at) => d.appraisals?.announce(at.world) },
-    { id: 'areaPaths', readWorld: true, run: (d) => d.areaPaths?.refresh() },
-    { id: 'closedBlocks', readWorld: true, run: (d, at) => d.escalations?.tidyClosedBlocks(at.world) },
+    { id: 'areaPaths', pacesItself: true, readWorld: true, run: (d) => d.areaPaths?.refresh() },
+    {
+      id: 'closedBlocks',
+      uses: 'escalations',
+      readWorld: true,
+      run: (d, at) => d.escalations?.tidyClosedBlocks(at.world),
+    },
   ]),
-  ...phase('afterOrigins', [{ id: 'issueRuns', readWorld: false, run: (d, at) => recordIssueRuns(d, at) }]),
+  ...phase('afterOrigins', [{ id: 'issueRuns', uses: null, readWorld: false, run: (d, at) => recordIssueRuns(d, at) }]),
   ...phase('afterReviews', [
-    { id: 'reviewedElsewhere', readWorld: true, run: (d, at) => askReviewedElsewhere(d, at) },
+    { id: 'reviewedElsewhere', uses: 'reviewProber', readWorld: true, run: (d, at) => askReviewedElsewhere(d, at) },
     { id: 'reviewRoutes', readWorld: false, run: (d, at) => void d.reviewRoutes?.run(at) },
     { id: 'localValidations', readWorld: false, run: (d) => d.localValidations?.sweep() },
     { id: 'localValidationAuto', readWorld: true, run: (d, at) => d.localValidationAuto?.run(at.dispatchWorld) },
+    { id: 'localQueue', readWorld: false, run: (d) => d.localQueue?.run() },
   ]),
   ...phase('afterExecute', [
     { id: 'tickets', readWorld: true, run: (d) => d.tickets?.run() },
     { id: 'localValidationTickets', readWorld: false, run: (d) => d.localValidationTickets?.run() },
+    { id: 'supervisors', readWorld: false, run: (d) => d.supervisors?.run() },
   ]),
 ];
 
@@ -215,13 +249,37 @@ export async function runPulse<P extends PulsePhase>(
   readWorld: boolean,
   mark?: (pass: string | null) => void,
 ): Promise<void> {
+  const ledger = deps.pulseLedger;
   for (const entry of PULSE_PIPELINE) {
     if (entry.phase !== phase) continue;
-    if (entry.readWorld && !readWorld) continue;
+    const skip = skipReason(entry, deps, readWorld, ledger);
+    if (skip !== null) {
+      ledger?.skipped(entry.id, skip);
+      continue;
+    }
     mark?.(entry.id);
+    const started = ledger?.now();
     await entry.run(deps, at);
+    if (ledger !== undefined && started !== undefined) ledger.ran(entry.id, started);
   }
   mark?.(null);
+}
+
+function skipReason(
+  entry: PulseEntry,
+  deps: PulseDeps,
+  readWorld: boolean,
+  ledger: PulseLedger | undefined,
+): Exclude<PulsePassOutcome, 'ran'> | null {
+  if (!passIsOn(entry, deps)) return 'off';
+  if (entry.readWorld && !readWorld) return 'noRead';
+  if (ledger !== undefined && !ledger.due(entry.id, entry.every)) return 'notDue';
+  return null;
+}
+
+function passIsOn(entry: PulseEntry, deps: PulseDeps): boolean {
+  const uses = entry.uses === undefined ? (entry.id as keyof PulseDeps) : entry.uses;
+  return uses === null || deps[uses] !== undefined;
 }
 
 function resumeExpiredParks(deps: PulseDeps): void {

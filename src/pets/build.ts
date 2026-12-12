@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 export interface PetBuildStamp {
   sha: string | null;

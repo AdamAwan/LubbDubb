@@ -12,7 +12,7 @@ import {
 import { recorderOffered, recordingStatus } from '../src/validation/recording.js';
 import type { ExtraMcpServer, Task } from '../src/types.js';
 
-// → docs/spec/32-local-validation.md#the-recording
+// → docs/spec/validation.md#the-recording
 
 const browser = (args: string[]): ExtraMcpServer => ({ key: 'browser', command: 'npx', args });
 const found = bundledPlaywright();

@@ -5,8 +5,9 @@ import type { AgentStatus, Escalation, EscalationContext, EscalationType, WorldS
 import { settledMergeAsks } from '../proposals/settledMerges.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import { blockOf } from './blocked.js';
+import { supervisorMark } from './context.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const DEAD_AGENT_STATUSES: ReadonlySet<AgentStatus> = new Set<AgentStatus>(['done', 'failed', 'killed', 'interrupted']);
 
@@ -20,7 +21,7 @@ interface CreateEscalationInput {
 
 interface AnswerResult {
   escalation: Escalation;
-  routing: 'typed_into_agent' | 'queued_for_dispatch';
+  routing: 'typed_into_agent' | 'queued_for_dispatch' | 'settled_by_event';
 }
 
 export class EscalationInbox extends EventEmitter {
@@ -51,7 +52,8 @@ export class EscalationInbox extends EventEmitter {
     const updated = this.store.escalations.answerEscalation(id, response);
 
     let routing: AnswerResult['routing'] = 'queued_for_dispatch';
-    if (esc.agentId && this.agents.isLive(esc.agentId)) {
+    if (supervisorMark(esc.context) !== null) routing = 'settled_by_event';
+    else if (esc.agentId && this.agents.isLive(esc.agentId)) {
       const typed = this.agents.respond(esc.agentId, response);
       if (typed) routing = 'typed_into_agent';
     }
@@ -73,6 +75,13 @@ export class EscalationInbox extends EventEmitter {
     if (!esc) throw new Error(`Escalation ${id} not found`);
     if (esc.status !== 'open') throw new Error(`Escalation ${id} is already ${esc.status}`);
     const updated = this.store.escalations.restateEscalation(id, prompt, context);
+    this.emit('restated', updated);
+    return updated;
+  }
+
+  /** Moves an open question onto an agent, or off every agent: a dead agent's sweep dismisses only its own. */
+  reassign(id: string, agentId: string | null, context: EscalationContext): Escalation {
+    const updated = this.store.escalations.reassignEscalation(id, agentId, context);
     this.emit('restated', updated);
     return updated;
   }
@@ -121,7 +130,7 @@ export class EscalationInbox extends EventEmitter {
    * Settle every merge ask whose pull request has already left the open set, and
    * withdraw the proposal under it. Run once per pulse, and idempotent.
    *
-   * → docs/spec/07-pull-requests.md#a-merge-ask-outlives-its-pull-request
+   * → docs/spec/pull-requests.md#a-merge-ask-outlives-its-pull-request
    *
    * @public reached through `HarnessDeps.escalations`, a structural seam.
    */
@@ -151,7 +160,7 @@ export class EscalationInbox extends EventEmitter {
    * Settle every open block whose issue has left the open set. Run once per pulse on
    * a fresh read, and idempotent.
    *
-   * → docs/spec/06-issue-pickup.md#blocked-parks-the-goal-for-you
+   * → docs/spec/issue-pickup.md#blocked-parks-the-goal-for-you
    *
    * @public reached through `HarnessDeps.escalations`, a structural seam.
    */

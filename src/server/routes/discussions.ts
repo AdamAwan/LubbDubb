@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import { DISCUSSION_AUTHORS, DISCUSSIONS_OFF } from '../../discussions/discussionFile.js';
 import { readDiscussion } from '../../discussions/related.js';
 import { knownDiscussionSubject } from '../../discussions/subject.js';
@@ -10,7 +11,9 @@ import { goalWatchOutcome, readGoalWatchRecords } from '../stateEnvironmentViews
 import { checked, IssueNumberParams } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md, docs/spec/40-discussions.md#in-the-cockpit
+// → docs/spec/http-api.md, docs/spec/discussions.md#in-the-cockpit
+
+const EntryParams = IssueNumberParams.extend({ id: z.string().min(1) });
 
 export function register(app: FastifyInstance, { system, hub }: RouteContext): void {
   app.get(
@@ -22,7 +25,19 @@ export function register(app: FastifyInstance, { system, hub }: RouteContext): v
     }),
   );
 
-  /** → docs/spec/29-post-deploy-watch.md#discussing-an-outcome */
+  /** → docs/spec/inbox.md#private-until-shared */
+  app.post(
+    '/api/discussions/:number/entries/:id/share',
+    checked({ params: EntryParams }, ({ params, reply }) => {
+      if (!system.discussions.enabled) return reply.code(409).send({ error: DISCUSSIONS_OFF });
+      const shared = system.discussions.share(params.number, params.id.replace(/^\^/, ''));
+      if (!shared.ok) return reply.code(409).send({ error: shared.error });
+      hub.broadcast({ type: 'dirty', sections: ['goals', 'queue'] });
+      return { ok: true, entry: shared.entry, path: shared.path };
+    }),
+  );
+
+  /** → docs/spec/post-merge.md#discussing-an-outcome */
   app.post(
     '/api/discussions/:number/watch-outcome',
     checked({ params: IssueNumberParams }, ({ params, reply }) => {

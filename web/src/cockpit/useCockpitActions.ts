@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import type { AppliedFix } from '../view/needsYou.js';
-import { goalMove, homeTab, POOL_VIEWS } from './place.js';
+import { goalMove, homeTab } from './place.js';
+import { overNeeds } from './needsPlace.js';
 import type { CockpitActions } from './actions.js';
 import type { useNavigation } from './useNavigation.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 type Go = ReturnType<typeof useNavigation>['go'];
 type Refresh = (sections: null) => Promise<void>;
@@ -51,6 +52,7 @@ function cycleActions(then: Then, refresh: Refresh) {
     refresh: () => refresh(null),
     pulse: () => then(api.pulse()),
     clearErrors: () => then(api.clearErrors()),
+    answerFeatureOrder: (n, answer, by) => then(api.answerFeatureSequence(n, answer, by)),
   } satisfies Partial<CockpitActions>;
 }
 
@@ -63,8 +65,6 @@ function agentActions(then: Then, go: Go) {
     liftAgentProfile: (id, profile) => then(api.liftAgentProfile(id, profile)),
     respondAgent: (id, text) => api.respondAgent(id, text).then(() => undefined),
     resumeAgent: (id) => then(api.resumeAgent(id)),
-    ejectAgent: (id, reason) => then(api.ejectAgent(id, reason)),
-    settleEjection: (id, outcome, note) => then(api.settleEjection(id, outcome, note)),
     extendStall: (id) => then(api.extendStall(id)),
   } satisfies Partial<CockpitActions>;
 }
@@ -95,6 +95,8 @@ function issueSettingActions(then: Then) {
     setIssueWatched: (n, watched) => then(api.setIssueWatched(n, watched)),
     setIssueState: (n, state) => then(api.setIssueState(n, state)),
     setGoalPriority: (n, priority) => then(api.setGoalPriority(n, priority)),
+    snoozeGoal: (n, snoozed, until) => then(api.snoozeGoal(n, snoozed, until)),
+    liftCooldown: (n, origins) => then(api.liftCooldown(n, origins)),
     setIssueProfile: (n, profile) => then(api.setIssueProfile(n, profile)),
     setIssueParent: (n, parent) => then(api.setIssueParent(n, parent)),
     setIssueAreaPath: (n, areaPath) => then(api.setIssueAreaPath(n, areaPath)),
@@ -231,30 +233,45 @@ function placeActions(go: Go) {
     hatchEgg: (id) => go({ hatch: id }),
     viewScratchpad: (issueRef) => go({ scratchpad: issueRef }),
     openConfig: (where) => go({ tab: 'config', goal: null, ...where }),
-    openInsights: (where) =>
-      go((current) => {
-        const next = { tab: 'insights' as const, goal: null, ...where };
-        /* A tab only a fleet holds about itself cannot survive a move to the
-           pool, so the scope move carries the reading back to Economics rather
-           than drawing a refusal where a tab used to be. */
-        const view = next.insightsView ?? current.insightsView;
-        const scope = next.insightsScope ?? current.insightsScope;
-        return scope === 'pool' && !POOL_VIEWS.includes(view) ? { ...next, insightsView: 'economics' } : next;
-      }),
+    openInsights: () => go({ tab: 'insights', goal: null }),
     selectGoal: (ref) => go((current) => goalMove(current, ref)),
     openGoalPane: (ref, pane) => go((current) => ({ ...goalMove(current, ref), goalTab: pane })),
     selectPr: (prNumber) =>
-      go((current) => (prNumber === null ? { pr: null } : { pr: prNumber, tab: homeTab(current.tab) })),
+      go((current) =>
+        prNumber === null ? { pr: null } : { ...overNeeds(current.tab), pr: prNumber, tab: homeTab(current.tab) },
+      ),
     openPanel: (panel) => go({ panel }),
     openTab: (next) => go(next === 'features' ? { tab: next, featureCard: null } : { tab: next }),
     openFeature: (featureCard) => go({ tab: 'features', featureCard, panel: null }),
     setTicketQuery: (next) => go(next),
     setFeatureQuery: (next) => go(next),
     showBlendedPets: (petsBlended) => go({ petsBlended }),
-    setWork: (next) => go(next),
+    filterFeed: (feedGoal) =>
+      go({
+        tab: 'feed',
+        goal: null,
+        pr: null,
+        feedGoal,
+        orchView: feedGoal === null ? 'cycles' : 'feed',
+        orchTrace: null,
+      }),
+    openOrchestrator: (orchView) => go({ tab: 'feed', goal: null, pr: null, feedGoal: null, orchView }),
+    openSources: (sourceView) => go({ tab: 'inbox', goal: null, pr: null, sourceView }),
+    openCycle: (orchCycle) => go({ tab: 'feed', orchView: 'cycles', orchCycle }),
+    openTrace: (orchTrace) => go({ tab: 'feed', goal: null, pr: null, agent: null, orchView: 'trace', orchTrace }),
+    openSupervisor: (goal, supervisorView) =>
+      go((current) => ({
+        ...goalMove(current, `issue:${goal}`),
+        goalTab: 'supervisor',
+        supervisorView,
+        supervisorSession: null,
+      })),
+    setSupervisorView: (supervisorView, supervisorSession = null) => go({ supervisorView, supervisorSession }),
+    setNeeds: (next) => go(next),
+    openAsk: (id) => go({ tab: 'needs', needsAsk: id, needsFolded: false }),
     openErrors: (where) => go({ tab: 'errors', goal: null, pr: null, ...where }),
-    setOverviewShape: (overview) => go({ overview }),
     setFeatureMode: (featureMode) => go({ featureMode }),
+    setWatchFilter: (watchFilter) => go({ watchFilter }),
     collapseFeature: (issueNumber, collapsed) =>
       go((current) => ({
         collapsed: collapsed ? [...current.collapsed, issueNumber] : current.collapsed.filter((n) => n !== issueNumber),

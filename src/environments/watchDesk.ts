@@ -14,7 +14,7 @@ import { watchHold } from '../validation/watchAuthoring.js';
 import { openWatchAsks, type WatchAsks } from './watchAsks.js';
 import { exposureCommand } from './readingExtensions.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 interface WatchDeskDeps {
   store: Store;
@@ -62,7 +62,7 @@ export class WatchDesk {
         readings: watchWindowReadings({
           windows: store.watches.listWatchWindows(),
           checks,
-          readings: store.watches.listWatchReadings(),
+          readings: store.watches.listLatestWatchReadings(),
           environments: this.deps.environments,
           waiting: openWatchAsks(store),
         }),
@@ -142,7 +142,7 @@ export class WatchDesk {
     try {
       due = dueWindows({
         windows,
-        readings: store.watches.listWatchReadings(),
+        readings: store.watches.listLatestWatchReadings(),
         watchIntervalMs: this.deps.watchIntervalMs,
         now: this.now(),
       });
@@ -185,7 +185,7 @@ export class WatchDesk {
 
   /**
    * The window to read, or null where the rollout has not reached enough of the environment — in which
-   * case every check is recorded `unknown` and no query is run. → docs/spec/29-post-deploy-watch.md#exposure
+   * case every check is recorded `unknown` and no query is run. → docs/spec/post-merge.md#exposure
    */
   private async exposed(
     environment: EnvironmentConfig,

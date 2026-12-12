@@ -3,7 +3,7 @@ import type { JobSchedule } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const JOB_SCHEDULE_COLUMNS: ColumnMigrations = {
   job_schedules: {},

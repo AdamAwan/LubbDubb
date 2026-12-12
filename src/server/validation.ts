@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-// → docs/spec/16-http-api.md#request-validation
+// → docs/spec/http-api.md#request-validation
 
 interface Refused {
   ok: false;
@@ -94,3 +94,17 @@ export const AcceptanceBody = z.object({
   criterion: requiredText('criterion is required — the text of the criterion being ticked'),
   met: requiredBoolean('met must be true or false'),
 });
+
+/** An optional whole number of at least 1, and at most `max` where given, read from a query string. */
+export function positiveInteger(name: string, max?: number): z.ZodType<number | undefined, unknown> {
+  const message = max === undefined ? `${name} must be a positive whole number` : `${name} must be 1 to ${max}`;
+  return z
+    .string({ error: message })
+    .optional()
+    .refine((raw) => {
+      if (raw === undefined) return true;
+      const n = Number(raw);
+      return /^\d+$/.test(raw) && n >= 1 && (max === undefined || n <= max);
+    }, message)
+    .transform((raw) => (raw === undefined ? undefined : Number(raw)));
+}

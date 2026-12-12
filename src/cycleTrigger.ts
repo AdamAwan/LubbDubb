@@ -1,7 +1,7 @@
 import type { ErrorRecorder } from './errorLog.js';
 import { cycleRan, type CycleReport } from './harness.js';
 
-// → docs/spec/04-harness-cycle.md
+// → docs/spec/pulse.md
 
 const DEBOUNCE_MS = 250;
 

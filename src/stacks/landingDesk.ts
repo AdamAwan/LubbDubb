@@ -4,7 +4,7 @@ import type { ErrorRecorder } from '../errorLog.js';
 import type { PullRequest, StackLanding } from '../types.js';
 import { settleLandings } from './landing.js';
 
-// → docs/spec/07-pull-requests.md
+// → docs/spec/pull-requests.md
 
 interface SettleWorld {
   pullRequests: PullRequest[];

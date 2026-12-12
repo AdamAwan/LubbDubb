@@ -34,9 +34,9 @@ import { buildTools } from '../src/mcp/tools.js';
 import { DISPATCH_RULES } from '../src/dispatcher/rules.js';
 import { buildApp } from '../src/server/app.js';
 import { escalationTypeForAsk } from '../src/escalation/context.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { FakeStreamSpawner } from './support/fakeStream.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import type { Agent, Issue, PullRequest, WorldSnapshot } from '../src/types.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { repoPath, repoText } from './support/paths.js';
@@ -127,6 +127,16 @@ test('the permission backstop tool is wired only alongside the channel it lives 
     assert.equal(disabled.includes('--permission-prompt-tool'), false);
     const on = build({ mcpConfigPath: '/tmp/agent.json', permissionPromptTool: PERMISSION_PROMPT_TOOL });
     assert.equal(on[on.indexOf('--permission-prompt-tool') + 1], PERMISSION_PROMPT_TOOL);
+    const bypass = build({
+      mcpConfigPath: '/tmp/agent.json',
+      permissionPromptTool: PERMISSION_PROMPT_TOOL,
+      permissionMode: 'bypassPermissions',
+    });
+    assert.equal(
+      bypass.includes('--permission-prompt-tool'),
+      false,
+      'never consulted under bypass, only races (#1156)',
+    );
   }
 });
 
@@ -454,7 +464,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -466,7 +475,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
 function build(overrides: Record<string, unknown> = {}): System {
   return buildSystem(testConfig(overrides), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
@@ -713,6 +721,10 @@ test('escalate parks the agent with structure the sentinel could never carry', a
     kind: 'choose',
     options: ['Auth0', 'Cognito', 'roll our own'],
     detail: 'The repo has stubs for two of these.',
+    why_you: 'The spec names no provider and both are wired',
+    blocking: 'Parts B and C build on the auth module',
+    situation: 'Login needs a provider and the repo has stubs for Auth0 and Cognito.',
+    expected: 'Pick a provider',
   });
   assert.equal(res.isError, false);
   assert.equal((JSON.parse(res.text) as { parked: boolean }).parked, true);
@@ -724,19 +736,33 @@ test('escalate parks the agent with structure the sentinel could never carry', a
   assert.deepEqual(esc!.context.options, ['Auth0', 'Cognito', 'roll our own']);
   assert.equal(esc!.context.detail, 'The repo has stubs for two of these.');
   assert.equal(esc!.context.originRef, 'issue:12');
+  assert.equal(esc!.context.whyYou, 'The spec names no provider and both are wired');
+  assert.equal(esc!.context.blocking, 'Parts B and C build on the auth module');
+  assert.equal(esc!.context.situation, 'Login needs a provider and the repo has stubs for Auth0 and Cognito.');
+  assert.equal(esc!.context.expected, 'Pick a provider');
   assert.equal(system.store.agents.getAgent(agent.id)?.status, 'waiting');
   system.store.close();
 });
 
 test('escalate and the WAITING sentinel converge on one park, in either order', async () => {
   for (const toolFirst of [true, false]) {
-    const backend = new FakePtyBackend();
-    const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} });
+    const backend = new FakeStreamSpawner();
+    const system = buildSystem(testConfig(), {
+      worktrees: new FakeWorktreeManager(),
+      streamSpawner: backend.spawn,
+      errorMirror: () => {},
+    });
     const agent = spawnAgent(system, 'issue:12');
 
-    const sentinel = (): void => backend.last().emit('@@LUBBDUBB_WAITING:Which auth provider?@@');
+    const sentinel = (): void => backend.last().print('@@LUBBDUBB_WAITING:Which auth provider?@@');
     const tool = async (): Promise<unknown> =>
-      callTool(system, agent, 'escalate', { question: 'Which auth provider?', options: ['Auth0', 'Cognito'] });
+      callTool(system, agent, 'escalate', {
+        question: 'Which auth provider?',
+        options: ['Auth0', 'Cognito'],
+        why_you: 'The spec does not say',
+        situation: 'The spec leaves this open.',
+        expected: 'Pick one',
+      });
 
     if (toolFirst) {
       await tool();
@@ -756,12 +782,22 @@ test('answering releases the park, so the next question is a fresh one', async (
   const system = build();
   const agent = spawnAgent(system, 'issue:12');
 
-  await callTool(system, agent, 'escalate', { question: 'First?' });
+  await callTool(system, agent, 'escalate', {
+    question: 'First?',
+    why_you: 'The spec does not say',
+    situation: 'The spec leaves this open.',
+    expected: 'Pick one',
+  });
   const first = system.store.escalations.listOpenEscalations()[0]!;
   system.escalations.answer(first.id, 'yes');
   assert.equal(system.store.agents.getAgent(agent.id)?.status, 'running');
 
-  await callTool(system, agent, 'escalate', { question: 'Second?' });
+  await callTool(system, agent, 'escalate', {
+    question: 'Second?',
+    why_you: 'The spec does not say',
+    situation: 'The spec leaves this open.',
+    expected: 'Pick one',
+  });
   const open = system.store.escalations.listOpenEscalations();
   assert.equal(open.length, 1);
   assert.equal(open[0]!.prompt, 'Second?', 'the latch does not swallow a later, genuinely new ask');
@@ -771,12 +807,16 @@ test('answering releases the park, so the next question is a fresh one', async (
 test('a whitelisted escalate is auto-answered and says so rather than implying a human saw it', async () => {
   const system = buildSystem(testConfig({ whitelistedApprovals: [{ match: 'run the tests', response: 'yes' }] }), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
   const agent = spawnAgent(system, 'issue:12');
 
-  const res = await callTool(system, agent, 'escalate', { question: 'May I run the tests?' });
+  const res = await callTool(system, agent, 'escalate', {
+    question: 'May I run the tests?',
+    why_you: 'The spec does not say',
+    situation: 'The spec leaves this open.',
+    expected: 'Pick one',
+  });
   const payload = JSON.parse(res.text) as { parked: boolean; escalationId: string | null };
   assert.equal(payload.parked, false);
   assert.equal(payload.escalationId, null);
@@ -790,6 +830,34 @@ test('escalate refuses an empty question instead of parking on nothing', async (
   const agent = spawnAgent(system, 'issue:12');
   const res = await callTool(system, agent, 'escalate', { question: '   ' });
   assert.equal(res.isError, true);
+  assert.deepEqual(system.store.escalations.listOpenEscalations(), []);
+  assert.equal(system.store.agents.getAgent(agent.id)?.status, 'running');
+  system.store.close();
+});
+
+test('escalate refuses a question that does not say why a person is needed, or runs past one line', async () => {
+  const system = build();
+  const agent = spawnAgent(system, 'issue:12');
+  const bare = await callTool(system, agent, 'escalate', { question: 'Which provider?' });
+  assert.equal(bare.isError, true);
+  assert.match(bare.text, /why_you is required/);
+  const long = await callTool(system, agent, 'escalate', { question: 'Which?\nAnd why?', why_you: 'Spec is silent' });
+  assert.equal(long.isError, true);
+  assert.match(long.text, /one line/);
+  assert.deepEqual(system.store.escalations.listOpenEscalations(), []);
+  system.store.close();
+});
+
+test('escalate refuses a question that does not say what the issue is or what the person must do', async () => {
+  const system = build();
+  const agent = spawnAgent(system, 'issue:12');
+  const why = { question: 'Which provider?', why_you: 'Spec is silent' };
+  const noIssue = await callTool(system, agent, 'escalate', why);
+  assert.equal(noIssue.isError, true);
+  assert.match(noIssue.text, /situation is required/);
+  const noAsk = await callTool(system, agent, 'escalate', { ...why, situation: 'Login needs a provider.' });
+  assert.equal(noAsk.isError, true);
+  assert.match(noAsk.text, /expected is required/);
   assert.deepEqual(system.store.escalations.listOpenEscalations(), []);
   assert.equal(system.store.agents.getAgent(agent.id)?.status, 'running');
   system.store.close();
@@ -983,13 +1051,17 @@ test('an over-long note is stored trimmed and the agent is told, rather than los
 });
 
 test('silence is not "no progress": an agent that never notes leaves the card as it was', async () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} });
+  const backend = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), {
+    worktrees: new FakeWorktreeManager(),
+    streamSpawner: backend.spawn,
+    errorMirror: () => {},
+  });
   const { app } = await buildApp(system);
   const agent = spawnAgent(system, 'issue:12');
 
-  backend.last().emit('Running tests…\n');
-  backend.last().emit('@@LUBBDUBB_DONE@@');
+  backend.last().print('Running tests…\n');
+  backend.last().print('@@LUBBDUBB_DONE@@');
   assert.equal(system.store.agents.getAgent(agent.id)!.status, 'done');
 
   const snap = (await (await app.inject({ method: 'GET', url: '/api/state' })).json()) as {
@@ -1140,8 +1212,12 @@ test('the ordinary answer route refuses a permission request and names the one t
 });
 
 test('a system that never listened still mints credentials but wires no config path', () => {
-  const backend = new FakePtyBackend();
-  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), backend, errorMirror: () => {} });
+  const backend = new FakeStreamSpawner();
+  const system = buildSystem(testConfig(), {
+    worktrees: new FakeWorktreeManager(),
+    streamSpawner: backend.spawn,
+    errorMirror: () => {},
+  });
   const agent = spawnAgent(system, 'issue:12');
   assert.ok(system.mcp.session(agent.id));
   assert.equal(backend.spawned[backend.spawned.length - 1]!.args.includes('--mcp-config'), false);
@@ -1150,11 +1226,13 @@ test('a system that never listened still mints credentials but wires no config p
 
 test('a listening channel is actually threaded onto the launch (--mcp-config + backstop)', async () => {
   const launches: string[][] = [];
-  const spawner: Spawner = (_command, args) => {
+  const envs: NodeJS.ProcessEnv[] = [];
+  const spawner: Spawner = (_command, args, opts) => {
     launches.push(args);
+    envs.push(opts.env);
     return new SilentChild();
   };
-  const system = buildSystem(testConfig({ agentMode: 'stream' }), {
+  const system = buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
     streamSpawner: spawner,
     errorMirror: () => {},
@@ -1166,6 +1244,11 @@ test('a listening channel is actually threaded onto the launch (--mcp-config + b
     assert.equal(args.includes('--mcp-config'), true, 'the minted config path is forwarded onto the launch');
     assert.equal(args[args.indexOf('--allowedTools') + 1], ALLOWED_MCP_TOOLS.join(','));
     assert.equal(args[args.indexOf('--permission-prompt-tool') + 1], PERMISSION_PROMPT_TOOL);
+    assert.equal(
+      envs[envs.length - 1]!.MCP_CONNECTION_NONBLOCKING,
+      'false',
+      'the bridge is listed before the flag is checked (#1156)',
+    );
   } finally {
     await system.mcp.close();
     system.store.close();

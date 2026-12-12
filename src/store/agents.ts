@@ -12,8 +12,9 @@ import type {
 } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
+import { RowList, type HeldRow } from './rowList.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const AGENT_COLUMNS: ColumnMigrations = {
   agents: {
@@ -37,7 +38,22 @@ const LIVE: Agent['status'][] = ['starting', 'running', 'waiting'];
 const LIVE_SQL = `(${LIVE.map((s) => `'${s}'`).join(', ')})`;
 
 export class AgentStore {
-  constructor(private readonly ctx: StoreContext) {}
+  private readonly held: RowList<Agent>;
+
+  constructor(private readonly ctx: StoreContext) {
+    this.held = new RowList(ctx.db, {
+      all: () =>
+        (ctx.prep(`SELECT rowid, * FROM agents ORDER BY started_at DESC, rowid ASC`).all() as HeldAgentRow[]).map(
+          heldAgent,
+        ),
+      one: (id) => {
+        const row = ctx.prep(`SELECT rowid, * FROM agents WHERE id=?`).get(id) as HeldAgentRow | undefined;
+        return row === undefined ? undefined : heldAgent(row);
+      },
+      before: (a, b) =>
+        a.value.startedAt > b.value.startedAt || (a.value.startedAt === b.value.startedAt && a.rowid < b.rowid),
+    });
+  }
 
   createAgent(input: {
     taskId: string;
@@ -74,6 +90,7 @@ export class AgentStore {
          VALUES (@id, @taskId, @status, @cwd, @pid, @waitingReason, @sessionId, @startedAt, @endedAt)`,
       )
       .run(agent);
+    this.held.changed(agent.id);
     return agent;
   }
 
@@ -84,18 +101,33 @@ export class AgentStore {
     this.ctx
       .prep(`UPDATE agents SET status=@status, pid=@pid, waiting_reason=@waitingReason, ended_at=@endedAt WHERE id=@id`)
       .run({ id, status: next.status, pid: next.pid, waitingReason: next.waitingReason, endedAt: next.endedAt });
+    this.held.changed(id);
   }
 
   setAgentResumed(id: string, at: string | null): void {
     this.ctx.prep(`UPDATE agents SET resumed_at=? WHERE id=?`).run(at, id);
+    this.held.changed(id);
   }
 
   countAgentResumeAttempt(id: string): number {
     const row = this.ctx
       .prep(`UPDATE agents SET resume_attempts=COALESCE(resume_attempts,0)+1 WHERE id=? RETURNING resume_attempts`)
       .get(id) as { resume_attempts: number } | undefined;
+    this.held.changed(id);
     if (!row) throw new Error(`Agent ${id} not found`);
     return row.resume_attempts;
+  }
+
+  /** The latest moment the agent was known to be doing anything: its end, its last note or its last usage. */
+  lastSeenAt(id: string): string | null {
+    const row = this.ctx
+      .prep(
+        `SELECT MAX(COALESCE(a.ended_at, ''), COALESCE(a.noted_at, ''),
+                    COALESCE((SELECT MAX(u.at) FROM usage_events u WHERE u.agent_id = a.id), '')) AS at
+         FROM agents a WHERE a.id = ?`,
+      )
+      .get(id) as { at: string } | undefined;
+    return row === undefined || row.at === '' ? null : row.at;
   }
 
   getAgent(id: string): Agent | null {
@@ -104,8 +136,7 @@ export class AgentStore {
   }
 
   listAgents(): Agent[] {
-    const rows = this.ctx.prep(`SELECT * FROM agents ORDER BY started_at DESC, rowid ASC`).all() as AgentRow[];
-    return rows.map(rowToAgent);
+    return this.held.list();
   }
 
   /**
@@ -115,6 +146,7 @@ export class AgentStore {
    */
   countAgentStep(id: string): void {
     this.ctx.prep(`UPDATE agents SET steps = COALESCE(steps, 0) + 1 WHERE id=?`).run(id);
+    this.held.changed(id);
   }
 
   recordAgentUsage(id: string, usage: AgentUsage): void {
@@ -135,6 +167,7 @@ export class AgentStore {
                 num_turns=@numTurns WHERE id=@id`,
       )
       .run({ id, ...next });
+    this.held.changed(id);
     const delta = Math.max(0, (usage.costUsd ?? 0) - (existing.costUsd ?? 0));
     if (delta > 0) {
       this.ctx.prep(`INSERT INTO usage_events (agent_id, cost_usd, at) VALUES (?,?,?)`).run(id, delta, this.ctx.now());
@@ -144,6 +177,7 @@ export class AgentStore {
   recordAgentNote(id: string, note: string): string {
     const at = this.ctx.now();
     const changed = this.ctx.prep(`UPDATE agents SET note=?, noted_at=? WHERE id=?`).run(note, at, id).changes;
+    this.held.changed(id);
     if (changed === 0) throw new Error(`Agent ${id} not found`);
     return at;
   }
@@ -294,12 +328,12 @@ export class AgentStore {
            FROM agent_files f
            JOIN agents a ON a.id = f.agent_id
            JOIN tasks t ON t.id = a.task_id
-           WHERE t.kind = 'code' AND (t.origin_ref = ? OR t.origin_ref LIKE ?)
+           WHERE t.kind = 'code' AND (t.origin_ref = ? OR (t.origin_ref >= ? AND t.origin_ref < ?))
          )
          WHERE rn = 1
          ORDER BY created_at DESC, path ASC`,
       )
-      .all(goalRef, `${goalRef}:%`) as { path: string; origin_ref: string; created_at: string }[];
+      .all(goalRef, `${goalRef}:`, `${goalRef};`) as { path: string; origin_ref: string; created_at: string }[];
     return rows.map((r) => ({ path: r.path, originRef: r.origin_ref, createdAt: r.created_at }));
   }
 
@@ -392,6 +426,12 @@ interface AgentFileRow {
   tool: string | null;
   promoted: number;
   created_at: string;
+}
+
+type HeldAgentRow = AgentRow & { rowid: number };
+
+function heldAgent(r: HeldAgentRow): HeldRow<Agent> {
+  return { id: r.id, rowid: r.rowid, value: rowToAgent(r) };
 }
 
 function rowToAgent(r: AgentRow): Agent {

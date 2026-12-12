@@ -5,7 +5,7 @@ import { DEFAULT_MCP_ARGS_RETENTION_DAYS } from '../store/mcpCalls.js';
 import { toolCallFrame } from './protocol.js';
 import type { JsonRpcRequest, JsonRpcResponse } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export interface McpCallLog {
   record(input: McpCallInput): void;

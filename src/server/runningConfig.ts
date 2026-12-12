@@ -11,7 +11,7 @@ import {
   type ConfigFieldType,
 } from '../config/configFields.js';
 
-// → docs/spec/02-configuration.md
+// → docs/spec/configuration.md
 
 export interface RunningConfigEntry {
   path: string;
@@ -35,6 +35,7 @@ export interface RunningConfigGroup {
 }
 
 const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
+  { title: 'Supervisor', keys: ['supervisor', 'priorities', 'standup', 'signals', 'sources', 'skillPlugin'] },
   {
     title: 'Dispatch',
     keys: [
@@ -55,13 +56,9 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
   {
     title: 'Agents',
     keys: [
-      'agentMode',
       'agentPermissionMode',
       'agentModels',
       'agentAllowedTools',
-      'agentPromptDelayMs',
-      'agentSubmitDelayMs',
-      'agentWaitingPatterns',
       'agentStallNudges',
       'agentStallParkMs',
       'agentStallExtendMs',
@@ -69,6 +66,7 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
       'agentResumeAttempts',
       'mcpArgsRetentionDays',
       'historyRetentionDays',
+      'decisionRetentionDays',
       'recordingRetentionDays',
       'whitelistedApprovals',
       'claudeCommand',
@@ -107,12 +105,14 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
     title: 'Features',
     keys: [
       'featureBoard',
+      'inbox',
       'planning',
       'validation',
-      'ejection',
       'review',
+      'prAnswers',
       'botPrs',
       'lessons',
+      'insights',
       'reviewAreas',
       'spendBurn',
       'runway',
@@ -122,6 +122,7 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
       'listen',
       'localRun',
       'localValidation',
+      'localQueue',
       'environments',
       'environmentProbeIntervalMs',
       'environmentHealthIntervalMs',
@@ -143,8 +144,10 @@ const GROUPS: readonly { title: string; keys: readonly (keyof Config)[] }[] = [
       'deskRoot',
       'attachmentRoot',
       'validationRoot',
+      'scriptsDir',
       'localRunRoot',
       'discussionsDir',
+      'inboxTeams',
       'promptTemplatesDir',
       'extensions',
       'docsFolderPrefix',

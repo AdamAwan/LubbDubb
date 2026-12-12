@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { ValidationCheckActor, ValidationCheckState, ValidationStep, ValidationStepKind } from '../types.js';
 import { Collapsible } from './collapsible.js';
 
-// → docs/spec/20-validation.md#the-check, docs/spec/17-cockpit.md
+// → docs/spec/validation.md#the-check, docs/spec/cockpit.md
 
 /**
  * A check's steps, in the one shape both surfaces can hand over. The proposal carries less than the
@@ -27,7 +27,7 @@ interface CheckStepView {
  * A check is proposed on one card and run on another, days apart, and until this existed each surface
  * had grown its own vocabulary for the same three fields — *Do* against *(nothing)*, *Expect* against
  * *Passes when*, *Test plan* against an unlabelled list — with a reader left to work out that they
- * were looking at the same thing twice. → docs/spec/20-validation.md#the-check
+ * were looking at the same thing twice. → docs/spec/validation.md#the-check
  *
  */
 /**
@@ -39,7 +39,7 @@ interface CheckStepView {
  * `declined` and `waived` sat beside each other meaning two different things with no way to tell
  * which from the words. And `captured` — the one state that is *asking* for something — named the
  * mechanism that produced it rather than the thing it wants, which is somebody's eyes.
- * → docs/spec/20-validation.md#states
+ * → docs/spec/validation.md#states
  *
  * @public the labels every surface draws a check's state through
  */
@@ -69,7 +69,7 @@ const CHECK_WORDS = {
 /**
  * Who carries one step, in the one word each surface uses for it. `deferred` is the only distinction
  * worth a second word: a person's step *inside* the run stops it where it stands, and a person's step
- * afterwards does not. → docs/spec/20-validation.md#who-carries-a-step
+ * afterwards does not. → docs/spec/validation.md#who-carries-a-step
  */
 function stepWho(step: CheckStepView): string {
   if (step.actor === 'fleet') return CHECK_WORDS.fleet;
@@ -144,7 +144,7 @@ export function CheckDetail({
 }: {
   /**
    * Why this check is the right proof of its criteria, in its author's one line. Null is none written
-   * and draws nothing. → docs/spec/20-validation.md#rationale
+   * and draws nothing. → docs/spec/validation.md#rationale
    */
   rationale?: string | null;
   doing: ReactNode;
@@ -160,7 +160,7 @@ export function CheckDetail({
   /**
    * What a pass has to hand back, where the check's author demanded it. Null is *none demanded* and
    * draws nothing — the ordinary case, and the row must not grow a gutter label for it.
-   * → docs/spec/20-validation.md#proof
+   * → docs/spec/validation.md#proof
    */
   proof?: ReactNode;
   meta?: ReactNode;

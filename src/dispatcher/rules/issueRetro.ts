@@ -3,7 +3,7 @@ import { retroMissAskNote, retroOrigin } from '../../retro/retro.js';
 import { issueOrigin } from '../../plans/planning.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `issue-retro`)
+// → docs/spec/dispatch.md (rule `issue-retro`)
 
 export function issueRetro(s: StageContext): void {
   const { ctx } = s;

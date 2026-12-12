@@ -3,7 +3,7 @@ import { liveChecks, validationVerdict } from '../validation/verdict.js';
 import { partOutcomeKind, planProgress } from './parts.js';
 import { prRef, type PrRefStyle } from '../pr/prRef.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export function renderPlanComment(
   plan: Plan,

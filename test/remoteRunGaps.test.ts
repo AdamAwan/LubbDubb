@@ -5,7 +5,7 @@ import { arrivalSheetStep } from '../src/environments/watchWindow.js';
 import { remoteRunGaps } from '../web/src/view/validatePane.js';
 import type { CockpitEnvironment, GoalArrival, GoalEnvironmentReachView, RemoteSheetView } from '../src/wire.js';
 
-// → docs/spec/36-remote-validation.md#when-there-is-no-sheet, docs/spec/17-cockpit.md#the-validate-pane
+// → docs/spec/remote-validation.md#when-there-is-no-sheet, docs/spec/cockpit.md#the-validate-pane
 
 const NOW = '2025-01-01T00:00:00.000Z';
 

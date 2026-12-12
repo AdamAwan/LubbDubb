@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import type { McpCall, McpCallInput } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export class McpCallStore {
   private lastCompactedAt: number | null = null;
@@ -58,20 +58,6 @@ export class McpCallStore {
       .prep(`SELECT * FROM mcp_calls WHERE created_at >= ? ORDER BY created_at ASC, rowid ASC`)
       .all(since) as McpCallRow[];
     return rows.map(rowToCall);
-  }
-
-  lastMcpCallByTool(): Map<string, string> {
-    const rows = this.ctx
-      .prep(`SELECT channel, tool, MAX(created_at) AS last FROM mcp_calls GROUP BY channel, tool`)
-      .all() as { channel: string; tool: string; last: string }[];
-    return new Map(rows.map((r) => [`${r.channel}:${r.tool}`, r.last]));
-  }
-
-  countMcpCallsByAgent(): Map<string, number> {
-    const rows = this.ctx
-      .prep(`SELECT agent_id AS agentId, COUNT(*) AS n FROM mcp_calls WHERE agent_id IS NOT NULL GROUP BY agent_id`)
-      .all() as { agentId: string; n: number }[];
-    return new Map(rows.map((r) => [r.agentId, r.n]));
   }
 }
 

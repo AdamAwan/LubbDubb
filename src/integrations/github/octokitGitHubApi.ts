@@ -26,7 +26,7 @@ import type {
   GitHubApi,
 } from './githubApi.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const RESOLVE_THREAD_MUTATION = `
   mutation ($threadId: ID!) {
@@ -402,6 +402,10 @@ export class OctokitGitHubApi implements GitHubApi {
 
   async closeIssue(number: number, reason: 'completed' | 'not_planned'): Promise<void> {
     await this.octokit.issues.update({ ...this.base, issue_number: number, state: 'closed', state_reason: reason });
+  }
+
+  async updateIssue(number: number, fields: { title?: string; body?: string }): Promise<void> {
+    await this.octokit.issues.update({ ...this.base, issue_number: number, ...fields });
   }
 
   async reopenIssue(number: number): Promise<void> {

@@ -4,9 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 import type { DispatchContext } from '../src/dispatcher/dispatcher.js';
@@ -515,6 +514,9 @@ function planRow(over: Partial<Plan> = {}): Plan {
     evidence: [],
     document: null,
     watchHint: null,
+    conflicts: null,
+    featureReview: null,
+    featureCheck: null,
     statusCommentRef: null,
     createdAt: NOW,
     updatedAt: NOW,
@@ -630,7 +632,6 @@ function systemWith(planning: boolean): { system: System } {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
@@ -639,7 +640,6 @@ function systemWith(planning: boolean): { system: System } {
     maxConcurrentAgents: 3,
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     errorMirror: () => {},
   });

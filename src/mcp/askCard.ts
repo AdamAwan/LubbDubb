@@ -5,7 +5,7 @@ import { issueAddress, prAddress } from '../asks/lines.js';
 import type { AskInputs } from '../asks/queue.js';
 import { PART_GROUP_WORD } from '../plans/partGroup.js';
 
-// → docs/spec/11-mcp-tools.md#the-card
+// → docs/spec/tool-channel.md#the-card
 
 const kindOf = (kind: AskKind) => ({ label: KIND_LABEL[kind], symbol: KIND_SYMBOL[kind], tone: KIND_TONE[kind] });
 

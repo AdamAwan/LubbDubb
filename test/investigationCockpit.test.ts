@@ -73,6 +73,7 @@ function workable(): IssueAppraisal {
     parentSettledAt: null,
     proposedAreaPath: null,
     areaPathSettledAt: null,
+    kind: null,
     agentId: null,
     taskId: null,
     commentRef: null,
@@ -202,11 +203,9 @@ function view(state: CockpitView['state']): CockpitView {
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 }
 

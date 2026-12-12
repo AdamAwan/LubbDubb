@@ -1,6 +1,6 @@
 export const APP_ERROR_TRIAGE_SCHEMA = `
 -- One batch of moved, unlinked app error groups put in front of one read-only
--- triage agent (docs/spec/39-app-errors.md#agent-triage). Opened by
+-- triage agent (docs/spec/app-errors.md#agent-triage). Opened by
 -- AppErrorTriageDesk, automatically or on an operator's Triage press; claimed by
 -- the dispatch that starts its agent, and settled once that agent's task is no
 -- longer active. The briefing is assembled once, when the run opens.
@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS app_error_triage_runs (
 -- At most one run open at a time: the lock is the index, across a restart.
 CREATE UNIQUE INDEX IF NOT EXISTS app_error_triage_runs_open
   ON app_error_triage_runs ((1)) WHERE status IN ('pending', 'dispatched');
+
+-- The newest run, and the day's automatic runs, without reading every briefing.
+CREATE INDEX IF NOT EXISTS app_error_triage_runs_created
+  ON app_error_triage_runs (created_at);
 
 -- One verdict per episode: a group, the state it moved into and the instant that
 -- episode is anchored at ('' for a spike with no deploy on record). A group that

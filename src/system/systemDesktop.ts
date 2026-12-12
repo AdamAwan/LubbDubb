@@ -14,7 +14,7 @@ import { snapshotRemoteSheets } from '../server/stateEnvironmentViews.js';
 import type { Foundation, LateBinding } from './systemFoundation.js';
 import type { Listener } from '../listen/listener.js';
 
-// → docs/spec/11-mcp-tools.md#the-desktop-channel
+// → docs/spec/tool-channel.md#the-desktop-channel
 
 export function buildDesktop(
   config: Config,
@@ -37,7 +37,6 @@ export function buildDesktop(
     escalations: () => late.get().escalations,
     permissions: () => late.get().permissions,
     recovery: () => late.get().recovery,
-    ejections: () => late.get().ejections,
     agents: () => late.get().agents,
     filing: () => late.get().filing,
     briefConfig: () => config,
@@ -83,7 +82,7 @@ export function desktopRemoteValidation(
       ),
     give: (goalRef, environment) => remoteIntents.give(goalRef, environment),
     press: (goalRef, environment) => remoteRuns.press(goalRef, environment),
-    cancel: (environment) => remoteRuns.cancel(environment, null),
+    cancel: (goalRef, environment) => remoteRuns.cancel(goalRef, environment),
     prepareTenant: (environment) => remoteRuns.beginPrepareTenant(environment),
     tenantSteps: (environment) => {
       const env = config.environments.find((e) => e.name === environment);

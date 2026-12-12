@@ -7,7 +7,7 @@ import { relTime } from './util.js';
 import { Panel } from './panel.js';
 import { BareButton } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function PetsCollection({
   pets,

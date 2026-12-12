@@ -2,7 +2,7 @@ import type { PetRarity, PetSpecies, PetStage } from '../types.js';
 import { ADULTS } from './adultSprites.js';
 import { JUVENILES } from './juvenileSprites.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 const HATCHLINGS: Record<PetRarity, readonly string[]> = {
   common: ['..oooo..', '.oOOOOo.', 'oOhOOhOo', 'oOeOOeOo', 'oOOOOOOo', 'oOOmmOOo', '.oOOOOo.', '..oooo..'],

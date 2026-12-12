@@ -14,9 +14,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/server/app.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { gitRepo } from './support/gitRepo.js';
@@ -206,14 +205,14 @@ test('scope drift reports writes outside a declared prefix, and nothing for an u
     file('agent-1', 'src/store/plans.ts'),
     file('agent-1', 'src/system.ts'),
     file('agent-1', 'src/storefront/x.ts'),
-    file('agent-1', 'docs/spec/14-persistence.md'),
+    file('agent-1', 'docs/spec/store.md'),
     file('agent-2', 'anything/at/all.ts'),
   ];
 
-  const drift = planScopeDrift(12, [declared, silent], tasks, files);
+  const drift = planScopeDrift(tasks, files)(12, [declared, silent]);
   assert.equal(drift.length, 1);
   assert.equal(drift[0]?.partId, declared.id);
-  assert.deepEqual(drift[0]?.paths, ['src/storefront/x.ts', 'docs/spec/14-persistence.md']);
+  assert.deepEqual(drift[0]?.paths, ['src/storefront/x.ts', 'docs/spec/store.md']);
 });
 
 test('the four spellings of the repository are one declaration, and none of them drift', () => {
@@ -222,7 +221,7 @@ test('the four spellings of the repository are one declaration, and none of them
   for (const touches of [['.'], ['./'], ['/'], [''], [' . ']]) {
     const declared = part('sweep', { touches });
     assert.deepEqual(
-      planScopeDrift(12, [declared], tasks, files),
+      planScopeDrift(tasks, files)(12, [declared]),
       [],
       `${JSON.stringify(touches)} declares the repository, so nothing is outside it`,
     );
@@ -233,7 +232,7 @@ test('scope drift reads every agent a part had, not only its last', () => {
   const declared = part('schema', { touches: ['src/store/'] });
   const tasks: Task[] = [task('issue:12:part:schema', 'agent-1'), task('issue:12:part:schema', 'agent-2')];
   const files: AgentFile[] = [file('agent-1', 'src/wire.ts'), file('agent-2', 'src/store/plans.ts')];
-  assert.deepEqual(planScopeDrift(12, [declared], tasks, files)[0]?.paths, ['src/wire.ts']);
+  assert.deepEqual(planScopeDrift(tasks, files)(12, [declared])[0]?.paths, ['src/wire.ts']);
 });
 
 test('acceptance splits on lines, strips list markers and folds in the ticks', () => {
@@ -279,6 +278,9 @@ test('the status comment carries the planner narrative, folded, once there is on
     document: '# Why\n\nBecause.',
     discussing: false,
     watchHint: null,
+    conflicts: null,
+    featureReview: null,
+    featureCheck: null,
     statusCommentRef: null,
     createdAt: '2026-08-01T00:00:00.000Z',
     updatedAt: '2026-08-01T00:00:00.000Z',
@@ -463,14 +465,12 @@ async function buildTestApp(): Promise<{ system: System; app: FastifyInstance }>
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
     heartbeatIntervalMs: 999_999,
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     worktrees: new FakeWorktreeManager(),
     errorMirror: () => {},

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseByteRange } from '../src/server/byteRange.js';
 
-// → docs/spec/16-http-api.md#byte-ranges
+// → docs/spec/http-api.md#byte-ranges
 
 test('a single byte range is read, clamped to the file, and anything else serves the whole file', () => {
   assert.deepEqual(parseByteRange('bytes=0-99', 1000), { start: 0, end: 99 });

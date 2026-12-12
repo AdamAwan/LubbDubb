@@ -2,7 +2,7 @@ import type { Agent, AppState, OpenPullRequest, PullRequest, TaskSummary } from 
 import type { NeedKind, NeedRow } from './needsYou.js';
 import { closedPrs, goalNumber, goalOfPr, standsFor } from './goalRefs.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 type HoldCourt = 'you' | 'fleet' | 'world';
 

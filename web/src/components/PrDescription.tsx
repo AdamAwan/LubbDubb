@@ -13,7 +13,7 @@ import { DesktopLink } from './DesktopLink.js';
 import { relTime } from './util.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written
+// → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written
 
 /**
  * The four questions, as hints under the field.
@@ -99,7 +99,7 @@ function Checked({
           ))}
         </ul>
       )}
-      {/* → docs/spec/07-pull-requests.md#leaving-it-as-is */}
+      {/* → docs/spec/pull-request-descriptions.md#leaving-it-as-is */}
       {version.findings.length > 0 && version.dismissedAt === null && (
         <div className="cn-desc-presses">
           <AsyncButton usage="pr-description.waive" ghost onClick={onDismiss}>
@@ -115,6 +115,12 @@ interface Reading {
   /** The part this pull request carries, or null for one that is not a part's. */
   originRef: string | null;
   current: PrDescriptionVersion | null;
+  /**
+   * How many versions this pull request has had. Counted here rather than read off
+   * `current.version`, which counts the part's whole chain across its pull requests.
+   * → docs/spec/pull-request-descriptions.md#the-chain
+   */
+  rewrites: number;
   /** The body the agent sent to `open_pr`, kept as a draft, or null where it sent none. */
   draft: PrDescriptionDraft | null;
 }
@@ -129,7 +135,12 @@ function usePrDescription(prNumber: number): { reading: Reading; reload: () => P
   const read = useCallback(async (): Promise<Reading | null> => {
     try {
       const answer = await api.getPrDescription(prNumber);
-      return { originRef: answer.originRef, current: answer.current, draft: answer.draft ?? null };
+      return {
+        originRef: answer.originRef,
+        current: answer.current,
+        rewrites: answer.versions.length,
+        draft: answer.draft ?? null,
+      };
     } catch {
       return null;
     }
@@ -191,7 +202,7 @@ function CurrentVersion({
         {current.author ?? 'author unrecorded'} · {relTime(current.authoredAt, now)}
       </div>
       {/* Checked without asking: rule pr-description-check reads every version against the diff.
-          → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking */}
+          → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking */}
       {current.checkedAt === null && (
         <p className="cn-desc-pending">An agent is reading this against the diff. It will only flag what matters.</p>
       )}
@@ -235,7 +246,7 @@ function DescriptionReading({
 
 /* Handed over, and not since overridden by the operator's own version, which
    outranks it. Before the press the draft is hidden behind a reveal, so the
-   operator can write first. → docs/spec/07-pull-requests.md#the-agents-draft */
+   operator can write first. → docs/spec/pull-request-descriptions.md#the-agents-draft */
 function draftShown(
   current: PrDescriptionVersion | null,
   draft: PrDescriptionDraft | null,
@@ -359,7 +370,7 @@ function DescriptionPresses({
       {/* The check is the operator's own Claude Code rather than a dispatched
           agent, because what follows the report is an argument and an argument on
           the pulse costs an afternoon. It contradicts; it never hands back prose.
-          → docs/spec/07-pull-requests.md#it-contradicts-it-never-drafts */}
+          → docs/spec/pull-request-descriptions.md#it-contradicts-it-never-drafts */}
       {current !== null && desktopFolder !== null && checkPrompt !== null && (
         <DesktopLink
           usage="pr-description.open"
@@ -405,7 +416,7 @@ export function PrDescription({
   const held = usePrDescription(prNumber);
 
   if (held === null || !open) return null;
-  const { current, originRef, draft } = held.reading;
+  const { current, originRef, draft, rewrites } = held.reading;
   if (originRef === null) return null;
 
   const part = /^issue:(\d+):part:(.+)$/.exec(originRef);
@@ -434,7 +445,7 @@ export function PrDescription({
     <section className="cn-card cn-desc">
       <h3>
         What this pull request says it does
-        {current !== null && current.version > 1 && <i className="cn-n">v{current.version}</i>}
+        {current !== null && rewrites > 1 && <i className="cn-n">v{rewrites}</i>}
       </h3>
 
       {text === null && (

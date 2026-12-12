@@ -12,13 +12,14 @@ import type {
   ValidationCheckView,
   ValidationStep,
 } from '../../web/src/types.js';
+import { fixtureSupervisorSection } from './supervisorFixtures.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * The screen the staging run handed back, inlined so the fixtures need no harness behind them. On a real
  * deployment this is the signed `/validation-captures/run/...` URL the server mints for the row.
- * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+ * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
  */
 const FIXTURE_CAPTURE = `data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc2NDAnIGhlaWdodD0nMzYwJz48cmVjdCB3aWR0aD0nNjQwJyBoZWlnaHQ9JzM2MCcgZmlsbD0nI2Y0ZjVmNycvPjxyZWN0IHg9JzAnIHk9JzAnIHdpZHRoPSc2NDAnIGhlaWdodD0nNDQnIGZpbGw9JyMxZjI5MzMnLz48dGV4dCB4PScxOCcgeT0nMjknIGZvbnQtZmFtaWx5PSdzeXN0ZW0tdWksc2Fucy1zZXJpZicgZm9udC1zaXplPScxNScgZmlsbD0nI2ZmZmZmZic+SW5rd2VsbCBCb29rcyAmIzgyMTI7IHJlZnVuZCBpc3N1ZWQ8L3RleHQ+PHJlY3QgeD0nMjQnIHk9JzcyJyB3aWR0aD0nNTkyJyBoZWlnaHQ9JzcyJyBmaWxsPScjZmZmZmZmJyBzdHJva2U9JyNkNWQ5ZTAnLz48dGV4dCB4PSc0NCcgeT0nMTA0JyBmb250LWZhbWlseT0nc3lzdGVtLXVpLHNhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMTgnIGZpbGw9JyMxZjI5MzMnPk9yZGVyIDQ4MjEzIGhhcyBiZWVuIHJlZnVuZGVkPC90ZXh0Pjx0ZXh0IHg9JzQ0JyB5PScxMjgnIGZvbnQtZmFtaWx5PSdzeXN0ZW0tdWksc2Fucy1zZXJpZicgZm9udC1zaXplPScxMycgZmlsbD0nIzYxNzA3ZCc+JiMxNjM7MjQuOTkgaXMgb24gaXRzIHdheSBiYWNrIHRvIHRoZSBjYXJkIGVuZGluZyA0NDExPC90ZXh0PjxyZWN0IHg9JzI0JyB5PScxNjQnIHdpZHRoPSc1OTInIGhlaWdodD0nMTUwJyBmaWxsPScjZmZmZmZmJyBzdHJva2U9JyNkNWQ5ZTAnLz48dGV4dCB4PSc0NCcgeT0nMTkyJyBmb250LWZhbWlseT0nc3lzdGVtLXVpLHNhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMTMnIGZpbGw9JyM2MTcwN2QnPjEgJiMyMTU7IFBpcmFuZXNpICYjODIxMjsgU3VzYW5uYSBDbGFya2U8L3RleHQ+PHRleHQgeD0nNTIwJyB5PScxOTInIGZvbnQtZmFtaWx5PSdzeXN0ZW0tdWksc2Fucy1zZXJpZicgZm9udC1zaXplPScxMycgZmlsbD0nIzFmMjkzMyc+JiMxNjM7MTYuOTk8L3RleHQ+PHRleHQgeD0nNDQnIHk9JzIyMCcgZm9udC1mYW1pbHk9J3N5c3RlbS11aSxzYW5zLXNlcmlmJyBmb250LXNpemU9JzEzJyBmaWxsPScjNjE3MDdkJz5SZXR1cm4gcG9zdGFnZTwvdGV4dD48dGV4dCB4PSc1MjAnIHk9JzIyMCcgZm9udC1mYW1pbHk9J3N5c3RlbS11aSxzYW5zLXNlcmlmJyBmb250LXNpemU9JzEzJyBmaWxsPScjMWYyOTMzJz4mIzE2Mzs4LjAwPC90ZXh0PjxsaW5lIHgxPSc0NCcgeTE9JzI0NCcgeDI9JzU5NicgeTI9JzI0NCcgc3Ryb2tlPScjZDVkOWUwJy8+PHRleHQgeD0nNDQnIHk9JzI3NicgZm9udC1mYW1pbHk9J3N5c3RlbS11aSxzYW5zLXNlcmlmJyBmb250LXNpemU9JzE1JyBmaWxsPScjMWYyOTMzJz5SZWZ1bmRlZDwvdGV4dD48dGV4dCB4PSc1MDgnIHk9JzI3NicgZm9udC1mYW1pbHk9J3N5c3RlbS11aSxzYW5zLXNlcmlmJyBmb250LXNpemU9JzE1JyBmaWxsPScjMWYyOTMzJz4mIzE2MzsyNC45OTwvdGV4dD48dGV4dCB4PScyNCcgeT0nMzQwJyBmb250LWZhbWlseT0nc3lzdGVtLXVpLHNhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMTEnIGZpbGw9JyM4Nzk1YTEnPnN0YWdpbmcgJiMxODM7IHZhbGlkYXRpb24tY3VzdG9tZXItMTwvdGV4dD48L3N2Zz4K`;
 
@@ -36,6 +37,7 @@ type IssueSeed = Omit<
   | 'retrospective'
   | 'scratchpad'
   | 'shortfall'
+  | 'snoozed'
   | 'spend'
   | 'validation'
 > &
@@ -97,6 +99,7 @@ function fixtureIssue(seed: IssueSeed): Issue {
     validation: null,
     localValidation: null,
     priority: null,
+    snoozed: null,
     ...seed,
     ...(parent === undefined ? {} : { parent }),
   };
@@ -218,8 +221,14 @@ function fixturePart(seed: PartSeed): PlanPartView {
   };
 }
 
-// → docs/spec/17-cockpit.md#the-fixture-world
+// → docs/spec/cockpit.md#the-fixture-world
 const FIXTURE_FEATURE_SUMMARIES = false;
+
+/** The demo's urgent asks and why, until something on the server judges them. */
+const DEMO_PRIORITIES = new Map([
+  ['esc-1', '~2,300 customers / hr seeing wrong prices'],
+  ['esc-7', 'flag to 25% Fri · 3 checks unverified'],
+]);
 
 export function buildFixtureState(): AppState {
   const now = Date.now();
@@ -234,7 +243,7 @@ export function buildFixtureState(): AppState {
       /* The deployment's own shape, which is what the goal page's obligation tabs are derived
          from: staging carries the checks, the close-out and the watch; prod carries the close-out
          too, so that tab draws a picker; preview opens nothing and is observed and no more.
-         → docs/spec/17-cockpit.md#the-panes */
+         → docs/spec/cockpit.md#the-panes */
       environments: [
         {
           name: 'staging',
@@ -260,11 +269,11 @@ export function buildFixtureState(): AppState {
       appErrors: true,
       canPlaceWorkItem: true,
       desktopFolder: '/Users/you/code/inkwell-books',
-      ejectionEnabled: true,
       localRunConfigured: true,
       localValidationBrowserConfigured: true,
       localRunStopConfigured: true,
       localRunRefreshConfigured: true,
+      issueSequencing: 'full',
       stateColours: { New: '#8a93a0', Ready: '#7fb3ff', Active: '#63d297', Closed: '#666b73' },
       boardStates: ['New', 'Ready', 'Active', 'Closed'],
       canSetWorkItemState: true,
@@ -855,7 +864,7 @@ export function buildFixtureState(): AppState {
       // The arithmetic has to hold too: the cap is 5 with four agents out, so exactly one goal is
       // `eligible` — #341, which Up next is dispatching into the last slot — and the ready rest are
       // `blocked` for want of capacity.
-      // → docs/spec/17-cockpit.md#the-fixture-world
+      // → docs/spec/cockpit.md#the-fixture-world
       issues: [
         fixtureIssue({
           id: 'iss-300',
@@ -1281,7 +1290,7 @@ export function buildFixtureState(): AppState {
           },
           // The placement ask: a story on no team's board. The appraiser read the goal, found it
           // workable, and stopped on the one thing it cannot decide — which Feature owns it.
-          // → docs/spec/17-cockpit.md
+          // → docs/spec/cockpit.md
           appraisal: {
             verdict: 'workable',
             summary:
@@ -1608,7 +1617,7 @@ export function buildFixtureState(): AppState {
     /* Sheets exist only where a check set exists, and a check set exists only on a goal every part of
        which has merged and been assessed `delivered`. That is #395 and #398 — and not #364, whose set
        is authored but unreleased, because `sheetableArrivals` reads the release stamp.
-       → docs/spec/36-remote-validation.md#when-a-sheet-is-assembled-and-what-runs-without-asking */
+       → docs/spec/remote-validation.md#when-a-sheet-is-assembled-and-what-runs-without-asking */
     remoteSheets: [
       {
         goalRef: 'issue:395',
@@ -2052,7 +2061,7 @@ export function buildFixtureState(): AppState {
     ],
     /* An arrival is only ever recorded for a goal whose work has landed, which on this fixture is
        the three delivered goals. #364's arrival is stamped but unannounced because its check set is
-       still a proposal. → docs/spec/24-environments.md#what-an-arrival-means */
+       still a proposal. → docs/spec/environments.md#what-an-arrival-means */
     environmentArrivals: [
       {
         goalRef: 'issue:395',
@@ -2225,7 +2234,7 @@ export function buildFixtureState(): AppState {
             opens: ['validate', 'close_out'],
             /* No sheet: the check set is authored and still a proposal, and `sheetableArrivals`
                reads the release stamp rather than the authoring one.
-               → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work */
+               → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work */
             sheet: null,
             noSheet: null,
           },
@@ -2286,7 +2295,7 @@ export function buildFixtureState(): AppState {
           /* The abandoned spike: merged onto one of this goal's branches, claimed by no part of the
              plan, and counted into `total` anyway — so the matrix owes it a row. A number in the
              fraction with nothing to point at is a number nobody can account for.
-             → docs/spec/24-environments.md#every-part-every-environment */
+             → docs/spec/environments.md#every-part-every-environment */
           {
             prNumber: 397,
             sha: 'a11ce22',
@@ -2330,7 +2339,7 @@ export function buildFixtureState(): AppState {
              it from `landings` before counting, which is why `total` here is 0 rather than 1 — a
              fraction of nothing, never a permanent false `partial`. The row is what lets an
              operator account for the difference.
-             → docs/spec/24-environments.md#what-counts-as-a-landing */
+             → docs/spec/environments.md#what-counts-as-a-landing */
           {
             prNumber: 401,
             sha: 'dead10c',
@@ -2577,6 +2586,7 @@ export function buildFixtureState(): AppState {
       refFacts: null,
     },
     localRunTargets: [],
+    localQueue: null,
     tenantCommands: [
       {
         environment: 'staging',
@@ -2709,6 +2719,9 @@ export function buildFixtureState(): AppState {
           'Each part is independently reviewable and each one leaves the shop taking money — the client alone is ' +
           'unreferenced; the payment part alone changes who takes the charge without touching what comes back.',
         watchHint: null,
+        conflicts: null,
+        featureReview: null,
+        featureCheck: null,
         statusCommentRef: 'issue:390:comment:8391',
         createdAt: ago(300),
         updatedAt: ago(6),
@@ -2783,6 +2796,9 @@ export function buildFixtureState(): AppState {
             },
           ],
         },
+        conflicts: null,
+        featureReview: null,
+        featureCheck: null,
         statusCommentRef: 'issue:333:comment:8471',
         createdAt: ago(14),
         updatedAt: ago(14),
@@ -2803,6 +2819,9 @@ export function buildFixtureState(): AppState {
         evidence: [],
         document: null,
         watchHint: null,
+        conflicts: null,
+        featureReview: null,
+        featureCheck: null,
         statusCommentRef: null,
         createdAt: ago(40),
         updatedAt: ago(30),
@@ -2866,6 +2885,9 @@ export function buildFixtureState(): AppState {
           'A refund the provider reverses days later leaves an entry with nothing behind it, and without a ' +
           'webhook there is no way to hear about it.',
         watchHint: null,
+        conflicts: null,
+        featureReview: null,
+        featureCheck: null,
         statusCommentRef: 'issue:395:comment:8455',
         createdAt: ago(4320),
         updatedAt: ago(200),
@@ -2934,7 +2956,7 @@ export function buildFixtureState(): AppState {
     ],
     /* The one part whose pull request is open and which nobody has described, so the rail
        asks — and the ask holds nothing up, which is the feature.
-       → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer */
+       → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer */
     undescribedParts: [{ originRef: 'issue:396:part:header', prNumber: 426, openedAt: ago(30) }],
     descriptionFeedback: [],
     planParts: [
@@ -3274,7 +3296,7 @@ export function buildFixtureState(): AppState {
        sheet assembles from it. #364's was authored against merged code and is **still a proposal** —
        nothing dispatches off it and no sheet assembles until the card in "Needs you" is answered.
        #398's was authored, released and every row has passed.
-       → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work */
+       → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work */
     validationPlans: [
       {
         originRef: 'issue:395',
@@ -3540,7 +3562,7 @@ export function buildFixtureState(): AppState {
       }),
       // Issue #364's set: written, proposed, and waiting on the card in "Needs you". Every row is
       // `unrun` and nothing has been handed to the fleet, because a set nobody has accepted is not
-      // work yet. → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work
+      // work yet. → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work
       fixtureCheck({
         originRef: 'issue:364',
         id: 'empty-shelf-still-draws',
@@ -3774,6 +3796,7 @@ export function buildFixtureState(): AppState {
     ],
     recovery: [],
     fleetStall: null,
+    pulse: { lastCycle: null, passes: [] },
     build: {
       state: 'behind',
       label: '14 behind',
@@ -3956,7 +3979,7 @@ export function buildFixtureState(): AppState {
       },
       // A merged pull request on one of this goal's branches that no part of the plan claims — an
       // abandoned spike, kept because the Plan board has to be able to say "not in the plan" about
-      // something. → docs/spec/17-cockpit.md
+      // something. → docs/spec/cockpit.md
       {
         id: 'pr-397',
         number: 397,
@@ -4043,6 +4066,8 @@ export function buildFixtureState(): AppState {
       {
         id: 'hum-1',
         title: 'Switch the staging shop’s payment provider keys over',
+        whyYou: null,
+        blocking: null,
         detail:
           'Payment provider dashboard → the `inkwell-staging` account → API keys.\n\n' +
           '- Put the test publishable and secret keys into the staging shop’s environment\n' +
@@ -4063,10 +4088,12 @@ export function buildFixtureState(): AppState {
       },
       // The limitation the fleet cannot get past on its own: a credential only a person can create.
       // It is not the same ask as the judgement question on #368 below — that one an agent could have
-      // answered wrongly, this one it cannot answer at all. → docs/spec/13-jobs-and-tickets.md#human-tasks
+      // answered wrongly, this one it cannot answer at all. → docs/spec/jobs-and-tickets.md#human-tasks
       {
         id: 'hum-7',
         title: 'Create an API key for the new email provider',
+        whyYou: null,
+        blocking: null,
         detail:
           'Three attempts on this have each got as far as the send and stopped there: there is no ' +
           '`EMAIL_PROVIDER_KEY` in any environment, and signing up for one needs a card and a domain ' +
@@ -4090,6 +4117,8 @@ export function buildFixtureState(): AppState {
       {
         id: 'hum-2',
         title: 'Judge whether the “no exact match” line reads as an error on a real phone',
+        whyYou: null,
+        blocking: null,
         detail:
           'When an author search falls back to a fuzzy match I show "no exact match for Ali Smith — showing ' +
           'close names". I can render it and diff the DOM, but not judge whether that reads as a failure at ' +
@@ -4110,6 +4139,8 @@ export function buildFixtureState(): AppState {
         id: 'hum-3',
         title: 'Rotate the GitHub App private key',
         detail: null,
+        whyYou: null,
+        blocking: null,
         originRef: 'issue:364',
         partId: null,
         kind: 'ask',
@@ -4124,10 +4155,12 @@ export function buildFixtureState(): AppState {
       },
       // The bench row that asks for a delivered goal's checks. It is here because it is the one ask
       // whose body is not the ask — the cockpit draws issue #395's own check rows under it, with the
-      // ones still owed already open. → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work
+      // ones still owed already open. → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work
       {
         id: 'hum-5',
         title: 'Run the validation checks for issue #395',
+        whyYou: null,
+        blocking: null,
         detail:
           'Its validation page on staging is waiting for your OK — nothing there runs until you give it.\n\n' +
           '**Every refund writes a ledger entry** is delivered, and its validation plan has checks for you to ' +
@@ -4148,10 +4181,12 @@ export function buildFixtureState(): AppState {
       },
       // The close-out, on the one goal that has nothing else left: delivered, validated, arrived on
       // staging and prod, and still open in the tracker. Asked after the validation rather than
-      // beside it. → docs/spec/13-jobs-and-tickets.md#the-step-after-the-launch-the-close-out
+      // beside it. → docs/spec/jobs-and-tickets.md#the-step-after-the-launch-the-close-out
       {
         id: 'hum-4',
         title: 'Close issue #398 in the tracker',
+        whyYou: null,
+        blocking: null,
         detail:
           'The assessor marked **Halve the book page’s image weight** delivered — "a book page now ships ' +
           '380KB of cover art on a phone and 1.1MB on a desktop, down from 4.1MB." Both its checks passed and ' +
@@ -4287,26 +4322,6 @@ export function buildFixtureState(): AppState {
     ],
     agentProgress: [],
     endedAgents: 0,
-    ejections: [
-      {
-        id: 'ej-1',
-        originRef: 'issue:364',
-        branch: 'issue/364/shelf-order',
-        worktreePath: '/repo/wt/issue-364',
-        agentId: 'agent-ej',
-        taskId: 'task-ej',
-        sessionId: 'sess-ej',
-        reason: 'It is rewriting the sales rollup instead of reading the one that already exists.',
-        ejectedAt: ago(12),
-        lastSeenAt: ago(3),
-        lastNote: 'Reverting the rollup change; the shelf ordering it was meant to write is still untouched.',
-        settledAt: null,
-        outcome: null,
-        settleNote: null,
-        expiresAt: ago(-7 * 60),
-        neverContacted: false,
-      },
-    ],
     readying: [],
     parkedOnLimit: [],
     stallParks: [],
@@ -4589,8 +4604,56 @@ export function buildFixtureState(): AppState {
         createdAt: ago(6),
         answeredAt: null,
       },
+      {
+        id: 'esc-10',
+        type: 'answer_question',
+        status: 'open',
+        prompt: 'Should a row with a negative stock count be read as zero, or rejected?',
+        context: { taskTitle: 'Import the distributor’s nightly stock feed (#368)', originRef: 'issue:368' },
+        agentId: null,
+        taskId: null,
+        response: null,
+        createdAt: ago(9),
+        answeredAt: null,
+      },
+      {
+        id: 'esc-11',
+        type: 'answer_question',
+        status: 'open',
+        prompt: 'Run the import at 02:00 or after the distributor’s 03:30 resend?',
+        context: { taskTitle: 'Import the distributor’s nightly stock feed (#368)', originRef: 'issue:368' },
+        agentId: null,
+        taskId: null,
+        response: null,
+        createdAt: ago(11),
+        answeredAt: null,
+      },
+      {
+        id: 'esc-12',
+        type: 'answer_question',
+        status: 'open',
+        prompt: 'Can two discount codes stack on one order, or does the second replace the first?',
+        context: { taskTitle: 'Apply discount codes at checkout (#376)', originRef: 'issue:376' },
+        agentId: null,
+        taskId: null,
+        response: null,
+        createdAt: ago(4),
+        answeredAt: null,
+      },
+      {
+        id: 'esc-13',
+        type: 'answer_question',
+        status: 'open',
+        prompt: 'Should a search for an author also match books they only edited?',
+        context: { taskTitle: 'Search by author as well as title (#388)', originRef: 'issue:388' },
+        agentId: null,
+        taskId: null,
+        response: null,
+        createdAt: ago(7),
+        answeredAt: null,
+      },
       // The third shape a person's answer takes: not a judgement and not a missing credential, but a
-      // tool the agent is not allowed to reach for. → docs/spec/17-cockpit.md
+      // tool the agent is not allowed to reach for. → docs/spec/cockpit.md
       {
         id: 'esc-9',
         type: 'answer_question',
@@ -4712,24 +4775,6 @@ export function buildFixtureState(): AppState {
         createdAt: ago(12),
       },
     ],
-    runway: {
-      state: 'healthy',
-      runwayMinutes: 187,
-      inflight: 4,
-      queued: 11,
-      reservoir: 4,
-      reservoirContainers: 1,
-      held: 2,
-      latent: { plans: 0, profiles: 1, escalated: 1, parts: 0 },
-      debt: 2,
-      medianLeadMinutes: 40,
-      medianHeldMinutes: 95,
-      completedRuns: 47,
-      unmeasuredRuns: 0,
-      idleSlots: 0,
-      headline: 'About 3h 7m of work queued',
-      detail: '4 in flight, 11 waiting.',
-    },
     upcoming: {
       cycleId: 'cycle-103',
       at: ago(0),
@@ -4812,13 +4857,6 @@ export function buildFixtureState(): AppState {
         createdAt: ago(25),
       },
     ],
-    worldEvents: [
-      { id: 'we-5', kind: 'pr_ci', ref: 'pr:412', summary: 'CI failing on PR #412', createdAt: ago(8) },
-      { id: 'we-4', kind: 'pr_comment', ref: 'pr:412', summary: 'reviewer commented on PR #412', createdAt: ago(7) },
-      { id: 'we-3', kind: 'pr_approved', ref: 'pr:411', summary: 'PR #411 approved', createdAt: ago(9) },
-      { id: 'we-2', kind: 'issue_opened', ref: 'issue:341', summary: 'Issue #341 opened', createdAt: ago(15) },
-      { id: 'we-1', kind: 'pr_merged', ref: 'pr:406', summary: 'PR #406 merged', createdAt: ago(30) },
-    ],
     refUrls: {
       '#405': 'https://github.com/example/inkwell-books/pull/405',
       '#406': 'https://github.com/example/inkwell-books/pull/406',
@@ -4895,6 +4933,7 @@ export function buildFixtureState(): AppState {
     },
     asks: [],
     handledOpen: 3,
+    supervisor: fixtureSupervisorSection(now),
     listener: {
       state: 'busy',
       on: { kind: 'pr', number: 413 },
@@ -5063,6 +5102,6 @@ export function buildFixtureState(): AppState {
     };
   }
 
-  state.asks = buildAskQueue(state);
+  state.asks = buildAskQueue(state, null, undefined, DEMO_PRIORITIES);
   return state;
 }

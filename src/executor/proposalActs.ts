@@ -17,14 +17,14 @@ import { planNarrative, planPartInputs, validatePlanDocument } from '../plans/pl
 import { shortfallRef } from '../delivery/shortfall.js';
 import type { Action, DecisionOutcome, PlanAmendment, Proposal, WorldEvent } from '../types.js';
 
-// → docs/spec/09-execution.md
+// → docs/spec/execution.md
 
 interface ProposalDeps {
   store: Store;
   escalations: EscalationInbox;
 }
 
-export type RecordOutcome = (outcome: DecisionOutcome, detail: string) => void;
+export type RecordOutcome = (outcome: DecisionOutcome, detail: string, taskId?: string) => void;
 
 export function proposePlan(
   deps: ProposalDeps,

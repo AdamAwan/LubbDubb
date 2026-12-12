@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import {
   charterNote,
@@ -34,7 +33,6 @@ function build(review: Partial<typeof DEFAULT_PR_REVIEW> = {}, repoRoot?: string
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -43,9 +41,36 @@ function build(review: Partial<typeof DEFAULT_PR_REVIEW> = {}, repoRoot?: string
     ...(repoRoot === undefined ? {} : { repoRoot }),
   });
   const worktrees = new FakeWorktreeManager();
-  const system = buildSystem(config, { backend: new FakePtyBackend(), sink: undefined, worktrees });
+  const system = buildSystem(config, { sink: undefined, worktrees });
   return { system, worktrees };
 }
+
+// → docs/spec/signals.md#who-reads-them-at-review
+test('the review is handed the signals stored on its goal, appended after the prompt', async () => {
+  const { system } = build({ enabled: true });
+  system.store.signals.startRefresh('sig');
+  system.store.signals.endRefresh('sig', {
+    status: 'ok',
+    summary: 's',
+    costUsd: null,
+    signals: [
+      {
+        name: 'live-bugs',
+        summary: 'Bugs',
+        entries: [{ feature: null, module: null, summary: 'Login slow for all' }],
+        freshForMinutes: 60,
+      },
+    ],
+  });
+  system.connector.inject({ kind: 'new_issue', number: 30, title: 'Login', body: '' });
+  system.connector.inject({ kind: 'new_pr', number: 7, title: 'A change', branch: 'issue/30/login' });
+  await system.harness.runCycle('manual');
+
+  const task = findTask(system.store, (t) => t.originRef === 'pr:7:review');
+  assert.ok(task);
+  assert.match(task!.prompt, /## What the project’s signals say about this work[\s\S]*Login slow for all/);
+  system.store.close();
+});
 
 test('off by default: an open pull request is not reviewed', async () => {
   const { system } = build();
@@ -432,7 +457,6 @@ function buildWithProber(verdicts: Record<number, 'reviewed' | 'not-reviewed' | 
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -440,7 +464,6 @@ function buildWithProber(verdicts: Record<number, 'reviewed' | 'not-reviewed' | 
     review: { ...DEFAULT_PR_REVIEW, enabled: true, reviewedElsewhere: 'exit 0' },
   });
   const system = buildSystem(config, {
-    backend: new FakePtyBackend(),
     sink: undefined,
     worktrees: new FakeWorktreeManager(),
     reviewProber: prober,

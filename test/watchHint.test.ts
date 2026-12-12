@@ -4,9 +4,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentObserver } from '../src/environments/fakeObserver.js';
@@ -55,7 +54,6 @@ function build(environments: EnvironmentConfig[]): System {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     repoRoot: gitRepo(),
@@ -65,7 +63,6 @@ function build(environments: EnvironmentConfig[]): System {
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     environmentObserver: new FakeEnvironmentObserver(),
     errorMirror: () => {},
@@ -193,7 +190,12 @@ test('an amendment without a hint leaves the standing one in place', () => {
 test('the hint is a caveat labelled for what it is, with the intents or the reason as its detail', () => {
   const issue = { number: 12, linkedPrNumber: null } as unknown as Issue;
   const caveat = (watchHint: WatchHint | null) =>
-    planCaveats({ risks: null, openQuestions: null, watchHint }, issue, [], []).find((c) => c.id === 'watch');
+    planCaveats(
+      { risks: null, openQuestions: null, watchHint, conflicts: null, featureReview: null },
+      issue,
+      [],
+      [],
+    ).find((c) => c.id === 'watch');
 
   assert.equal(caveat(null), undefined, 'a plan with no hint raises no box');
   const intents = caveat({

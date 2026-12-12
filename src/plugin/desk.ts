@@ -8,7 +8,7 @@ import type { PluginInstallPayload, PluginStatusPayload } from '../wire.js';
 import { firstLine } from '../primitives.js';
 import { MANAGED_MARKER, PLUGIN_ID, writePluginBundle, type PluginBundle } from './bundle.js';
 
-// → docs/spec/11-mcp-tools.md#the-plugin
+// → docs/spec/tool-channel.md#the-plugin
 
 export interface PluginCliResult {
   code: number | null;
@@ -184,7 +184,7 @@ export class PluginDesk {
             PLUGIN_ID,
             '--scope',
             'user',
-            '--json',
+            '--yes',
             '--config',
             `url=${config.url}`,
             '--config',

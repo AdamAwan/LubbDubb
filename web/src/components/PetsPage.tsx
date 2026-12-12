@@ -8,8 +8,9 @@ import { SpeciesSprite } from './SpeciesSprite.js';
 import { absDate } from './util.js';
 import { Panel } from './panel.js';
 import { KIND_LABEL, KIND_NOTE, SourceTable } from './PetsPageSources.js';
+import { Page } from './Page.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * The one pets surface: the collection you keep, then the catalogue it is drawn
@@ -18,7 +19,7 @@ import { KIND_LABEL, KIND_NOTE, SourceTable } from './PetsPageSources.js';
  * The collection used to be a panel over whatever was in front, reached by
  * clicking an animal, while the page answered what exists — two surfaces for one
  * subsystem, and an operator who wanted both had one of them covering the other.
- * → docs/spec/22-pets.md#the-pets-page
+ * → docs/spec/pets.md#the-pets-page
  */
 export function PetsPage({
   pets,
@@ -32,7 +33,7 @@ export function PetsPage({
   actions: CockpitActions;
 }): JSX.Element {
   return (
-    <div className="pets-page">
+    <Page title="Pets" className="pets-page">
       <h3 className="species-h">Your pets</h3>
       <PetsCollection
         pets={pets}
@@ -46,7 +47,7 @@ export function PetsPage({
         onHatch={(id) => actions.hatchEgg(id)}
       />
       <Catalogue pets={pets} />
-    </div>
+    </Page>
   );
 }
 

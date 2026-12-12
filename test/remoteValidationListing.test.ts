@@ -4,13 +4,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
 import { SCHEMA } from '../src/store/schema.js';
 import { REMOTE_VALIDATION_COLUMNS } from '../src/store/remoteValidation.js';
 import { RemoteListingDesk } from '../src/validation/remote/listing.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
@@ -25,7 +24,7 @@ import type { Agent, RemoteSheetRow, ValidationCheckInput, ValidationStep } from
 /*
  * The run's own selector listing: taken by the run agent in its pinned checkout, handed back as a
  * **path**, and the one thing that writes `matched`.
- * → docs/spec/36-remote-validation.md#the-report-is-the-only-source-of-row-outcomes
+ * → docs/spec/remote-validation.md#the-report-is-the-only-source-of-row-outcomes
  *
  * Two things are pinned here above all others. The tool has **no field naming a selector and no
  * count**, so a denominator can never come off what an agent said — a path says where a file is and
@@ -98,7 +97,6 @@ function bench(): Bench {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: file,
-      agentMode: 'raw',
       repoRoot: dir,
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
@@ -107,7 +105,6 @@ function bench(): Bench {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       stateReader: new FakeStateReader({}),
       tenants: new FakeTenantKeeper(),
       environmentProber: new FakeEnvironmentProber({ acceptance: [DEPLOYED] }),

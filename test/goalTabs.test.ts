@@ -74,7 +74,7 @@ test('the demo deployment’s tabs are its own environments’ obligations', () 
   /* The row is derived from the environment list, and the fixtures declare the shape that
      exercises it: staging carries the checks, the close-out and the watch; prod carries the
      close-out too, so that tab draws a picker; preview opens nothing.
-     → docs/spec/17-cockpit.md#the-panes */
+     → docs/spec/cockpit.md#the-panes */
   const nav = buildGoalNav(bare());
   assert.deepEqual(
     nav.map((e) => [e.tab, e.on]),
@@ -84,6 +84,7 @@ test('the demo deployment’s tabs are its own environments’ obligations', () 
       ['validate', ['staging']],
       ['close', ['staging', 'prod']],
       ['watch', ['staging']],
+      ['supervisor', []],
     ],
   );
 });
@@ -305,7 +306,7 @@ test('the landing is decided on arrival and held, however the goal moves under i
   /* The goal moves while somebody is reading it: a pull request lands in their court, then the work
      reaches an environment. Both re-answer the rule, and neither is allowed to move the pane —
      that is the whole of "it decides the landing only".
-     → docs/spec/17-cockpit.md#which-pane-opens */
+     → docs/spec/cockpit.md#which-pane-opens */
   const called: GoalPageView = {
     ...reading,
     openPullRequests: [openPr({ attention: { status: 'you', reasons: [] } })],
@@ -341,7 +342,7 @@ test('the landing is decided on arrival and held, however the goal moves under i
 });
 
 // ── The Shipped stage, and the matrix behind it ──
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 function env(over: Partial<GoalEnvironmentReachView> & { environment: string }): GoalEnvironmentReachView {
   return {
@@ -390,7 +391,7 @@ test('a landing on no integration branch is not reported as a goal that can neve
   const page = bare();
   /* `goalReach` drops it from `total` before counting, so it holds nothing short. Read as a
      blocker the tab would announce a dead end the harness has already stepped around.
-     → docs/spec/24-environments.md#what-counts-as-a-landing */
+     → docs/spec/environments.md#what-counts-as-a-landing */
   const stranded: GoalPageView = {
     ...page,
     environments: [env({ environment: 'staging', status: 'reached', landed: 1, total: 1, unplaced: 1 })],

@@ -10,8 +10,9 @@ import {
 } from '../../validation/report.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
+import { noteFailedReading } from '../../validation/sendBack.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 export const validationReport: ToolFactory = ({ deps, task, ok }) => ({
   description:
@@ -58,13 +59,14 @@ export const validationReport: ToolFactory = ({ deps, task, ok }) => ({
     // A capture asserts nothing and never goes green on its own: the row reaches *captured, waiting
     // to be looked at*, carrying the image, and becomes passed or failed only when a person records
     // a reading. A result is declared, never derived, and an image is not a declaration.
-    // → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+    // → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
     const next = deps.store.validation.recordValidationResult(origin, check.id, {
       state: result,
       note,
       by: 'agent',
       ...(capture === undefined ? {} : { capture }),
     });
+    noteFailedReading(deps.store, origin, next);
     if (!next) {
       return toolError(
         `Check "${check.id}" could not be written — its plan withdrew it. Nothing was recorded, and nothing more ` +

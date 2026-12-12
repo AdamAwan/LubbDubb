@@ -1,6 +1,6 @@
 import type { PetActionKind, PetRarity } from '../types.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 export interface PetRules {
   rates: Record<PetActionKind, PetActionRate>;

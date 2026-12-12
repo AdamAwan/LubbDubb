@@ -1,7 +1,7 @@
 import { isLessonBranch } from '../lessons/lessonOrigin.js';
 import type { PullRequest } from '../types.js';
 
-// → docs/spec/07-pull-requests.md#whose-pull-request-is-it
+// → docs/spec/pull-requests.md#whose-pull-request-is-it
 
 export function isOurPr(pr: PullRequest, prAuthorConfigured: boolean): boolean {
   return pr.viewerAuthored ?? (prAuthorConfigured || isHarnessBranch(pr.branch));

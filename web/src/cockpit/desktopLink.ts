@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
 /** Every skill the plugin carries — one directory each under `plugin/skills/`, which a test holds this to. */
 export const SKILL_NAMES = [
@@ -7,7 +7,6 @@ export const SKILL_NAMES = [
   'clarify',
   'describe',
   'discuss',
-  'eject',
   'extension',
   'feature',
   'file',
@@ -35,13 +34,9 @@ export function discussPrompt(issueNumber: number): string {
   return skillPrompt('plan', String(issueNumber));
 }
 
-/** → docs/spec/40-discussions.md#talking-it-through-in-claude */
+/** → docs/spec/discussions.md#talking-it-through-in-claude */
 export function discussionPrompt(issueNumber: number): string {
   return skillPrompt('discuss', `${issueNumber} `);
-}
-
-export function ejectPrompt(issueNumber: number): string {
-  return skillPrompt('eject', String(issueNumber));
 }
 
 export function localRunPrompt(issueNumber: number): string {
@@ -64,20 +59,16 @@ export function descriptionPrompt(issueNumber: number, slug: string): string {
   return skillPrompt('describe', `${issueNumber}:${slug}`);
 }
 
+/** → docs/spec/inbox.md#checking-what-it-found */
+export function inboxTicketPrompt(title: string, detail: string): string {
+  return skillPrompt('file', [title, detail].filter((t) => t.trim() !== '').join('\n\n'));
+}
+
 export function questionPrompt(): string {
   return skillPrompt('fleet');
 }
 
-/** → docs/spec/44-needs-you.md#is-a-chat-listening */
+/** → docs/spec/needs-you.md#is-a-chat-listening */
 export function listenPrompt(): string {
   return skillPrompt('listen').trimEnd();
-}
-
-/** → docs/spec/44-needs-you.md#the-claude-button */
-export function prPrompt(prNumber: number): string {
-  return skillPrompt('pr', String(prNumber));
-}
-
-export function askOnlyPrompt(askId: string): string {
-  return skillPrompt('next', `${askId} only`);
 }

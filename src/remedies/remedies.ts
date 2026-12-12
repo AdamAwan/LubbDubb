@@ -1,6 +1,6 @@
 import type { RemedyCause, RemedyGuard, RemedyKind } from '../types.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 export const CAUSE_COPY: Record<RemedyCause, { label: string; blurb: string }> = {
   flake: { label: 'Flake', blurb: 'The same commit answers differently on a re-run — nothing in the diff' },

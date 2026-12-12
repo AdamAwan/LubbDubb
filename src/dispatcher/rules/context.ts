@@ -1,3 +1,4 @@
+import type { PrAnswerBounds } from '../../pr/prAnswersPolicy.js';
 import type { ReviewPublisher, ReviewRouter } from '../../review/extensionReview.js';
 import type { DispatchContext } from '../dispatcher.js';
 import type { AdmissionId, DispatchRuleId } from '../rules.js';
@@ -12,7 +13,7 @@ import type { PrReviewCharters } from '../../review/prReview.js';
 import type { PlanningPolicy } from '../../plans/planning.js';
 import type { LocalValidationPolicy } from '../../validation/local/policy.js';
 import type { SequenceableFeature } from '../../sequence/sequence.js';
-import type { SequenceWait } from '../../sequence/readiness.js';
+import type { SequenceWait, UnansweredOrderWait } from '../../sequence/readiness.js';
 import type {
   Decision,
   FeatureSequence,
@@ -22,12 +23,16 @@ import type {
   IssueRelative,
   IssueShortfall,
   LocalRun,
+  LocalQueueEntry,
+  ProofItem,
   LocalValidation,
   Plan,
   PrReview,
   PrReviewRoute,
   PrDescriptionDraft,
   DescriptionAwaitingCheck,
+  PrAnswersOwed,
+  PrAnswerGaps,
   PrSplitVerdict,
   PullRequest,
   RemoteRunBrief,
@@ -38,11 +43,13 @@ import type {
   ValidationCheck,
   ValidationPlanRecord,
   WatchPlanRecord,
+  GoalLanding,
+  GoalPullRequest,
 } from '../../types.js';
 import type { PlanRouteVerdict } from '../../plans/planning.js';
 import type { PrRefStyle } from '../../pr/prRef.js';
 
-// → docs/spec/05-dispatcher.md (the rule book)
+// → docs/spec/dispatch.md (the rule book)
 
 export interface IssueHold {
   held: LiftableHold;
@@ -69,24 +76,30 @@ export interface StageContext {
   deliveryParked: (issue: Issue) => boolean;
   appraisalParked: (issue: Issue) => boolean;
   /**
-   * The sequence hold, then the open-question hold; `sequence: false` for a planned part, which its own
-   * dependencies hold instead. → docs/spec/40-discussions.md#an-open-question-holds-the-story
+   * The sequence hold, then an unanswered order's hold, then the open-question hold; `sequence: false`
+   * for a planned part, which skips only the first. → docs/spec/story-sequencing.md
    */
   issueHold: (issueNumber: number, opts?: { sequence: boolean }) => IssueHold | null;
-  /** The appended Discussion section, or ''. → docs/spec/40-discussions.md#what-agents-read */
+  /** The appended Discussion section, or ''. → docs/spec/discussions.md#what-agents-read */
   discussionNote: (issueNumber: number) => string;
+  /** What a part's builder or its reviewer must line the work up with, or ''. → docs/spec/feature-supervisor.md#building-to-the-ruling */
+  alignmentNote: (issueNumber: number, audience: 'build' | 'review') => string;
+  /** The stored signal entries on the goal's feature, module and everyone, or ''. → docs/spec/signals.md#who-reads-them-at-review */
+  signalsNote: (issueNumber: number, audience: 'review' | 'description' | 'answers', nowIso: string) => string;
   pinFor: (originRef: string | null) => string | null;
   profileOverrides: ReadonlyMap<string, string>;
   eligibleIssues: { issue: Issue; weight: number }[];
   parentCandidates: IssueRelative[];
   routes: Map<number, PlanRouteVerdict>;
   sequenceWaits: ReadonlyMap<number, SequenceWait>;
+  /** Stories an order nobody has answered would hold. → docs/spec/story-sequencing.md */
+  unansweredOrderWaits: ReadonlyMap<number, UnansweredOrderWait>;
   sequenceableFeatures: readonly SequenceableFeature[];
   sequences: ReadonlyMap<string, FeatureSequence>;
   validationChecks: Map<string, ValidationCheck[]>;
   /** Each goal's validation plan: the plan's hint, and the planner's stamp once it has run. */
   validationPlans: ReadonlyMap<string, ValidationPlanRecord>;
-  /** Each goal's post-deploy watch record, keyed by goal ref. → 29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks */
+  /** Each goal's post-deploy watch record, keyed by goal ref. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks */
   watchPlans: ReadonlyMap<string, WatchPlanRecord>;
   /** Goal refs carrying at least one live watch check, whoever wrote it. */
   watchedGoals: ReadonlySet<string>;
@@ -99,7 +112,7 @@ export interface StageContext {
    * The cooldown gate every proposing rule shares: reads `dispatchVerdict` for the candidate's
    * origin, queues it as `held: 'cooldown'` inside the gap, and drops it once the cap is spent.
    * Returns whether it was proposed, for a rule that must record having claimed the origin.
-   * → docs/spec/05-dispatcher.md#the-re-dispatch-cooldown
+   * → docs/spec/dispatch.md#the-re-dispatch-cooldown
    */
   consider: (candidate: Candidate, opts?: ConsiderOptions) => boolean;
 
@@ -117,16 +130,20 @@ export interface StageContext {
   prSplits: ReadonlyMap<number, PrSplitVerdict>;
   descriptionDrafts: readonly PrDescriptionDraft[];
   uncheckedDescriptions: readonly DescriptionAwaitingCheck[];
+  /** Watched, described pull requests with no answers on their head. → docs/spec/pull-request-answers.md */
+  answersOwed: readonly PrAnswersOwed[];
+  /** Fixes the answers name on the harness's own pull requests. → docs/spec/pull-request-answers.md#striving-for-green */
+  answerGaps: ReadonlyMap<number, PrAnswerGaps>;
   prReviewedElsewhere: ReadonlySet<number>;
   defaultBranch: string;
   prRefStyle: PrRefStyle;
   watchNote: string;
   /** What a watch author must know of this deployment's telemetry; '' where no environment declares a `watch`. */
   watchPlanNote: string;
-  /** The one watch sentence the working agents keep. → 29-post-deploy-watch.md#while-the-work-happens-nothing-is-asked */
+  /** The one watch sentence the working agents keep. → docs/spec/post-merge.md#while-the-work-happens-nothing-is-asked */
   instrumentationNote: string;
   testPartNote: string;
-  /** Why a screen the fleet can capture is not a person's by default. → 20-validation.md#who-carries-a-step */
+  /** Why a screen the fleet can capture is not a person's by default. → docs/spec/validation.md#who-carries-a-step */
   screenCheckNote: string;
   stateDeclareNote: string;
   /** What each configured environment can drive, and the areas its runner last offered. */
@@ -134,14 +151,20 @@ export interface StageContext {
   /**
    * `validation.checkSets`. Read by rule `issue-assess` as well as by the two rules it gates, because
    * the assessor's second output is a check set and the fold asking for it is appended to its prompt.
-   * → docs/spec/20-validation.md#the-authoring-gate
+   * → docs/spec/validation.md#the-authoring-gate
    */
   checkSets: boolean;
-  /** `lessons.minGoals` is on: the remedy ask says what a repeat miss can turn into. → 41-repo-lessons.md */
+  /** `lessons.minGoals` is on: the remedy ask says what a repeat miss can turn into. → docs/spec/repo-lessons.md */
   lessonsOn: boolean;
+  /** `prAnswers.skill`, or null where `prAnswers.enabled` is off. → docs/spec/pull-request-answers.md */
+  prAnswersSkill: string | null;
+  /** `prAnswers`' length bounds, stated in the appended level-and-verdict note. */
+  prAnswerBounds: PrAnswerBounds;
   validationRoot: string;
   liveLocalRun: LocalRun | null;
-  /** Every live run row, with what the agent must read already rendered. → 36-remote-validation.md */
+  /** The local queue's running entry, when the queue is on; for a preview, `show` is what to show. → docs/spec/local-queue.md#running-the-head */
+  localQueueRun: LocalQueueRunInput | null;
+  /** Every live run row, with what the agent must read already rendered. → docs/spec/remote-validation.md */
   remoteRuns: readonly RemoteRunBrief[];
   botPrRiskRun: PendingBotPrRiskRun | null;
   appErrorTriageRun: PendingAppErrorTriageRun | null;
@@ -180,4 +203,17 @@ export interface Candidate {
 
 export function isActive(t: TaskSummary): boolean {
   return t.status === 'queued' || t.status === 'running' || t.status === 'waiting';
+}
+
+/** The local queue's running entry and what its worker is asked to do. */
+export interface LocalQueueRunInput {
+  entry: LocalQueueEntry;
+  items: ProofItem[];
+  title: string | null;
+  show: string | null;
+  /** `localQueue.skill`: the project's skill the run is told to use. */
+  skill: string;
+  /** The goal's pull requests and landings, which say whether its change is in the checkout. */
+  prs: GoalPullRequest[];
+  landings: GoalLanding[];
 }

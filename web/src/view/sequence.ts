@@ -1,6 +1,6 @@
 import type { FeatureSequenceEdge } from '../types.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 interface Wave {
   depth: number;

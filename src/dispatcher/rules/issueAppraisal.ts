@@ -5,7 +5,12 @@ import { predecessorNote } from '../../sequence/dossier.js';
 import { readOnlyDispatch } from './readOnlyDispatch.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `issue-appraisal`)
+// → docs/spec/dispatch.md (rule `issue-appraisal`)
+
+const KIND_NOTE =
+  '\n\nOn either verdict, also give appraise_issue the kind of work this ticket asks for — feature, bug or ' +
+  'tech_debt — from what the ticket says rather than from its labels. It only tells the operator where the ' +
+  "agents' time went.";
 
 export function issueAppraisal(s: StageContext): void {
   const { ctx } = s;
@@ -42,6 +47,7 @@ export function issueAppraisal(s: StageContext): void {
             body: issue.body,
             branch,
           }) +
+          KIND_NOTE +
           relatedWorkNote(issue, s.pickup.containerTypes, s.parentCandidates, s.pickup.parentedTypes) +
           predecessorNote(issue, ctx.world.issues, s.sequences),
         originRef: origin,

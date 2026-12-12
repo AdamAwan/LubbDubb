@@ -3,7 +3,7 @@ import type { System } from '../../system/system.js';
 import type { Hub } from '../hub.js';
 import type { SetupReading } from '../../setup/reading.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export interface RouteContext {
   system: System;

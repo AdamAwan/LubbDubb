@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--bg:#0e0f13;--panel:#16181d;--panel2:#1d2027;--border:#262a33;--text:#e9eaee;--muted:#a3a9b6;--accent:#ff7a59;--red:#E5484D;--green:#4cc38a;--blue:#8ab4ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,sans-serif}
+body{background:radial-gradient(1200px 700px at 50% 45%,#171a22 0%,var(--bg) 70%)}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+h1{font-size:96px;font-weight:700;letter-spacing:-2px}
+h2{font-size:68px;font-weight:700;letter-spacing:-1.5px;text-align:center;line-height:1.15}
+p.sub{font-size:36px;color:var(--muted);margin-top:28px;text-align:center}
+.acc{color:var(--accent)}
+.logo{width:260px;height:260px}
+.goal{position:absolute;top:178px;left:50%;transform:translateX(-50%);padding:12px 26px;border-radius:999px;background:var(--panel2);border:1px solid var(--border);font-size:26px;font-weight:600;color:var(--muted);white-space:nowrap}
+.track{position:absolute;left:170px;top:300px;width:1580px;height:80px}
+.dot{position:absolute;top:8px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--panel2);border:3px solid var(--border)}
+.lbl{position:absolute;top:44px;transform:translateX(-50%);font-size:21px;font-weight:600;color:var(--muted);white-space:nowrap}
+.lbl.on{color:var(--text)}
+#rider{position:absolute;top:-64px;width:60px;height:60px;margin-left:-30px}
+.rail{position:absolute;left:0;top:18px;height:4px;border-radius:2px;background:var(--border);width:100%}
+.beat{fill:none;stroke:var(--red);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<g id="bot">
+<rect x="12" y="56" width="10" height="20" rx="4" fill="#E5484D"/><rect x="98" y="56" width="10" height="20" rx="4" fill="#E5484D"/>
+<line x1="60" y1="34" x2="60" y2="22" stroke="#e9eaee" stroke-width="5" stroke-linecap="round"/>
+<circle class="ant" cx="60" cy="18" r="6" fill="#E5484D"/>
+<rect x="20" y="34" width="80" height="64" rx="18" fill="#2a2d36"/>
+<circle cx="44" cy="58" r="7" fill="#fff"/><circle cx="76" cy="58" r="7" fill="#fff"/>
+<polyline points="34,80 46,80 51,71 57,89 62,80 70,80 73,76 76,84 79,80 86,80" fill="none" stroke="#4a4d57" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline class="beat" points="34,80 46,80 51,71 57,89 62,80 70,80 73,76 76,84 79,80 86,80" stroke-dasharray="30 120"/>
+</g></defs></svg>
+
+<div class="s" id="s1"><svg class="logo" viewBox="0 0 120 120"><use href="#bot"/></svg><h1 style="margin-top:20px">Lubb<span class="acc">Dubb</span></h1><p class="sub">The right work. Done right.</p></div>
+
+<div class="s" id="s2"><h2 id="s2a">Agents can write the code.</h2><h2 id="s2b" style="margin-top:30px;color:var(--muted)">But <span class="acc">what</span> should they build?<br>And did it <span class="acc">actually work</span>?</h2></div>
+
+<div class="s" id="life"><h2 id="lifeT" style="position:absolute;top:70px">One goal, <span class="acc">start to finish.</span></h2>
+<div class="goal" id="goal">#333 · Let customers save books for later</div>
+<div class="track" id="track"><div class="rail"></div><svg id="rider" viewBox="0 0 120 120" style="left:0"><use href="#bot"/></svg></div>
+<p class="sub" id="lifeSub" style="position:absolute;top:560px;width:100%">Eleven steps, each on the real cockpit.</p>
+</div>
+
+<div class="s" id="s7"><svg class="logo" viewBox="0 0 120 120"><use href="#bot"/></svg><h1 style="margin-top:20px">Lubb<span class="acc">Dubb</span></h1>
+<p class="sub">It suggests. You decide. It builds — and proves it.</p></div>
+
+<script>
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const out=x=>1-Math.pow(1-clamp(x),3);
+// fade window: in over 0.6s from a, out over 0.5s ending at b
+const win=(t,a,b,fi=.6,fo=.5)=>Math.min(out((t-a)/fi),1-ease((t-(b-fo))/fo));
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const rise=(el,v,d=30)=>{el.style.opacity=v;el.style.transform=`translateY(${(1-v)*d}px)`};
+const LABELS=['Inbox','Ranked','Owner','Ready?','Plan','Build','Review','Release','Proof','Standup','Insights'];
+const L0=9.6,LEND=16;
+const SCENES={s1:[0,4.2],s2:[4.2,9.6],life:[L0,LEND+1]};
+window.DUR=LEND; window.OUTRO_DUR=5;
+const X=i=>i/(LABELS.length-1)*1580;
+LABELS.forEach((l,i)=>$('#track').insertAdjacentHTML('beforeend',`<div class="dot" style="left:${X(i)}px"></div><div class="lbl" style="left:${X(i)}px">${l}</div>`));
+function beat(t){
+  $$('.beat').forEach(b=>b.style.strokeDashoffset=30-((t%1.2)/1.2)*140);
+  $$('.ant').forEach(a=>{const p=(t%1.2)/1.2;a.style.opacity=p<.35?1-p/.35*.75:Math.min(1,.25+(p-.35)/.35*.75)});
+}
+window.seek=function(t,outro){
+  beat(t);
+  $$('.s').forEach(s=>s.style.opacity=0);
+  if(outro){const s=$('#s7');s.style.opacity=win(t,0,5,.8,.8);rise(s.querySelector('h1'),out(t/1));rise(s.querySelector('.sub'),out((t-.8)/1));return;}
+  for(const [id,[a,b]] of Object.entries(SCENES)){const s=$('#'+id);s.style.opacity=win(t,a,b);}
+  const l=t;
+  // s1
+  const s1=$('#s1 .logo');s1.style.transform=`scale(${.7+.3*out(l/1)})`;
+  rise($('#s1 h1'),out((l-.5)/.8));rise($('#s1 .sub'),out((l-1.3)/.8));
+  // s2
+  rise($('#s2a'),out((l-4.4)/.7));rise($('#s2b'),out((l-6)/.8));
+  // life: the goal and the steps ahead of it; the tour picks up at the first
+  rise($('#lifeT'),out((l-L0-.1)/.7));$('#goal').style.opacity=out((l-L0-.8)/.7);
+  $('#track').style.opacity=out((l-L0-1.4)/.8);
+  $$('#track .dot, #track .lbl').forEach((d,i)=>{d.style.opacity=out((l-L0-1.8-Math.floor(i/2)*.18)/.3)});
+  rise($('#lifeSub'),out((l-L0-4.4)/.7));
+};
+seek(0);
+</script></body></html>

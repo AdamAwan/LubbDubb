@@ -1,4 +1,4 @@
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export type VerdictKind = 'conclusion' | 'delivery' | 'shortfall' | 'appraisal';
 

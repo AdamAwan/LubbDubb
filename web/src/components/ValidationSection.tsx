@@ -20,7 +20,7 @@ import { logUsage } from '../cockpit/usage.js';
 import { MarkAllPassed } from './markAllPassed.js';
 import { CheckBlock, CheckLine, CheckRuns, stateTone } from './validationCheckRows.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * What a goal with no checks on it actually means, which is three different things and only one of
@@ -30,7 +30,7 @@ import { CheckBlock, CheckLine, CheckRuns, stateTone } from './validationCheckRo
  * on the record. Drawn from that record rather than derived: what a `coverage` part built is a fact
  * the planner read, and a second reading of it beside the planner's own sentence would be the
  * cockpit disagreeing with the agent that looked at the code.
- * → docs/spec/20-validation.md#saying-nothing-was-worth-running
+ * → docs/spec/validation.md#saying-nothing-was-worth-running
  */
 function EmptySet({ plan }: { plan: ValidationPlanRecord | null }) {
   if (plan?.emptyReason != null)
@@ -68,7 +68,7 @@ interface ValidationSectionProps {
    * Where each check's answer is coming from, from the goal page. Absent on the surfaces that draw
    * the set without the runners beside it — the needs band and the plan sheet — where a band saying
    * *no run yet* would name runners those surfaces do not show.
-   * → docs/spec/17-cockpit.md#the-validate-pane
+   * → docs/spec/cockpit.md#the-validate-pane
    */
   standings?: Map<string, CheckStanding>;
   /**
@@ -167,7 +167,7 @@ export function ValidationSection({
      from, nothing expanded until an operator opens a row. The queue below — a meter, one check
      open, the rest as lines — is what the needs band and the plan sheet still draw, where the set
      is read without the runners beside it. Two presentations of one set, because the two surfaces
-     are asked different questions. → docs/spec/17-cockpit.md#the-validate-pane */
+     are asked different questions. → docs/spec/cockpit.md#the-validate-pane */
   return (
     <>
       <MarkAllPassed checks={markableAsPassed(live)} onPassAll={onPassAll} onDone={release} />
@@ -338,12 +338,12 @@ function CheckQueue({
           prose, chips and controls competing for one decision — and the decision is always about
           *one* of them. So the sheet leads with the check that is next and keeps the rest as a line
           each: the set stays visible and countable, and only the one being answered is loud.
-          → docs/spec/17-cockpit.md#a-sheet-of-checks-is-a-queue */}
+          → docs/spec/cockpit.md#a-sheet-of-checks-is-a-queue */}
       {shown.map(block)}
       {/* Still to run, in the bands the pane's runner panels answer from: a run is on them, a press
           would take them, or nobody offered and they are a person's. One list of checks, banded by
           where its answers come from — never a second list per runner.
-          → docs/spec/17-cockpit.md#the-validate-pane */}
+          → docs/spec/cockpit.md#the-validate-pane */}
       {rest.owed.length > 0 && (
         <div className="vq-rest">
           <span className="lb lb-sm">Still to run</span>
@@ -377,7 +377,7 @@ function QueueHead({
   /* One line, not a stack of prose. What an operator needs before they start is *how much is
      left*, and it was being told to them in three paragraphs and two amber bands — which is the
      reading a card is least likely to be given. A meter is read without being read.
-     → docs/spec/17-cockpit.md#a-sheet-of-checks-is-a-queue */
+     → docs/spec/cockpit.md#a-sheet-of-checks-is-a-queue */
   return (
     <div className="vq-head">
       <span className="vq-count">

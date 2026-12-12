@@ -1,5 +1,5 @@
 export const LESSONS_SCHEMA = `
--- One row per repo-lesson draft (docs/spec/41-repo-lessons.md#the-record-and-the-desk):
+-- One row per repo-lesson draft (docs/spec/repo-lessons.md#the-record-and-the-desk):
 -- the life of a draft, never the lesson. What a lesson says is in the repository it
 -- landed on, or nowhere. Opened by LessonDesk for the top candidate group, claimed by
 -- the dispatch that starts its agent, concluded by lesson_conclude, and settled by

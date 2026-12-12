@@ -4,7 +4,7 @@
   "project": ["src/**/*.ts", "web/src/**/*.{ts,tsx}", "scripts/*.ts"],
   "ignore": ["plugin/**"],
   "ignoreDependencies": [],
-  "ignoreBinaries": [],
+  "ignoreBinaries": ["ffmpeg", "ffprobe"],
   "vite": {
     "config": ["web/vite.config.ts"]
   },

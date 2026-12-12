@@ -4,7 +4,7 @@ import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md, docs/spec/39-app-errors.md#agent-triage
+// → docs/spec/tool-channel.md, docs/spec/app-errors.md#agent-triage
 
 const AppErrorTriageArgs = z.object({
   key: z.string().describe('The group’s key, err:<project>:<hash>, as its heading in your brief gives it.'),

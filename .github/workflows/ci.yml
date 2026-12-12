@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -45,6 +47,15 @@ jobs:
       - name: Unused code / dependencies (knip)
         run: npm run knip
 
+      - name: Owning specs (report only)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" | npm run --silent spec:owners -- --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+
   test:
     name: Tests & coverage
     runs-on: ubuntu-latest
@@ -59,6 +70,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Install Chromium for the phone-width test
+        run: npx playwright install --with-deps chromium-headless-shell
 
       - name: Run unit & integration tests with coverage
         run: npm run test:coverage

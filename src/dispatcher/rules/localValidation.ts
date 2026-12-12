@@ -15,7 +15,7 @@ import { partBase } from '../../plans/parts.js';
 import type { ExtraMcpServer, Issue, LocalRun, LocalValidation, Plan, PlanPart } from '../../types.js';
 import type { RawAction, StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rule `local-validation`)
+// → docs/spec/dispatch.md (rule `local-validation`)
 
 export function localValidation(s: StageContext): void {
   for (const row of s.localValidations) {

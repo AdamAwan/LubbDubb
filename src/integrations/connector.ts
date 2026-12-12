@@ -1,7 +1,7 @@
 import type { MergeableState, ViewerAssignment, WorldSnapshot } from '../types.js';
 import type { ReadPlan } from '../world/readPlan.js';
 
-// → docs/spec/03-world-model.md
+// → docs/spec/world-model.md
 
 export interface Connector {
   getState(plan?: ReadPlan): Promise<WorldSnapshot>;

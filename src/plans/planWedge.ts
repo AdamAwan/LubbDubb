@@ -2,7 +2,7 @@ import type { Issue, PlanPart, PullRequest } from '../types.js';
 import { issueBranch } from '../dispatcher/issuePickup.js';
 import { liveParts, partBranch, partSettled } from './parts.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 function isMoving(part: PlanPart): boolean {
   return part.status === 'ready' || part.status === 'dispatched' || part.status === 'in_review';

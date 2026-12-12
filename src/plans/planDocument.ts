@@ -5,7 +5,7 @@ import { StateSchema } from '../validation/stateDocument.js';
 import { WATCH_HINT_MISSING, WatchHintSchema } from './watchHint.js';
 import type { PlanAtomInput, PlanNarrative, PlanPartInput } from '../types.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export const PLAN_FILE = '.lubbdubb/plan.json';
 
@@ -76,6 +76,7 @@ const PlanDocumentSchema = z
     outOfScope: z.string().min(1).optional(),
     alternatives: z.string().min(1).optional(),
     openQuestions: z.string().min(1).optional(),
+    conflicts: z.string().min(1).optional(),
     verification: z.string().min(1).optional(),
     evidence: z
       .array(EvidenceSchema)

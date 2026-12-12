@@ -1,7 +1,7 @@
 import { isWatched } from '../watchLabels.js';
 import { authoredBy } from './integration.js';
 
-// → docs/spec/37-bot-prs.md#working-one-as-the-fleets-own
+// → docs/spec/bot-prs.md#working-one-as-the-fleets-own
 
 export interface WatchedBotOpts {
   botAuthors?: () => readonly RegExp[];

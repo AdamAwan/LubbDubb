@@ -79,6 +79,9 @@ function plan(originRef: string): PlanView {
     evidence: [],
     document: null,
     watchHint: null,
+    conflicts: null,
+    featureReview: null,
+    featureCheck: null,
     statusCommentRef: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -827,6 +830,7 @@ function planAsk(over: Partial<NeedRow>): NeedRow {
   return {
     id: 'e:1',
     kind: 'plan',
+    frame: { why: 'A person has to decide it.', waiting: null },
     subject: { type: 'escalation', escalationId: 'e:1', proposalId: null },
     group: 'blocking',
     urgency: 'now',

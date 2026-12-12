@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 export function validationGoalDir(root: string, originRef: string): string {
   return join(root, originRef.replace(/[^A-Za-z0-9._-]+/g, '-'));

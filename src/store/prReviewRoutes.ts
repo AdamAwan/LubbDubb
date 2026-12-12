@@ -2,7 +2,7 @@ import type { PrReviewRoute, PrReviewRouteInput } from '../types.js';
 import type { ColumnMigrations } from './migrate.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const PR_REVIEW_ROUTE_COLUMNS: ColumnMigrations = {
   pr_review_routes: {

@@ -7,7 +7,7 @@ import { applyIssueWatch } from '../issueWatch.js';
 import { issueSubtreeNumber } from '../issueOrigins.js';
 import { declinePlan, refusePlan } from './planApproval.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export type BackOutVerdict = 'close' | 'hold';
 

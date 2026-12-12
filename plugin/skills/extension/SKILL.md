@@ -25,17 +25,19 @@ LubbDubb feature switched on by config.
 
 Today's slots, `apiVersion` **1**:
 
-| Slot              | Asked when                                                                                                                 | Input                                                                            | Answer                                                                                                |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `ensureTenant`    | The operator presses prepare on a goal's remote-validation sheet, for an environment with `validate.tenantExtension: true` | `{ environment, tenant: string \| null }`                                        | `{ tenant: "<name>" }` — the tenant you provisioned, one line                                         |
-| `reseedTenant`    | Straight after `ensureTenant`, same press                                                                                  | `{ environment, tenant }`                                                        | nothing (`return;`). Throw to fail                                                                    |
-| `deployedCommits` | Each probe of an environment with `"atExtension": true`                                                                    | `{ environment }`                                                                | `{ commits: ["<sha>", …] }` — at least one; several for several services                              |
-| `appErrors`       | Each errors read of an environment with `"errors": { "extension": true }`                                                  | `{ environment, since }`                                                         | the errors command's report: a list of groups, or `{ groups, query?, queryLink? }`                    |
-| `appErrorDetail`  | The triage agent asks for more on one group, same environments; optional                                                   | `{ environment, fingerprint, since }`                                            | `{ text }`                                                                                            |
-| `watchReading`    | Each watch query on an environment with `"watch": { "extension": true }`                                                   | `{ environment, source, language, checkId, query, kind, since, until, commits }` | a list of rows, each carrying `lubbdubbWatchId: checkId`; a measure is one row with a numeric `value` |
-| `watchExposure`   | Before a watch window is read, same environments, where `watch.exposure` is declared                                       | `{ environment, commits }`                                                       | `{ share }`, from 0 to 1                                                                              |
-| `routeReview`     | A pull request is due the fleet's review, with `review.routeExtension: true`                                               | `{ pr: { number, title, branch, base, author, body }, modes, allowSkip }`        | `{ mode, reason }`, or `{ skip: true, reason }`                                                       |
-| `publishReview`   | Straight after the reviewer records its review, with `review.publishExtension: true`                                       | `{ pr, headSha, mode, verdict, summary, findings }`                              | `{ thread: "<id>" }` of the thread you posted into, or `{ thread: null }`                             |
+| Slot              | Asked when                                                                                                                       | Input                                                                                  | Answer                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `ensureTenant`    | The operator presses prepare on a goal's remote-validation sheet, for an environment with `validate.tenantExtension: true`       | `{ environment, tenant: string \| null }`                                              | `{ tenant: "<name>" }` — the tenant you provisioned, one line                                          |
+| `reseedTenant`    | Straight after `ensureTenant`, same press                                                                                        | `{ environment, tenant }`                                                              | nothing (`return;`). Throw to fail                                                                     |
+| `deployedCommits` | Each probe of an environment with `"atExtension": true`                                                                          | `{ environment }`                                                                      | `{ commits: ["<sha>", …], release? }` — at least one; several for several services; `release` optional |
+| `appErrors`       | Each errors read of an environment with `"errors": { "extension": true }`                                                        | `{ environment, since }`                                                               | the errors command's report: a list of groups, or `{ groups, query?, queryLink? }`                     |
+| `appErrorDetail`  | The triage agent asks for more on one group, same environments; optional                                                         | `{ environment, fingerprint, since }`                                                  | `{ text }`                                                                                             |
+| `watchReading`    | Each watch query on an environment with `"watch": { "extension": true }`                                                         | `{ environment, source, language, checkId, query, kind, since, until, commits }`       | a list of rows, each carrying `lubbdubbWatchId: checkId`; a measure is one row with a numeric `value`  |
+| `watchExposure`   | Before a watch window is read, same environments, where `watch.exposure` is declared                                             | `{ environment, commits }`                                                             | `{ share }`, from 0 to 1                                                                               |
+| `routeReview`     | A pull request is due the fleet's review, with `review.routeExtension: true`                                                     | `{ pr: { number, title, branch, base, author, body }, modes, allowSkip }`              | `{ mode, reason }`, or `{ skip: true, reason }`                                                        |
+| `publishReview`   | Straight after the reviewer records its review, with `review.publishExtension: true`                                             | `{ pr, headSha, mode, verdict, summary, findings }`                                    | `{ thread: "<id>" }` of the thread you posted into, or `{ thread: null }`                              |
+| `featureOf`       | A supervised goal is placed under a feature, or a shared inbox entry is, with `supervisor.featureExtension: true`                | `{ item: { number, title, type, labels, parent } }`                                    | `{ feature: <Feature work item number> }`, or `{ feature: null }` where it has none                    |
+| `moduleOf`        | A feature supervisor's feature, or a goal with no parent Feature, is placed in a module, with `supervisor.moduleExtension: true` | `{ item: { number, title, type, labels, parent } }` (a Feature, or a featureless goal) | `{ module: "<name>", doc: "<repo-relative path>" }`, or `{ module: null }` where it has none           |
 
 - `ensureTenant` must be **idempotent**. `tenant` is the one already stamped, or null the
   first time, so hand it back while it still exists. **Return the name your provisioning
@@ -61,6 +63,10 @@ Today's slots, `apiVersion` **1**:
   seconds** (`appErrors` and `appErrorDetail` after one minute). **Throw when you do
   not know.** A throw reads as _unknown_ — a landing stays unconfirmed, an errors read
   or a watch check reads `unknown` — never as "not deployed", "no errors" or "clean".
+- `deployedCommits` may also answer `release`: the one-line name the deploy went out as, such as
+  `"277.2"` read from the pipeline's `live/277.2` source branch. A hotfix on the same branch answers
+  the same name. Leave it out where there is none. It is what `"arrival": { "tagRelease": true }` tags
+  work items with.
 - `watchReading`'s `query` already has `{since}` and `{until}` filled in, and for `kql`
   the `lubbdubbWatchId` projection appended. Run it as given: a row without the check's
   id is not an answer.
@@ -72,6 +78,17 @@ Today's slots, `apiVersion` **1**:
   reads them. Return the id of the thread you opened, if any: once it is resolved, the review reads as dealt
   with. A failure leaves the review recorded but not published. It is **asked once**, never retried (a
   restart mid-call drops it), so it never double-posts. Times out after **five minutes**.
+- `featureOf` replaces "the item's parent Feature" as the answer to which feature owns it. Answer
+  the number of a Feature work item. A failure leaves the item where it was last placed. It is asked
+  again about once an hour per goal. Times out after **one minute**.
+- `moduleOf` is the only way LubbDubb learns the project's modules: there is no default. Answer the
+  module's one-line name and the path of its document in this repository, relative to its root, such
+  as `docs/architecture/billing.md`; the module's supervisor reads that file fresh on every wake. A
+  failure leaves the item where it was last placed. It is asked again about once an hour per
+  item. Times out after **one minute**. **Do not assume the item is a Feature**: LubbDubb also asks
+  about a goal whose ticket has no parent Feature, and draws it under your answer on the cockpit's
+  line (for display only). Decide by the item's number, not its `type`, if a goal should land where
+  its own fields say.
 - If the slot you need is not here, **do not bend another slot to do it.** Write
   down the question LubbDubb would need to ask, with its input and answer, and
   tell the operator: a new slot is a LubbDubb change. Its repository has an
@@ -150,18 +167,20 @@ Start from [`starter.ts`](starter.ts) beside this skill. Copy it to, say,
 
 ### When it will not start
 
-| It says                                                                        | Fix                                                                                            |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `could not be loaded: …`                                                       | A syntax error, or an import it cannot resolve from the file's folder.                         |
-| `its default export is not an object`                                          | Use `export default { … }`, not a named export or a function.                                  |
-| `it exports "x", which no extension carries`                                   | Only `apiVersion`, `name` and `slots` are allowed.                                             |
-| `written for apiVersion N and this harness speaks M`                           | A slot's contract changed. Read the table above again, update the slots, then bump the number. |
-| `fills the "x" slot, which this harness does not have`                         | A misspelling, or a slot this version of LubbDubb does not ask.                                |
-| `both fill the "x" slot`                                                       | Two extensions answer one slot. Merge them, or drop one.                                       |
-| `set "validate.tenantExtension" and no extension fills "ensureTenant"`         | The extension is not listed in `extensions`, or does not fill `ensureTenant`.                  |
-| `"validate.reseed" and "validate.tenantExtension" both reseed`                 | Delete the `reseed` command. The extension's `reseedTenant` does it.                           |
-| `set "atExtension" and no extension fills the "deployedCommits" slot`          | The same for every reading key: list the extension, and fill the slot it names.                |
-| `"at" and "atExtension" are two answers to one question`                       | Delete the command the key replaces. Each reading key refuses the same way.                    |
-| `"review.routeExtension" is set and no extension fills the "routeReview" slot` | Fill `routeReview`, or drop the key. Same for `publishExtension` and `publishReview`.          |
-| `review.routeExtension and review.routingCharterFile both choose`              | Delete `routingCharterFile`. The extension chooses.                                            |
-| `review.publishExtension and review.publish (…) both decide`                   | Set `review.publish` to `"none"`.                                                              |
+| It says                                                                            | Fix                                                                                            |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `could not be loaded: …`                                                           | A syntax error, or an import it cannot resolve from the file's folder.                         |
+| `its default export is not an object`                                              | Use `export default { … }`, not a named export or a function.                                  |
+| `it exports "x", which no extension carries`                                       | Only `apiVersion`, `name` and `slots` are allowed.                                             |
+| `written for apiVersion N and this harness speaks M`                               | A slot's contract changed. Read the table above again, update the slots, then bump the number. |
+| `fills the "x" slot, which this harness does not have`                             | A misspelling, or a slot this version of LubbDubb does not ask.                                |
+| `both fill the "x" slot`                                                           | Two extensions answer one slot. Merge them, or drop one.                                       |
+| `set "validate.tenantExtension" and no extension fills "ensureTenant"`             | The extension is not listed in `extensions`, or does not fill `ensureTenant`.                  |
+| `"validate.reseed" and "validate.tenantExtension" both reseed`                     | Delete the `reseed` command. The extension's `reseedTenant` does it.                           |
+| `set "atExtension" and no extension fills the "deployedCommits" slot`              | The same for every reading key: list the extension, and fill the slot it names.                |
+| `"at" and "atExtension" are two answers to one question`                           | Delete the command the key replaces. Each reading key refuses the same way.                    |
+| `"review.routeExtension" is set and no extension fills the "routeReview" slot`     | Fill `routeReview`, or drop the key. Same for `publishExtension` and `publishReview`.          |
+| `"supervisor.featureExtension" is set and no extension fills the "featureOf" slot` | Fill `featureOf`, or drop the key.                                                             |
+| `"supervisor.moduleExtension" is set and no extension fills the "moduleOf" slot`   | Fill `moduleOf`, or drop the key.                                                              |
+| `review.routeExtension and review.routingCharterFile both choose`                  | Delete `routingCharterFile`. The extension chooses.                                            |
+| `review.publishExtension and review.publish (…) both decide`                       | Set `review.publish` to `"none"`.                                                              |

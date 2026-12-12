@@ -1,6 +1,6 @@
 import type { IssueInvestigation } from '../types.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 /** Why plan and pickup wait on a labelled issue's standing investigation, or null. */
 export function investigationHold(investigation: IssueInvestigation | null): string | null {

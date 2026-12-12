@@ -3,7 +3,17 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createServer, type AddressInfo } from 'node:net';
 import { LocalRunWatch } from '../src/localRun/watch.js';
-import { descendants, owners, parseLsof, parsePs, parseSs, probePort, startedIn } from '../src/localRun/ports.js';
+import {
+  descendants,
+  owners,
+  parseLsof,
+  parseNetstat,
+  parsePs,
+  parseSs,
+  probePort,
+  startedIn,
+  tableCovers,
+} from '../src/localRun/ports.js';
 import { FakePortLister } from '../src/localRun/fakePortLister.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { LocalRun } from '../src/types.js';
@@ -372,6 +382,26 @@ test('parseLsof pairs each socket line with the pid line above it', () => {
   ]);
 });
 
+test('parseNetstat keeps the listening sockets, told by their remote end rather than the translated state', () => {
+  const out = [
+    '',
+    'Active Connections',
+    '',
+    '  Proto  Local Address          Foreign Address        State           PID',
+    '  TCP    0.0.0.0:5173           0.0.0.0:0              LISTENING       123',
+    '  TCP    127.0.0.1:9229         0.0.0.0:0              ABHÖREN         123',
+    '  TCP    127.0.0.1:5173         127.0.0.1:61234        ESTABLISHED     123',
+    '  TCP    [::]:5432              [::]:0                 LISTENING       77',
+    '  UDP    0.0.0.0:5353           *:*                                    9',
+    '',
+  ].join('\r\n');
+  assert.deepEqual(parseNetstat(out), [
+    { port: 5173, pid: 123 },
+    { port: 9229, pid: 123 },
+    { port: 5432, pid: 77 },
+  ]);
+});
+
 test('probePort answers true for a held port and false for a free one', async () => {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -379,4 +409,26 @@ test('probePort answers true for a held port and false for a free one', async ()
   assert.equal(await probePort('127.0.0.1', port, 1000), true);
   await new Promise<void>((resolve) => server.close(() => resolve()));
   assert.equal(await probePort('127.0.0.1', port, 1000), false);
+});
+
+test('a held process table is reused only while it knows every listening pid', () => {
+  const rows = [
+    { pid: 4, ppid: 0, args: '' },
+    { pid: 123, ppid: 4, args: 'node C:/preview/server.js' },
+  ];
+  assert.equal(
+    tableCovers(rows, [
+      { port: 445, pid: 4 },
+      { port: 5173, pid: 123 },
+    ]),
+    true,
+  );
+  assert.equal(
+    tableCovers(rows, [
+      { port: 5173, pid: 123 },
+      { port: 8080, pid: 999 },
+    ]),
+    false,
+    'a pid the table has never seen is a new process, and the table is read again',
+  );
 });

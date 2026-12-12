@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { buildApp } from '../src/server/app.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeWorldStore } from '../src/integrations/fake/fakeWorld.js';
@@ -25,7 +24,7 @@ import { findTask } from './support/tasks.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 import type { Decision } from '../src/types.js';
 
-// → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+// → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
 
 function systemWith(): System {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-desc-'));
@@ -35,14 +34,12 @@ function systemWith(): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       userId: 'operator',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
     {
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       worktrees: new FakeWorktreeManager(),
       errorMirror: () => {},
@@ -282,7 +279,7 @@ test('the pull request page writes by number, resolving the part from the record
     /* The record `open_pr` writes at the open, which is the only mapping either
        direction reads — `plan_parts.pr_number` is a reading of the world and a page
        keyed off it would offer the field whenever the next world read landed.
-       → docs/spec/07-pull-requests.md#the-pull-requests-own-page-is-where-it-is-written */
+       → docs/spec/pull-request-descriptions.md#the-pull-requests-own-page-is-where-it-is-written */
     system.store.prDescriptions.recordPrBody({
       originRef: 'issue:390:part:validate',
       prNumber: 413,
@@ -498,7 +495,7 @@ test('a description written against the open pull request is put at the top of i
 
     const opened = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back' });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
 
     system.store.prDescriptions.appendDescription({
       originRef: 'issue:182:part:cursor',
@@ -559,7 +556,6 @@ function manualSystem(dir: string, sink: ActionSink, autoUseAgentDescriptions = 
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       userId: 'operator',
       autoUseAgentDescriptions,
       maxConcurrentAgents: 10,
@@ -567,7 +563,7 @@ function manualSystem(dir: string, sink: ActionSink, autoUseAgentDescriptions = 
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
-    { backend: new FakePtyBackend(), worktrees: new FakeWorktreeManager(), sink, errorMirror: () => {} },
+    { worktrees: new FakeWorktreeManager(), sink, errorMirror: () => {} },
   );
 }
 
@@ -626,7 +622,7 @@ test('the ask goes with the pull request, because a merged change is one nobody 
   }
 });
 
-// → docs/spec/07-pull-requests.md#a-closed-pull-request-is-owed-nothing
+// → docs/spec/pull-request-descriptions.md#a-closed-pull-request-is-owed-nothing
 test('a description owed to a closed pull request is settled, never pushed, and stays settled past the closed window', async () => {
   const system = systemWith();
   try {
@@ -675,7 +671,7 @@ test('a description owed to a closed pull request is settled, never pushed, and 
   }
 });
 
-// → docs/spec/07-pull-requests.md#a-closed-pull-request-is-owed-nothing
+// → docs/spec/pull-request-descriptions.md#a-closed-pull-request-is-owed-nothing
 test('a description written after its pull request aged out of the closed window is owed nothing, by the archive', async () => {
   const system = systemWith();
   try {
@@ -748,7 +744,7 @@ async function callTool(
   return { isError: result.isError === true, text: result.content[0]?.text ?? '' };
 }
 
-// → docs/spec/07-pull-requests.md#handing-it-back-to-the-agent
+// → docs/spec/pull-request-descriptions.md#the-agents-draft
 test('where the agent sent no draft, handing it over dispatches one to write it', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-desc-'));
   const sink = recordingSink();
@@ -760,7 +756,7 @@ test('where the agent sent no draft, handing it over dispatches one to write it'
     seedParts(system);
     const opened = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back' });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
     system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
     await system.harness.runCycle('manual');
     assert.equal(
@@ -842,7 +838,7 @@ test('the agent\u2019s draft is kept hidden, and using it puts it on the pull re
       body: '- A restart replays the whole feed.',
     });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
     system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
     await system.harness.runCycle('manual');
     assert.equal(sink.bodies.length, 0, 'a draft nobody chose stays off the pull request');
@@ -880,7 +876,7 @@ test('with auto-use on, the agent\u2019s draft goes on the pull request with no 
       body: '- A restart replays the whole feed.',
     });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
     system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
     await system.harness.runCycle('manual');
     assert.equal(buildStateSnapshot(system).undescribedParts.length, 0, 'the ask is answered');
@@ -891,7 +887,7 @@ test('with auto-use on, the agent\u2019s draft goes on the pull request with no 
   }
 });
 
-// → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking
+// → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking
 test('every description the operator writes is checked by an agent without asking, and raised only when it found something', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-desc-'));
   const sink = recordingSink();
@@ -918,6 +914,20 @@ test('every description the operator writes is checked by an agent without askin
     });
     assert.equal(written.statusCode, 200, written.body);
     const versionId = (written.json() as { version: { id: string } }).version.id;
+    system.store.signals.startRefresh('sig');
+    system.store.signals.endRefresh('sig', {
+      status: 'ok',
+      summary: 's',
+      costUsd: null,
+      signals: [
+        {
+          name: 'live-bugs',
+          summary: 'Bugs',
+          entries: [{ feature: null, module: null, summary: 'Login slow for all' }],
+          freshForMinutes: 60,
+        },
+      ],
+    });
 
     await system.harness.runCycle('manual');
     const task = findTask(system.store, (t) => t.originRef === 'issue:182:describe-check:1');
@@ -925,6 +935,7 @@ test('every description the operator writes is checked by an agent without askin
     assert.equal(task!.rule, 'pr-description-check');
     assert.match(task!.prompt, /restart no longer replays the feed/, 'the agent is given what the operator wrote');
     assert.match(task!.prompt, new RegExp(versionId), 'and the version it is reading');
+    assert.match(task!.prompt, /`live-bugs`[\s\S]*Login slow for all/, 'and the signals on its goal, appended');
 
     const stray = await callTool(system, 'issue:182:describe:1', 'description_review', { id: versionId, findings: [] });
     assert.equal(stray.isError, true, 'only a check dispatch may report one');
@@ -989,7 +1000,7 @@ test('every description the operator writes is checked by an agent without askin
   }
 });
 
-// → docs/spec/07-pull-requests.md#a-description-written-on-the-provider-is-adopted
+// → docs/spec/pull-request-descriptions.md#a-description-written-on-the-provider-is-adopted
 test('the text above the footer is read back as the description, whatever the provider did to it', () => {
   const footer = renderPrFooter({ issueNumber: 12, issueTitle: 'Resume the sync', position: 1, total: 1 });
 
@@ -1024,7 +1035,7 @@ test('a description written straight onto the pull request is adopted, checked, 
     seedParts(system);
     const opened = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back' });
     assert.equal(opened.isError, false, opened.text);
-    const tail = sink.opened[0]!.body;
+    const tail = footerOf(sink.opened[0]!.body);
     system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
     system.connector.inject({ kind: 'pr_body_edited', prNumber: 1, body: tail });
     await system.harness.runCycle('manual');
@@ -1098,7 +1109,7 @@ test('a stale world read is never taken for an edit', () => {
   }
 });
 
-// → docs/spec/07-pull-requests.md#every-description-is-checked-without-asking
+// → docs/spec/pull-request-descriptions.md#every-description-is-checked-without-asking
 test('the check cap counts attempts on this version, not on every version of the pull request', async () => {
   const origin = 'issue:12:describe-check:40';
   const executed = (createdAt: string): Decision =>
@@ -1161,3 +1172,188 @@ test('the check cap counts attempts on this version, not on every version of the
     'and the operator is told',
   );
 });
+
+// → docs/spec/pull-request-descriptions.md#a-part-with-a-second-pull-request
+test('a part’s second pull request starts undescribed, and the first one’s text is never read as its', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-desc-'));
+  const sink = recordingSink();
+  const system = manualSystem(dir, sink);
+  const { app } = await buildApp(system);
+  try {
+    system.connector.inject({ kind: 'new_issue', number: 182, title: 'Ticket sync rewrite', body: '' });
+    await system.harness.runCycle('manual');
+    seedParts(system);
+
+    const first = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back' });
+    assert.equal(first.isError, false, first.text);
+    system.connector.inject({ kind: 'new_pr', number: 1, title: 'read the cursor back', branch: 'issue/182/cursor' });
+    system.store.prDescriptions.appendDescription({
+      originRef: 'issue:182:part:cursor',
+      text: 'A restart replays the whole feed, which is the bug people see.',
+      author: 'operator',
+    });
+    await system.harness.runCycle('manual');
+    assert.deepEqual(
+      sink.bodies.map((b) => b.prNumber),
+      [1],
+      'the first pull request carries what was written for it',
+    );
+
+    // The part is restarted, or its pull request was closed and the part went back to
+    // `ready`: it opens a second one, and everything the first carried belongs to the first.
+    const second = await callOpenPr(system, 'issue:182:part:cursor', { summary: 'read the cursor back again' });
+    assert.equal(second.isError, false, second.text);
+    const tail = footerOf(sink.opened[1]!.body);
+    system.connector.inject({
+      kind: 'new_pr',
+      number: 2,
+      title: 'read the cursor back again',
+      branch: 'issue/182/cursor',
+    });
+    await system.harness.runCycle('manual');
+
+    assert.deepEqual(
+      system.store.prDescriptions.undescribedOpenParts().map((p) => [p.originRef, p.prNumber]),
+      [['issue:182:part:cursor', 2]],
+      'the new pull request is asked about, under its own number',
+    );
+    assert.equal(
+      system.store.prDescriptions.currentDescription('issue:182:part:cursor'),
+      null,
+      'the first pull request’s text is not this one’s current description',
+    );
+    const page = await app.inject({ method: 'GET', url: '/api/prs/2/description' });
+    assert.deepEqual(page.json(), {
+      originRef: 'issue:182:part:cursor',
+      current: null,
+      versions: [],
+      draft: null,
+    });
+    assert.deepEqual(
+      sink.bodies.map((b) => b.prNumber),
+      [1],
+      'and nothing was written above the new pull request’s footer',
+    );
+
+    const handed = await app.inject({ method: 'POST', url: '/api/prs/2/description/handoff' });
+    assert.equal(handed.statusCode, 200, 'the draft is offered, not refused as already described');
+
+    const written = await app.inject({
+      method: 'POST',
+      url: '/api/prs/2/description',
+      payload: { text: 'The cursor is read back at startup, so a restart resumes where it stopped.' },
+    });
+    assert.equal(written.statusCode, 200, written.body);
+    await system.harness.runCycle('manual');
+
+    assert.deepEqual(
+      sink.bodies.map((b) => b.prNumber),
+      [1, 2],
+      'the new text reaches the new pull request, exactly once',
+    );
+    assert.match(sink.bodies[1]!.body, /^The cursor is read back at startup/);
+    assert.ok(sink.bodies[1]!.body.endsWith(tail), 'above the footer the second open wrote');
+    assert.deepEqual(
+      system.store.prDescriptions.uncheckedDescriptions().map((d) => d.prNumber),
+      [2],
+      'and it is picked up for checking against that pull request’s diff',
+    );
+
+    // Append-only still: what shipped on the first pull request is kept, pinned to it.
+    const kept = system.store.prDescriptions
+      .listCheckedDescriptions()
+      .concat(system.store.prDescriptions.listDescriptionVersions('issue:182:part:cursor'));
+    assert.ok(
+      kept.some((v) => v.text.startsWith('The cursor is read back at startup')),
+      'the new version is the part’s chain now',
+    );
+    assert.equal(
+      system.store.prDescriptions.listDescriptionVersions('issue:182:part:cursor').length,
+      1,
+      'and the first pull request’s version is no part of it',
+    );
+  } finally {
+    await app.close();
+    system.store.close();
+  }
+});
+
+test('a version written before any pull request opened still reaches the first one', () => {
+  const system = systemWith();
+  try {
+    const ref = 'issue:390:part:validate';
+    // No body row yet, so the version is stamped with no pull request. The scope has to
+    // read that as in-scope rather than out, or nothing written from the plan sheet ever ships.
+    const early = system.store.prDescriptions.appendDescription({
+      originRef: ref,
+      text: 'Enqueue becomes the one place a payload is checked.',
+      author: 'operator',
+    });
+    assert.equal(system.store.prDescriptions.currentDescription(ref)!.id, early.id);
+    assert.deepEqual(system.store.prDescriptions.unpushedDescriptions(), [], 'nothing to push it to yet');
+
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 413, tail: 'evidence' });
+
+    assert.deepEqual(
+      system.store.prDescriptions.unpushedDescriptions().map((d) => d.prNumber),
+      [413],
+      'the open is what makes it pushable, and it is the pull request it is pushed to',
+    );
+    assert.equal(system.store.prDescriptions.currentDescription(ref)!.id, early.id);
+    assert.deepEqual(system.store.prDescriptions.undescribedOpenParts(), [], 'written is written');
+
+    // A second open pins it to 413 and leaves the new pull request undescribed.
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 414, tail: 'evidence' });
+    assert.equal(system.store.prDescriptions.currentDescription(ref), null);
+    assert.deepEqual(
+      system.store.prDescriptions.undescribedOpenParts().map((p) => p.prNumber),
+      [414],
+    );
+
+    // A repeat open of the same pull request is a no-op, so a live chain is never stranded.
+    const written = system.store.prDescriptions.appendDescription({
+      originRef: ref,
+      text: 'Mine.',
+      author: 'operator',
+    });
+    assert.equal(written.version, 2, 'the version counts the part’s whole chain, so the unique index holds');
+    assert.equal(written.supersedes, null, 'and supersedes nothing, because this pull request had nothing');
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 414, tail: 'evidence' });
+    assert.equal(system.store.prDescriptions.currentDescription(ref)!.id, written.id);
+    assert.deepEqual(
+      system.store.prDescriptions.unpushedDescriptions().map((d) => d.prNumber),
+      [414],
+    );
+  } finally {
+    system.store.close();
+  }
+});
+
+test('re-recording the same pull request leaves the ask’s age alone', () => {
+  const system = systemWith();
+  try {
+    const ref = 'issue:390:part:validate';
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 413, tail: 'evidence' });
+    const first = system.store.prDescriptions.undescribedOpenParts()[0]!.openedAt;
+
+    // The describe ask is aged by this stamp, so a repeat open_pr for the same pull
+    // request must not push the ask back to the front of the queue.
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 413, tail: 'longer evidence' });
+    const again = system.store.prDescriptions.undescribedOpenParts()[0]!;
+    assert.equal(again.openedAt, first, 'the same pull request opened once');
+    assert.equal(again.prNumber, 413);
+
+    system.store.prDescriptions.recordPrBody({ originRef: ref, prNumber: 414, tail: 'evidence' });
+    const moved = system.store.prDescriptions.undescribedOpenParts()[0]!;
+    assert.equal(moved.prNumber, 414);
+    assert.ok(moved.openedAt >= first, 'a different pull request opened when it opened');
+  } finally {
+    system.store.close();
+  }
+});
+
+function footerOf(body: string): string {
+  const end = '<!-- /lubbdubb:plan -->';
+  const at = body.indexOf(end);
+  return at < 0 ? body : body.slice(at + end.length).trim();
+}

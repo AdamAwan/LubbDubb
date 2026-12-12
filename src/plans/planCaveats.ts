@@ -1,11 +1,12 @@
 import type { Issue, Plan, PlanCaveat, PlanPart, Proposal, PullRequest } from '../types.js';
 import { unclaimedIssuePrs, wedgeReasons } from './planWedge.js';
 import { watchHintDetail } from './watchHint.js';
+import { featureReviewCaveat } from './featureReview.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export function planCaveats(
-  plan: Pick<Plan, 'risks' | 'openQuestions' | 'watchHint'>,
+  plan: Pick<Plan, 'risks' | 'openQuestions' | 'watchHint' | 'conflicts' | 'featureReview'>,
   issue: Issue,
   parts: PlanPart[],
   openPrs: PullRequest[],
@@ -27,6 +28,15 @@ export function planCaveats(
         `a part, or count it towards the plan.`,
     });
   }
+  const conflicts = plan.conflicts?.trim();
+  if (conflicts)
+    caveats.push({
+      id: 'conflicts',
+      label: 'Where the ticket disagrees with what the planner found',
+      detail: conflicts,
+    });
+  const review = featureReviewCaveat(plan);
+  if (review) caveats.push(review);
   const unsure = plan.openQuestions?.trim();
   if (unsure)
     caveats.push({

@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function pickerHex(value: string): string {
   const hex = value.startsWith('#') ? value.slice(1) : '';

@@ -8,7 +8,7 @@ import { resolveFromRepo } from '../../setup/resolve.js';
 import { checked } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, { system, hub, setup }: RouteContext): void {
   const probes = new RealSetupProbes();

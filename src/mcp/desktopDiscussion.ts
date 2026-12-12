@@ -11,7 +11,7 @@ import { toolSchema } from './schema.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 
-// → docs/spec/40-discussions.md#the-desktop-tools
+// → docs/spec/discussions.md#the-desktop-tools
 
 const OFF = `${DISCUSSIONS_OFF} Say so — there is no file to read or write until the operator names a folder.`;
 
@@ -33,6 +33,7 @@ function entryLine(entry: DiscussionEntry): Record<string, unknown> {
     body: entry.body,
     answer: entry.answer,
     supersedes: entry.supersedes,
+    ...(entry.private ? { private: true } : {}),
     ...(entry.unreadable ? { unreadable: true, heading: entry.heading } : {}),
   };
 }
@@ -182,8 +183,9 @@ const discussionPublish: DesktopToolFactory = (deps) => ({
   description:
     "Post the discussion's summary to the ticket, as one comment. Pass only the final text the operator has " +
     'read and approved in this conversation — this tool composes nothing. Draft it from discussion_read ' +
-    '(standing decisions, accepted ideas, answered questions, what is still open; never notes or dropped ' +
-    'ideas), let the operator change it until they are happy, then call this. Publishing again edits the same ' +
+    '(standing decisions, accepted ideas, answered questions, what is still open; never notes, dropped ideas, ' +
+    'or an entry marked private — the inbox wrote it, and it leaves this machine only if the operator names it ' +
+    'for the summary), let the operator change it until they are happy, then call this. Publishing again edits the same ' +
     'comment rather than adding one.',
   inputSchema: toolSchema(
     z.object({

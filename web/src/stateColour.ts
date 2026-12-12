@@ -1,4 +1,4 @@
-// → docs/spec/17-cockpit.md#tokens
+// → docs/spec/cockpit.md#tokens
 
 const HEX = /^#[0-9a-f]{6}$/i;
 

@@ -1,6 +1,6 @@
 import type { DiscussionDocument } from '../types.js';
 
-// → docs/spec/40-discussions.md#what-agents-read
+// → docs/spec/discussions.md#what-agents-read
 
 /** Null is off, absent or unreadable — all fail open. */
 export type DiscussionReader = (issueNumber: number) => DiscussionDocument | null;

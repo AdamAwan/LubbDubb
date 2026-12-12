@@ -19,7 +19,7 @@ import { relTime } from '../components/util.js';
 import { Button } from '../components/button.js';
 import { Disclosure, type Fold } from './goalFold.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function Environments({
   page,
@@ -138,7 +138,7 @@ function EnvironmentRows({ page, only }: { page: GoalPageView; only: string | nu
                 {env.opens.length > 0 && ` · opens ${env.opens.map((g) => GATE_SAID[g]).join(' and ')}`}
                 {/* Folded on the server, off the same rows the sheet card above draws. Worked
                         out here instead it would be a second opinion beside the reading it
-                        describes. → 36-remote-validation.md#the-cockpit */}
+                        describes. → docs/spec/remote-validation.md#the-cockpit */}
                 {env.sheet !== null && ` · ${env.sheet}`}
               </span>
             </span>
@@ -159,7 +159,7 @@ function EnvironmentRows({ page, only }: { page: GoalPageView; only: string | nu
  * the watch shared a pane, so that the two surfaces could not disagree about which
  * environment a reading came from; the heading carries that now — a watch reading is never
  * drawn without the environment it was read in.
- * → docs/spec/29-post-deploy-watch.md#in-the-cockpit
+ * → docs/spec/post-merge.md#the-watch-in-the-cockpit
  */
 export function WatchWindow({
   watch,

@@ -1,9 +1,10 @@
-import type { ConfigTab, ConsolePanel, ConsoleTab, InsightsScope, InsightsView } from './actions.js';
+import type { ConfigTab, ConsolePanel, ConsoleTab } from './actions.js';
 import { GOAL_SECTIONS, GOAL_TABS, type GoalTab } from '../view/goalPage.js';
+import { overNeeds, readNeeds, writeNeeds } from './needsPlace.js';
+import { ORCH_NOWHERE, readOrch, retiredOrchView, writeOrch, type OrchPlace } from './orchPlace.js';
 import type {
   DiscussionEntryState,
   DiscussionKind,
-  InsightsWindow,
   TicketOrder,
   TicketStateFacet,
   TicketStateFilter,
@@ -11,9 +12,9 @@ import type {
   TicketWatchFilter,
 } from '../types.js';
 
-// → docs/spec/17-cockpit.md#the-address-bar
+// → docs/spec/cockpit.md#the-address-bar
 
-export interface Place {
+export interface Place extends OrchPlace {
   tab: ConsoleTab;
   goal: string | null;
   pr: number | null;
@@ -33,19 +34,13 @@ export interface Place {
    */
   goalOpen: string[];
   goalShut: string[];
-  /** Which kind of entry the Discussion tab draws, or null for every kind. → 40-discussions.md#in-the-cockpit */
+  /** Which kind of entry the Discussion tab draws, or null for every kind. → docs/spec/discussions.md#in-the-cockpit */
   discussionKind: DiscussionKind | null;
   /** Which state of entry the Discussion tab draws, or null for every state. */
   discussionState: DiscussionEntryState | null;
   configTab: ConfigTab;
   configGroup: string | null;
-  insightsView: InsightsView;
-  insightsScope: InsightsScope;
-  insightsWindow: InsightsWindow;
-  poolProject: string | null;
-  /** Which dispatch rule the pool's Trend tab charts, or null for the busiest. */
-  poolStep: string | null;
-  /** Which environment's validation sheet is open on the goal page. → 36-remote-validation.md */
+  /** Which environment's validation sheet is open on the goal page. → docs/spec/remote-validation.md */
   sheetEnvironment: string | null;
   collapsed: number[];
   ticketWatch: TicketWatchFilter;
@@ -64,13 +59,7 @@ export interface Place {
   featurePrs: FeaturePrFilter;
   /** Whether the Pets page draws the pets that have been blended. */
   petsBlended: boolean;
-  /** The goal row the Work tab has open, as its goal ref (`none` for the ticketless row), or null. → 17-cockpit.md#the-work-tab */
-  workRow: string | null;
-  /** Whether the Work tab draws the goals not in flight, which it folds by default. */
-  workLater: boolean;
-  /** Which shape the overview draws in. */
-  overview: OverviewShape;
-  /** Which band the Errors tab draws, or null for the first. → 39-app-errors.md#in-the-cockpit */
+  /** Which band the Errors tab draws, or null for the first. → docs/spec/app-errors.md#in-the-cockpit */
   errorsBand: string | null;
   /** Whether the Errors tab draws the steady and gone groups it folds away by default. */
   errorsSteady: boolean;
@@ -82,20 +71,16 @@ export interface Place {
   errorsText: string | null;
   /** Whether the feature board is read as a board or worked one Feature at a time. */
   featureMode: FeatureMode;
+  /** Which goals the Watch tab draws. */
+  watchFilter: WatchFilter;
+  /** The ask Needs you has in front, by id, or null for the queue's first. → docs/spec/needs-you.md#the-ask-in-front */
+  needsAsk: string | null;
+  /** Whether the operator folded the ask in front. */
+  needsFolded: boolean;
+  /** Goals whose parts the operator opened, and folded, on Needs you's line, by goal ref. */
+  needsOpen: string[];
+  needsShut: string[];
 }
-
-/**
- * The overview's shape. `cards` is what the deployment has always drawn — fleet,
- * goals, pull requests. `focus` leads with what the operator must answer rather
- * than what the harness is doing.
- */
-export type OverviewShape = 'cards' | 'focus';
-export const OVERVIEW_SHAPES: readonly OverviewShape[] = ['cards', 'focus'];
-
-/* `overview=next` is what this shape was called, and a link naming it is one an
-   operator saved or sent — so it lands on the shape rather than falling back to
-   Cards, which is the wrong surface and says nothing about why. */
-const OVERVIEW_WAS: Record<string, OverviewShape> = { next: 'focus' };
 
 /**
  * How the feature board is read. `board` is every Feature at once, which answers
@@ -104,6 +89,9 @@ const OVERVIEW_WAS: Record<string, OverviewShape> = { next: 'focus' };
  */
 export type FeatureMode = 'board' | 'focus';
 export const FEATURE_MODES: readonly FeatureMode[] = ['board', 'focus'];
+
+export type WatchFilter = 'all' | 'wants' | 'watching' | 'waiting';
+const WATCH_FILTERS: readonly WatchFilter[] = ['all', 'wants', 'watching', 'waiting'];
 
 /**
  * How much of each Feature the board draws. `brief` is the full card — the headline,
@@ -115,7 +103,7 @@ export const FEATURE_MODES: readonly FeatureMode[] = ['board', 'focus'];
  * property of the board rather than a preference: full cards are right for five
  * Features and unreadable for thirty, and an operator should not have to discover a
  * setting to be shown a page they can read.
- * → docs/spec/17-cockpit.md#the-board-at-length
+ * → docs/spec/cockpit.md#the-board-at-length
  */
 export type FeatureDensity = 'auto' | 'brief' | 'rows';
 /** Not exported, on `FEATURE_PRS`' terms: nothing iterates it — the control names the
@@ -134,23 +122,26 @@ export type FeaturePrFilter = 'open' | 'done' | 'all';
 const FEATURE_PRS: readonly FeaturePrFilter[] = ['open', 'done', 'all'];
 
 const TABS: readonly ConsoleTab[] = [
-  'overview',
+  'home',
   'needs',
-  'inflight',
+  'prs',
   'tickets',
   'features',
   'bots',
   'handled',
-  'reviewers',
+  'inbox',
   'errors',
   'insights',
+  'watch',
+  'local',
   'pets',
   'config',
+  'feed',
 ];
 
-const HOME_TABS: readonly ConsoleTab[] = ['overview', 'needs', 'inflight', 'tickets', 'features'];
+const HOME_TABS: readonly ConsoleTab[] = ['home', 'needs', 'prs', 'tickets', 'features'];
 
-const DEFAULT_HOME: ConsoleTab = 'overview';
+const DEFAULT_HOME: ConsoleTab = 'needs';
 
 export function homeTab(tab: ConsoleTab): ConsoleTab {
   return HOME_TABS.includes(tab) ? tab : DEFAULT_HOME;
@@ -164,34 +155,17 @@ export function homeTab(tab: ConsoleTab): ConsoleTab {
  * the operator has never opened — so a rail row sending them to a goal to answer
  * something lands them wherever they happened to be reading last, on a pane that
  * may draw nothing about why they were sent, with nothing red.
- * → docs/spec/17-cockpit.md#which-pane-opens
+ * → docs/spec/cockpit.md#which-pane-opens
  *
  * @public the seam `useCockpit`'s goal moves are asserted through
  */
 export function goalMove(current: Place, ref: string | null): Partial<Place> {
   if (ref === null) return { goal: null, pr: null };
-  const move = { goal: ref, pr: null, tab: homeTab(current.tab) };
-  return current.goal === ref ? move : { ...move, goalTab: null, goalOpen: [], goalShut: [] };
+  const move = { ...overNeeds(current.tab), goal: ref, pr: null, tab: homeTab(current.tab) };
+  return current.goal === ref ? move : { ...move, goalTab: null, goalOpen: [], goalShut: [], supervisorSession: null };
 }
-const INSIGHTS_VIEWS: readonly InsightsView[] = [
-  'economics',
-  'allowance',
-  'reliability',
-  'throughput',
-  'causes',
-  'trend',
-  'mcp',
-  'usage',
-];
-const INSIGHTS_SCOPES: readonly InsightsScope[] = ['mine', 'pool'];
-/* The tabs the pool can answer. The rest are readings only a fleet holds about
-   itself. → docs/spec/17-cockpit.md#just-me-or-the-pool */
-export const POOL_VIEWS: readonly InsightsView[] = ['economics', 'causes', 'throughput', 'trend', 'usage'];
-const INSIGHTS_WINDOWS: readonly InsightsWindow[] = ['session', '6h', '24h', '7d', '30d', 'all'];
-const DEFAULT_INSIGHTS_WINDOW: InsightsWindow = '7d';
-
 export const NOWHERE: Place = {
-  tab: 'overview',
+  tab: 'home',
   goal: null,
   pr: null,
   panel: null,
@@ -208,12 +182,7 @@ export const NOWHERE: Place = {
   discussionState: null,
   configTab: 'values',
   configGroup: null,
-  insightsView: 'economics',
-  insightsScope: 'mine',
-  poolProject: null,
-  poolStep: null,
   sheetEnvironment: null,
-  insightsWindow: DEFAULT_INSIGHTS_WINDOW,
   collapsed: [],
   ticketWatch: 'any',
   ticketTracking: 'live',
@@ -229,27 +198,35 @@ export const NOWHERE: Place = {
   featureClosed: false,
   featurePrs: 'open',
   petsBlended: false,
-  workRow: null,
-  workLater: false,
-  overview: 'cards',
   featureMode: 'board',
+  watchFilter: 'all',
   errorsBand: null,
   errorsSteady: false,
   errorsSort: 'state',
   errorsShow: 'all',
   errorsText: null,
+  ...ORCH_NOWHERE,
+  needsAsk: null,
+  needsFolded: false,
+  needsOpen: [],
+  needsShut: [],
 };
 
 const CONFIG_TABS: readonly ConfigTab[] = ['values', 'raw', 'ci', 'prompts', 'mcp', 'notifications', 'theme'];
 const TAB_ALIASES: Readonly<Record<string, ConsoleTab>> = {
   backlog: 'tickets',
   work: 'tickets',
+  inflight: 'needs',
+  overview: 'home',
+  reviewers: 'needs',
 };
 
 const PANEL_ALIASES: Readonly<Record<string, ConsoleTab>> = {
   /* The vivarium panel is the Pets page now, so a saved `?panel=pets` link lands
      on the surface that absorbed it rather than on the overview. */
   pets: 'pets',
+  signals: 'feed',
+  upnext: 'feed',
 };
 const SECTIONS: readonly string[] = GOAL_SECTIONS;
 export const DISCUSSION_KINDS: readonly DiscussionKind[] = ['note', 'idea', 'question', 'decision'];
@@ -263,13 +240,12 @@ const PANEL_NAMES: Record<Exclude<ConsolePanel, null | { ask: string }>, true> =
   faults: true,
   launch: true,
   build: true,
-  upnext: true,
-  signals: true,
   environments: true,
   localRun: true,
   tenants: true,
   setup: true,
   record: true,
+  roadmap: true,
 };
 
 const PANELS = Object.keys(PANEL_NAMES) as Exclude<ConsolePanel, null | { ask: string }>[];
@@ -292,7 +268,7 @@ function readWhere(
     : (TABS.find((t) => t === tab) ??
       (tab !== null ? TAB_ALIASES[tab] : undefined) ??
       (panel !== null ? PANEL_ALIASES[panel] : undefined) ??
-      'overview');
+      'home');
   return {
     tab: goal !== null || pr !== null ? homeTab(named) : named,
     goal,
@@ -324,18 +300,9 @@ function readPagePicks(
   };
 }
 
-function readInsightsPage(
-  query: URLSearchParams,
-): Pick<
-  Place,
-  'insightsView' | 'insightsScope' | 'poolProject' | 'poolStep' | 'sheetEnvironment' | 'insightsWindow' | 'collapsed'
-> {
+function readSheetAndFolds(query: URLSearchParams): Pick<Place, 'sheetEnvironment' | 'collapsed'> {
   return {
-    ...readInsights(param(query, 'view'), param(query, 'scope')),
-    poolProject: param(query, 'project') ?? null,
-    poolStep: param(query, 'step') ?? null,
     sheetEnvironment: param(query, 'sheet'),
-    insightsWindow: INSIGHTS_WINDOWS.find((w) => w === param(query, 'win')) ?? DEFAULT_INSIGHTS_WINDOW,
     collapsed: readNumbers(param(query, 'collapsed')),
   };
 }
@@ -374,10 +341,8 @@ function readFeatureBoard(
   | 'featureClosed'
   | 'featurePrs'
   | 'petsBlended'
-  | 'workRow'
-  | 'workLater'
-  | 'overview'
   | 'featureMode'
+  | 'watchFilter'
 > {
   return {
     featureCard: readPrNumber(param(query, 'card')),
@@ -386,10 +351,8 @@ function readFeatureBoard(
     featureClosed: query.has('closed'),
     featurePrs: FEATURE_PRS.find((f) => f === param(query, 'prs')) ?? 'open',
     petsBlended: query.has('blended'),
-    workRow: param(query, 'row'),
-    workLater: query.has('later'),
-    overview: readOverview(param(query, 'overview')),
     featureMode: FEATURE_MODES.find((m) => m === param(query, 'fmode')) ?? 'board',
+    watchFilter: WATCH_FILTERS.find((w) => w === param(query, 'wfilter')) ?? 'all',
   };
 }
 
@@ -410,27 +373,14 @@ export function readPlace(search: string): Place {
   return {
     ...readWhere(query),
     ...readPagePicks(query),
-    ...readInsightsPage(query),
+    ...readSheetAndFolds(query),
     ...readTicketFilters(query),
     ...readFeatureBoard(query),
     ...readErrors(query),
+    ...readOrch(query),
+    ...readNeeds(query),
+    ...retiredOrchView(query),
   };
-}
-
-/* `view=pool` was a tab of its own before the pool became a scope, so a saved
-   link naming it lands on the scope with the tab the old one opened on. */
-function readInsights(
-  view: string | null,
-  scope: string | null,
-): { insightsView: InsightsView; insightsScope: InsightsScope } {
-  if (view === 'pool') return { insightsView: 'economics', insightsScope: 'pool' };
-  /* `mix` asked Economics' own question of the same payload, so its two tables are
-     sections of that tab now and a link naming it lands there. */
-  if (view === 'mix') return { insightsView: 'economics', insightsScope: 'mine' };
-  const chosen = INSIGHTS_VIEWS.find((v) => v === view) ?? 'economics';
-  const where = INSIGHTS_SCOPES.find((s) => s === scope) ?? 'mine';
-  if (where === 'pool' && !POOL_VIEWS.includes(chosen)) return { insightsView: 'economics', insightsScope: 'pool' };
-  return { insightsView: chosen, insightsScope: where };
 }
 
 function readTracking(
@@ -481,7 +431,7 @@ function readFeature(value: string | null): number | 'none' | null {
   return Number.isInteger(number) && number > 0 ? number : null;
 }
 
-function readStrings(value: string | null): string[] {
+export function readStrings(value: string | null): string[] {
   if (value === null) return [];
   const seen = new Set<string>();
   for (const part of value.split(',')) {
@@ -502,7 +452,7 @@ function readNumbers(value: string | null): number[] {
 }
 
 function writeWhere(query: URLSearchParams, place: Place): void {
-  if (place.tab !== 'overview') query.set('tab', place.tab);
+  if (place.tab !== 'home') query.set('tab', place.tab);
   if (place.goal !== null) query.set('goal', place.goal);
   if (place.pr !== null) query.set('pr', String(place.pr));
   if (place.panel !== null) {
@@ -529,13 +479,8 @@ function writePagePicks(query: URLSearchParams, place: Place): void {
   if (place.configGroup !== null) query.set('keys', place.configGroup);
 }
 
-function writeInsightsPage(query: URLSearchParams, place: Place): void {
-  if (place.insightsView !== 'economics') query.set('view', place.insightsView);
-  if (place.insightsScope !== 'mine') query.set('scope', place.insightsScope);
-  if (place.poolProject !== null) query.set('project', place.poolProject);
-  if (place.poolStep !== null) query.set('step', place.poolStep);
+function writeSheetAndFolds(query: URLSearchParams, place: Place): void {
   if (place.sheetEnvironment !== null) query.set('sheet', place.sheetEnvironment);
-  if (place.insightsWindow !== DEFAULT_INSIGHTS_WINDOW) query.set('win', place.insightsWindow);
   if (place.collapsed.length > 0) {
     query.set('collapsed', [...place.collapsed].sort((a, b) => a - b).join(','));
   }
@@ -561,10 +506,8 @@ function writeFeatureBoard(query: URLSearchParams, place: Place): void {
   if (place.featureClosed) query.set('closed', '1');
   if (place.featurePrs !== 'open') query.set('prs', place.featurePrs);
   if (place.petsBlended) query.set('blended', '1');
-  if (place.workRow !== null) query.set('row', place.workRow);
-  if (place.workLater) query.set('later', '1');
-  if (place.overview !== 'cards') query.set('overview', place.overview);
   if (place.featureMode !== 'board') query.set('fmode', place.featureMode);
+  if (place.watchFilter !== 'all') query.set('wfilter', place.watchFilter);
 }
 
 function writeErrors(query: URLSearchParams, place: Place): void {
@@ -579,15 +522,12 @@ export function placeQuery(place: Place): string {
   const query = new URLSearchParams();
   writeWhere(query, place);
   writePagePicks(query, place);
-  writeInsightsPage(query, place);
+  writeSheetAndFolds(query, place);
   writeTicketFilters(query, place);
   writeFeatureBoard(query, place);
   writeErrors(query, place);
+  writeOrch(query, place);
+  writeNeeds(query, place);
   const encoded = query.toString();
   return encoded === '' ? '' : `?${encoded}`;
-}
-
-function readOverview(value: string | null): OverviewShape {
-  if (value === null) return 'cards';
-  return OVERVIEW_SHAPES.find((o) => o === value) ?? OVERVIEW_WAS[value] ?? 'cards';
 }

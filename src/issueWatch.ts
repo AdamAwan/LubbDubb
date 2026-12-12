@@ -6,7 +6,7 @@ import type { InvestigationStore } from './store/investigations.js';
 import { issueOriginRef } from './issueOrigins.js';
 import { investigateLabelFor, watchLabelFor } from './watchLabels.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 export interface IssueWatchContext {
   store: Pick<Store, 'world' | 'tickets'>;
@@ -79,7 +79,7 @@ export async function applyInvestigateLabel(
  * An operator's own request to investigate an issue: the watch tag, so pickup reads it, and the
  * investigate label, which is the only switch rule `issue-investigate` reads. Not recorded as the
  * appraiser's once — it is the operator's hand, as a label put on in the tracker is.
- * → docs/spec/38-bug-investigation.md#the-label
+ * → docs/spec/bug-investigation.md#the-label
  */
 export async function requestInvestigation(
   ctx: IssueWatchContext,

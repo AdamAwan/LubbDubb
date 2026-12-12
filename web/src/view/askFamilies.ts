@@ -1,10 +1,10 @@
-import type { NeedKind, NeedRow } from './needsYou.js';
+import type { NeedRow } from './needsYou.js';
+import type { AskFamily } from '../types.js';
+import { FAMILY_ORDER, familyOf } from './askKinds.js';
 
-// → docs/spec/44-needs-you.md#from-the-orchestrator
+export { familyOf, type AskFamily };
 
-export type AskFamily = 'wrong' | 'questions' | 'decisions' | 'work' | 'descriptions' | 'fleet';
-
-const FAMILY_ORDER: readonly AskFamily[] = ['wrong', 'questions', 'decisions', 'work', 'descriptions', 'fleet'];
+// → docs/spec/needs-you.md#somethings-wrong, docs/spec/needs-you.md#one-card
 
 export const FAMILY_LABEL: Record<AskFamily, string> = {
   wrong: "Something's wrong",
@@ -14,48 +14,6 @@ export const FAMILY_LABEL: Record<AskFamily, string> = {
   descriptions: 'Descriptions',
   fleet: 'Fleet and setup',
 };
-
-const KIND_FAMILY: Record<NeedKind, AskFamily> = {
-  escalation: 'questions',
-  questions: 'questions',
-  permission: 'questions',
-  profile: 'questions',
-  reply: 'questions',
-  plan: 'decisions',
-  merge: 'decisions',
-  shortfall: 'decisions',
-  findings: 'decisions',
-  intake: 'decisions',
-  validation_plan: 'decisions',
-  placement: 'decisions',
-  assign: 'decisions',
-  assigned: 'decisions',
-  bot_pr: 'decisions',
-  bench: 'work',
-  close_out: 'work',
-  validate: 'work',
-  watch: 'wrong',
-  watch_reading: 'work',
-  unwatched: 'work',
-  describe: 'descriptions',
-  description_wrong: 'descriptions',
-  description_note: 'descriptions',
-  config: 'fleet',
-  config_gap: 'fleet',
-  recovery: 'fleet',
-  dispatch: 'fleet',
-  fleet_stall: 'fleet',
-  burn: 'fleet',
-  limit: 'fleet',
-  supply: 'fleet',
-  upgrade: 'fleet',
-  project_pull: 'fleet',
-};
-
-/** Which family a kind stands in. */
-export function familyOf(kind: NeedKind): AskFamily {
-  return KIND_FAMILY[kind];
-}
 
 export interface AskFamilyGroup<E = never> {
   family: AskFamily;
@@ -76,7 +34,7 @@ export function askFamilies<E = never>(
   extras: Partial<Record<AskFamily, readonly E[]>> = {},
 ): AskFamilyGroup<E>[] {
   return FAMILY_ORDER.map((family) => {
-    const members = rows.filter((row) => KIND_FAMILY[row.kind] === family);
+    const members = rows.filter((row) => familyOf(row.kind) === family);
     const extra = extras[family] ?? [];
     return {
       family,

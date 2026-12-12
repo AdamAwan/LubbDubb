@@ -11,12 +11,12 @@ import type { ValidationVerdict } from '../src/wire.js';
 (globalThis as { React?: typeof React }).React = React;
 
 const { buildFixtureState } = await import('./support/cockpitFixtures.js');
-const { ConsoleRoot } = await import('../web/src/console/ConsoleRoot.js');
 const { needBody } = await import('../web/src/console/NeedsBand.js');
 const { RefLinks } = await import('../web/src/components/refs.js');
 const { goalIssue } = await import('../web/src/view/goalRefs.js');
 const { hasPrPage } = await import('../web/src/view/prPage.js');
 const { api } = await import('../web/src/api.js');
+const { RunStateGroup } = await import('../web/src/console/goalHeader.js');
 
 const FLAGGED: ValidationVerdict = {
   state: 'flagged',
@@ -64,11 +64,9 @@ function goalView(mutate: (state: CockpitView['state']) => void): CockpitView {
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: target,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'home',
   });
 }
 
@@ -78,8 +76,6 @@ function closeOutAsk(v: CockpitView): string {
   assert.ok(row, 'the fixtures must carry an open close-out ask');
   return renderInRefs(v, needBody(row, v, actions));
 }
-
-const render = (v: CockpitView) => renderInRefs(v, createElement(ConsoleRoot, { view: v, actions }));
 
 const renderInRefs = (v: CockpitView, children: React.ReactNode) =>
   renderToStaticMarkup(
@@ -124,7 +120,10 @@ test('a close-out on a flagged goal asks for the note before posting, not after 
 
 test('ending the run is one destructive control that confirms on every goal', () => {
   for (const verdict of [FLAGGED, CLEAR, null]) {
-    const html = render(goalWith(verdict));
+    const v = goalWith(verdict);
+    const issue = v.goalPage?.issue;
+    assert.ok(issue, 'the goal page must be open');
+    const html = renderInRefs(v, createElement(RunStateGroup, { issue, actions, onEnd: () => {} }));
     assert.ok(html.includes('Abandon…'), 'the control always says it will ask first');
     assert.ok(!html.includes('>Abandon<'), 'and never posts on the click itself');
     assert.match(html, /cn-ctlsegb cn-danger/, 'it is drawn as the destructive control it is');

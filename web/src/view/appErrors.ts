@@ -1,7 +1,7 @@
 import type { AppErrorBandView, AppErrorEnvironmentView, AppErrorGroupView, AppErrorsPayload } from '../types.js';
 import type { ErrorsShow, ErrorsSort } from '../cockpit/place.js';
 
-// → docs/spec/39-app-errors.md#in-the-cockpit
+// → docs/spec/app-errors.md#in-the-cockpit
 
 export type ErrorState = AppErrorGroupView['state'];
 export type ErrorLink = NonNullable<AppErrorGroupView['link']>;
@@ -188,7 +188,7 @@ export function countsOnGoal(link: ErrorLink): boolean {
 /**
  * One moved error put on a goal: by the deterministic link, or — where nothing deterministic counts it on
  * any goal — by the triage agent's guess. A goal the operator said "Not it" to is never the one.
- * → docs/spec/39-app-errors.md#on-the-goal
+ * → docs/spec/app-errors.md#on-the-goal
  */
 export interface ErrorProblem {
   key: string;
@@ -244,7 +244,7 @@ export function problemHandled(p: ErrorProblem): boolean {
 /**
  * What Needs you asks about: the unhandled ones, linked or guessed with at least medium confidence, one
  * per error key — filing is per key, so a fault seen in two regions is one ask.
- * → docs/spec/44-needs-you.md#somethings-wrong
+ * → docs/spec/needs-you.md#somethings-wrong
  */
 export function needsYouProblems(payload: AppErrorsPayload): ErrorProblem[] {
   const seen = new Set<string>();

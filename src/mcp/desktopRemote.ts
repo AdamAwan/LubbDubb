@@ -6,7 +6,7 @@ import { toolError, toolJson } from './protocol.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import type { RemoteSheetView } from '../wire.js';
 
-// → docs/spec/11-mcp-tools.md#remote-validation-from-the-desktop
+// → docs/spec/tool-channel.md#remote-validation-from-the-desktop
 
 const remoteValidationRead: DesktopToolFactory = (deps) => ({
   description:
@@ -123,7 +123,7 @@ const remoteValidationRun: DesktopToolFactory = (deps) => ({
       case 'press':
         return press(deps, goalRef, environment);
       case 'cancel':
-        return cancel(deps, environment);
+        return cancel(deps, goalRef, environment);
       case 'prepare_tenant':
         return prepareTenant(deps, goalRef, environment, confirm);
     }
@@ -162,9 +162,9 @@ const AFTER_RUN =
   'again with remote_validation_read rather than waiting here, and report readings as the sheet gives them — ' +
   'a queued or running page is not a pass.';
 
-function cancel(deps: DesktopToolDeps, environment: string) {
-  const cancelled = deps.remoteValidation().cancel(environment);
-  if (cancelled === null) return toolError(`no run is live on "${environment}" for this goal's tenant.`);
+function cancel(deps: DesktopToolDeps, goalRef: string, environment: string) {
+  const cancelled = deps.remoteValidation().cancel(goalRef, environment);
+  if (cancelled === null) return toolError(`no run is live on "${environment}" for this goal.`);
   deps.changed({ type: 'dirty', sections: ['goals'] });
   return toolJson({ cancelled: { id: cancelled.id, status: cancelled.status, note: cancelled.note } });
 }

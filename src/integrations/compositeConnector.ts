@@ -4,10 +4,15 @@ import type {
   BranchDeleteInput,
   CiCheckRequeueInput,
   IssueCloseInput,
+  IssueField,
+  IssueFieldInput,
   IssueCommentInput,
   IssueImageInput,
   IssueImageResult,
   IssueImageSink,
+  IssueSlotInput,
+  IssueSlotSink,
+  ValueSlot,
   IssueKeyHit,
   IssueKeySink,
   WorkItemReading,
@@ -52,11 +57,14 @@ import {
   isInjectable,
   isIssueCloseCapable,
   isIssueCommentCapable,
+  writesSlotToField,
   isIssueCommentReadable,
   isIssueCreateCapable,
   isIssueImageCapable,
   isIssueKeySearchCapable,
   isWorkItemReadCapable,
+  isIssueFieldCapable,
+  type IssueFieldCapable,
   isIssueReopenCapable,
   isLessonPrReadable,
   isIssueLabelCapable,
@@ -88,7 +96,9 @@ import {
   type ReleaseNotesReadable,
 } from './integration.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
+
+const RICH_SLOTS: ReadonlySet<ValueSlot> = new Set(['proofPlan', 'proofResults']);
 
 export class CompositeConnector
   implements
@@ -96,6 +106,7 @@ export class CompositeConnector
     ActionSink,
     CiEvidenceReader,
     IssueImageSink,
+    IssueSlotSink,
     IssueKeySink,
     PrAssignSink,
     BotPrReadable,
@@ -224,7 +235,7 @@ export class CompositeConnector
 
   // Signed like `createPullRequest`'s, because the body being rewritten is the body
   // that carries the sigil: an edit that dropped it would leave a pull request the
-  // harness opened reading as somebody else's. → docs/spec/07-pull-requests.md
+  // harness opened reading as somebody else's. → docs/spec/pull-requests.md
   async setPullBody(input: PrBodyInput): Promise<SendResult> {
     const handler = this.integrations.find(isPrBodyCapable);
     if (!handler) throw new Error('no integration can rewrite PR bodies (no sourceControl provider is PrBodyCapable)');
@@ -330,7 +341,7 @@ export class CompositeConnector
   /**
    * Whether any provider can hold an image for a ticket at all. False is not a failure and has a
    * working answer behind it — a comment carrying a link — so a caller reads this rather than
-   * catching a throw. → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+   * catching a throw. → docs/spec/integrations.md#uploading-an-image-to-a-ticket
    */
   canAttachIssueImage(): boolean {
     return this.integrations.some(isIssueImageCapable);
@@ -376,10 +387,38 @@ export class CompositeConnector
     return handler.reopenIssue(number);
   }
 
+  canSetIssueField(field: IssueField): boolean {
+    return this.integrations.some((i) => isIssueFieldCapable(i, field));
+  }
+
+  async setIssueField(input: IssueFieldInput): Promise<SendResult> {
+    const handler = this.integrations.find((i): i is Integration & IssueFieldCapable =>
+      isIssueFieldCapable(i, input.field),
+    );
+    if (!handler) throw new Error(`no integration can write a ticket's ${input.field}`);
+    return handler.setIssueField(input);
+  }
+
   async upsertIssueComment(input: IssueCommentInput): Promise<SendResult> {
     const handler = this.integrations.find(isIssueCommentCapable);
     if (!handler) throw new Error('no integration can comment on issues (no issues provider is IssueCommentCapable)');
-    return handler.upsertIssueComment({ ...input, body: this.signed(handler, input.body) });
+    const body = writesSlotToField(handler, input.slot)
+      ? (handler.bodyFormat ?? 'markdown') === 'html'
+        ? markdownToHtml(input.body)
+        : input.body
+      : this.signed(handler, input.body);
+    return handler.upsertIssueComment({ ...input, body });
+  }
+
+  canSetIssueSlot(slot: ValueSlot): boolean {
+    return this.integrations.some((i) => writesSlotToField(i, slot));
+  }
+
+  async setIssueSlot(input: IssueSlotInput): Promise<SendResult> {
+    const handler = this.integrations.find((i) => writesSlotToField(i, input.slot));
+    if (!handler) throw new Error(`no integration keeps a field for ${input.slot}`);
+    const rich = RICH_SLOTS.has(input.slot) && input.value !== null && (handler.bodyFormat ?? 'markdown') === 'html';
+    return handler.setIssueSlot({ ...input, value: rich ? markdownToHtml(input.value!) : input.value });
   }
 
   canListIssueComments(): boolean {

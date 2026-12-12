@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { childrenFirst, type SlotProcess, type SlotProcesses } from './slotProcesses.js';
 
-// → docs/spec/09-execution.md#a-process-left-standing-in-a-slot
+// → docs/spec/worktrees.md#a-process-left-standing-in-a-slot
 
 export class FakeSlotProcesses implements SlotProcesses {
   readonly asked: string[] = [];

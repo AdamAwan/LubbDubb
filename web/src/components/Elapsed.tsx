@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import { useNow } from '../hooks.js';
 import { elapsed, timeLeft, untilTime } from './util.js';
 
-// → docs/spec/17-cockpit.md#the-clock
+// → docs/spec/cockpit.md#the-clock
 
 export function Elapsed({ from, to }: { from: string; to: string | null }): JSX.Element {
   return to === null ? <Running from={from} /> : <>{elapsed(from, to)}</>;

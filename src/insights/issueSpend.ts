@@ -2,7 +2,7 @@ import { issueSubtreeNumber } from '../issueOrigins.js';
 import type { Agent, IssueSpend, LocalRun, TaskSummary, WorkNode } from '../types.js';
 import { issueOrigin } from '../plans/planning.js';
 
-// → docs/spec/18-observability.md
+// → docs/spec/observability.md
 
 interface SpendInput {
   agents: readonly Agent[];
@@ -20,7 +20,7 @@ interface SpendRollup {
 
 const PR_NODE = /^(pr:\d+)(?::|$)/;
 
-export function prNodeRefOf(originRef: string): string | null {
+function prNodeRefOf(originRef: string): string | null {
   return PR_NODE.exec(originRef)?.[1] ?? null;
 }
 

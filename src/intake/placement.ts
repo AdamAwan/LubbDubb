@@ -1,7 +1,7 @@
 import type { Issue, IssueAppraisal } from '../types.js';
 import { isOrphanIssue } from '../issueRelations.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 export type PlacementField = 'parent' | 'areaPath';
 

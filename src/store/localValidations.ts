@@ -12,7 +12,7 @@ import type {
   RecordingStatus,
 } from '../types.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 // No backfill for `recording_status`: null is *not known*, true of every row from before the column.
 // `setup` defaults to '[]', and `requested_by` to 'operator', which every row from before them truly was.

@@ -5,7 +5,7 @@ import { relTime } from './util.js';
 import { HeadRow } from './panel.js';
 import { upgradeHeadline } from '../view/updateAsks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function BuildPanel({
   build,

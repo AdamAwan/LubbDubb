@@ -15,7 +15,7 @@ import { THEME_TOKENS, TOKEN_GROUPS, type ThemeToken, type TokenGroup } from '..
 import { ColourField } from './ColourField.js';
 import { BareButton, Button } from './button.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 const SEARCH_HINT = 'Search by name, by what it is called, or by what it does';
 

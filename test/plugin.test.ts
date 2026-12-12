@@ -7,10 +7,9 @@ import { PLUGIN_ID, pluginSkills, writePluginBundle, type PluginBundleInput } fr
 import { PluginDesk } from '../src/plugin/desk.js';
 import { FakePluginCli } from '../src/plugin/fakePluginCli.js';
 import type { ErrorLogEntry, ErrorLogInput } from '../src/types.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import type { PluginInstallPayload, PluginStatusPayload } from '../src/wire.js';
@@ -19,7 +18,6 @@ import {
   checkPrompt,
   descriptionPrompt,
   discussPrompt,
-  ejectPrompt,
   featurePrompt,
   localRunPrompt,
   questionPrompt,
@@ -109,7 +107,6 @@ test('the cockpit’s skill list is the plugin’s, and every link it opens call
     checkPrompt(284, 'C'),
     descriptionPrompt(390, 'validate'),
     discussPrompt(284),
-    ejectPrompt(412),
     featurePrompt(500),
     localRunPrompt(284),
     questionPrompt(),
@@ -192,7 +189,7 @@ test('install adds the marketplace, installs, and clears only the old skill and 
       PLUGIN_ID,
       '--scope',
       'user',
-      '--json',
+      '--yes',
       '--config',
       'url=http://127.0.0.1:4300',
       '--config',
@@ -249,7 +246,6 @@ test('/api/plugin and /api/plugin/install answer through the injected CLI', asyn
       selfUpdate: { enabled: false } as never,
       auth: { enabled: false } as never,
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
@@ -260,7 +256,6 @@ test('/api/plugin and /api/plugin/install answer through the injected CLI', asyn
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
       pluginCli: cli,

@@ -24,7 +24,7 @@ import type {
 import type { GoalReachView, GoalWatchView, RemoteReadingView, RemoteSheetView, TenantCommandView } from '../wire.js';
 import { allGoalReach } from '../environments/reach.js';
 import { arrivalSheetStep } from '../environments/watchWindow.js';
-import { environmentGateHold } from '../environments/arrival.js';
+import { environmentGateHolds } from '../environments/arrival.js';
 import type { EnvironmentConfig } from '../environments/policy.js';
 import { watchOutcome } from '../environments/watchOutcome.js';
 import { watchWindowReadings, type WatchWindowReading } from '../environments/watchFinding.js';
@@ -32,7 +32,7 @@ import { openWatchAsks } from '../environments/watchAsks.js';
 import { watchOutcomeStanding } from '../validation/watchAuthoring.js';
 import { watchHintRequired } from '../plans/planning.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function buildEnvironmentHealth(
   store: System['store'],
@@ -61,9 +61,10 @@ export function buildEnvironmentReach(input: {
   const released = new Map(releases.map((r) => [r.goalRef, r]));
   const holds = new Map<string, string>();
   const gated = new Set<string>();
+  const gateHold = environmentGateHolds({ environments, arrivals, releases });
   for (const { originRef: goalRef } of input.delivered) {
     if (input.shortfalled.has(goalRef)) continue;
-    const hold = environmentGateHold({ goalRef, environments, arrivals, releases });
+    const hold = gateHold(goalRef);
     if (hold !== null) holds.set(goalRef, hold);
     if (hold !== null || released.has(goalRef)) gated.add(goalRef);
   }
@@ -85,7 +86,7 @@ export function buildEnvironmentReach(input: {
   }).map((goal) => ({
     ...goal,
     // Folded here rather than in the cockpit, off the same rows the sheet card draws.
-    // → 36-remote-validation.md#the-cockpit
+    // → docs/spec/remote-validation.md#the-cockpit
     environments: goal.environments.map((env) => {
       const sheet = sheetByGoalEnvironment.get(`${goal.goalRef} ${env.environment}`);
       return { ...env, sheet: sheetFold(sheet), noSheet: sheet === undefined ? noSheet(goal.goalRef, env) : null };
@@ -163,7 +164,7 @@ type GoalWatchRecords = Parameters<typeof watchOutcome>[0];
 /**
  * One goal's watch rolled up to one answer — the one builder the snapshot and the discuss route both
  * call. Null where no environment declares a `watch`, for the windows' reason.
- * → docs/spec/29-post-deploy-watch.md#the-outcome
+ * → docs/spec/post-merge.md#the-outcome
  */
 export function goalWatchOutcome(
   environments: readonly EnvironmentConfig[],
@@ -178,7 +179,7 @@ export function readGoalWatchRecords(store: System['store'], goalRef: string): G
   const windows = watchWindowReadings({
     windows: store.watches.listWatchWindows().filter((w) => w.goalRef === goalRef),
     checks,
-    readings: store.watches.listWatchReadings().filter((r) => r.goalRef === goalRef),
+    readings: store.watches.listLatestWatchReadings(goalRef),
     waiting: openWatchAsks(store, { goalRef }),
   });
   const standing = watchOutcomeStanding({
@@ -192,7 +193,7 @@ export function readGoalWatchRecords(store: System['store'], goalRef: string): G
 /**
  * Each goal's watch rolled up to one answer, folded here once so the goal page and anything else that
  * draws it read the same one, off the windows the window view was resolved from.
- * → docs/spec/29-post-deploy-watch.md#the-outcome
+ * → docs/spec/post-merge.md#the-outcome
  */
 export function buildGoalWatchOutcomes(
   environments: EnvironmentConfig[],
@@ -261,7 +262,7 @@ function buildRemoteSheets(
   // The way from a reading to the transcript of the agent that produced it, walked here: a reading
   // carries the run it came through, a run carries the task it was dispatched as, and a task carries
   // the agent. The tasks are the caller's own list rather than a lookup per reading — one statement a
-  // snapshot already ran. → docs/spec/36-remote-validation.md#the-reading-an-agent-produced
+  // snapshot already ran. → docs/spec/remote-validation.md#the-reading-an-agent-produced
   const taskOfRun = new Map(runs.map((run) => [run.id, run.taskId]));
   const agentOfTask = new Map(tasks.map((task) => [task.id, task.agentId]));
   const newest = new Map<string, RemoteReadingView>();
@@ -286,8 +287,8 @@ function buildRemoteSheets(
     const key = `${sheet.goalRef} ${sheet.environment}`;
     const environment = environments.find((e) => e.name === sheet.environment);
     const validate = environment?.validate;
-    // The `tenantEnv` value is never folded in: the standing carries the *variable's* name, and the
-    // value it holds reaches the spawn env and nowhere else. → 36-remote-validation.md#tenants
+    // The standing is passed straight through, the `tenantEnv` value included: a tenant's name is
+    // its name, and this is where an operator reads it. → docs/spec/remote-validation.md
     const standing =
       environment === undefined
         ? noStanding()
@@ -369,7 +370,7 @@ function remoteRecordingUrl(
  * Where a **sheet row's** capture can be looked at, keyed on the run and the row rather than on the
  * check. A run that declined to overwrite a check somebody else settled keeps its reading — and the
  * screen it took — here, and until this existed that screen was reachable only on disk.
- * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+ * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
  */
 function remoteCaptureUrl(
   reading: { runId: string | null; rowId: string; capture: string | null },
@@ -380,6 +381,6 @@ function remoteCaptureUrl(
   return signed(base, signer?.(reading.runId, reading.rowId));
 }
 
-function signed(base: string, token: string | undefined): string {
+export function signed(base: string, token: string | undefined): string {
   return token === undefined ? base : `${base}?tk=${encodeURIComponent(token)}`;
 }

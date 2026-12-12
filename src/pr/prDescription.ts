@@ -1,9 +1,11 @@
 import { issueOriginId } from '../issueOrigins.js';
 import { HUMAN_NOTE } from './prFooter.js';
+import { withoutAnswersBlock } from './prAnswersBlock.js';
+import { withoutPlanBlock } from './prPlanBlock.js';
 import { SIGNOFF_MARKER } from '../sink/signOff.js';
 import type { DescriptionQuestion, PrDescriptionVersion } from '../types.js';
 
-// → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+// → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
 
 export const PR_DESCRIPTION = {
   /**
@@ -65,7 +67,7 @@ export function descriptionRefusal(text: string): string | null {
  * disagree with the first. `contradicted` outranks `gaps` wherever both are present:
  * a false sentence under a person's name is what a reader has to be told first, and
  * a description that also left something out is still primarily one that says
- * something untrue. → docs/spec/07-pull-requests.md#it-contradicts-it-never-drafts
+ * something untrue. → docs/spec/pull-request-descriptions.md#it-contradicts-it-never-drafts
  */
 export function descriptionStanding(version: PrDescriptionVersion): 'unchecked' | 'clean' | 'gaps' | 'contradicted' {
   if (version.checkedAt === null) return 'unchecked';
@@ -84,7 +86,7 @@ export function descriptionStanding(version: PrDescriptionVersion): 'unchecked' 
  * pull request is the harness's — which would name the wrong author for the prose above
  * it. Either half being empty leaves the other alone, and the mark goes with the half it
  * labels: a mark over nothing labels an author who wrote nothing.
- * → docs/spec/07-pull-requests.md#it-is-written-against-an-open-pull-request-never-before-one
+ * → docs/spec/pull-request-descriptions.md#it-is-written-against-an-open-pull-request-never-before-one
  */
 export function composeDescribedBody(text: string, tail: string): string {
   const head = text.trim();
@@ -103,11 +105,11 @@ export function composeDescribedBody(text: string, tail: string): string {
  * text it was composed from — which is what keeps the desk from adopting its own push.
  * The footer is found by the tail `open_pr` recorded; failing that, by the rule above
  * the sign-off marker, because a provider or a person may have reflowed the rest of it.
- * → docs/spec/07-pull-requests.md#a-description-written-on-the-provider-is-adopted
+ * → docs/spec/pull-request-descriptions.md#a-description-written-on-the-provider-is-adopted
  */
 export function descriptionInBody(live: string, tail: string): string | null {
-  const body = normaliseBody(live);
-  let head = body.slice(0, footerStart(body, normaliseBody(tail))).trim();
+  const body = normaliseBody(withoutAnswersBlock(live));
+  let head = withoutPlanBlock(body.slice(0, footerStart(body, normaliseBody(tail)))).trim();
   if (head.endsWith(HUMAN_NOTE)) head = head.slice(0, -HUMAN_NOTE.length).trim();
   return head === '' ? null : head;
 }

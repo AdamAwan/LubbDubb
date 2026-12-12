@@ -2,6 +2,7 @@ import type { QueueItem } from '../dispatcher/dispatcher.js';
 import type { AcceptanceCriterion } from '../plans/parts.js';
 import type { PlanDiff } from '../plans/planDiff.js';
 import type {
+  OfferedMove,
   Plan,
   PlanAmendmentAuthor,
   PlanPart,
@@ -16,7 +17,7 @@ import type {
  * It carries the pull request's number rather than leaving the cockpit to find it on
  * the part: `plan_parts.pr_number` is a reading of the world filled in by a later
  * cycle, and the ask is raised off the record `open_pr` wrote at the open.
- * → docs/spec/07-pull-requests.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
+ * → docs/spec/pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer
  */
 export interface UndescribedPart {
   originRef: string;
@@ -27,7 +28,7 @@ export interface UndescribedPart {
 /**
  * A checked description that found something, as the rail raises it. `contradicted`
  * is the count that asks for a change; a version with only `gaps` is a low-priority
- * note. → docs/spec/07-pull-requests.md#what-the-check-raises
+ * note. → docs/spec/pull-request-descriptions.md#what-the-check-raises
  */
 export interface DescriptionFeedback {
   originRef: string;
@@ -44,7 +45,7 @@ export interface PlanPartView extends PlanPart {
   outsideScope: string[];
 }
 
-/** A plan as the cockpit is sent it. → docs/spec/16-http-api.md */
+/** A plan as the cockpit is sent it. → docs/spec/http-api.md */
 export type PlanView = Plan;
 
 export interface ValidationResourceView extends ValidationResource {
@@ -56,7 +57,7 @@ export interface ValidationResourceView extends ValidationResource {
  * A check, plus where its capture can actually be looked at. The row carries the capture's **name**;
  * a surface needs a URL, and minting one is the server's job — a cockpit that assembled the path
  * itself would be a second opinion about where the goal's validation directory is.
- * → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+ * → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
  */
 export interface ValidationCheckView extends ValidationCheck {
   captureUrl: string | null;
@@ -81,4 +82,6 @@ export interface UpcomingPlan {
   cycleId: string;
   at: string;
   items: QueueItem[];
+  /** Each goal's menu items no pick has chosen. → docs/spec/moves.md#the-arbiter */
+  offered?: OfferedMove[];
 }

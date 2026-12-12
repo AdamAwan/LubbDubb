@@ -27,7 +27,7 @@ import { AsyncButton } from './AsyncButton.js';
 import { PlanAnswers } from './PlanAnswers.js';
 import { HeadRow } from './panel.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function PlanModal(props: PlanModalProps) {
   const { plan, parts, atoms, upcoming, proposal, refUrls, onClose, regrouping, onRegroupView, onRegroup, now } = props;

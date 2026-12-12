@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { absentOr, strictObject } from '../../schemaErrors.js';
 import type { LocalValidationFinding, LocalValidationResult } from '../../types.js';
 
-// → docs/spec/32-local-validation.md
+// → docs/spec/validation.md#local-validation
 
 export const LOCAL_VALIDATION_RESULTS = [
   'passed',

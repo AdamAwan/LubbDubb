@@ -16,27 +16,27 @@
  * are `--cn-*` so they cannot collide with the shared-component tokens in
  * `styles.css` while both sheets are loaded together — the two families are a
  * real distinction, not a prefix, since `--accent` is orange and `--cn-accent` is
- * blue. → docs/spec/17-cockpit.md#tokens
+ * blue. → docs/spec/cockpit.md#tokens
  */
 :root {
   /* The core: the thirteen a theme actually chooses. Everything under it is
      derived from these by `color-mix`, which is what makes a preset cheap — answer
      the core and the tints follow, and so do they under a picker drag, because a
      custom property substitutes at computed-value time rather than at parse.
-     → docs/spec/17-cockpit.md#tokens */
-  --cn-bg: #0d0e11;
-  --cn-panel: #15171b;
-  --cn-panel-2: #1b1e23;
-  --cn-line: #24272e;
-  --cn-line-soft: #1e2126;
-  --cn-fg: #e7e9ec;
-  --cn-fg-dim: #9aa1ab;
-  --cn-fg-faint: #6b727c;
-  --cn-accent: #5b8cff;
-  --cn-red: #ff5f5f;
-  --cn-amber: #f5a524;
-  --cn-green: #3ecf8e;
-  --cn-violet: #a78bfa;
+     → docs/spec/cockpit.md#tokens */
+  --cn-bg: #0e0f13;
+  --cn-panel: #16181d;
+  --cn-panel-2: #1d2027;
+  --cn-line: #262a33;
+  --cn-line-soft: #20232b;
+  --cn-fg: #e9eaee;
+  --cn-fg-dim: #a3a9b6;
+  --cn-fg-faint: #6f7583;
+  --cn-accent: #8ab4ff;
+  --cn-red: #ff6b6b;
+  --cn-amber: #ff9466;
+  --cn-green: #5fd39a;
+  --cn-violet: #b79cff;
 
   /* Neutrals one step off the core: a raised or hovered edge, an empty track, and
      a grey that is deliberately *not* a verdict. Each replaced a small family of
@@ -79,7 +79,7 @@
      an outstanding amber, and not green, because nothing has passed — the row is
      one somebody has to *look* at, which is neither of the two states either of
      those colours already mean.
-     → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at */
+     → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at */
   --cn-captured: color-mix(in srgb, var(--cn-violet) 55%, var(--cn-accent));
   --cn-captured-fill: color-mix(in srgb, var(--cn-captured) 6%, var(--cn-panel));
   --cn-captured-line: color-mix(in srgb, var(--cn-captured) 26%, var(--cn-panel));
@@ -120,19 +120,19 @@
      one swatch. */
   --cn-hatch-flash: color-mix(in srgb, var(--cn-accent) 45%, #fff);
 
-  --cn-r: 8px;
-  --cn-r-sm: 4px;
+  --cn-r: 12px;
+  --cn-r-sm: 8px;
   --cn-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --cn-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+  --cn-ui: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .cn {
-  display: grid;
-  grid-template-rows: auto 1fr;
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
   background: var(--cn-bg);
   color: var(--cn-fg);
-  font: 13px/1.45 var(--cn-ui);
+  font: 14px/1.55 var(--cn-ui);
   -webkit-font-smoothing: antialiased;
   /* The tick and the radio dot, which the UA draws and the cockpit only picks a hue
      for. Inherited from here rather than named on each control, and that is what keeps
@@ -140,7 +140,7 @@
      the console blue, the same box outside takes the page orange from `body`, and
      neither call site says anything. The two families really do differ here —
      `--accent` is orange and `--cn-accent` is blue — so one answer for both would be
-     wrong on one of them. → docs/spec/17-cockpit.md#fields */
+     wrong on one of them. → docs/spec/cockpit.md#fields */
   accent-color: var(--cn-accent);
 }
 /* The console's reset for its own markup. It counts as (0,1,1) — stronger than a
@@ -170,9 +170,9 @@
 .cn-bar {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 0 14px;
-  min-height: 46px;
+  gap: 8px;
+  padding: 0 18px;
+  min-height: 54px;
   flex-wrap: wrap;
   border-bottom: 1px solid var(--cn-line);
   background: var(--cn-panel);
@@ -483,6 +483,22 @@
   align-items: center;
   gap: 5px;
 }
+/* → docs/spec/look.md#the-top-bar */
+.cn-cap .btn.btn,
+.cn-asks .btn.btn {
+  min-height: 26px;
+  padding: 3px 9px;
+}
+.cn-cap .btn.btn {
+  padding: 2px 8px;
+}
+.cn-cap .fleet-control {
+  padding: 0 2px;
+}
+.cn-cap .fleet-control .btn.btn {
+  min-height: 22px;
+  border-color: transparent;
+}
 /* The countdown, with no label and no chrome of its own — it is inside the fleet
    reading's, and a second border around it would read as a second gauge. It wears the
    face of a reading's value (`.cn-read b`) because that is what it is.
@@ -639,7 +655,7 @@
    the readings to a second line and leaving the nav whole. */
 .cn-nav {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   align-items: center;
   flex-wrap: nowrap;
   flex: 0 0 auto;
@@ -651,7 +667,7 @@
 .cn-nav a,
 .cn-nav button,
 .cn-nav span {
-  padding: 5px 12px;
+  padding: 5px 7px;
   border: 1px solid transparent; /* so gaining the active border moves nothing */
   border-radius: var(--cn-r-sm);
   font-size: 13px;
@@ -683,9 +699,9 @@
 .cn-nav .cn-badge {
   display: inline-block;
   min-width: 17px;
-  margin-left: 6px;
+  margin-left: 5px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font: 600 10.5px/16px var(--cn-mono);
   font-style: normal;
   text-align: center;
@@ -703,55 +719,20 @@
    Matching these in React as well would cost a resize listener and a second
    definition of every boundary. */
 .cn-body {
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: 1fr;
   min-height: 0;
   overflow: auto;
 }
 
-/* ---------- queue rail ---------- */
-.cn-rail {
-  border-right: 1px solid var(--cn-line);
-  background: var(--cn-panel);
-  display: flex;
-  flex-direction: column;
-}
-.cn-rail-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--cn-line);
-}
-.cn-rail-head h2 {
-  margin: 0;
-  color: var(--cn-fg-dim);
-}
 .cn-count {
   margin-left: auto;
   font: 600 11px/1 var(--cn-mono);
   background: var(--cn-red);
   color: var(--cn-on-red);
   padding: 3px 7px;
-  border-radius: 99px;
-}
-/* In one column the list has no scrollport of its own: it draws its whole queue at
-   its full height and the body scrolls it. A scroller here — and the `min-height: 0`
-   that lets a pane shrink below its content — is what made the rail a pane with a
-   bottom edge inside the page, and a pane with a bottom edge has to put its footer
-   on it. Both are set under the 1100 breakpoint instead, where that is what the
-   rail is. */
-.cn-rail-list {
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-/* A queue longer than the rail is tall must scroll, not squash: flex items
-   shrink by default, and a row shorter than its text hides the ask's goal and
-   age behind `overflow: hidden` with no scrollbar to say anything is missing. */
-.cn-rail-list > * {
-  flex-shrink: 0;
+  border-radius: var(--r-pill);
 }
 
 /* The needs-you palette. A tone answers *what the ask is* — red a fault, amber a
@@ -777,7 +758,7 @@
    A rail row states its hue once, on the row, and the tag in it inherits rather
    than repeating the decision at the call site; that inheritance is the only way a
    tag takes a tone it was not passed, and it is what the parked row's fill reads.
-   → docs/spec/17-cockpit.md#the-tag */
+   → docs/spec/cockpit.md#the-tag */
 .cn-t-red {
   --tone: var(--cn-red);
   --tone-line: var(--cn-red-line);
@@ -1079,7 +1060,7 @@ a.cn-qbody {
   letter-spacing: 0.5px;
   text-transform: uppercase;
   border: 1px solid var(--cn-line-hi);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--cn-panel-2);
   color: var(--cn-fg-dim);
   padding: 5px 7px;
@@ -1114,26 +1095,6 @@ a.cn-qbody {
   font-style: normal;
 }
 
-.cn-railsub {
-  padding: 10px 14px 4px;
-  color: var(--cn-fg-faint);
-}
-/* The fold over the asks that hold nothing: the one thing between the operator and those asks, so
-   it spans the rail rather than sitting as a heading. */
-.fold-toggle.cn-railmore {
-  margin: 10px 8px 0;
-  font-size: 11.5px;
-  color: var(--cn-fg-dim);
-}
-/* Zero rows still draws the rail — a note here, not an absent surface, is
-   what keeps "quiet" distinguishable from "broken". */
-.cn-rail-empty {
-  padding: 16px 13px;
-  margin: 0;
-  color: var(--cn-fg-faint);
-  font-size: 12px;
-}
-
 /* ---------- situation ---------- */
 .cn-sit {
   padding: 14px;
@@ -1150,7 +1111,7 @@ a.cn-qbody {
    second row, with the situation area spanning both. `minmax(0, 1fr)` rather than
    `1fr` for the rail's row: a `1fr` track floors at its content, so a long queue
    would push the enclosure off the bottom instead of scrolling behind it.
-   → docs/spec/17-cockpit.md#the-console-at-width */
+   → docs/spec/cockpit.md#shape */
 @media (min-width: 1100px) {
   .cn-body {
     grid-template-columns: 360px 1fr;
@@ -1161,14 +1122,6 @@ a.cn-qbody {
      pane may be shorter than its content, because it has a scrollbar. Left on at
      one column they say it to a grid whose rows are the page — every track then
      collapses towards nothing and the panes draw over each other. */
-  .cn-rail {
-    grid-area: 1 / 1;
-    min-height: 0;
-  }
-  .cn-rail-list {
-    overflow: auto;
-    min-height: 0;
-  }
   .cn-viv {
     grid-area: 2 / 1;
     border-right: 1px solid var(--cn-line);
@@ -1336,7 +1289,7 @@ a.cn-qbody {
  * `.cn button { font: inherit }` outranks a bare class, so anything here that
  * sets a control's font is scoped `.cn` first; and `.cn-tgl` sets no margin, so
  * a tone class must never be a name some *card* also uses.
- * → docs/spec/17-cockpit.md#the-control-kit
+ * → docs/spec/cockpit.md#the-control-kit
  * ------------------------------------------------------------------------- */
 
 .cn-ctlbar {
@@ -1412,7 +1365,7 @@ a.cn-qbody {
 .cn-ctlcount {
   font: 500 10px/15px var(--cn-mono);
   font-style: normal;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 0 5px;
   background: var(--cn-track);
 }
@@ -1597,7 +1550,7 @@ a.cn-qbody {
    name and never instead of it: the tab is the obligation, and the environment is where
    it is discharged. It takes the name line's own colour so it dims and lifts with the
    tab, which is what keeps it reading as part of the name rather than as a second badge.
-   → docs/spec/17-cockpit.md#the-panes */
+   → docs/spec/cockpit.md#the-panes */
 .cn-tabp-on {
   font-family: var(--cn-mono);
   font-size: 11px;
@@ -1629,7 +1582,7 @@ a.cn-qbody {
 }
 .cn-tabp-meter {
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--cn-track);
   overflow: hidden;
 }
@@ -1678,7 +1631,7 @@ a.cn-qbody {
 /* The asks, a row each, above the tabs. */
 /* The pane's own asks, above its cards. Same gap as the rows above the
    navigation, so the two sets read as one kind of thing seen at two weights.
-   → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
+   → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
 .cn-paneasks {
   display: flex;
   flex-direction: column;
@@ -1692,13 +1645,13 @@ a.cn-qbody {
   gap: 8px;
   min-width: 0;
 }
-/* → docs/spec/17-cockpit.md#the-ask-rows-are-tiles */
+/* → docs/spec/cockpit.md#the-ask-rows-are-tiles */
 .cn-asklines > .cn-needs-fold-open {
   grid-column: 1 / -1;
 }
 
 /* The orphan warning — a goal hanging off no Feature, said first in the Ask
-   pane. → docs/spec/17-cockpit.md#a-goal-with-no-parent-feature
+   pane. → docs/spec/cockpit.md#a-goal-with-no-parent-feature
 
    Amber and not a tone class, deliberately: the tone families are the *needs-you*
    palette, and wearing `cn-t-amber` here would say this is an ask the rail is
@@ -1789,7 +1742,7 @@ a.cn-qbody {
    over which one the header pushes right. */
 .cn-needs > header .cn-open {
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -1852,7 +1805,7 @@ a.cn-qbody {
   align-items: center;
   padding: 5px 8px;
   border: 1px solid var(--cn-line);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   background: var(--cn-panel-2);
 }
 .cn-ask-supply-rest {
@@ -2280,7 +2233,7 @@ a.cn-qbody {
 /* A group is the place; its environments are how the place is made. The band row reads as
    the heading it is, and its members are indented under it — drawn flat they would be four
    peers where the gate and the ticket only ever mention one.
-   → docs/spec/24-environments.md#groups */
+   → docs/spec/environments.md#groups */
 .cn-env-group > .cn-row .cn-name {
   font-weight: 650;
 }
@@ -2356,7 +2309,7 @@ a.cn-qbody {
    the hue of the answer through the shared tone classes — `cn-t-amber` for couldn't
    tell, as `.cn-watch-row` draws `unknown`, and `cn-t-grey` for nothing measured and
    still watching, the deliberately-not-a-verdict tone.
-   → docs/spec/29-post-deploy-watch.md#the-outcome */
+   → docs/spec/post-merge.md#the-outcome */
 .cn-outcome {
   background: var(--cn-tone-fill);
   border-left: 3px solid var(--cn-tone-line);
@@ -2429,7 +2382,7 @@ a.cn-qbody {
 .cn-sig-row.pending .cn-sig-stripe {
   background: var(--cn-violet-line);
 }
-/* A validation sheet's rows, drawn in the same frame. → docs/spec/36-remote-validation.md */
+/* A validation sheet's rows, drawn in the same frame. → docs/spec/remote-validation.md */
 .cn-sig-row.passed .cn-sig-stripe {
   background: var(--cn-green-line);
 }
@@ -2444,7 +2397,7 @@ a.cn-qbody {
 }
 /* A row taken out of the next press. Dimmed rather than hidden: a row an operator
    deselected is a decision they must be able to see and take back.
-   → docs/spec/36-remote-validation.md#the-cockpit */
+   → docs/spec/remote-validation.md#the-cockpit */
 .cn-sig-row.dropped .cn-sig-body {
   opacity: 0.55;
 }
@@ -2465,7 +2418,7 @@ a.cn-qbody {
 }
 /* Full-width beneath the gate's controls: the sentence belongs to the reseed
    button, and a warning wrapped into a column beside it is a warning read after
-   the press. → docs/spec/36-remote-validation.md#reseeding-is-destructive-and-the-gate-says-so */
+   the press. → docs/spec/remote-validation.md#reseeding-is-destructive-and-the-gate-says-so */
 .cn-sheet-warn {
   flex-basis: 100%;
   color: var(--cn-amber-ink);
@@ -2704,7 +2657,7 @@ a.cn-qbody {
    `font: inherit` at one specificity higher than a bare class, so for as long as
    this rule was `.cn-tgl` the toggles that are *buttons* drew at the console's
    13px while the two that are *links* drew at 11.5px — one row, two sizes, and
-   nothing red. → docs/spec/17-cockpit.md#the-headers-controls */
+   nothing red. → docs/spec/look.md#the-goal-page */
 .cn .cn-tgl {
   /* Inline-flex on the class itself, not only on the anchors: every one of these
      now carries a glyph beside its label, and an inline box would set them on the
@@ -2795,7 +2748,7 @@ a.cn-tgl {
    inside them at (0,1,1) and restyles a component that is meant to be restyleable
    through tokens alone. There was one, a `.cn textarea` no console markup needed,
    quietly overriding five components' note boxes and the `rows` their callers chose.
-   `test/console.test.ts` guards both shapes now. → docs/spec/17-cockpit.md#fields */
+   `test/console.test.ts` guards both shapes now. → docs/spec/cockpit.md#fields */
 .cn-in {
   background: var(--cn-bg);
   border: 1px solid var(--cn-line);
@@ -2838,7 +2791,7 @@ a.cn-tgl {
 .cn-pill {
   padding: 4px 10px;
   border: 1px solid var(--cn-line);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--cn-panel);
   font-size: 12px;
   color: var(--cn-fg-dim);
@@ -2923,20 +2876,6 @@ a.cn-tgl {
   z-index: 2;
   background: var(--cn-panel);
 }
-/* The runway band is the fleet card's foot and stays one: a summary that scrolled
-   out of the card would be a reading you have to go looking for, which is the
-   whole reason it is a band along the bottom rather than a row in the list.
-
-   Its own `margin-top: auto` is dropped here. On a card of a fixed height the
-   slack belongs to *one* item, and it is the band above this one — two auto
-   margins split the free space between them, which would open a gap between the
-   queue's rows and the summary of the same queue. */
-.cn-grid > .cn-card > .cn-runway {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-top: 0;
-}
 /* A band whose size is what the rows above it left over, held at the foot of the
    card rather than floating up against them. → `RowGroup.foot`, `FLEET_ROWS` */
 .cn-grid > .cn-card > .cn-group-foot {
@@ -2944,7 +2883,7 @@ a.cn-tgl {
 }
 .cn-card > h3 {
   margin: 0;
-  padding: 10px 13px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--cn-line-soft);
   color: var(--cn-fg-dim);
   display: flex;
@@ -2957,7 +2896,7 @@ a.cn-tgl {
   background: var(--cn-panel-2);
   border: 1px solid var(--cn-line);
   padding: 2px 6px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
 }
 /* A count that is not just how many rows there are. Drawn in the header's own
    pill shape rather than as a chip, because it is a second reading of the same
@@ -3128,26 +3067,6 @@ a.cn-tgl {
   width: var(--cn-w-ci);
   height: 22px;
 }
-/* The Fleet card's two widest rows are the ejected slot's, and both overran the
-   rail's own measures: its state word is `taken off the fleet`, where the token
-   was measured for `at a keyboard`, and its action is *two* controls — the deep
-   link into the operator's own Claude Code and the hand-back — where every other
-   action on the card is one button. The slot being `overflow: visible`, neither
-   clipped: the chip painted over the control beside it and the link wrapped its
-   label into a four-line stack on top of the row.
-
-   The card's rather than the token's, for the reason `.cn-read-marks` gives: no
-   other card draws an ejected row, and widening the two globally would open a
-   gutter on every card that carries a word or a control for slots that do not
-   need the room. → `ejectedRow`, `EjectionControls` */
-.cn-fleet .cn-rows {
-  --cn-w-state: 156px;
-  /* The link and the hand-back side by side, at their own text: `Open in Claude
-     Code ↗` with its chat glyph, the 6px slot gap, and `Hand back…`. Measured
-     off the rendered controls, not estimated — at 268px the pair overran by one
-     pixel, which is a slot overrun like any other. */
-  --cn-w-act: 276px;
-}
 /* A track in a slot of its own is one bar, not a wrapping list. The goal row's
    own rule lets it wrap to keep it off the title beside it; on the rail the
    column already does that, and wrapping turns one reading into a stack of them.
@@ -3161,8 +3080,8 @@ a.cn-tgl {
 .cn-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 13px;
+  gap: 12px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--cn-line-soft);
   min-width: 0;
 }
@@ -3517,14 +3436,6 @@ button.cn-grow {
   border-left: 2px dashed var(--cn-violet);
   padding-left: 11px;
 }
-/* Solid, where the desk run beside it is dashed: this row is holding a slot, and a
-   dashed edge everywhere else on this card means "takes nothing". Same violet — it
-   is still a person and still not a dispatch. */
-.cn-row.cn-ejected {
-  cursor: default;
-  border-left: 2px solid var(--cn-violet);
-  padding-left: 11px;
-}
 /* Dotted for the lamp's reason: nothing has been dispatched for this row, and
    nothing is being dispatched for it yet either. `default` because there is
    nothing to click — no transcript, no kill, no inject, and no process to have
@@ -3562,7 +3473,7 @@ button.cn-grow {
 .cn-seg {
   width: 16px;
   height: 6px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--cn-track);
 }
 .cn-seg.cn-done {
@@ -3582,71 +3493,6 @@ button.cn-grow {
   padding: 16px 13px;
   color: var(--cn-fg-faint);
   font-size: 12px;
-}
-
-/* ---------- the runway band ----------
-   Along the foot of the Fleet card: who is out, then what is queued behind them.
-   A tone alias on the wrapper, so every colour inside is `--cn-tone-*` and the
-   band follows a theme with the tags and the queue rail rather than being a
-   second opinion about what amber means. */
-.cn-runway {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 9px 13px 10px;
-  border-top: 1px solid var(--cn-line-soft);
-  background: var(--cn-tone-bg);
-  /* The rows above own the card's remaining height; this is a foot and keeps its
-     own. Without it a short fleet stretches the band down the card. */
-  margin-top: auto;
-}
-.cn-runway .cn-runway-read {
-  font: 600 15px/1 var(--cn-mono);
-  color: var(--cn-tone-ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.cn-runway .cn-runway-say {
-  flex: 1;
-  min-width: 140px;
-  font: 400 11.5px/1.45 var(--cn-mono);
-  color: var(--cn-fg-dim);
-}
-.cn-runway .cn-runway-legend {
-  font: 400 11px/1 var(--cn-mono);
-  color: var(--cn-fg-faint);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-/* The same four buckets in every state, so a glance across a week reads as one
-   shape changing. `flex-grow` carries the counts, so a bucket at zero collapses
-   to nothing without a width to compute. */
-.cn-runway-bar {
-  display: flex;
-  gap: 2px;
-  width: 104px;
-  height: 6px;
-  border-radius: 99px;
-  overflow: hidden;
-  background: var(--cn-track);
-  flex: none;
-}
-.cn-runway-bar > i {
-  display: block;
-  min-width: 0;
-}
-.cn-seg-inflight {
-  background: var(--cn-green-ink);
-}
-.cn-seg-queued {
-  background: var(--cn-blue-ink);
-}
-.cn-seg-reservoir {
-  background: var(--cn-inert);
-}
-.cn-seg-empty {
-  background: var(--cn-track);
 }
 
 /* ---------- detail ---------- */
@@ -3704,7 +3550,7 @@ button.cn-grow {
    every button in the cockpit, so `primary` is one hue and one shape wherever it
    is pressed. What used to be here — `.cn-btn` and its four modifiers — was a
    second vocabulary for the same four readings, and the two had already drifted
-   in shape, radius and accent. → docs/spec/17-cockpit.md#the-button */
+   in shape, radius and accent. → docs/spec/cockpit.md#the-button */
 
 .cn-ctx {
   display: grid;
@@ -3743,7 +3589,7 @@ button.cn-grow {
 .cn-box {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   border: 1px solid var(--cn-line);
   background: var(--cn-panel-2);
   display: grid;
@@ -3783,9 +3629,9 @@ button.cn-grow {
 
 /* ---------- off the air ---------- */
 .cn-offline {
+  flex: 1 1 auto;
   display: grid;
   place-items: center;
-  height: 100%;
   padding: 40px;
   text-align: center;
   color: var(--cn-fg-dim);
@@ -3835,6 +3681,19 @@ button.cn-grow {
   margin-left: auto;
 }
 
+/* → docs/spec/needs-you.md#opening-in-place */
+.cn-side-backdrop {
+  place-items: stretch end;
+  padding: 0;
+}
+.cn-panel.cn-side {
+  width: min(1100px, 92vw);
+  max-height: none;
+  height: 100dvh;
+  border-radius: 0;
+  border-width: 0 0 0 1px;
+}
+
 /* The panel's body scrolls, not the panel: the head carries an exit, and a head
    that scrolled away would leave a covering surface with two of its three ways
    out reachable only by scrolling back. */
@@ -3875,7 +3734,7 @@ button.cn-grow {
    on the surface. The two shapes want opposite things, and what the card brought
    with it was a second frame, a second statement of the kind, a second reading of
    the age, and its own sentence at the same size as the evidence under it.
-   → docs/spec/17-cockpit.md#the-queue-rail--needs-you */
+   → docs/spec/feed.md#navigation */
 
 /* Narrower than the panel's own 900px. Nothing in an ask is a table: it is one
    sentence, the evidence for it and the controls that answer it, all of which
@@ -3978,7 +3837,7 @@ button.cn-grow {
 .cn-sw {
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   flex: none;
 }
 
@@ -4362,7 +4221,7 @@ button.cn-grow {
    bubble is positioned against the row rather than against the marker: anchored
    to a 16px button it leaves the card on every row whose marker sits near an
    edge, and a tooltip clipped by its own panel is a reason nobody can read.
-   → docs/spec/17-cockpit.md#the-row-grammar */
+   → docs/spec/cockpit.md#a-row-is-one-factual-line */
 .cn-row {
   position: relative;
 }
@@ -4439,8 +4298,7 @@ button.cn-grow {
 /* A desk run keeps its violet wherever it is drawn: the hollow lamp, the dashed
    edge and this word are one signal — nothing dispatched this row — and a state
    chip in the neutral grey would be the only part of it that stopped saying so. */
-.cn-desk .cn-why-chip,
-.cn-ejected .cn-why-chip {
+.cn-desk .cn-why-chip {
   --tone: var(--cn-violet);
   --tone-line: var(--cn-violet-line);
   --tone-fill: var(--cn-violet-fill);
@@ -4621,7 +4479,7 @@ button.cn-grow {
    question: which of these is *mine*. The band answers it for the card, the mark
    answers it for the row, and neither spends a hue — the five the console already
    has each mean something, and a sixth would be a word to learn.
-   → docs/spec/17-cockpit.md#yours-then-the-fleets */
+   → docs/spec/needs-you.md#pull-requests */
 
 /* A heading over the rows under it, on the card's full width rather than on the
    rail: lined up with the subject column it would read as a row whose every
@@ -4896,7 +4754,7 @@ button.cn-grow {
   font: 11px/1.35 var(--cn-mono);
   color: var(--cn-fg-dim);
   background: var(--cn-track);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   padding: 3px 6px;
   min-width: 0;
   overflow: hidden;
@@ -4970,15 +4828,11 @@ button.cn-grow {
   overflow-x: auto;
 }
 
-/* The Bot PRs tab. → docs/spec/37-bot-prs.md */
-.bp {
+/* The Bot PRs tab. → docs/spec/bot-prs.md */
+.bp.sf {
   display: grid;
   gap: 14px;
   max-width: 1040px;
-}
-.bp-head > h2 {
-  margin: 0;
-  font: 600 15px/1.2 var(--cn-ui);
 }
 .bp-blurb,
 .bp-note {
@@ -5091,22 +4945,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* The Errors tab. → docs/spec/39-app-errors.md#in-the-cockpit */
-.ae {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-}
-.ae-head > h2 {
-  margin: 0;
-  font: 600 15px/1.2 var(--cn-ui);
-}
-.ae-blurb {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--cn-fg-dim);
-  max-width: 80ch;
-}
+/* The Errors tab. → docs/spec/app-errors.md#in-the-cockpit */
 .ae-moved {
   margin-left: 6px;
   font: 600 11px/1 var(--cn-mono);
@@ -5347,7 +5186,7 @@ button.cn-grow {
 .cn-lv-shot {
   height: 72px;
   border: 1px solid var(--cn-line);
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   display: block;
 }
 
@@ -5357,7 +5196,7 @@ button.cn-grow {
   max-width: 960px;
   margin-top: 6px;
   border: 1px solid var(--cn-line);
-  border-radius: 3px;
+  border-radius: var(--r-xs);
 }
 
 /* A passed run reads a step back, the settled check's treatment one card over: it
@@ -5373,14 +5212,14 @@ button.cn-grow {
    `cn-ov-`: `.cn-ask`, `.cn-desk`, `.cn-seg`, `.cn-sw` and `.cn-track` are all
    already taken further up this sheet, and an unnamespaced collision here would
    land the goal page's padding on a lane's segment.
-   → docs/spec/17-cockpit.md#the-overview */
+   → docs/spec/cockpit.md#pull-requests-grouped-by-goal */
 
 /* The shape is a single object on an otherwise empty pane, so it is centred and
    given a measure rather than run to the pane's left edge — at 1900px hard left
    puts the ask a third of the way across a wide screen with nothing to its right,
    which reads as a layout that failed rather than one that chose. The switch
    shares the wrapper so the two line up.
-   → docs/spec/17-cockpit.md#the-overview */
+   → docs/spec/cockpit.md#pull-requests-grouped-by-goal */
 .cn-ov-focus {
   max-width: 1240px;
   margin-inline: auto;
@@ -5392,13 +5231,6 @@ button.cn-grow {
   align-items: center;
   gap: 4px;
   margin-bottom: 14px;
-}
-.cn-ov-switch-label {
-  font-size: var(--label-size);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-  color: var(--cn-fg-faint);
-  margin-right: 6px;
 }
 .cn-ov-switch button {
   font: inherit;
@@ -5424,7 +5256,7 @@ button.cn-grow {
   color: var(--cn-tone-ink, var(--cn-fg-dim));
   border: 1px solid var(--cn-tone-line, var(--cn-line));
   background: var(--cn-tone-fill, var(--cn-panel-2));
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   padding: 0 6px;
   font-size: 10.5px;
   letter-spacing: 0.04em;
@@ -5439,7 +5271,7 @@ button.cn-grow {
 }
 
 /* The name is the control and the ref sits beside it, never inside it.
-   → docs/spec/17-cockpit.md#links */
+   → docs/spec/cockpit.md#links */
 
 .cn-ov-track {
   list-style: none;
@@ -5455,7 +5287,7 @@ button.cn-grow {
   gap: 8px;
   align-items: baseline;
   padding: 4px 9px;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   border: 1px solid var(--cn-line);
   background: var(--cn-track);
   font-size: 12px;
@@ -5567,7 +5399,7 @@ button.cn-grow {
   height: 10px;
   padding: 0;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: none;
   cursor: pointer;
   display: flex;
@@ -5581,7 +5413,7 @@ button.cn-grow {
   display: block;
   width: 100%;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--cn-tone, var(--cn-inert));
   opacity: 0.4;
 }
@@ -5598,7 +5430,7 @@ button.cn-grow {
 }
 /* The queue's last stop is not an ask, so its pip is not one either: a short
    inert mark reads as an end-stop rather than as one more row waiting on an
-   answer. → docs/spec/17-cockpit.md#moving-along-the-queue */
+   answer. → docs/spec/cockpit.md#one-ask-at-a-time */
 .cn-ov-pip-look {
   width: 12px;
 }
@@ -5684,7 +5516,7 @@ button.cn-grow {
    It does not grow with the fleet. Past the agents that get a tile the rest are a
    count on the control, and every free slot is one tile carrying its own number —
    a deployment with a cap of twelve draws six tiles, not twelve.
-   → docs/spec/17-cockpit.md#what-the-fleet-is-doing-above-the-ask */
+   → docs/spec/needs-you.md#the-fleet-panel */
 .cn-ov-slots {
   margin-bottom: 16px;
   /* Held back at rest and brought up when reached for, and held back further than
@@ -5803,7 +5635,7 @@ button.cn-grow {
 .cn-ov-slot-name:focus-visible {
   outline: 2px solid var(--cn-accent);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .cn-ov-slot-for {
   font-family: var(--cn-mono);
@@ -5873,7 +5705,7 @@ button.cn-grow {
    figure, and nothing else: a fill behind five tiles is a page of colour. The
    rule is the tone's *line* rather than its ink, because five saturated edges is
    the loudest thing on a surface whose whole subject is that nothing is urgent.
-   → docs/spec/17-cockpit.md#when-nothing-needs-you */
+   → docs/spec/cockpit.md#one-ask-at-a-time */
 
 .cn-ov-leads {
   list-style: none;
@@ -6006,7 +5838,7 @@ button.cn-grow {
    The board's own readings, re-ordered for somebody sitting down to act: the
    Feature's account above, its asks in front, its goals under. Namespaced
    `cn-ff-` beside the board's `cn-fb-`, whose standing colours it reuses.
-   → docs/spec/17-cockpit.md#the-feature-board */
+   → docs/spec/cockpit.md#the-feature-board */
 
 .cn-ff-pick {
   display: flex;
@@ -6041,7 +5873,7 @@ button.cn-grow {
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   padding: 0 5px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--cn-red-fill);
   border: 1px solid var(--cn-red-line);
   color: var(--cn-red-ink);
@@ -6059,7 +5891,7 @@ button.cn-grow {
 /* The marks sit at the far end of the name, off the reading measure below it: this
    mode is for acting on one Feature, and the two things you can say about the whole
    of it belong beside the whole of it.
-   → docs/spec/17-cockpit.md#the-two-standing-marks */
+   → docs/spec/cockpit.md#the-two-standing-marks */
 .cn-ff-marks {
   margin-left: auto;
   display: inline-flex;
@@ -6168,7 +6000,7 @@ button.cn-grow {
   color: var(--cn-tone-ink, var(--cn-fg-dim));
   border: 1px solid var(--cn-tone-line, var(--cn-line));
   background: var(--cn-tone-fill, var(--cn-panel-2));
-  border-radius: 3px;
+  border-radius: var(--r-xs);
   padding: 0 6px;
   font-size: 10.5px;
 }
@@ -6216,7 +6048,7 @@ button.cn-grow {
 .cn-ff-standing {
   width: 4px;
   align-self: stretch;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   flex: none;
 }
 .cn-ff-lane-name {
@@ -6388,7 +6220,7 @@ button.cn-grow {
 }
 
 /* The description an operator writes for one part's pull request.
-   → docs/spec/17-cockpit.md#the-description-a-reviewer-reads */
+   → docs/spec/cockpit.md#the-description-a-reviewer-reads */
 .cn-desc > h3 {
   display: flex;
   align-items: baseline;
@@ -6570,12 +6402,12 @@ button.cn-grow {
    answering it in place is the point; a second and third stacked under it push
    the pane's own content off the screen and leave the navigation reading as
    unrelated to what is below it.
-   → docs/spec/17-cockpit.md#an-ask-that-asks-for-work-draws-the-work */
+   → docs/spec/cockpit.md#an-ask-that-asks-for-work-draws-the-work */
 /* The row carries the weight of the thing it is: a left rule in the kind's hue,
    the ask at reading size, and the verb drawn as a press. A 13px tinted strip
    with a faint "Open" on it loses every page where a pane below has a filled
    primary — and the pane's primary is never the thing waiting on anybody.
-   → docs/spec/17-cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
+   → docs/spec/cockpit.md#an-ask-is-the-loudest-thing-on-its-page */
 .cn .cn-needs-line {
   display: flex;
   flex-wrap: wrap;
@@ -6635,7 +6467,7 @@ button.cn-grow {
 }
 /* An ask with a proposal is answered on the row: the text still opens it, the
    buttons beside it answer it.
-   → docs/spec/17-cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row */
+   → docs/spec/cockpit.md#an-ask-with-a-proposal-is-answered-on-its-row */
 .cn .cn-needs-quick {
   padding-block: 6px;
 }
@@ -6667,7 +6499,7 @@ button.cn-grow {
   font-size: 12px;
 }
 /* A row whose answer does not fit on it opens the whole ask underneath, in place.
-   → docs/spec/17-cockpit.md#a-row-opens-in-place */
+   → docs/spec/cockpit.md#a-row-opens-in-place */
 .cn-needs-fold {
   display: flex;
   flex-direction: column;
@@ -6678,7 +6510,7 @@ button.cn-grow {
   flex: 1 1 auto;
 }
 /* The same ask on several pull requests, answered once.
-   → docs/spec/17-cockpit.md#the-same-ask-twice-is-one-ask */
+   → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask */
 .cn-needs-group {
   display: flex;
   flex-direction: column;
@@ -6791,7 +6623,7 @@ button.cn-grow {
    The matrix behind the Shipped pane. A goal is checked as a whole or not at all, so
    between its first part landing and its last there is nothing to check — and the
    environment rows below can only say *how many* landings are short. This says which.
-   → docs/spec/24-environments.md */
+   → docs/spec/environments.md */
 
 .cn-reachm-grid {
   width: 100%;
@@ -6842,7 +6674,7 @@ button.cn-grow {
 /* Absent, pending and unplaced are told apart, and neither is a synonym for the other: absent is a
    probe that looked and did not find it, pending is one that has not been asked. Folding
    either into the other is the three-verdict rule broken one layer up.
-   → docs/spec/24-environments.md#the-three-verdicts */
+   → docs/spec/environments.md#the-three-verdicts */
 .cn-reachm-absent {
   background: transparent;
   border-color: var(--cn-line);
@@ -6863,7 +6695,7 @@ button.cn-grow {
   color: var(--cn-fg-faint);
 }
 /* An account, not a fault: the row is dropped from the count rather than held against the goal,
-   so it is dimmed rather than reddened. → docs/spec/24-environments.md#what-counts-as-a-landing */
+   so it is dimmed rather than reddened. → docs/spec/environments.md#what-counts-as-a-landing */
 .cn-reachm-stranded th,
 .cn-reachm-stranded td {
   background: color-mix(in srgb, var(--cn-fg) 3%, transparent);
@@ -6893,7 +6725,7 @@ button.cn-grow {
 }
 
 /* The press on a runner panel, with the sentence that says what the run is for.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .cn-runpress {
   display: flex;
   flex-wrap: wrap;
@@ -6903,27 +6735,27 @@ button.cn-grow {
   margin-bottom: 8px;
   background: var(--cn-panel-2);
   border: 1px solid var(--cn-line-soft);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 .cn-runpress .cn-sub {
   flex-basis: 100%;
   min-width: 0;
 }
 /* The sheet's rows, folded behind the run they belong to on the goal page: the checks they answer
-   are the panel above. → docs/spec/17-cockpit.md#the-validate-pane */
+   are the panel above. → docs/spec/cockpit.md#the-validate-pane */
 .cn-sheet-fold > .fold-head {
   padding: 4px 10px;
 }
 
 /* The pane's run strip: one line per runner that could take a check, above the list they answer,
-   and the one place a run is started. → docs/spec/17-cockpit.md#the-validate-pane */
+   and the one place a run is started. → docs/spec/cockpit.md#the-validate-pane */
 .cn-runstrip {
   display: flex;
   flex-direction: column;
   gap: 1px;
   background: var(--cn-line-soft);
   border: 1px solid var(--cn-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   overflow: hidden;
 }
 .cn-runstrip-row {
@@ -6952,7 +6784,7 @@ button.cn-grow {
 }
 /* An unhealthy tenant, first on the validate pane: it decides whether any reading below is worth
    reading, so it is said before them and carries the control that fixes it.
-   → docs/spec/17-cockpit.md#the-validate-pane */
+   → docs/spec/cockpit.md#the-validate-pane */
 .cn-tenant-alert {
   display: flex;
   align-items: center;
@@ -6960,7 +6792,7 @@ button.cn-grow {
   padding: 9px 12px;
   background: var(--cn-red-bg);
   border: 1px solid var(--cn-red-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   color: var(--cn-red-ink);
 }
 .cn-tenant-alert-body {
@@ -6975,7 +6807,7 @@ button.cn-grow {
   white-space: normal;
 }
 /* A check and what each environment's run made of it, read together.
-   → docs/spec/17-cockpit.md#a-check-carries-its-runs */
+   → docs/spec/cockpit.md#a-check-carries-its-runs */
 .vq-runs {
   display: flex;
   flex-direction: column;
@@ -7015,7 +6847,7 @@ button.cn-grow {
   padding: 0 13px 0 10px;
 }
 
-/* → docs/spec/40-discussions.md#in-the-cockpit */
+/* → docs/spec/discussions.md#in-the-cockpit */
 .cn-disc > p,
 .cn-disc-filters,
 .cn-disc-related,
@@ -7125,7 +6957,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* ---------- handled for you → docs/spec/43-handled-for-you.md ---------- */
+/* ---------- handled for you → docs/spec/handled.md ---------- */
 .cn-handled {
   display: flex;
   align-items: center;
@@ -7150,9 +6982,6 @@ button.cn-grow {
 }
 .cn-handled-mark {
   color: var(--cn-green);
-}
-.hf {
-  max-width: 860px;
 }
 .hf-all {
   margin-left: auto;
@@ -7208,41 +7037,7 @@ button.cn-grow {
   text-decoration: line-through;
 }
 
-/* ---------- needs you → docs/spec/44-needs-you.md ---------- */
-.cn-nav .cn-ny-new {
-  margin-left: 6px;
-  padding: 0 5px;
-  border: 1px solid var(--cn-violet-line);
-  border-radius: 999px;
-  font: 600 9.5px/15px var(--cn-mono);
-  font-style: normal;
-  text-transform: uppercase;
-  color: var(--cn-violet);
-  background: var(--cn-violet-fill);
-}
-.cn-ny {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  max-width: 1800px;
-  margin-inline: auto;
-}
-.cn-ny-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.cn-ny-head h2 {
-  margin: 0;
-  font-size: 17px;
-  color: var(--cn-fg);
-}
-.cn-ny-counts {
-  font: 12px var(--cn-mono);
-  color: var(--cn-fg-faint);
-}
+/* ---------- needs you → docs/spec/needs-you.md ---------- */
 .cn-ny-status {
   margin-left: auto;
   display: flex;
@@ -7255,7 +7050,7 @@ button.cn-grow {
   align-items: center;
   gap: 6px;
   padding: 4px 11px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -7286,61 +7081,37 @@ button.cn-grow {
   background: color-mix(in srgb, var(--cn-violet) 85%, var(--cn-fg));
   color: var(--cn-on-accent);
 }
-/* ---------- Needs you: two columns, each scrolling on its own ----------
-   → docs/spec/44-needs-you.md#where-it-sits */
-.cn-ny-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-}
-@media (min-width: 760px) {
-  .cn-ny-cols {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-.cn-ny-col {
+/* ---------- Pull requests: one readable column, the short Assigned list on top ----------
+   → docs/spec/needs-you.md#pull-requests */
+.cn-prs-cols {
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+.cn-ny-prbox {
   min-width: 0;
-  max-height: calc(100vh - 340px);
+  padding-bottom: 10px;
 }
-.cn-ny-col > h3 {
-  flex: none;
+.cn-prs .cn-prcards {
+  gap: 8px;
+  padding: 0 14px;
 }
-.cn-ny-scroll {
-  min-height: 0;
-  overflow-y: auto;
-  padding-bottom: 8px;
+.cn-prs .cn-prcards .cn-group,
+.cn-prs .cn-prcards .cn-group.cn-group-title {
+  margin-top: 14px;
+  padding: 6px 2px 0;
+  font-size: 13px;
 }
-.cn-ny-prcol {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  max-height: calc(100vh - 340px);
+.cn-prs .cn-prcards .cn-group-title .cn-group-t {
+  font-weight: 600;
+  color: var(--cn-fg);
 }
-.cn-ny-prcol .cn-ny-prbox {
-  flex: 1 1 50%;
-  min-height: 0;
-  max-height: none;
+.cn-prs .cn-prcard {
+  padding: 12px 14px;
 }
-.cn-ny-prcol .cn-ny-prbox-empty {
-  flex: none;
+.cn-prs .cn-prcard-said {
+  font-size: 13.5px;
 }
-.cn .cn-ny-all {
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 12px;
-  color: var(--cn-blue-ink);
-  cursor: pointer;
-}
-.cn .cn-ny-all:hover {
-  text-decoration: underline;
-}
-
 /* One ink per tone, for a word that names a kind or a reason in its colour. */
 .cn-ink-red {
   color: var(--cn-red-ink);
@@ -7362,7 +7133,7 @@ button.cn-grow {
 }
 
 /* ---------- The asks: family chips, family folds, ask cards ----------
-   → docs/spec/44-needs-you.md#from-the-orchestrator */
+   → docs/spec/needs-you.md#somethings-wrong */
 .cn-ny-chiprow {
   display: flex;
   flex-wrap: wrap;
@@ -7376,7 +7147,7 @@ button.cn-grow {
   gap: 6px;
   padding: 3px 9px;
   border: 1px solid var(--cn-line);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 12px;
   color: var(--cn-fg-dim);
 }
@@ -7415,6 +7186,89 @@ button.cn-grow {
 .cn-ny-item {
   display: flex;
   flex-direction: column;
+}
+/* → docs/spec/needs-you.md#keys */
+.cn-kbd {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--cn-line-hi);
+  border-radius: var(--r-xs);
+  font: 600 11px/16px var(--cn-mono);
+  color: var(--cn-fg-dim);
+}
+/* → docs/spec/needs-you.md#beside-the-ask */
+.cn-ny-item.cn-ny-front {
+  gap: 10px;
+}
+.cn-ny-front-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cn-ny-thinks {
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+  background: var(--cn-bg);
+  color: var(--cn-fg);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.cn-ny-thinks p {
+  margin: 4px 0 0;
+}
+.cn-ny-thinks-who {
+  font-size: 12px;
+  color: var(--cn-fg-faint);
+}
+.cn-ny-ifyes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  padding: 8px 12px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+}
+.cn-ny-ifyes section {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cn-ny-ifyes h4 {
+  margin: 0;
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-fg-faint);
+}
+.cn-ny-ifyes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cn-ny-ifyes li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.cn-ny-ifyes li::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cn-green);
+}
+.cn-ny-ifyes p {
+  margin: 0;
+  color: var(--cn-fg-dim);
 }
 .cn-ny-ask {
   position: relative;
@@ -7486,6 +7340,35 @@ button.cn-grow {
   font-size: 12px;
   color: var(--cn-fg-faint);
 }
+/* → docs/spec/needs-you.md#one-card */
+.cn-ask-frame {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.cn-ask-frame > div {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.cn-ask-frame dt {
+  flex: none;
+  width: 56px;
+  color: var(--cn-fg-faint);
+}
+.cn-ask-frame dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-ask-open .cn-ask-frame dd,
+.cn-needs .cn-ask-frame dd {
+  white-space: normal;
+}
 .cn-ny-acts {
   position: absolute;
   top: 6px;
@@ -7495,7 +7378,7 @@ button.cn-grow {
   padding-left: 12px;
   background: var(--cn-panel-2);
 }
-/* → docs/spec/44-needs-you.md#opening-an-ask-in-place */
+/* → docs/spec/needs-you.md#opening-in-place */
 .cn-ny-askfold {
   position: absolute;
   inset: 0;
@@ -7556,7 +7439,7 @@ button.cn-grow {
 }
 
 /* ---------- The fleet panel ----------
-   → docs/spec/44-needs-you.md#the-fleet-panel */
+   → docs/spec/needs-you.md#the-fleet-panel */
 .cn-ny-fleet-sum {
   display: flex;
   align-items: center;
@@ -7572,7 +7455,7 @@ button.cn-grow {
 .cn-ny-fleet-cap {
   flex: 0 1 160px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--cn-line);
   overflow: hidden;
 }
@@ -7596,7 +7479,7 @@ button.cn-grow {
   gap: 2px 8px;
   padding: 7px 9px;
   border: 1px solid var(--cn-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   text-align: left;
   color: var(--cn-fg);
 }
@@ -7604,7 +7487,7 @@ button.cn-grow {
   background: var(--cn-hover);
 }
 .cn .cn-ny-agent-ask {
-  border-left: 3px solid var(--cn-red);
+  box-shadow: inset 3px 0 0 var(--cn-red);
 }
 .cn-ny-agent-name {
   overflow: hidden;
@@ -7644,7 +7527,7 @@ button.cn-grow {
 
 /* ---------- The pull-request card, on the overview and on Needs you ----------
    A small top line, a bold headline, the court's sentence as its body.
-   → docs/spec/17-cockpit.md#the-pull-request-card */
+   → docs/spec/cockpit.md#the-pull-request-card */
 .cn-prcards {
   display: flex;
   flex-direction: column;
@@ -7677,7 +7560,7 @@ button.cn-grow {
   gap: 10px;
   padding: 9px 12px;
   border: 1px solid var(--cn-line);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--cn-panel-2);
   transition: opacity 0.12s ease;
 }
@@ -7777,7 +7660,7 @@ button.cn-grow {
 .cn-prstack {
   padding: 8px 10px 8px;
   border: 1px solid var(--cn-line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--cn-panel);
 }
 .cn-prstack-head {
@@ -7835,7 +7718,7 @@ button.cn-grow {
   margin-top: 8px;
   padding: 0 4px;
   border: 1px solid var(--cn-line-hi);
-  border-radius: 11px;
+  border-radius: var(--r-pill);
   font: 600 10.5px var(--cn-mono);
   color: var(--cn-fg-dim);
   background: var(--cn-panel);
@@ -7940,7 +7823,7 @@ button.cn-grow {
 }
 
 /* Something's wrong — the goal's problem strip and the Needs you problem card.
-   → docs/spec/17-cockpit.md#something-wrong-on-the-goal */
+   → docs/spec/cockpit.md#something-wrong-on-the-goal */
 .cn-gprob {
   margin: 8px 0 4px;
   border: 1px solid var(--cn-red-line);
@@ -8054,15 +7937,7 @@ button.cn-grow {
   gap: 6px;
 }
 /* Every reviewer ask, one page, grouped by stack.
-   → docs/spec/17-cockpit.md#every-reviewer-ask-is-one-page */
-.cn-rv {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.cn-rv > header h2 {
-  margin: 0 0 4px;
-}
+   → docs/spec/cockpit.md#the-same-ask-twice-is-one-ask */
 .cn-rv-group li {
   flex-direction: column;
   align-items: stretch;
@@ -8088,220 +7963,3706 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* ---------- Work: Feature headings, a row per goal in flight ---------- */
-.cn-wk {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 12px 16px;
+/* The supervisor feed: the Feed tab and the goal page's Supervisor pane. → docs/spec/feed.md#in-the-cockpit */
+.sf {
+  max-width: 1040px;
 }
-.cn-wk-feature {
-  display: flex;
-  flex-direction: column;
+.sf-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   border: 1px solid var(--cn-line);
-  border-radius: 8px;
   background: var(--cn-panel);
-  overflow: hidden;
 }
-.cn .cn-wk-fhead {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--cn-line-soft);
-  background: var(--cn-panel-2);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--cn-fg);
-  text-align: left;
-}
-.cn .cn-wk-fhead {
-  width: 100%;
-}
-.cn-wk-fhead .fold-label {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.cn-wk-fhead em {
-  font-style: normal;
-  font-weight: 500;
-  font-size: 12px;
-  color: var(--cn-fg-faint);
-}
-.cn-wk-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 8px 12px 8px 10px;
-  border-left: 2px solid transparent;
-}
-.cn-wk-row + .cn-wk-row {
-  border-top: 1px solid var(--cn-line-soft);
-}
-.cn-wk-priority {
-  border-left-color: var(--cn-amber);
-}
-.cn-wk-open {
-  background: var(--cn-hover);
-}
-.cn-wk-line {
+.sf-strip > li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
+  gap: 10px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--cn-line-soft);
+  font-size: 12px;
 }
-.cn .cn-wk-fold {
-  width: 16px;
+.sf-strip > li:first-child {
+  border-top: 0;
+}
+.sf-strip > li.sf-failing {
+  border-left: 3px solid var(--cn-red);
+}
+.sf-line {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+}
+.sf-fact {
+  color: var(--cn-fg-dim);
+  white-space: nowrap;
+}
+.sf-faint {
+  color: var(--cn-fg-faint);
+  font-size: 11.5px;
+}
+.sf-only {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--cn-accent);
+}
+.sf-filter > .sf-only {
+  margin-left: auto;
+}
+.sf-list {
+  position: relative;
+  scroll-margin-top: 12px;
+}
+.sf-new {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  display: block;
+  margin: 0 auto 6px;
+  padding: 3px 12px;
+  border-radius: var(--r-pill);
+  background: var(--cn-accent);
+  color: var(--cn-on-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sf-rows {
+  list-style: none;
+  margin: 0;
   padding: 0;
+  border: 1px solid var(--cn-line);
+  background: var(--cn-panel);
+}
+.sf-row {
+  display: grid;
+  grid-template-columns: 60px 88px 76px 1fr;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--cn-line-soft);
+  font-size: 12.5px;
+}
+.sf-one .sf-row {
+  grid-template-columns: 60px 76px 1fr;
+}
+.sf-row:first-child {
+  border-top: 0;
+}
+.sf-at {
+  color: var(--cn-fg-faint);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.sf-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sf-k-error .sf-text {
+  color: var(--cn-red);
+}
+.sf-k-slept .sf-text,
+.sf-k-read .sf-text {
+  color: var(--cn-fg-dim);
+}
+.sf-older {
+  justify-self: start;
+}
+.sf-pane {
+  display: grid;
+  gap: 16px;
+  padding: 4px 0;
+}
+.sf-pane h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.sf-planhead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+}
+.sf-note {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.sf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.sf-table th,
+.sf-table td {
+  padding: 5px 8px;
+  border-top: 1px solid var(--cn-line-soft);
+  text-align: left;
+  vertical-align: top;
+}
+.sf-table th {
+  color: var(--cn-fg-faint);
+  font-weight: 600;
+  border-top: 0;
+}
+.sf-mono {
+  font-family: var(--cn-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.sf-evidence,
+.sf-waiting {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.sf-raw {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  max-height: 320px;
+  overflow: auto;
+  background: var(--cn-panel-2);
+  border: 1px solid var(--cn-line-soft);
+  font-family: var(--cn-mono);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+}
+
+/* The line → docs/spec/needs-you.md#the-line */
+.cn-gl {
+  padding: 12px 16px;
+}
+.cn-gl-callout {
+  position: absolute;
+  z-index: 3;
+  width: min(760px, 80vw);
+  padding: 12px 16px 14px;
+  border: 1px solid var(--cn-line-hi);
+  border-radius: var(--r-md);
+  background: var(--cn-panel);
+  box-shadow: 0 12px 32px var(--shadow);
+}
+.cn-gl-callout-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 48px 24px;
+  background: color-mix(in srgb, var(--cn-bg) 70%, transparent);
+}
+.cn-gl-callout.cn-gl-callout-big {
+  position: relative;
+  width: min(1100px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 24px 22px;
+}
+.cn-gl-callout-frame {
+  margin-left: 6px;
+}
+.cn-gl-callout-tip {
+  position: absolute;
+  top: -7px;
+  left: 33px;
+  width: 12px;
+  height: 12px;
+  border-left: 1px solid var(--cn-line-hi);
+  border-top: 1px solid var(--cn-line-hi);
+  background: var(--cn-panel);
+  transform: rotate(45deg);
+}
+.cn-gl-callout-right .cn-gl-callout-tip {
+  left: auto;
+  right: 33px;
+}
+.cn-gl-callout-head {
+  display: flex;
+  align-items: center;
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--cn-fg-faint);
 }
-.cn .cn-wk-title {
+.cn-gl-grid {
+  position: relative;
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(200px, 360px) minmax(520px, 1fr);
+  gap: 12px;
+}
+.cn-gl-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
-  padding: 0;
+  padding: 0 6px;
+  border-radius: var(--cn-r-sm);
+  font-size: 13px;
+  color: var(--cn-fg-dim);
+}
+.cn-gl-label.cn-on {
+  background: var(--cn-panel-2);
+  color: var(--cn-fg);
+}
+.cn-gl-title {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--cn-fg);
-  text-align: left;
 }
-.cn-wk-stage {
-  margin-left: auto;
+.cn .cn-gl-title:is(button) {
+  text-align: left;
+  cursor: pointer;
+}
+.cn .cn-gl-title:is(button):hover {
+  color: var(--cn-fg);
+  text-decoration: underline;
+}
+.cn-gl-label em {
+  flex: none;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--cn-fg-faint);
+}
+.cn-gl-fold {
+  flex: none;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cn-fg-dim);
+  cursor: pointer;
+}
+.cn-gl-goal {
+  margin-left: 36px;
+}
+.cn-gl-part {
+  margin-left: 51px;
+  padding-left: 14px;
+  border-left: 1px solid var(--cn-line);
+  border-radius: 0 var(--cn-r-sm) var(--cn-r-sm) 0;
+}
+.cn-gl-part code {
   font-family: var(--cn-mono);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-gl-map {
+  position: relative;
+}
+.cn-gl-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cn-gl-svg path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.cn-gl-station {
+  stroke: var(--cn-line-soft);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.cn-gl-track {
+  stroke: var(--cn-line);
+  stroke-width: 3;
+}
+.cn-gl-run {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.cn-gl-run.cn-gl-stopped {
+  stroke: var(--cn-amber);
+}
+.cn-gl-run.cn-gl-moving,
+.cn-gl-run.cn-gl-done {
+  stroke: var(--green);
+}
+.cn-gl-run.cn-gl-waiting {
+  stroke: var(--grey);
+}
+/* A person's pull request the harness only watches: a calm dashed track to an eye, never the fleet's green.
+   → docs/spec/needs-you.md#the-line */
+.cn-gl-run.cn-gl-watching {
+  stroke: var(--blue);
+  stroke-dasharray: 2 7;
+  opacity: 0.8;
+}
+.cn-gl-eye {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: var(--cn-panel);
+  color: var(--cn-blue-ink);
+}
+.cn-gl-label em.cn-gl-watching {
+  color: var(--cn-blue-ink);
+}
+/* A snoozed goal: dimmed, with a sleeping mark in place of its signal. → docs/spec/snooze.md#on-the-line */
+.cn-gl-run.cn-gl-snoozed {
+  stroke: var(--grey);
+  stroke-dasharray: 4 6;
+  opacity: 0.5;
+}
+.cn .cn-gl-asleep {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border: 1px dashed var(--grey);
+  border-radius: var(--r-pill);
+  background: var(--cn-panel);
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+  opacity: 0.75;
+}
+.cn .cn-gl-asleep:hover {
+  opacity: 1;
+}
+.cn-gl-label-snoozed {
+  opacity: 0.55;
+}
+.cn-gl-label em.cn-gl-snoozed {
+  color: var(--cn-fg-dim);
+}
+.cn-gl-label em.cn-gl-held {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cn-amber-ink);
+}
+/* Where an agent is out, its run breathes and a comet runs along it toward the train.
+   → docs/spec/needs-you.md#the-line */
+.cn-gl-glow {
+  --cn-gl-tone: var(--green);
+  stroke: var(--cn-gl-tone);
+  stroke-width: 10;
+  stroke-linecap: round;
+  opacity: 0.18;
+  animation: cn-gl-breathe 1.8s ease-in-out infinite;
+}
+.cn-gl-glow.cn-gl-stopped,
+.cn-gl-comet.cn-gl-stopped {
+  --cn-gl-tone: var(--cn-amber);
+}
+.cn-gl-comet {
+  --cn-gl-tone: var(--green);
+  stroke: color-mix(in srgb, var(--cn-gl-tone) 30%, var(--cn-fg));
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 34 var(--cn-gl-len);
+  filter: drop-shadow(0 0 4px var(--cn-gl-tone));
+  animation: cn-gl-comet 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes cn-gl-breathe {
+  50% {
+    opacity: 0.42;
+  }
+}
+@keyframes cn-gl-comet {
+  from {
+    stroke-dashoffset: 34;
+  }
+  to {
+    stroke-dashoffset: calc(-1 * var(--cn-gl-len));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-glow {
+    animation: none;
+    opacity: 0.3;
+  }
+  .cn-gl-comet {
+    display: none;
+  }
+}
+.cn-gl-name {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-fg-faint);
+}
+.cn-gl-dot {
+  display: block;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--grey);
+  background: var(--cn-panel);
+}
+span.cn-gl-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.cn-gl-dot.cn-gl-moving {
+  border-color: var(--green);
+}
+.cn-gl-dot.cn-gl-done {
+  border-color: var(--green);
+  background: var(--green);
+}
+.cn-gl-dot.cn-gl-stopped {
+  border-color: var(--cn-amber);
+}
+/* The agents out on a train: the logo in a ringed badge on its node, pinging.
+   → docs/spec/needs-you.md#the-line */
+.cn .cn-gl-worker {
+  --cn-gl-tone: var(--green);
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--cn-gl-tone);
+  border-radius: 50%;
+  background: var(--cn-panel);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--cn-gl-tone) 55%, var(--cn-panel));
+  cursor: pointer;
+}
+.cn .cn-gl-worker.cn-gl-stopped {
+  --cn-gl-tone: var(--cn-amber);
+}
+.cn-gl-worker::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--cn-gl-tone);
+  border-radius: 50%;
+  animation: cn-gl-ping 1.8s ease-out infinite;
+  pointer-events: none;
+}
+.cn .cn-gl-worker:hover {
+  background: var(--cn-panel-2);
+}
+.cn-gl-worker b {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--cn-gl-tone);
+  color: var(--cn-on-accent);
+  font: 600 10px/16px var(--cn-mono);
+  text-align: center;
+}
+@keyframes cn-gl-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-worker::before {
+    animation: none;
+    opacity: 0;
+  }
+}
+.cn-gl-signal.cn-gl-signal-busy {
+  transform: translate(-22px, -50%);
+}
+.cn-gl-signal-busy .cn-gl-dot {
+  visibility: hidden;
+  width: 30px;
+}
+.cn-gl-signal {
+  position: absolute;
+  transform: translate(-13px, -50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 8px 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--cn-fg);
+  cursor: pointer;
+}
+.cn-gl-signal:hover,
+.cn-gl-signal.cn-on {
+  border-color: var(--amber-line);
+  background: var(--amber-fill);
+}
+.cn-gl-signal.cn-on .cn-gl-dot {
+  background: var(--cn-amber);
+}
+.cn-gl-kind {
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-amber-ink);
+  white-space: nowrap;
+}
+.cn-gl-signal b {
+  font-size: 11px;
+  color: var(--cn-amber-ink);
+}
+.cn-ny-focus > h3,
+.cn-gl-callout-head {
+  display: flex;
+  align-items: center;
+}
+.cn-ny-step {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.cn-ny-loose,
+.cn-ny-wrong {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--cn-fg-faint);
+  align-self: center;
+}
+.cn-ny-chip.cn-on {
+  border-color: var(--amber-line);
+}
+
+/* The ask in front reads as the one question on the page. → docs/spec/look.md#the-ask-in-front */
+:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-about {
+  margin-top: 8px;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
+}
+:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-about > span:first-child {
+  white-space: normal;
+}
+:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-body {
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+:is(.cn-ny-focus, .cn-gl-callout-big) .cn-ny-kind {
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  background: var(--cn-panel-2);
+}
+
+/* Home → docs/spec/needs-you.md#home */
+.home-card {
+  gap: 0;
+}
+.home-card-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 16px 10px;
+}
+.home-card-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.home-more {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--cn-accent);
+}
+.home-empty {
+  margin: 0;
+  padding: 0 16px 14px;
+  font-size: 12.5px;
+  color: var(--cn-fg-dim);
+}
+.home-attn {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 8px;
+  display: grid;
+  gap: 4px;
+}
+.home-attn > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--cn-r-sm);
+  background: var(--cn-panel-2);
+}
+.home-attn > li > .cn-refs {
+  min-width: 0;
+}
+.home-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cn-amber);
+}
+.home-attn-red .home-dot {
+  background: var(--cn-red);
+}
+.home-attn-what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  font-size: 13px;
+}
+.home-attn-title {
+  color: var(--cn-fg);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.home-quick {
+  padding: 0 8px 8px;
+  display: grid;
+  gap: 4px;
+}
+.home-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.home-split .su {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 0 16px 14px;
+}
+.home-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.home-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--cn-r-sm);
+  background: var(--cn-panel-2);
+  text-align: left;
+  font-size: 13px;
+  color: var(--cn-fg);
+}
+.home-tile:hover {
+  background: var(--cn-hover);
+}
+.home-tile-label {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.home-tile-value b {
+  font-size: 18px;
+}
+.home-bad {
+  color: var(--cn-red-ink);
+}
+.home-ins {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+.home-change {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--cn-fg-dim);
+}
+@media (max-width: 900px) {
+  .home-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The Orchestrator tab → docs/spec/feed.md#the-orchestrator-tab */
+.orc-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.orc-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-md);
+  background: var(--cn-panel);
+}
+.orc-seg > button {
+  padding: 5px 12px;
+  border-radius: var(--r-sm);
+  color: var(--cn-fg-dim);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.orc-seg > button.cn-on {
+  background: var(--cn-panel-2);
+  color: var(--cn-fg);
+}
+.orc-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.orc-reading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
+  background: var(--cn-panel);
+}
+.orc-reading-label {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.orc-reading-value {
+  font-size: 20px;
+  font-weight: 700;
+}
+.orc-reading-value small {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--cn-fg-dim);
+}
+.orc-meter {
+  display: block;
+  height: 5px;
+  border-radius: var(--r-xs);
+  background: var(--cn-line-soft);
+  overflow: hidden;
+}
+.orc-meter > i {
+  display: block;
+  height: 100%;
+  background: var(--cn-accent);
+}
+.orc-card {
+  padding: 0;
+}
+.orc-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--cn-line-soft);
+}
+.orc-card-head h3 {
+  margin: 0;
+  font-size: 13.5px;
+}
+.orc-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 84px;
+  padding: 12px 16px;
+}
+.orc-bars-small {
+  height: 56px;
+}
+.orc-bar {
+  flex: 1;
+  height: 100%;
+  min-width: 6px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: var(--r-xs);
+}
+.orc-bar > i {
+  display: block;
+  width: 100%;
+  border-radius: var(--r-xs);
+  background: var(--cn-line);
+}
+.orc-bar.cn-on > i {
+  background: var(--cn-accent);
+}
+.orc-bar-held > i {
+  outline: 1px dashed var(--cn-amber);
+}
+.orc-scroll {
+  overflow-x: auto;
+}
+.orc-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.orc-col {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.orc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.orc-list > li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--cn-line-soft);
+  font-size: 12.5px;
+}
+.orc-list > li:first-child {
+  border-top: 0;
+}
+.orc-grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.orc-when {
+  min-width: 64px;
+}
+.orc-empty {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 12.5px;
+  color: var(--cn-fg-dim);
+}
+.orc-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.orc-nav {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  flex: 1 1 260px;
+  max-width: 320px;
+  padding: 8px;
+  gap: 2px;
+}
+.orc-main {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.orc-nav-head {
+  margin: 10px 8px 4px;
   font-size: var(--label-size-sm);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-track);
   text-transform: uppercase;
+  color: var(--cn-fg-faint);
+}
+.orc-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.orc-tree-nested {
+  margin-left: 13px;
+  padding-left: 6px;
+  border-left: 1px solid var(--cn-line-soft);
+}
+.orc-tree-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 8px;
+  width: 100%;
+  padding: 0 6px;
+  border-radius: var(--cn-r-sm);
+}
+.orc-tree-row:hover {
+  background: var(--cn-hover);
+}
+.orc-tree-row.cn-on {
+  background: var(--cn-panel-2);
+}
+.orc-tree-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cn-fg-faint);
+}
+.orc-tree-dot.orc-tree-waking {
+  border-color: var(--cn-accent);
+  background: var(--cn-accent);
+}
+.orc-tree-dot.orc-tree-failing {
+  border-color: var(--cn-red);
+  background: var(--cn-red);
+}
+.orc-tree-dot.orc-tree-over-budget,
+.orc-tree-dot.orc-tree-queued {
+  border-color: var(--cn-amber);
+  background: var(--cn-amber);
+}
+.orc-tree-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 0;
+  text-align: left;
+  color: var(--cn-fg);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.orc-nav > .orc-tree-name {
+  padding: 6px 8px;
+  border-radius: var(--cn-r-sm);
+}
+.orc-nav > .orc-tree-name.cn-on {
+  background: var(--cn-panel-2);
+}
+.orc-tree-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.orc-tree-module > .orc-tree-row .orc-tree-label {
+  font-weight: 600;
+}
+.orc-tree-feature > .orc-tree-row .orc-tree-label {
+  font-weight: 500;
+}
+.orc-tree-state {
+  font-size: 11.5px;
+  color: var(--cn-fg-faint);
+}
+.orc-tree-state.orc-tree-idle {
+  display: none;
+}
+.orc-tree-state.orc-tree-waking {
+  color: var(--cn-accent);
+}
+.orc-tree-state.orc-tree-failing {
+  color: var(--cn-red-ink);
+}
+.orc-tree-state.orc-tree-over-budget,
+.orc-tree-state.orc-tree-queued {
+  color: var(--cn-amber-ink);
+}
+.orc-tree-row > .cn-refs {
+  min-width: 0;
+  padding: 5px 0 0;
+  border-left: 0;
+}
+@media (max-width: 900px) {
+  .orc-nav {
+    max-width: none;
+  }
+}
+.orc-sup {
+  gap: 10px;
+  padding: 14px 16px;
+}
+.orc-sup.sf-failing {
+  border-color: var(--cn-red);
+}
+.orc-sup-foot {
+  margin-top: auto;
+}
+.orc-word {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--cn-panel-2);
+  font-size: 13px;
+}
+.orc-notes {
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+}
+.orc-waiting {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.orc-word-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.orc-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 12px;
   color: var(--cn-fg-dim);
+}
+.orc-pane .orc-top {
+  align-items: center;
+}
+.orc-wakes,
+.orc-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.orc-wake {
+  padding: 10px 12px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-md);
+  background: var(--cn-panel);
+}
+.orc-wake-live {
+  border-color: var(--cn-accent);
+}
+.orc-wake-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+.orc-wake-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.orc-wake-rows > li {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: baseline;
+  gap: 8px;
+}
+.orc-entries {
+  gap: 6px;
+}
+.orc-entry-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+.orc-entry-text {
+  max-height: 260px;
+}
+.orc-entry-assistant .orc-entry-text {
+  background: transparent;
+  border: 0;
+  padding: 4px 0 0;
+  font-family: inherit;
+  font-size: 13px;
+}
+.orc-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 12.5px;
+}
+.orc-dl dt {
+  color: var(--cn-fg-dim);
+}
+.orc-dl dd {
+  margin: 0;
+}
+.orc-notes {
+  max-height: none;
+  font-size: 12.5px;
+}
+@media (max-width: 900px) {
+  .orc-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Needs you's way into the orchestrator → docs/spec/needs-you.md#the-orchestrator-strip */
+.cn-ny-orc {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.cn-ny-orc-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 16px;
+  border-right: 1px solid var(--cn-line-soft);
+  font-size: 13px;
+}
+.cn-ny-orc-cell {
+  flex: 1 1 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  border-right: 1px solid var(--cn-line-soft);
+  text-align: left;
+}
+.cn-ny-orc-cell:last-child {
+  border-right: 0;
+}
+.cn-ny-orc-cell:hover {
+  background: var(--cn-panel-2);
+}
+.cn-ny-orc-label {
+  font-size: 11.5px;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-orc-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cn-fg);
+}
+.cn-ny-orc-value small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-orc-value small.cn-ny-orc-bad {
+  color: var(--cn-red);
+}
+.cn-ny-below {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.cn-ny-coming-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--cn-line-soft);
+}
+.cn-ny-coming-head h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.cn-ny-thinks-links {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.cn-ny-thinks-links > button {
+  color: var(--cn-accent);
+}
+@media (max-width: 900px) {
+  .cn-ny-below {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The Orchestrator tab's Trace view. → docs/spec/feed.md#the-trace */
+.orc-trace {
+  list-style: none;
+  margin: 0;
+  padding: 4px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.orc-trace-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 12px;
+}
+.orc-trace-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 22px;
+  bottom: -12px;
+  width: 2px;
+  background: var(--cn-line);
+}
+.orc-trace-dot {
+  width: 14px;
+  height: 14px;
+  margin-top: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--cn-inert);
+  background: var(--cn-panel);
+}
+.orc-trace-done .orc-trace-dot {
+  border-color: var(--cn-green);
+}
+.orc-trace-waiting .orc-trace-dot {
+  border-color: var(--cn-amber);
+}
+.orc-trace-refused .orc-trace-dot {
+  border-color: var(--cn-red);
+}
+.orc-trace-said {
+  margin: 4px 0 0;
+  color: var(--cn-fg);
+}
+.orc-trace-detail {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* The owner stations: a module's and a feature's stop upstream of Plan, goals hanging from their feature; an urgent goal lifts and marks each level above it. */
+.cn-gl-head-kind {
+  font: 600 var(--label-size-sm) var(--cn-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-fg-faint);
+}
+.cn-gl-head-flag {
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  font: 700 10px var(--cn-mono);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-on-red);
+  background: var(--cn-red);
+}
+.cn-gl-name-owner {
+  color: var(--cn-violet);
+}
+.cn-gl-trunk {
+  fill: none;
+  stroke: var(--cn-line);
+  stroke-width: 2;
+}
+.cn-gl-trunk.cn-gl-trunk-urgent {
+  stroke: var(--cn-red-line);
+}
+.cn-gl-owner-label b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--cn-fg);
+}
+.cn-gl-owner-module b {
+  font-size: 14px;
+}
+.cn .cn-gl-owner-open {
+  min-width: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+.cn .cn-gl-owner-open:hover b {
+  text-decoration: underline;
+}
+.cn-gl-owner-feature {
+  padding-left: 18px;
+}
+.cn-gl-owner {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translate(-7px, -50%);
   white-space: nowrap;
 }
-.cn-wk-meta {
+.cn-gl-owner i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-xs);
+  border: 3px solid var(--cn-violet);
+  background: var(--cn-panel);
+}
+.cn-gl-owner.cn-gl-owner-urgent i {
+  border-color: var(--cn-red);
+}
+.cn-gl-owner.cn-gl-owner-asks i {
+  border-color: var(--cn-amber);
+  background: var(--cn-amber);
+}
+.cn-gl-owner-ask {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  font-size: 11.5px;
+  color: var(--cn-amber);
+  border: 1px solid var(--cn-amber);
+  background: var(--cn-panel);
+}
+.cn-gl-label-idle .cn-gl-title {
+  color: var(--cn-fg-dim);
+}
+.cn-gl-label-urgent .cn-gl-title {
+  color: var(--cn-red);
+  font-weight: 600;
+}
+.cn-gl-run.cn-gl-urgent {
+  stroke: var(--cn-red);
+  stroke-width: 4;
+}
+.cn-gl-signal.cn-gl-signal-urgent .cn-gl-dot {
+  border-color: var(--cn-red);
+  background: var(--cn-red);
+}
+.cn-gl-signal.cn-gl-signal-urgent .cn-gl-kind,
+.cn-gl-signal.cn-gl-signal-urgent b {
+  color: var(--cn-red);
+  font-weight: 700;
+}
+.cn-gl-signal.cn-gl-signal-urgent:hover,
+.cn-gl-signal.cn-gl-signal-urgent.cn-on {
+  border-color: var(--cn-red-line);
+  background: var(--cn-red-fill);
+}
+.cn-gl-reason {
+  position: absolute;
+  right: 12px;
+  margin: 0;
+  padding-top: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--cn-red);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cn-gl-callout-why {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cn-red);
+}
+.cn-nav .cn-badge.cn-badge-urgent {
+  color: var(--cn-on-red);
+  background: var(--cn-red);
+}
+.cn-gl-labels {
+  position: relative;
+}
+.cn-gl-more {
+  flex: none;
+  font: 500 11px var(--cn-mono);
+  color: var(--cn-fg-faint);
+  cursor: pointer;
+}
+.cn-gl-more:hover {
+  color: var(--cn-fg);
+  text-decoration: underline;
+}
+
+/* ---------- inbox → docs/spec/inbox.md#in-the-cockpit ---------- */
+.ib {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ib-head > h2 {
+  margin: 0 0 4px;
+}
+.ib-head > p,
+.ib-note {
+  margin: 0;
+}
+.ib-pad {
+  margin: 0;
+  padding: 10px 14px;
+}
+.ib-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ib-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.ib-form textarea,
+.ib-form input,
+.ib-home input {
+  font: inherit;
+  color: var(--cn-fg);
+  background: var(--cn-bg);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
+}
+.ib-form textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.ib-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ib-fields > label {
+  flex: 1 1 200px;
+}
+.ib-home {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  color: var(--cn-fg-faint);
-  white-space: nowrap;
 }
-.cn-wk-facts {
+.ib-home input {
+  width: 70px;
+  padding: 3px 8px;
+}
+.ib-thumbs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ib-thumbs li {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+.ib-thumbs img {
+  max-width: 160px;
+  max-height: 110px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+}
+.ib-list,
+.ib-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ib-drop {
+  border-top: 1px solid var(--cn-line-soft);
+}
+.ib-drop-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+}
+.ib-drop-line,
+.ib-drop-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ib-drop-meta {
+  flex-wrap: wrap;
+  padding-left: 12px;
+}
+.cn .ib-drop-line > .btn {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 600;
+}
+.ib-drop-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 12px;
+}
+.ib-text {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12.5px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+  background: var(--cn-bg);
+}
+.ib-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ib-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
+}
+.ib-list > .ib-item {
+  margin: 0 14px 10px;
+}
+.ib-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.ib-quote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--cn-line);
+  font-size: 12.5px;
+  color: var(--cn-fg-dim);
+  white-space: pre-wrap;
+}
+.ib-why {
+  font-size: 12px;
+}
+.ib-refs {
+  margin-left: auto;
+}
+.ib-outcome {
+  font-size: 12.5px;
+  color: var(--cn-green);
+}
+.ib-problem {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--cn-red);
+}
+.ib-back > h4 {
+  margin: 0;
+}
+.su {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.su-update {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--r-sm);
+  background: var(--cn-panel-2);
+}
+.su-update:not(.su-newest) {
+  opacity: 0.8;
+}
+.su-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.su-body {
+  font-size: 13.5px;
+}
+.hv-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-left: 2px solid var(--cn-line);
+  font-size: 12px;
+}
+.hv-thread p {
+  margin: 2px 0 0;
+}
+.sg-summary {
+  white-space: pre-wrap;
+}
+
+.sg-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.sg-scope {
+  font-weight: 600;
+}
+
+/* ---------- the roadmap panel ---------- → docs/spec/roadmap.md */
+
+.cn-rm-lede {
+  margin: 0 0 14px;
+  color: var(--cn-fg-dim);
+  font-size: 13px;
+}
+.cn-rm-track {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.cn-rm-stop {
+  position: relative;
+}
+/* The line joining the stops is drawn by each stop towards the next. */
+.cn-rm-stop:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: calc(50% + 14px);
+  right: calc(-50% + 14px);
+  height: 2px;
+  background: var(--cn-line);
+}
+.cn-rm-stop.cn-rm-done:not(:last-child)::after {
+  background: var(--cn-green);
+}
+.cn .cn-rm-stop > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 8px 4px;
+  border-radius: var(--cn-r-sm);
+  text-align: center;
+  cursor: pointer;
+}
+.cn .cn-rm-stop > button:hover {
+  background: var(--veil);
+}
+.cn .cn-rm-stop.cn-on > button {
+  background: var(--cn-panel-2);
+}
+.cn-rm-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--cn-line);
+  background: var(--cn-panel);
+  color: var(--cn-fg-dim);
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cn-rm-done .cn-rm-dot {
+  border-color: var(--cn-green);
+  background: var(--green-fill);
+  color: var(--cn-green);
+}
+.cn-rm-started .cn-rm-dot {
+  border-color: var(--cn-accent);
+  color: var(--cn-accent);
+}
+.cn-rm-proposed .cn-rm-dot {
+  border-style: dashed;
+  border-color: var(--cn-amber);
+  color: var(--cn-amber);
+}
+.cn-rm-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-fg);
+  line-height: 1.25;
+}
+.cn-rm-state {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--cn-fg-faint);
+}
+.cn-rm-stop.cn-rm-started .cn-rm-state {
+  color: var(--cn-accent);
+}
+.cn-rm-stage {
+  padding: 14px 16px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r-sm);
+  background: var(--cn-panel);
+}
+.cn-rm-stage > header {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding-left: 24px;
+  flex-wrap: wrap;
+}
+.cn-rm-stage h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.cn-rm-badge {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  background: var(--cn-panel-2);
+  color: var(--cn-fg-dim);
+}
+.cn-rm-badge.cn-rm-done {
+  background: var(--green-fill);
+  color: var(--cn-green);
+}
+.cn-rm-badge.cn-rm-started {
+  background: var(--accent-fill);
+  color: var(--cn-accent);
+}
+.cn-rm-badge.cn-rm-proposed {
+  background: var(--amber-fill);
+  color: var(--cn-amber);
+}
+.cn-rm-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--cn-fg-faint);
+}
+.cn-rm-line {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+.cn-rm-why {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--cn-fg-dim);
+}
+.cn-rm-why b,
+.cn-rm-body dt {
+  margin-right: 6px;
+  font-size: var(--label-size-sm);
+  font-weight: var(--label-weight);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  color: var(--cn-fg-faint);
+}
+.cn-rm-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--cn-line-soft);
+}
+.cn-rm-feature {
+  border-bottom: 1px solid var(--cn-line-soft);
+}
+.cn .cn-rm-feature > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 4px;
+  text-align: left;
+  cursor: pointer;
+}
+.cn .cn-rm-feature > button:hover {
+  background: var(--veil);
+}
+.cn-rm-pip {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--cn-fg-faint);
+}
+.cn-rm-feature.cn-rm-done .cn-rm-pip {
+  border-color: var(--cn-green);
+  background: var(--cn-green);
+}
+.cn-rm-feature.cn-rm-started .cn-rm-pip {
+  border-color: var(--cn-accent);
+  background: var(--cn-accent);
+}
+.cn-rm-feature.cn-rm-proposed .cn-rm-pip {
+  border-color: var(--cn-amber);
+}
+.cn-rm-fname {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+}
+.cn-rm-body {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 0 0 12px 22px;
+  font-size: 13px;
+}
+.cn-rm-body dd {
+  margin: 0;
+  color: var(--cn-fg-dim);
+}
+.cn-rm-spec {
+  font-family: var(--cn-mono);
   font-size: 12px;
 }
-.cn-wk-label {
-  flex: none;
-  width: 34px;
-  font-family: var(--cn-mono);
-  font-size: var(--label-size-sm);
+
+/* ============================ Insights ============================
+   One page, top to bottom. → docs/spec/insights.md#the-page */
+.cn-ins-h {
+  font-size: 15px;
+  margin: 20px 0 10px;
+}
+.cn-ins-h small {
+  color: var(--cn-fg-dim);
+  font-weight: 400;
+  margin-left: 6px;
+}
+.cn-ins-card {
+  background: var(--cn-panel);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
+}
+.cn-ins-quiet {
+  color: var(--cn-fg-dim);
+  font-size: 12.5px;
+  margin: 0;
+}
+.cn-ins-vitals {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+.cn-ins-vital {
+  padding: 14px 18px;
+}
+.cn-ins-lb,
+.cn-ins-was {
+  color: var(--cn-fg-dim);
+  font-size: 12.5px;
+}
+.cn-ins-lb {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cn-ins-worse {
+  color: var(--cn-amber);
+}
+.cn-ins-vl {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 4px 0 2px;
+}
+.cn-ins-attn {
+  color: var(--cn-amber);
+}
+.cn-ins-grid2,
+.cn-ins-grid3 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.cn-ins-grid3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.cn-ins-bars {
+  padding: 14px 18px;
+}
+.cn-ins-bars h4,
+.cn-ins-rec h4 {
+  font-size: 13px;
+  color: var(--cn-fg-dim);
+  font-weight: 500;
+  margin: 0 0 10px;
+}
+.cn-ins-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) 56px;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.cn-ins-nm {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cn-ins-rk {
+  color: var(--cn-fg-dim);
+  font-size: 11px;
+  margin-left: 4px;
+}
+.cn-ins-track {
+  height: 10px;
+  background: var(--cn-panel-2);
+  border-radius: var(--r-xs);
+}
+.cn-ins-fill {
+  height: 100%;
+  border-radius: var(--r-xs);
+}
+.cn-ins-n {
+  text-align: right;
+}
+.cn-ins-split {
+  display: flex;
+  gap: 1px;
+}
+.cn-ins-sup .cn-ins-row {
+  grid-template-columns: 90px minmax(0, 1fr) 64px;
+}
+.cn-ins-sup-level + .cn-ins-sup-level {
+  margin-top: 10px;
+}
+.cn-ins-sup-detail {
+  font-size: 12px;
+  padding-left: 98px;
+}
+.cn-ins-n small {
+  display: block;
+  color: var(--cn-fg-dim);
+  font-size: 11px;
+}
+.cn-ins-fill.cn-ins-s0,
+.cn-ins-k0::before {
+  background: var(--cn-accent);
+}
+.cn-ins-fill.cn-ins-s1,
+.cn-ins-k1::before {
+  background: var(--cn-violet);
+}
+.cn-ins-fill.cn-ins-s2,
+.cn-ins-k2::before {
+  background: var(--cn-amber);
+}
+.cn-ins-fill.cn-ins-s3,
+.cn-ins-k3::before {
+  background: var(--cn-fg-faint);
+}
+.cn-ins-fill.cn-ins-s4,
+.cn-ins-k4::before {
+  background: var(--cn-green);
+}
+.cn-ins-fill.cn-ins-s5,
+.cn-ins-k5::before {
+  background: var(--cn-fg-dim);
+}
+.cn-ins-layer-bar {
+  height: 16px;
+  overflow: hidden;
+}
+.cn-ins-layer-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+.cn-ins-layer-legend small {
+  color: var(--cn-fg-dim);
+}
+.cn-ins-layer-goals {
+  margin-top: 14px;
+}
+.cn-ins-layer-goals .cn-ins-row {
+  grid-template-columns: 90px minmax(0, 1fr) 120px;
+}
+.cn-ins-chart rect.cn-ins-s0 {
+  fill: var(--cn-accent);
+}
+.cn-ins-chart rect.cn-ins-s1 {
+  fill: var(--cn-violet);
+}
+.cn-ins-chart rect.cn-ins-s2 {
+  fill: var(--cn-amber);
+}
+.cn-ins-chart rect.cn-ins-s3 {
+  fill: var(--cn-fg-faint);
+}
+.cn-ins-trend {
+  padding: 14px 18px;
+}
+.cn-ins-th {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.cn-ins-chart {
+  width: 100%;
+  height: 110px;
+  display: block;
+  background: var(--cn-bg);
+  border-radius: var(--r-sm);
+}
+.cn-ins-band {
+  fill: var(--cn-blue-line);
+}
+.cn-ins-line {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.cn-ins-dot {
+  stroke-width: 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.cn-ins-line.cn-ins-blue,
+.cn-ins-dot.cn-ins-blue {
+  stroke: var(--cn-accent);
+}
+.cn-ins-line.cn-ins-amber,
+.cn-ins-dot.cn-ins-amber {
+  stroke: var(--cn-amber);
+}
+.cn-ins-tn {
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+  margin-top: 8px;
+}
+.cn-ins-verdict {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  white-space: nowrap;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--cn-line);
+  color: var(--cn-fg-dim);
+}
+.cn-ins-v-better {
+  color: var(--cn-green);
+  border-color: var(--cn-green-line);
+  background: var(--cn-green-fill);
+}
+.cn-ins-v-worse {
+  color: var(--cn-amber);
+  border-color: var(--cn-amber-line);
+  background: var(--cn-amber-fill);
+}
+.cn-ins-key::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-xs);
+  margin: 0 4px 0 6px;
+}
+.cn-ins-time {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.cn-ins-time-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 18px;
+  font-size: 13.5px;
+}
+.cn-ins-tl {
+  display: flex;
+  height: 34px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  gap: 1px;
+}
+.cn-ins-tl-part {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  min-width: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cn-bg);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cn-ins-tl-long {
+  box-shadow: inset 0 0 0 2px var(--cn-fg);
+}
+.cn-ins-holders {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.cn-ins-holder {
+  border-top: 3px solid var(--cn-line);
+  padding-top: 8px;
+}
+.cn-ins-hv {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 2px 0;
+}
+.cn-ins-hv small {
+  color: var(--cn-fg-dim);
+  font-size: 13px;
+  font-weight: 400;
+  margin-left: 6px;
+}
+.cn-ins-grid-time {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.cn-ins-stage {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 64px;
+}
+.cn-ins-st {
+  position: relative;
+}
+.cn-ins-st-slow,
+.cn-ins-st-avg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-xs);
+}
+.cn-ins-st-slow {
+  opacity: 0.3;
+}
+.cn-ins-hd-you,
+.cn-ins-hk-you::before {
+  background: var(--cn-amber);
+}
+.cn-ins-hd-machines,
+.cn-ins-hk-machines::before {
+  background: var(--cn-violet);
+}
+.cn-ins-hd-queued,
+.cn-ins-hk-queued::before {
+  background: var(--cn-fg-faint);
+}
+.cn-ins-hd-agent,
+.cn-ins-hk-agent::before {
+  background: var(--cn-accent);
+}
+.cn-ins-hb-you {
+  border-top-color: var(--cn-amber);
+}
+.cn-ins-hb-machines {
+  border-top-color: var(--cn-violet);
+}
+.cn-ins-hb-queued {
+  border-top-color: var(--cn-fg-faint);
+}
+.cn-ins-hb-agent {
+  border-top-color: var(--cn-accent);
+}
+.cn-ins-chart rect.cn-ins-hf-you {
+  fill: var(--cn-amber);
+}
+.cn-ins-chart rect.cn-ins-hf-machines {
+  fill: var(--cn-violet);
+}
+.cn-ins-chart rect.cn-ins-hf-queued {
+  fill: var(--cn-fg-faint);
+}
+.cn-ins-chart rect.cn-ins-hf-agent {
+  fill: var(--cn-accent);
+}
+@media (max-width: 1100px) {
+  .cn-ins-holders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cn-ins-grid-time {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cn-ins-finding {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 18px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--cn-line);
+}
+.cn-ins-finding:first-child {
+  border-top: 0;
+}
+.cn-ins-finding-line + .cn-ins-finding-line {
+  margin-top: 8px;
+}
+.cn-ins-what {
+  font-weight: 600;
+}
+.cn-ins-why {
+  color: var(--cn-fg-dim);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.cn-ins-why .cn-refs,
+.cn-ins-act .cn-refs {
+  display: inline-flex;
+  width: auto;
+  justify-content: flex-start;
+  margin-left: 6px;
+}
+.cn-ins-act .cn-refs {
+  margin-left: 0;
+}
+.cn-ins-cost {
+  text-align: right;
+}
+.cn-ins-cost-t {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cn-ins-cost-m {
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+}
+.cn-ins-acts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.cn-ins-act {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.cn-ins-by {
+  margin-left: auto;
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+}
+.cn-ins-none {
+  padding: 14px 18px;
+  margin: 0;
+  color: var(--cn-fg-dim);
+}
+.cn-ins-fine {
+  padding: 6px 18px;
+}
+.cn-ins-fine div {
+  padding: 7px 0;
+  border-top: 1px solid var(--cn-line);
+  color: var(--cn-fg-dim);
+  font-size: 13px;
+}
+.cn-ins-fine div:first-child {
+  border-top: 0;
+}
+.cn-ins-fine b {
+  color: var(--cn-green);
+  font-weight: 500;
+  margin-right: 6px;
+}
+.cn-ins-fine .cn-ins-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+  color: var(--cn-fg);
+}
+.cn-ins-note {
+  color: var(--cn-fg-dim);
+  font-style: italic;
+}
+.cn-ins-records {
+  padding: 12px 18px;
+  margin-top: 20px;
+}
+.cn-ins-recs {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 12px;
+}
+.cn-ins-rec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.cn-ins-rec-head h4 {
+  margin: 0;
+}
+.cn-ins-scroll {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 6px;
+}
+.cn-ins-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.cn-ins-table th,
+.cn-ins-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--cn-line-soft);
+}
+.cn-ins-table th {
+  color: var(--cn-fg-dim);
+  font-weight: 500;
+  position: sticky;
+  top: 0;
+  background: var(--cn-panel);
+}
+.cn-ins-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1100px) {
+  .cn-ins-vitals,
+  .cn-ins-grid3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.cn-ins-label {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--cn-line);
+}
+.cn-ins-label:first-child {
+  border-top: 0;
+}
+.cn-ins-tag {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: var(--cn-r-sm);
+  border: 1px solid var(--cn-blue-line);
+  background: var(--cn-blue-bg);
+  color: var(--cn-accent);
+}
+.cn-ins-tag-prov {
+  border-color: var(--cn-amber-line);
+  background: var(--cn-amber-fill);
+  color: var(--cn-amber);
+}
+.cn-ins-fold {
+  font: inherit;
+  font-size: 12.5px;
+  background: var(--cn-panel);
+  color: var(--cn-fg);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r-sm);
+  padding: 3px 6px;
+}
+
+/* ── Phone ───────────────────────────────────────────────────────────────────
+   Nothing may be wider than the screen: the tabs scroll sideways in their own
+   strip, the readings drop under them, and the goal line's ask opens as a sheet
+   at the foot of the screen. The page scrolls as one, so the bar scrolls
+   away rather than holding a third of a phone. → docs/spec/look.md#phone */
+.cn-bar > .cn-bar-more {
+  display: none;
+}
+@media (max-width: 720px) {
+  .cn,
+  .cn-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cn {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .cn-body {
+    overflow: visible;
+  }
+  .cn-q {
+    grid-template-columns: 3px minmax(0, 1fr);
+  }
+  .cn-bar {
+    padding: 6px 10px;
+    row-gap: 6px;
+  }
+  .cn-nav {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cn-reads {
+    margin-left: 0;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+  .cn-gl {
+    padding: 10px;
+    overflow-x: auto;
+  }
+  .cn-gl-grid {
+    grid-template-columns: minmax(84px, 34%) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .cn-gl-callout:not(.cn-gl-callout-big) {
+    position: fixed;
+    inset: auto 8px 8px 8px !important;
+    width: auto;
+    max-height: 70vh;
+    overflow: auto;
+    z-index: 50;
+  }
+  .cn-gl-callout-tip {
+    display: none;
+  }
+  .cn-gl-callout-shade {
+    padding: 8px;
+  }
+  .cn-gl-callout.cn-gl-callout-big {
+    padding: 12px;
+  }
+  .ib-drop-head .btn {
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  .bp,
+  .orc-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cfg-tab {
+    white-space: nowrap;
+  }
+  .cfg-tabs,
+  .orc-seg {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .cfg-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cfg-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cn-ins-grid2,
+  .cn-ins-grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .orc-col,
+  .orc-split > * {
+    min-width: 0;
+  }
+  .tickets-rows,
+  .tickets-rows:not(.grouped) {
+    display: block;
+  }
+  .tickets-thead {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+  .tickets-thead > span:not(.tickets-num) {
+    display: none;
+  }
+  .tickets-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'what what what ref'
+      'feat feat feat feat'
+      'watch state cost added';
+    row-gap: 8px;
+  }
+  .tickets-id {
+    display: none;
+  }
+  .tickets-what {
+    grid-area: what;
+  }
+  .tickets-name {
+    white-space: normal;
+  }
+  .tickets-row > .cn-refs {
+    grid-area: ref;
+    align-self: start;
+  }
+  .tickets-c-feat {
+    grid-area: feat;
+    min-width: 0;
+  }
+  .tickets-c-watch {
+    grid-area: watch;
+  }
+  .tickets-c-state {
+    grid-area: state;
+  }
+  .tickets-cost {
+    grid-area: cost;
+  }
+  .tickets-added {
+    grid-area: added;
+  }
+  .tickets-row:not(:has(.tickets-c-feat)) {
+    grid-template-areas:
+      'what what what ref'
+      'watch state cost added';
+  }
+  .tickets-switch button {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .tickets-why-b {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+  .tickets-fhead {
+    grid-template-columns: 22px 10px minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .tickets-fhead > .tickets-switch {
+    grid-column: 3 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .tickets-fhead > .cn-refs {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .tickets-fname {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .tickets-rows .tickets-why {
+    padding-left: 12px;
+  }
+  .tickets-sum {
+    margin-left: 0;
+    white-space: normal;
+  }
+  .cn-frow.cn-frow:not(.cn-srow) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+  .cn-frow:not(.cn-srow) > .cn-grow {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .cn-frow:not(.cn-srow) > .cn-slot:first-child:not(:empty) + .cn-grow {
+    flex-basis: calc(100% - var(--cn-w-lamp, 8px) - 8px);
+  }
+  .cn-frow:not(.cn-srow) > .cn-slot {
+    flex: none;
+  }
+  .cn-frow:not(.cn-srow) .cn-why-chip {
+    width: auto;
+    padding: 0 6px;
+  }
+  .cn-frow:not(.cn-srow) > .cn-slot:empty {
+    display: none;
+  }
+  .cn-bar > .cn-bar-more {
+    display: inline-flex;
+    position: relative;
+    margin-left: auto;
+  }
+  .cn-bar > .cn-sep {
+    display: none;
+  }
+  .cn-bar:not(.cn-bar-open) > .cn-read:not(.cn-bar-more),
+  .cn-bar:not(.cn-bar-open) > .cn-reads {
+    display: none;
+  }
+  .cn-frow .cn-name,
+  .cn .cn-prcard-title,
+  .cn .cn-prstack-title,
+  .cn-ins-nm {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .cn-ctlrow {
+    flex-wrap: wrap;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .cn-card > h3 {
+    flex-wrap: wrap;
+  }
+}
+
+/* The Watch tab. → docs/spec/post-merge.md */
+.wt-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+}
+.wt-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wt-now-key {
+  display: inline-block;
+  width: 1px;
+  height: 12px;
+  background: var(--cn-fg-dim);
+}
+.wt-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.wt-group > h2 {
+  margin: 0;
+  font-size: var(--label-size);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-track);
   text-transform: uppercase;
-  color: var(--cn-fg-faint);
-}
-.cn-wk-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  min-width: 0;
-}
-.cn-wk-item {
   color: var(--cn-fg-dim);
 }
-.cn-wk-ask {
-  color: var(--cn-red-ink);
+.wt-card {
+  background: var(--cn-panel);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
+  overflow: hidden;
 }
-.cn-wk-facts .cn-wk-ask::before {
-  content: '●';
-  margin-right: 4px;
-  font-size: 7px;
-  vertical-align: 2px;
-}
-.cn-wk-bar {
+.wt-head {
   display: flex;
-  gap: 3px;
-  padding-left: 24px;
-  margin: 3px 0 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
 }
-.cn-wk-seg {
+.wt-head > strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.wt-state {
+  padding: 2px 8px;
+  border-radius: var(--cn-r-sm);
+  border: 1px solid var(--tone-line, var(--cn-line));
+  background: var(--tone-fill, transparent);
+  color: var(--tone, var(--cn-fg-dim));
+  font-size: 12px;
+}
+.wt-where {
+  margin-left: auto;
+  color: var(--cn-fg-dim);
+  font-size: 13px;
+}
+.wt-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px 12px;
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+}
+.wt-bar > span:first-child {
+  min-width: 92px;
+}
+.wt-next {
+  min-width: 150px;
+  text-align: right;
+}
+.wt-track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--r-xs);
+  background: var(--cn-line);
+  overflow: hidden;
+}
+.wt-fill {
+  height: 100%;
+  background: var(--tone, var(--cn-fg-faint));
+}
+.wt-noplan {
+  margin: 0;
+  padding: 12px 18px;
+  border-top: 1px solid var(--cn-line);
+  color: var(--cn-fg-dim);
+}
+.wt-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1px;
+  background: var(--cn-line);
+  border-top: 1px solid var(--cn-line);
+}
+.wt-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 18px;
+  background: var(--cn-panel);
+}
+.wt-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wt-kind {
+  font-size: var(--label-size);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-fg-dim);
+}
+.wt-said {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-fg-faint);
+}
+.wt-what {
+  line-height: 1.4;
+}
+.wt-seen {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.wt-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--cn-fg-faint);
+  background: var(--cn-fg-faint);
+  box-sizing: border-box;
+}
+.wt-dot.m-pass {
+  border-color: var(--cn-green);
+  background: var(--cn-green);
+}
+.wt-dot.m-fail {
+  border-color: var(--cn-red);
+  background: var(--cn-red);
+}
+.wt-dot.m-unseen {
+  border-color: var(--cn-amber);
+  background: var(--cn-amber);
+}
+.wt-dot.m-timer {
+  border-color: var(--cn-fg-dim);
+  background: transparent;
+}
+.wt-said.m-pass {
+  color: var(--cn-green);
+}
+.wt-said.m-fail {
+  color: var(--cn-red);
+}
+.wt-said.m-unseen {
+  color: var(--cn-amber);
+}
+.wt-lane {
+  position: relative;
+  height: 16px;
+  margin: 6px 0 2px;
+}
+.wt-lane-line,
+.wt-lane-past {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  height: 2px;
+  background: var(--cn-line);
+}
+.wt-lane-line {
+  right: 0;
+}
+.wt-lane-past {
+  background: var(--cn-line-hi);
+}
+.wt-lane-now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--cn-fg-dim);
+}
+.wt-lane-dot {
+  position: absolute;
+  top: 3px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+}
+.wt-head .cn-refs {
+  border: 0;
+  padding: 0;
+}
+.wt-filters {
+  display: flex;
+  gap: 6px;
+}
+.wt-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.wt-loose {
+  margin: 0;
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-fg-dim);
+}
+.wt-fhead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 18px;
+  background: var(--cn-panel-2);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r);
+}
+.wt-fname {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.wt-fname > strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.wt-flabel {
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--cn-fg-dim);
+}
+.wt-fnote {
+  margin-left: auto;
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+}
+.wt-fread {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr) minmax(140px, 220px);
+  align-items: center;
+  gap: 16px;
+}
+.wt-fread-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.wt-fread-name > code {
+  font-family: var(--cn-mono);
+  font-size: 12px;
+}
+.wt-fread-from {
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.wt-fread-last {
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+  text-align: right;
+}
+.wt-uses {
+  font-size: 12px;
+  color: var(--cn-fg-dim);
+}
+.wt-feature > .wt-card {
+  margin-left: 22px;
+}
+@media (max-width: 720px) {
+  .wt-fread {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .wt-fread-last {
+    text-align: left;
+  }
+  .wt-feature > .wt-card {
+    margin-left: 0;
+  }
+}
+
+/* The listen pill and band. → docs/spec/needs-you.md#the-listen-pill */
+.cn-listen {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cn-listen-on {
+  border-color: var(--cn-green-line);
+  background: var(--cn-green-fill);
+  color: var(--cn-green-ink);
+}
+.cn-listen-busy {
+  border-color: var(--cn-blue-line);
+  background: var(--cn-blue-fill);
+  color: var(--cn-blue-ink);
+}
+.cn .cn-listen-off {
+  border-color: var(--cn-amber-line-hi);
+  background: var(--cn-amber-fill);
+  color: var(--cn-amber-ink);
+  cursor: pointer;
+}
+.cn .cn-listen-off:hover {
+  color: var(--cn-amber-ink-hi);
+}
+.cn-listen-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cn-listen-on .cn-listen-dot {
+  animation: cn-listen-beat 2s ease-out infinite;
+}
+@keyframes cn-listen-beat {
+  0% {
+    box-shadow: 0 0 0 0 var(--cn-green-line);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-listen-on .cn-listen-dot {
+    animation: none;
+  }
+}
+.cn-listen-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--cn-bg);
+  border: 1px solid var(--cn-amber-line);
+  border-radius: var(--cn-r-sm);
+  box-shadow: 0 6px 20px var(--cn-scrim);
+  font-size: 12.5px;
+  white-space: normal;
+}
+.cn-listen-pop p {
+  margin: 0;
+  color: var(--cn-fg-dim);
+}
+.listen-band {
+  margin: 8px 16px 0;
+}
+.listen-band .cn-listen-acts {
+  margin-left: auto;
+}
+.listen-band .cn-listen-acts button {
+  margin-left: 0;
+}
+
+/* A priority goal's express lane: a gold halo along its track, chevrons streaming ahead of its train. */
+.cn-gl-express-halo {
+  stroke: var(--amber);
+  stroke-width: 16;
+  stroke-linecap: round;
+  opacity: 0.12;
+  filter: drop-shadow(0 0 6px var(--amber));
+  animation: cn-gl-halo 1.2s ease-in-out infinite;
+}
+@keyframes cn-gl-halo {
+  0%,
+  100% {
+    opacity: 0.1;
+    stroke-width: 12;
+  }
+  50% {
+    opacity: 0.32;
+    stroke-width: 20;
+  }
+}
+/* The priority goal's train: a gold ring turning round it, over a soft gold aura. */
+.cn .cn-gl-ringed {
+  overflow: visible;
+}
+.cn-gl-ringed::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cn-gl-ring, 24px);
+  height: var(--cn-gl-ring, 24px);
+  margin: calc(var(--cn-gl-ring, 24px) / -2) 0 0 calc(var(--cn-gl-ring, 24px) / -2);
+  box-sizing: border-box;
+  border: 2px dashed var(--amber);
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--amber) 70%, transparent),
+    inset 0 0 6px color-mix(in srgb, var(--amber) 40%, transparent);
+  animation: cn-gl-ring 6s linear infinite;
+  pointer-events: none;
+}
+.cn .cn-gl-worker.cn-gl-ringed {
+  --cn-gl-ring: 40px;
+}
+.cn-gl-signal.cn-gl-ringed::after {
+  left: 13px;
+}
+@keyframes cn-gl-ring {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.cn-gl-track.cn-gl-track-priority {
+  stroke: color-mix(in srgb, var(--amber) 45%, var(--cn-line));
+}
+.cn-gl-trunk.cn-gl-trunk-priority {
+  stroke: color-mix(in srgb, var(--amber) 70%, var(--cn-line));
+}
+.cn-gl-express {
+  position: absolute;
+  height: 10px;
+  transform: translateY(-50%);
+  background: var(--amber);
+  opacity: 0.75;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(90deg, transparent, black 18px, black calc(100% - 24px), transparent),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M4 1.5l4 3.5-4 3.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  mask-size:
+    100% 100%,
+    14px 10px;
+  mask-repeat: no-repeat, repeat-x;
+  mask-composite: intersect;
+  filter: drop-shadow(0 0 3px var(--amber));
+  animation: cn-gl-express 0.9s linear infinite;
+}
+@keyframes cn-gl-express {
+  from {
+    mask-position:
+      0 0,
+      0 0;
+  }
+  to {
+    mask-position:
+      0 0,
+      14px 0;
+  }
+}
+.cn-gl-label.cn-gl-label-priority {
+  box-shadow: inset 3px 0 0 var(--amber);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 14%, transparent), transparent 70%);
+}
+.cn-gl-label em.cn-gl-priority {
+  font-size: 13px;
+  color: var(--amber);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--amber) 60%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-express,
+  .cn-gl-express-halo,
+  .cn-gl-ringed::after {
+    animation: none;
+  }
+}
+.cn-gl-comet.cn-gl-comet-priority {
+  animation-duration: 1.2s;
+}
+/* Sparks flicking backwards off the priority train, each on its own beat. */
+.cn-gl-sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.cn-gl-signal .cn-gl-sparks {
+  left: 13px;
+}
+.cn-gl-sparks i {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 6px 1px var(--amber);
+  opacity: 0;
+  animation: cn-gl-spark 0.9s ease-out infinite;
+}
+.cn-gl-sparks i:nth-child(1) {
+  --cn-gl-spark-x: -26px;
+  --cn-gl-spark-y: 9px;
+}
+.cn-gl-sparks i:nth-child(2) {
+  --cn-gl-spark-x: -34px;
+  --cn-gl-spark-y: -7px;
+  animation-delay: 0.25s;
+  animation-duration: 1.1s;
+}
+.cn-gl-sparks i:nth-child(3) {
+  --cn-gl-spark-x: -20px;
+  --cn-gl-spark-y: 13px;
+  animation-delay: 0.5s;
+  animation-duration: 0.8s;
+}
+.cn-gl-sparks i:nth-child(4) {
+  --cn-gl-spark-x: -30px;
+  --cn-gl-spark-y: -11px;
+  animation-delay: 0.7s;
+  animation-duration: 1s;
+}
+@keyframes cn-gl-spark {
+  0% {
+    transform: translate(-10px, 6px) scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--cn-gl-spark-x), var(--cn-gl-spark-y)) scale(0.2);
+    opacity: 0;
+  }
+}
+/* The priority train's gold livery: its badge, ping and glow all in gold. */
+.cn .cn-gl-worker.cn-gl-ringed {
+  --cn-gl-tone: var(--amber);
+  background: color-mix(in srgb, var(--amber) 16%, var(--cn-panel));
+}
+.cn .cn-gl-worker.cn-gl-ringed svg {
+  filter: drop-shadow(0 0 4px var(--amber));
+}
+.cn-gl-dot.cn-gl-ringed,
+.cn-gl-signal.cn-gl-ringed:not(.cn-gl-signal-urgent) .cn-gl-dot {
+  border-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 35%, var(--cn-panel));
+  box-shadow: 0 0 8px var(--amber);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-gl-sparks {
+    display: none;
+  }
+}
+
+/* The Local tab → docs/spec/local-queue.md#in-the-cockpit */
+.lq-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+.lq-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lq-card {
+  background: var(--cn-panel);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--cn-r-sm);
+  padding: 14px 16px;
+}
+.lq-card h2 {
+  font-size: 13px;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lq-now {
+  border-color: var(--cn-blue-line);
+  background: var(--cn-blue-fill);
+}
+.lq-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lq-head h2 {
+  margin: 0;
+  flex: 1;
+}
+.lq-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cn-green);
+}
+.lq-dim {
+  color: var(--cn-fg-dim);
+  font-size: 12px;
+}
+.lq-mono {
+  font-family: var(--cn-mono);
+}
+.lq-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.lq-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+  background: var(--cn-panel);
+  overflow-wrap: anywhere;
+}
+.lq-label {
+  color: var(--cn-fg-faint);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+}
+.lq-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lq-step {
+  display: flex;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-pill);
+  font-size: 12px;
+}
+.lq-step-now {
+  border-color: var(--cn-blue-line-hi);
+}
+.lq-now-line {
+  margin: 10px 0 0;
+  color: var(--cn-fg-dim);
+}
+.lq-record {
+  margin: 0 0 16px;
+}
+.lq-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 10px;
+}
+.lq-row,
+.lq-recent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--cn-line-soft);
+}
+.lq-row:first-child,
+.lq-recent:first-of-type {
+  border-top: none;
+}
+.lq-pos {
+  min-width: 20px;
+  color: var(--cn-fg-faint);
+  font-weight: 600;
+}
+.lq-body {
   flex: 1;
   min-width: 0;
 }
-.cn-wk-segtrack {
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--cn-track);
-  overflow: hidden;
+.lq-tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: var(--cn-r-sm);
+  font-size: 11px;
+  background: var(--cn-violet-fill);
+  border: 1px solid var(--cn-violet-line);
 }
-.cn-wk-open-ended .cn-wk-segtrack i {
-  opacity: 0.45;
+.lq-status {
+  min-width: 56px;
+  font-size: 12px;
+  color: var(--cn-fg-dim);
 }
-.cn-wk-segtrack i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--tone);
-}
-.cn-wk-segname {
-  display: block;
-  margin-top: 3px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--cn-mono);
-  font-size: var(--label-size-sm);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-  color: var(--cn-fg-faint);
-}
-.cn-wk-here .cn-wk-segname {
-  font-weight: 600;
-  color: var(--cn-fg);
-}
-.cn-wk-hold {
-  color: var(--cn-amber-ink);
-}
-.cn-wk-needs {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 6px 0 4px 24px;
-}
-.cn-wk-inset {
-  margin: 6px 0 0 24px;
-}
-.cn-wk-part {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-}
-.cn-wk-part b {
-  font-weight: 600;
-}
-.cn-wk-arrow {
-  font-style: normal;
-  color: var(--cn-fg-faint);
-}
-.cn-wk-done {
+.lq-good {
   color: var(--cn-green-ink);
 }
-.cn-wk-chat {
+.lq-bad {
+  color: var(--cn-red-ink);
+}
+.lq-notes {
+  white-space: pre-wrap;
+  margin: 0 0 8px;
+}
+.lq-ask {
+  margin: 0;
+  padding: 6px 8px;
+  border-left: 2px solid var(--cn-question-rule);
+  background: var(--cn-question-fill);
+}
+@media (max-width: 900px) {
+  .lq-cols,
+  .lq-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lq-gallery {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.lq-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.lq-shot-video {
+  grid-column: 1 / -1;
+}
+.lq-shot img,
+.lq-shot video {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  background: var(--cn-bg);
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-xs);
+}
+.lq-folded {
+  margin-top: 4px;
+}
+.lq-fold {
+  color: var(--cn-accent);
+  font-size: 12px;
+}
+/* Review comments, people and bots apart. → docs/spec/insights.md#people-and-bots */
+.cn-ins-rs-card {
+  padding: 14px 18px;
+}
+.cn-ins-aim {
+  margin: 10px 0;
+}
+.cn-ins-rs-big {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 4px 0 2px;
+}
+.cn-ins-rs-picky {
+  color: var(--cn-amber);
+}
+.cn-ins-rs-known {
+  color: var(--cn-red);
+}
+.cn-ins-rs-delta {
+  color: var(--cn-fg-dim);
+  font-size: 12.5px;
+}
+.cn-ins-rs-good {
+  color: var(--cn-green);
+}
+.cn-ins-rs-bad {
+  color: var(--cn-red);
+}
+.cn-ins-rs-top {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 13px;
+}
+.cn-ins-rs-top li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--cn-line-soft);
+  font-variant-numeric: tabular-nums;
+}
+.cn-ins-rs-note {
+  color: var(--cn-fg-dim);
+  font-size: 12.5px;
+  margin: 8px 0 0;
+}
+.cn-ins-rs-mirror {
+  margin-top: 12px;
+  padding: 14px 18px;
+}
+.cn-ins-rs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  margin: 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+.cn-ins-rs-head {
+  font-weight: 600;
+  font-size: 13px;
+}
+.cn-ins-rs-head span:first-child {
+  text-align: right;
+}
+.cn-ins-rs-l,
+.cn-ins-rs-r {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cn-ins-rs-l {
+  justify-content: flex-end;
+}
+.cn-ins-rs-m {
+  text-align: center;
+  color: var(--cn-fg-dim);
+}
+.cn-ins-rs-bar {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-xs);
+}
+.cn-ins-rs-person {
+  background: var(--cn-green);
+}
+.cn-ins-rs-bot {
+  background: var(--cn-accent);
+}
+.cn-ins-rs-is-picky .cn-ins-rs-bar {
+  background: var(--cn-amber);
+}
+
+/* Asks split on the line, numbered with the rail beside it. */
+.cn-ny-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 12px;
+  align-items: start;
+}
+.cn-gl-num {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--cn-amber);
+  color: var(--cn-bg);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+.cn-gl-signal {
+  padding-left: 3px;
+  background: var(--cn-panel);
+}
+.cn-gl-signal.cn-gl-lit {
+  border-color: var(--amber-line);
+  background: var(--amber-fill);
+}
+.cn-gl-signal.cn-on {
+  border-color: var(--cn-accent);
+}
+.cn-gl-peek {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 6;
+  width: 280px;
+  padding: 10px 12px;
+  border: 1px solid var(--cn-line-hi);
+  border-radius: var(--r-md);
+  background: var(--cn-panel-2);
+  box-shadow: 0 10px 28px var(--shadow);
+  color: var(--cn-fg);
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+.cn-gl-signal:hover .cn-gl-peek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cn-gl-peek em {
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  font-style: normal;
+  text-transform: uppercase;
+  color: var(--cn-amber-ink);
+}
+.cn-gl-peek strong {
+  font-size: 13px;
+}
+.cn-gl-peek span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-rail {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 12px 8px;
+}
+.cn-ny-rail-head {
+  margin: 0 10px 4px;
+  font-size: var(--label-size-sm);
+  text-transform: uppercase;
+  letter-spacing: var(--label-track);
+  color: var(--cn-fg-dim);
+}
+.cn-ny-split.cn-ny-split-shut {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.cn-ny-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cn-ny-rail-toggle {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
-  color: var(--cn-accent);
+  padding: 4px 6px;
+  border: 1px solid var(--cn-line);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--cn-fg-dim);
+  cursor: pointer;
+}
+.cn-ny-rail-toggle:hover {
+  color: var(--cn-fg);
+  border-color: var(--cn-line-hi);
+}
+.cn-ny-rail-shut {
+  padding: 10px 6px;
+}
+.cn-ny-rail-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 12px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-fg-dim);
+}
+.cn-ny-rail-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cn-wk .cn-ny-listen .ref-goal.ref-goal,
-.cn-wk .cn-ny-listen .ref-arm.ref-arm {
-  color: inherit;
-  font-weight: 600;
+.cn-ny-rail-group em {
+  flex: none;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--cn-fg-faint);
+}
+.cn-ny-rail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--cn-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.cn-ny-rail-row:hover,
+.cn-ny-rail-row.cn-gl-lit {
+  background: var(--cn-panel-2);
+}
+.cn-ny-rail-row.cn-on {
+  border-color: var(--cn-accent);
+}
+.cn-ny-rail-row b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-ny-rail-row em {
+  font-family: var(--cn-mono);
+  font-size: var(--label-size-sm);
+  font-style: normal;
+  text-transform: uppercase;
+  color: var(--cn-amber-ink);
+}
+.cn-gl-peek.cn-ny-rail-peek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: fixed;
+  left: auto;
+}
+.cn-ny-modal-count {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--cn-fg-dim);
+}
+@media (max-width: 720px) {
+  .cn-ny-split,
+  .cn-ny-split.cn-ny-split-shut {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cn-ny-rail {
+    position: static;
+    max-height: none;
+  }
 }

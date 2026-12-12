@@ -8,7 +8,7 @@ import { checked, IssueNumberParams, requiredText } from '../validation.js';
 import type { RouteContext } from './context.js';
 import type { TenantCommandOutput } from '../../wire.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 const QueryParams = IssueNumberParams.extend({ queryId: z.string().min(1, 'queryId is required') });
 const ApprovalParams = QueryParams.extend({ environment: z.string().min(1, 'environment is required') });
@@ -100,7 +100,7 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
    *
    * This is the only route in this module that runs one, `validate-locally`'s reason: the run is
    * work, and waiting for the next heartbeat would spend those minutes on nothing.
-   * → docs/spec/36-remote-validation.md#the-press
+   * → docs/spec/remote-validation.md#the-press
    */
   app.post(
     '/api/issues/:number/remote-validation/:environment/run',
@@ -119,7 +119,7 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
     }),
   );
 
-  /* Setting up the sheet the pulse did not. → docs/spec/36-remote-validation.md#setting-one-up-by-hand */
+  /* Setting up the sheet the pulse did not. → docs/spec/remote-validation.md#setting-one-up-by-hand */
   app.post(
     '/api/issues/:number/remote-validation/:environment/sheet',
     checked({ params: EnvironmentParams }, async ({ params, reply }) => {
@@ -137,9 +137,9 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
   app.post(
     '/api/issues/:number/remote-validation/:environment/cancel',
     checked({ params: EnvironmentParams }, ({ params, reply }) => {
-      const cancelled = system.remoteRuns.cancel(params.environment, null);
+      const cancelled = system.remoteRuns.cancel(issueOrigin(params.number), params.environment);
       if (cancelled === null)
-        return reply.code(404).send({ error: `no run is live on "${params.environment}" for this goal's tenant.` });
+        return reply.code(404).send({ error: `no run is live on "${params.environment}" for #${params.number}.` });
       hub.broadcast({ type: 'dirty', sections: ['goals'] });
       return { ok: true, run: cancelled };
     }),
@@ -171,7 +171,7 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
     checked({ params: EnvironmentParams }, ({ params, reply }) => {
       // Started rather than awaited: the commands run for tens of minutes, and the record the gate
       // reads is what tells an operator it is running, what it came back as, and that a reload did
-      // not lose it. → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+      // not lose it. → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
       // The hub rebroadcasts on `tenantSettled`, which also covers a preparation a restart resumed.
       const begun = system.remoteRuns.beginPrepareTenant(params.environment);
       if (!begun.started) return reply.code(409).send({ error: begun.detail, tenant: begun.standing });
@@ -192,7 +192,7 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
 function registerOkRoutes(app: FastifyInstance, { system, hub }: RouteContext): void {
   /*
    * The OK: one answer for the whole sheet. It runs a cycle for the press route's reason — the run it
-   * starts is work. → docs/spec/36-remote-validation.md#the-ok
+   * starts is work. → docs/spec/remote-validation.md#the-ok
    */
   app.post(
     '/api/issues/:number/remote-validation/:environment/ok',

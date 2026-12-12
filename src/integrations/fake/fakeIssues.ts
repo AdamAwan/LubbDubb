@@ -3,6 +3,8 @@ import { issueOriginRef } from '../../issueOrigins.js';
 import type { InjectableEvent } from '../connector.js';
 import type {
   IssueCloseInput,
+  IssueField,
+  IssueFieldInput,
   IssueCommentInput,
   IssueImageInput,
   IssueImageResult,
@@ -24,6 +26,7 @@ import type {
   IssueCloseCapable,
   IssueKeySearchCapable,
   IssueLabelCapable,
+  IssueFieldCapable,
   IssueReopenCapable,
   TicketHistoryCapable,
   WorkItemLinkCapable,
@@ -34,7 +37,7 @@ import type { TrackerComment, TrackerItem } from '../../types.js';
 import type { FakeWorldStore } from './fakeWorld.js';
 import { bodyCarriesKey, issueBodyWithRefs } from '../../tickets/searchKey.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const KINDS: ReadonlySet<InjectableEvent['kind']> = new Set([
   'new_issue',
@@ -59,6 +62,7 @@ export class FakeIssuesIntegration
     IssueImageCapable,
     IssueKeySearchCapable,
     IssueReopenCapable,
+    IssueFieldCapable,
     TicketHistoryCapable
 {
   readonly id = 'issues:fake';
@@ -184,6 +188,20 @@ export class FakeIssuesIntegration
           })),
       ]),
     );
+  }
+
+  canSetIssueField(field: IssueField): boolean {
+    return field !== 'acceptanceCriteria';
+  }
+
+  async setIssueField(input: IssueFieldInput): Promise<SendResult> {
+    this.world.mutate((world) => {
+      const issue = world.issues.find((i) => i.number === input.number);
+      if (issue === undefined) return;
+      if (input.field === 'title') issue.title = input.value;
+      else issue.body = input.value;
+    });
+    return { ok: true };
   }
 
   async reopenIssue(number: number): Promise<SendResult> {

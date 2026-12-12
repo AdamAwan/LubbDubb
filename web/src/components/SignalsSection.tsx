@@ -14,7 +14,7 @@ import { AssessorWatch } from './AssessorWatch.js';
 import { SignalRow } from './SignalRow.js';
 import { isProposed } from '../view/watchChecks.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 /**
  * The goal's declared checks, on the goal's own page, with the controls that

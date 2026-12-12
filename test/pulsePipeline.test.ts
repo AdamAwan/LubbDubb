@@ -74,13 +74,6 @@ test('a missing desk is skipped, never an error — every dependency is optional
   await runPulse('reconcile', bareDeps(), AT_LOCAL, false);
 });
 
-test('the desks handed the diff are handed the pair the diff was taken from', async () => {
-  const { deps, calls } = deskDeps();
-  await runPulse('reconcile', deps, AT, true);
-  const call = calls.find((c) => c.id === 'notices');
-  assert.deepEqual(call?.args, ['run', PREV, WORLD], 'notices reads the previous world and this one');
-});
-
 test('every pass is awaited — a pass that must not block the pulse starts its own work itself', async () => {
   const order: string[] = [];
   const slow = (id: string) => async () => {
@@ -119,8 +112,6 @@ test('the validation chain runs in the order the bench is read in', () => {
 
 test('the graph is recorded after the reconciler and before anything that reads it', () => {
   below('graph', 'plans', 'the part→PR observations the reconciler just made are the ones recorded');
-  below('graduations', 'graph', 'it reads the graph, so above that line it acts on a merge a pulse late');
-  below('pool', 'graduations', 'a claim that left for the repository is out of the document before it is derived');
 });
 
 test('the pull request register is tagged before it is linked', () => {
@@ -156,7 +147,6 @@ function sweepDeps(): { deps: PulseDeps; calls: string[] } {
     review: { ...DEFAULT_PR_REVIEW, reviewedElsewhere: 'true' },
     reviewProber: { check: async () => ({ verdict: 'not-reviewed', detail: null }) },
     fleet: { resumeExpiredParks: note('parks'), completeExpiredStalls: note('stalls') },
-    ejections: { sweepExpiries: note('ejectionExpiries') },
     burn: { run: note('burn') } as unknown as PulseDeps['burn'],
     escalations: {
       tidyDeadAgents: note('deadAgents'),
@@ -220,7 +210,7 @@ test('a sweep needing a fresh world read is skipped on a local cycle, and no oth
     assert.ok(fresh.calls.includes(id), `${id} runs on a cycle that read the world`);
     assert.ok(!local.calls.includes(id), `${id} is skipped on a local cycle, and the flag is what skips it`);
   }
-  for (const id of ['parks', 'stalls', 'ejectionExpiries', 'reviewWaits', 'burn', 'deadAgents', 'settledMerges'])
+  for (const id of ['parks', 'stalls', 'reviewWaits', 'burn', 'deadAgents', 'settledMerges'])
     assert.ok(local.calls.includes(id), `${id} reads the store, so a local cycle runs it`);
 });
 

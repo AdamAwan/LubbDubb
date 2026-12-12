@@ -5,8 +5,9 @@ import { usePolled } from '../hooks.js';
 import { AsyncButton } from './AsyncButton.js';
 import { Ref } from './refs.js';
 import { relTime } from './util.js';
+import { Page } from '../components/Page.js';
 
-// → docs/spec/43-handled-for-you.md#the-page
+// → docs/spec/handled.md#the-page
 
 const REFRESH_MS = 30_000;
 
@@ -106,21 +107,29 @@ function Group({
 
 export function HandledPage({ now }: { now: number }): JSX.Element {
   const { reading, failed, reload } = usePolled(api.getHandled, REFRESH_MS);
-  if (failed && reading === null) return <p className="empty">The handled asks could not be read.</p>;
-  if (reading === null) return <p className="empty">Reading handled asks…</p>;
+  if (failed && reading === null)
+    return (
+      <Page title="Handled for you" width="reading">
+        <p className="empty">The handled asks could not be read.</p>
+      </Page>
+    );
+  if (reading === null)
+    return (
+      <Page title="Handled for you" width="reading">
+        <p className="empty">Reading handled asks…</p>
+      </Page>
+    );
 
   const all = reading.actions;
   const open = all.filter((a) => a.state === 'open');
   const undone = all.filter((a) => a.state === 'undone').length;
   return (
-    <div className="bp hf">
-      <div className="bp-head">
-        <h2>Handled for you</h2>
-        <p className="bp-blurb">
-          Small asks the harness answered itself in the last 24 hours. Undo anything that looks wrong, then mark the
-          group checked.
-        </p>
-      </div>
+    <Page
+      title="Handled for you"
+      width="reading"
+      className="hf"
+      blurb="Small asks the harness answered itself in the last 24 hours. Undo anything that looks wrong, then mark the group checked."
+    >
       <div className="bp-strip">
         <span>
           <b>{open.length}</b> to check
@@ -144,6 +153,6 @@ export function HandledPage({ now }: { now: number }): JSX.Element {
           );
         })
       )}
-    </div>
+    </Page>
   );
 }

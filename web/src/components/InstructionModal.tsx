@@ -4,7 +4,7 @@ import { Modal } from './Modal.js';
 import { Button } from './button.js';
 import { Tag } from './tag.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function InstructionModal({
   issueNumber,
@@ -35,7 +35,7 @@ export function InstructionModal({
   return (
     <Modal
       face="modal"
-      title="More work"
+      title="Note for the goal"
       lead={<Tag>#{issueNumber}</Tag>}
       closeUsage="goal.close"
       onClose={onClose}
@@ -57,10 +57,9 @@ export function InstructionModal({
       }
     >
       <p className="rb-intro">
-        On “{issueTitle}”. Say what you want done — it goes in front of the next agent on this goal, word for word, and
-        the goal goes back in front of the harness once no pull request is open for it. If it was already marked
-        delivered that verdict is retracted, and if its plan had finished it goes back to a planner, which draws a new
-        one for you to approve. The agent updates the ticket itself when what you say changes what the goal asks for.
+        On “{issueTitle}”. Say what you want done — it goes in front of the next agent on this goal, word for word,
+        until one concludes it. If the goal was already marked delivered that verdict is retracted, so it is worked
+        again. The agent updates the ticket itself when what you say changes what the goal asks for.
       </p>
       <label className="rb-label" htmlFor="ins-text">
         What needs doing

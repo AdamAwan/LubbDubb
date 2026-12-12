@@ -6,7 +6,7 @@ import type { UpcomingPlan } from '../wire.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function describeAgent(deps: DesktopToolDeps, agent: Agent): Record<string, unknown> {
   const task = deps.store.tasks.getTask(agent.taskId);

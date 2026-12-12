@@ -24,7 +24,7 @@ import { Collapsible } from './collapsible.js';
  *
  * It carries the letter, the title and the state and nothing else. The set has to stay countable —
  * an operator needs to see that there are four left and what they are about — and none of the rest
- * of a check helps with that. → docs/spec/17-cockpit.md#a-sheet-of-checks-is-a-queue
+ * of a check helps with that. → docs/spec/cockpit.md#a-sheet-of-checks-is-a-queue
  *
  * **Banded, it says less.** The queue draws chips because its lines sit under one heading and have
  * to carry their own state; a banded line sits under a heading that already said where its answer is
@@ -52,7 +52,7 @@ export function CheckLine({
         {/* The sheet's own `selected`, drawn where the checks are read and written back through the
             sheet's own route: what a press will carry has one answer, not a cockpit's and a
             store's. A row a run is already on is settled, so its box is not a question.
-            → docs/spec/17-cockpit.md#which-checks-a-press-will-carry */}
+            → docs/spec/cockpit.md#which-checks-a-press-will-carry */}
         {row !== null && onSelect !== undefined ? (
           <input
             type="checkbox"
@@ -89,7 +89,7 @@ export function CheckLine({
  * What each environment's run made of one check, under the check: the environment, the outcome in the
  * row's own vocabulary, the sentence the run left, and the way to its screen and its agent. The same
  * facts the environment panel used to list as a second copy of the set, now read where the check is.
- * → docs/spec/17-cockpit.md#a-check-carries-its-runs
+ * → docs/spec/cockpit.md#a-check-carries-its-runs
  */
 export function CheckRuns({
   runs,
@@ -201,7 +201,7 @@ export function CheckBlock({
             an operator go and find the image before they could answer it. It is
             held with the goal's validation directory rather than swept with the
             run, because the whole point is that it outlives the run that took it.
-            → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at */}
+            → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at */}
         {check.captureUrl !== null && (
           <div className="pm-vcap">
             <a href={check.captureUrl} target="_blank" rel="noreferrer" title="Open the full capture">
@@ -241,7 +241,7 @@ function CheckTags({ check }: { check: ValidationCheckView }) {
           it covers identify it rather than rank it, and drawn here they take the same weight as
           its state — six chips wrapping to a second line, of which one was the news. They are on
           the body's meta line instead, where a reader who wants the handle can read it.
-          → docs/spec/17-cockpit.md */}
+          → docs/spec/cockpit.md */}
       <Tag tone={stateTone(check.state)}>{CHECK_STATE_WORDS[check.state]}</Tag>
       {/* The operator's own decision, drawn ahead of the planner's suggestion
           about it — one is what will happen, the other is an argument. */}
@@ -285,7 +285,7 @@ function ReadingNote({ check, note }: { check: ValidationCheckView; note: string
           validation sheet. Both are an agent unattended and neither was
           reviewed, which is the fact an operator counting green rows
           needs — where it happened is on the reading, beside the
-          transcript. → docs/spec/36-remote-validation.md#a-check-the-agent-drives-itself */}
+          transcript. → docs/spec/remote-validation.md#a-check-the-agent-drives-itself */}
       {check.resultBy === 'agent' && (
         <i className="k" title="The fleet, unattended — nothing reviewed what it did">
           recorded by an agent
@@ -337,7 +337,7 @@ function CheckActions({
               reading safe is that it is reversible and attributed: the row says who recorded it,
               and `Undo` puts it back. A pass is the expected answer and goes on one click; the
               two that are awkward to undo arm first, through the same double-press every
-              destructive control in the cockpit uses. → docs/spec/17-cockpit.md#the-button */}
+              destructive control in the cockpit uses. → docs/spec/cockpit.md#the-button */}
           <AsyncButton
             {...look}
             tone="primary"
@@ -487,7 +487,7 @@ export function stateTone(state: ValidationCheckState): TagTone | undefined {
   // Its own hue beside `waived`'s default grey, because the two are different acts and an operator
   // reading the row a month later is entitled to know which one it was: a waiver says *this does not
   // need running*, a decline says *I did not accept this row into the set*.
-  // → docs/spec/20-validation.md#declining-a-single-row
+  // → docs/spec/validation.md#declining-a-single-row
   if (state === 'declined') return 'violet';
   return undefined;
 }

@@ -5,7 +5,7 @@ import type { Pet, PetAction, PetActionKind, PetReset, PetSpecies } from '../typ
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const PET_COLUMNS: ColumnMigrations = {
   pets: {
@@ -146,11 +146,10 @@ export class PetStore {
   petActionsSinceHatch(since: string): Map<PetActionKind, number> {
     const rows = this.ctx
       .prep(
-        `SELECT kind, COUNT(*) AS n FROM pet_actions AS a
-          WHERE a.at >= @since
-            AND a.rowid > (SELECT COALESCE(MAX(b.rowid), 0)
-                             FROM pet_actions AS b
-                            WHERE b.pet_id IS NOT NULL AND b.kind = a.kind)
+        `WITH hatched AS (SELECT kind, MAX(rowid) AS last FROM pet_actions WHERE pet_id IS NOT NULL GROUP BY kind)
+         SELECT a.kind, COUNT(*) AS n FROM pet_actions AS a
+           LEFT JOIN hatched AS h ON h.kind = a.kind
+          WHERE a.at >= @since AND a.rowid > COALESCE(h.last, 0)
           GROUP BY a.kind`,
       )
       .all({ since }) as { kind: string; n: number }[];
@@ -298,7 +297,7 @@ export interface ChainInput {
  * only on the boot `pets.opened_at` arrives: null there means still an egg, so
  * without it an existing vivarium comes back as a crate of shells — and ungated it
  * would open every egg left sitting deliberately on every restart.
- * → `docs/spec/14-persistence.md#when-a-null-means-something`
+ * → `docs/spec/store.md#when-a-null-means-something`
  *
  * @public — called by `Store`'s constructor, the only place that knows a column
  * was just added.

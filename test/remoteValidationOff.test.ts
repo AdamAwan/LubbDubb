@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentObserver, watchRow } from '../src/environments/fakeObserver.js';
 import { FakeStateReader } from '../src/validation/remote/fakeStateReader.js';
@@ -28,7 +27,7 @@ import type { StateQueryInput } from '../src/types.js';
  * surface, no prompt note and no spawned command; the same run with one `validate` block on one
  * environment gets all of it.
  *
- * → docs/spec/36-remote-validation.md#off-by-default-and-off-in-one-place
+ * → docs/spec/remote-validation.md#off-by-default-and-off-in-one-place
  */
 
 const QUERY: StateQueryInput = {
@@ -70,7 +69,6 @@ function build(
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     repoRoot: dir,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
@@ -79,7 +77,6 @@ function build(
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     stateReader,
     tenants: keeper,
     environmentProber: prober,
@@ -188,7 +185,7 @@ test('a deployment that configured nothing takes the build inert', async () => {
     // refusal is a returned value rather than a throw.
     const pressed = await system.remoteRuns.press('issue:12', 'acceptance');
     assert.equal(pressed.ok, false, 'a press on an environment with no validate block is refused');
-    assert.equal(system.remoteRuns.cancel('acceptance', null), null);
+    assert.equal(system.remoteRuns.cancel('issue:12', 'acceptance'), null);
     assert.equal((await system.remoteRuns.prepareTenant('acceptance')).ok, false);
     assert.deepEqual(system.store.remoteValidation.listRemoteRuns(), [], 'and still no run row');
     assert.deepEqual(keeper.asked, [], 'and still no tenant command');

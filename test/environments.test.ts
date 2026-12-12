@@ -4,25 +4,33 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import Database from 'better-sqlite3';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { mergeShaFor } from '../src/integrations/fake/fakeGitHub.js';
 import { FakeEnvironmentHealthProber } from '../src/environments/fakeHealthProber.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { CommandEnvironmentProber } from '../src/environments/prober.js';
 import { validateEnvironments, type EnvironmentConfig } from '../src/environments/policy.js';
-import { carriedLandings, unattributedMerges, unrecordedLandings } from '../src/environments/landings.js';
+import {
+  carriedLandings,
+  unattributedMerges,
+  unattributedMergesByGoal,
+  unrecordedLandings,
+} from '../src/environments/landings.js';
 import { allGoalReach, goalReach } from '../src/environments/reach.js';
-import { environmentGateHold, openedGoals } from '../src/environments/arrival.js';
+import { environmentGateHold, environmentGateHolds, openedGoals } from '../src/environments/arrival.js';
 import { stuckGoals } from '../src/environments/stuck.js';
 import { EnvironmentDesk } from '../src/environments/environmentDesk.js';
 import { GitCliObserver } from '../src/git/gitObserver.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { Store } from '../src/store/store.js';
+import { SCHEMA } from '../src/store/schema.js';
+import { ErrorLog } from '../src/errorLog.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { gitRepo } from './support/gitRepo.js';
+import { commentSink } from './support/commentSink.js';
 import type { ActionSink, IssueCommentInput, SendResult, WorkItemStateInput } from '../src/sink/actionSink.js';
 import type {
   EnvironmentReading,
@@ -92,7 +100,8 @@ function landing(over: Partial<GoalLanding> & { prNumber: number; sha: string })
 }
 
 function reading(over: Partial<EnvironmentReading> & { sha: string; environment: string }): EnvironmentReading {
-  return { status: 'reached', detail: null, observedAt: '2026-01-02T00:00:00.000Z', ...over };
+  const observedAt = over.observedAt ?? '2026-01-02T00:00:00.000Z';
+  return { status: 'reached', detail: null, observedAt, statusSince: observedAt, ...over };
 }
 
 test('a merged pull request is attributed to its goal through the work graph', () => {
@@ -300,6 +309,65 @@ test('a landing the clone placed off the integration branch leaves the goal’s 
   assert.equal(rows[0]?.unplaced, 1, 'the card says what it could not place rather than reading partial forever');
 });
 
+test('every goal is read off one pass, and says what reading that goal alone would', () => {
+  /* The cockpit read every goal's reach by re-walking the whole work graph once per goal: seconds a
+     build on a months-old graph. One pass must still answer each goal as its own read did.
+     → docs/spec/store.md#a-cold-read-is-not-the-only-slow-part */
+  const renumber = (nodes: WorkNode[], goal: number, offset: number): WorkNode[] =>
+    nodes.map((n) => {
+      const swap = (ref: string | null) =>
+        ref === null
+          ? null
+          : ref
+              .replace('issue:12', `issue:${goal}`)
+              .replace('plan:12', `plan:${goal}`)
+              .replace(/^pr:(d+)$/, (_, n: string) => `pr:${Number(n) + offset}`);
+      return { ...n, ref: swap(n.ref)!, parentRef: swap(n.parentRef), baseRef: swap(n.baseRef) };
+    });
+  const nodes = [
+    ...plannedGoal(),
+    ...renumber(twoPartGoal(), 13, 10),
+    ...renumber(plannedGoal(), 14, 20).map((n) => (n.ref === 'pr:22' ? { ...n, baseRef: 'pr:21' } : n)),
+  ];
+  const landings = [
+    landing({ prNumber: 1, sha: 'a', onIntegration: true }),
+    landing({ prNumber: 11, sha: 'c', goalRef: 'issue:13', onIntegration: true }),
+    landing({ prNumber: 12, sha: 'd', goalRef: 'issue:13', onIntegration: false }),
+  ];
+  const readings = [
+    reading({ sha: 'a', environment: 'staging' }),
+    reading({ sha: 'c', environment: 'staging', status: 'absent' }),
+    reading({ sha: 'c', environment: 'prod' }),
+  ];
+  const landed = new Set([1, 11, 12]);
+  const plans = [{ id: 'p14', originRef: 'issue:14', status: 'active' }] as never[];
+  const parts = [
+    { planId: 'p14', status: 'open', expectedKind: 'code' },
+    { planId: 'p14', status: 'merged', expectedKind: 'code' },
+  ] as never[];
+  const owed: Record<string, number> = { 'issue:14': 1 };
+
+  const byGoal = unattributedMergesByGoal(nodes, landed);
+  for (const goal of ['issue:12', 'issue:13', 'issue:14', 'issue:99'])
+    assert.equal(byGoal.get(goal) ?? 0, unattributedMerges(goal, nodes, landed), goal);
+
+  const rows = allGoalReach({ landings, readings, nodes, landed, plans, parts, environments: ENVS });
+  assert.deepEqual(rows.map((r) => r.goalRef).sort(), ['issue:12', 'issue:13', 'issue:14']);
+  for (const row of rows)
+    assert.deepEqual(
+      row.environments,
+      goalReach({
+        goalRef: row.goalRef,
+        landings,
+        readings,
+        environments: ENVS,
+        unattributed: unattributedMerges(row.goalRef, nodes, landed),
+        outstanding: owed[row.goalRef] ?? 0,
+      }),
+      row.goalRef,
+    );
+});
+
 test('every landing the goal owns is shipped with its own per-environment verdict', () => {
   const [goal] = allGoalReach({
     landings: [
@@ -335,7 +403,7 @@ test('an environment with no reading for a landing is absent from its row, never
   });
   /* `prod` never answered, and a key that is simply missing is what carries that. Defaulted to
      `absent` here the cockpit would state, in the operator's own words, that the work is not
-     deployed — for a probe that was never run. → docs/spec/24-environments.md#the-three-verdicts */
+     deployed — for a probe that was never run. → docs/spec/environments.md#the-three-verdicts */
   assert.deepEqual(goal?.landings[0]?.reach, { staging: 'absent' });
 });
 
@@ -405,6 +473,132 @@ test('a reading that has not sat long enough, and a goal already arrived, are no
     [],
     'nothing is held, so nothing is stuck',
   );
+});
+
+test('stuckGoals measures from statusSince, not observedAt', () => {
+  const args = {
+    delivered: ['issue:12'],
+    shortfalled: new Set<string>(),
+    environments: GATED,
+    arrivals: [],
+    releases: [],
+    landings: [landing({ prNumber: 1, sha: 'a' })],
+    probeIntervalMs: 60_000,
+    now: Date.parse('2026-01-03T00:00:00.000Z'),
+  };
+  assert.deepEqual(
+    stuckGoals({
+      ...args,
+      readings: [
+        reading({
+          sha: 'a',
+          environment: 'staging',
+          status: 'absent',
+          observedAt: '2026-01-02T23:59:00.000Z',
+          statusSince: '2026-01-01T00:00:00.000Z',
+        }),
+      ],
+    }).length,
+    1,
+    'a status unchanged since long ago is stuck even though a probe just refreshed observedAt',
+  );
+  assert.deepEqual(
+    stuckGoals({
+      ...args,
+      readings: [
+        reading({
+          sha: 'a',
+          environment: 'staging',
+          status: 'absent',
+          observedAt: '2026-01-01T00:00:00.000Z',
+          statusSince: '2026-01-02T23:59:00.000Z',
+        }),
+      ],
+    }),
+    [],
+    'a status that changed moments ago is not stuck even though observedAt is old',
+  );
+});
+
+test('a desk-driven probe cycle reports a goal genuinely stuck behind an environment, exactly once', async () => {
+  const probeIntervalMs = 60_000;
+  let clock = '2026-01-01T00:00:00.000Z';
+  const store = new Store(':memory:', () => clock);
+  const errors = new ErrorLog(store, () => {});
+  store.verdicts.recordDelivery({ originRef: 'issue:12', summary: 'done', by: 'operator' });
+  store.environments.recordGoalLanding({ prNumber: 1, goalRef: 'issue:12', sha: 'sha1', mergedAt: null });
+
+  const desk = new EnvironmentDesk({
+    store,
+    environments: GATED,
+    healthProber: new FakeEnvironmentHealthProber(),
+    healthIntervalMs: 60_000,
+    prober: new FakeEnvironmentProber({ staging: ['head'] }),
+    git: new FakeGitObserver().setContains('head', 'sha1', false),
+    sink: commentSink(),
+    integrationBranch: 'main',
+    probeIntervalMs,
+    errors,
+    now: () => Date.parse(clock),
+  });
+
+  const world = { issues: [], pullRequests: [], closedPullRequests: [] } as unknown as WorldSnapshot;
+  for (let i = 0; i <= 6; i += 1) {
+    await desk.run(world);
+    clock = new Date(Date.parse(clock) + probeIntervalMs).toISOString();
+  }
+  await desk.run(world);
+
+  const stuckMessages = store.errors.listErrors().filter((e) => e.message.includes('issue:12 is delivered and held'));
+  assert.equal(stuckMessages.length, 1, 'reported exactly once, not once per pulse');
+  assert.match(stuckMessages[0]?.message ?? '', /still not in staging/);
+});
+
+test('recordEnvironmentReach keeps statusSince on an unchanged status and resets it on any change, including through unknown', () => {
+  let clock = '2026-01-01T00:00:00.000Z';
+  const store = new Store(':memory:', () => clock);
+  const row = () => store.environments.listEnvironmentReach().find((r) => r.sha === 'a' && r.environment === 'staging');
+
+  store.environments.recordEnvironmentReach({ sha: 'a', environment: 'staging', status: 'absent', detail: null });
+  assert.equal(row()?.statusSince, clock, 'the first write starts the clock');
+
+  clock = '2026-01-01T00:01:00.000Z';
+  store.environments.recordEnvironmentReach({ sha: 'a', environment: 'staging', status: 'absent', detail: null });
+  assert.equal(row()?.statusSince, '2026-01-01T00:00:00.000Z', 'the same status again does not move it');
+
+  clock = '2026-01-01T00:02:00.000Z';
+  store.environments.recordEnvironmentReach({ sha: 'a', environment: 'staging', status: 'unknown', detail: 'x' });
+  assert.equal(row()?.statusSince, clock, 'a bounce through unknown resets the clock');
+
+  clock = '2026-01-01T00:03:00.000Z';
+  store.environments.recordEnvironmentReach({ sha: 'a', environment: 'staging', status: 'absent', detail: null });
+  assert.equal(row()?.statusSince, clock, 'absent again after unknown is a change too, not a resumption');
+});
+
+test('a row written before status_since existed reads it as observedAt, and a repeat write keeps that fallback', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-reach-'));
+  const dbPath = join(dir, 'db.sqlite');
+  const raw = new Database(dbPath);
+  raw.exec(SCHEMA);
+  raw
+    .prepare(`INSERT INTO environment_reach (sha, environment, status, detail, observed_at) VALUES (?, ?, ?, ?, ?)`)
+    .run('a', 'staging', 'absent', null, '2026-01-01T00:00:00.000Z');
+  raw.close();
+
+  const store = new Store(dbPath);
+  const before = store.environments.listEnvironmentReach().find((r) => r.sha === 'a');
+  assert.equal(before?.statusSince, '2026-01-01T00:00:00.000Z', 'a pre-migration row falls back to observedAt');
+
+  store.environments.recordEnvironmentReach({ sha: 'a', environment: 'staging', status: 'absent', detail: null });
+  const after = store.environments.listEnvironmentReach().find((r) => r.sha === 'a');
+  assert.equal(
+    after?.statusSince,
+    '2026-01-01T00:00:00.000Z',
+    'the same status repeated keeps the coalesced fallback rather than resetting it',
+  );
+
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 function reachOf(over: {
@@ -551,6 +745,9 @@ function plan(over: Partial<Plan> = {}): Plan {
     evidence: [],
     document: null,
     watchHint: null,
+    conflicts: null,
+    featureReview: null,
+    featureCheck: null,
     statusCommentRef: null,
     createdAt: '2026-07-25T00:00:00.000Z',
     updatedAt: '2026-07-25T00:00:00.000Z',
@@ -778,7 +975,6 @@ function build(
     environmentProbeIntervalMs: 0,
   });
   return buildSystem(config, {
-    backend: new FakePtyBackend(),
     worktrees: new FakeWorktreeManager(),
     environmentProber: prober,
     gitObserver: git,
@@ -1314,6 +1510,24 @@ test('a held goal says what it is waiting for, and a released one says nothing',
     }),
     null,
   );
+});
+
+test('every goal read off one gate-hold pass says what one goal read alone does', () => {
+  const environments: EnvironmentConfig[] = [
+    { name: 'testUk', at: 'x', arrival: { opens: ['validate', 'close_out'] } },
+    { name: 'testIe', at: 'x', arrival: { opens: ['close_out'] } },
+  ];
+  const arrivals = [
+    { goalRef: 'issue:1', environment: 'testUk', arrivedAt: '2026-08-20T00:00:00.000Z' },
+    { goalRef: 'issue:2', environment: 'testUk', arrivedAt: '2026-08-20T00:00:00.000Z' },
+    { goalRef: 'issue:2', environment: 'testIe', arrivedAt: '2026-08-20T00:00:00.000Z' },
+  ] as never;
+  const releases = [{ goalRef: 'issue:3', note: 'docs only', releasedAt: '2026-08-20T00:00:00.000Z' }];
+  const holds = environmentGateHolds({ environments, arrivals, releases });
+  for (const goalRef of ['issue:1', 'issue:2', 'issue:3', 'issue:4'])
+    assert.equal(holds(goalRef), environmentGateHold({ goalRef, environments, arrivals, releases }), goalRef);
+  assert.equal(holds('issue:2'), null);
+  assert.notEqual(holds('issue:4'), null);
 });
 
 test('a delivered goal that merged nothing still draws its hold, and the release lifts it', async () => {

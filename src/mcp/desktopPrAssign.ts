@@ -5,7 +5,7 @@ import type { PrPerson, PullRequest } from '../types.js';
 import type { DesktopToolDeps, DesktopToolFactory } from './desktopContext.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md#every-ask-in-needs-you-and-what-answers-it-here
+// → docs/spec/tool-channel.md#every-ask-in-needs-you-and-what-answers-it-here
 
 function pick(shortlist: readonly PrPerson[], person: string): PrPerson | undefined {
   const wanted = person.trim().toLowerCase();

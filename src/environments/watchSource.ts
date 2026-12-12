@@ -1,7 +1,7 @@
 import { READING_SLOT_LABELS } from './readingExtensions.js';
 import type { GoalWatchKind, WatchSourceDeclaration, WatchSourceLanguage, WatchSourceRunner } from '../types.js';
 
-// → docs/spec/29-post-deploy-watch.md#sources
+// → docs/spec/post-merge.md#sources
 
 export const WATCH_SOURCE_LANGUAGES: readonly WatchSourceLanguage[] = ['kql', 'sql', 'promql', 'other'];
 
@@ -79,7 +79,7 @@ type ResolvedSource =
  * The source a check reads on one environment, or **why the harness reads nothing there** — which is
  * `unknown` on that environment, never clean and never a refusal of the whole watch. A source only a
  * person can run comes back as `operator`: the harness spawns nothing for it and asks instead.
- * → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+ * → docs/spec/post-merge.md#a-source-only-the-operator-can-run
  */
 export function resolveWatchSource(
   environment: { name: string; watch?: WatchSourcesConfig },

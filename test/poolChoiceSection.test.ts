@@ -2,9 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store/store.js';
 import { buildDigestDocument } from '../src/pool/digestArm.js';
-import { foldPoolDigest } from '../src/pool/aggregate.js';
 import { parsePoolDocument, serialisePoolDocument } from '../src/pool/document.js';
-import { choiceLabel, choiceSightings, isChoiceKey, type ChoiceInput } from '../src/insights/choiceInsights.js';
+import { choiceSightings, isChoiceKey, type ChoiceInput } from '../src/insights/choiceInsights.js';
 
 const NOW = '2026-08-24T12:00:00.000Z';
 const SINCE = '2026-06-01T00:00:00.000Z';
@@ -84,7 +83,7 @@ test('watches, queries and story orders split on who wrote or answered them', ()
   });
 });
 
-test('the digest carries who wrote a description, survives the wire, and the pool rolls it up by key', () => {
+test('the digest carries who wrote a description, survives the wire, and the mirror stores it by key', () => {
   const store = new Store(':memory:', () => NOW);
   store.prDescriptions.appendDescription({ originRef: 'issue:7:part:a', text: 'first', author: null });
   store.prDescriptions.appendDescription({ originRef: 'issue:7:part:a', text: 'revised', author: null });
@@ -110,12 +109,15 @@ test('the digest carries who wrote a description, survives the wire, and the poo
   assert.deepEqual(parsed.document.byChoice, document.byChoice);
 
   store.pool.replaceFleetDigest('alice@acme-api', 'acme-api', parsed.document);
-  const rollup = foldPoolDigest(store.pool.listDigestRows(null), { project: null });
   assert.deepEqual(
-    rollup.byChoice.map((r) => [r.key, r.label, r.count, r.fleets]),
+    store.pool
+      .listDigestRows(null)
+      .filter((r) => r.section === 'choice')
+      .map((r) => [r.key, r.count, r.fleetId])
+      .sort(),
     [
-      ['pr-description/agent', choiceLabel('pr-description/agent'), 1, 1],
-      ['pr-description/person', choiceLabel('pr-description/person'), 1, 1],
+      ['pr-description/agent', 1, 'alice@acme-api'],
+      ['pr-description/person', 1, 'alice@acme-api'],
     ],
   );
 });

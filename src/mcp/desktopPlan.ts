@@ -11,7 +11,7 @@ import { PLAN_DOCUMENT_SHAPE } from './planDocumentSchema.js';
 import { toolSchema } from './schema.js';
 import { toolError, toolJson, type ToolCallResult } from './protocol.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function decompositionFor(
   deps: DesktopToolDeps,
@@ -58,6 +58,7 @@ export const planRead: DesktopToolFactory = (deps) => ({
       outOfScope: plan.outOfScope,
       alternatives: plan.alternatives,
       openQuestions: plan.openQuestions,
+      conflicts: plan.conflicts,
       verification: plan.verification,
       document: plan.document,
       parts: currentPlanSummary(plan, parts, deps.prRefStyle ?? '#'),
@@ -73,7 +74,7 @@ export const planRead: DesktopToolFactory = (deps) => ({
  * The test-part bar, on the discuss surface. It is the same string the planning prompts are given,
  * because an agent that was never told a browser suite exists can only leave `coverage` out. What it
  * asks for is prose, so the bar is the whole of what this surface needs.
- * → docs/spec/08-planning.md#discussing-a-plan
+ * → docs/spec/planning.md#discussing-a-plan
  */
 function testPartSection(deps: DesktopToolDeps): { testPart?: string } {
   const note = testPartNote(deps.environments).trim();
@@ -90,6 +91,7 @@ function submittedPlanDocument(args: Record<string, unknown>): Record<string, un
     outOfScope: args.outOfScope,
     alternatives: args.alternatives,
     openQuestions: args.openQuestions,
+    conflicts: args.conflicts,
     verification: args.verification,
     evidence: args.evidence ?? [],
     document: args.document,

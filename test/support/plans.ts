@@ -91,7 +91,7 @@ export function planWithOnePart(store: Store, issueNumber: number, title = `Issu
 /**
  * The way a test puts an implementation agent on an issue: the appraisal stood aside and a planner
  * wrote one part, `whole`, so rule `plan-part` dispatches it at `issue:<n>:part:whole` on
- * `issue/<n>/whole`. Nothing is implemented without a plan. → docs/spec/08-planning.md#the-four-arms
+ * `issue/<n>/whole`. Nothing is implemented without a plan. → docs/spec/planning.md#the-four-arms
  */
 export function workedAsOnePart(store: Store, issueNumber: number, title = `Issue #${issueNumber}`): Plan {
   failAppraisalOpen(store, issueNumber);
@@ -119,6 +119,9 @@ export function onePartPlanRows(
     evidence: [],
     document: null,
     watchHint: null,
+    conflicts: null,
+    featureReview: null,
+    featureCheck: null,
     statusCommentRef: null,
     createdAt: at,
     updatedAt: at,

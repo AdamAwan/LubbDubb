@@ -2,7 +2,9 @@ export const PR_DESCRIPTIONS_SCHEMA = `
 -- One part's pull-request description, as the operator wrote it.
 -- Append-only for goal_criteria's reason: what shipped on a
 -- pull request stays readable after the operator has rewritten it. origin_ref is
--- the *part's* origin, because one part is one pull request.
+-- the *part's* origin, because a description is written before the pull request it
+-- describes can be keyed on; pr_number is which pull request of that part the
+-- version was written for, null for the part's current one.
 --
 -- The four mark columns are the desktop session's reading written onto the version
 -- it read, null where it did not reach that question. They are columns rather than
@@ -11,6 +13,7 @@ export const PR_DESCRIPTIONS_SCHEMA = `
 CREATE TABLE IF NOT EXISTS pr_descriptions (
   id                TEXT PRIMARY KEY,
   origin_ref        TEXT NOT NULL,
+  pr_number         INTEGER,
   version           INTEGER NOT NULL,
   supersedes        TEXT,
   text              TEXT NOT NULL,

@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Spawner } from '../src/agents/streamJsonSession.js';
 
@@ -21,13 +20,12 @@ class FlakyWorktrees extends FakeWorktreeManager {
   }
 }
 
-function testConfig(agentMode: 'raw' | 'stream') {
+function testConfig() {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-dispatchfail-'));
   return loadConfig({
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode,
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -35,11 +33,9 @@ function testConfig(agentMode: 'raw' | 'stream') {
   });
 }
 
-const streamConfig = () => testConfig('stream');
-
 test('a dispatch whose worktree fails leaves no active task, and the same origin dispatches next cycle', async () => {
   const worktrees = new FlakyWorktrees();
-  const system = buildSystem(testConfig('raw'), { worktrees, backend: new FakePtyBackend() });
+  const system = buildSystem(testConfig(), { worktrees });
 
   const job = system.store.jobs.createJob({
     title: 'Remove the scan-check pollers',
@@ -79,7 +75,7 @@ test('a dispatch whose spawn throws keeps the manager’s own settlement, and st
   const spawner: Spawner = () => {
     throw new Error("Agent command 'claude' was not found on PATH.");
   };
-  const system = buildSystem(streamConfig(), { worktrees: new FakeWorktreeManager(), streamSpawner: spawner });
+  const system = buildSystem(testConfig(), { worktrees: new FakeWorktreeManager(), streamSpawner: spawner });
 
   const job = system.store.jobs.createJob({ title: 'Look into it', prompt: 'Look into it.', kind: 'desk' });
   await system.harness.runCycle('manual');

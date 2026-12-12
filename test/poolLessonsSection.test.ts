@@ -2,15 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store/store.js';
 import { FakePoolTransport } from '../src/integrations/fake/fakePool.js';
-import { foldPoolLessons } from '../src/pool/aggregate.js';
 import { buildDigestDocument, type PoolLessonContext } from '../src/pool/digestArm.js';
 import { POOL_SCHEMA_VERSION, parsePoolDocument, serialisePoolDocument } from '../src/pool/document.js';
 import { renderPoolMarkdown } from '../src/pool/markdown.js';
 import { PoolDesk } from '../src/pool/poolDesk.js';
-import type { PoolLessonMirrorRow } from '../src/store/pool.js';
 import type { PoolDigestDocument, PoolLessonRow } from '../src/types.js';
 
-// → docs/spec/28-cross-fleet-pool.md#the-lessons-section, docs/spec/41-repo-lessons.md#across-fleets
+// → docs/spec/pool.md#the-lessons-section, docs/spec/repo-lessons.md#across-fleets
 
 const SCOPED = { pullRequests: true, issues: true };
 const DAY = 24 * 60 * 60 * 1000;
@@ -58,10 +56,6 @@ function digest(fleetId: string, project: string, lessons: PoolLessonRow[], publ
     byVersion: [],
     lessons,
   };
-}
-
-function mirrored(over: Partial<PoolLessonMirrorRow>): PoolLessonMirrorRow {
-  return { ...lesson(), fleetId: 'bob@acme-api', project: 'acme-api', ...over };
 }
 
 function storeWithAdoptedLesson(clock: { at: number }): Store {
@@ -235,58 +229,6 @@ test('two fleets publishing one lesson are one row, read from the newer digest',
   assert.equal(rows.length, 1);
   assert.equal(rows[0]!.fleetId, 'carol@acme-api');
   assert.equal(rows[0]!.before.misses, 5);
-});
-
-test('a cause is a company-wide candidate at three projects, counting this fleet’s own, and not at two', () => {
-  const two = [mirrored({ project: 'a', prUrl: 'https://x/1' }), mirrored({ project: 'b', prUrl: 'https://x/2' })];
-  assert.deepEqual(foldPoolLessons(two, { project: null, causes: [] }).companyWide, []);
-  assert.deepEqual(
-    foldPoolLessons(two, { project: 'a', causes: ['missed_gate'] }).companyWide,
-    [],
-    'own lesson in a project already counted adds nothing',
-  );
-
-  const three = foldPoolLessons(two, { project: 'c', causes: ['missed_gate'] });
-  assert.deepEqual(
-    three.companyWide.map((c) => [c.cause, c.projects]),
-    [['missed_gate', 3]],
-  );
-  assert.ok(three.lessons.every((l) => l.companyWide));
-});
-
-test('lessons are ranked by the relative drop in rate, with too-early last', () => {
-  const folded = foldPoolLessons(
-    [
-      mirrored({ prUrl: 'https://x/early', after: null }),
-      mirrored({
-        prUrl: 'https://x/half',
-        before: { misses: 4, returns: 10 },
-        after: { misses: 2, returns: 10 },
-      }),
-      mirrored({
-        prUrl: 'https://x/worse',
-        before: { misses: 2, returns: 10 },
-        after: { misses: 4, returns: 10 },
-      }),
-      mirrored({ prUrl: 'https://x/gone', before: { misses: 3, returns: 10 }, after: { misses: 0, returns: 4 } }),
-      mirrored({
-        prUrl: 'https://x/unread',
-        before: { misses: 0, returns: 0 },
-        after: { misses: 1, returns: 3 },
-      }),
-    ],
-    { project: null, causes: [] },
-  );
-  assert.deepEqual(
-    folded.lessons.map((l) => [l.prUrl, l.effectPct]),
-    [
-      ['https://x/gone', 100],
-      ['https://x/half', 50],
-      ['https://x/worse', -100],
-      ['https://x/unread', null],
-      ['https://x/early', null],
-    ],
-  );
 });
 
 test('the companion renders the lessons section with each link and no prose', () => {

@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { McpDesktopServer } from '../src/mcp/desktop.js';
@@ -26,12 +25,12 @@ import type { PullRequest } from '../src/types.js';
 import type { OpenPullRequest } from '../src/wire.js';
 import { desktopDeps } from './support/desktop.js';
 
-/* → docs/spec/44-needs-you.md */
+/* → docs/spec/needs-you.md */
 
 const NOBODY: ListenStanding = () => false;
 
 function stands(askIds: string[], prs: number[]): ListenStanding {
-  return (item) => (item.kind === 'ask' ? askIds.includes(item.id) : prs.includes(item.number));
+  return (item) => (item.kind === 'ask' ? askIds.includes(item.id) : item.kind === 'pr' && prs.includes(item.number));
 }
 const ASK = { kind: 'ask', id: 'a1' } as const;
 const PR = { kind: 'pr', number: 212 } as const;
@@ -256,14 +255,12 @@ function system(clock: FakeListenClock): System {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
       heartbeatIntervalMs: 999_999,
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       gitObserver: new FakeGitObserver(),
       errorMirror: () => {},
       listenClock: clock,
@@ -341,6 +338,46 @@ test('POST /api/listen/send queues for ask_wait, refuses a malformed item, and t
 
     sys.store.world.setWorldBaseline({ takenAt: NOW, pullRequests: [pr(212, { body: 'Does a thing' })], issues: [] });
     assert.deepEqual(buildStateSnapshot(sys).listener.sent, [], 'off the page, so the strip goes');
+  } finally {
+    await d.close();
+    await app.close();
+    sys.store.close();
+  }
+});
+
+test('a prompt from any Claude button queues for ask_wait and comes back as its skill line', async () => {
+  /* → docs/spec/needs-you.md#every-claude-button */
+  const clock = new FakeListenClock();
+  const sys = system(clock);
+  const { app } = await buildApp(sys);
+  const d = await desktop(sys);
+  try {
+    const item = { kind: 'prompt', prompt: '/lubbdubb:plan 395', title: 'Plan · /lubbdubb:plan 395' } as const;
+    const empty = await app.inject({
+      method: 'POST',
+      url: '/api/listen/send',
+      payload: { item: { kind: 'prompt', prompt: '  ', title: 'x' } },
+    });
+    assert.equal(empty.statusCode, 400, 'an empty prompt is refused');
+    const sent = await app.inject({ method: 'POST', url: '/api/listen/send', payload: { item } });
+    assert.deepEqual(sent.json(), { ok: true, sent: true });
+    const again = await app.inject({
+      method: 'POST',
+      url: '/api/listen/send',
+      payload: { item: { ...item, prompt: '/lubbdubb:plan 395 ' } },
+    });
+    assert.deepEqual(again.json(), { ok: true, sent: false }, 'the same prompt is already queued');
+    const waited = await d.call('ask_wait');
+    assert.equal(waited.isError, false, waited.text);
+    assert.equal(waited.json.skill, '/lubbdubb:plan 395');
+    assert.equal(waited.json.title, item.title);
+    const view = buildStateSnapshot(sys).listener;
+    assert.deepEqual(view.on, item);
+    assert.deepEqual(
+      view.sent.map((s) => s.item),
+      [item],
+      'a prompt stands in the sent list for the day',
+    );
   } finally {
     await d.close();
     await app.close();
@@ -464,5 +501,54 @@ test('pr_read answers the record of an open pull request and refuses one that is
   } finally {
     await d.close();
     sys.store.close();
+  }
+});
+
+function onDisk(dbPath: string, clock: FakeListenClock): System {
+  const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-listen-'));
+  return buildSystem(
+    loadConfig({
+      selfUpdate: { enabled: false } as never,
+      auth: { enabled: false } as never,
+      labelPrefix: '',
+      dbPath,
+      deskRoot: join(dir, 'desk'),
+      worktreeRoot: join(dir, 'wt'),
+      heartbeatIntervalMs: 999_999,
+    }),
+    {
+      worktrees: new FakeWorktreeManager(),
+      gitObserver: new FakeGitObserver(),
+      errorMirror: () => {},
+      listenClock: clock,
+    },
+  );
+}
+
+test('a restart keeps the queue and the sent list: what was sent and not taken is handed out after it', async () => {
+  const dbPath = join(mkdtempSync(join(tmpdir(), 'lubbdubb-listen-db-')), 'state.db');
+  const clock = new FakeListenClock();
+  const before = onDisk(dbPath, clock);
+  const first = before.listener.wait();
+  before.listener.send(PR);
+  assert.deepEqual(await first, { item: PR });
+  before.listener.send(ASK);
+  before.store.close();
+
+  const after = onDisk(dbPath, clock);
+  try {
+    const view = after.listener.view(stands(['a1'], [212]));
+    assert.equal(view.state, 'off', 'no chat is waiting until the loop calls again');
+    assert.equal(view.on, null, 'the item the chat was on is not restored: the next wait would clear it anyway');
+    assert.equal(view.queued, 1);
+    assert.deepEqual(
+      view.sent.map((s) => s.item),
+      [PR],
+      'the sent strip survives',
+    );
+    assert.deepEqual(await after.listener.wait(), { item: ASK }, 'the queued ask is handed out after the restart');
+    assert.deepEqual(after.listener.send(ASK), { sent: false }, 'and is still known as the one being worked');
+  } finally {
+    after.store.close();
   }
 });

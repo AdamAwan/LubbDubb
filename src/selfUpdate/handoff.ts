@@ -1,3 +1,3 @@
-// → docs/spec/21-self-update.md
+// → docs/spec/self-update.md
 
 export const UPGRADE_EXIT_CODE = 75;

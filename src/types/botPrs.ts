@@ -1,6 +1,6 @@
 import type { CiStatus, PrPerson } from './world.js';
 
-/** An open pull request raised by an author `botPrs.authors` names. → docs/spec/37-bot-prs.md */
+/** An open pull request raised by an author `botPrs.authors` names. → docs/spec/bot-prs.md */
 export interface BotPullRequest {
   number: number;
   title: string;
@@ -61,7 +61,7 @@ export interface BotPrsReading {
 
 export type BotPrRiskLevel = 'low' | 'medium' | 'high';
 
-/** → docs/spec/37-bot-prs.md#the-risk-summary */
+/** → docs/spec/bot-prs.md#the-risk-summary */
 export interface BotPrRisk {
   prNumber: number;
   headSha: string;
@@ -103,7 +103,7 @@ export interface BotPrRiskStanding {
   run: (Pick<BotPrRiskRun, 'id' | 'status' | 'trigger' | 'createdAt' | 'settledAt'> & { prs: number }) | null;
 }
 
-/** What a CI-fix agent on a watched bot pull request found the failure to be. → docs/spec/37-bot-prs.md#when-ci-fails-on-one */
+/** What a CI-fix agent on a watched bot pull request found the failure to be. → docs/spec/bot-prs.md#when-ci-fails-on-one */
 export type BotPrOutcomeKind = 'adapted' | 'upstream-bug' | 'intended-break' | 'unclear';
 
 export interface BotPrOutcome {

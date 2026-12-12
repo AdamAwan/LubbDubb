@@ -1,6 +1,6 @@
 import type { ErrorRecorder } from '../errorLog.js';
 
-// → docs/spec/09-execution.md#a-fetch-the-cycle-does-not-wait-for
+// → docs/spec/git.md#a-fetch-the-cycle-does-not-wait-for
 
 export const CYCLE_FETCH_WAIT_MS = 30_000;
 

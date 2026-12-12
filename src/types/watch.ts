@@ -1,6 +1,6 @@
 export type GoalWatchKind = 'signal' | 'measure';
 
-/** The query language a watch source answers in. → docs/spec/29-post-deploy-watch.md#what-a-language-changes */
+/** The query language a watch source answers in. → docs/spec/post-merge.md#what-a-language-changes */
 export type WatchSourceLanguage = 'kql' | 'sql' | 'promql' | 'other';
 
 /** Who can put a query to a watch source: the harness on a schedule, or only a person. */
@@ -69,7 +69,7 @@ export interface GoalWatch extends GoalWatchInput {
   authored: GoalWatchAuthor;
   /**
    * The assessor's own account of where this check departs from the plan's hint, or null where it
-   * says it does not. Drawn as the "changed from plan" chip. → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+   * says it does not. Drawn as the "changed from plan" chip. → docs/spec/post-merge.md#the-operator-accepts-the-set
    */
   changedFromHint: string | null;
 }
@@ -78,7 +78,7 @@ type GoalWatchAuthor = 'plan' | 'operator' | 'assessor';
 
 /**
  * A goal's post-deploy watch as the assessor wrote it, and what the operator did with it.
- * → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+ * → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
  */
 export interface WatchPlanRecord {
   goalRef: string;
@@ -120,7 +120,7 @@ export interface WatchReading {
 
 /**
  * One reading only a person can take: the baseline before the merge, or the window's closing reading.
- * → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+ * → docs/spec/post-merge.md#a-source-only-the-operator-can-run
  */
 export type WatchAskKind = 'baseline' | 'closing';
 
@@ -137,7 +137,7 @@ export interface WatchAsk {
 
 /**
  * A goal's watch rolled up to one answer. `watching` is no window settled yet; `none` is a watch
- * that was decided to measure nothing. → docs/spec/29-post-deploy-watch.md#the-outcome
+ * that was decided to measure nothing. → docs/spec/post-merge.md#the-outcome
  */
 type WatchOutcomeKind = 'worked' | 'worse' | 'unknown' | 'none' | 'unwritten' | 'watching';
 

@@ -1,6 +1,6 @@
 import type { Job, WorkItemFiling, WorkItemFilingStatus, WorkNode } from '../types.js';
 
-// → docs/spec/14-persistence.md#the-work-graph
+// → docs/spec/store.md#work-graph
 
 export interface UnrecordedWork {
   ref: string;

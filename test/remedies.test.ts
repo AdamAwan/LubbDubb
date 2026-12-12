@@ -3,16 +3,12 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildApp } from '../src/server/app.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import type { Agent, Remedy, RemedyInput } from '../src/types.js';
-import type { ReliabilityPayload } from '../src/wire.js';
 import { remedyAskNote, remedyOrigin, validateRemedy } from '../src/remedies/remedies.js';
 import { priorCiRemediesNote, priorReviewRemediesNote } from '../src/remedies/priorRemedies.js';
-import { buildRemedyInsights } from '../src/insights/remedyInsights.js';
 
 function testConfig() {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-remedies-'));
@@ -20,7 +16,6 @@ function testConfig() {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -31,7 +26,6 @@ function testConfig() {
 function build(): System {
   return buildSystem(testConfig(), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
@@ -146,51 +140,6 @@ test('the ask rides on every dispatch, record or no record', () => {
   }
 });
 
-test('cost is the filing agent’s spend, divided where it filed more than one', () => {
-  const at = '2026-01-01T00:00:00.000Z';
-  const remedies: Remedy[] = [
-    { ...input({ taskId: 't_1', summary: 'one' }), id: 'r1', createdAt: at, updatedAt: at },
-    {
-      ...input({ taskId: 't_1', summary: 'two', cause: 'flake', guard: 'unpreventable' }),
-      id: 'r2',
-      createdAt: at,
-      updatedAt: at,
-    },
-  ];
-  const insights = buildRemedyInsights({
-    retroMisses: [],
-    remedies,
-    returnDispatches: ['t_1', 't_2', 't_3'],
-    usageEvents: [{ agentId: 'a_1', costUsd: 10, at }],
-  });
-  assert.equal(insights.accounts, 2);
-  assert.equal(insights.costUsd, 10);
-  const guards = Object.fromEntries(insights.byGuard.map((g) => [g.guard, g.costUsd]));
-  assert.equal(guards.local_check, 5);
-  assert.equal(guards.unpreventable, 5);
-  assert.equal(insights.unaccounted, 2);
-});
-
-test('a cause the fortnight never saw still draws, and the top check is named', () => {
-  const at = '2026-01-01T00:00:00.000Z';
-  const remedies: Remedy[] = [
-    { ...input({ taskId: 't_1', checks: ['format:check', 'lint'] }), id: 'r1', createdAt: at, updatedAt: at },
-    { ...input({ taskId: 't_2', summary: 'again', checks: ['format:check'] }), id: 'r2', createdAt: at, updatedAt: at },
-  ];
-  const insights = buildRemedyInsights({
-    remedies,
-    retroMisses: [],
-    returnDispatches: ['t_1', 't_2'],
-    usageEvents: [],
-  });
-  const ci = insights.byKind.find((k) => k.kind === 'ci');
-  assert.ok(ci);
-  assert.ok(ci.byCause.some((c) => c.cause === 'flake' && c.accounts === 0));
-  const gate = ci.byCause.find((c) => c.cause === 'missed_gate');
-  assert.deepEqual(gate?.topCheck, { name: 'format:check', accounts: 2 });
-  assert.equal(insights.byKind.find((k) => k.kind === 'review')?.accounts, 0);
-});
-
 interface ToolResultText {
   content: { type: 'text'; text: string }[];
   isError?: boolean;
@@ -227,32 +176,4 @@ test('a remedy records the return and files nothing beside it', async () => {
   assert.equal(res.isError, false);
   assert.equal(system.store.remedies.listRemediesSince('2000-01-01T00:00:00.000Z').length, 1);
   system.store.close();
-});
-
-test('the Causes reading rides on the panel it is a section of', async () => {
-  const system = build();
-  system.store.remedies.recordRemedy(input());
-  const { app } = await buildApp(system);
-  const res = await app.inject({ method: 'GET', url: '/api/reliability' });
-  assert.equal(res.statusCode, 200);
-  const payload = res.json() as ReliabilityPayload;
-  assert.equal(payload.remedies.accounts, 1);
-  assert.equal(payload.remedies.byKind.find((k) => k.kind === 'ci')?.accounts, 1);
-  assert.ok(payload.insights.window.buckets > 0);
-  await app.close();
-});
-
-test('an account filed in the window by an older dispatch accounts for that dispatch alone', () => {
-  const at = '2026-01-01T00:00:00.000Z';
-  const remedies: Remedy[] = [
-    { ...input({ taskId: 't_older', summary: 'from before the window' }), id: 'r1', createdAt: at, updatedAt: at },
-  ];
-  const insights = buildRemedyInsights({
-    retroMisses: [],
-    remedies,
-    returnDispatches: ['t_1', 't_2', 't_3', 't_4', 't_5'],
-    usageEvents: [],
-  });
-  assert.equal(insights.accounts, 1, 'the account is in the window and counts as one');
-  assert.equal(insights.unaccounted, 5, 'and every in-window dispatch that filed nothing is still unaccounted');
 });

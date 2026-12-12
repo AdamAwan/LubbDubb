@@ -5,10 +5,9 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../src/store/store.js';
-import { loadConfig } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { FakePoolTransport } from '../src/integrations/fake/fakePool.js';
 import { GitPoolTransport } from '../src/integrations/pool/gitPool.js';
-import { foldPoolDigest } from '../src/pool/aggregate.js';
 import { buildDigestDocument, POOL_RETENTION_DAYS } from '../src/pool/digestArm.js';
 import { utcDay } from '../src/primitives.js';
 import {
@@ -20,7 +19,7 @@ import {
 } from '../src/pool/document.js';
 import { PoolDesk } from '../src/pool/poolDesk.js';
 import type { PoolDigestDocument } from '../src/types.js';
-import { buildSystem } from '../src/system/system.js';
+import { buildSystem } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { gitRepo } from './support/gitRepo.js';
 
@@ -118,54 +117,6 @@ test('the digest buckets by UTC day and marks the current one partial', () => {
   );
   assert.equal(utcDay(NOW), '2026-08-24');
   assert.equal(POOL_RETENTION_DAYS, 90, 'a stated constant, never a config key');
-});
-
-test('the aggregator takes shares from summed counts and keeps a partial day out of every average', () => {
-  const digest = (fleetId: string, rows: PoolDigestDocument['byPhase']): PoolDigestDocument => ({
-    pool: POOL_SCHEMA_VERSION,
-    kind: 'digest',
-    fleetId,
-    project: 'acme-api',
-    publishedAt: NOW,
-    harnessVersion: '0.1.0',
-    byPhase: rows,
-    byCause: [],
-    byCheck: [{ day: '2026-08-23', key: 'test (windows)', count: 3, costUsd: 9, partial: false }],
-    unaccounted: [],
-    unmeasured: [],
-    byUsage: [],
-    byThroughput: [],
-    poolableThroughput: ['reply-sent'],
-    byFault: [{ day: '2026-08-23', key: 'provider', count: 5, costUsd: null, partial: false }],
-    byChoice: [],
-    byRule: [],
-    byVersion: [],
-    lessons: [],
-  });
-  const s = store();
-  s.pool.replaceFleetDigest(
-    'alice@acme-api',
-    'acme-api',
-    digest('alice@acme-api', [
-      { day: '2026-08-22', key: 'build', count: 2, costUsd: 10, partial: false },
-      { day: '2026-08-24', key: 'build', count: 1, costUsd: 2, partial: true },
-    ]),
-  );
-  s.pool.replaceFleetDigest(
-    'bob@acme-api',
-    'acme-api',
-    digest('bob@acme-api', [{ day: '2026-08-22', key: 'build', count: 4, costUsd: 30, partial: false }]),
-  );
-
-  const rollup = foldPoolDigest(s.pool.listDigestRows('acme-api'), { project: 'acme-api' });
-  const build = rollup.byPhase.find((r) => r.key === 'build')!;
-  assert.equal(build.count, 7);
-  assert.equal(build.costUsd, 42, 'a partial day counts in a total');
-  assert.equal(build.fleets, 2);
-  assert.equal(build.dailyMeanCostUsd, 20, '(10 + 30) over two whole fleet-days — the partial one is out');
-
-  assert.equal(rollup.byCheck?.length, 1);
-  assert.equal(foldPoolDigest(s.pool.listDigestRows(null), { project: null }).byCheck, null);
 });
 
 test('the digest counts faults by source per day, and carries no cost for one', () => {

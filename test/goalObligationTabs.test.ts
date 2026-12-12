@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildStateSnapshot } from '../src/server/stateSnapshot.js';
 import { buildGoalNav, buildGoalPage, goalPaneOf, goalPanes, obligationEnvironment } from '../web/src/view/goalPage.js';
@@ -14,7 +13,7 @@ import type { EnvironmentConfig } from '../src/environments/policy.js';
 
 // The goal page's tabs are the obligations a goal owes, each naming the environment that
 // carries it — derived from `arrival.opens` and the `watch` block, never hard-coded.
-// → docs/spec/17-cockpit.md#the-panes
+// → docs/spec/cockpit.md#the-panes
 
 const TEST: EnvironmentConfig = {
   name: 'test',
@@ -34,7 +33,6 @@ function build(environments: EnvironmentConfig[]): System {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -42,7 +40,6 @@ function build(environments: EnvironmentConfig[]): System {
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     errorMirror: () => {},
   });
 }
@@ -60,7 +57,9 @@ async function page(environments: EnvironmentConfig[]) {
 }
 
 async function row(environments: EnvironmentConfig[]): Promise<{ tab: string; on: string[] }[]> {
-  return buildGoalNav(await page(environments)).map((e) => ({ tab: e.tab, on: e.on }));
+  return buildGoalNav(await page(environments))
+    .filter((e) => e.tab !== 'supervisor') // obligation tabs and the plan row only
+    .map((e) => ({ tab: e.tab, on: e.on }));
 }
 
 test('each obligation tab names the environment whose arrival opens it', async () => {

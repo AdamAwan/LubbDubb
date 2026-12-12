@@ -20,7 +20,7 @@ import { isPrWatched } from './pr/prHealth.js';
 import { isSomeoneElsesPr } from './pr/prOwnership.js';
 import { abandonedRunIssues, retainedRunIssues } from './runs/runs.js';
 
-// → docs/spec/04-harness-cycle.md
+// → docs/spec/pulse.md
 
 export interface CycleReadings {
   tasks: readonly TaskSummary[];

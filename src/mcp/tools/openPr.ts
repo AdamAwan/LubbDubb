@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { issueSubtreeNumber } from '../../issueOrigins.js';
+import { issueOriginId, issueSubtreeNumber } from '../../issueOrigins.js';
 import { issueOrigin } from '../../plans/planning.js';
 import { toolSchema } from '../schema.js';
 import { prTitleFields, renderPrTitle } from '../../pr/prTitle.js';
 import { PR_BODY, prBodyRefusal } from '../../pr/prBody.js';
 import { renderPrFooter } from '../../pr/prFooter.js';
+import { renderPlanBlock } from '../../pr/prPlanBlock.js';
 import { openPrFailure, resolveOpenPr } from '../openPr.js';
 import { linkPrWorkItem } from '../../pr/prWorkItemDesk.js';
 import { seedPrWatch } from '../../pr/prWatchDesk.js';
@@ -12,7 +13,7 @@ import { toolError, type McpTool } from '../protocol.js';
 import type { PrRefStyle } from '../../pr/prRef.js';
 import type { McpToolDeps, ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md
+// → docs/spec/tool-channel.md
 
 function prRefGuidance(style: PrRefStyle): string {
   return style === '!'
@@ -95,9 +96,8 @@ export const openPr: ToolFactory = ({ deps, task, ok }) => ({
       total: target.total,
       expandsIssueRefs: (deps.openPr?.prRefStyle ?? '#') === '!',
     });
-    // The agent's body is kept as a draft rather than shipped: the operator decides
-    // whether it reaches the pull request. → docs/spec/07-pull-requests.md#the-agents-draft
-    const body = footer;
+    const planBlock = planBlockFor(deps, target);
+    const body = planBlock === null ? footer : [planBlock, footer].join('\n\n');
 
     try {
       const result = await wiring.sink.createPullRequest({
@@ -165,6 +165,14 @@ function prTitleFor(
   );
 }
 
+function planBlockFor(deps: McpToolDeps, target: ResolvedTarget): string | null {
+  const slug = issueOriginId('part', target.partRef)?.id;
+  if (slug === undefined) return null;
+  const plan = deps.store.plans.getPlanByOrigin(issueOrigin(target.issueNumber));
+  const part = plan ? deps.store.plans.listPlanParts(plan.id).find((p) => p.slug === slug) : undefined;
+  return part ? renderPlanBlock(plan, part) : null;
+}
+
 async function recordOpenedPr(
   deps: McpToolDeps,
   wiring: OpenPrWiring,
@@ -181,7 +189,7 @@ async function recordOpenedPr(
   );
   // The footer this body carries, kept so the description written against the
   // open pull request goes in front of it without the body being read back off
-  // the provider. → docs/spec/07-pull-requests.md#the-operator-writes-the-description
+  // the provider. → docs/spec/pull-request-descriptions.md#the-operator-writes-the-description
   if (target.partRef === null) return;
   deps.store.prDescriptions.recordPrBody({ originRef: target.partRef, prNumber, tail: footer });
   if (draft === '') return;

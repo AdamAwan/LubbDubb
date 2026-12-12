@@ -7,8 +7,9 @@ import { join } from 'node:path';
 import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { loadConfig, type Config } from '../src/config/config.js';
-import { buildSystem } from '../src/system/system.js';
+import { type Config } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem } from './support/system.js';
 import { buildApp } from '../src/server/app.js';
 import type { Spawner, StreamChild } from '../src/agents/streamJsonSession.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
@@ -94,7 +95,6 @@ function streamConfig(dir: string, patch: Record<string, unknown> = {}): Config 
     selfUpdate: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'stream',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -407,6 +407,7 @@ test('the cockpit draws the park where the agent is, with a way out of it', asyn
 
   const state = buildFixtureState();
   const parked = state.agents.find((a) => a.endedAt === null)!;
+  state.escalations = state.escalations.filter((e) => e.agentId !== parked.id);
   parked.status = 'waiting';
   parked.waitingReason = "Parked on a usage limit: this account's five-hour usage limit is spent.";
   state.parkedOnLimit = [parked.id];
@@ -429,11 +430,9 @@ test('the cockpit draws the park where the agent is, with a way out of it', asyn
     viewingRetro: null,
     hatching: null,
     viewingScratchpad: null,
-    insightsView: 'economics',
-    insightsWindow: '7d',
     selectedGoal: null,
     consolePanel: null,
-    tab: 'overview',
+    tab: 'needs',
   });
   assert.ok(view.limitParked.has(parked.id));
 
@@ -448,6 +447,6 @@ test('the cockpit draws the park where the agent is, with a way out of it', asyn
       children: createElement(ConsoleRoot, { view, actions }),
     }),
   );
-  assert.ok(html.includes('Resume'), 'the fleet row carries the control that ends the park');
-  assert.ok(html.includes('Out of account limit'), 'and says why the row is stopped');
+  const card = html.slice(html.indexOf('cn-ny-fleet"'));
+  assert.match(card, />limit</, 'the agent’s card on Needs you says it is parked on a limit');
 });

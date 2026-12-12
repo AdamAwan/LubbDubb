@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { absentOr } from '../schemaErrors.js';
 import type { JobAttachmentInput } from '../types.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 export const MAX_ATTACHMENTS = 4;
 

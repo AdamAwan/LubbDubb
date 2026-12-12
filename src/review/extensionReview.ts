@@ -17,7 +17,7 @@ import {
   triageRuns,
 } from './prReview.js';
 
-// → docs/spec/07-pull-requests.md#the-review-from-the-projects-extension
+// → docs/spec/pull-requests.md#the-review-from-the-projects-extension
 
 type ReviewHost = Pick<ExtensionHost<ExtensionSlots>, 'call'>;
 

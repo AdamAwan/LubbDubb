@@ -4,7 +4,7 @@ import type { LessonDraft, LessonPullRequest } from '../types.js';
 import { LESSON_WINDOW_MS } from './groups.js';
 import { isLessonBranch, lessonBranch } from './lessonOrigin.js';
 
-// → docs/spec/41-repo-lessons.md#across-fleets
+// → docs/spec/repo-lessons.md#across-fleets
 
 interface ListedPull {
   number: number;

@@ -1,37 +1,37 @@
 import type { JSX } from 'react';
-import { runningAgents, type CockpitView } from '../view/viewModel.js';
+import type { CockpitView } from '../view/viewModel.js';
 import type { CockpitActions, ConsoleTab } from '../cockpit/actions.js';
 import { tabUsage } from '../cockpit/usage.js';
 import type { PrPageView } from '../view/prPage.js';
 import { TAB_LABEL, TopBar } from './TopBar.js';
-import { QueueRail } from './QueueRail.js';
 import { GoalPage } from './GoalPage.js';
 import { PrPage } from './PrPage.js';
-import { renderPanel } from './ConsoleRootPanels.js';
+import { PanelShell, renderPanel } from './ConsoleRootPanels.js';
 
-import { Overview } from './Overview.js';
 import { NeedsYouPage } from './NeedsYouPage.js';
-import { WorkPage } from './WorkPage.js';
-import { needsYouInFront } from '../view/needsYouPage.js';
-import { FocusOverview } from './overviews/FocusOverview.js';
+import { PullRequestsPage } from './PullRequestsPage.js';
 import { RecoveryPanel } from '../components/RecoveryPanel.js';
 import { TicketsPanel } from '../components/TicketsPanel.js';
 import { FeatureBoard, FeaturePage } from '../components/FeatureBoard.js';
 import { Crumb, type CrumbStep } from './Crumb.js';
 import { isContainerType } from '../issueGroups.js';
 import { ConfigPage } from '../components/ConfigPage.js';
-import { PoolStatus } from '../components/PoolStatus.js';
 import { PetsPage } from '../components/PetsPage.js';
-import { Vivarium, openPets } from './Vivarium.js';
 import { InsightsPage } from '../components/InsightsPage.js';
+import { WatchPage } from '../components/WatchPage.js';
 import { BotPrsPage } from '../components/BotPrsPage.js';
-import { ReviewersPage } from './ReviewersPage.js';
 import { HandledPage } from '../components/HandledPage.js';
+import { SourcesPage } from '../components/SourcesPage.js';
+import { HomePage } from '../components/HomePage.js';
+import { OrchestratorPage } from '../components/OrchestratorPage.js';
 import { AppErrorsPage } from '../components/AppErrorsPage.js';
+import { LocalQueuePage } from '../components/LocalQueuePage.js';
 import { Ref } from '../components/refs.js';
 import { PluginBand } from './PluginBand.js';
+import { ListenBand } from './listenControls.js';
+import { Page } from '../components/Page.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: CockpitActions }) {
   if (!view.connected) {
@@ -50,47 +50,41 @@ export function ConsoleRoot({ view, actions }: { view: CockpitView; actions: Coc
   }
 
   const panel = renderPanel(view, actions);
+  const beside = opensBeside(view);
 
   return (
     <div className="cn">
       <TopBar view={view} actions={actions} />
       <PluginBand actions={actions} />
+      <ListenBand view={view} />
       {recoveryBand(view, actions)}
-      {/* The next shape *is* the rail's top ask, at full width and carrying its own
-          controls, so drawing the rail beside it is the same queue twice — and the
-          copy on the rail is the one with no room for the reason. Only while the
-          overview is the surface: a goal page reached from it still wants the queue
-          where it has always been.
-          → docs/spec/17-cockpit.md#the-overview */}
-      <div className={`cn-body ${railless(view) ? 'cn-body-railless' : ''}`}>
-        {!railless(view) && (
-          <aside className="cn-rail">
-            <QueueRail view={view} actions={actions} />
-          </aside>
-        )}
-        <main className="cn-sit">{situationOf(view, actions)}</main>
-        {/* Last in the body rather than inside the rail, because document order is
-            what decides where it lands when the shell collapses to one column: the
-            end of the page, scrolled to after the work, instead of a strip wedged
-            between the queue and the work. The wide arrangement is unchanged — the
-            sheet places it back on the rail's floor, below the rail's scrolling list,
-            so a long queue scrolls behind it. Absent entirely when the snapshot ships
-            no vivarium — the feature off, or on and hidden, and absent on the shape
-            that draws the creatures itself: the focus shape puts them on the floor
-            of its own card without the banner, and both at once is the vivarium
-            twice. → {@link PetFloor} */}
-        {view.state.pets !== null && !focusInFront(view) && (
-          <Vivarium
-            pets={view.state.pets}
-            runningAgents={runningAgents(view.state.agents)}
-            paused={view.state.control.paused}
-            onOpen={() => openPets(actions)}
-            onHatch={(id) => actions.hatchEgg(id)}
-          />
-        )}
+      {/* No queue rail: Needs you is the queue. → docs/spec/feed.md#navigation */}
+      <div className="cn-body cn-body-railless">
+        <main className="cn-sit">{beside ? tabBody(view.tab, view, actions) : situationOf(view, actions)}</main>
       </div>
+      {beside && <SidePage view={view} actions={actions} />}
       {panel}
     </div>
+  );
+}
+
+/** A goal or pull request opened from Needs you is drawn over it. → docs/spec/needs-you.md#opening-in-place */
+function opensBeside(view: CockpitView): boolean {
+  return view.tab === 'needs' && (view.selectedGoal !== null || view.selectedPr !== null);
+}
+
+function SidePage({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
+  return (
+    <PanelShell
+      face="side"
+      heading={false}
+      title="Opened over Needs you"
+      closeLabel="Back to Needs you"
+      closeUsage="goal.close"
+      onClose={() => actions.selectGoal(null)}
+    >
+      <div className="cn-pbody">{situationOf(view, actions)}</div>
+    </PanelShell>
   );
 }
 
@@ -106,7 +100,7 @@ function situationOf(view: CockpitView, actions: CockpitActions): JSX.Element {
     view.state.config.featureBoard &&
     isContainerType(view.goalPage.issue, view.state.config.containerTypes) ? (
     /* A container is never worked, so its goal page has nothing to draw — its page
-       is the Feature's. → docs/spec/17-cockpit.md#the-feature-page */
+       is the Feature's. → docs/spec/cockpit.md#the-feature-page */
     <FeaturePage number={view.goalPage.issue.number} back={tabStep(view.tab, actions)} view={view} actions={actions} />
   ) : view.goalPage !== null ? (
     <>
@@ -136,85 +130,62 @@ function recoveryBand(view: CockpitView, actions: CockpitActions): JSX.Element |
   ) : null;
 }
 
-/** The Work tab is in front: it says what holds every goal, so the rail would say it twice. */
-function workInFront(view: CockpitView): boolean {
-  return view.tab === 'inflight';
-}
-
-/** The focus shape is in front, which draws the creatures on its own card. */
-function focusInFront(view: CockpitView): boolean {
-  if (view.tab !== 'overview' || view.selectedGoal !== null || view.selectedPr !== null) return false;
-  return view.overviewShape === 'focus';
-}
-
-/** Whether the surface in front has absorbed the queue rail. → docs/spec/44-needs-you.md#where-it-sits */
-function railless(view: CockpitView): boolean {
-  return needsYouInFront(view) || focusInFront(view) || workInFront(view);
-}
-
 function tabBody(tab: ConsoleTab, view: CockpitView, actions: CockpitActions): JSX.Element {
   switch (tab) {
-    case 'overview':
-      return <OverviewTab view={view} actions={actions} />;
+    case 'home':
+      return <HomePage view={view} actions={actions} />;
     case 'needs':
       return <NeedsYouPage view={view} actions={actions} />;
-    case 'inflight':
-      return <WorkPage view={view} actions={actions} />;
     case 'insights':
-      return (
-        <>
-          {/* This fleet's own side of the cross-fleet pool, above the readings it is
-              about: what has been published, when the pool was last read, and which
-              fleets have been heard from. It sat above the claim store's page until
-              that page went, and Insights is where it belongs anyway — it is a
-              reading about what this fleet publishes and reads, on the tab that
-              answers what the fleet is costing and reaching. It draws nothing at all
-              when no pool is configured; an empty panel there would say something is
-              broken. → docs/spec/28-cross-fleet-pool.md#in-the-cockpit */}
-          <PoolStatus now={view.now} />
-          <InsightsPage
-            view={view.insightsView}
-            scope={view.insightsScope}
-            window={view.insightsWindow}
-            poolProject={view.poolProject}
-            poolStep={view.poolStep}
-            actions={actions}
-          />
-        </>
-      );
+      return <InsightsPage actions={actions} />;
     case 'tickets':
       return <TicketsTab view={view} actions={actions} />;
+    default:
+      return quieterTab(tab, view, actions);
+  }
+}
+
+function quieterTab(
+  tab: Exclude<ConsoleTab, 'home' | 'needs' | 'insights' | 'tickets'>,
+  view: CockpitView,
+  actions: CockpitActions,
+): JSX.Element {
+  switch (tab) {
+    case 'prs':
+      return <PullRequestsPage view={view} actions={actions} />;
     case 'bots':
       return <BotPrsPage now={view.now} />;
-    case 'reviewers':
-      return <ReviewersPage view={view} actions={actions} />;
     case 'handled':
       return <HandledPage now={view.now} />;
+    case 'inbox':
+      return <SourcesPage view={view} actions={actions} />;
+    case 'feed':
+      return <OrchestratorPage view={view} actions={actions} />;
     case 'errors':
       return <AppErrorsPage view={view} actions={actions} />;
+    case 'watch':
+      return <WatchPage view={view} actions={actions} />;
     case 'features':
       return view.state.config.featureBoard ? (
         <FeatureBoard view={view} actions={actions} />
       ) : (
-        <p className="muted">This deployment has no feature board.</p>
+        <Page title="Features">
+          <p className="muted">This deployment has no feature board.</p>
+        </Page>
       );
     case 'pets':
       return view.state.pets === null ? (
-        <p className="muted">Pets are hidden on this deployment.</p>
+        <Page title="Pets">
+          <p className="muted">Pets are hidden on this deployment.</p>
+        </Page>
       ) : (
         <PetsPage pets={view.state.pets} now={view.now} blended={view.petsBlended} actions={actions} />
       );
     case 'config':
       return <ConfigPage view={view} actions={actions} />;
+    case 'local':
+      return <LocalQueuePage />;
   }
-}
-
-function OverviewTab({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {
-  return view.overviewShape === 'focus' ? (
-    <FocusOverview view={view} actions={actions} />
-  ) : (
-    <Overview view={view} actions={actions} />
-  );
 }
 
 function TicketsTab({ view, actions }: { view: CockpitView; actions: CockpitActions }): JSX.Element {

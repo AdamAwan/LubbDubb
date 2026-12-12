@@ -6,7 +6,7 @@ import { Button } from './button.js';
 import { Tag } from './tag.js';
 import { isProposed } from '../view/watchChecks.js';
 
-// → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+// → docs/spec/post-merge.md#the-operator-accepts-the-set
 
 /**
  * The assessor's watch, above the rows it wrote: its `note`, and the two answers to a proposed set. An

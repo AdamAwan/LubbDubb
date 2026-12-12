@@ -1,6 +1,6 @@
 import type { EnvironmentConfig } from './policy.js';
 
-// → docs/spec/24-environments.md#groups
+// → docs/spec/environments.md#groups
 
 /**
  * One band of environments read as a single place. An environment that declares no `group`

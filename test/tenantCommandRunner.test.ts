@@ -11,7 +11,7 @@ import type { TenantLaunch } from '../src/types.js';
  * into a harness-owned file as it is written, the first-line tenant contract, the timeout's kill, and a
  * second keeper — a restarted harness — following a command the first one started.
  *
- * → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+ * → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
  */
 
 function node(script: string): string {

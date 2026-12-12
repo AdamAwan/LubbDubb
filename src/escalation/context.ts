@@ -1,6 +1,6 @@
-import type { EscalationType } from '../types.js';
+import type { AgentAsk, EscalationContext, EscalationType } from '../types.js';
 
-// → docs/spec/05-dispatcher.md
+// → docs/spec/dispatch.md
 
 const SENTINEL = /@@LUBBDUBB_(?:DONE|WAITING:[^@]*)@@/g;
 
@@ -26,4 +26,30 @@ export function recentOutputExcerpt(transcript: string, maxLines = 12, maxChars 
     .filter((l) => l.trim().length > 0);
   const tail = lines.slice(-maxLines).join('\n');
   return tail.length > maxChars ? tail.slice(tail.length - maxChars) : tail;
+}
+
+/**
+ * The supervisor an escalation was raised for, when one was: its answer is an event for that
+ * supervisor and never reaches a worker. → docs/spec/reaching-the-operator.md#the-answer
+ */
+export function supervisorMark(context: EscalationContext): { goal: number; kind: string } | null {
+  const mark = context.supervisor;
+  if (typeof mark !== 'object' || mark === null) return null;
+  const { goal, kind } = mark as Record<string, unknown>;
+  if (typeof goal !== 'number' || !Number.isInteger(goal) || typeof kind !== 'string') return null;
+  return { goal, kind };
+}
+
+/** What an agent's ask adds to its escalation's context. */
+export function askContext(ask: AgentAsk | undefined): Partial<EscalationContext> {
+  if (ask === undefined) return {};
+  return {
+    ...(ask.options ? { options: ask.options } : {}),
+    ...(ask.detail ? { detail: ask.detail } : {}),
+    ...(ask.questions ? { questions: ask.questions } : {}),
+    ...(ask.whyYou ? { whyYou: ask.whyYou } : {}),
+    ...(ask.blocking ? { blocking: ask.blocking } : {}),
+    ...(ask.situation ? { situation: ask.situation } : {}),
+    ...(ask.expected ? { expected: ask.expected } : {}),
+  };
 }

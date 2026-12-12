@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { ControlUsage } from '../types.js';
 import { BareButton } from '../components/button.js';
 
-// → docs/spec/17-cockpit.md#the-panes
+// → docs/spec/cockpit.md#the-panes
 
 export interface PanelTab {
   /** Also the id the tab and its panel are addressed by: `cn-tab-<id>`, `cn-pane-<id>`. */

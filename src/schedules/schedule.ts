@@ -2,7 +2,7 @@ import type { Job, JobSchedule, Task } from '../types.js';
 import { isActiveTask } from '../tasks.js';
 import { nextCronRun } from './cron.js';
 
-// → docs/spec/08-planning.md
+// → docs/spec/planning.md
 
 export function nextRunAfter(cron: string, after: Date): string | null {
   return nextCronRun(cron, after)?.toISOString() ?? null;

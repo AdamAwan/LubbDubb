@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
  * actually load-bearing and `web:build`'s own per-chunk sizes are what settles
  * whether a new one is.
  *
- * Order is load-bearing: see docs/spec/19-development.md#the-chunks.
+ * Order is load-bearing: see docs/spec/development.md#the-chunks.
  *
  * Only `.ts`/`.tsx` are matched. `main.tsx` imports `styles.css`, `console.css`
  * and `theme.css` in that order and the last is written to override the first
@@ -54,7 +54,7 @@ export default defineConfig(({ mode }) => ({
         // opening — would instead fail *mid-session* against a `web/dist` rebuilt
         // underneath it, where a whole-graph fetch fails at load and one reload
         // fixes it. That is the staleness story the SPA fallback already tells
-        // (docs/spec/16-http-api.md#the-spa-fallback), and it is worth keeping to
+        // (docs/spec/http-api.md#the-spa-fallback), and it is worth keeping to
         // one.
         //
         // What the cut buys is a cache that survives an upgrade — a cockpit change

@@ -12,7 +12,6 @@ import { authRefusalHint, createAuthThrottle, describeAuthAttempt, guardRequest,
 import { debugLog } from '../debug.js';
 import type { RouteContext, RouteModule } from './routes/context.js';
 import { register as registerAgents } from './routes/agents.js';
-import { register as registerAllowance } from './routes/allowance.js';
 import {
   artifactSignerFor,
   attachmentSignerFor,
@@ -24,19 +23,21 @@ import {
   register as registerArtifacts,
 } from './routes/artifacts.js';
 import { register as registerControl } from './routes/control.js';
-import { register as registerEjections } from './routes/ejections.js';
 import { register as registerDiscussions } from './routes/discussions.js';
 import { register as registerEscalations } from './routes/escalations.js';
 import { register as registerFaultReports } from './routes/faultReports.js';
 import { register as registerFeatures } from './routes/features.js';
 import { register as registerHumanTasks } from './routes/humanTasks.js';
+import { register as registerInsights } from './routes/insights.js';
 import { register as registerHandled } from './routes/handled.js';
+import { register as registerInbox } from './routes/inbox.js';
 import { register as registerListen } from './routes/listen.js';
 import { register as registerIssues } from './routes/issues.js';
+import { register as registerCooldowns } from './routes/cooldowns.js';
 import { register as registerJobs } from './routes/jobs.js';
 import { register as registerLocalRun } from './routes/localRun.js';
+import { register as registerLocalQueue } from './routes/localQueue.js';
 import { register as registerLocalValidation } from './routes/localValidation.js';
-import { register as registerMcpUsage } from './routes/mcpUsage.js';
 import { register as registerPlugin } from './routes/plugin.js';
 import { register as registerPets } from './routes/pets.js';
 import { register as registerPool } from './routes/pool.js';
@@ -45,14 +46,15 @@ import { register as registerPrDescriptions } from './routes/prDescriptions.js';
 import { register as registerPrs } from './routes/prs.js';
 import { register as registerReadings } from './routes/readings.js';
 import { register as registerRemoteValidation } from './routes/remoteValidation.js';
-import { register as registerReliability } from './routes/reliability.js';
-import { register as registerApiErrors } from './routes/apiErrors.js';
 import { register as registerAppErrors } from './routes/appErrors.js';
-import { register as registerThroughput } from './routes/throughput.js';
 import { register as registerBotPrs } from './routes/botPrs.js';
 import { register as registerSetup } from './routes/setup.js';
 import { register as registerSchedules } from './routes/schedules.js';
-import { register as registerSpend } from './routes/spend.js';
+import { register as registerSupervisor } from './routes/supervisor.js';
+import { register as registerPriorities } from './routes/priorities.js';
+import { register as registerStandups } from './routes/standups.js';
+import { register as registerSignals } from './routes/signals.js';
+import { register as registerSourceReads } from './routes/sourceReads.js';
 import { register as registerTickets } from './routes/tickets.js';
 import { register as registerUpgrade } from './routes/upgrade.js';
 import { register as registerUpstreamFiling } from './routes/upstreamFiling.js';
@@ -63,30 +65,30 @@ import { register as registerWatches } from './routes/watches.js';
 import { register as registerValidation } from './routes/validation.js';
 import { register as registerWork } from './routes/work.js';
 
-// → docs/spec/16-http-api.md#shape
+// → docs/spec/http-api.md#shape
 
 const ROUTE_MODULES: RouteModule[] = [
   registerState,
   registerAgents,
-  registerAllowance,
-  registerApiErrors,
   registerAppErrors,
   registerArtifacts,
   registerBotPrs,
   registerControl,
+  registerCooldowns,
   registerDiscussions,
-  registerEjections,
   registerEscalations,
   registerFaultReports,
   registerFeatures,
   registerHandled,
   registerHumanTasks,
+  registerInsights,
+  registerInbox,
   registerIssues,
   registerJobs,
   registerListen,
   registerLocalRun,
+  registerLocalQueue,
   registerLocalValidation,
-  registerMcpUsage,
   registerPlugin,
   registerPets,
   registerPool,
@@ -95,12 +97,14 @@ const ROUTE_MODULES: RouteModule[] = [
   registerPrs,
   registerReadings,
   registerRemoteValidation,
-  registerReliability,
-  registerThroughput,
   registerSchedules,
   registerSetup,
-  registerSpend,
   registerStacks,
+  registerSupervisor,
+  registerPriorities,
+  registerStandups,
+  registerSignals,
+  registerSourceReads,
   registerTickets,
   registerUpgrade,
   registerUpstreamFiling,
@@ -149,7 +153,10 @@ function installFailureHandling(app: FastifyInstance, system: System): void {
 async function serveCockpitBuild(app: FastifyInstance): Promise<void> {
   const distDir = resolve(process.cwd(), 'web/dist');
   if (existsSync(distDir)) {
-    await app.register(fastifyStatic, { root: distDir });
+    await app.register(fastifyStatic, {
+      root: distDir,
+      setHeaders: (res, path) => res.header('cache-control', cockpitCacheControl(path)),
+    });
     app.setNotFoundHandler((req, reply) => {
       if (!wantsAppShell(req.url)) return reply.code(404).send({ error: 'not found' });
       return reply.sendFile('index.html');
@@ -176,7 +183,7 @@ function installCaptureLinks(system: System, artifactKey: Buffer | null): void {
   // The one link the harness puts somewhere it cannot reach. The desk is built before this app is, so
   // the signer is installed rather than constructed — and a deployment that has declared no address
   // for itself gets a comment carrying the prose alone.
-  // → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+  // → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
   const linkBase = system.config.remoteValidation.captureLinkBase;
   if (linkBase !== null) {
     const sign = artifactKey ? remoteCaptureLinkSignerFor(artifactKey) : null;
@@ -273,6 +280,10 @@ export async function buildApp(system: System): Promise<BuiltApp> {
     tokenPath: auth?.source === 'minted' ? auth.path : null,
     apiUrl: url,
   };
+}
+
+export function cockpitCacheControl(path: string): string {
+  return /[\\/]assets[\\/][^\\/]+$/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache';
 }
 
 export function wantsAppShell(url: string): boolean {

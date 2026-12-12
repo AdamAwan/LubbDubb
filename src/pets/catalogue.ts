@@ -1,6 +1,6 @@
 import type { PetActionKind, PetRarity, PetSpecies, PetStage } from '../types.js';
 
-// → docs/spec/22-pets.md
+// → docs/spec/pets.md
 
 export const SPECIES: Record<PetSpecies, { rarity: PetRarity; display: string; growth: number }> = {
   pip: { rarity: 'common', display: 'Pip', growth: 1 },

@@ -1,7 +1,7 @@
 import type { ErrorRecorder } from '../errorLog.js';
 import type { AreaPathTree } from './placement.js';
 
-// → docs/spec/06-issue-pickup.md
+// → docs/spec/issue-pickup.md
 
 interface AreaPathSource {
   listAreaPaths(): Promise<AreaPathTree | null>;

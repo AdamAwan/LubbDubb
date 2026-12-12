@@ -2,7 +2,7 @@ import type { FeatureSummary, IssueState, TrackerItem } from '../types.js';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const TICKET_COLUMNS: ColumnMigrations = {
   tracker_items: {
@@ -125,11 +125,12 @@ export class TicketStore {
       }
 
       if (live.length > 0) {
-        const stmt = this.ctx.db.prepare(
-          `UPDATE tracker_items SET tracking='frozen', updated_at=?
-           WHERE tracking='live' AND number NOT IN (${live.map(() => '?').join(',')})`,
-        );
-        stmt.run(ts, ...live.map((f) => f.number));
+        this.ctx
+          .prep(
+            `UPDATE tracker_items SET tracking='frozen', updated_at=?
+             WHERE tracking='live' AND number NOT IN (SELECT value FROM json_each(?))`,
+          )
+          .run(ts, JSON.stringify(live.map((f) => f.number)));
       }
 
       mark.run(newest, ts, ts);

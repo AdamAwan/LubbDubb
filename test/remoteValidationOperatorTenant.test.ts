@@ -14,12 +14,13 @@ import { watchRow } from '../src/environments/fakeObserver.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { resolveTenant, type OperatorTenants } from '../src/validation/remote/tenants.js';
-import { loadConfig, loadConfigFromText, projectConfigLayer } from '../src/config/config.js';
+import { loadConfigFromText, projectConfigLayer } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { queryDigest } from '../src/store/remoteValidation.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { StateQueryInput } from '../src/types.js';
 
-// → docs/spec/36-remote-validation.md#an-operators-own-tenant
+// → docs/spec/remote-validation.md#an-operators-own-tenant
 
 const NOW = Date.parse('2026-09-30T12:00:00.000Z');
 const LANDED = 'aaaaaaa1111111111111111111111111111111aa';
@@ -63,7 +64,7 @@ test('the variable, where set, still wins — env over the config file, as every
     operatorTenants: { hallway: 'adam' },
   });
   assert.equal(resolved.value, 'from-the-shell');
-  assert.equal(resolved.standing.tenant, '$LUBBDUBB_VALIDATION_TENANT');
+  assert.equal(resolved.standing.tenant, 'from-the-shell', 'and a variable’s value is a name too');
 });
 
 test('neither set blocks, naming the key and the variable, and inventing nothing', () => {

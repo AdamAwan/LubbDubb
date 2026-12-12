@@ -21,7 +21,7 @@ import {
 import type { PoolFetchedDocument, PoolTransport } from '../../pool/transport.js';
 import type { PoolDocument } from '../../types.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export class GitPoolTransport implements PoolTransport {
   readonly id = 'pool:git';

@@ -22,7 +22,7 @@ import {
   type BriefEntry,
 } from './riskBrief.js';
 
-// → docs/spec/37-bot-prs.md#the-risk-summary
+// → docs/spec/bot-prs.md#the-risk-summary
 
 export const RISK_BATCH_LIMIT = 20;
 

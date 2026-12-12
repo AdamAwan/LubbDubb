@@ -2,7 +2,7 @@ import type { LESSON_FIXES } from '../lessons/fixes.js';
 import type { RemedyCause, RemedyGuard, RemedyKind } from './remedies.js';
 import type { PrState } from './world.js';
 
-// → docs/spec/41-repo-lessons.md#the-record-and-the-desk
+// → docs/spec/repo-lessons.md#the-record-and-the-desk
 
 export type LessonDraftStatus =
   'pending' | 'dispatched' | 'pr-open' | 'adopted' | 'declined' | 'filed' | 'nothing' | 'unanswered';

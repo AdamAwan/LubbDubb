@@ -4,7 +4,6 @@ import type {
   SetupPayload,
   TaskSummary,
   AgentFlag,
-  EjectionView,
   OrphanedWork,
   Escalation,
   Proposal,
@@ -14,7 +13,6 @@ import type {
   TicketStateFilter,
   TicketTrackingFilter,
   TicketWatchFilter,
-  InsightsWindow,
   GoalAgentsPayload,
 } from '../types.js';
 import { needsYouOf } from './needsYou.js';
@@ -24,19 +22,20 @@ import { goalOfOrigin } from './goalRefs.js';
 import type { GoalPageView, GoalTab } from './goalPage.js';
 import { buildPrPage } from './prPage.js';
 import type { PrPageView } from './prPage.js';
-import type { ConfigTab, ConsolePanel, ConsoleTab, InsightsScope, InsightsView } from '../cockpit/actions.js';
+import type { ConfigTab, ConsolePanel, ConsoleTab } from '../cockpit/actions.js';
 import type {
   ErrorsShow,
   ErrorsSort,
   FeatureDensity,
   FeatureMode,
+  WatchFilter,
   FeaturePrFilter,
   FeatureSort,
-  OverviewShape,
   Place,
 } from '../cockpit/place.js';
+import type { OrchView, SourceView, SupervisorView } from '../cockpit/orchPlace.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 export interface CockpitView {
   state: AppState;
@@ -46,8 +45,6 @@ export interface CockpitView {
 
   crashed: OrphanedWork[];
   live: Agent[];
-  deskRuns: DeskRun[];
-  ejected: EjectionView[];
   readying: ReadyingAction[];
   upNext: QueueItem[];
   past: Agent[];
@@ -83,16 +80,25 @@ export interface CockpitView {
   featureDensity: FeatureDensity;
   featureClosed: boolean;
   petsBlended: boolean;
-  workRow: string | null;
-  workLater: boolean;
   errorsBand: string | null;
   errorsSteady: boolean;
   errorsSort: ErrorsSort;
   errorsShow: ErrorsShow;
   errorsText: string | null;
-  overviewShape: OverviewShape;
   featureMode: FeatureMode;
+  watchFilter: WatchFilter;
   featurePrs: FeaturePrFilter;
+  feedGoal: number | null;
+  orchView: OrchView;
+  orchCycle: string | null;
+  orchTrace: string | null;
+  supervisorView: SupervisorView;
+  supervisorSession: string | null;
+  sourceView: SourceView | null;
+  needsAsk: string | null;
+  needsFolded: boolean;
+  needsOpen: readonly string[];
+  needsShut: readonly string[];
   selectedAgent: Agent | null;
 
   lastPulseAt: number;
@@ -115,44 +121,10 @@ export interface CockpitView {
   viewingRetro: string | null;
   hatching: string | null;
   viewingScratchpad: string | null;
-  insightsView: InsightsView;
-  insightsScope: InsightsScope;
-  insightsWindow: InsightsWindow;
-  poolProject: string | null;
-  poolStep: string | null;
   sheetEnvironment: string | null;
 }
 
 const LIVE_STATUSES = ['starting', 'running', 'waiting'];
-
-export function runningAgents(agents: readonly Agent[]): number {
-  return agents.filter((a) => a.status === 'running').length;
-}
-
-export interface DeskRun {
-  checkId: string;
-  letter: string;
-  title: string;
-  originRef: string;
-  label: string;
-  claimedAt: string;
-}
-
-function buildDeskRuns(state: AppState): DeskRun[] {
-  return (state.validationChecks ?? []).flatMap((check) => {
-    if (check.claimedBy === null || check.claimedAt === null) return [];
-    return [
-      {
-        checkId: check.id,
-        letter: check.letter,
-        title: check.title,
-        originRef: check.originRef,
-        label: check.claimedBy,
-        claimedAt: check.claimedAt,
-      },
-    ];
-  });
-}
 
 interface StateInputs {
   state: AppState;
@@ -165,11 +137,6 @@ interface StateInputs {
   viewingRetro: string | null;
   hatching: string | null;
   viewingScratchpad: string | null;
-  insightsView: InsightsView;
-  insightsScope?: InsightsScope;
-  insightsWindow: InsightsWindow;
-  poolProject?: string | null;
-  poolStep?: string | null;
   sheetEnvironment?: string | null;
   selectedGoal: string | null;
   selectedPr?: number | null;
@@ -196,16 +163,25 @@ interface StateInputs {
   featureDensity?: FeatureDensity;
   featureClosed?: boolean;
   petsBlended?: boolean;
-  workRow?: string | null;
-  workLater?: boolean;
   errorsBand?: string | null;
   errorsSteady?: boolean;
   errorsSort?: ErrorsSort;
   errorsShow?: ErrorsShow;
   errorsText?: string | null;
-  overviewShape?: OverviewShape;
   featureMode?: FeatureMode;
+  watchFilter?: WatchFilter;
   featurePrs?: FeaturePrFilter;
+  feedGoal?: number | null;
+  orchView?: OrchView;
+  orchCycle?: string | null;
+  orchTrace?: string | null;
+  supervisorView?: SupervisorView;
+  supervisorSession?: string | null;
+  sourceView?: SourceView | null;
+  needsAsk?: string | null;
+  needsFolded?: boolean;
+  needsOpen?: readonly string[];
+  needsShut?: readonly string[];
 }
 
 interface Liveness {
@@ -238,7 +214,7 @@ function buildUpNext(state: AppState, live: readonly Agent[]): QueueItem[] {
   return items.filter((item) => !staffed.has(item.origin));
 }
 
-/** Everything in the view that the snapshot and the place decide. → docs/spec/17-cockpit.md#the-clock */
+/** Everything in the view that the snapshot and the place decide. → docs/spec/cockpit.md#the-clock */
 export type StateView = Omit<CockpitView, keyof Liveness>;
 
 export function buildViewModel(input: ViewInputs): CockpitView {
@@ -278,8 +254,6 @@ export function buildStateView(input: StateInputs): StateView {
 
     crashed,
     live,
-    deskRuns: buildDeskRuns(state),
-    ejected: (state.ejections ?? []).filter((e) => e.settledAt === null),
     readying: state.readying,
     upNext: buildUpNext(state, live),
     past,
@@ -320,11 +294,6 @@ function placeView(input: StateInputs) {
   return {
     consolePanel: input.consolePanel,
     tab: input.tab,
-    insightsView: input.insightsView,
-    insightsScope: input.insightsScope ?? 'mine',
-    insightsWindow: input.insightsWindow,
-    poolProject: input.poolProject ?? null,
-    poolStep: input.poolStep ?? null,
     sheetEnvironment: input.sheetEnvironment ?? null,
     collapsedFeatures: new Set(input.collapsed ?? []),
     goalTab: input.goalTab ?? null,
@@ -351,7 +320,19 @@ function ticketsView(input: StateInputs) {
 }
 
 function workView(input: StateInputs) {
-  return { workRow: input.workRow ?? null, workLater: input.workLater ?? false };
+  return {
+    feedGoal: input.feedGoal ?? null,
+    orchView: input.orchView ?? 'cycles',
+    orchCycle: input.orchCycle ?? null,
+    orchTrace: input.orchTrace ?? null,
+    supervisorView: input.supervisorView ?? 'wakes',
+    supervisorSession: input.supervisorSession ?? null,
+    sourceView: input.sourceView ?? null,
+    needsAsk: input.needsAsk ?? null,
+    needsFolded: input.needsFolded ?? false,
+    needsOpen: input.needsOpen ?? [],
+    needsShut: input.needsShut ?? [],
+  };
 }
 
 function featuresView(input: StateInputs) {
@@ -366,8 +347,8 @@ function featuresView(input: StateInputs) {
     errorsSort: input.errorsSort ?? 'state',
     errorsShow: input.errorsShow ?? 'all',
     errorsText: input.errorsText ?? null,
-    overviewShape: input.overviewShape ?? 'cards',
     featureMode: input.featureMode ?? 'board',
+    watchFilter: input.watchFilter ?? 'all',
     featurePrs: input.featurePrs ?? 'open',
   } satisfies Partial<CockpitView>;
 }

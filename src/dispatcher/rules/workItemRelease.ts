@@ -5,13 +5,19 @@ import { partSettled, planInFlight } from '../../plans/parts.js';
 import type { Issue, PlanPart } from '../../types.js';
 import type { StageContext } from './context.js';
 
-// → docs/spec/05-dispatcher.md (rules `work-item-in-review` / `work-item-back-to-pickup`)
+// → docs/spec/dispatch.md (rules `work-item-in-review` / `work-item-back-to-pickup`)
 
-export function workItemRelease(s: StageContext, issue: Issue): ReturnType<typeof resolveIssueConclusion> | null {
+export type WorkItemReleaseVerdict =
+  { kind: 'more_work'; conclusion: ReturnType<typeof resolveIssueConclusion> } | { kind: 'replanning' } | null;
+
+export function workItemRelease(s: StageContext, issue: Issue): WorkItemReleaseVerdict {
   if (openPrForIssue(issue, s.openPrs)) return null;
   const origin = issueOrigin(issue.number);
   const plan = s.plansByOrigin.get(origin) ?? null;
-  if (plan && planInFlight(plan)) return null;
+  if (plan) {
+    if (plan.status === 'planning') return { kind: 'replanning' };
+    if (planInFlight(plan)) return null;
+  }
   const parts = plan ? (s.ctx.planParts ?? []).filter((p) => p.planId === plan.id) : [];
   const conclusion = resolveIssueConclusion(
     s.conclusions.get(origin) ?? null,
@@ -21,7 +27,7 @@ export function workItemRelease(s: StageContext, issue: Issue): ReturnType<typeo
   );
   if (conclusion.verdict !== 'more_work') return null;
   if (plan?.status === 'complete' && conclusion.at !== null && conclusion.at < finishedAt(parts)) return null;
-  return conclusion;
+  return { kind: 'more_work', conclusion };
 }
 
 function finishedAt(parts: readonly PlanPart[]): string {

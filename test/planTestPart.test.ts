@@ -198,7 +198,7 @@ test('nothing in src/plans/ or src/dispatcher/ reads coverage to decide settleme
   );
   // planIngest read it once, to hand a check the area it inherited. That join is gone: an area comes
   // from a `suite` step and from nothing else, so a `covers` entry decides nothing about what runs.
-  // → docs/spec/36-remote-validation.md#how-a-check-comes-to-have-an-area
+  // → docs/spec/remote-validation.md#how-a-check-comes-to-have-an-area
   assert.doesNotMatch(readFileSync('src/plans/planIngest.ts', 'utf8'), /\.coverage\b/);
   const parts = readFileSync('src/plans/parts.ts', 'utf8');
   const note = parts.slice(parts.indexOf('export function partDeclarationNote'));
@@ -266,6 +266,9 @@ function planRow(status: Plan['status']): Plan {
     evidence: [],
     document: null,
     watchHint: null,
+    conflicts: null,
+    featureReview: null,
+    featureCheck: null,
     statusCommentRef: null,
     createdAt: '2026-09-09T00:00:00.000Z',
     updatedAt: '2026-09-09T00:00:00.000Z',

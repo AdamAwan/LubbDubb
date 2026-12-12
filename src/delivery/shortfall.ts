@@ -4,7 +4,7 @@ import { optionalText } from '../server/validation.js';
 import type { PlanPart, PlanPartInput, ShortfallCause } from '../types.js';
 import { partHasWork } from '../plans/parts.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export const SHORTFALL_CAUSES = ['plan', 'part', 'goal'] as const;
 

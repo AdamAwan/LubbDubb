@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config/config.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { loadConfig } from './support/config.js';
+import { buildSystem, type System } from './support/system.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { FakeEnvironmentObserver, watchRow } from '../src/environments/fakeObserver.js';
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
@@ -19,7 +18,7 @@ import type { GoalWatchInput } from '../src/types.js';
  * The time bound. A watch query with none answers about the whole retention
  * period, which contains the very occurrences the work was for — so the check
  * reports the defect it fixed, for ever, and the numbers are right.
- * → docs/spec/29-post-deploy-watch.md#every-query-carries-since
+ * → docs/spec/post-merge.md#every-query-carries-since
  */
 
 const TEST_UK: EnvironmentConfig = {
@@ -58,7 +57,6 @@ function build(observer: FakeEnvironmentObserver, environments: EnvironmentConfi
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -67,7 +65,6 @@ function build(observer: FakeEnvironmentObserver, environments: EnvironmentConfi
   });
   return buildSystem(config, {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     environmentObserver: observer,
     environmentProber: new FakeEnvironmentProber(),
     gitObserver: new FakeGitObserver(),

@@ -1,5 +1,6 @@
 import type {
   DeployedHead,
+  EnvironmentDeploy,
   EnvironmentGateRelease,
   EnvironmentHealthReading,
   EnvironmentHealthState,
@@ -13,11 +14,12 @@ import type Database from 'better-sqlite3';
 import type { StoreContext } from './context.js';
 import type { ColumnMigrations } from './migrate.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const ENVIRONMENT_COLUMNS: ColumnMigrations = {
   goal_arrivals: { watched_at: 'TEXT', sheeted_at: 'TEXT' },
   goal_landings: { on_integration: 'TEXT', merged_at: 'TEXT' },
+  environment_reach: { status_since: 'TEXT' },
 };
 
 export function repairPartRefGoals(db: Database.Database): void {
@@ -97,8 +99,13 @@ export class EnvironmentStore {
   }): void {
     this.ctx
       .prep(
-        `INSERT OR REPLACE INTO environment_reach (sha, environment, status, detail, observed_at)
-         VALUES (@sha, @environment, @status, @detail, @observedAt)`,
+        `INSERT INTO environment_reach (sha, environment, status, detail, observed_at, status_since)
+         VALUES (@sha, @environment, @status, @detail, @observedAt, @observedAt)
+         ON CONFLICT(sha, environment) DO UPDATE SET
+           status_since = CASE WHEN environment_reach.status = excluded.status
+                            THEN COALESCE(environment_reach.status_since, environment_reach.observed_at)
+                            ELSE excluded.observed_at END,
+           status = excluded.status, detail = excluded.detail, observed_at = excluded.observed_at`,
       )
       .run({ ...input, observedAt: this.ctx.now() });
   }
@@ -135,7 +142,7 @@ export class EnvironmentStore {
   /**
    * Considered by `RemoteValidationDesk` — assembled, or found too old to assemble. Null means *not
    * considered yet*, which is what makes turning the feature on next month walk the history once
-   * rather than sheeting every goal that ever arrived. → docs/spec/36-remote-validation.md
+   * rather than sheeting every goal that ever arrived. → docs/spec/remote-validation.md
    */
   markArrivalSheeted(goalRef: string, environment: string): void {
     this.ctx
@@ -213,8 +220,37 @@ export class EnvironmentStore {
     }));
   }
 
-  /** A head that differs from the one held is a deploy, noticed now; the first head ever held is not. */
-  recordEnvironmentHead(environment: string, sha: string): void {
+  /**
+   * A head that differs from the one held is a deploy, noticed now; the first head ever held is not.
+   * Each head is also a row of the deploy history, carrying the release name where one was read.
+   */
+  recordEnvironmentHead(environment: string, sha: string, release: string | null = null): void {
+    this.ctx.db.transaction(() => {
+      this.recordDeploy(environment, sha, release);
+      this.writeHead(environment, sha);
+    })();
+  }
+
+  /** A head unlike the latest row's is a new row; the same head again only fills in a missing name. */
+  private recordDeploy(environment: string, sha: string, release: string | null): void {
+    const latest = this.latestDeployRow(environment);
+    if (latest !== undefined && latest.sha === sha) {
+      if (release !== null && latest.release === null)
+        this.ctx.prep(`UPDATE environment_deploys SET release = ? WHERE id = ?`).run(release, latest.id);
+      return;
+    }
+    const at = this.ctx.now();
+    const held = this.getEnvironmentHead(environment);
+    const moved = held !== null && held.sha !== sha;
+    this.ctx
+      .prep(
+        `INSERT INTO environment_deploys (environment, sha, release, observed_at, deployed_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(environment, sha, release, at, moved ? at : null);
+  }
+
+  private writeHead(environment: string, sha: string): void {
     this.ctx
       .prep(
         `INSERT INTO environment_heads (environment, sha, previous_sha, observed_at, changed_at)
@@ -228,6 +264,32 @@ export class EnvironmentStore {
            sha = excluded.sha`,
       )
       .run({ environment, sha, at: this.ctx.now() });
+  }
+
+  listEnvironmentDeploys(environment: string): EnvironmentDeploy[] {
+    const rows = this.ctx
+      .prep(`SELECT * FROM environment_deploys WHERE environment = ? ORDER BY id DESC`)
+      .all(environment) as DeployRow[];
+    return rows.map(deployOf);
+  }
+
+  /** The deploy an environment was on at `at`: the latest one read no later than it. */
+  deployAt(environment: string, at: string): EnvironmentDeploy | null {
+    const row = this.ctx
+      .prep(`SELECT * FROM environment_deploys WHERE environment = ? AND observed_at <= ? ORDER BY id DESC LIMIT 1`)
+      .get(environment, at) as DeployRow | undefined;
+    return row === undefined ? null : deployOf(row);
+  }
+
+  latestDeploy(environment: string): EnvironmentDeploy | null {
+    const row = this.latestDeployRow(environment);
+    return row === undefined ? null : deployOf(row);
+  }
+
+  private latestDeployRow(environment: string): DeployRow | undefined {
+    return this.ctx
+      .prep(`SELECT * FROM environment_deploys WHERE environment = ? ORDER BY id DESC LIMIT 1`)
+      .get(environment) as DeployRow | undefined;
   }
 
   getEnvironmentHead(environment: string): DeployedHead | null {
@@ -248,6 +310,7 @@ export class EnvironmentStore {
       status: r.status as EnvironmentReachStatus,
       detail: r.detail,
       observedAt: r.observed_at,
+      statusSince: r.status_since ?? r.observed_at,
     }));
   }
 }
@@ -302,6 +365,7 @@ interface ReachRow {
   status: string;
   detail: string | null;
   observed_at: string;
+  status_since: string | null;
 }
 
 interface HeadRow {
@@ -319,6 +383,25 @@ function headOf(r: HeadRow): DeployedHead {
     previousSha: r.previous_sha,
     observedAt: r.observed_at,
     changedAt: r.changed_at,
+  };
+}
+
+interface DeployRow {
+  id: number;
+  environment: string;
+  sha: string;
+  release: string | null;
+  observed_at: string;
+  deployed_at: string | null;
+}
+
+function deployOf(r: DeployRow): EnvironmentDeploy {
+  return {
+    environment: r.environment,
+    sha: r.sha,
+    release: r.release,
+    observedAt: r.observed_at,
+    deployedAt: r.deployed_at,
   };
 }
 

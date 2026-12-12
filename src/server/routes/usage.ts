@@ -1,52 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { absentOr } from '../../schemaErrors.js';
-import type { UsagePayload } from '../../wire.js';
 import type { SurfaceReachInput } from '../../types.js';
-import { buildOperatorInsights } from '../../insights/operatorInsights.js';
-import { buildSurfaceReach } from '../../insights/surfaceReachInsights.js';
-import { InsightsQuery, resolveWindow, sinceOrEpoch } from '../../insights/insightsWindow.js';
 import { PLACE_KEYS, USAGE_SUBJECTS, VERBS_BY_SUBJECT } from '../../usage/events.js';
 import { checked } from '../validation.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 export function register(app: FastifyInstance, { system }: RouteContext): void {
   const { store } = system;
-
-  app.get(
-    '/api/usage',
-    checked({ query: InsightsQuery }, async ({ query }) => {
-      const now = Date.now();
-      const window = resolveWindow(query.window, now, store.rateLimits.readRateLimits());
-      const since = sinceOrEpoch(window.since);
-      const plans = store.plans.listPlans();
-      return {
-        insights: buildOperatorInsights({
-          escalations: store.escalations.listEscalations(),
-          proposals: store.escalations.listProposals(),
-          humanTasks: store.humanTasks.listHumanTasks(ALL),
-          upgrade: store.upgrades.readUpgradeIntent(),
-          landings: store.landings.listStackLandings(ALL),
-          plans,
-          amendments: store.plans.listAllPlanAmendments(),
-          checks: store.validation.listAllValidationChecks(),
-          conclusions: store.verdicts.listIssueConclusions(),
-          agents: store.agents.listAgents(),
-          descriptionsWritten: store.prDescriptions.listFirstDescriptionsSince(since),
-          costEvents: store.agents.listUsageEventsSince(since),
-          window,
-          now,
-        }),
-        reach: buildSurfaceReach({
-          rows: store.surfaceReach.listSurfaceReachSince(since),
-          everLinked: store.surfaceReach.linkedSubjectsEverReached(),
-          window,
-        }),
-      } satisfies UsagePayload;
-    }),
-  );
 
   app.post(
     '/api/usage/events',
@@ -57,8 +20,6 @@ export function register(app: FastifyInstance, { system }: RouteContext): void {
     }),
   );
 }
-
-const ALL = 100_000;
 
 const BATCH_MAX = 500;
 

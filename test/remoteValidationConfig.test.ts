@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadConfig, loadConfigFromText } from '../src/config/config.js';
+import { loadConfig } from './support/config.js';
 import { CONFIG_FIELDS } from '../src/config/configFields.js';
 import { groupedTopLevelKeys } from '../src/server/runningConfig.js';
 import { validateEnvironments, type EnvironmentConfig } from '../src/environments/policy.js';
 import { stateExecutor, stateExecutors } from '../src/validation/remote/enabled.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 function temp(): string {
   return mkdtempSync(join(tmpdir(), 'lubbdubb-rv-config-'));
@@ -168,25 +168,4 @@ test('a block with no state.run is not an executor, and a named one resolves by 
   assert.equal(stateExecutor([bare, withState, production] as EnvironmentConfig[])!.name, 'acceptance');
   assert.equal(stateExecutor([bare, withState, production] as EnvironmentConfig[], 'production')!.name, 'production');
   assert.equal(stateExecutor([bare, withState] as EnvironmentConfig[], 'production'), null);
-});
-
-test('a file still setting remoteValidation.runTimeoutMs boots, warns naming it, and keeps its siblings', (t) => {
-  const warnings: string[] = [];
-  const realWarn = console.warn;
-  console.warn = (msg: string): void => void warnings.push(msg);
-  t.after(() => {
-    console.warn = realWarn;
-  });
-  const dir = temp();
-  const config = loadConfigFromText(
-    JSON.stringify({
-      repoRoot: dir,
-      projectConfigFile: join(dir, 'absent.json'),
-      remoteValidation: { runTimeoutMs: 1_800_000, tenantTimeoutMs: 123_000 },
-    }),
-    join(dir, 'lubbdubb.config.json'),
-  );
-  assert.equal(config.remoteValidation.tenantTimeoutMs, 123_000);
-  assert.ok(!Object.hasOwn(config.remoteValidation, 'runTimeoutMs'));
-  assert.ok(warnings.some((w) => w.includes('remoteValidation.runTimeoutMs') && w.includes('no longer exists')));
 });

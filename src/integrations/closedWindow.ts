@@ -1,4 +1,4 @@
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export interface ClosedPrSweep {
   readClosedSweep(): string | null;

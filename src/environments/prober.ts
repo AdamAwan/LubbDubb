@@ -1,11 +1,13 @@
 import { exec } from 'node:child_process';
 import { firstLine } from '../primitives.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export interface EnvironmentHead {
   commits: string[] | null;
   detail: string | null;
+  /** The release these commits went out as, where the prober can name one. → docs/spec/releases.md */
+  release?: string;
 }
 
 export interface EnvironmentProber {

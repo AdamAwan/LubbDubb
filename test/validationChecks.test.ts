@@ -27,7 +27,7 @@ import type {
   ValidationResourceView,
 } from '../src/wire.js';
 
-// → docs/spec/17-cockpit.md#the-validate-pane
+// → docs/spec/cockpit.md#the-validate-pane
 
 const NOW = '2025-01-01T00:00:00.000Z';
 

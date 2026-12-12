@@ -1,7 +1,7 @@
 import type { Issue, TicketRow, TicketStateFacet } from './types.js';
 import { watchBucket } from './worldBuckets.js';
 
-// → docs/spec/13-jobs-and-tickets.md
+// → docs/spec/jobs-and-tickets.md
 
 export interface BoardColumn {
   state: string;

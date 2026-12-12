@@ -7,7 +7,7 @@ import type { System } from '../../system/system.js';
 import type { Escalation } from '../../types.js';
 import type { RouteContext } from './context.js';
 
-// → docs/spec/16-http-api.md
+// → docs/spec/http-api.md
 
 function answerRefusal({ store, recovery }: System, id: string, item: Escalation | null): string | null {
   const pending = store.escalations.pendingProposalForEscalation(id);
@@ -59,7 +59,7 @@ const AcceptBody = NoteBody.extend({
   // One entry per row the operator struck out of the set they are accepting. The reason is
   // required for the same reason `validation_plan` requires a note on every call: a null with no
   // account of itself is the failure that document keeps meeting.
-  // → docs/spec/20-validation.md#declining-a-single-row
+  // → docs/spec/validation.md#declining-a-single-row
   declined: z
     .array(
       z.object(

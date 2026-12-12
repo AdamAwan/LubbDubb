@@ -47,10 +47,6 @@ test('every place round-trips through the query string', () => {
     at({ tab: 'config' }),
     at({ tab: 'config', configTab: 'prompts', configGroup: 'Agents' }),
     at({ tab: 'insights' }),
-    at({ tab: 'insights', insightsView: 'causes', insightsWindow: '24h' }),
-    at({ tab: 'insights', insightsWindow: 'all' }),
-    at({ tab: 'insights', insightsScope: 'pool' }),
-    at({ tab: 'insights', insightsScope: 'pool', insightsView: 'throughput', poolProject: 'acme-api' }),
     at({ goal: 'issue:142', goalOpen: ['signals'], goalShut: ['sequence'] }),
     at({ goal: 'issue:142', sheetEnvironment: 'acceptance' }),
     at({ tab: 'features' }),
@@ -60,10 +56,6 @@ test('every place round-trips through the query string', () => {
     at({ tab: 'features', featurePrs: 'done' }),
     at({ tab: 'features', featureDensity: 'rows' }),
     at({ tab: 'features', featureDensity: 'brief', featureCard: 900 }),
-    at({ tab: 'inflight' }),
-    at({ tab: 'inflight', workRow: 'issue:390' }),
-    at({ tab: 'inflight', workRow: 'none', workLater: true }),
-    at({ tab: 'inflight', workLater: true }),
   ];
   for (const place of places) assert.deepEqual(readPlace(placeQuery(place)), place, placeQuery(place));
 });
@@ -92,20 +84,21 @@ test('every config section the type admits round-trips through the URL', () => {
   }
 });
 
-/* The shape was `next` before it was Focus mode, and a link naming it is one
-   somebody saved or sent — so it lands on the shape, not back on Cards. */
-test('a saved link to the old overview name lands on Focus mode', () => {
-  assert.equal(readPlace('?overview=focus').overview, 'focus');
-  assert.equal(readPlace('?overview=next').overview, 'focus');
-  assert.equal(readPlace('?overview=cards').overview, 'cards');
-  assert.equal(readPlace('?overview=nonsense').overview, 'cards');
-  assert.equal(readPlace('').overview, 'cards');
+test('a saved link to a removed page lands on the surface that replaced it', () => {
+  assert.equal(readPlace('?tab=overview').tab, 'home');
+  assert.equal(readPlace('?tab=reviewers').tab, 'needs');
+  for (const panel of ['signals', 'upnext']) {
+    const place = readPlace(`?panel=${panel}`);
+    assert.equal(place.tab, 'feed', `${panel} lands on the feed`);
+    assert.equal(place.panel, null);
+  }
 });
 
-test('a value that names no destination reads as the overview', () => {
-  assert.equal(readPlace('?tab=nowhere').tab, 'overview');
+test('a value that names no destination reads as Home', () => {
+  assert.equal(readPlace('?tab=nowhere').tab, 'home');
   assert.equal(readPlace('?panel=nowhere').panel, null);
-  assert.equal(readPlace('?tab=').tab, 'overview');
+  assert.equal(readPlace('?tab=').tab, 'home');
+  assert.equal(readPlace('?tab=needs').tab, 'needs', 'Needs you is a tab like any other');
 });
 
 test('an empty parameter is an absent one', () => {
@@ -113,16 +106,16 @@ test('an empty parameter is an absent one', () => {
 });
 
 test('a place has exactly one spelling', () => {
-  const place = at({ tab: 'tickets', goal: 'issue:142', insightsView: 'trend' });
+  const place = at({ tab: 'tickets', goal: 'issue:142', ticketView: 'card' });
   assert.equal(placeQuery(readPlace(placeQuery(place))), placeQuery(place));
 });
 
 test('a goal or a pull request is read under a tab that could have led to it', () => {
   for (const tab of ['insights', 'pets', 'config']) {
-    assert.equal(readPlace(`?tab=${tab}&goal=issue:142`).tab, 'overview', `${tab} does not list goals`);
-    assert.equal(readPlace(`?tab=${tab}&pr=706`).tab, 'overview', `${tab} does not list pull requests`);
+    assert.equal(readPlace(`?tab=${tab}&goal=issue:142`).tab, 'needs', `${tab} does not list goals`);
+    assert.equal(readPlace(`?tab=${tab}&pr=706`).tab, 'needs', `${tab} does not list pull requests`);
   }
-  for (const tab of ['overview', 'tickets', 'features']) {
+  for (const tab of ['home', 'tickets', 'features']) {
     assert.equal(readPlace(`?tab=${tab}&goal=issue:142`).tab, tab, `${tab} lists goals`);
   }
   assert.equal(readPlace('?tab=insights').tab, 'insights');
@@ -145,7 +138,7 @@ test('a pull request page is a positive integer, or it is nowhere', () => {
 test('a link to the deleted backlog tab lands on the tickets tab', () => {
   assert.equal(readPlace('?tab=backlog').tab, 'tickets');
   assert.equal(readPlace('?tab=backlog&collapsed=3').collapsed[0], 3, 'and keeps the rest of the place');
-  assert.equal(readPlace('?tab=nonsense').tab, 'overview', 'a tab that never existed is still the overview');
+  assert.equal(readPlace('?tab=nonsense').tab, 'home', 'a tab that never existed is still the home tab');
 });
 
 test('a link to the retired work tab lands where its triage went', () => {
@@ -153,16 +146,16 @@ test('a link to the retired work tab lands where its triage went', () => {
   assert.equal(readPlace('?tab=work&goal=issue:142').goal, 'issue:142', 'and keeps the rest of the place');
 });
 
-/* The vivarium panel is the Pets page now. → docs/spec/22-pets.md#the-pets-page */
+/* The vivarium panel is the Pets page now. → docs/spec/pets.md#the-pets-page */
 test('a link to the retired vivarium panel lands on the Pets page', () => {
   assert.equal(readPlace('?panel=pets').tab, 'pets');
   assert.equal(readPlace('?panel=pets').panel, null, 'and opens no panel over it');
   assert.equal(readPlace('?panel=pets&hatch=pet_7f2a1c').hatch, 'pet_7f2a1c', 'and keeps the egg it was opening');
 });
 
-test('links to the retired obstacle, knowledge, findings and lessons surfaces land on the overview', () => {
+test('links to the retired obstacle, knowledge, findings and lessons surfaces land on the home tab', () => {
   for (const query of ['?tab=obstacles', '?tab=knowledge', '?panel=knowledge', '?panel=findings', '?panel=lessons']) {
-    assert.equal(readPlace(query).tab, 'overview', query);
+    assert.equal(readPlace(query).tab, 'home', query);
     assert.equal(readPlace(query).panel, null, `${query} opens no panel`);
   }
   assert.equal(
@@ -195,6 +188,18 @@ test('folded features round-trip, deduplicated and sorted', () => {
 test('no folded feature writes no parameter', () => {
   assert.equal(placeQuery(at({ collapsed: [] })), '');
   assert.deepEqual(readPlace('?collapsed=').collapsed, []);
+});
+
+test('a goal opened onto Needs you shuts the layer it was opened from; elsewhere it leaves it', () => {
+  const layered = { panel: 'faults' as const, agent: 'a1', retro: 'issue:1', scratchpad: 'issue:2' };
+  const onNeeds = goalMove(at({ tab: 'needs', ...layered }), 'issue:988');
+  assert.deepEqual(
+    [onNeeds.panel, onNeeds.agent, onNeeds.retro, onNeeds.scratchpad],
+    [null, null, null, null],
+    'the page is drawn over Needs you, so nothing is left on top of it',
+  );
+  const onTickets = goalMove(at({ tab: 'tickets', ...layered }), 'issue:988');
+  assert.equal(onTickets.panel, undefined, 'on Tickets the goal page replaces the tab and the panel stays');
 });
 
 test('a hand-edited fold list drops what is not an issue number', () => {
@@ -329,6 +334,7 @@ test('a pane and its folds belong to the goal they were picked on, and do not fo
   assert.deepEqual(next.goalOpen, []);
   assert.deepEqual(next.goalShut, []);
   assert.equal(next.goal, 'issue:988');
+  assert.equal(next.supervisorSession, null, 'a session read belongs to its own goal');
 
   assert.deepEqual(goalMove(reading, null), { goal: null, pr: null }, 'closing a goal page changes nothing else');
 });
@@ -339,56 +345,29 @@ test('a hand-edited fold list drops a section that does not exist', () => {
   assert.deepEqual(place.goalShut, ['signals']);
 });
 
-/* The pool is a scope rather than a tab, and six of the ten readings are ones a
-   fleet only holds about itself. → docs/spec/17-cockpit.md#just-me-or-the-pool */
-test('the pool scope carries only the tabs the pool can answer', () => {
-  for (const view of ['economics', 'causes', 'throughput', 'trend', 'usage']) {
-    const place = readPlace(`?tab=insights&scope=pool&view=${view}`);
-    assert.equal(place.insightsScope, 'pool');
-    assert.equal(place.insightsView, view);
+/* Insights is one page with no window and no scope, so a link saved from the
+   tabs it replaced lands on that page. → docs/spec/insights.md#the-page */
+test('an old Insights link lands on the one page and writes none of its old parameters', () => {
+  for (const search of [
+    '?tab=insights&view=causes',
+    '?tab=insights&scope=pool&view=trend&step=pr-review-comment',
+    '?tab=insights&win=24h',
+    '?tab=insights&scope=pool&project=acme-api',
+    '?tab=insights&view=pool',
+  ]) {
+    const place = readPlace(search);
+    assert.equal(place.tab, 'insights', search);
+    assert.equal(placeQuery(place), '?tab=insights', search);
   }
-  for (const view of ['allowance', 'reliability', 'mcp']) {
-    const place = readPlace(`?tab=insights&scope=pool&view=${view}`);
-    assert.equal(place.insightsScope, 'pool');
-    assert.equal(place.insightsView, 'economics', `${view} is not a pool reading and must not be representable`);
-  }
 });
 
-test('the pool trend’s step survives the address bar', () => {
-  const place = readPlace('?tab=insights&scope=pool&view=trend&step=pr-review-comment');
-  assert.equal(place.poolStep, 'pr-review-comment');
-  assert.match(placeQuery(place), /step=pr-review-comment/);
-  assert.equal(readPlace('?tab=insights&scope=pool&view=trend').poolStep, null);
-});
-
-test('a link to the retired Pool tab lands on the pool scope', () => {
-  const place = readPlace('?tab=insights&view=pool');
-  assert.equal(place.insightsScope, 'pool');
-  assert.equal(place.insightsView, 'economics');
-});
-
-/* Work mix asked Economics' own question of the same payload, so it is two
-   sections of that tab. → docs/spec/17-cockpit.md#one-tab-one-question */
-test('a link to the retired Work mix tab lands on Economics', () => {
-  const place = readPlace('?tab=insights&view=mix');
-  assert.equal(place.insightsView, 'economics');
-  assert.equal(place.insightsScope, 'mine');
-});
-
-test('the Tickets layout and the Insights tab do not share a key', () => {
-  const place = at({ tab: 'insights', insightsView: 'reliability', ticketView: 'card' });
+test('the Tickets layout survives a move to Insights', () => {
+  const place = at({ tab: 'insights', ticketView: 'card' });
   const back = readPlace(placeQuery(place));
-  assert.equal(back.insightsView, 'reliability');
+  assert.equal(back.tab, 'insights');
   assert.equal(back.ticketView, 'card');
 });
 
-test('the Work tab keeps its open row and the not-in-flight fold on the address bar', () => {
-  assert.equal(
-    placeQuery(at({ tab: 'inflight', workRow: 'issue:390', workLater: true })),
-    '?tab=inflight&row=issue%3A390&later=1',
-  );
-  assert.deepEqual(
-    readPlace('?tab=inflight&row=issue:390&later=1'),
-    at({ tab: 'inflight', workRow: 'issue:390', workLater: true }),
-  );
+test('a saved link to the retired Work tab lands on Needs you, whose line took its place', () => {
+  assert.equal(readPlace('?tab=inflight&row=issue:390&later=1').tab, 'needs');
 });

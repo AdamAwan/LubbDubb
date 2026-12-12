@@ -1,7 +1,7 @@
 import type { PrApproval } from '../../types.js';
 import type { GhReview } from './githubApi.js';
 
-// → docs/spec/15-integrations.md, docs/spec/07-pull-requests.md#what-a-merge-ask-shows
+// → docs/spec/integrations.md, docs/spec/pull-requests.md#what-a-merge-ask-shows
 
 export function viewerApproved(reviews: GhReview[], viewer: string): boolean {
   return viewer !== '' && standingApprovals(reviews).some((a) => a.by === viewer);
@@ -27,4 +27,22 @@ export function standingApprovals(reviews: GhReview[]): PrApproval[] {
   return latestVerdicts(reviews)
     .filter((r) => r.state === 'APPROVED')
     .map((r) => ({ by: r.reviewerLogin, at: r.submittedAt ?? undefined }));
+}
+
+function standingChangeRequests(reviews: GhReview[]): PrApproval[] {
+  return latestVerdicts(reviews)
+    .filter((r) => r.state === 'CHANGES_REQUESTED')
+    .map((r) => ({ by: r.reviewerLogin, at: r.submittedAt ?? undefined }));
+}
+
+export function reviewStanding(reviews: GhReview[]): {
+  approved: boolean;
+  approvals: PrApproval[];
+  changesRequested: PrApproval[];
+} {
+  return {
+    approved: computeApproved(reviews),
+    approvals: standingApprovals(reviews),
+    changesRequested: standingChangeRequests(reviews),
+  };
 }

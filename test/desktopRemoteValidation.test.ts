@@ -9,9 +9,8 @@ import { FakeEnvironmentObserver, watchRow } from '../src/environments/fakeObser
 import { FakeEnvironmentProber } from '../src/environments/fakeProber.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { queryDigest } from '../src/store/remoteValidation.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
 import { buildDesktopTools } from '../src/mcp/desktopTools.js';
 import { DESKTOP_TOOL_NAMES, MCP_TOOL_NAMES } from '../src/mcp/names.js';
@@ -21,7 +20,7 @@ import type { StateQueryInput } from '../src/types.js';
 
 /*
  * Remote validation from the operator's own Claude Code: the plugin asks the harness to run a
- * tenant's checks, and never runs them itself. → docs/spec/11-mcp-tools.md#remote-validation-from-the-desktop
+ * tenant's checks, and never runs them itself. → docs/spec/tool-channel.md#remote-validation-from-the-desktop
  *
  * Every fake a `validate` block reaches is injected — the defaults spawn the project's own scripts.
  */
@@ -66,7 +65,6 @@ function bench(): Bench {
       auth: { enabled: false } as never,
       labelPrefix: '',
       dbPath: ':memory:',
-      agentMode: 'raw',
       repoRoot: dir,
       deskRoot: join(dir, 'desk'),
       worktreeRoot: join(dir, 'wt'),
@@ -75,7 +73,6 @@ function bench(): Bench {
     }),
     {
       worktrees: new FakeWorktreeManager(),
-      backend: new FakePtyBackend(),
       stateReader: new FakeStateReader({
         [`${QUERY.id}:presence`]: JSON.stringify([watchRow(QUERY.id, { id: 1 })]),
         [`${QUERY.id}:state`]: JSON.stringify([]),
@@ -219,6 +216,44 @@ test('a reseed is refused until the tenant it destroys is typed back, then the h
       b.tenants.asked.map((a) => a.call),
       ['reseed'],
     );
+  } finally {
+    b.system.store.close();
+  }
+});
+
+test('cancel from the desktop ends only the named goal’s own run, never whichever holds the tenant', async () => {
+  const b = bench();
+  try {
+    seed(b.system);
+    b.system.store.remoteValidation.beginRemoteRun({
+      goalRef: 'issue:12',
+      environment: 'acceptance',
+      tenant: 'validation-customer-1',
+      startedSha: DEPLOYED,
+    });
+    b.system.store.remoteValidation.beginRemoteRun({
+      goalRef: 'issue:13',
+      environment: 'acceptance',
+      tenant: 'validation-customer-2',
+      startedSha: DEPLOYED,
+    });
+
+    const cancelled = await b.call('remote_validation_run', { issue: 12, environment: 'acceptance', action: 'cancel' });
+    assert.equal(cancelled.isError, false, String(cancelled.json.error));
+    assert.equal(b.system.store.remoteValidation.liveRemoteRun('acceptance', 'validation-customer-1'), null);
+    assert.equal(
+      b.system.store.remoteValidation.liveRemoteRun('acceptance', 'validation-customer-2')?.goalRef,
+      'issue:13',
+      '#13’s run is untouched',
+    );
+
+    const nothingLeft = await b.call('remote_validation_run', {
+      issue: 12,
+      environment: 'acceptance',
+      action: 'cancel',
+    });
+    assert.equal(nothingLeft.isError, true);
+    assert.match(String(nothingLeft.json.error), /no run is live/);
   } finally {
     b.system.store.close();
   }

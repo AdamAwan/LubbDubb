@@ -1,7 +1,7 @@
 import type { PlanPart } from '../types.js';
 import { issueOriginId } from '../issueOrigins.js';
 
-// → docs/spec/17-cockpit.md#the-setting-beside-the-act
+// → docs/spec/tool-channel.md#the-card
 
 /** The parts a plan still has: every one but those retired when the plan was redrawn. */
 export function liveParts(parts: readonly PlanPart[]): PlanPart[] {

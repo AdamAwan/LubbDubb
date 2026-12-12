@@ -4,7 +4,7 @@ import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/11-mcp-tools.md, docs/spec/37-bot-prs.md#when-ci-fails-on-one
+// → docs/spec/tool-channel.md, docs/spec/bot-prs.md#when-ci-fails-on-one
 
 const DependencyOutcomeArgs = z.object({
   outcome: z

@@ -5,8 +5,9 @@ import type {
   DiscussionKind,
   DiscussionSubjectKind,
 } from '../types.js';
+import { INBOX_PRIVATE_AUTHOR } from './entries.js';
 
-// → docs/spec/40-discussions.md#the-file
+// → docs/spec/discussions.md#the-file
 
 const STATES: Record<DiscussionKind, readonly DiscussionEntryState[]> = {
   note: [],
@@ -143,12 +144,21 @@ function entryOf(lines: string[], block: Block): DiscussionEntry {
       answer: null,
       supersedes: [],
       unreadable: true,
+      private: false,
     };
   }
   const { body, answer } =
     parts.kind === 'question' ? splitAnswer(bodyLines) : { body: bodyLines.join('\n').trim(), answer: null };
   const supersedes = parts.kind === 'decision' ? [...body.matchAll(SUPERSEDES)].map((m) => m[1]!) : [];
-  return { ...parts, heading, body, answer, supersedes, unreadable: false };
+  return {
+    ...parts,
+    heading,
+    body,
+    answer,
+    supersedes,
+    unreadable: false,
+    private: parts.author === INBOX_PRIVATE_AUTHOR,
+  };
 }
 
 function scalar(raw: string): string | null {
@@ -291,10 +301,10 @@ export function withMissingIds(text: string, mint: (kind: DiscussionKind) => str
   return changed ? split.lines.join('\n') : text;
 }
 
-export function restateEntry(
+function rewriteHeading(
   text: string,
   id: string,
-  state: DiscussionEntryState,
+  patch: (entry: DiscussionEntry) => { state: DiscussionEntryState | null; author: string },
   appended: string | null,
 ): string | null {
   const split = splitLines(text);
@@ -304,8 +314,7 @@ export function restateEntry(
   if (entry.unreadable || entry.date === null || entry.author === null) return null;
   const { lines } = split;
   const cr = lines[block.headingLine]!.endsWith('\r') ? '\r' : '';
-  lines[block.headingLine] =
-    formatHeading({ kind: entry.kind, state, date: entry.date, author: entry.author, id }) + cr;
+  lines[block.headingLine] = formatHeading({ kind: entry.kind, date: entry.date, id, ...patch(entry) }) + cr;
   if (appended !== null) {
     let last = block.end - 1;
     while (last > block.headingLine && bare(lines[last]!).trim() === '') last -= 1;
@@ -313,4 +322,17 @@ export function restateEntry(
     lines.splice(last + 1, 0, ...added);
   }
   return lines.join('\n');
+}
+
+export function restateEntry(
+  text: string,
+  id: string,
+  state: DiscussionEntryState,
+  appended: string | null,
+): string | null {
+  return rewriteHeading(text, id, (entry) => ({ state, author: entry.author! }), appended);
+}
+
+export function reauthorEntry(text: string, id: string, author: string): string | null {
+  return rewriteHeading(text, id, (entry) => ({ state: entry.state, author: cleanAuthor(author) }), null);
 }

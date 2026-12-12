@@ -1,3 +1,4 @@
+import { ListenRouteProvider } from './components/listenRoute.js';
 import { UnauthorizedError } from './api.js';
 import { useCockpit } from './cockpit/useCockpit.js';
 import { ConsoleRoot } from './console/ConsoleRoot.js';
@@ -14,7 +15,7 @@ import type { CockpitActions } from './cockpit/actions.js';
 import { isProposed } from './view/watchChecks.js';
 import { useAgentOutput } from './cockpit/liveFeed.js';
 
-// → docs/spec/17-cockpit.md
+// → docs/spec/cockpit.md
 
 function LockedOut({ error }: { error: UnauthorizedError }) {
   return (
@@ -55,26 +56,31 @@ export function App() {
       openPr={(prNumber) => status.actions.selectPr(prNumber)}
       hasPr={(prNumber) => hasPrPage(state, prNumber)}
     >
-      <ConsoleRoot view={status.view} actions={status.actions} />
-      <ViewedPlan view={status.view} actions={status.actions} />
-      {openAgent && <OpenAgent agent={openAgent} view={status.view} actions={status.actions} />}
-      {status.view.viewingRetro && (
-        <RetroModal issueRef={status.view.viewingRetro} onClose={() => status.actions.viewRetro(null)} />
-      )}
-      {/* The collection goes in whole and the modal finds its own pet in it. A
+      <ListenRouteProvider state={state.listener.state} send={status.actions.listenSend}>
+        <ConsoleRoot view={status.view} actions={status.actions} />
+        <ViewedPlan view={status.view} actions={status.actions} />
+        {openAgent && <OpenAgent agent={openAgent} view={status.view} actions={status.actions} />}
+        {status.view.viewingRetro && (
+          <RetroModal issueRef={status.view.viewingRetro} onClose={() => status.actions.viewRetro(null)} />
+        )}
+        {/* The collection goes in whole and the modal finds its own pet in it. A
           conditional here would unmount the ceremony the first time a snapshot
           arrived without that row, and a remount starts the wobble again. */}
-      {status.view.hatching !== null && (
-        <HatchModal
-          petId={status.view.hatching}
-          pets={state.pets?.pets ?? []}
-          onOpen={(id) => status.actions.openPet(id)}
-          onClose={() => status.actions.hatchEgg(null)}
-        />
-      )}
-      {status.view.viewingScratchpad && (
-        <ScratchpadModal issueRef={status.view.viewingScratchpad} onClose={() => status.actions.viewScratchpad(null)} />
-      )}
+        {status.view.hatching !== null && (
+          <HatchModal
+            petId={status.view.hatching}
+            pets={state.pets?.pets ?? []}
+            onOpen={(id) => status.actions.openPet(id)}
+            onClose={() => status.actions.hatchEgg(null)}
+          />
+        )}
+        {status.view.viewingScratchpad && (
+          <ScratchpadModal
+            issueRef={status.view.viewingScratchpad}
+            onClose={() => status.actions.viewScratchpad(null)}
+          />
+        )}
+      </ListenRouteProvider>
     </RefLinks>
   );
 }
@@ -157,12 +163,12 @@ function OpenAgent({
       onClose={() => actions.select(null)}
       onRespond={(text) => actions.respondAgent(agent.id, text)}
       onKill={() => actions.killAgent(agent.id)}
-      onEject={state.config.ejectionEnabled === false ? undefined : (reason) => actions.ejectAgent(agent.id, reason)}
       onComplete={() => actions.completeAgent(agent.id)}
       onInterrupt={() => actions.interruptAgent(agent.id)}
       onResume={() => actions.resumeAgent(agent.id)}
       profiles={state.config.profiles}
       onLift={(profile) => actions.liftAgentProfile(agent.id, profile)}
+      onTrace={agent.taskId === null ? undefined : () => actions.openTrace(`task:${agent.taskId}`)}
     />
   );
 }

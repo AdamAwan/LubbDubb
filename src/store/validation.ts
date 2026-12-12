@@ -25,7 +25,7 @@ import {
 } from './rows/validation.js';
 import { isReworded, mergeCheck } from '../validation/checkMerge.js';
 
-// → docs/spec/14-persistence.md
+// → docs/spec/store.md
 
 export const VALIDATION_COLUMNS: ColumnMigrations = {
   validation_checks: {
@@ -46,15 +46,15 @@ export const VALIDATION_COLUMNS: ColumnMigrations = {
     // check nobody ever pointed a camera at, so nothing is backfilled. A capture is **not** the
     // run's artefact URL: that one is swept on the runner's own schedule and this one outlives the
     // run, because somebody still has to look at it.
-    // → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at
+    // → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at
     capture: 'TEXT',
     // What a pass must hand back, prose, written by the check's author. Null means *no evidence was
     // demanded*, which is true of every row written before the column existed and of every check
     // whose assertion is the whole of its evidence — so nothing is backfilled, and null must never
-    // be read as "evidence was demanded and none came". → docs/spec/20-validation.md#proof
+    // be read as "evidence was demanded and none came". → docs/spec/validation.md#proof
     proof: 'TEXT',
     // Why the check is the right proof, one line. Null reads as none written, which is true of every
-    // row from before the column and needs no backfill. → docs/spec/20-validation.md#rationale
+    // row from before the column and needs no backfill. → docs/spec/validation.md#rationale
     rationale: 'TEXT',
   },
   validation_resources: {},
@@ -63,7 +63,7 @@ export const VALIDATION_COLUMNS: ColumnMigrations = {
   // `released_at` arrived with the acceptance gate. Null on a row written before it means "authored
   // and never proposed", which the gate would read as a set still waiting on an operator — every
   // deployment's live sets held at once. `releaseValidationPlansFromBeforeTheGate` is the backfill,
-  // gated on this report. → docs/spec/14-persistence.md#when-a-null-means-something
+  // gated on this report. → docs/spec/store.md#when-a-null-means-something
   validation_plans: { released_at: 'TEXT' },
 };
 
@@ -246,7 +246,7 @@ export class ValidationStore {
    * The plan document's half of the goal's validation plan: prose intent, written before the code
    * exists, binding nothing. It is handed to the validation planner as input and read by an operator
    * at the approval gate. Writing it never touches the authoring half — a replan re-states an intent
-   * and does not un-write a check set. → docs/spec/20-validation.md#the-document-block
+   * and does not un-write a check set. → docs/spec/validation.md#the-document-block
    */
   recordValidationHint(originRef: string, hint: string | null): ValidationPlanRecord {
     const ts = this.ctx.now();
@@ -265,7 +265,7 @@ export class ValidationStore {
    * why nothing was worth running. The `authored_at` stamp is what sheet assembly waits on, which is
    * why it is written even for an empty set: null with no account of itself is indistinguishable
    * from a planner that never ran, and a sheet assembled on that reads as a misconfiguration and is
-   * not one. → docs/spec/20-validation.md#when-the-check-set-is-written
+   * not one. → docs/spec/validation.md#when-the-check-set-is-written
    */
   recordValidationAuthoring(
     originRef: string,
@@ -288,16 +288,14 @@ export class ValidationStore {
    * the rows and the note; this is the press that lets anything read them as work — sheet assembly,
    * and rule `validate-check`. A set that is not authored cannot be released, so a call on one
    * answers null rather than stamping a release over nothing.
-   * → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work
+   * → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work
    */
   releaseValidationPlan(originRef: string): ValidationPlanRecord | null {
     const record = this.getValidationPlanRecord(originRef);
     if (record === null || record.authoredAt === null) return null;
     if (record.releasedAt !== null) return record;
     const ts = this.ctx.now();
-    this.ctx.db
-      .prepare(`UPDATE validation_plans SET released_at=?, updated_at=? WHERE origin_ref=?`)
-      .run(ts, ts, originRef);
+    this.ctx.prep(`UPDATE validation_plans SET released_at=?, updated_at=? WHERE origin_ref=?`).run(ts, ts, originRef);
     return this.getValidationPlanRecord(originRef);
   }
 
@@ -306,14 +304,14 @@ export class ValidationStore {
    * They are the account of what was refused and the next planner's starting point — `ingestValidation`
    * merges on `id`, so a re-authored set amends them rather than doubling them. Nothing was ever
    * released, so nobody is halfway through the set this clears the stamp on.
-   * → docs/spec/20-validation.md#when-an-operator-sends-a-check-set-back
+   * → docs/spec/validation.md#when-an-operator-sends-a-check-set-back
    */
   withdrawValidationAuthoring(originRef: string): ValidationPlanRecord | null {
     const record = this.getValidationPlanRecord(originRef);
     if (record === null || record.authoredAt === null) return null;
     const ts = this.ctx.now();
-    this.ctx.db
-      .prepare(`UPDATE validation_plans SET authored_at=NULL, released_at=NULL, updated_at=? WHERE origin_ref=?`)
+    this.ctx
+      .prep(`UPDATE validation_plans SET authored_at=NULL, released_at=NULL, updated_at=? WHERE origin_ref=?`)
       .run(ts, originRef);
     return this.getValidationPlanRecord(originRef);
   }
@@ -529,7 +527,7 @@ export class ValidationStore {
  * at once — sheets stop assembling and `validate-check` stops dispatching, with nothing red. Gated on
  * `ensureColumns`' report of having just added the column, because a pass on every boot would release
  * the set an operator is being asked about right now.
- * → docs/spec/14-persistence.md#when-a-null-means-something
+ * → docs/spec/store.md#when-a-null-means-something
  */
 export function releaseValidationPlansFromBeforeTheGate(db: Database.Database): void {
   db.prepare(

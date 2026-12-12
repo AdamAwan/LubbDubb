@@ -7,11 +7,10 @@ import { buildApp } from '../src/server/app.js';
 import { validateHumanTask } from '../src/mcp/humanTasks.js';
 import { MCP_TOOL_NAMES } from '../src/mcp/names.js';
 import { buildTools } from '../src/mcp/tools.js';
-import { FakePtyBackend } from '../src/pty/fakeBackend.js';
 import { FakeGitObserver } from '../src/git/fakeGitObserver.js';
 import { FakeWorktreeManager } from '../src/worktree/fakeWorktreeManager.js';
-import { buildSystem, type System } from '../src/system/system.js';
-import { loadConfig } from '../src/config/config.js';
+import { buildSystem, type System } from './support/system.js';
+import { loadConfig } from './support/config.js';
 import { Store } from '../src/store/store.js';
 import { DEFAULT_PLANNING } from '../src/plans/planning.js';
 import { ingestPlanDocument } from '../src/plans/planIngest.js';
@@ -25,7 +24,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
     auth: { enabled: false } as never,
     labelPrefix: '',
     dbPath: ':memory:',
-    agentMode: 'raw',
     deskRoot: join(dir, 'desk'),
     worktreeRoot: join(dir, 'wt'),
     heartbeatIntervalMs: 999_999,
@@ -38,7 +36,6 @@ function testConfig(overrides: Record<string, unknown> = {}) {
 function build(overrides: Record<string, unknown> = {}): System {
   return buildSystem(testConfig(overrides), {
     worktrees: new FakeWorktreeManager(),
-    backend: new FakePtyBackend(),
     gitObserver: new FakeGitObserver(),
     errorMirror: () => {},
   });
@@ -82,7 +79,12 @@ async function callTool(system: System, agent: Agent, name: string, args: Record
 test('a one-line title is the boundary, and the refusal names where the rest goes', () => {
   const ok = validateHumanTask({ title: '  Enable the staging webhook  ', detail: '  Dashboard → Developers  ' });
   assert.ok(ok.ok);
-  assert.deepEqual(ok.input, { title: 'Enable the staging webhook', detail: 'Dashboard → Developers' });
+  assert.deepEqual(ok.input, {
+    title: 'Enable the staging webhook',
+    detail: 'Dashboard → Developers',
+    whyYou: null,
+    blocking: null,
+  });
 
   const blob = validateHumanTask({ title: 'Enable the webhook\nThen check it returns 200' });
   assert.ok(!blob.ok);
@@ -180,15 +182,21 @@ test('request_human_task is advertised, and identity is structural', async () =>
   );
   assert.ok(tool, 'the tool is built, so the name and the module agree');
   const schema = tool.inputSchema as { properties: Record<string, unknown> };
-  assert.deepEqual(Object.keys(schema.properties).sort(), ['detail', 'title']);
+  assert.deepEqual(Object.keys(schema.properties).sort(), ['blocking', 'detail', 'situation', 'title', 'why_you']);
 
   const res = await callTool(system, agent, 'request_human_task', {
     title: 'Enable the staging webhook in the Stripe dashboard',
     detail: 'Dashboard → Developers → Webhooks.',
+    why_you: 'Needs a Stripe login no agent has',
+    blocking: 'The webhook part cannot be tested',
+    situation: 'Payment events never reach staging because no webhook is registered there.',
   });
   assert.equal(res.isError, false);
   const [filed] = system.store.humanTasks.listHumanTasks();
   assert.ok(filed);
+  assert.equal(filed!.whyYou, 'Needs a Stripe login no agent has');
+  assert.equal(filed!.blocking, 'The webhook part cannot be tested');
+  assert.equal(filed!.situation, 'Payment events never reach staging because no webhook is registered there.');
   assert.equal(filed!.agentId, agent.id);
   assert.equal(filed!.originRef, 'issue:12', 'the origin comes from the credential, not an argument');
   assert.match(res.text, /Nobody is dispatched/);
@@ -205,11 +213,36 @@ test('a malformed ask is refused synchronously, and nothing is written', async (
   assert.equal(system.store.humanTasks.listHumanTasks().length, 0);
 });
 
+test('an ask that does not say why a person is needed is refused, and nothing is written', async () => {
+  const system = build();
+  const agent = pickupAgent(system);
+  const res = await callTool(system, agent, 'request_human_task', { title: 'Look at the rendered screen' });
+  assert.equal(res.isError, true);
+  assert.match(res.text, /why_you is required/);
+  assert.equal(system.store.humanTasks.listHumanTasks().length, 0);
+});
+
+test('an ask that does not say what the issue is is refused, and nothing is written', async () => {
+  const system = build();
+  const agent = pickupAgent(system);
+  const res = await callTool(system, agent, 'request_human_task', {
+    title: 'Look at the rendered screen',
+    why_you: 'Only a person can judge the layout',
+  });
+  assert.equal(res.isError, true);
+  assert.match(res.text, /situation is required/);
+  assert.equal(system.store.humanTasks.listHumanTasks().length, 0);
+});
+
 test('nothing in the dispatcher reads human tasks — a standalone one blocks nothing', async () => {
   const system = build();
   system.store.world.setWorldBaseline(world([issue(12)]));
   const agent = pickupAgent(system);
-  await callTool(system, agent, 'request_human_task', { title: 'Look at the rendered screen' });
+  await callTool(system, agent, 'request_human_task', {
+    title: 'Look at the rendered screen',
+    why_you: 'Only a person can judge the layout',
+    situation: 'The new settings page renders, but no test can say whether it looks right.',
+  });
 
   const before = system.store.humanTasks.listHumanTasks();
   assert.equal(before.length, 1);
