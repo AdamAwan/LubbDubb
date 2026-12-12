@@ -154,7 +154,7 @@ outside world still has to fold the change onto the baseline itself.
 ## The one thing above the hold
 
 `runCycle` opens with a single write: `localRun.noteAlive()`, which dates the local dev environment
-this process is holding, if it is holding one ([23](../v1/23-local-runs.md#coming-back-after-a-restart)).
+this process is holding, if it is holding one ([local-runs](local-runs.md#coming-back-after-a-restart)).
 It is above everything below — the hold included — because what it records is that the **harness was
 alive on this beat**, which is true of a held pulse as much as a working one. A harness sitting on a
 recovery decision for three hours is a harness that was up for three hours; dated from the last cycle
@@ -467,7 +467,7 @@ flowchart TD
 6. **File what a delivered goal owes a person**, in the order the person does it.
 
    `validationAsks.run()` files the fixtures, reference material and accounts its validation plan says
-   it needs and the planner could not produce ([20](../v1/20-validation.md#resources)). A check is executed
+   it needs and the planner could not produce ([validation](validation.md#resources)). A check is executed
    against the delivered goal, so this is the first pulse on which that ask is one anybody can act on.
    It writes `human_tasks` rows and nothing else — no dispatch, no sink, and no rule reads what it
    writes — and is idempotent by `recordHumanTask`'s refresh, so a pulse over a goal it has already
@@ -490,7 +490,7 @@ flowchart TD
    `validate` row is still open, so run above the validation desk it would read a bench that row had
    not been filed onto yet and ask for the close on the very pulse the delivery landed — the two rows
    arriving together, which is what the sequence exists to stop.
-   → [24](../v1/24-environments.md#the-bench-asks-for-one-thing-at-a-time)
+   → [environments](environments.md#the-bench-asks-for-one-thing-at-a-time)
 
 7. **Fire due schedules** — `schedules.run()`. A recurrence whose slot has come round queues a `jobs`
    row ([jobs-and-tickets](jobs-and-tickets.md#schedules)). Positioned **above** step 8's `listQueuedJobs`, which
@@ -518,7 +518,7 @@ flowchart TD
    `environments.run(world)` sits **immediately below the graph record**, and that ordering is
    load-bearing: merge attribution walks `parentRef` up to the goal, so a graph one pulse stale
    resolves nothing for a pull request whose issue is already closed
-   ([24](../v1/24-environments.md#recording-a-landing)).
+   ([environments](environments.md#recording-a-landing)).
 
    Then the rest of the bookkeeping desks, all of them **above `decide` and above the executor**,
    and none of them in the dispatcher — for `closeOuts`' reason: each staffs nobody, holds nothing,
@@ -671,14 +671,14 @@ breaking silently:
 
 | Constraint                                         | Why                                                                                                                                                            |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `graph` → `environments`, immediately              | merge attribution walks `parentRef`, so a graph one pulse stale resolves nothing ([24](../v1/24-environments.md#recording-a-landing))                          |
-| `environments` → `remoteValidation`                | a sheet is assembled off the arrivals the environment desk records ([36](../v1/36-remote-validation.md))                                                       |
+| `graph` → `environments`, immediately              | merge attribution walks `parentRef`, so a graph one pulse stale resolves nothing ([environments](environments.md#recording-a-landing))                         |
+| `environments` → `remoteValidation`                | a sheet is assembled off the arrivals the environment desk records ([remote-validation](remote-validation.md))                                                 |
 | `environments` → `appErrors`                       | an error read is held against the head the environment desk's probe just recorded ([39](../v1/39-app-errors.md#the-deploy-window))                             |
 | `appErrors` → `appErrorTracker`                    | the tracker is searched for the groups the read just moved ([39](../v1/39-app-errors.md#the-tracker-lock))                                                     |
 | `appErrorTracker` → `appErrorTriage`               | a triage run's briefing names a returned group's tracker ticket, so it is assembled after the search for it starts ([39](../v1/39-app-errors.md#agent-triage)) |
 | `graph` → `lessons`                                | a lesson pull request's merge or close is read off the graph, and each remedy's goal is walked up it ([41](../v1/41-repo-lessons.md#the-record-and-the-desk))  |
 | `remoteValidation` → `validationReady`             | the validate row's detail carries **this** pulse's sheet                                                                                                       |
-| `validationAsks` → `validationReady` → `closeOuts` | the bench asks for one thing at a time ([24](../v1/24-environments.md#the-bench-asks-for-one-thing-at-a-time))                                                 |
+| `validationAsks` → `validationReady` → `closeOuts` | the bench asks for one thing at a time ([environments](environments.md#the-bench-asks-for-one-thing-at-a-time))                                                |
 | `plans` → `graph`                                  | the part→PR observations the reconciler just made are the ones recorded                                                                                        |
 | `prWatch` → `prWorkItems`                          | one pass says the pull request is the fleet's, the other which work item it is for                                                                             |
 

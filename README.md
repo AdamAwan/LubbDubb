@@ -405,12 +405,12 @@ and security workflows.
 [s17]: docs/v1/17-cockpit.md
 [n11]: docs/spec/needs-you.md
 [s18]: docs/spec/observability.md
-[s20]: docs/v1/20-validation.md
+[s20]: docs/spec/validation.md
 [s21]: docs/spec/self-update.md
 [s22]: docs/v1/22-pets.md
-[s23]: docs/v1/23-local-runs.md
-[s24]: docs/v1/24-environments.md
+[s23]: docs/spec/local-runs.md
+[s24]: docs/spec/environments.md
 [s25]: docs/v1/25-supply.md
 [s26]: docs/v1/26-setup.md
 [s28]: docs/v1/28-cross-fleet-pool.md
-[s29]: docs/v1/29-post-deploy-watch.md
+[s29]: docs/spec/post-merge.md#the-post-deploy-watch

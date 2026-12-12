@@ -19,7 +19,7 @@ import { fixtureSupervisorSection } from './supervisorFixtures.js';
 /**
  * The screen the staging run handed back, inlined so the fixtures need no harness behind them. On a real
  * deployment this is the signed `/validation-captures/run/...` URL the server mints for the row.
- * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+ * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
  */
 const FIXTURE_CAPTURE = `data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc2NDAnIGhlaWdodD0nMzYwJz48cmVjdCB3aWR0aD0nNjQwJyBoZWlnaHQ9JzM2MCcgZmlsbD0nI2Y0ZjVmNycvPjxyZWN0IHg9JzAnIHk9JzAnIHdpZHRoPSc2NDAnIGhlaWdodD0nNDQnIGZpbGw9JyMxZjI5MzMnLz48dGV4dCB4PScxOCcgeT0nMjknIGZvbnQtZmFtaWx5PSdzeXN0ZW0tdWksc2Fucy1zZXJpZicgZm9udC1zaXplPScxNScgZmlsbD0nI2ZmZmZmZic+SW5rd2VsbCBCb29rcyAmIzgyMTI7IHJlZnVuZCBpc3N1ZWQ8L3RleHQ+PHJlY3QgeD0nMjQnIHk9JzcyJyB3aWR0aD0nNTkyJyBoZWlnaHQ9JzcyJyBmaWxsPScjZmZmZmZmJyBzdHJva2U9JyNkNWQ5ZTAnLz48dGV4dCB4PSc0NCcgeT0nMTA0JyBmb250LWZhbWlseT0nc3lzdGVtLXVpLHNhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMTgnIGZpbGw9JyMxZjI5MzMnPk9yZGVyIDQ4MjEzIGhhcyBiZWVuIHJlZnVuZGVkPC90ZXh0Pjx0ZXh0IHg9JzQ0JyB5PScxMjgnIGZvbnQtZmFtaWx5PSdzeXN0ZW0tdWksc2Fucy1zZXJpZicgZm9udC1zaXplPScxMycgZmlsbD0nIzYxNzA3ZCc+JiMxNjM7MjQuOTkgaXMgb24gaXRzIHdheSBiYWNrIHRvIHRoZSBjYXJkIGVuZGluZyA0NDExPC90ZXh0PjxyZWN0IHg9JzI0JyB5PScxNjQnIHdpZHRoPSc1OTInIGhlaWdodD0nMTUwJyBmaWxsPScjZmZmZmZmJyBzdHJva2U9JyNkNWQ5ZTAnLz48dGV4dCB4PSc0NCcgeT0nMTkyJyBmb250LWZhbWlseT0nc3lzdGVtLXVpLHNhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMTMnIGZpbGw9JyM2MTcwN2QnPjEgJiMyMTU7IFBpcmFuZXNpICYjODIxMjsgU3VzYW5uYSBDbGFya2U8L3RleHQ+PHRleHQgeD0nNTIwJyB5PScxOTInIGZvbnQtZmFtaWx5PSdzeXN0ZW0tdWksc2Fucy1zZXJpZicgZm9udC1zaXplPScxMycgZmlsbD0nIzFmMjkzMyc+JiMxNjM7MTYuOTk8L3RleHQ+PHRleHQgeD0nNDQnIHk9JzIyMCcgZm9udC1mYW1pbHk9J3N5c3RlbS11aSxzYW5zLXNlcmlmJyBmb250LXNpemU9JzEzJyBmaWxsPScjNjE3MDdkJz5SZXR1cm4gcG9zdGFnZTwvdGV4dD48dGV4dCB4PSc1MjAnIHk9JzIyMCcgZm9udC1mYW1pbHk9J3N5c3RlbS11aSxzYW5zLXNlcmlmJyBmb250LXNpemU9JzEzJyBmaWxsPScjMWYyOTMzJz4mIzE2Mzs4LjAwPC90ZXh0PjxsaW5lIHgxPSc0NCcgeTE9JzI0NCcgeDI9JzU5NicgeTI9JzI0NCcgc3Ryb2tlPScjZDVkOWUwJy8+PHRleHQgeD0nNDQnIHk9JzI3NicgZm9udC1mYW1pbHk9J3N5c3RlbS11aSxzYW5zLXNlcmlmJyBmb250LXNpemU9JzE1JyBmaWxsPScjMWYyOTMzJz5SZWZ1bmRlZDwvdGV4dD48dGV4dCB4PSc1MDgnIHk9JzI3NicgZm9udC1mYW1pbHk9J3N5c3RlbS11aSxzYW5zLXNlcmlmJyBmb250LXNpemU9JzE1JyBmaWxsPScjMWYyOTMzJz4mIzE2MzsyNC45OTwvdGV4dD48dGV4dCB4PScyNCcgeT0nMzQwJyBmb250LWZhbWlseT0nc3lzdGVtLXVpLHNhbnMtc2VyaWYnIGZvbnQtc2l6ZT0nMTEnIGZpbGw9JyM4Nzk1YTEnPnN0YWdpbmcgJiMxODM7IHZhbGlkYXRpb24tY3VzdG9tZXItMTwvdGV4dD48L3N2Zz4K`;
 
@@ -1617,7 +1617,7 @@ export function buildFixtureState(): AppState {
     /* Sheets exist only where a check set exists, and a check set exists only on a goal every part of
        which has merged and been assessed `delivered`. That is #395 and #398 — and not #364, whose set
        is authored but unreleased, because `sheetableArrivals` reads the release stamp.
-       → docs/spec/36-remote-validation.md#when-a-sheet-is-assembled-and-what-runs-without-asking */
+       → docs/spec/remote-validation.md#when-a-sheet-is-assembled-and-what-runs-without-asking */
     remoteSheets: [
       {
         goalRef: 'issue:395',
@@ -2061,7 +2061,7 @@ export function buildFixtureState(): AppState {
     ],
     /* An arrival is only ever recorded for a goal whose work has landed, which on this fixture is
        the three delivered goals. #364's arrival is stamped but unannounced because its check set is
-       still a proposal. → docs/spec/24-environments.md#what-an-arrival-means */
+       still a proposal. → docs/spec/environments.md#what-an-arrival-means */
     environmentArrivals: [
       {
         goalRef: 'issue:395',
@@ -2234,7 +2234,7 @@ export function buildFixtureState(): AppState {
             opens: ['validate', 'close_out'],
             /* No sheet: the check set is authored and still a proposal, and `sheetableArrivals`
                reads the release stamp rather than the authoring one.
-               → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work */
+               → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work */
             sheet: null,
             noSheet: null,
           },
@@ -2295,7 +2295,7 @@ export function buildFixtureState(): AppState {
           /* The abandoned spike: merged onto one of this goal's branches, claimed by no part of the
              plan, and counted into `total` anyway — so the matrix owes it a row. A number in the
              fraction with nothing to point at is a number nobody can account for.
-             → docs/spec/24-environments.md#every-part-every-environment */
+             → docs/spec/environments.md#every-part-every-environment */
           {
             prNumber: 397,
             sha: 'a11ce22',
@@ -2339,7 +2339,7 @@ export function buildFixtureState(): AppState {
              it from `landings` before counting, which is why `total` here is 0 rather than 1 — a
              fraction of nothing, never a permanent false `partial`. The row is what lets an
              operator account for the difference.
-             → docs/spec/24-environments.md#what-counts-as-a-landing */
+             → docs/spec/environments.md#what-counts-as-a-landing */
           {
             prNumber: 401,
             sha: 'dead10c',
@@ -3296,7 +3296,7 @@ export function buildFixtureState(): AppState {
        sheet assembles from it. #364's was authored against merged code and is **still a proposal** —
        nothing dispatches off it and no sheet assembles until the card in "Needs you" is answered.
        #398's was authored, released and every row has passed.
-       → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work */
+       → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work */
     validationPlans: [
       {
         originRef: 'issue:395',
@@ -3562,7 +3562,7 @@ export function buildFixtureState(): AppState {
       }),
       // Issue #364's set: written, proposed, and waiting on the card in "Needs you". Every row is
       // `unrun` and nothing has been handed to the fleet, because a set nobody has accepted is not
-      // work yet. → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work
+      // work yet. → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work
       fixtureCheck({
         originRef: 'issue:364',
         id: 'empty-shelf-still-draws',

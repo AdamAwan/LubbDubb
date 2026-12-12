@@ -100,7 +100,7 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
    *
    * This is the only route in this module that runs one, `validate-locally`'s reason: the run is
    * work, and waiting for the next heartbeat would spend those minutes on nothing.
-   * → docs/spec/36-remote-validation.md#the-press
+   * → docs/spec/remote-validation.md#the-press
    */
   app.post(
     '/api/issues/:number/remote-validation/:environment/run',
@@ -119,7 +119,7 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
     }),
   );
 
-  /* Setting up the sheet the pulse did not. → docs/spec/36-remote-validation.md#setting-one-up-by-hand */
+  /* Setting up the sheet the pulse did not. → docs/spec/remote-validation.md#setting-one-up-by-hand */
   app.post(
     '/api/issues/:number/remote-validation/:environment/sheet',
     checked({ params: EnvironmentParams }, async ({ params, reply }) => {
@@ -171,7 +171,7 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
     checked({ params: EnvironmentParams }, ({ params, reply }) => {
       // Started rather than awaited: the commands run for tens of minutes, and the record the gate
       // reads is what tells an operator it is running, what it came back as, and that a reload did
-      // not lose it. → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+      // not lose it. → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
       // The hub rebroadcasts on `tenantSettled`, which also covers a preparation a restart resumed.
       const begun = system.remoteRuns.beginPrepareTenant(params.environment);
       if (!begun.started) return reply.code(409).send({ error: begun.detail, tenant: begun.standing });
@@ -192,7 +192,7 @@ function registerSheetRoutes(app: FastifyInstance, { system, hub }: RouteContext
 function registerOkRoutes(app: FastifyInstance, { system, hub }: RouteContext): void {
   /*
    * The OK: one answer for the whole sheet. It runs a cycle for the press route's reason — the run it
-   * starts is work. → docs/spec/36-remote-validation.md#the-ok
+   * starts is work. → docs/spec/remote-validation.md#the-ok
    */
   app.post(
     '/api/issues/:number/remote-validation/:environment/ok',

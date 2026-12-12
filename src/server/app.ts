@@ -183,7 +183,7 @@ function installCaptureLinks(system: System, artifactKey: Buffer | null): void {
   // The one link the harness puts somewhere it cannot reach. The desk is built before this app is, so
   // the signer is installed rather than constructed — and a deployment that has declared no address
   // for itself gets a comment carrying the prose alone.
-  // → docs/spec/36-remote-validation.md#posting-the-screen-to-the-ticket
+  // → docs/spec/remote-validation.md#posting-the-screen-to-the-ticket
   const linkBase = system.config.remoteValidation.captureLinkBase;
   if (linkBase !== null) {
     const sign = artifactKey ? remoteCaptureLinkSignerFor(artifactKey) : null;

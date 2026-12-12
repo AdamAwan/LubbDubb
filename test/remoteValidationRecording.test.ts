@@ -26,7 +26,7 @@ import { DEFAULT_LOCAL_VALIDATION } from '../src/validation/local/policy.js';
 /*
  * A remote run's video: kept out of the swept artefacts, named on the run, served by run id alone.
  *
- * → docs/spec/36-remote-validation.md#the-runs-recording
+ * → docs/spec/remote-validation.md#the-runs-recording
  */
 const GOAL = 'issue:12';
 const DEPLOYED = 'bbbbbbb2222222222222222222222222222222bb';

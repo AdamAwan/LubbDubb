@@ -67,7 +67,7 @@ export function register(app: FastifyInstance, ctx: RouteContext): void {
   );
 }
 
-/** The operator's two answers to the assessor's watch. → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set */
+/** The operator's two answers to the assessor's watch. → docs/spec/post-merge.md#the-operator-accepts-the-set */
 function registerAuthoredWatch(app: FastifyInstance, { system, hub }: RouteContext): void {
   const { store } = system;
   app.post(
@@ -104,7 +104,7 @@ function registerAuthoredWatch(app: FastifyInstance, { system, hub }: RouteConte
 
 /**
  * A person's answer to a reading only they can take, pasted on its bench row — through the object the
- * desktop `watch_reading` tool answers through. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+ * desktop `watch_reading` tool answers through. → docs/spec/post-merge.md#a-source-only-the-operator-can-run
  */
 function registerWatchAsks(app: FastifyInstance, { system, hub }: RouteContext): void {
   const AskParams = z.object({ id: z.string().min(1, 'id is required') });

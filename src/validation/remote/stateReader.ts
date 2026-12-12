@@ -8,7 +8,7 @@ import {
 } from '../../environments/watchResult.js';
 import { firstLine } from '../../primitives.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 export type StateQueryKind = 'state' | 'presence';
 

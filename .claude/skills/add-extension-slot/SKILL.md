@@ -9,7 +9,7 @@ The contract is [42 § Adding a slot](../../../docs/v1/42-extensions.md#adding-a
 [42 § When to use one](../../../docs/v1/42-extensions.md#when-to-use-one) first. This skill is the
 how-to. The worked example is the tenant slots: `src/extensions/slots.ts`,
 `src/validation/remote/extensionTenants.ts`, `test/extensionTenants.test.ts`, and
-[36 § A tenant from the project's extension](../../../docs/v1/36-remote-validation.md#a-tenant-from-the-projects-extension).
+[A tenant from the project's extension](../../../docs/spec/remote-validation.md#a-tenant-from-the-projects-extension).
 A second example, for a feature with no existing seam interface, is the review slots:
 `src/review/extensionReview.ts`, `test/extensionReview.test.ts`, and
 [The review from the project's extension](../../../docs/spec/pull-requests.md#the-review-from-the-projects-extension).
@@ -17,8 +17,8 @@ A third, for slots that replace a **shell command with an output contract**, one
 is the reading slots (`deployedCommits`, `appErrors`, `appErrorDetail`, `watchReading`,
 `watchExposure`): `src/environments/readingExtensions.ts`, `extensionProber.ts`, `extensionObserver.ts`,
 `src/appErrors/extensionReader.ts`, `test/extensionReadings.test.ts`, and the "From the project's
-extension" sections of [24](../../../docs/v1/24-environments.md#from-the-projects-extension),
-[29](../../../docs/v1/29-post-deploy-watch.md#from-the-projects-extension) and
+extension" sections of [environments](../../../docs/spec/environments.md#from-the-projects-extension),
+[post-merge](../../../docs/spec/post-merge.md#from-the-projects-extension) and
 [39](../../../docs/v1/39-app-errors.md#from-the-projects-extension).
 
 ## 1. Find the seam

@@ -26,4 +26,4 @@ documentation rule, the conventions and the edges that can be tripped from anywh
 - **The local run's checkout must stay outside `worktreeRoot`.** `slots()` counts every registered
   worktree under that root, so a preview checkout in there is a pool slot: handed to an agent and
   wiped. `localRunRoot` is separate, and only `ensurePreview` touches it.
-  → [23](../../docs/v1/23-local-runs.md#the-checkout)
+  → [local-runs](../../docs/spec/local-runs.md#the-checkout)

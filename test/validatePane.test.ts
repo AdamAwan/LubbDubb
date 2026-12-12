@@ -125,7 +125,7 @@ test('a check a press would read, with no run on it, is open and names what coul
 test('a row no press can read leaves its check with the operator, and so does no sheet at all', () => {
   /* Both halves of the residue: the server's own folds are what say a press reads nothing here, and a
      goal with no sheet has nobody offering. Neither is the cockpit judging whether the fleet could
-     carry the check. → docs/spec/36-remote-validation.md#a-row-no-press-can-read */
+     carry the check. → docs/spec/remote-validation.md#a-row-no-press-can-read */
   const idle = checkStandings([check()], [sheet({ rows: [row({ idleReason: 'a person carries every step' })] })]);
   assert.equal(idle.get('c1')?.band, 'yours');
 

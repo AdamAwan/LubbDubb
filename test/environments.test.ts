@@ -403,7 +403,7 @@ test('an environment with no reading for a landing is absent from its row, never
   });
   /* `prod` never answered, and a key that is simply missing is what carries that. Defaulted to
      `absent` here the cockpit would state, in the operator's own words, that the work is not
-     deployed — for a probe that was never run. → docs/spec/24-environments.md#the-three-verdicts */
+     deployed — for a probe that was never run. → docs/spec/environments.md#the-three-verdicts */
   assert.deepEqual(goal?.landings[0]?.reach, { staging: 'absent' });
 });
 

@@ -1,7 +1,7 @@
 import { exec } from 'node:child_process';
 import { firstLine } from '../primitives.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export interface EnvironmentHead {
   commits: string[] | null;

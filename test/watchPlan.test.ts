@@ -30,7 +30,7 @@ import type {
   WatchPlanRecord,
 } from '../src/types.js';
 
-// → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+// → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
 
 const NOW = '2025-01-01T00:00:00.000Z';
 const GOAL = 'issue:12';

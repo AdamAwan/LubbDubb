@@ -4,7 +4,7 @@ import type { CheckSetStanding } from '../validation/planApproval.js';
 import { exposureWaitMs } from './exposure.js';
 import type { WatchPeriod } from './watchResult.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 const DEFAULT_WINDOW_MS = 48 * 60 * 60 * 1000;
 
@@ -25,7 +25,7 @@ export function watchWindowMs(environment: EnvironmentConfig): number {
 
 /**
  * The period a dry run and a baseline read: one window's length ending at the merge, or ending now
- * where nothing has merged yet. → docs/spec/29-post-deploy-watch.md#until-and-the-baseline-that-ends-at-the-merge
+ * where nothing has merged yet. → docs/spec/post-merge.md#until-and-the-baseline-that-ends-at-the-merge
  */
 export function beforeMergePeriod(environment: EnvironmentConfig, merged: number | null, now: number): WatchPeriod {
   const until = merged ?? now;
@@ -36,7 +36,7 @@ const DEFAULT_OPERATOR_GRACE_MS = 72 * 60 * 60 * 1000;
 
 /**
  * How long a reading only a person can take stays asked for after the window it belongs to closed.
- * → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+ * → docs/spec/post-merge.md#a-source-only-the-operator-can-run
  */
 export function operatorGraceMs(environment: EnvironmentConfig | undefined): number {
   return environment?.watch?.operatorGraceMs ?? DEFAULT_OPERATOR_GRACE_MS;
@@ -45,7 +45,7 @@ export function operatorGraceMs(environment: EnvironmentConfig | undefined): num
 /**
  * How long a newly opened window runs before anything moves its end. Where the environment rolls out in
  * stages this is how long it waits for exposure; reaching it restarts the window at `forMs`.
- * → docs/spec/29-post-deploy-watch.md#exposure
+ * → docs/spec/post-merge.md#exposure
  */
 function firstWindowMs(environment: EnvironmentConfig): number {
   return environment.watch?.exposure === undefined ? watchWindowMs(environment) : exposureWaitMs(environment);
@@ -58,7 +58,7 @@ const MAX_WATCH_WINDOWS_PER_PULSE = 20;
 /**
  * What the window pass does with one arrival: open a window and stamp it (`settlesAt` set), stamp it
  * and open nothing (`settlesAt` null), or — `hold` — leave it unstamped for a watch not yet accepted.
- * → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+ * → docs/spec/post-merge.md#the-operator-accepts-the-set
  */
 interface WatchArrivalVerdict {
   arrival: GoalArrival;
@@ -140,9 +140,9 @@ interface SheetArrivalVerdict {
  *
  * **An arrival waiting on its check set is deferred the same way, however long that takes**; freshness
  * is the arrival's, the authoring's or the acceptance's: a sheet is drawn once its set is written, so the
-OK can accept it. → docs/spec/36-remote-validation.md#a-sheet-waits-for-its-checks
+OK can accept it. → docs/spec/remote-validation.md#a-sheet-waits-for-its-checks
  *
- * → docs/spec/36-remote-validation.md#the-desk
+ * → docs/spec/remote-validation.md#the-desk
  */
 export function sheetableArrivals(input: {
   arrivals: readonly GoalArrival[];
@@ -175,7 +175,7 @@ export function sheetableArrivals(input: {
 /**
  * Where one arrival stands in `sheetableArrivals`' cut, before the per-pulse cap. The one statement of
  * that cut: the desk acts on it and the cockpit's reason for a missing sheet words it.
- * → docs/spec/36-remote-validation.md#when-there-is-no-sheet
+ * → docs/spec/remote-validation.md#when-there-is-no-sheet
  */
 export type ArrivalSheetStep = 'not-validating' | 'sheeted' | 'stale' | 'awaiting-checks' | 'ready';
 

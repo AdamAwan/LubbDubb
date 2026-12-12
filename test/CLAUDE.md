@@ -24,7 +24,7 @@ documentation rule, the conventions and the edges that can be tripped from anywh
   tenant in it**, and passes while doing it. What saves an ordinary test is only that a config with no
   `validate` block declares no command to run; rely on that deliberately. Use `FakeStateReader` and
   `FakeTenantKeeper`, each of which records what it was asked for.
-  → [36](../docs/v1/36-remote-validation.md#seams-and-why-the-fake-comes-first)
+  → [remote-validation](../docs/spec/remote-validation.md#seams-and-why-the-fake-comes-first)
 - **A test that reads the project config layer injects `projectConfigFile`, or points `repoRoot` at
   a temp directory.** `lubbdubb.project.json` is read from `repoRoot`, and this repo is itself a
   LubbDubb target — the day one is committed here every test on the default starts merging it.

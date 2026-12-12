@@ -347,7 +347,7 @@ function buildRemoteValidationDesks(
 
   // A tenant preparation the last process left open. The command outlives the harness, so one still
   // running is followed, and only one that is gone is closed as not knowable from here.
-  // → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+  // → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
   remoteRuns.resumeTenantPrepares();
 
   const remoteIntents = new RemoteIntentDesk({

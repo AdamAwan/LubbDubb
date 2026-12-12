@@ -201,7 +201,7 @@ export function CheckBlock({
             an operator go and find the image before they could answer it. It is
             held with the goal's validation directory rather than swept with the
             run, because the whole point is that it outlives the run that took it.
-            → docs/spec/36-remote-validation.md#handing-a-screen-back-to-look-at */}
+            → docs/spec/remote-validation.md#handing-a-screen-back-to-look-at */}
         {check.captureUrl !== null && (
           <div className="pm-vcap">
             <a href={check.captureUrl} target="_blank" rel="noreferrer" title="Open the full capture">
@@ -285,7 +285,7 @@ function ReadingNote({ check, note }: { check: ValidationCheckView; note: string
           validation sheet. Both are an agent unattended and neither was
           reviewed, which is the fact an operator counting green rows
           needs — where it happened is on the reading, beside the
-          transcript. → docs/spec/36-remote-validation.md#a-check-the-agent-drives-itself */}
+          transcript. → docs/spec/remote-validation.md#a-check-the-agent-drives-itself */}
       {check.resultBy === 'agent' && (
         <i className="k" title="The fleet, unattended — nothing reviewed what it did">
           recorded by an agent
@@ -487,7 +487,7 @@ export function stateTone(state: ValidationCheckState): TagTone | undefined {
   // Its own hue beside `waived`'s default grey, because the two are different acts and an operator
   // reading the row a month later is entitled to know which one it was: a waiver says *this does not
   // need running*, a decline says *I did not accept this row into the set*.
-  // → docs/spec/20-validation.md#declining-a-single-row
+  // → docs/spec/validation.md#declining-a-single-row
   if (state === 'declined') return 'violet';
   return undefined;
 }

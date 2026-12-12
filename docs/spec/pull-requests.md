@@ -91,7 +91,7 @@ because only some providers report it: GitHub carries it on the pull detail the 
 integration already fetches, so it costs nothing, and Azure DevOps would need a second request per
 pull request to answer at all and therefore leaves it unset. A provider that did not say is
 `unknown`, and unknown fires nothing — the same shape as an environment's reach verdict
-([24](../v1/24-environments.md#the-three-verdicts)), and for the same reason: three states told apart
+([environments](environments.md#the-three-verdicts)), and for the same reason: three states told apart
 badly is a rule that acts on the absence of evidence. A `fileBudget` of 0 or less is the off switch,
 and answers `null` for every pull request.
 
@@ -298,7 +298,7 @@ default branch for a two-deep stack, the next rung down for a taller one.
   thing that moves it. So the merge has to be _seen_: a merged parent the closed-PR read never carried
   leaves the rung open, healthy, stacked and in no rule's reach, for ever, with nothing red. That is why
   the read is floored on a sweep mark rather than measured from the clock alone
-  ([15](../v1/15-integrations.md#the-closed-pull-request-read))  — a harness that was down for the hours
+  ([15](../v1/15-integrations.md#the-closed-pull-request-read)) — a harness that was down for the hours
   after a rung merged would otherwise lose that rung's whole stack, permanently.
 
 Performed by `PrNamingDesk` on the pulse through `ActionSink.setPullBase`. Mechanical bookkeeping like
@@ -930,7 +930,7 @@ posted to anybody, and nothing is asked twice.
 | `assignees` reported, and nobody on it but the operator or the author                                                     | Somebody already on it has already been asked. Absent `assignees` is "the provider did not say", never "nobody".                                                                                                                                                    |
 | Every `unresolvedComments` entry `handled`                                                                                | The operator asked for "comments resolved". `handled` (answered or resolved) is the reading the merge gate already uses. A literal `resolved` would never arrive on the threads a reviewer answers without clicking resolve, and the ask would silently never come. |
 | The fleet review is done                                                                                                  | `clear`, `skipped` or `elsewhere`, or `findings` that are `addressed`. With the fleet review off there is no review to wait for.                                                                                                                                    |
-| No [`describe` ask](pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer) standing for it                                | A reviewer is sent to a pull request that says what it is. The same anti-join as the ask (`undescribedOpenParts`), so a part's PR waits for a description or a pushed agent's draft; a PR that is no part's has no description to wait for.                         |
+| No [`describe` ask](pull-request-descriptions.md#the-rail-asks-for-it-and-nothing-waits-on-the-answer) standing for it    | A reviewer is sent to a pull request that says what it is. The same anti-join as the ask (`undescribedOpenParts`), so a part's PR waits for a description or a pushed agent's draft; a PR that is no part's has no description to wait for.                         |
 | The sink `canAssignPr()`                                                                                                  | An ask with no way to answer it is noise. An empty shortlist still asks: the search offers anyone.                                                                                                                                                                  |
 
 **The shortlist** — `assignShortlist`: everybody the tracker has on the operator's own pull requests,
@@ -1005,7 +1005,7 @@ wait is about **is** the operator, so the verdict carries the watermark whicheve
 displaced — including `unwatched` and `stalled`, which never reach the `waiting on review` arm and would
 otherwise carry no age at all, the case the rail shows most. The queue row draws it as its age
 ([17](../v1/17-cockpit.md#the-queue-rail--needs-you)). Nothing else moves: the predicate, the fold, the
-watermark and every rule about when the clock runs are untouched  — an assignment changes only _whose_
+watermark and every rule about when the clock runs are untouched — an assignment changes only _whose_
 wait it is.
 
 An assigned pull request whose clock is **not** running — red CI, an unhandled comment, a staffed
@@ -1042,7 +1042,7 @@ classified the PR first, and asking a pure function twice is one answer rather t
 - **Muted only** (every failure `ignore`d) → falls through to **`stalled`**, and the reason says the
   merge gate still reads CI as failing. Nothing dispatches and nothing escalates, yet rule
   `pr-merge-ready`'s merge test reads the aggregate, so nothing will ever move the PR. `CI has not
-  reported` would be untrue of a check that reported and was muted, and would hide the gap rather than
+reported` would be untrue of a check that reported and was muted, and would hide the gap rather than
   name it.
 - **Watched, not failing** (`classifyWatchedChecks`, rule `pr-ci-gate`'s set) → the gate concern is
   raised on `pr:<n>:ci-gate` and the PR is the **harness's**. Without it a blocking check sitting
@@ -1196,8 +1196,7 @@ derivation in `src/pr/prThreads.ts` at all.
 **A reply ref is unique only within its thread, so the ledger is keyed on the pair.** On GitHub a
 review-comment id is repo-global; on Azure DevOps the id a comment carries is scoped to the **thread** —
 effectively an ordinal, so the root comment is 1, the first reply is 2, and nearly every reply the fleet
-sends is comment `2` of its thread. `prReplyRefs` therefore answers with a set of ``
-`${thread_id}:${comment_ref}` `` keys, built through `replyKey` in `src/pr/prThreads.ts`, and both
+sends is comment `2` of its thread. `prReplyRefs` therefore answers with a set of `` `${thread_id}:${comment_ref}` `` keys, built through `replyKey` in `src/pr/prThreads.ts`, and both
 providers look a reply up with the thread id they already hold in `buildReviewThreads`. Read as a
 PR-wide set of bare comment refs it would match **any** other thread's second comment — an author's own
 follow-up on their own thread would come back `ours`, mark that thread `answered`, and be treated as
@@ -1312,7 +1311,7 @@ each of those is a read that happened, and the fleet spending an agent on the sa
 opinion nobody asked for, held merge included.
 
 **A command, because there is no generic form** — an environment's `health` exactly
-([24](../v1/24-environments.md#is-the-environment-well)). This is a policy evaluation on one deployment, a
+([environments](environments.md#is-the-environment-well)). This is a policy evaluation on one deployment, a
 label on another, and a script that asks two systems on a third, so the harness ships no opinion and
 runs the operator's. It runs in a shell in `repoRoot` with `LUBBDUBB_PR` set, and **the exit code is
 the answer** — 0 for "already reviewed" — because what an operator reaches for here already exits 0 for

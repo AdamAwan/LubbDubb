@@ -95,14 +95,14 @@ episode of work waiting, room free and nothing started, however many refusals it
 
 ### Who records what
 
-| `source`   | Recorded by                                                                                                                                                                                                                                                      |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`   | Recorded by                                                                                                                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cycle`    | The harness's cycle `catch` (message + stack); plan-reconciliation fetch and status-comment failures; the plan ref-collision guard; the stuck-cycle watchdog; the [stalled-fleet watch](pulse.md#when-the-fleet-stops-dispatching), once per episode. |
-| `provider` | Provider snapshot `catch`es, via the optional `errors` in `IntegrationContext`; an Azure request that spent every retry (a recovered one records nothing); GitHub rate-limit notices.                                                                            |
-| `agent`    | Spawn failures; terminal `failed` agents (with the exit code and an output tail); worktree removal failures; terminal-runtime warnings; invalid or unreadable `plan.json`; MCP channel/config/frame failures.                                                    |
-| `server`   | The Fastify `setErrorHandler` (method, URL, message, stack).                                                                                                                                                                                                     |
-| `boot`     | Each agent found orphaned at boot (a crash, not a clean shutdown); a failed restore.                                                                                                                                                                             |
-| `runtime`  | The [runtime watch](#the-runtime-watch): a blocked event loop; a slow store read.                                                                                                                                                                                |
+| `provider` | Provider snapshot `catch`es, via the optional `errors` in `IntegrationContext`; an Azure request that spent every retry (a recovered one records nothing); GitHub rate-limit notices.                                                                 |
+| `agent`    | Spawn failures; terminal `failed` agents (with the exit code and an output tail); worktree removal failures; terminal-runtime warnings; invalid or unreadable `plan.json`; MCP channel/config/frame failures.                                         |
+| `server`   | The Fastify `setErrorHandler` (method, URL, message, stack).                                                                                                                                                                                          |
+| `boot`     | Each agent found orphaned at boot (a crash, not a clean shutdown); a failed restore.                                                                                                                                                                  |
+| `runtime`  | The [runtime watch](#the-runtime-watch): a blocked event loop; a slow store read.                                                                                                                                                                     |
 
 **Do not add new swallowed `catch`es — route them here.** Tests silence the stderr mirror with
 `buildSystem(config, { errorMirror: () => {} })`.
@@ -241,7 +241,7 @@ That is a staleness to render, not to hide behind a freshening probe.
 ### Two tables of deltas, added in one place
 
 A local run is a session too, and its money is dated the same way — but in
-`local_run_cost_deltas` rather than `usage_events` ([23](../v1/23-local-runs.md#what-it-costs)). Two tables,
+`local_run_cost_deltas` rather than `usage_events` ([local-runs](local-runs.md#what-it-costs)). Two tables,
 because `usage_events.agent_id` is `NOT NULL` and is the **join** from a dollar to the agent that spent
 it: a local run id in that column would be a row that can never match, dressed as one that should.
 
@@ -625,8 +625,8 @@ so the rows do not sum to the total — a test for UI code is both, and a single
 a false choice. A thread anchored to **no file** — a comment on the pull request rather than on a line
 — is `unanchored` and belongs to nothing; a thread on a file no rule claims is `unplaced`. Folding
 either into whichever area is listed first inflates that one with nothing red. Same three-valued
-habit as a reach verdict ([24](../v1/24-environments.md#the-three-verdicts)) and `fleetCanStart`
-([20](../v1/20-validation.md#who-carries-a-step)).
+habit as a reach verdict ([environments](environments.md#the-three-verdicts)) and `fleetCanStart`
+([validation](validation.md#who-carries-a-step)).
 
 ### The denominator is threads the fleet answered
 

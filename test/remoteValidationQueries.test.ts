@@ -17,7 +17,7 @@ import { queryDigest } from '../src/store/remoteValidation.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { Agent } from '../src/types.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 interface ToolResultText {
   isError?: boolean;

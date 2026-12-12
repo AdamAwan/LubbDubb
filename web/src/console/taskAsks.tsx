@@ -321,7 +321,7 @@ function WatchFinding({
  * A reading only a person can take: the query, period filled in, is the row's own detail; under it a box
  * to paste what it returned — rows as JSON, or a measure's one number — and a second for a signal's
  * presence rows. The answer goes through the same contract a harness reading does.
- * → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+ * → docs/spec/post-merge.md#a-source-only-the-operator-can-run
  */
 function WatchReadingAsk({
   task,

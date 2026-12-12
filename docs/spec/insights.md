@@ -265,7 +265,7 @@ answers that: of a shipped goal's whole clock, how much was an agent working, ho
 
 **The goals** are those whose last merge in a span falls in it, the vitals' shipped goals. **A goal's
 clock** starts at the first of its tasks' creation, its agents' first stretch and its first pull
-request, and ends at its first [arrival](../v1/24-environments.md) in an environment after that
+request, and ends at its first [arrival](environments.md) in an environment after that
 merge, or at the merge where there is none. A deployment without environments therefore has no
 deploy stage, and nothing else changes.
 
@@ -582,7 +582,7 @@ detector that has its own (`labelFindings.ts`, `flakyChecks.ts`, `advice.ts`, `s
 - **A tool** is refused per channel and name, over the window's `mcp_calls`. Its cost is no agent
   time, and its note the refused calls, so it ranks below anything that cost time.
 - **A resource is missing** on a goal when the validation plan declared it, its ask
-  ([v1 20](../v1/20-validation.md#resources)) is still open, and its file is not under the goal's
+  ([validation](validation.md#resources)) is still open, and its file is not under the goal's
   validation directory. The ask is filed only once the goal is delivered, so a plan still being
   built is never one, and an `access` resource files no ask, so it never is either. Its state is
   read as it is now, not over the window. One finding per goal, `resource:<origin ref>`, naming every

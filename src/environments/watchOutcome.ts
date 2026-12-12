@@ -11,7 +11,7 @@ import { settledWatchPeriod } from './exposure.js';
 import { watchCheckBlock, watchCheckQuery, type WatchWindowReading } from './watchFinding.js';
 import type { WatchStanding } from '../validation/watchAuthoring.js';
 
-// → docs/spec/29-post-deploy-watch.md#the-outcome
+// → docs/spec/post-merge.md#the-outcome
 
 const MINUTE_MS = 60 * 1000;
 
@@ -165,7 +165,7 @@ export function watchOutcomeKey(outcome: WatchOutcome, windows: readonly WatchWi
 /**
  * The note **Discuss in Claude** writes to the goal's discussion file: the outcome, and per check what it
  * expected, before and after, and its query written as the bench row writes one.
- * → docs/spec/29-post-deploy-watch.md#discussing-an-outcome
+ * → docs/spec/post-merge.md#discussing-an-outcome
  */
 export function watchOutcomeNote(input: {
   outcome: WatchOutcome;

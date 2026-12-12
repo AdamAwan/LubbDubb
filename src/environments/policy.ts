@@ -5,12 +5,12 @@ import { FINGERPRINT_TOKEN } from '../appErrors/detailCommand.js';
 import { validateAt, validateErrorsExtension, validateTagRelease, validateWatchExtension } from './readingPolicy.js';
 import { WATCH_SOURCE_LANGUAGES, WATCH_SOURCE_RUNNERS, type WatchSourceConfig } from './watchSource.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 export interface EnvironmentConfig {
   name: string;
   at?: string;
-  /** The project's extension says which commit this environment is at. → docs/spec/24-environments.md#from-the-projects-extension */
+  /** The project's extension says which commit this environment is at. → docs/spec/environments.md#from-the-projects-extension */
   atExtension?: true;
   group?: string;
   health?: string;
@@ -33,7 +33,7 @@ const REMOTE_ROW_KINDS: readonly RemoteRowKind[] = ['check', 'state'];
  * Row kinds a sheet no longer has: the watch's signals and measures are read by the window and drawn on
  * the page, never asked again as sheet rows. Named in a deployment's `permits`, each is dropped with a
  * warning rather than refused, because refusing would stop the harness booting over a word that now
- * means nothing. → docs/spec/36-remote-validation.md#the-watch-is-not-on-the-sheet
+ * means nothing. → docs/spec/remote-validation.md#the-watch-is-not-on-the-sheet
  */
 const RETIRED_ROW_KINDS: readonly string[] = ['signal', 'measure'];
 
@@ -42,7 +42,7 @@ interface EnvironmentValidate {
   tenant?: string;
   tenantEnv?: string;
   ensureTenant?: string;
-  /** The project's extension provisions and reseeds the tenant. → docs/spec/36-remote-validation.md#a-tenant-from-the-projects-extension */
+  /** The project's extension provisions and reseeds the tenant. → docs/spec/remote-validation.md#a-tenant-from-the-projects-extension */
   tenantExtension?: true;
   reseed?: string;
   tenantFreshnessMs?: number;
@@ -60,7 +60,7 @@ interface EnvironmentValidateBrowser {
 
 interface EnvironmentWatch {
   observe?: string;
-  /** The project's extension answers this environment's readings and exposure. → docs/spec/29-post-deploy-watch.md#from-the-projects-extension */
+  /** The project's extension answers this environment's readings and exposure. → docs/spec/post-merge.md#from-the-projects-extension */
   extension?: true;
   sources?: Record<string, WatchSourceConfig>;
   schema?: string;
@@ -90,7 +90,7 @@ interface EnvironmentArrival {
 /**
  * `remoteValidation.tenants`. An entry for an environment that takes no operator tenant would be read
  * by nothing, so it is refused rather than left to look like it works.
- * → docs/spec/36-remote-validation.md#an-operators-own-tenant
+ * → docs/spec/remote-validation.md#an-operators-own-tenant
  */
 export function validateOperatorTenants(tenants: unknown, environments: readonly EnvironmentConfig[]): void {
   if (tenants === undefined) return;
@@ -159,7 +159,7 @@ export function validateEnvironments(environments: EnvironmentConfig[]): void {
  * A group is one place made of several environments, so the two things that make an arrival
  * *mean* something have to agree across it — otherwise the group opens a gate the operator
  * thinks the whole of it guards. Both checks are loud because both failures are silent.
- * → docs/spec/24-environments.md#groups
+ * → docs/spec/environments.md#groups
  */
 function validateGroups(environments: EnvironmentConfig[]): void {
   const names = new Set(environments.map((e) => e.name));

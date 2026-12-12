@@ -14,15 +14,15 @@ A team that releases by hand — merge every approved change to a development br
 branch to live through a pipeline — names its releases, and the name is what people say: _277.2_,
 the second week of sprint 277. A hotfix during the week goes out from the same branch and keeps the
 name. LubbDubb already knows **which commit** an environment runs and **which goals** have reached it
-([v1 24](../v1/24-environments.md)); this document adds **which release** that was, keeps every
+([environments](environments.md)); this document adds **which release** that was, keeps every
 deploy rather than the latest two, and tags each work item with the release it shipped in.
 
-It extends v1's [The head](../v1/24-environments.md#the-head), its [`arrival`](../v1/24-environments.md#what-an-arrival-means)
-keys, and the `deployedCommits` slot of [v1 42](../v1/42-extensions.md#the-slots). It replaces one
-sentence of v1 24's [`workItemState`](../v1/24-environments.md#workitemstate): _"A label is still
-**not** written"_. Where `arrival.tagRelease` is set, one is. It also replaces v1 24's
-["When a held goal is going nowhere"](../v1/24-environments.md#when-a-held-goal-is-going-nowhere),
-whose stuck check measured from `observed_at`: see [A reading's status-since](#a-readings-status-since).
+It builds on [the head](environments.md#the-head), the [`arrival`](environments.md#what-an-arrival-means)
+keys, and the `deployedCommits` slot of [v1 42](../v1/42-extensions.md#the-slots). Where
+`arrival.tagRelease` is set, a label is written on the work item
+([`workItemState`](environments.md#workitemstate) writes none), and the stuck-goal check
+([When a held goal is going nowhere](environments.md#when-a-held-goal-is-going-nowhere)) measures from
+[a reading's status-since](#a-readings-status-since).
 
 ## Invariants
 
@@ -30,23 +30,20 @@ whose stuck check measured from `observed_at`: see [A reading's status-since](#a
 - **A release name comes only from the project's extension**, as an optional `release` beside `deployedCommits`' `commits`; an `at` command names none, and `arrival.tagRelease` without `atExtension` is refused at load. → [§](#naming-the-release) · `test/environmentReleases.test.ts`
 - **A tag rides the announce pass's freshness guard and stamp**, so switching it on tags the next goal to arrive, never every goal the deployment has shipped. → [§](#tagging-a-work-item) · `test/environmentReleases.test.ts`
 - **A tag that does not land is recorded on the error log and holds nothing back**: the comment, the state move and the stamp go ahead. → [§](#tagging-a-work-item) · `test/environmentReleases.test.ts`
-- **An environment without `tagRelease` writes no label**, as before. → [§](#tagging-a-work-item) · `test/environments.test.ts`
+- **An environment without `tagRelease` writes no label.** → [§](#tagging-a-work-item) · `test/environments.test.ts`
 - **A reach row's `status_since` is carried across a re-probe that repeats the same status, and reset by any change, including a bounce through `unknown`.** The stuck-goal check measures from it; `due()` and the arrival freshness guard are untouched and keep reading `observed_at`. → [§](#a-readings-status-since) · `test/environments.test.ts`
 
 ## A reading's status-since
 
 `environment_reach` carries two timestamps, not one. `observed_at` is "last probed" — what
-`EnvironmentDesk.due()` and the arrival freshness guard need, and both keep reading it unchanged.
+`EnvironmentDesk.due()` and the arrival freshness guard need, and both read it.
 `status_since` is "when the current status began" — what the stuck-goal check
-(`stuckGoals`, `src/environments/stuck.ts`) needs, and what it reads instead of `observed_at` now.
+(`stuckGoals`, `src/environments/stuck.ts`) needs, and what it reads.
 
-Before this, the two were conflated: `recordEnvironmentReach` was a bare `INSERT OR REPLACE` that
-stamped `observed_at` to now on every probe regardless of whether the status changed, and
-`stuckGoals` read that same field as "how long has this been true." Because `due()` re-probes any
-non-`reached` landing every interval, an `absent` reading's `observed_at` could never fall more than
-about one interval behind, so the stuck check's six-interval floor was never crossed by a real probe
-cycle — a goal held behind a gate whose merge never actually reached the environment went
-unreported for as long as the harness kept probing.
+The two are kept apart because `due()` re-probes any non-`reached` landing every interval, so an
+`absent` reading's `observed_at` never falls more than about one interval behind. A stuck check
+reading it would never cross its six-interval floor, and a goal held behind a gate whose merge never
+reached the environment would go unreported for as long as the harness kept probing.
 
 `EnvironmentStore.recordEnvironmentReach` is now an upsert keyed on `environment_reach`'s
 `(sha, environment)` primary key:
@@ -58,7 +55,7 @@ unreported for as long as the harness kept probing.
   `unknown` — resets `status_since` to that write's `observed_at`.** A flapping reading (absent →
   unknown → absent) never accumulates stuck time from before the flap; see "What this does not cover"
   below for the one case this leaves open.
-- `observed_at` is stamped to now on every write, exactly as before.
+- `observed_at` is stamped to now on every write.
 
 `status_since` is `TEXT`, nullable, added via `ENVIRONMENT_COLUMNS` (`src/store/environments.ts`).
 There is no boot backfill: a row written before this column existed reads `status_since` as
@@ -108,7 +105,7 @@ the latest row first read no later than it.
 
 The name is project knowledge — a branch, a pipeline run's name, a version file — and has no generic
 form, so it comes from the project's extension, the place a project already answers "which commit is
-this environment at" ([v1 24](../v1/24-environments.md#from-the-projects-extension)).
+this environment at" ([environments](environments.md#from-the-projects-extension)).
 
 `deployedCommits` may answer `{ commits, release }`. `release` is optional and, where given, becomes a
 tracker label, so it must be one a tracker takes as it is: one line, no surrounding spaces, no `;` or
@@ -140,7 +137,7 @@ arrival takes the name it went out under, which is the release's.
 - **It needs `atExtension: true`** and is refused at load without it: with an `at` command no release
   is ever named, and every arrival would be tagged with nothing, silently.
 - **The announce pass decides when**, on the same freshness guard and group rule as the comment
-  ([v1 24](../v1/24-environments.md#announcing-an-arrival)): an arrival the harness did not watch
+  ([environments](environments.md#announcing-an-arrival)): an arrival the harness did not watch
   happen is stamped without a tag. A group's members agree on `arrival`, so a group tags once, from
   the member that completed it, with that member's release.
 - **A deploy with no name tags nothing**, and the arrival is announced as usual.

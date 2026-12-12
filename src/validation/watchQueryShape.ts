@@ -1,4 +1,4 @@
-// → docs/spec/29-post-deploy-watch.md
+// → docs/spec/post-merge.md#the-post-deploy-watch
 
 const TAIL = /^(count|summarize|make-series)\b/i;
 const SQL_AGGREGATE = /^select\b[\s\S]*\bcount\s*\(/i;

@@ -35,7 +35,7 @@ const NO_CAPTURES = join(tmpdir(), 'lubbdubb-no-captures');
  * matching a name pattern past a short age, so an invented name survives about an hour and its
  * disappearance presents as mysterious mass failure.
  *
- * → docs/spec/36-remote-validation.md#tenants
+ * → docs/spec/remote-validation.md#tenants
  */
 
 const NOW = Date.parse('2026-09-08T12:00:00.000Z');
@@ -265,7 +265,7 @@ test('a reseed stamps the tenant and clears its age; no process is spawned, on t
  * A reseed that dies part-way leaves the tenant somewhere between what it held and the seed, while
  * its last good stamp still reads as fresh. It is a qualifier everywhere the tenant is read, like
  * staleness — never a fourth outcome, and never a block.
- * → docs/spec/36-remote-validation.md#a-reseed-that-did-not-finish
+ * → docs/spec/remote-validation.md#a-reseed-that-did-not-finish
  */
 test('a reseed that did not finish marks the tenant half-seeded until one does, and every reading says so', async () => {
   const settle = async (b: Bench): Promise<void> => {
@@ -411,7 +411,7 @@ test('a tenantEnv’s value is drawn in the cockpit, and still reaches no prompt
  * destroys nothing, and a card that warns about a wipe which will not happen teaches an operator that
  * its warnings are noise — which is how the one that matters stops being read.
  *
- * → docs/spec/36-remote-validation.md#reseeding-is-destructive-and-the-gate-says-so
+ * → docs/spec/remote-validation.md#reseeding-is-destructive-and-the-gate-says-so
  */
 test('a reseed is shipped as destructive, and an ensureTenant on its own is not', () => {
   const sheetFor = (validate: NonNullable<EnvironmentConfig['validate']>) => {
@@ -473,7 +473,7 @@ test('a reseed is shipped as destructive, and an ensureTenant on its own is not'
  * that runs for tens of minutes, so the one thing that must not happen is a press that shows nothing
  * and a reload that loses it.
  *
- * → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+ * → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
  */
 test('a press opens a preparation record, and a second press over the same tenant is refused', async () => {
   const b = bench(LITERAL);

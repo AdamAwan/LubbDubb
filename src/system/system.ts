@@ -126,7 +126,7 @@ export interface System {
   tickets: TicketSweep;
   pool?: PoolDesk;
   watch: WatchDryRunner;
-  /** The readings only a person can take. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run */
+  /** The readings only a person can take. → docs/spec/post-merge.md#a-source-only-the-operator-can-run */
   watchAsks: WatchAsks;
   stateQueries: StateQueryDesk;
   remoteValidation: RemoteValidationDesk;

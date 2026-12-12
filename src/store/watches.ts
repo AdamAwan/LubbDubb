@@ -222,7 +222,7 @@ export class WatchStore {
   /**
    * The checks a dry run puts to an environment: every one on the goal, the assessor's set while it is
    * still proposed included — the dry run is the one thing a proposal is allowed to do before the accept.
-   * → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+   * → docs/spec/post-merge.md#the-operator-accepts-the-set
    */
   listDryRunWatches(originRef: string): GoalWatch[] {
     return (
@@ -232,7 +232,7 @@ export class WatchStore {
 
   /**
    * `watch_plan`'s write: the whole watch, proposed. Every row on the goal that is not live is replaced —
-   * an earlier call's set, a sent-back set — and the declared checks land `live=0`, `authored='assessor'`. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+   * an earlier call's set, a sent-back set — and the declared checks land `live=0`, `authored='assessor'`. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
    */
   authorWatchPlan(
     originRef: string,
@@ -277,7 +277,7 @@ export class WatchStore {
   /**
    * The obligation, written when the assessor's `delivered` verdict is recorded on a goal the watch is asked
    * of. A goal that already has a record keeps it: a re-delivery re-asks only where something un-authored the
-   * watch on purpose. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+   * watch on purpose. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
    */
   oweWatchPlan(originRef: string): void {
     if (this.getWatchPlanRecord(originRef) !== null) return;
@@ -294,7 +294,7 @@ export class WatchStore {
   /**
    * The operator's accept: the proposed set goes live, together, and the record is stamped. Null where
    * nothing is authored and waiting. The dry run and baseline the proposal already took are kept —
-   * they are readings of that same question. → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+   * they are readings of that same question. → docs/spec/post-merge.md#the-operator-accepts-the-set
    */
   acceptWatchPlan(originRef: string): WatchPlanRecord | null {
     const record = this.getWatchPlanRecord(originRef);
@@ -310,7 +310,7 @@ export class WatchStore {
   /**
    * The operator's send-back: the stamp comes off and their words are kept for the next author. The
    * proposed rows stay, as the account of what was refused, until the next `watch_plan` replaces them.
-   * → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+   * → docs/spec/post-merge.md#the-operator-accepts-the-set
    */
   sendBackWatchPlan(originRef: string, words: string): WatchPlanRecord | null {
     const record = this.getWatchPlanRecord(originRef);

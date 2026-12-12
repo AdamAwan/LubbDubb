@@ -30,7 +30,7 @@ import { CheckBlock, CheckLine, CheckRuns, stateTone } from './validationCheckRo
  * on the record. Drawn from that record rather than derived: what a `coverage` part built is a fact
  * the planner read, and a second reading of it beside the planner's own sentence would be the
  * cockpit disagreeing with the agent that looked at the code.
- * → docs/spec/20-validation.md#saying-nothing-was-worth-running
+ * → docs/spec/validation.md#saying-nothing-was-worth-running
  */
 function EmptySet({ plan }: { plan: ValidationPlanRecord | null }) {
   if (plan?.emptyReason != null)

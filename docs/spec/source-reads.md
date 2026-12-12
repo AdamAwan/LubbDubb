@@ -23,10 +23,10 @@ Most readings learn that nothing changed, and each supervisor works out the same
 harness runs it and guards it, and a model is spent only when the read has something to say.** Pull
 — reading a source to decide — is `read_try`, run during the turn. Push — being told when something
 changes — is a standing read the owner registers and the harness runs on the pulse. Monitoring is a
-standing cost and a model a per-call one ([v1 29](../v1/29-post-deploy-watch.md#cost)).
+standing cost and a model a per-call one ([post-merge](post-merge.md#cost)).
 
-It was proposed as _source scripts_. v1's post-deploy watch keeps running where configured
-([post-merge](post-merge.md#beside-the-v1-machinery)); this is built beside it and shares its sources.
+It was proposed as _source scripts_. The post-deploy watch keeps running where configured
+([post-merge](post-merge.md#beside-the-proof-plan)); this is built beside it and shares its sources.
 
 > **Not yet built:** what is [left for later](#later).
 
@@ -76,7 +76,7 @@ A **prompt** is not a fourth way: it is a fixed question asked of what one of th
 
 ### A query
 
-The source is v1's ([v1 29](../v1/29-post-deploy-watch.md#sources)): a name, a language and a
+The source is v1's ([post-merge](post-merge.md#sources)): a name, a language and a
 command per environment, declared under an environment's `watch`. The same configuration serves v1's
 windows and these reads. A query names its source and, optionally, the environment; left out, it is
 put to the first environment whose source the harness can run (`SourceReads`, `src/sources/reads.ts`,
@@ -85,14 +85,14 @@ through `resolveWatchSource`). A source only a person can run is not read.
 It is asked through the same `EnvironmentObserver` as a window's reading, so v1's guards hold as they
 are: `{since}` and `{until}` are substituted before the query reaches a shell, the query reaches it
 as a variable's value, a `kql` query carries the id projection, every row must echo the id, and a
-reading is killed after 30 seconds ([v1 29](../v1/29-post-deploy-watch.md#asking-the-environment)).
+reading is killed after 30 seconds ([post-merge](post-merge.md#asking-the-environment)).
 The id is a fresh call id, `read-<hex>`.
 
 - A query or presence query without `{since}` is refused, and so is an aggregating query: a count is
-  one row on every reading for ever ([v1 29](../v1/29-post-deploy-watch.md#a-signal-query-returns-rows-never-a-count)).
+  one row on every reading for ever ([post-merge](post-merge.md#a-signal-query-returns-rows-never-a-count)).
 - The presence query proves the path ran. Its row count is the reading's `seen`; zero is `unknown`,
   because zero rows from the query is indistinguishable from all well
-  ([v1 29](../v1/29-post-deploy-watch.md#presence-and-why-a-signal-is-not-trusted-without-one)).
+  ([post-merge](post-merge.md#presence-and-why-a-signal-is-not-trusted-without-one)).
 
 ### A discussion
 
@@ -249,7 +249,7 @@ Data, tested against the reading by `conditionMatches` (`src/sources/condition.t
 
 An `unknown` reading matches none of them, so no condition that means _all well_ is ever met by a
 read that could not tell. Nothing asks a model whether a number is a problem
-([v1 29](../v1/29-post-deploy-watch.md#what-is-deliberately-not-added-later)); a baseline or a
+([post-merge](post-merge.md#what-is-deliberately-not-added-later)); a baseline or a
 week-on-week change is the script's to work out and print.
 
 ### Episodes
@@ -273,7 +273,7 @@ wake, and is claimed by the owner's next one, whatever woke it.
 `StandingReadDesk` (`src/supervisor/standingReads.ts`) is a pulse desk (`standingReads`, in the
 reconcile phase, after `supervisorAppErrors`). Each pass it takes the active reads due, the longest
 overdue first, at most `sources.readsPerPulse` (20), as v1 caps its windows
-([v1 29](../v1/29-post-deploy-watch.md#cost)); the rest stay due for the next pass. It starts them and
+([post-merge](post-merge.md#cost)); the rest stay due for the next pass. It starts them and
 never waits: a pass while readings are out starts none.
 
 For each read, before it runs: a read whose owner retired is ended, unheard; a read past its end is
@@ -294,7 +294,7 @@ all it hears of reads.
 A question is for what no code can answer — _did a customer ask for scheduled exports?_ of a
 transcript or a document. A read finds the text; a cheap reading turn reads it. It extracts and
 quotes; it never judges a number, which keeps v1's settled rule that nothing asks a model whether a
-reading is a real regression ([v1 29](../v1/29-post-deploy-watch.md#what-is-deliberately-not-added-later)).
+reading is a real regression ([post-merge](post-merge.md#what-is-deliberately-not-added-later)).
 A condition on a query or a script stays arithmetic.
 
 - **`question_ask { read, question, reason }`**, from a feature's or a module's supervisor, opens the

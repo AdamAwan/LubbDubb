@@ -207,7 +207,7 @@ plan approval, the plan's dependency-chained parts, per-check CI classification 
 the reply/fix-or-defend loop, stacked-PR attribution and the bottom-up merge
 rule, non-code terminals for a part, the "did this deliver the goal" check, the validation check set
 written against the delivered code and **accepted by an operator** before anything reads it
-([20](v1/20-validation.md#the-check-set-is-proposed-before-it-is-work)), and the tracker state
+([validation](spec/validation.md#the-check-set-is-proposed-before-it-is-work)), and the tracker state
 update on the way into review. The prompt arm's convergence too: an injected **code brief** with
 a tracker configured is filed as a _watched_ ticket at route time (a desk agent creates it with
 `gh`/`az`, tagged with the effective `-watch` label) and enters the funnel like any picked-up issue,
@@ -243,7 +243,7 @@ rule that holds on it is the same rule that holds on any red check nobody here c
   ([jobs-and-tickets](spec/jobs-and-tickets.md#the-step-after-the-launch-the-close-out)). It is asked for after
   the validation rather than beside it, and — where a deployment has configured an environment that
   opens it — only once the work has actually arrived somewhere a person can look at
-  ([24](v1/24-environments.md#what-an-arrival-means)).
+  ([environments](spec/environments.md#what-an-arrival-means)).
 
 One stage in this document — the self-review step — the harness has no mechanism for, and it is named
 as such above. Everything else is built, in full or in the narrower form stated.

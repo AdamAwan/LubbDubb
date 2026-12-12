@@ -46,7 +46,7 @@ import type {
 
 /*
  * The dispatch, the origin, the prompt and the report tool.
- * → docs/spec/36-remote-validation.md#the-dispatch--rule-remote-validation
+ * → docs/spec/remote-validation.md#the-dispatch--rule-remote-validation
  *
  * Every test that builds a system here injects `FakeStateReader`,
  * `FakeTenantKeeper`, `FakeEnvironmentProber` and `FakeWorktreeManager`: the defaults are the

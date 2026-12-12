@@ -20,7 +20,7 @@ import { isOwed } from './validationChecks.js';
  * `yours` is the residue rather than a judgement. Whether the fleet could carry a check's first step
  * is the server's reading (`fleetCanStart`, three-valued), and a cockpit re-deriving it would be a
  * second opinion drawn beside the sheet's own — the same refusal `idleReason` exists for.
- * → docs/spec/17-cockpit.md#the-validate-pane, docs/spec/36-remote-validation.md#a-row-no-press-can-read
+ * → docs/spec/17-cockpit.md#the-validate-pane, docs/spec/remote-validation.md#a-row-no-press-can-read
  */
 export type CheckBand = 'running' | 'open' | 'yours' | 'answered';
 
@@ -241,7 +241,7 @@ export interface TenantAlert {
  * matters: a tenant nothing can be put to, a preparation that ran and failed, then one past the
  * freshness window its environment declares. A preparation still running, or one whose outcome is
  * unknown, is not an alert — the gate follows it. `showing` narrows to the environment the pane shows.
- * → docs/spec/36-remote-validation.md#tenants
+ * → docs/spec/remote-validation.md#tenants
  */
 export function tenantAlerts(sheets: readonly RemoteSheetView[], showing: string | null = null): TenantAlert[] {
   return sheets
@@ -286,7 +286,7 @@ function answeredBy(check: ValidationCheckView, sheets: readonly RemoteSheetView
  * Rows, and never checks: a sheet carries `state` queries and `measure` rows beside its check rows,
  * and a press re-reads every selected row including the ones already answered. Called *checks*, the
  * number is larger than the list's unanswered count and reads as a miscount of the list.
- * → docs/spec/36-remote-validation.md#a-row-no-press-can-read
+ * → docs/spec/remote-validation.md#a-row-no-press-can-read
  */
 export function pressableRows(sheet: RemoteSheetView): number {
   return sheet.rows.filter((row) => row.selected && row.blockedReason === null && row.idleReason === null).length;
@@ -303,7 +303,7 @@ export interface RemoteRunGap {
 /**
  * The remote runners with no sheet for this goal, each with its reason — the server's `noSheet` where a
  * reach row carries one. `showing` narrows to the environment the pane is showing.
- * → docs/spec/36-remote-validation.md#when-there-is-no-sheet
+ * → docs/spec/remote-validation.md#when-there-is-no-sheet
  */
 export function remoteRunGaps(
   environments: readonly CockpitEnvironment[],

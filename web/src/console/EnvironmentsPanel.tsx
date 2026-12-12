@@ -13,7 +13,7 @@ export function EnvironmentsPanel({ view }: { view: CockpitView }): JSX.Element 
   /* The band each reading is read in, named on the row rather than banded into sections: a
      group's members can report different words at the same moment, and health has no roll-up
      — the chip already answers "is something", and this panel answers "what did each of them
-     say". → docs/spec/24-environments.md#groups */
+     say". → docs/spec/environments.md#groups */
   const bands = new Map<string, string>();
   for (const group of view.state.environmentGroups ?? [])
     for (const name of group.environments) bands.set(name, group.name);

@@ -96,7 +96,7 @@ function Row({ check, declines }: { check: ProposedCheck; declines?: CheckDeclin
         {/* The same body the sheet draws, from the same component. A check is proposed here and run
             there, days apart, and the two had grown separate vocabularies for one record — which
             reads as two different things to the one person who meets both.
-            → docs/spec/20-validation.md#the-check */}
+            → docs/spec/validation.md#the-check */}
         <Collapsible
           subject="validation"
           className="vp-open"
@@ -106,7 +106,7 @@ function Row({ check, declines }: { check: ProposedCheck; declines?: CheckDeclin
                 whether it reads live data. A set is accepted or sent back whole, so what the
                 card owes a reader first is all of it at once — and every check drawn open is four
                 lines each before the first comparison can be made.
-                → docs/spec/20-validation.md#the-check-set-is-proposed-before-it-is-work */}
+                → docs/spec/validation.md#the-check-set-is-proposed-before-it-is-work */}
               <span className="vp-gist">
                 {check.steps.length === 0
                   ? 'no steps'
@@ -138,7 +138,7 @@ function Row({ check, declines }: { check: ProposedCheck; declines?: CheckDeclin
       </div>
       {/* The brake, on the row it applies to. Whole-set reject is too blunt to be one: using it
           costs the operator the rows they were happy with, which is why an expensive row gets
-          accepted instead of struck. → docs/spec/20-validation.md#declining-a-single-row */}
+          accepted instead of struck. → docs/spec/validation.md#declining-a-single-row */}
       {declines !== undefined && <RowDecline letter={check.letter} struck={struck} declines={declines} />}
       {/* Only what the steps beside them do *not* already say. A chip repeating the
           actor of every step is a second reading of the same fact, stranded at the

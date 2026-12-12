@@ -9,7 +9,7 @@ import { validationReadyPass } from './ready.js';
 import { groupBy } from '../primitives.js';
 import { goneCheckRows, pageRows, sheetsAwaitingOk } from './remote/intent.js';
 
-// → docs/spec/20-validation.md
+// → docs/spec/validation.md
 
 interface ValidationReadyWorld {
   issues: Issue[];

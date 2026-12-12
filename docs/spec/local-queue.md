@@ -18,11 +18,11 @@ owns:
 
 # The local queue
 
-Before the queue, local testing ran through two paths that did not know about each other: a goal's
-supervisor dispatching a `local` proof item itself ([post-merge](post-merge.md#local-items)), and v1's
-automatic press and `local-validation` rule ([v1 32](../v1/32-local-validation.md#the-automatic-press)).
-The second put its validator on the goal's menu, where it waited for a pick that might never come,
-and the cockpit called that `waiting for a slot` while the fleet sat idle. The queue replaces both
+Without the queue, local testing runs through two paths that do not know about each other: a goal's
+supervisor dispatching a `local` proof item itself ([post-merge](post-merge.md#local-items)), and
+local validation's automatic press and `local-validation` rule
+([validation](validation.md#the-automatic-press)). The second puts its validator on the goal's menu,
+where it waits for a pick that might never come while the fleet sits idle. The queue replaces both
 while `localQueue.on` is set.
 
 The machine has **one** dev environment. Running two copies of the product at once is too slow, and
@@ -37,8 +37,8 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 ## Invariants
 
 - **One run at a time.** The harness starts the head of the queue only when nothing is running and the queue is not paused, and it is the only thing that starts a queued run. → [§](#running-the-head) · `test/localQueue.test.ts`
-- **A run starts only on an environment the harness found free.** Before a `test` or `preview` starts, a v1 local run, processes started in the local-run checkout, or anything already answering at `localQueue.url` is a holder: no worker is dispatched, the head entry is `blocked` with a reason that names the holder, the environment supervisor is told once, nothing else starts until it is free, and then the blocked entry goes back first. → [§](#before-a-run-starts) · `test/localQueueHolds.test.ts`
-- **A stack nobody owns is taken down, or said to be up.** A v1 run settled at boot without being brought back has the stop instruction run in its checkout; Stop with nothing running takes down a v1 run or its checkout's processes that hold the environment; whatever still listens afterwards is an error the operator sees and a holder the queue names. → [§](#a-stack-nobody-owns) · `test/localQueueHolds.test.ts`
+- **A run starts only on an environment the harness found free.** Before a `test` or `preview` starts, a local run, processes started in the local-run checkout, or anything already answering at `localQueue.url` is a holder: no worker is dispatched, the head entry is `blocked` with a reason that names the holder, the environment supervisor is told once, nothing else starts until it is free, and then the blocked entry goes back first. → [§](#before-a-run-starts) · `test/localQueueHolds.test.ts`
+- **A stack nobody owns is taken down, or said to be up.** A local run settled at boot without being brought back has the stop instruction run in its checkout; Stop with nothing running takes down a v1 run or its checkout's processes that hold the environment; whatever still listens afterwards is an error the operator sees and a holder the queue names. → [§](#a-stack-nobody-owns) · `test/localQueueHolds.test.ts`
 - **_App answering_ means this run's product answered, and is never forgotten.** It is recorded only for a run that found the environment free when it started, and read from the entry's `steps`, not the desk's memory, so a restart neither forgets it nor kills a run that had answered. → [§](#running-the-head) · `test/localQueueHolds.test.ts`
 - **An item runs on the integration branch only once the work it tests has landed there.** An item that names its pull request's `branch` waits for that pull request; one that names none waits until the goal has no pull request open. → [§](#which-branch) · `test/localQueueHolds.test.ts`
 - **`local_queue_add` never guesses a branch.** With more than one open pull request and none chosen it refuses, naming them; it never falls back to the integration branch for work that has not landed there. → [§](#which-branch) · `test/localQueueHolds.test.ts`
@@ -49,7 +49,7 @@ commit it ran on contained the tip of the integration branch at the time it ran.
 - **A goal has at most one open entry of each kind.** Asking again updates the open entry and keeps its place; a running entry keeps the items its worker was given. → [§](#the-entry) · `test/localQueue.test.ts`
 - **A reading is an `evidence` event on the goal**, the same as any other proof item's, and gates nothing. The run ends only when its worker calls `local_queue_report`, or a limit or the operator ends it; a worker that ends without reporting leaves the entry `blocked`. → [§](#what-a-run-records) · `test/localQueue.test.ts`
 - **A run's videos and screenshots are what its own capture folder holds, and only those are served.** The route takes a name, but serves it only if the folder's listing has it, and the listing holds only media, so nothing else in the goal's validation directory can be named. → [§](#what-a-run-records) · `test/localQueueCaptures.test.ts`
-- **With `localQueue.on` set, nothing else starts the environment.** The automatic press and rule `local-validation` are not run, the old start route queues a `look`, and a v1 run already live when the queue came on is a holder the queue waits behind. → [§](#what-it-replaces) · `test/localQueueHolds.test.ts`
+- **With `localQueue.on` set, nothing else starts the environment.** The automatic press and rule `local-validation` are not run, the old start route queues a `look`, and a local run already live when the queue came on is a holder the queue waits behind. → [§](#what-it-replaces) · `test/localQueueHolds.test.ts`
 - **On Windows the port lister reads the process table only when a listening pid is new to it, or it is stale.** → [§](#the-port-lister-on-windows) · `test/localRunWatch.test.ts`
 
 ## The entry
@@ -78,7 +78,7 @@ An entry is added three ways, and a preview a fourth ([previews](previews.md#run
   `run_agent { readOnly: true }` for `local` items ([moves](moves.md#free-moves)). Its reply carries
   the `ref` it chose and a line saying why, which the supervisor is told to check.
 - **By the harness**, for a goal whose work has landed on the integration branch
-  ([v1 24](../v1/24-environments.md#recording-a-landing)) while its proof plan still has a `local` item
+  ([environments](environments.md#recording-a-landing)) while its proof plan still has a `local` item
   with no passing reading whose own work has landed ([which branch](#which-branch)). This replaces the
   automatic press.
 - **By the operator**, through `POST /api/local-queue { issue, kind?, ref?, show?, why? }`, or by
@@ -136,7 +136,7 @@ over another checkout's stack. A worker dispatched into a held environment learn
 could not have told it and ends `unknown`. So before a `test` or `preview` starts, the harness asks
 what holds the environment, in this order:
 
-1. **The v1 local run** ([v1 23](../v1/23-local-runs.md)), while its row is live, including one that
+1. **The local run** ([local-runs](local-runs.md)), while its row is live, including one that
    was live when the queue came on.
 2. **Processes started in the local-run checkout** (`localRunRoot`) that are listening, which no row
    owns ([a stack nobody owns](#a-stack-nobody-owns)). The harness finds them as the local-run panel
@@ -147,19 +147,19 @@ If something holds it, no worker is dispatched. The entry ends `blocked` with a 
 holder, the end goes to the environment supervisor (once: the queue then holds, it does not block
 entry after entry), and the goal's supervisor is told its run waits. What holds it is kept in
 `localQueue.heldBy` and shown on the page. Each pulse the harness asks again; once nothing holds it,
-the blocked entry is put back at the head and the queue goes on. Where the holder is the v1 run or
-its checkout, the page's Stop takes it down. A `look` is not checked: it is the v1 run, whose start
+the blocked entry is put back at the head and the queue goes on. Where the holder is the local run or
+its checkout, the page's Stop takes it down. A `look` is not checked: it is the local run, whose start
 stops what was there first.
 
 When nothing holds it, the harness records the step _Environment free_ before _Check out_.
 
 ## A stack nobody owns
 
-This changes [v1 23](../v1/23-local-runs.md#coming-back-after-a-restart). A v1 run that was live when
-the harness went and is not brought back (no resume instruction, outside the resume window, gone mid-
-stop, or its checkout missing) used to be settled `stopped` with a note that whatever survived may
-still be running. Its stack then held the ports for days behind a row that said stopped, and every
-queued test after it ended `unknown`.
+A local run that was live when the harness went and is not brought back
+([local-runs](local-runs.md#coming-back-after-a-restart): no resume instruction, outside the resume
+window, gone mid-stop, or its checkout missing) is settled. Settled and left alone, its stack would
+hold the ports for days behind a row that said stopped, and every queued test after it would end
+`unknown`.
 
 - **Settled at boot is taken down.** The row still settles at once, and the configured stop
   instruction is then run in a fresh session in the run's checkout, as a stop with no session holding
@@ -168,7 +168,7 @@ queued test after it ended `unknown`.
 - **Stop reaches it.** `LocalRunner.stop` with no live row looks for processes started in the
   local-run checkout that are listening, and runs the stop instruction there when it finds any. With
   the queue on and nothing running, the queue's Stop does the same when the environment is held by
-  the v1 run or its checkout. At boot with no live row, the harness does it once.
+  the local run or its checkout. At boot with no live row, the harness does it once.
 - **Said where both can see it.** Whatever started in the checkout still listens after the stop is
   recorded as an error naming the checkout and the ports, for the operator, and is the holder the
   queue names to the environment supervisor ([before a run starts](#before-a-run-starts)).
@@ -184,7 +184,7 @@ harness starts the entry at position 1:
   project uses, since there is only ever one. The rule passes through
   ([moves](moves.md#pass-through)), ranked straight after `manual-job`, and takes a fleet slot like
   any worker, so the fleet's cap holds.
-- **`look`**: the v1 local run ([v1 23](../v1/23-local-runs.md)), brought up under
+- **`look`**: the local run ([local-runs](local-runs.md)), brought up under
   `localRun.instruction` and held until the operator stops it or the run limit passes.
 
 The page shows the run's steps as they happen: checkout, start, sign-in, driving the plan, report.
@@ -255,7 +255,7 @@ seed script timing out, it says so in a note and asks the operator before runnin
 
 The worker reports each item with `evidence_record`, with its video and screenshot, as a `local`
 item does today ([post-merge](post-merge.md#evidence)). The entry ends `passed`, `failed` or `skipped`
-(nothing a user can see changed, as [v1 32](../v1/32-local-validation.md#nothing-to-see) allows for
+(nothing a user can see changed, as [validation](validation.md#nothing-to-see) allows for
 `auto` rows). The goal's supervisor gets the reading as an `evidence` event and decides what to do.
 
 ### Videos and screenshots
@@ -306,17 +306,17 @@ The word `waiting for a slot` is not used. An entry is `queued`, at position _n_
 
 With `localQueue.on`:
 
-- The automatic press ([v1 32](../v1/32-local-validation.md#the-automatic-press)) and rule
+- The automatic press ([validation](validation.md#the-automatic-press)) and rule
   `local-validation` are not run. The harness's own entries take the press's place.
 - A goal's supervisor queues `local` items instead of dispatching them
   ([post-merge](post-merge.md#local-items)).
-- The one-at-a-time rule of [v1 23](../v1/23-local-runs.md#one-at-a-time) stands. Starting a run
+- The one-at-a-time rule of [local-runs](local-runs.md#one-at-a-time) stands. Starting a run
   from the old route queues a `look` entry instead of swapping what is running.
-- A v1 run already live when the queue is turned on is not adopted and not stopped by the queue: it
+- A local run already live when the queue is turned on is not adopted and not stopped by the queue: it
   is a holder ([before a run starts](#before-a-run-starts)), the queue waits behind it, and the
   operator stops it from the page.
 
-With it off, all of these behave as before.
+With it off, none of this applies.
 
 ## Configuration
 
@@ -330,8 +330,6 @@ With it off, all of these behave as before.
 | `localQueue.skill`        | `test-local` | The project's skill a run's brief names, a plain name or `plugin:skill` ([project-knowledge](project-knowledge.md#where-a-skill-lives)). |
 
 ## The port lister on Windows
-
-This replaces the Windows half of the port lister in [v1 23](../v1/23-local-runs.md).
 
 The local environment's port lister runs every ten seconds. The listening sockets come from
 `netstat -ano -p TCP` and `-p TCPv6`, which are native and fast; `Get-NetTCPConnection` outran the

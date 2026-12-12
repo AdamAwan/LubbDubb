@@ -3,7 +3,7 @@ import { aggregatingTail } from '../watchQueryShape.js';
 import { watchRow } from '../../environments/fakeObserver.js';
 import { parsedAs, type StateReadRequest, type StateReader } from './stateReader.js';
 
-// → docs/spec/36-remote-validation.md
+// → docs/spec/remote-validation.md
 
 export class FakeStateReader implements StateReader {
   readonly asked: { environment: string; command: string; queryId: string; kind: string; query: string }[] = [];

@@ -3,7 +3,7 @@ import { DELIVERY_AUTHOR } from './delivery.js';
 import { DESK_SETTLED, deskSettled } from '../benchSettlement.js';
 import type { HumanTask, Issue, IssueDelivery, IssueShortfall, ValidationVerdict } from '../types.js';
 
-// → docs/spec/24-environments.md
+// → docs/spec/environments.md
 
 type CloseOutStep =
   | { kind: 'file'; originRef: string; title: string; detail: string }

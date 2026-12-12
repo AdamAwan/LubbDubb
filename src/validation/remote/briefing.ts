@@ -14,7 +14,7 @@ import {
 import { briefing, type RunDrive, type RunScreen, type RunScript } from './remoteRunBriefingText.js';
 import { remoteRunIsLive } from './sheet.js';
 
-// → docs/spec/36-remote-validation.md#the-dispatch--rule-remote-validation
+// → docs/spec/remote-validation.md#the-dispatch--rule-remote-validation
 
 interface BriefInput {
   store: Store;
@@ -45,7 +45,7 @@ export function configuredRemoteRunBriefs(
 
 /**
  * Every live run, with everything the dispatcher needs already rendered. It is computed here rather
- * than in the rule for the reason [29](docs/spec/29-post-deploy-watch.md) computes its notes here:
+ * than in the rule for the reason [post-merge](docs/spec/post-merge.md#the-post-deploy-watch) computes its notes here:
  * `src/validation/remote/` is a lens as far as the dispatcher is concerned, and the rule imports
  * nothing from it — what reaches it is a run row and a string.
  *
@@ -128,7 +128,7 @@ function instructionOf(environment: EnvironmentConfig): string | null {
 
 // The run's own artefact directory is what the browser writes into, so a screen it took is
 // already where the report names it by file name alone; the profile is the environment's, and
-// persists. → docs/spec/36-remote-validation.md#the-browser-the-run-drives
+// persists. → docs/spec/remote-validation.md#the-browser-the-run-drives
 function browserServerFor(input: BriefInput, run: RemoteRun, runDir: string): ExtraMcpServer | null {
   return input.browser === undefined || input.browser === null
     ? null
@@ -203,7 +203,7 @@ export function runnableScreens(
  *
  * A reading one of these produces is attributed **`agent`**: the fleet, unattended, at a browser.
  * Nothing reviewed it and no script was written for it.
- * → docs/spec/36-remote-validation.md#a-check-the-agent-drives-itself
+ * → docs/spec/remote-validation.md#a-check-the-agent-drives-itself
  *
  * @public read by `RemoteRunDesk` to decide whether a press still owes an agent
  */
@@ -266,7 +266,7 @@ function scriptsOf(store: Store, goalRef: string, rows: readonly RemoteSheetRow[
  * The checks whose test plan carries a `screenshot` step. This is the only channel that can take one:
  * the `validate-check` dispatch is told in its own prompt that the fleet has no interactive login, no
  * browser and no account on the environment, and here there are all three.
- * → docs/spec/36-remote-validation.md#a-screen-from-the-sheets-own-run
+ * → docs/spec/remote-validation.md#a-screen-from-the-sheets-own-run
  */
 function screensOf(store: Store, goalRef: string, rows: readonly RemoteSheetRow[]): RunScreen[] {
   const checks = new Map(store.validation.listValidationChecks(goalRef).map((check) => [check.id, check]));
@@ -289,7 +289,7 @@ function screensOf(store: Store, goalRef: string, rows: readonly RemoteSheetRow[
  * A step is only here when `resolveSteps` gave it to the fleet. Where no environment declares a
  * `validate.browser` block, or none names a tenant, every such step is already a person's and names
  * the declaration that would have carried it — the harness forms no second opinion about that.
- * → docs/spec/20-validation.md#who-carries-a-step
+ * → docs/spec/validation.md#who-carries-a-step
  */
 function drivesOf(store: Store, goalRef: string, rows: readonly RemoteSheetRow[]): RunDrive[] {
   const checks = new Map(store.validation.listValidationChecks(goalRef).map((check) => [check.id, check]));

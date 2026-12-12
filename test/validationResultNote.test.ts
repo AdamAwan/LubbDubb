@@ -80,7 +80,7 @@ test('a passed result posts with no note, settles passed, and keeps operator att
    practice the field went untyped or unread, so what it bought was a toll on the commonest act in
    the cockpit rather than a record — and it made recording a reading two presses. What keeps a bare
    reading honest is that it is attributed and reversible: `resultBy` says who took it and the reset
-   route puts it back. → docs/spec/20-validation.md */
+   route puts it back. → docs/spec/validation.md */
 test('a failed result posts with no note, and still reads as the operator’s', async () => {
   const system = build();
   seedCheck(system);

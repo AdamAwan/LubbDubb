@@ -65,7 +65,7 @@ export type ValidationMediaKind = 'image' | 'video';
 /**
  * What became of a settled run's video. `missing` is a browser that offered the recorder and a run
  * that wrote no video — on a machine without Playwright's ffmpeg, the usual cause.
- * → docs/spec/32-local-validation.md#the-recording
+ * → docs/spec/validation.md#the-recording
  */
 export type RecordingStatus = 'kept' | 'not_offered' | 'missing';
 

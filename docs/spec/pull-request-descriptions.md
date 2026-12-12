@@ -316,7 +316,7 @@ the answers never stand in for the thinking the description exists for.
 ### It contradicts, it never drafts
 
 The operator may hand the description to their **own** Claude Code, over the deep link the validation
-bench already uses ([20](../v1/20-validation.md#starting-a-run-from-the-cockpit)). That session reads what
+bench already uses ([validation](validation.md#starting-a-run-from-the-cockpit)). That session reads what
 they wrote and the diff it is already sitting on, and reports through `description_read` and
 `description_check` on the [desktop channel](tool-channel.md#the-desktop-channel).
 

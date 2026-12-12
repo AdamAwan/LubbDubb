@@ -179,19 +179,19 @@ of its own. There is nothing to configure.
 
 Assembled once in `src/system/system.ts` from config and handed to whichever dispatcher is selected:
 
-| Field              | From config                         | Effect                                                                                                                       |
-| ------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `watchLabel`       | derived from `labelPrefix`          | Opt-in gate. Empty = gate off.                                                                                               |
-| `requireOwnLabel`  | `userId` being set                  | Read `labelsAddedByViewer` instead of `labels` for the watch check, and for the investigate label.                           |
+| Field              | From config                         | Effect                                                                                                                             |
+| ------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `watchLabel`       | derived from `labelPrefix`          | Opt-in gate. Empty = gate off.                                                                                                     |
+| `requireOwnLabel`  | `userId` being set                  | Read `labelsAddedByViewer` instead of `labels` for the watch check, and for the investigate label.                                 |
 | `investigateLabel` | derived from `labelPrefix`          | The label rule `issue-investigate` reads. Bare `investigate` when the prefix is empty. → [bug-investigation](bug-investigation.md) |
-| `priorityLabels`   | `issuePriorityLabels`               | Label → weight.                                                                                                              |
-| `defaultPriority`  | `issueDefaultPriority`              | Weight when no label matches.                                                                                                |
-| `pickupStates`     | `issuePickupStates`                 | Allowed provider-native workflow states.                                                                                     |
-| `containerTypes`   | `issueContainerTypes`               | Item types that are never worked. Unset falls back to the default pair; `[]` is off.                                         |
-| `parentedTypes`    | `issueParentedTypes`                | Item types expected to hang off a container. Unset falls back to the default list; `[]` is off.                              |
-| `inReviewState`    | `issueInReviewState`                | The state rule `work-item-in-review` parks an item in.                                                                       |
-| `inProgressState`  | `issueInProgressState`              | The state rule `work-item-in-progress` moves an item to. Folded into `pickupStates`.                                         |
-| `pausedIssues`     | not config — the `goal_pauses` rows | The numbers held by an operator's pause, expanded through the hierarchy. Folded in per cycle, never at boot.                 |
+| `priorityLabels`   | `issuePriorityLabels`               | Label → weight.                                                                                                                    |
+| `defaultPriority`  | `issueDefaultPriority`              | Weight when no label matches.                                                                                                      |
+| `pickupStates`     | `issuePickupStates`                 | Allowed provider-native workflow states.                                                                                           |
+| `containerTypes`   | `issueContainerTypes`               | Item types that are never worked. Unset falls back to the default pair; `[]` is off.                                               |
+| `parentedTypes`    | `issueParentedTypes`                | Item types expected to hang off a container. Unset falls back to the default list; `[]` is off.                                    |
+| `inReviewState`    | `issueInReviewState`                | The state rule `work-item-in-review` parks an item in.                                                                             |
+| `inProgressState`  | `issueInProgressState`              | The state rule `work-item-in-progress` moves an item to. Folded into `pickupStates`.                                               |
+| `pausedIssues`     | not config — the `goal_pauses` rows | The numbers held by an operator's pause, expanded through the hierarchy. Folded in per cycle, never at boot.                       |
 
 A bare `new RuleDispatcher()` takes an empty policy, which means no gate and flat priority — the
 act-on-everything behaviour unit tests rely on.
@@ -1200,7 +1200,7 @@ appraiser's summary it renders `missing` as a checklist — `- [ ]` per entry, i
 markdown — then says exactly what ends the hold and what does not: _edit this item so the
 description answers the points above; that alone is enough, no button to press; replies here are not
 read by the agents._ And it offers help with the edit: _open the project in Claude Code and run
-`/lubbdubb:clarify <n>`_ — the plugin's `clarify` skill ([20](../v1/20-validation.md#the-skill)), which reads
+`/lubbdubb:clarify <n>`_ — the plugin's `clarify` skill ([validation](validation.md#the-skill)), which reads
 the verdict and the list through `goal_read`, works through them with the author against the
 repository, and drafts the rewrite. Nothing is deep-linked from a tracker comment because a
 `claude://` URL is not a link there; the command is spelled out instead, namespaced, because a plugin

@@ -142,7 +142,7 @@ export class EnvironmentStore {
   /**
    * Considered by `RemoteValidationDesk` — assembled, or found too old to assemble. Null means *not
    * considered yet*, which is what makes turning the feature on next month walk the history once
-   * rather than sheeting every goal that ever arrived. → docs/spec/36-remote-validation.md
+   * rather than sheeting every goal that ever arrived. → docs/spec/remote-validation.md
    */
   markArrivalSheeted(goalRef: string, environment: string): void {
     this.ctx

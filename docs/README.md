@@ -41,11 +41,12 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | [Issue pickup](spec/issue-pickup.md)                      | The watch tag, the pickup policy and verdict, hierarchy, conclusions, delivery and the goal appraisal                                                                                        |
 | [Jobs, tickets and human tasks](spec/jobs-and-tickets.md) | Jobs and schedules, filing a tracker item, and human tasks on the bench                                                                                                                      |
 | [The local queue](spec/local-queue.md)                    | One queue for the one local environment, its supervisor, hard limits and tab                                                                                                                 |
+| [Local runs](spec/local-runs.md)                          | The machine's one dev environment: its checkout, the session holding it up, stop, resume, the watch, refresh and what it costs                                                               |
 | [Moves](spec/moves.md)                                    | The menu the rules offer, free moves, picks, and the arbiter                                                                                                                                 |
 | [Observability](spec/observability.md)                    | The error log and fault reports, the decision log, activity, usage accounting, per-goal spend, the burn watch, remedies, the runtime watch and debug logging                                 |
 | [Overview](spec/overview.md)                              | What v2 changes, the three parts, the fence, the loop and its components, the standing invariants, boot                                                                                      |
 | [Planning](spec/planning.md)                              | The planning funnel — every issue planned into parts before work, the approval gate, parts and their branches, the reconciler, discussing and amending a plan                                |
-| [After the merge](spec/post-merge.md)                     | The proof plan, evidence, timers, the maximum watch, the verdict                                                                                                                             |
+| [After the merge](spec/post-merge.md)                     | The proof plan, evidence, timers, the maximum watch, the verdict, and the post-deploy watch an environment declares                                                                          |
 | [Project knowledge](spec/project-knowledge.md)            | The skills and scripts a project supplies, with or without LubbDubb                                                                                                                          |
 | [The pulse](spec/pulse.md)                                | The harness cycle: the heartbeat, ordering and the pass registry, local cycles, hot and cold reads, cadence, the scan countdown's card                                                       |
 | [Reaching the operator](spec/reaching-the-operator.md)    | A card or a conversation, chosen by the supervisor                                                                                                                                           |
@@ -59,6 +60,7 @@ Specs are named by slug and grouped by area; none depends on being read in order
 | [Story sequencing](spec/story-sequencing.md)              | The order the stories under a Feature are worked in — tracker links and the sequencer, the hold that keeps a story waiting for the one it needs, and the answer an unanswered order waits on |
 | [The supervisor](spec/supervisor.md)                      | One saved conversation per goal: its life, events, wakes and budget                                                                                                                          |
 | [The tool channel](spec/tool-channel.md)                  | The tools agents call back on, identity, transport, the desktop channel, the plugin, what is recorded                                                                                        |
+| [Validation](spec/validation.md)                          | Check sets and how they are written, accepted and run: the test plan, proof, the bench, the hand-over, the desktop channel and local validation                                              |
 | [Worktrees](spec/worktrees.md)                            | The slot pool: leases, read-only checkouts, hand-overs, warming, exhaustion, salvage and release                                                                                             |
 | [World model](spec/world-model.md)                        | The world snapshot, pull requests and issues, the ref vocabulary, world events, the closed-PR window                                                                                         |
 
@@ -90,12 +92,13 @@ Specs are named by slug and grouped by area; none depends on being read in order
 
 | Spec                                                           | What it specifies                                                                                                                                                           |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Environments](spec/environments.md)                           | Landings, reach, arrivals and what they open: the probe, the three verdicts, health, groups, the gate and the bench's order                                                 |
 | [Previews](spec/previews.md)                                   | Whether a pull request is worth running locally for screenshots and a video, asked and recorded apart from proof                                                            |
 | [Pull request answers](spec/pull-request-answers.md)           | One agent answers the four questions under a described pull request's description, per head commit                                                                          |
 | [Pull request descriptions](spec/pull-request-descriptions.md) | The plan a pull request opens with, the description the operator writes in its place, the agent’s draft, the check against the diff, kept per pull request                  |
 | [Pull requests](spec/pull-requests.md)                         | What the harness knows about a pull request — health, CI, stacks and landings, ownership, naming, attention, review threads, the fleet review, watching and work-item links |
 | [Releases](spec/releases.md)                                   | Every deploy kept, its release name, and work items tagged with it                                                                                                          |
-| [Remote validation](spec/remote-validation.md)                 | A tenant is named by its value everywhere it is drawn; cancelling a run ends the named goal’s own run                                                                       |
+| [Remote validation](spec/remote-validation.md)                 | The sheet put to a real environment after an arrival: the OK, the press, the pin, tenants, the run agent, its readings and state queries                                    |
 | [Review-thread authors](spec/review-thread-authors.md)         | Who a review thread is by: an Azure author read as a display name, and a machine’s comment told apart under a person’s account                                              |
 | [Tracker fields](spec/tracker-fields.md)                       | The plan, proof, watch and arrival on Azure DevOps fields, in place of comments, when named                                                                                 |
 
@@ -135,7 +138,7 @@ work it argues for lands, the reasoning that is still load-bearing moves into th
 owns the behaviour and the proposal is **deleted by that change**, for the reason build plans are —
 two documents describing the application, and a reader cannot tell by looking which is true. A
 proposal that is declined is deleted too; the rest is in the git history. Two of them are
-follow-ups to the validation page an operator answers once ([36](v1/36-remote-validation.md#the-ok)):
+follow-ups to the validation page an operator answers once ([remote-validation](spec/remote-validation.md#the-ok)):
 [`proposals/watch-length.md`](proposals/watch-length.md) and
 [`proposals/owed-telemetry.md`](proposals/owed-telemetry.md). A third,
 [`proposals/video-proof.md`](proposals/video-proof.md), records several goals in one hosted run. A fourth,

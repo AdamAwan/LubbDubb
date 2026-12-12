@@ -93,7 +93,7 @@ function watchedSchemaLines(watched: readonly WatchedEnvironment[]): string[] {
 
 /**
  * Each watched environment's own schema prose, and — where it rolls out in stages — the rule that every
- * query is scoped to traffic running the change. → docs/spec/29-post-deploy-watch.md#exposure
+ * query is scoped to traffic running the change. → docs/spec/post-merge.md#exposure
  */
 function watchedEnvironmentLines(watched: readonly WatchedEnvironment[]): string[] {
   const lines = [...watchSourceLines(watched), ...watchedSchemaLines(watched)];
@@ -119,7 +119,7 @@ export function watchHintRequired(environments: readonly WatchedEnvironment[]): 
 
 /**
  * Each watched environment's sources, with their language and who runs them, and what each costs.
- * → docs/spec/29-post-deploy-watch.md#what-a-language-changes
+ * → docs/spec/post-merge.md#what-a-language-changes
  */
 function watchSourceLines(watched: readonly WatchedEnvironment[]): string[] {
   const listed = watched.map((env) => {
@@ -193,7 +193,7 @@ export function watchNote(environments: readonly WatchedEnvironment[]): string {
 /**
  * What a watch author — the assessor on `delivered`, or rule `watch-plan`'s catch-up — must know about
  * this deployment's telemetry to write a query that resolves. Empty where no environment declares a
- * `watch`, which is also the gate both read. → docs/spec/29-post-deploy-watch.md#the-assessor-on-delivered-writes-the-checks
+ * `watch`, which is also the gate both read. → docs/spec/post-merge.md#the-assessor-on-delivered-writes-the-checks
  */
 export function watchPlanNote(environments: readonly WatchedEnvironment[]): string {
   const watched = environments.filter((env) => env.watch !== undefined);
@@ -232,7 +232,7 @@ export function watchPlanNote(environments: readonly WatchedEnvironment[]): stri
 /**
  * The one sentence the working agents keep about the watch, appended to `plan-part` and the pull-request
  * fix prompts and never interpolated. Empty where no environment declares a `watch`.
- * → docs/spec/29-post-deploy-watch.md#while-the-work-happens-nothing-is-asked
+ * → docs/spec/post-merge.md#while-the-work-happens-nothing-is-asked
  */
 export function instrumentationNote(environments: readonly WatchedEnvironment[]): string {
   if (!watchHintRequired(environments)) return '';
@@ -303,7 +303,7 @@ export function testPartNote(
  *
  * It says nothing about **who** carries the step, which is not the plan's to say and is read off the
  * configuration at authoring time (`validationPlanNote`, and
- * [20](../../docs/spec/20-validation.md#who-carries-a-step)). What it asks for is a hint that names
+ * [validation](../../docs/spec/validation.md#who-carries-a-step)). What it asks for is a hint that names
  * the screen and what would be wrong with it, and leaves the assignment out.
  */
 export function screenCheckNote(

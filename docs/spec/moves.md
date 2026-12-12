@@ -206,4 +206,4 @@ outcome is still a decision row.
 ## The desks
 
 The pulse desks that record facts keep running: landings, arrivals, reconciliation, retention. A
-desk that _decided_ something in v1 keeps doing so only where this specification says it does ([post-merge](post-merge.md#beside-the-v1-machinery)).
+desk that _decided_ something in v1 keeps doing so only where this specification says it does ([post-merge](post-merge.md#beside-the-proof-plan)).

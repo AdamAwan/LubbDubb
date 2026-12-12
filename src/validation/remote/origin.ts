@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { issueOriginId, issueOriginRef } from '../../issueOrigins.js';
 import { validationGoalDir } from '../resources.js';
 
-// → docs/spec/36-remote-validation.md#the-dispatch--rule-remote-validation
+// → docs/spec/remote-validation.md#the-dispatch--rule-remote-validation
 
 export function remoteValidationOrigin(issueNumber: number, runId: string): string {
   return issueOriginRef('remoteValidation', issueNumber, runId);
@@ -39,7 +39,7 @@ export function remoteValidationRunDir(root: string, originRef: string, runId: s
  * profile may be held by one browser at a time, so a remote run sharing the local one would refuse to
  * start whenever a local validation was up; and the account that reaches an acceptance deployment is
  * not the one that reaches somebody's dev machine, so the two would fight over the same cookies
- * besides. → docs/spec/36-remote-validation.md#the-browser-the-run-drives
+ * besides. → docs/spec/remote-validation.md#the-browser-the-run-drives
  */
 export function remoteValidationProfileDir(root: string, environment: string): string {
   return join(root, '.browser-profile-remote', environment.replace(/[^A-Za-z0-9._-]+/g, '-'));

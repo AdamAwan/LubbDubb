@@ -1,6 +1,6 @@
 import type { AgentSession } from '../agents/session.js';
 
-// → docs/spec/23-local-runs.md#stopping-is-a-turn-not-a-signal
+// → docs/spec/local-runs.md#stopping-is-a-turn-not-a-signal
 
 export const TURN_ENDED = ['done', 'waiting', 'stalled', 'limited'] as const;
 

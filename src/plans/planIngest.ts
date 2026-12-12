@@ -84,7 +84,7 @@ function ingestPlanValidation(
 
   // A `validation` block that declares only a hint writes no check set. Reading a hint-only block as
   // `checks: []` would supersede a check set an operator may be halfway through — the omission rule
-  // the whole-set transport is held to. → docs/spec/20-validation.md#amendment
+  // the whole-set transport is held to. → docs/spec/validation.md#amendment
   if (doc.validation && declaresCheckSet(doc.validation)) {
     const resources = validationResourceInputs(doc.validation.resources ?? []);
     withdrawResourceAsks(

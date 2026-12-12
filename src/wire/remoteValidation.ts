@@ -32,7 +32,7 @@ export interface RemoteRunView extends RemoteRun {
   /**
    * Where the run's video can be watched, keyed on the run alone. The run carries the recording's
    * **name**; minting a URL is the server's job. Null where the run recorded nothing.
-   * → docs/spec/36-remote-validation.md#the-runs-recording
+   * → docs/spec/remote-validation.md#the-runs-recording
    */
   recordingUrl: string | null;
 }
@@ -89,7 +89,7 @@ export interface RemoteSheetRowView extends RemoteSheetRow {
  * what opens a transcript, and a surface that had to walk two stores to draw a link would be a second
  * copy of the join. Both are null on a reading no run took — the press's own deterministic rows — and
  * on one whose run never got an agent.
- * → docs/spec/36-remote-validation.md#the-reading-an-agent-produced
+ * → docs/spec/remote-validation.md#the-reading-an-agent-produced
  */
 export interface RemoteReadingView extends RemoteReading {
   /** The task the run was dispatched as. */
@@ -100,7 +100,7 @@ export interface RemoteReadingView extends RemoteReading {
    * Where this row's own capture can be looked at, keyed on the run and the row. The row carries the
    * capture's **name**; minting a URL is the server's job, `ValidationCheckView.captureUrl`'s reason.
    * Null where the row handed back no screen — and on a reading no run took, which can hand none back.
-   * → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at
+   * → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at
    */
   captureUrl: string | null;
 }

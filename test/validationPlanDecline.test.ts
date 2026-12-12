@@ -14,7 +14,7 @@ import { resolveDeclines } from '../src/validation/planDecline.js';
 import type { EnvironmentConfig } from '../src/environments/policy.js';
 import type { Proposal, ValidationCheckInput } from '../src/types.js';
 
-// → docs/spec/20-validation.md#declining-a-single-row
+// → docs/spec/validation.md#declining-a-single-row
 
 const GOAL = 'issue:12';
 

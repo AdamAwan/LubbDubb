@@ -1,6 +1,6 @@
 import type { ValidationMediaKind } from '../types.js';
 
-// → docs/spec/32-local-validation.md#the-cockpit, 36-remote-validation.md#the-runs-recording
+// → docs/spec/validation.md#local-validation-in-the-cockpit, 36-remote-validation.md#the-runs-recording
 
 const IMAGE = /\.(png|jpe?g|gif|webp|avif)$/i;
 const VIDEO = /\.(webm|mp4)$/i;

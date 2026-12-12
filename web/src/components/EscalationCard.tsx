@@ -33,7 +33,7 @@ export function EscalationCard(props: CardProps) {
   const ack = useAcknowledgements(card.caveats);
   /* The rows the operator is striking out of the set. Held on the card rather than in `CheckSetAsk`,
      because the control is drawn on the row and the verdict is sent by the button at the foot.
-     → docs/spec/20-validation.md#declining-a-single-row */
+     → docs/spec/validation.md#declining-a-single-row */
   const declines = useCheckDeclines(card.checkSet);
 
   return (
@@ -334,7 +334,7 @@ const REJECT_HINT: Record<string, string> = {
 /**
  * A declined row with nothing typed against it holds the press, and says so. The route refuses a
  * reasonless decline; a button that let the click through would put that refusal in front of somebody
- * with no way to have seen it coming. → docs/spec/20-validation.md#declining-a-single-row
+ * with no way to have seen it coming. → docs/spec/validation.md#declining-a-single-row
  */
 function unsaidTitle(unsaid: readonly string[]): string {
   return unsaid.length === 1

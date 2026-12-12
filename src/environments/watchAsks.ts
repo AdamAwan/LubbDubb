@@ -16,7 +16,7 @@ import { watchCheckVerdict } from './watchVerdict.js';
 import { beforeMergePeriod, operatorGraceMs } from './watchWindow.js';
 import { carriesUntil } from '../validation/watchQueryShape.js';
 
-// → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run
+// → docs/spec/post-merge.md#a-source-only-the-operator-can-run
 
 const KIND = 'watch_reading';
 

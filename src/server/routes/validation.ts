@@ -49,7 +49,7 @@ const HandoverBody = z.object({
    leaving it to the pulse that would have settled it a tick later: the operator recording that
    reading is looking straight at the ask, and a row that outlives its own answers reads as one
    nothing is watching. Same rule, same pass — `settleAnswered` applies the desk's `settle` arm over
-   this one goal. → docs/spec/20-validation.md#saying-so-on-the-bench
+   this one goal. → docs/spec/validation.md#saying-so-on-the-bench
 */
 function settled({ system }: RouteContext, originRef: string): void {
   system.validationReady.settleAnswered(originRef);

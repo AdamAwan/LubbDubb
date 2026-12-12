@@ -59,7 +59,7 @@ const AcceptBody = NoteBody.extend({
   // One entry per row the operator struck out of the set they are accepting. The reason is
   // required for the same reason `validation_plan` requires a note on every call: a null with no
   // account of itself is the failure that document keeps meeting.
-  // → docs/spec/20-validation.md#declining-a-single-row
+  // → docs/spec/validation.md#declining-a-single-row
   declined: z
     .array(
       z.object(

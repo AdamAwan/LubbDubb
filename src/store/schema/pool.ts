@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS pool_digest_rows (
 -- honesty: a fleet that is ahead of this build, one that could not be parsed, and
 -- one that simply has not published are three different facts, and folding them
 -- into an absence would say in the operator's words that nobody else knows
--- anything. → docs/spec/24-environments.md#the-three-verdicts, one level up.
+-- anything. → docs/spec/environments.md#the-three-verdicts, one level up.
 CREATE TABLE IF NOT EXISTS pool_fleets (
   fleet_id      TEXT PRIMARY KEY,
   project       TEXT,

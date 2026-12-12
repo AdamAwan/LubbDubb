@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const { CheckSetAsk } = await import('../web/src/components/CheckSetAsk.js');
 const { authoringBriefing } = await import('../src/validation/authoring.js');
 
-// → docs/spec/20-validation.md#how-the-note-and-the-expect-are-written
+// → docs/spec/validation.md#how-the-note-and-the-expect-are-written
 
 const BULLETS = '**The numbers**\n\n- **41 of 74** rows are allocated.\n- The log reads `41/74 rows`.';
 

@@ -173,7 +173,7 @@ export interface CockpitState {
   /**
    * Every environment that declares a tenant command, whether or not one is running — the top bar's
    * chip is drawn from this. Empty where none does, and then the chip is absent.
-   * → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+   * → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
    */
   tenantCommands: TenantCommandView[];
   planParts: PlanPartView[];
@@ -196,14 +196,14 @@ export interface CockpitState {
    * `note` and `emptyReason`. It is on the wire because **an empty check set has no check to hang
    * its account on** — the row is where the *how* of a check lives, and a goal that was considered
    * and given no checks draws no row at all, so without this the only surface an operator meets says
-   * nothing was planned. → docs/spec/20-validation.md#saying-nothing-was-worth-running
+   * nothing was planned. → docs/spec/validation.md#saying-nothing-was-worth-running
    */
   validationPlans: ValidationPlanRecord[];
   validationResources: ValidationResourceView[];
   goalWatches: GoalWatch[];
   /**
    * One record per goal whose post-deploy watch the assessor was asked for: its `note`, its
-   * `emptyReason`, and whether the operator has accepted it. → docs/spec/29-post-deploy-watch.md#the-operator-accepts-the-set
+   * `emptyReason`, and whether the operator has accepted it. → docs/spec/post-merge.md#the-operator-accepts-the-set
    */
   watchPlans: WatchPlanRecord[];
   stateQueries: StateQuery[];
@@ -217,13 +217,13 @@ export interface CockpitState {
    * every row because membership is configuration, not a reading: a group an operator declared
    * and nothing has landed in yet still has to draw, and two surfaces deriving the band from
    * rows they happen to hold is two places for it to disagree.
-   * → docs/spec/24-environments.md#groups
+   * → docs/spec/environments.md#groups
    */
   environmentGroups: EnvironmentGroupView[];
   goalWatchWindows: GoalWatchView[];
-  /** The readings only a person can take, still asked for. → docs/spec/29-post-deploy-watch.md#a-source-only-the-operator-can-run */
+  /** The readings only a person can take, still asked for. → docs/spec/post-merge.md#a-source-only-the-operator-can-run */
   watchAsks: WatchAskView[];
-  /** Each goal's watch rolled up to one answer. → docs/spec/29-post-deploy-watch.md#the-outcome */
+  /** Each goal's watch rolled up to one answer. → docs/spec/post-merge.md#the-outcome */
   goalWatchOutcomes: WatchOutcome[];
   featureSequences: FeatureSequence[];
   environmentArrivals: GoalArrival[];

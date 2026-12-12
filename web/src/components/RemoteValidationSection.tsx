@@ -18,14 +18,14 @@ import { Tag, type TagTone } from './tag.js';
 import { panelRows, tenantAlerts } from '../view/validatePane.js';
 import { Collapsible } from './collapsible.js';
 
-// → docs/spec/36-remote-validation.md#the-cockpit
+// → docs/spec/remote-validation.md#the-cockpit
 
 export const OUTCOME_TONE: Record<RemoteRowOutcome, TagTone> = {
   passed: 'green',
   failed: 'red',
   blocked: 'grey',
   // Its own hue, the check row's: not green, which would say the run judged the screen, and not grey,
-  // which would say nothing came back. → docs/spec/36-remote-validation.md#a-screen-from-the-sheets-own-run
+  // which would say nothing came back. → docs/spec/remote-validation.md#a-screen-from-the-sheets-own-run
   captured: 'captured',
 };
 
@@ -233,7 +233,7 @@ function preparing(tenant: RemoteTenantView): TenantPreparation | null {
  * They take tens of minutes, so an operator who pressed and was shown nothing cannot tell a job still
  * running from one that died — and the outcome is where the tenant's new name comes from on an
  * `ensureTenant` environment. Read off the record rather than the click, so it survives a reload and
- * shows in a second browser. → docs/spec/36-remote-validation.md#what-the-gate-shows-while-it-runs
+ * shows in a second browser. → docs/spec/remote-validation.md#what-the-gate-shows-while-it-runs
  */
 function PrepareLine({ tenant }: { tenant: RemoteTenantView }): JSX.Element | null {
   const p = tenant.preparation;
@@ -276,7 +276,7 @@ function since(at: string): string {
  * Said in words beside the control and again in its tooltip, because a reseed runs the project's own
  * destructive command against a live deployment and there is nothing to undo it with. Only an
  * environment that declares a `reseed` gets this — `ensureTenant` alone provisions and destroys
- * nothing. → docs/spec/36-remote-validation.md#reseeding-is-destructive-and-the-gate-says-so
+ * nothing. → docs/spec/remote-validation.md#reseeding-is-destructive-and-the-gate-says-so
  */
 function reseedWarning(tenant: RemoteTenantView): string {
   const who = tenant.tenant === null ? 'this environment’s tenant' : tenant.tenant;
@@ -360,7 +360,7 @@ function SheetRow({ row, controls }: { row: RemoteSheetRowView; controls: SheetC
             check somebody else settled keeps its reading here — and the screen with it — so drawing
             it only on the check row left the image reachable nowhere but the harness's own disk,
             which defeats the whole point of a capture outliving its run.
-            → docs/spec/36-remote-validation.md#where-a-sheet-kept-capture-is-looked-at */}
+            → docs/spec/remote-validation.md#where-a-sheet-kept-capture-is-looked-at */}
         {row.reading?.captureUrl != null && (
           <div className="cn-sig-cap">
             <a href={row.reading.captureUrl} target="_blank" rel="noreferrer" title="Open the full capture">
@@ -409,7 +409,7 @@ function SheetRow({ row, controls }: { row: RemoteSheetRowView; controls: SheetC
  * The agent's transcript is the other half of that, and it is here for the reading an **agent**
  * produced most of all: a row a reviewed suite answered is backed by code in the repository, and a row
  * the fleet drove at a browser is backed by nothing but what the agent did, so the record of what it
- * did is the evidence. → docs/spec/36-remote-validation.md#the-reading-an-agent-produced
+ * did is the evidence. → docs/spec/remote-validation.md#the-reading-an-agent-produced
  */
 function Measured({ row, controls }: { row: RemoteSheetRowView; controls: SheetControls }): JSX.Element | null {
   const reading = row.reading;
