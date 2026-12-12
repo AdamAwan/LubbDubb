@@ -184,19 +184,19 @@ replaces shrinks to a line or goes. A guard is added only when it has **no false
 tree as it stands** — one that needs an exemption list is a guard nobody trusts — and its message
 says what to do instead and links the spec that owns the reason. The current set:
 
-| Guard                                                                                 | Where                                           | Spec                                               |
-| ------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------- |
-| `switch -C` / `--force-create`, `checkout -B`, `worktree add -B` in an argument array | lint, `src/`                                    | [worktrees](worktrees.md#handing-a-slot-over)          |
-| `runGit` given `timeoutMs: 0` or `Infinity`                                           | lint, `src/`                                    | [git](git.md#a-git-that-never-exits)       |
-| `ANTHROPIC_API_KEY` set as a property or assigned                                     | lint, `src/`                                    | [configuration](configuration.md#secrets)                  |
+| Guard                                                                                 | Where                                           | Spec                                                |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------- |
+| `switch -C` / `--force-create`, `checkout -B`, `worktree add -B` in an argument array | lint, `src/`                                    | [worktrees](worktrees.md#handing-a-slot-over)       |
+| `runGit` given `timeoutMs: 0` or `Infinity`                                           | lint, `src/`                                    | [git](git.md#a-git-that-never-exits)                |
+| `ANTHROPIC_API_KEY` set as a property or assigned                                     | lint, `src/`                                    | [configuration](configuration.md#secrets)           |
 | an `issue:${n}:…` template literal (bar `:comment:`)                                  | lint, `src/`                                    | [dispatch](dispatch.md#the-issue-origin-vocabulary) |
-| a `--session-id` / `--resume` literal                                                 | lint, `src/` (`appendSessionFlags` disables it) | [runtime](runtime.md#launch-arguments)        |
-| `75` passed to `exit` or compared with a `…code`                                      | lint, `src/` and `scripts/`                     | [self-update](self-update.md#applying-it)                |
-| `loadDeploymentConfig` called from a test                                             | lint, `test/` except `test/config.test.ts`      | [configuration](configuration.md#two-loaders)              |
-| a write to `tasks` outside `TaskStore`, or one that does not clear its list           | `test/taskListReads.test.ts`                    | [store](store.md#held-lists)                      |
-| a colour literal outside a custom-property declaration                                | `test/cockpitTheme.test.ts`                     | [17](../v1/17-cockpit.md#tokens)                         |
-| a route reading its own request                                                       | `test/requestValidation.test.ts`                | [16](../v1/16-http-api.md#request-validation)            |
-| an import of a module under `src/types/` or `src/wire/` rather than its barrel        | lint, all but `src/types*` and `src/wire*`      | [16](../v1/16-http-api.md#the-wire-contract)             |
+| a `--session-id` / `--resume` literal                                                 | lint, `src/` (`appendSessionFlags` disables it) | [runtime](runtime.md#launch-arguments)              |
+| `75` passed to `exit` or compared with a `…code`                                      | lint, `src/` and `scripts/`                     | [self-update](self-update.md#applying-it)           |
+| `loadDeploymentConfig` called from a test                                             | lint, `test/` except `test/config.test.ts`      | [configuration](configuration.md#two-loaders)       |
+| a write to `tasks` outside `TaskStore`, or one that does not clear its list           | `test/taskListReads.test.ts`                    | [store](store.md#held-lists)                        |
+| a colour literal outside a custom-property declaration                                | `test/cockpitTheme.test.ts`                     | [17](../v1/17-cockpit.md#tokens)                    |
+| a route reading its own request                                                       | `test/requestValidation.test.ts`                | [16](../v1/16-http-api.md#request-validation)       |
+| an import of a module under `src/types/` or `src/wire/` rather than its barrel        | lint, all but `src/types*` and `src/wire*`      | [16](../v1/16-http-api.md#the-wire-contract)        |
 
 The lint guards are the `SERVER_GUARDS`, `UPGRADE_EXIT` and `DEPLOYMENT_CONFIG_IN_TESTS` selectors in
 `eslint.config.js`, plus a `no-restricted-imports` pattern that keeps every import site on the
@@ -491,31 +491,31 @@ hook cannot invoke a skill itself; it can only hand the agent a reason to.
 
 ## Scripts
 
-| Script                  | Does                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------- |
-| `npm start`             | Builds the cockpit bundle, then runs the server via tsx.                        |
-| `npm run start:server`  | The server alone, serving whatever `web/dist` already holds.                    |
-| `npm run serve`         | The cockpit bundle, then the server **under a supervisor** that can replace it. |
-| `npm run serve:server`  | The supervised server alone. See [self-update](self-update.md#applying-it).           |
-| `npm run dev`           | The server with `--watch`, no cockpit build (see below).                        |
-| `npm test`              | Builds `.testbuild/`, then `node --test` over `.testbuild/test/*.test.js`.      |
-| `npm run test:build`    | `scripts/testBuild.ts` — the esbuild pass into `.testbuild/` (see above).       |
-| `npm run test:coverage` | The suite under c8 (`.c8rc.json`; `src/server/main.ts` excluded).               |
-| `npm run smoke`         | The real end-to-end run (see below).                                            |
-| `npm run build`         | TypeScript 7's `tsc -p tsconfig.json` (see the two TypeScripts above).          |
-| `npm run web:dev`       | Vite dev server for the cockpit.                                                |
-| `npm run web:build`     | Production bundle into `web/dist`.                                              |
-| `npm run demo`          | The cockpit on the fixture world, no harness behind it (see below).             |
-| `npm run audit`         | The advisory gate over runtime dependencies (see below).                        |
-| `npm run audit:all`     | The same scan over the whole tree, dev toolchain included.                      |
-| `npm run check`         | The one gate: the six stages above, concurrently, via `scripts/check.ts`.       |
-| `npm run smoke:supervisor` | The real supervisor brain on a fake world ([below](#the-supervisor-walk-and-smoke)). |
-| `npm run demo:build`    | The hosted demo's static build ([below](#the-hosted-demo)).                     |
-| `npm run video`         | The demo video; `video:steps` checks its tour ([below](#the-demo-video)).      |
-| `npm run spec:index`    | Regenerates the spec index; `spec:map` and `spec:report` read the ownership map ([above](#the-ownership-map)). |
-| `npm run migrate:v1`    | Copies a v1 database to the v2 path ([configuration](configuration.md#migrating-from-v1)). |
-| `npm run lint:prune`    | Drops suppressions for complexity breaches that were fixed (see above).         |
-| `npm run format`        | Prettier over the formatted globs (see above).                                  |
+| Script                     | Does                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `npm start`                | Builds the cockpit bundle, then runs the server via tsx.                                                       |
+| `npm run start:server`     | The server alone, serving whatever `web/dist` already holds.                                                   |
+| `npm run serve`            | The cockpit bundle, then the server **under a supervisor** that can replace it.                                |
+| `npm run serve:server`     | The supervised server alone. See [self-update](self-update.md#applying-it).                                    |
+| `npm run dev`              | The server with `--watch`, no cockpit build (see below).                                                       |
+| `npm test`                 | Builds `.testbuild/`, then `node --test` over `.testbuild/test/*.test.js`.                                     |
+| `npm run test:build`       | `scripts/testBuild.ts` — the esbuild pass into `.testbuild/` (see above).                                      |
+| `npm run test:coverage`    | The suite under c8 (`.c8rc.json`; `src/server/main.ts` excluded).                                              |
+| `npm run smoke`            | The real end-to-end run (see below).                                                                           |
+| `npm run build`            | TypeScript 7's `tsc -p tsconfig.json` (see the two TypeScripts above).                                         |
+| `npm run web:dev`          | Vite dev server for the cockpit.                                                                               |
+| `npm run web:build`        | Production bundle into `web/dist`.                                                                             |
+| `npm run demo`             | The cockpit on the fixture world, no harness behind it (see below).                                            |
+| `npm run audit`            | The advisory gate over runtime dependencies (see below).                                                       |
+| `npm run audit:all`        | The same scan over the whole tree, dev toolchain included.                                                     |
+| `npm run check`            | The one gate: the six stages above, concurrently, via `scripts/check.ts`.                                      |
+| `npm run smoke:supervisor` | The real supervisor brain on a fake world ([below](#the-supervisor-walk-and-smoke)).                           |
+| `npm run demo:build`       | The hosted demo's static build ([below](#the-hosted-demo)).                                                    |
+| `npm run video`            | The demo video; `video:steps` checks its tour ([below](#the-demo-video)).                                      |
+| `npm run spec:index`       | Regenerates the spec index; `spec:map` and `spec:report` read the ownership map ([above](#the-ownership-map)). |
+| `npm run migrate:v1`       | Copies a v1 database to the v2 path ([configuration](configuration.md#migrating-from-v1)).                     |
+| `npm run lint:prune`       | Drops suppressions for complexity breaches that were fixed (see above).                                        |
+| `npm run format`           | Prettier over the formatted globs (see above).                                                                 |
 
 ### The advisory gate
 
@@ -653,17 +653,17 @@ answers the API itself from [the fixture world](../v1/17-cockpit.md#the-fixture-
 
 Tests build a full `System` with fakes injected via `buildSystem(config, opts)`:
 
-| Option          | Replaces                                                                                                                                                                                                                   |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `streamSpawner` | The real child process for the stream-JSON runtime → `FakeStreamSpawner` (`test/support/fakeStream.ts`), scripted per test ([runtime](runtime.md#fakes)). The test door injects one unless the test passes its own.        |
-| `sink`          | The outbound seam (defaults to the composite connector).                                                                                                                                                                   |
-| `gitObserver`   | `GitCliObserver` → `FakeGitObserver`. Injecting one also turns the reconciler's `git fetch` off.                                                                                                                           |
-| `worktrees`     | `WorktreeManager` → `FakeWorktreeManager` (`src/worktree/fakeWorktreeManager.ts`). Records `ensure`/`remove`, leases slots from a pool as the real one does, and hands back a real empty directory; touches no repository. |
-| `upstream`      | The `gh` CLI against LubbDubb's own tracker → `FakeUpstreamIssues`, injected by the test door unless the test passes its own.                                                                                             |
-| `stateReader`, `tenants` | The commands an environment's `validate` block declares → `FakeStateReader`, `FakeTenantKeeper`.                                                                                                                  |
-| `errorMirror`   | The stderr echo (tests silence it).                                                                                                                                                                                        |
-| `pluginCli`     | `ClaudePluginCli` → `FakePluginCli` (`src/plugin/fakePluginCli.ts`). A test reaching `/api/plugin` without it runs the real `claude plugin` against the developer's own plugin store.                                      |
-| `configFile`, `projectConfigFile` | The two config files a save and the watcher touch ([configuration](configuration.md#the-watcher)).                                                                                                       |
+| Option                            | Replaces                                                                                                                                                                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `streamSpawner`                   | The real child process for the stream-JSON runtime → `FakeStreamSpawner` (`test/support/fakeStream.ts`), scripted per test ([runtime](runtime.md#fakes)). The test door injects one unless the test passes its own.        |
+| `sink`                            | The outbound seam (defaults to the composite connector).                                                                                                                                                                   |
+| `gitObserver`                     | `GitCliObserver` → `FakeGitObserver`. Injecting one also turns the reconciler's `git fetch` off.                                                                                                                           |
+| `worktrees`                       | `WorktreeManager` → `FakeWorktreeManager` (`src/worktree/fakeWorktreeManager.ts`). Records `ensure`/`remove`, leases slots from a pool as the real one does, and hands back a real empty directory; touches no repository. |
+| `upstream`                        | The `gh` CLI against LubbDubb's own tracker → `FakeUpstreamIssues`, injected by the test door unless the test passes its own.                                                                                              |
+| `stateReader`, `tenants`          | The commands an environment's `validate` block declares → `FakeStateReader`, `FakeTenantKeeper`.                                                                                                                           |
+| `errorMirror`                     | The stderr echo (tests silence it).                                                                                                                                                                                        |
+| `pluginCli`                       | `ClaudePluginCli` → `FakePluginCli` (`src/plugin/fakePluginCli.ts`). A test reaching `/api/plugin` without it runs the real `claude plugin` against the developer's own plugin store.                                      |
+| `configFile`, `projectConfigFile` | The two config files a save and the watcher touch ([configuration](configuration.md#the-watcher)).                                                                                                                         |
 
 The rest of `BuildOptions` (`src/system/systemFoundation.ts`) follows the same pattern — each real
 world reached is a seam a test can replace. A test builds its `System` through `buildSystem` in
@@ -675,7 +675,7 @@ Plus `dbPath: ':memory:'` for an in-memory database.
 ### Why a pulsing test with an `errors` block fakes git
 
 A pulsing test that declares an `errors` block injects `FakeGitObserver` as well: [agent
-triage](../v1/39-app-errors.md#agent-triage)'s assembly reads the linked payload, and linking asks the clone
+triage](app-errors.md#agent-triage)'s assembly reads the linked payload, and linking asks the clone
 — the real one, in whatever checkout the suite runs in, without the fake.
 
 ### Why a test must not dispatch through the real worktree manager

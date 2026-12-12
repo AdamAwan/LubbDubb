@@ -4971,7 +4971,7 @@ button.cn-grow {
   overflow-x: auto;
 }
 
-/* The Bot PRs tab. → docs/spec/37-bot-prs.md */
+/* The Bot PRs tab. → docs/spec/bot-prs.md */
 .bp.sf {
   display: grid;
   gap: 14px;
@@ -5088,7 +5088,7 @@ button.cn-grow {
   color: var(--cn-fg-dim);
 }
 
-/* The Errors tab. → docs/spec/39-app-errors.md#in-the-cockpit */
+/* The Errors tab. → docs/spec/app-errors.md#in-the-cockpit */
 .ae-moved {
   margin-left: 6px;
   font: 600 11px/1 var(--cn-mono);

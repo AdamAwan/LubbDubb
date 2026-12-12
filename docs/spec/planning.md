@@ -1111,7 +1111,7 @@ this_ belongs to the project's process template. So `canCloseIssue()` is false t
 deployment names the word** — `issueNotPlannedState` ([configuration](configuration.md#closing-an-item)) is
 the state a backed-out work item moves to. Without it the back-out says the ticket was left open, and
 the goal is still concluded and un-watched — the fleet is stopped either way, and the card on the
-board stays a human's to move ([15](../v1/15-integrations.md#capabilities-and-providers)).
+board stays a human's to move ([integrations](integrations.md#capabilities-and-providers)).
 
 **A close requires the comment.** `POST /api/proposals/:id/back-out` refuses `close` with no note: the
 words go on somebody else's tracker as the reason the item closed and outlive this harness. Nothing
@@ -1395,7 +1395,7 @@ made, the pulse after they make it.
 
 It is also the one act the plan path performs against the world without asking anyone, so the operator
 has to be able to read it: `/api/state` ships `plan.statusCommentRef` as a **canonical comment ref**
-(see [15](../v1/15-integrations.md#comment-refs)) rather than the store's provider id, resolved through
+(see [integrations](integrations.md#comment-refs)) rather than the store's provider id, resolved through
 `buildRefUrls` like every other link. Keeping it off the proposal path and to one comment are both
 right, and both rest on it being visible. Absent (no comment written yet) and unresolvable (a provider
 that builds no URLs) both reach the cockpit as silence rather than as a link to nowhere.
@@ -1681,7 +1681,7 @@ It refuses four states, each naming its reason rather than the rule: a part that
 part with a live agent on it (the restart would delete the worktree that agent is sitting in), and a
 deployment whose provider is not `PrCloseCapable` — where the whole control is absent from the plan
 sheet rather than drawn and refused, the way the board draws no drag where `canSetWorkItemState` is
-false ([15](../v1/15-integrations.md#outbound-is-many-small-interfaces-not-one-fat-one)).
+false ([integrations](integrations.md#outbound-is-many-small-interfaces-not-one-fat-one)).
 
 On the sheet it is a two-step confirm on a part in review, beside its PR chip: `in_review` is exactly
 the state that means an open pull request and no agent running, so the control is offered only where it

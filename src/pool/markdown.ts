@@ -14,7 +14,7 @@ import { ruleName } from '../insights/ruleNames.js';
 import { POOL_RETENTION_DAYS } from './digestArm.js';
 import { utcDay } from '../primitives.js';
 
-// → docs/spec/28-cross-fleet-pool.md
+// → docs/spec/pool.md
 
 const WINDOWS: readonly number[] = [7, 30, POOL_RETENTION_DAYS];
 

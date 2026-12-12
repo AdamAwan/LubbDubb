@@ -154,7 +154,7 @@ export interface StageContext {
    * → docs/spec/validation.md#the-authoring-gate
    */
   checkSets: boolean;
-  /** `lessons.minGoals` is on: the remedy ask says what a repeat miss can turn into. → 41-repo-lessons.md */
+  /** `lessons.minGoals` is on: the remedy ask says what a repeat miss can turn into. → docs/spec/repo-lessons.md */
   lessonsOn: boolean;
   /** `prAnswers.skill`, or null where `prAnswers.enabled` is off. → docs/spec/pull-request-answers.md */
   prAnswersSkill: string | null;

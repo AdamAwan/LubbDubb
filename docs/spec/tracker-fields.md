@@ -17,7 +17,7 @@ the harness already posted; with no field it keeps its comment, so nothing chang
 that sets nothing. A **value slot** puts on the ticket something the harness kept only in its store
 (the proof plan, its results, the watch), so a skill run by hand can read it; with no field it is
 written nowhere, because a comment for it would bring back the clutter this exists to remove. This
-changes where [15](../v1/15-integrations.md) puts three comments on Azure DevOps; GitHub has no
+changes where [integrations](integrations.md) puts three comments on Azure DevOps; GitHub has no
 custom fields and is unchanged.
 
 ## Invariants
@@ -53,7 +53,7 @@ Everything else stays a comment, deliberately:
   there is no "signed off by" to write.
 
 Pull requests are linked through Azure DevOps' own Development links
-([15](../v1/15-integrations.md)), so no field holds them.
+([integrations](integrations.md)), so no field holds them.
 
 ## The value slots
 
@@ -107,7 +107,7 @@ harness posted before the field was set is left where it is; it is not deleted.
 ## Reading a work item
 
 The world reads an Azure work item's body from every rich-text field it carries
-([15](../v1/15-integrations.md#where-a-work-items-body-lives)). A harness field read back that way
+([integrations](integrations.md#where-a-work-items-body-lives)). A harness field read back that way
 would put the plan into the story the agents work from, and a goal check that changed the body would
 be re-run against its own output. `composeWorkItemBody` therefore skips every field named in
 `azureDevOps.fields`; `RestAzureDevOpsApi.create` takes the set from the config.

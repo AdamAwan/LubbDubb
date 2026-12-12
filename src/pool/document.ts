@@ -12,7 +12,7 @@ import type {
   RemedyKind,
 } from '../types.js';
 
-// → docs/spec/28-cross-fleet-pool.md
+// → docs/spec/pool.md
 
 export const POOL_SCHEMA_VERSION = 1;
 
@@ -116,14 +116,14 @@ function readDigest(raw: Record<string, unknown>): PoolParse {
    vocabulary before it is believed — a key this build does not know is dropped
    rather than mirrored under a name nothing can label. An absent field is a fleet
    from before the section: nothing of its throughput sums, which is the safe answer.
-   → docs/spec/28-cross-fleet-pool.md */
+   → docs/spec/pool.md */
 function readMeasures(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((key): key is string => typeof key === 'string' && isThroughputMeasure(key));
 }
 
 /* Rebuilt field by field, so a row carrying a title, a `where` or anything else
-   this build does not publish lands without it. → docs/spec/28-cross-fleet-pool.md#the-lessons-section */
+   this build does not publish lands without it. → docs/spec/pool.md#the-lessons-section */
 function readLessons(raw: unknown): PoolLessonRow[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter(isRecord).flatMap((row) => {

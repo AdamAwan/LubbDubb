@@ -3,7 +3,7 @@ import type { PrCloseInput, SendResult } from '../sink/actionSink.js';
 import type { BotPr, BotPrsReading, BotPullRequest } from '../types.js';
 import { readDependencyUpdate } from './dependencyUpdate.js';
 
-// → docs/spec/37-bot-prs.md#the-read
+// → docs/spec/bot-prs.md#the-read
 
 export interface BotPrSource {
   listBotPullRequests(authors: readonly RegExp[]): Promise<BotPullRequest[]>;
@@ -64,7 +64,7 @@ export class BotPrReader {
     return { ok: true };
   }
 
-  /** Takes the credential's own identity off a bot's pull request. → docs/spec/37-bot-prs.md#stepping-off-one */
+  /** Takes the credential's own identity off a bot's pull request. → docs/spec/bot-prs.md#stepping-off-one */
   async unclaim(prNumber: number): Promise<UnclaimOutcome> {
     const reading = await this.read();
     if (!reading.pullRequests.some((p) => p.number === prNumber))

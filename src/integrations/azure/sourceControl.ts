@@ -56,7 +56,7 @@ import { hydrationMaxAgeMs, prReadRef, type ReadPlan } from '../../world/readPla
 import { mergeOrSettled } from '../mergeOrSettled.js';
 import { completePr } from './completePr.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 interface AzureSourceControlOpts extends WatchedBotOpts {
   api: AzureDevOpsApi;

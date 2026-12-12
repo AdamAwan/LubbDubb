@@ -16,7 +16,7 @@ import { ticketFiler } from '../src/tickets/filing.js';
 import type { ActionSink } from '../src/sink/actionSink.js';
 import type { LessonDraft, LessonPullRequest, Remedy, WorldSnapshot } from '../src/types.js';
 
-// → docs/spec/41-repo-lessons.md#across-fleets
+// → docs/spec/repo-lessons.md#across-fleets
 
 const KEY = 'ci/missed_gate/lint';
 const NOW = Date.parse('2026-06-30T00:00:00Z');

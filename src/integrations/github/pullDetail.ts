@@ -1,6 +1,6 @@
 import type { GhPullDetail } from './githubApi.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 const realSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 

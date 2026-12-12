@@ -1,6 +1,6 @@
 import type { IssueField } from '../../sink/actionSink.js';
 
-// → docs/spec/15-integrations.md#where-a-work-items-body-lives
+// → docs/spec/integrations.md#where-a-work-items-body-lives
 
 const DESCRIPTION_FIELD = 'System.Description';
 const REPRO_STEPS_FIELD = 'Microsoft.VSTS.TCM.ReproSteps';

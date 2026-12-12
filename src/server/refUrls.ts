@@ -1,4 +1,4 @@
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 interface RefUrlInputs {
   pullRequests: { number: number; branch: string; url?: string }[];

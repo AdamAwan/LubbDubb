@@ -91,7 +91,7 @@ understood, not a report of having understood it. Remove that step and the under
 it, unnoticed. → [07](spec/pull-request-descriptions.md#the-operator-writes-the-description)
 
 **Fewer, better asks.** The person is the constraint. The answer is asks that are worth their time,
-not more of them. → [25 — Supply and the runway](v1/25-supply.md)
+not more of them. → [25 — Supply and the runway](spec/supply.md)
 
 ## The test of it
 

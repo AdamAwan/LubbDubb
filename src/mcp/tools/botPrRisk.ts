@@ -4,7 +4,7 @@ import { toolSchema } from '../schema.js';
 import { toolError } from '../protocol.js';
 import type { ToolFactory } from './context.js';
 
-// → docs/spec/tool-channel.md, docs/spec/37-bot-prs.md#the-risk-summary
+// → docs/spec/tool-channel.md, docs/spec/bot-prs.md#the-risk-summary
 
 const BotPrRiskArgs = z.object({
   pr: z.number().int().describe('The pull request number, as its heading in your brief gives it.'),

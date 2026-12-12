@@ -4,7 +4,7 @@ import type { WatchedBots } from '../watchedBots.js';
 import type { AzPull, AzureDevOpsApi } from './azureDevOpsApi.js';
 import { viewerAssignment } from './reviewers.js';
 
-// → docs/spec/15-integrations.md#what-a-snapshot-is-scoped-to
+// → docs/spec/integrations.md#what-a-snapshot-is-scoped-to
 
 export interface ViewerScopeDeps {
   api: AzureDevOpsApi;

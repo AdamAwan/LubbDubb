@@ -13,7 +13,7 @@ import type {
   RetroMiss,
 } from '../types.js';
 
-// → docs/spec/41-repo-lessons.md#did-it-work
+// → docs/spec/repo-lessons.md#did-it-work
 
 type LessonVerdict = 'working' | 'not-working' | 'too-early';
 

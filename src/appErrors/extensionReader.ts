@@ -11,7 +11,7 @@ import {
 import type { AppErrorReader, AppErrorReadRequest } from './reader.js';
 import { readAppErrorReport, unreadableErrors, type AppErrorReport } from './report.js';
 
-// → docs/spec/39-app-errors.md#from-the-projects-extension
+// → docs/spec/app-errors.md#from-the-projects-extension
 
 type ReadingHost = Pick<ExtensionHost<ExtensionSlots>, 'provider' | 'call'>;
 

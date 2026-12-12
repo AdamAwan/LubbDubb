@@ -9,7 +9,7 @@ import type { AppErrorGroupView, AppErrorPressPayload, AppErrorsPayload } from '
 import type { AppErrorTicketStore } from '../store/appErrorTickets.js';
 import type { AppErrorTrackerDesk } from './tracker.js';
 
-// → docs/spec/39-app-errors.md#the-presses
+// → docs/spec/app-errors.md#the-presses
 
 const MAX_TITLE_CHARS = 200;
 
@@ -142,7 +142,7 @@ function investigateLabels(prefix: string): string[] {
   return [watchLabelFor(prefix), investigateLabelFor(prefix)].filter((label) => label !== '');
 }
 
-/** → docs/spec/39-app-errors.md#the-presses */
+/** → docs/spec/app-errors.md#the-presses */
 function relation(group: AppErrorGroupView, confirmGuess: boolean): { relatedTo?: number } | null {
   const on = group.onGoal;
   if (on === null) return confirmGuess ? null : {};
@@ -153,7 +153,7 @@ function relation(group: AppErrorGroupView, confirmGuess: boolean): { relatedTo?
 
 /**
  * The operator's "Not it": the error is not this goal's. Stored by key, so it holds on every environment
- * and every later read. → docs/spec/39-app-errors.md#not-it
+ * and every later read. → docs/spec/app-errors.md#not-it
  */
 export function dismissAppErrorGoal(
   store: Pick<AppErrorTicketStore, 'dismiss'>,

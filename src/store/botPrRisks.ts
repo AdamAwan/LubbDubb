@@ -10,7 +10,7 @@ import type {
 } from '../types.js';
 import type { StoreContext } from './context.js';
 
-// → docs/spec/store.md, docs/spec/37-bot-prs.md#the-risk-summary
+// → docs/spec/store.md, docs/spec/bot-prs.md#the-risk-summary
 
 const RUN_COLUMNS = 'id, status, trigger, subjects, task_id, created_at, settled_at';
 

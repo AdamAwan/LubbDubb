@@ -18,7 +18,7 @@ name. LubbDubb already knows **which commit** an environment runs and **which go
 deploy rather than the latest two, and tags each work item with the release it shipped in.
 
 It builds on [the head](environments.md#the-head), the [`arrival`](environments.md#what-an-arrival-means)
-keys, and the `deployedCommits` slot of [v1 42](../v1/42-extensions.md#the-slots). Where
+keys, and the `deployedCommits` slot of [extensions](extensions.md#the-slots). Where
 `arrival.tagRelease` is set, a label is written on the work item
 ([`workItemState`](environments.md#workitemstate) writes none), and the stuck-goal check
 ([When a held goal is going nowhere](environments.md#when-a-held-goal-is-going-nowhere)) measures from
@@ -116,7 +116,7 @@ releases from `live/277.2`, reading the pipeline run's source branch and answeri
 
 Adding `release` does **not** bump `EXTENSION_API_VERSION`. An existing extension never sends it, and
 nothing it sends is read differently; the bump would refuse every working extension at boot for
-nothing — the reason v1 42 gives for `progress`.
+nothing — the reason [extensions](extensions.md#adding-a-slot) gives for `progress`.
 
 An `at` command's output is commits and nothing else, and stays so: its contract is whitespace-split
 tokens, and a token that meant "release" would be read as a commit by every deployment whose command

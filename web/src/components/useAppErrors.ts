@@ -2,7 +2,7 @@ import type { AppErrorsPayload } from '../types.js';
 import { api } from '../api.js';
 import { usePolled } from '../hooks.js';
 
-// → docs/spec/39-app-errors.md#in-the-cockpit
+// → docs/spec/app-errors.md#in-the-cockpit
 
 const REFRESH_MS = 60_000;
 

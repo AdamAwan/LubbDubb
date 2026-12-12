@@ -3,7 +3,7 @@ import type { CockpitActions } from '../cockpit/actions.js';
 import { ERRORS_SHOWS, type ErrorsShow, type ErrorsSort } from '../cockpit/place.js';
 import { BareButton, Button } from './button.js';
 
-// → docs/spec/39-app-errors.md#in-the-cockpit
+// → docs/spec/app-errors.md#in-the-cockpit
 
 const SHOW_LABEL: Record<ErrorsShow, string> = {
   all: 'All',

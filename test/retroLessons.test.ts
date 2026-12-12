@@ -14,7 +14,7 @@ import type { Agent, LessonDraft, RetroMiss, Task, WorldSnapshot } from '../src/
 import { findTask } from './support/tasks.js';
 import { RuleDispatcher } from '../src/dispatcher/ruleDispatcher.js';
 
-// → docs/spec/41-repo-lessons.md#retrospective-misses
+// → docs/spec/repo-lessons.md#retrospective-misses
 
 const BILLING = 'services/billing/invoice.cs';
 

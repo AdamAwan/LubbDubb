@@ -1,6 +1,6 @@
 import type { PrPerson } from '../types.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export interface PrReplyInput {
   prNumber: number;
@@ -111,12 +111,12 @@ export interface IssueCreateInput {
   /**
    * A key the item must be findable by exactly, carried where the provider's search can find it:
    * an Azure DevOps tag, lines in a GitHub body (`src/tickets/searchKey.ts`). Absent for most filings.
-   * → docs/spec/15-integrations.md, docs/spec/39-app-errors.md#the-key-on-the-ticket
+   * → docs/spec/integrations.md, docs/spec/app-errors.md#the-key-on-the-ticket
    */
   searchKey?: string;
   /**
    * The work item to file this one under, where the tracker has a hierarchy (Azure DevOps). A provider
-   * without one ignores it. Absent for most filings. → docs/spec/41-repo-lessons.md#the-lessons-own-work-item
+   * without one ignores it. Absent for most filings. → docs/spec/repo-lessons.md#the-lessons-own-work-item
    */
   parent?: number;
 }
@@ -190,7 +190,7 @@ export interface IssueImageResult {
  * so this is permanently a thing one provider does and another does not. A caller asks
  * `canAttachIssueImage()` and has a **working** answer either way: the image where it can be had, a
  * link where it cannot.
- * → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+ * → docs/spec/integrations.md#uploading-an-image-to-a-ticket
  */
 export interface IssueImageSink {
   canAttachIssueImage(): boolean;
@@ -208,7 +208,7 @@ export interface IssueKeyHit {
  * Finding the tickets an app error key was filed under — the tracker as the lock between fleets. A
  * capability beside `ActionSink` because only the app errors desk and its routes read it. A search
  * that fails **throws**: a failed search is never an empty answer.
- * → docs/spec/39-app-errors.md#the-tracker-lock
+ * → docs/spec/app-errors.md#the-tracker-lock
  */
 export interface IssueKeySink {
   canSearchIssueKeys(): boolean;

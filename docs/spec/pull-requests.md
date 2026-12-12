@@ -282,7 +282,7 @@ unwatched base still attributes.
 
 The rungs whose base should move, as `PrBaseInput[]`. For each open PR whose `baseBranch` names the
 branch of a PR that left the open set **merged** (`prState`, within the closed-PR read — see
-[15](../v1/15-integrations.md#the-closed-pull-request-read)), the target is that merged PR's own base — the
+[integrations](integrations.md#the-closed-pull-request-read)), the target is that merged PR's own base — the
 default branch for a two-deep stack, the next rung down for a taller one.
 
 - **Merged parents only.** An **abandoned** parent strands the rung above it on purpose: the work
@@ -298,7 +298,7 @@ default branch for a two-deep stack, the next rung down for a taller one.
   thing that moves it. So the merge has to be _seen_: a merged parent the closed-PR read never carried
   leaves the rung open, healthy, stacked and in no rule's reach, for ever, with nothing red. That is why
   the read is floored on a sweep mark rather than measured from the clock alone
-  ([15](../v1/15-integrations.md#the-closed-pull-request-read)) — a harness that was down for the hours
+  ([integrations](integrations.md#the-closed-pull-request-read)) — a harness that was down for the hours
   after a rung merged would otherwise lose that rung's whole stack, permanently.
 
 Performed by `PrNamingDesk` on the pulse through `ActionSink.setPullBase`. Mechanical bookkeeping like
@@ -517,11 +517,11 @@ the absent row above answers `no` to both.
 **A bot's pull request is the one exception to `isSomeoneElsesPr`.** `botAuthored` (its author matches
 `botPrs.authors`) answers no, so a bot pull request a person tagged for watching is worked by the fleet.
 It stays out of `isOurPr` — nothing renames or reaps a bot's branch. →
-[37](../v1/37-bot-prs.md#working-one-as-the-fleets-own). Its CI fix is briefed as a dependency question, not a
-bug of the fleet's own. → [37](../v1/37-bot-prs.md#when-ci-fails-on-one)
+[bot-prs](bot-prs.md#working-one-as-the-fleets-own). Its CI fix is briefed as a dependency question, not a
+bug of the fleet's own. → [bot-prs](bot-prs.md#when-ci-fails-on-one)
 
 `isHarnessBranch(branch)` is the unknown arm's second half: `issue/<n>`, `issue/<n>/<slug>`,
-`job/<id>` or `lesson/<tag>/<id>` ([41](../v1/41-repo-lessons.md#drafting-a-lesson)), the branch shapes only a
+`job/<id>` or `lesson/<tag>/<id>` ([repo-lessons](repo-lessons.md#drafting-a-lesson)), the branch shapes only a
 dispatch cuts. Derived rather than stored — recording every
 opened PR number would be a second answer to a question the branch already answers.
 
@@ -634,7 +634,7 @@ nothing. The safety `-d` offers is already given by the predicate above.
 
 Local first, then remote: a failed remote delete is retried next pulse, while a failed local delete
 after the remote copy is gone leaves nothing to retry against. A branch already absent on the remote
-is **success**, not failure — see [15](../v1/15-integrations.md).
+is **success**, not failure — see [integrations](integrations.md).
 
 ## Naming
 
@@ -734,7 +734,7 @@ work this pull request belongs to, and `🤖 Automated PR from **LubbDubb**` car
 trailing clause. Nothing else goes there.
 
 **One rule, one robot line.** The footer writes the `<!-- lubbdubb:signoff -->` marker itself, so the
-composite connector's sign-off ([15](../v1/15-integrations.md#signing-what-the-harness-says)) leaves the
+composite connector's sign-off ([integrations](integrations.md#signing-what-the-harness-says)) leaves the
 body alone rather than adding a second rule and a second robot line under the harness's own — two
 horizontal rules, two 🤖 lines, the second of them calling a pull request body an automated comment. The
 footer _is_ the pull request's sign-off.
@@ -779,7 +779,7 @@ an agent it would go missing silently, on exactly the pull requests nobody was w
 
 **`#12` is a work item on Azure DevOps, and `!12` is the pull request.** GitHub has one id space and
 resolves `#12` either way; Azure has two disjoint ones and two sigils to tell them apart — the same
-fact `azureRefUrl` refuses to guess on ([15](../v1/15-integrations.md)). So a body that names a sibling pull
+fact `azureRefUrl` refuses to guess on ([integrations](integrations.md)). So a body that names a sibling pull
 request as `#12` on Azure does not fail to link. It links, confidently, to an unrelated ticket, and
 nothing about that is red: the description renders, the sigil is live, and only a reader who follows
 it finds a work item about something else.
@@ -892,7 +892,7 @@ drawing its who-asked column off this field loses the band and every name on the
 
 **Absent is never a verdict.** A provider that does not resolve a vote leaves the row exactly where it
 was; it costs the operator the clearing and nothing else. Both providers resolve it from the reviewer
-list the assignment itself came from ([15](../v1/15-integrations.md)), so neither pays a request for it.
+list the assignment itself came from ([integrations](integrations.md)), so neither pays a request for it.
 
 **`waiting on review` is the arm this changes most**, and deliberately. It stays `elsewhere` on a pull
 request the operator merely opened, because on a team the reviewer is somebody else and a queue of
@@ -904,7 +904,7 @@ surface telling an operator that the thing waiting on them is waiting on somebod
 **A group is never an assignment.** Both providers list a team exactly as they list a person, and an
 identity resolved through team membership is not somebody asking — folding the two would put every
 pull request in the org on the rail, which is the one way to make the rail stop being read. The
-providers resolve it ([15](../v1/15-integrations.md)); the lens takes what they say.
+providers resolve it ([integrations](integrations.md)); the lens takes what they say.
 
 Because the first matching arm wins, the ones below it are moot — a PR with an agent on its branch
 reads `an agent is working this branch` whatever its CI says, which is the answer prose about health
@@ -942,7 +942,7 @@ pull requests they were on, then by the most recent one, and the top four are of
 from what the operator already does, so a deployment whose PRs have never had anyone on them has no
 shortlist — and still gets the ask, answered through the search.
 
-**Searching past it** — `PrAssignDesk.search`, through `PrAssignSink.findAssignees` ([15](../v1/15-integrations.md)):
+**Searching past it** — `PrAssignDesk.search`, through `PrAssignSink.findAssignees` ([integrations](integrations.md)):
 on GitHub every login the repository lists as assignable, filtered by the query (exact, then prefix,
 then anywhere; `matchingPeople` in `src/pr/assigneeSearch.ts`), the login list held five minutes (`cachedLogins`)
 because a search is a keystroke and the list is a paginated read; on Azure the organisation's identity
@@ -953,7 +953,7 @@ never as _nobody by that id_. The desktop tool refuses a display name two people
 both ids. Somebody assigned this way is one `pr_assign_asks` row like any other, so
 they join the shortlist from then on.
 
-**Answering it.** A name goes through `PrAssignSink.assignPr` ([15](../v1/15-integrations.md)): a GitHub
+**Answering it.** A name goes through `PrAssignSink.assignPr` ([integrations](integrations.md)): a GitHub
 assignee, or an Azure reviewer (individual, optional). These are the same fields a colleague's harness
 reads as `viewerAssignment`, so the pull request lands on _their_ rail. A shortlisted person, or one
 the tracker's search returns by that exact id (the answer may carry the `name` it was found under, to
@@ -1660,7 +1660,7 @@ identity inference `pr_replies_sent` exists to end; and it gates a mark's tint a
 
 In `src/review/extensionReview.ts`. Two parts of the review are the project's business rather than
 LubbDubb's — _how a pull request is routed_ and _where its findings go_ — and each can be handed to the
-project's own code through a slot of [42](../v1/42-extensions.md#the-slots). Everything else stays here:
+project's own code through a slot of [extensions](extensions.md#the-slots). Everything else stays here:
 `enabled`, `blocking`, `allowSkip`, `reviewedElsewhere`, the modes with their charters and profiles,
 `defaultMode`, `machineAuthors`, the stamp keys, the reviewer agent, `review_report`, the merge gate,
 the review mark and the attempt ledger.
@@ -1742,7 +1742,7 @@ Opt-in on its own would stop the harness acting on the pull requests it opened i
 - **At creation.** `open_pr` writes the tag the moment the provider returns a number, so a pull
   request the fleet just opened is never briefly invisible to the fleet. `lesson_conclude` does the
   same for a repo lesson's pull request, beside the lesson label, so its CI and review are answered
-  like any of the fleet's own ([41](../v1/41-repo-lessons.md#the-outcome)).
+  like any of the fleet's own ([repo-lessons](repo-lessons.md#the-outcome)).
 - **On the pulse.** `PrWatchDesk` tags any open pull request on a branch only a dispatch cuts —
   `issue/<n>`, `issue/<n>/<slug>`, `job/<id>`, `lesson/<tag>/<id>`, the one predicate `isHarnessBranch` in
   `src/pr/prOwnership.ts` — that carries no tag. That is the floor under the first: an agent that opened
@@ -1815,7 +1815,7 @@ A duplicate relation is absorbed rather than raised: Azure answers one with a 40
 recognises it, and "the link you asked for is there" is not an entry the operator's Errors panel needs.
 A permission failure — a PAT without **Work Items (write)** — is not absorbed, and surfaces as itself.
 
-**The `workItems` policy kind stays `off` by default** ([15](../v1/15-integrations.md)). Nothing about
+**The `workItems` policy kind stays `off` by default** ([integrations](integrations.md)). Nothing about
 this changes what the harness _dispatches_ for; it changes whether the gate is ever unsatisfied. An
 operator who wants the policy visible as a check can promote it knowing the fleet clears it
 mechanically.
@@ -1942,7 +1942,7 @@ That is not a widening to the world item, which must never happen there: matchin
 would have silently stopped every operator refusal reaching an agent.
 
 What makes a thread stop being unhandled is the provider's business, and both providers read the
-tracker's real resolution verdict first — see [15](../v1/15-integrations.md). Resolving a thread in the
+tracker's real resolution verdict first — see [integrations](integrations.md). Resolving a thread in the
 GitHub or Azure UI is therefore the ordinary way to tell the harness a comment is dealt with; the
 harness's own reply is the fallback for a thread nobody resolved.
 

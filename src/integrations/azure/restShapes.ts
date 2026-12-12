@@ -11,7 +11,7 @@ import type {
 import { stripRef } from './sourceControl.js';
 import { composeWorkItemBody } from './workItemBody.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 export interface RawPull {
   pullRequestId: number;

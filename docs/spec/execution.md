@@ -835,7 +835,7 @@ Azure answers with the evaluation record whether or not it restarted anything, s
 back still `isExpired` is one it declined — a token without **Build (execute)**, a definition it
 cannot queue. The Azure integration reads that off the answer and returns `ok: false`, which is what
 sends the gate back to an agent rather than leaving it waiting on a build nobody started
-([15](../v1/15-integrations.md#the-azure-provider)).
+([integrations](integrations.md#the-azure-provider)).
 
 ## `set_work_item_state` — not authorized, just done
 

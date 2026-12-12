@@ -52,8 +52,7 @@ supervisor's context small enough to be good.
 none. Only a project's extension answers it, through the `moduleOf` slot, opted into with
 `supervisor.moduleExtension: true`; opted out, no extension is asked and there are no modules. Opted
 in with no loaded extension filling the slot, the harness refuses to start (`checkModuleExtension`).
-This is a slot beyond those [v1 42](../v1/42-extensions.md#the-slots) lists; the plugin's extension
-skill teaches it.
+The slot is in [extensions](extensions.md#the-slots), and the plugin's extension skill teaches it.
 
 Its input is a work item, in `featureOf`'s shape: `{ item: { number, title, type, labels,
 parent } }`. Usually that item is a Feature, but it may be a goal with no parent Feature

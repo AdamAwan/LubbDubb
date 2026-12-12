@@ -1,4 +1,4 @@
-// → docs/spec/37-bot-prs.md#configuration
+// → docs/spec/bot-prs.md#configuration
 
 export interface BotPrPolicy {
   authors: string[];

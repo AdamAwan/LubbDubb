@@ -55,7 +55,7 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 | Feature                | What it is                                                                                                                                         |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Opt-in watching**    | One `${labelPrefix}-watch` tag decides what is acted on, on issues and pull requests alike. Nothing outside it is acted on. → [issue-pickup][s06]  |
-| **Two providers**      | GitHub and Azure DevOps behind per-capability seams, plus a `fake` provider the whole suite runs on. → [15][s15]                                   |
+| **Two providers**      | GitHub and Azure DevOps behind per-capability seams, plus a `fake` provider the whole suite runs on. → [integrations][s15]                         |
 | **Tracker states**     | Where the provider has workflow states, pickup is gated on them and the harness moves the item to in-progress and in-review. → [issue-pickup][s06] |
 | **Priority and order** | Priority labels weight pickup; the ranked plan ships as **Up next** with a cut-line at current headroom, re-orderable by you. → [dispatch][s05]    |
 | **Tickets board**      | Every open and closed item, as a table or a column-per-state board you drag cards across — the drop's cost said before it lands. → [17][s17]       |
@@ -113,7 +113,7 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 | **Environments**         | Off by default. The commit each PR landed as, and whether each environment has it yet — asked with your own command, three-valued. → [24][s24]     |
 | **Arrivals**             | Arriving somewhere can be what opens what a delivered goal owes you, and what puts a line on the ticket. Both opt-in, per environment. → [24][s24] |
 | **Post-deploy watch**    | A goal declares what a running system must show; an arrival opens a window, and your telemetry is asked on a schedule. No model in it. → [29][s29] |
-| **The cross-fleet pool** | The distance above `fleet`: one namespace per fleet in a shared repository, with a corroboration model and a digest. → [28][s28]                   |
+| **The cross-fleet pool** | The distance above `fleet`: one namespace per fleet in a shared repository, with a daily digest. → [pool][s28]                                     |
 
 ### Watching the harness itself
 
@@ -122,8 +122,8 @@ Grouped by where in the loop it sits. Each line links to the spec that owns it.
 | **Needs you**     | The home page: every goal in flight on one line, a signal where one is stopped on you, and the ask in front below it. → [11][n11]               |
 | **PRs**           | The pull requests waiting on you — assigned for review, or yours and the fleet's — each a press away from a Claude chat. → [11][n11]            |
 | **Insights**      | What runs cost, what they yielded and what came out — plus a live burn watch that surfaces a run several times its bucket's median. → [18][s18] |
-| **The runway**    | Whether there is work left for the fleet, measured in fleet time — and whether the reason there is not is you. → [25][s25]                      |
-| **Config health** | One row per setting that can stop the fleet silently, each ending in a check against the real world rather than advice. → [26][s26]             |
+| **The runway**    | Whether there is work left for the fleet, measured in fleet time — and whether the reason there is not is you. → [supply][s25]                  |
+| **Config health** | One row per setting that can stop the fleet silently, each ending in a check against the real world rather than advice. → [setup][s26]          |
 | **The error log** | The one path every caught failure funnels through: persisted, mirrored to stderr, streamed to the cockpit. → [18][s18]                          |
 | **Self-update**   | The harness watches its own build, drains, and hands off to a supervisor that replaces it. → [21][s21]                                          |
 | **Local runs**    | The machine's one dev environment, brought up and taken down from the cockpit, with its output in the pane the fleet already has. → [23][s23]   |
@@ -299,7 +299,7 @@ changed.
 **Needs you** also carries the configuration checks — one row per setting that can stop the fleet
 silently, each ending in a check against the real world rather than a sentence of advice. On a fresh
 install that page is the shortest route from the mock loop to a working deployment.
-→ [docs/v1/26](docs/v1/26-setup.md)
+→ [setup](docs/spec/setup.md)
 
 ## Configuration
 
@@ -401,7 +401,7 @@ and security workflows.
 [s11]: docs/spec/tool-channel.md
 [s12]: docs/spec/artifacts.md
 [s13]: docs/spec/jobs-and-tickets.md
-[s15]: docs/v1/15-integrations.md
+[s15]: docs/spec/integrations.md
 [s17]: docs/v1/17-cockpit.md
 [n11]: docs/spec/needs-you.md
 [s18]: docs/spec/observability.md
@@ -410,7 +410,7 @@ and security workflows.
 [s22]: docs/v1/22-pets.md
 [s23]: docs/spec/local-runs.md
 [s24]: docs/spec/environments.md
-[s25]: docs/v1/25-supply.md
-[s26]: docs/v1/26-setup.md
-[s28]: docs/v1/28-cross-fleet-pool.md
+[s25]: docs/spec/supply.md
+[s26]: docs/spec/setup.md
+[s28]: docs/spec/pool.md
 [s29]: docs/spec/post-merge.md#the-post-deploy-watch

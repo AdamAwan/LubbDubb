@@ -10,7 +10,7 @@ import { PoolDesk } from '../src/pool/poolDesk.js';
 import type { PoolLessonMirrorRow } from '../src/store/pool.js';
 import type { PoolDigestDocument, PoolLessonRow } from '../src/types.js';
 
-// → docs/spec/28-cross-fleet-pool.md#the-lessons-section, docs/spec/41-repo-lessons.md#across-fleets
+// → docs/spec/pool.md#the-lessons-section, docs/spec/repo-lessons.md#across-fleets
 
 const SCOPED = { pullRequests: true, issues: true };
 const DAY = 24 * 60 * 60 * 1000;

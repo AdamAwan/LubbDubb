@@ -62,7 +62,7 @@ import { githubRefUrl } from './refUrl.js';
 import { reviewStanding, viewerApproved } from './reviews.js';
 import { mergeOrSettled } from '../mergeOrSettled.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 interface CachedPullDetail {
   updatedAt: string;

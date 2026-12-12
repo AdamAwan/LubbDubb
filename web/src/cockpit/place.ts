@@ -59,7 +59,7 @@ export interface Place extends OrchPlace {
   featurePrs: FeaturePrFilter;
   /** Whether the Pets page draws the pets that have been blended. */
   petsBlended: boolean;
-  /** Which band the Errors tab draws, or null for the first. → 39-app-errors.md#in-the-cockpit */
+  /** Which band the Errors tab draws, or null for the first. → docs/spec/app-errors.md#in-the-cockpit */
   errorsBand: string | null;
   /** Whether the Errors tab draws the steady and gone groups it folds away by default. */
   errorsSteady: boolean;

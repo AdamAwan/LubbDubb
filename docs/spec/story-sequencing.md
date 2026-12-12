@@ -526,7 +526,7 @@ dragged is dispatched even when the sequence would have held it, and the sequenc
 - **No Predecessor links.** The harness reads the tracker's hierarchy and dependencies and never
   writes them. Writing an inferred edge back would make the harness's guess indistinguishable from
   the team's intent on the next hydration — its own output folded back in as evidence, which is
-  `PoolDesk`'s failure ([28](../v1/28-cross-fleet-pool.md)) in a place with no reading to catch it.
+  `PoolDesk`'s failure ([pool](pool.md)) in a place with no reading to catch it.
 - **No comment on the ticket.** An order is a harness-side scheduling decision; the board is not
   where it belongs.
 

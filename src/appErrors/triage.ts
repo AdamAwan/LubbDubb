@@ -14,7 +14,7 @@ import { filesTouched, frameFiles } from './frames.js';
 import { LANDING_HORIZON_MS } from './link.js';
 import { MOVED, STATE_RANK, type MovedState } from './states.js';
 
-// → docs/spec/39-app-errors.md#agent-triage
+// → docs/spec/app-errors.md#agent-triage
 
 /** The most groups one triage agent is handed. */
 export const TRIAGE_BATCH_LIMIT = 10;

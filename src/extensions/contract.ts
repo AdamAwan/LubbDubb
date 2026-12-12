@@ -1,6 +1,6 @@
 import type { Config } from '../config/config.js';
 
-// → docs/spec/42-extensions.md
+// → docs/spec/extensions.md
 
 export const EXTENSION_API_VERSION = 1;
 

@@ -50,7 +50,7 @@ import { sameIdentity } from '../../pr/prOwnership.js';
 import { HydrationCache } from '../hydrationCache.js';
 import { hydrationMaxAgeMs, issueReadRef, type ReadPlan } from '../../world/readPlan.js';
 
-// → docs/spec/15-integrations.md
+// → docs/spec/integrations.md
 
 interface AzureWorkItemsOpts {
   api: AzureDevOpsApi;
@@ -277,7 +277,7 @@ export class AzureDevOpsWorkItemsIntegration
    * image later, because Azure DevOps prunes attachments no work item references; the relation is
    * what holds it. A relation that fails is **not** swallowed — the caller is told, and its fallback
    * is a comment carrying a link, which is a worse answer rather than no answer.
-   * → docs/spec/15-integrations.md#uploading-an-image-to-a-ticket
+   * → docs/spec/integrations.md#uploading-an-image-to-a-ticket
    */
   async attachIssueImage(input: IssueImageInput): Promise<IssueImageResult> {
     const attachment = await this.opts.api.createWorkItemAttachment(input.fileName, input.bytes);

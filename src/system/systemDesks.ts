@@ -249,7 +249,7 @@ function appErrorReader(config: Config, opts: BuildOptions, base: Foundation): A
 
 export type LessonDesks = ReturnType<typeof buildLessonDesks>;
 
-/** → docs/spec/41-repo-lessons.md#the-record-and-the-desk */
+/** → docs/spec/repo-lessons.md#the-record-and-the-desk */
 export function buildLessonDesks(config: Config, base: Foundation) {
   const { store, sink, errors, connector, watchLabel, lessonReading } = base;
   const lessonPrs = new LessonPrReading({ source: connector, errors });

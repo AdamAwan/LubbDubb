@@ -1,5 +1,5 @@
 export const APP_ERRORS_SCHEMA = `
--- What one environment's own errors command last said (docs/spec/39-app-errors.md).
+-- What one environment's own errors command last said (docs/spec/app-errors.md).
 -- One row per environment, replaced each read. ok_at is the last read that answered,
 -- which bounds the next read's {since}. The deploy a read is held against is the
 -- environment's head (environment_heads), not a column here.

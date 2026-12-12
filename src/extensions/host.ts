@@ -13,7 +13,7 @@ import {
 } from './contract.js';
 import { EXTENSION_SLOTS, type ExtensionSlots } from './slots.js';
 
-// → docs/spec/42-extensions.md#calling-a-slot
+// → docs/spec/extensions.md#calling-a-slot
 
 interface Bound {
   extension: string;

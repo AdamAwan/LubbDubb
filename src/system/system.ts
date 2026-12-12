@@ -132,15 +132,15 @@ export interface System {
   remoteValidation: RemoteValidationDesk;
   appErrorTracker: AppErrorTrackerDesk;
   appErrorTriage: EnvironmentDesks['appErrorTriage'];
-  /** Settles repo-lesson drafts and opens the next. → docs/spec/41-repo-lessons.md#the-record-and-the-desk */
+  /** Settles repo-lesson drafts and opens the next. → docs/spec/repo-lessons.md#the-record-and-the-desk */
   lessons: LessonDesks['lessons'];
-  /** What `lesson_conclude` does. → docs/spec/41-repo-lessons.md#the-outcome */
+  /** What `lesson_conclude` does. → docs/spec/repo-lessons.md#the-outcome */
   lessonOutcomes: LessonDesks['lessonOutcomes'];
-  /** The review areas and lesson label every did-it-work reading is made with. → docs/spec/41-repo-lessons.md#did-it-work */
+  /** The review areas and lesson label every did-it-work reading is made with. → docs/spec/repo-lessons.md#did-it-work */
   lessonReading: LessonDesks['lessonReading'];
-  /** Every fleet's lesson pull requests, read in the background. → docs/spec/41-repo-lessons.md#across-fleets */
+  /** Every fleet's lesson pull requests, read in the background. → docs/spec/repo-lessons.md#across-fleets */
   lessonPrs: LessonDesks['lessonPrs'];
-  /** `lessons.parentWorkItem`, read once at boot and before a lesson's Task is filed. → docs/spec/41-repo-lessons.md#the-lessons-own-work-item */
+  /** `lessons.parentWorkItem`, read once at boot and before a lesson's Task is filed. → docs/spec/repo-lessons.md#the-lessons-own-work-item */
   lessonParent: LessonDesks['lessonParent'];
   validationReady: ValidationReadyDesk;
   remoteRuns: RemoteRunDesk;
@@ -179,7 +179,7 @@ export interface System {
   /** Whether a Claude chat is running the listen loop, and what the Needs you page sent it. → docs/spec/44-needs-you.md#the-wait */
   listener: Listener;
   plugin: ReturnType<typeof buildPluginDesk>;
-  /** The project's extensions and the slots they fill. → docs/spec/42-extensions.md */
+  /** The project's extensions and the slots they fill. → docs/spec/extensions.md */
   extensions: ReturnType<typeof buildExtensionHost>;
   worktrees: Worktrees;
   /** The one object every discussion read and write goes through. → docs/spec/40-discussions.md */

@@ -28,7 +28,7 @@ import { lessonGuardCounts } from '../lessons/evidence.js';
 import { readLessonInsights, type LessonReadingContext } from '../lessons/lessonReading.js';
 import type { PoolLessonRow } from '../types.js';
 
-// → docs/spec/28-cross-fleet-pool.md
+// → docs/spec/pool.md
 
 export const POOL_RETENTION_DAYS = 90;
 

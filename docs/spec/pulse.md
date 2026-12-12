@@ -289,7 +289,7 @@ question ([configuration](configuration.md#the-cadence-keys)).
 
 Not every entity deserves the same clock.
 
-The world read is **change-gated** ([15](../v1/15-integrations.md#reading-less-before-retrying-harder)):
+The world read is **change-gated** ([integrations](integrations.md#reading-less-before-retrying-harder)):
 what the last fan-out derived per entity is held beside a change token read off the cheap list
 payload, and a snapshot that finds the token unmoved reuses it and issues no request. That gate is
 never suppressed by anything here. A token that moved is a hydration that would contradict the cheap
@@ -506,7 +506,7 @@ flowchart TD
    notes — so the pass **starts it and does not wait**: the pulse carries on, and the run it opens is
    dispatched on the next pulse after it lands. A pulse held on a changelog fetch is a fleet held on
    one.
-   → [37](../v1/37-bot-prs.md#the-risk-summary)
+   → [bot-prs](bot-prs.md#the-risk-summary)
 
 8. **Record the work graph** — `graph.record(world)` folds the world plus the store's own rows into
    node observations and upserts them (see [store](store.md#work-graph)). Positioned here for
@@ -536,7 +536,7 @@ flowchart TD
    registry's `reconcile` phase, not a line in `runCycle`:
 
    `pool.run()` is the distance above `fleet`: what other fleets have vouched for, landed here, and
-   what this fleet has vouched for, sent out ([28](../v1/28-cross-fleet-pool.md)). Above the launch line,
+   what this fleet has vouched for, sent out ([pool](pool.md)). Above the launch line,
    so an arrival that carries a local claim to `lookup` on this pulse is a claim the agents
    dispatched on this pulse can be answered with. Awaited but never blocking: a fetch that fails leaves the last-known-good mirror in
    place, and a publish that fails leaves the document dirty for the next pulse. A fleet with an
@@ -597,7 +597,7 @@ flowchart TD
     rest of the `DispatchContext` itself. Every one of those reads is of a table nothing between step
     9 and here writes, so it is the same row set step 9 would have read.
 13. **Take the runway reading** — `runway.run()` asks whether there is anything left for the fleet to
-    do, and whether the reason there is not is upstream of it ([25](../v1/25-supply.md)). Positioned
+    do, and whether the reason there is not is upstream of it ([supply](supply.md)). Positioned
     **below `decide`** for both neighbours: it needs every read `decide` needs — the plan funnel, the
     verdicts, the decision window — so this is the first point in the pulse where they all exist, and
     running it after the decision means a lens about supply can never delay a dispatch however long
@@ -655,7 +655,7 @@ There is one entry type, because a desk is a sweep that runs at its own phase. A
   The walk **awaits every pass**, sync or async alike, and there is no flag to opt out of that. A pass
   with work the pulse must not block on starts that work itself and returns — `cloneUpkeep` does, for a
   repack ([git](git.md#the-clones-object-store)), `botPrRisks` for its provider sweep, `appErrorTriage` for the
-  linked read its triage run is assembled from ([39](../v1/39-app-errors.md#the-pulse-never-waits-on-the-clone)), and `retention` for the
+  linked read its triage run is assembled from ([app-errors](app-errors.md#the-pulse-never-waits-on-the-clone)), and `retention` for the
   batched history sweep ([store](store.md#history-retention)) — which keeps the
   decision beside the call it is about rather than in a registry flag every other pass has to be read
   against.
@@ -673,10 +673,10 @@ breaking silently:
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `graph` → `environments`, immediately              | merge attribution walks `parentRef`, so a graph one pulse stale resolves nothing ([environments](environments.md#recording-a-landing))                         |
 | `environments` → `remoteValidation`                | a sheet is assembled off the arrivals the environment desk records ([remote-validation](remote-validation.md))                                                 |
-| `environments` → `appErrors`                       | an error read is held against the head the environment desk's probe just recorded ([39](../v1/39-app-errors.md#the-deploy-window))                             |
-| `appErrors` → `appErrorTracker`                    | the tracker is searched for the groups the read just moved ([39](../v1/39-app-errors.md#the-tracker-lock))                                                     |
-| `appErrorTracker` → `appErrorTriage`               | a triage run's briefing names a returned group's tracker ticket, so it is assembled after the search for it starts ([39](../v1/39-app-errors.md#agent-triage)) |
-| `graph` → `lessons`                                | a lesson pull request's merge or close is read off the graph, and each remedy's goal is walked up it ([41](../v1/41-repo-lessons.md#the-record-and-the-desk))  |
+| `environments` → `appErrors`                       | an error read is held against the head the environment desk's probe just recorded ([app-errors](app-errors.md#the-deploy-window))                              |
+| `appErrors` → `appErrorTracker`                    | the tracker is searched for the groups the read just moved ([app-errors](app-errors.md#the-tracker-lock))                                                      |
+| `appErrorTracker` → `appErrorTriage`               | a triage run's briefing names a returned group's tracker ticket, so it is assembled after the search for it starts ([app-errors](app-errors.md#agent-triage))  |
+| `graph` → `lessons`                                | a lesson pull request's merge or close is read off the graph, and each remedy's goal is walked up it ([repo-lessons](repo-lessons.md#the-record-and-the-desk)) |
 | `remoteValidation` → `validationReady`             | the validate row's detail carries **this** pulse's sheet                                                                                                       |
 | `validationAsks` → `validationReady` → `closeOuts` | the bench asks for one thing at a time ([environments](environments.md#the-bench-asks-for-one-thing-at-a-time))                                                |
 | `plans` → `graph`                                  | the part→PR observations the reconciler just made are the ones recorded                                                                                        |

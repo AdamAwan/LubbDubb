@@ -75,7 +75,7 @@ export function throughputMeasureLabel(key: string): string {
    and an unfiltered one is the repository's, reported by every fleet watching it.
    Which slices were filtered is a property of the *deployment*, not of this module
    — `worldScope` answers it — so this map states the source and nothing more.
-   → docs/spec/28-cross-fleet-pool.md#only-a-slice-a-fleet-had-to-itself-may-cross */
+   → docs/spec/pool.md#only-a-slice-a-fleet-had-to-itself-may-cross */
 type ThroughputSource = 'pull-request' | 'issue' | 'fleet';
 
 const SOURCE_OF: Record<ThroughputMeasure, ThroughputSource> = {

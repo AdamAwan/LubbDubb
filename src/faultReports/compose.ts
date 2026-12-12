@@ -113,7 +113,7 @@ function suggestion(group: Group): string[] {
 
 const SOURCE_HINT: Record<ErrorLogEntry['source'], string> = {
   cycle: 'A cycle-level failure: check the harness cycle’s catch and what it called (docs/spec/pulse.md).',
-  provider: 'A provider failure: check the integration and its retry path (docs/spec/15-integrations.md).',
+  provider: 'A provider failure: check the integration and its retry path (docs/spec/integrations.md).',
   agent: 'An agent failure: check the agent runtime, spawn and reaping (docs/spec/runtime.md).',
   server: 'A route threw: check the route’s validation and error handling (docs/spec/16-http-api.md).',
   boot: 'A boot failure: check restore and orphan handling (docs/spec/pulse.md).',

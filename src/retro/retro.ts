@@ -2,7 +2,7 @@ import { issueOriginNumber, issueOriginRef } from '../issueOrigins.js';
 import { CAUSES_BY_KIND, validateRemedy } from '../remedies/remedies.js';
 import type { RemedyCause, RemedyKind, RetroMissInput } from '../types.js';
 
-// → docs/spec/dispatch.md, docs/spec/41-repo-lessons.md#retrospective-misses
+// → docs/spec/dispatch.md, docs/spec/repo-lessons.md#retrospective-misses
 
 export const MAX_RETRO_DOCUMENT = 20_000;
 
@@ -117,7 +117,7 @@ function retroMissPath(raw: unknown): string | null {
   return path;
 }
 
-/** Appended below the rendered `issue-retro` template. → docs/spec/41-repo-lessons.md#retrospective-misses */
+/** Appended below the rendered `issue-retro` template. → docs/spec/repo-lessons.md#retrospective-misses */
 export function retroMissAskNote(lessonsOn: boolean): string {
   const lessons = lessonsOn
     ? 'The same miss on several goals is what a later agent drafts a fix to the repository from, for a person ' +

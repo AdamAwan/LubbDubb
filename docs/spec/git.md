@@ -38,7 +38,7 @@ but expected Y` — on a ref the first has already moved to the right place. The
   `divergence(branch, base)`, `hasCommitsBeyond(branch, base)`, `contains(commits, heads)`
   ([environments](environments.md#asking-the-clone)) and `changedFiles(commit)` — the paths a commit changed
   against its first parent, `null` when the clone cannot say, and refused without running `git` for
-  anything that is not a commit id ([39](../v1/39-app-errors.md#frames-against-diffs)). Deliberately
+  anything that is not a commit id ([app-errors](app-errors.md#frames-against-diffs)). Deliberately
   **fetch-free**; how often to refresh is the caller's decision.
   `FakeGitObserver` is the test implementation.
 
@@ -200,7 +200,7 @@ phase because what it needs to know is whether the fleet is idle. Its git is beh
    what it removed.
 3. **Detects a partial clone** from the `.promisor` packs, and only then asks git for the
    `remote.*.partialclonefilter`. It is recorded once per boot and drawn as the setup `clone` check
-   ([26](../v1/26-setup.md#the-checks)).
+   ([setup](setup.md#the-checks)).
 4. **Repacks when the fleet is idle above the limit**: more than `CloneKeeper.packLimit` packs (100 —
    twice git's own `gc.autoPackLimit`), no agent `starting` or `running`, and an hour since the last
    attempt. `git repack -A -d -q` — `-A` rather than `-a`, so an object only an old pack held is

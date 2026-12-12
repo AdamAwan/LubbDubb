@@ -220,7 +220,7 @@ export interface McpToolDeps {
     files: Pick<DiscussionFiles, 'enabled' | 'add'>;
     subject: (issueNumber: number) => DiscussionSubject;
   };
-  /** What `lesson_conclude` does. → docs/spec/41-repo-lessons.md#the-outcome */
+  /** What `lesson_conclude` does. → docs/spec/repo-lessons.md#the-outcome */
   lessons?: () => LessonOutcomeDesk;
   errors?: ErrorRecorder;
   /** Where `evidence_record` tells a goal's supervisor. → docs/spec/post-merge.md#evidence */

@@ -104,7 +104,7 @@ to bottom:
 
 The window is the seven days to now, compared with the seven before it. There is no window control:
 a finding needs a week to mean anything, and two people reading two windows are not reading one
-page. There is no pool scope; the pool's digest is still published ([v1 28](../v1/28-cross-fleet-pool.md))
+page. There is no pool scope; the pool's digest is still published ([pool](pool.md))
 and drawn nowhere until every fleet is on v2.
 
 `Place` keeps `tab: 'insights'` and drops `insightsView`, `insightsScope`, `insightsWindow`,

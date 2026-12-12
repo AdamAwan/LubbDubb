@@ -7,7 +7,7 @@ import {
   type AppErrorDetailRunner,
 } from './detailCommand.js';
 
-// → docs/spec/39-app-errors.md
+// → docs/spec/app-errors.md
 
 export class FakeAppErrorReader implements AppErrorReader {
   readonly asked: AppErrorReadRequest[] = [];

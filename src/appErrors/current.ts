@@ -9,7 +9,7 @@ import { withTrackers } from './tracker.js';
 import { withTriage } from './triage.js';
 import { appErrorsView } from './view.js';
 
-// → docs/spec/39-app-errors.md#where-it-is-computed
+// → docs/spec/app-errors.md#where-it-is-computed
 
 type CurrentConfig = Pick<
   Config,

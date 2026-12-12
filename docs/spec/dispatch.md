@@ -260,9 +260,9 @@ unconditional.
 | `validate-check`           | Handed-over validation check                | —                    | A validation check on a delivered goal that the operator handed to the fleet has no reading against it. One code agent on a throwaway branch cut from the default branch. Ranked below every rule that produces work, because validation blocks nothing. → [validation](validation.md)                                                                                                                                                                                    |
 | `remote-validation`        | Validation sheet pressed                    | `remoteValidation`   | An operator pressed go on a goal's validation sheet against a deployed environment, which opened a run row. One code agent, read-only and pinned to the **deployed commit**, invokes the project's own runner command and says where the report landed — it states no outcome. Below `validate-check`, above `validation-failed`, whose input it produces. → [remote-validation](remote-validation.md#the-dispatch--rule-remote-validation)                               |
 | `validation-failed`        | A validation check came back failed         | —                    | A check somebody ran against the delivered goal was recorded **failed**. One code agent, read-only on the default branch, reproduces it and says what is behind it. Never wired through a shortfall. → [validation](validation.md#when-a-check-fails)                                                                                                                                                                                                                     |
-| `repo-lesson`              | The fleet keeps coming back                 | `lessons`            | A repo-lesson draft is open and waiting: a group of `documented` or `undocumented` remedies spanned `lessons.minGoals` goals in thirty days. One code agent on `lesson/<tag>/<id>` picks the fix that stops the miss and concludes with `lesson_conclude`. Inert where `minGoals` is 0. → [41](../v1/41-repo-lessons.md#drafting-a-lesson)                                                                                                                                |
-| `bot-pr-risk`              | Bot pull requests unread for risk           | —                    | A risk run over up to twenty dependency-bot pull requests is open and waiting ([37](../v1/37-bot-prs.md#the-risk-summary)). One desk agent for the whole batch; advice only.                                                                                                                                                                                                                                                                                              |
-| `app-error-triage`         | App errors nothing linked                   | —                    | A triage run over up to ten moved app error groups the deterministic link named no goal for is open and waiting ([39](../v1/39-app-errors.md#agent-triage)). One read-only code agent for the whole batch; advice drawn beside the link.                                                                                                                                                                                                                                  |
+| `repo-lesson`              | The fleet keeps coming back                 | `lessons`            | A repo-lesson draft is open and waiting: a group of `documented` or `undocumented` remedies spanned `lessons.minGoals` goals in thirty days. One code agent on `lesson/<tag>/<id>` picks the fix that stops the miss and concludes with `lesson_conclude`. Inert where `minGoals` is 0. → [repo-lessons](repo-lessons.md#drafting-a-lesson)                                                                                                                               |
+| `bot-pr-risk`              | Bot pull requests unread for risk           | —                    | A risk run over up to twenty dependency-bot pull requests is open and waiting ([bot-prs](bot-prs.md#the-risk-summary)). One desk agent for the whole batch; advice only.                                                                                                                                                                                                                                                                                                  |
+| `app-error-triage`         | App errors nothing linked                   | —                    | A triage run over up to ten moved app error groups the deterministic link named no goal for is open and waiting ([app-errors](app-errors.md#agent-triage)). One read-only code agent for the whole batch; advice drawn beside the link.                                                                                                                                                                                                                                   |
 | `feature-summary`          | Feature has moved                           | —                    | A Feature's children stand somewhere other than where its summary was written, or it has none. One desk agent says where the Feature is. Produces no work at all, so nothing may wait behind it.                                                                                                                                                                                                                                                                          |
 | `feature-sequence`         | Feature has unsequenced stories             | `sequencer`          | A Feature has gained or lost stories since anybody wrote an order for them, or has never had one. One desk agent proposes which go first; holds nothing until an operator accepts. Beside `feature-summary` at the bottom, for its reason. → [story-sequencing](story-sequencing.md)                                                                                                                                                                                      |
 
@@ -275,8 +275,8 @@ declares a `validate` block: a rule with no run rows to read would already produ
 condition buys one thing and it is worth having — the book draws it as **inert** on a deployment that
 has not turned the feature on, rather than as a rule that looks live and never fires.
 → [remote-validation](remote-validation.md#the-dispatch--rule-remote-validation) `lessons` is the same kind of flag
-over `lessons.minGoals`: above 0, `repo-lesson` is in the pipeline; at the default 0 it is drawn inert,
-even over a draft row left from when it was on. → [41](../v1/41-repo-lessons.md#drafting-a-lesson)
+over `lessons.minGoals`: above 0, `repo-lesson` is in the pipeline; at 0 it is drawn inert,
+even over a draft row left from when it was on. → [repo-lessons](repo-lessons.md#drafting-a-lesson)
 
 The eight PR-concern rules and `pr-merge-ready` run as **one pass** over the open PRs rather than nine,
 because at most one agent works a branch and the fold that picks the top concern has to see them
@@ -371,7 +371,7 @@ is coming, which is not an opinion an operator improves on, and the config-only 
 (`states: ["pending"]` on the build checks) fires equally on builds that are merely mid-flight. A rule
 claiming the check in `pending` with a non-dispatch action still shadows it. Everything else about the
 rule is shared — one origin, one cap, the same stack guard. → [pull-requests](pull-requests.md#ci-checks),
-[15](../v1/15-integrations.md#the-azure-provider)
+[integrations](integrations.md#the-azure-provider)
 
 **And only one of them is an agent's job.** The guided arm genuinely is: only the
 operator's words can say what releases a check they asked to be watched, and the prompt is built
@@ -649,17 +649,17 @@ is no second list to keep in step with it. What each stage contributes:
 11. **Repo lessons** (`repo-lesson`), one code agent drafting the fix for a miss the fleet keeps
     repeating — below every rule that produces work for a goal, because a lesson is work nobody has
     asked for yet, and above the advice desks because, unlike them, it produces a change somebody
-    can merge. → [41](../v1/41-repo-lessons.md#drafting-a-lesson)
+    can merge. → [repo-lessons](repo-lessons.md#drafting-a-lesson)
 12. **Bot PR risk** (`bot-pr-risk`), one desk agent over a batch of dependency-bot pull requests —
     below every rule that produces work, because what it writes is advice beside a pull request
     nobody is obliged to act on, and above the Feature desks only because somebody may have pressed
-    for it and be watching the tab. → [37](../v1/37-bot-prs.md#the-risk-summary)
+    for it and be watching the tab. → [bot-prs](bot-prs.md#the-risk-summary)
 13. **App error triage** (`app-error-triage`), one read-only code agent over a batch of moved app
     errors the deterministic link named no goal for — directly below the bot PR risk run and for its
     reason: what it writes is advice beside an error row, it produces no work, and somebody may have
     pressed Triage and be watching. It is a code agent, unlike its neighbour, because the agent follows
     method-name frames into the code; that costs a slot's checkout, which is one more reason it ranks
-    where nothing that produces work waits behind it. → [39](../v1/39-app-errors.md#agent-triage)
+    where nothing that produces work waits behind it. → [app-errors](app-errors.md#agent-triage)
 14. **Feature summaries** (`feature-summary`), a desk agent per Feature whose standing has moved —
     below even a handed-over validation check, because it is the only kind of rule in the book that
     produces no work at all: a check is a reading somebody asked for, and this is a paragraph about
@@ -1367,7 +1367,7 @@ dropped by exactly the overrides that customised most:
 3. **The ask for misses** (`retroMissAskNote`, `src/retro/retro.ts`), added by the rule itself right
    below the template: pass `misses` to `retro_submit`, each a cause, a guard and a file the goal paid
    for, and an empty list when there were none. It is what lets a retrospective feed a repo lesson
-   ([41](../v1/41-repo-lessons.md#retrospective-misses)), and it names that consequence only where lessons
+   ([repo-lessons](repo-lessons.md#retrospective-misses)), and it names that consequence only where lessons
    are on, as the remedy ask does.
 
 ### What it is bounded by
@@ -1830,7 +1830,7 @@ interpolated into it, are five things:
   to a build without it.
 - **`remedyAskNote`** — the ask to call `report_remedy` before finishing (one sentence of it, on what
   a repeat miss can become, only where `lessons.minGoals` is on —
-  [41](../v1/41-repo-lessons.md#the-record-and-the-desk)). Unconditional, unlike the
+  [repo-lessons](repo-lessons.md#the-record-and-the-desk)). Unconditional, unlike the
   note above it, because the account is the thing being asked for and a fleet with nothing recorded
   yet is the one that most needs the ask. It is here rather than only in the tool description because
   `report_remedy` is named nowhere in the protocol addendum — a tool discoverable from `tools/list`
@@ -1838,10 +1838,10 @@ interpolated into it, are five things:
 - **`dependencyCiBrief`** — on a watched dependency-bot pull request only: what the update is, the four
   things a red build on one can be, and the ask to say which through `dependency_outcome`. Empty on
   every other pull request. An outcome other than `adapted` on the current head also **holds** the
-  rule on that pull request until its head moves. → [37](../v1/37-bot-prs.md#when-ci-fails-on-one)
+  rule on that pull request until its head moves. → [bot-prs](bot-prs.md#when-ci-fails-on-one)
 - **`ciEvidenceNote`** — what those checks actually reported: the check-run annotations or build-
   timeline errors where the provider extracted any, otherwise the tail of the failing job's log
-  (`src/ci/ciEvidence.ts`, [15](../v1/15-integrations.md#outbound-is-many-small-interfaces-not-one-fat-one)).
+  (`src/ci/ciEvidence.ts`, [integrations](integrations.md#outbound-is-many-small-interfaces-not-one-fat-one)).
 
 `pr-review-comment` carries the same last two, with the prior-remedy half unfiltered — there is no
 review equivalent of a check name, and filtering to this pull request would leave it empty on the

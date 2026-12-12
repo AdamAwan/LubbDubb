@@ -1,6 +1,6 @@
 import type { DependencyUpdate, UpdateKind } from '../types.js';
 
-// → docs/spec/37-bot-prs.md#reading-the-update
+// → docs/spec/bot-prs.md#reading-the-update
 
 const TITLE =
   /^(?:[\w-]+(?:\([^)]*\))?!?:\s*)?update (?:dependency |module |package )?(\S+?)(?: to v?(\S+?))?(?:\s*\((major|minor|patch)\))?\s*$/i;
