@@ -69,7 +69,7 @@ export function adoptV1Database(dbPath: string, from = V1_DB_PATH): Carry {
       `Refusing to start: v1's database could not be carried over — ${result.error} ` +
         'To start v2 without v1\'s history instead, set "dbPath" in lubbdubb.config.json.',
     );
-  writeFileSync(marker, result.from);
+  writeFileSync(marker, result.from, { flag: 'wx' });
   return { from: result.from, to: result.to, copied: true };
 }
 
