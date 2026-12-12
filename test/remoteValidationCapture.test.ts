@@ -85,7 +85,7 @@ interface Bench {
   attached: Array<{ number: number; fileName: string; bytes: number }>;
 }
 
-function bench(opts: { refuses?: string; attaches?: boolean | string } = {}): Bench {
+function bench(opts: { refuses?: string; attaches?: boolean | string; steps?: ValidationStep[] } = {}): Bench {
   const dir = mkdtempSync(join(tmpdir(), 'lubbdubb-capture-'));
   const attached: Array<{ number: number; fileName: string; bytes: number }> = [];
   // `attaches` is three-valued on purpose, because the desk's three cases are: a provider with no
@@ -133,7 +133,8 @@ function bench(opts: { refuses?: string; attaches?: boolean | string } = {}): Be
     },
   );
   const { store, config } = system;
-  store.validation.ingestValidation(GOAL, { checks: [CHECK], resources: [], supersededReason: '', amendNote: '' });
+  const checked: ValidationCheckInput = { ...CHECK, steps: opts.steps ?? [SCREEN_STEP] };
+  store.validation.ingestValidation(GOAL, { checks: [checked], resources: [], supersededReason: '', amendNote: '' });
   store.remoteValidation.openRemoteSheet({ goalRef: GOAL, environment: 'acceptance' });
   store.remoteValidation.saveRemoteSheetRows(GOAL, 'acceptance', [
     {
@@ -174,9 +175,12 @@ function close(b: Bench): void {
   rmSync(b.dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
 }
 
-async function settle(b: Bench): Promise<void> {
+async function settle(
+  b: Bench,
+  row: Record<string, unknown> = { selector: CHECK.id, status: 'skipped', capture: 'confirmation.png' },
+): Promise<void> {
   const settled = await b.system.remoteReadings.settle(b.runId, {
-    reportPath: report(b.dir, [{ selector: CHECK.id, status: 'skipped', capture: 'confirmation.png' }]),
+    reportPath: report(b.dir, [row]),
     artefacts: null,
   });
   assert.ok(settled.ok, 'ok' in settled ? '' : String(settled));
@@ -241,6 +245,35 @@ test('the capture route serves the sheet-kept screen, and 404s for a row that ha
   });
   assert.equal(missing.statusCode, 404, 'a row with no reading names no file, so there is nothing to serve');
   await app.close();
+  close(b);
+});
+
+// ------------------------------------------------- a row the agent said it could not carry out
+
+const DRIVEN_AND_SCREEN: ValidationStep[] = [{ ...SCREEN_STEP, kind: 'browser', do: 'Open the page' }, SCREEN_STEP];
+
+test('a row the agent reports blocked stays blocked with its note, and keeps the screen it handed back', async () => {
+  const b = bench({ steps: DRIVEN_AND_SCREEN });
+  await settle(b, {
+    selector: CHECK.id,
+    status: 'blocked',
+    note: 'the tenant holds no orders',
+    capture: 'confirmation.png',
+  });
+  const reading = b.system.store.remoteValidation.listRemoteReadings().find((r) => r.rowId === ROW);
+  assert.equal(reading?.outcome, 'blocked', 'a screen never turns the agent’s own blocked into captured');
+  assert.match(reading?.detail ?? '', /the tenant holds no orders/, 'and the agent’s reason is what it says');
+  assert.match(reading?.capture ?? '', /^capture-/, 'the screen is still kept on the reading');
+  const check = b.system.store.validation.listValidationChecks(GOAL)[0];
+  assert.equal(check?.state, 'unrun', 'so the check can be claimed and run again');
+  close(b);
+});
+
+test('the same check reported skipped with a screen is still captured', async () => {
+  const b = bench({ steps: DRIVEN_AND_SCREEN });
+  await settle(b);
+  const reading = b.system.store.remoteValidation.listRemoteReadings().find((r) => r.rowId === ROW);
+  assert.equal(reading?.outcome, 'captured', 'only an explicit blocked keeps a screen row blocked');
   close(b);
 });
 

@@ -247,6 +247,8 @@ export class RemoteReadingDesk {
    *   screen back is the whole of what a `screenshot` step is for, so a run that came back without
    *   one has not carried the check out — and a `passed` here would be green about something else,
    *   which is the thing this reading exists to refuse.
+   * - **A row the agent reported `blocked` stays `blocked`**, with any screen it handed back beside it:
+   *   the agent said it could not carry the check out, so there is nothing for a person to judge.
    * - **Otherwise the row is `captured`**, never `passed`: nobody has looked yet, and a result is
    *   declared and never derived. → docs/spec/validation.md#states
    */
@@ -266,10 +268,8 @@ export class RemoteReadingDesk {
     };
     const found = foldCapture(check.id, report);
     const kept = found.ok ? await this.keepCapture(run, check.id, found.capture) : found;
-    if (!kept.ok) {
-      if (asserted?.outcome === 'failed') return { ...asserted, detail: joined(asserted.detail, kept.detail) };
-      return { ...base, outcome: 'blocked', detail: joined(asserted?.detail ?? null, kept.detail) };
-    }
+    if (asserted?.reportedBlocked === true) return stillBlocked(asserted, kept);
+    if (!kept.ok) return noScreen(base, asserted, kept.detail);
     const waiting = `A screen was handed back for somebody to look at: \`${kept.capture}\`.`;
     if (asserted?.outcome === 'failed')
       return { ...asserted, capture: kept.capture, detail: joined(asserted.detail, waiting) };
@@ -547,4 +547,20 @@ function short(sha: string | null): string {
 /** A name the harness wrote, made safe for a directory it also holds resources in. */
 function slug(raw: string): string {
   return raw.replace(/[^A-Za-z0-9._-]+/g, '-');
+}
+
+/** A row the agent reported `blocked` keeps that outcome, and any screen it handed back rides beside it. */
+function stillBlocked(asserted: RowOutcome, kept: { ok: true; capture: string } | { ok: false }): RowOutcome {
+  if (!kept.ok) return asserted;
+  return {
+    ...asserted,
+    capture: kept.capture,
+    detail: joined(asserted.detail, `A screen was handed back: \`${kept.capture}\`.`),
+  };
+}
+
+/** A screen that never arrived: a red the product earned stays red, and anything else is `blocked`. */
+function noScreen(base: RowOutcome, asserted: RowOutcome | null, detail: string): RowOutcome {
+  if (asserted?.outcome === 'failed') return { ...asserted, detail: joined(asserted.detail, detail) };
+  return { ...base, outcome: 'blocked', detail: joined(asserted?.detail ?? null, detail) };
 }

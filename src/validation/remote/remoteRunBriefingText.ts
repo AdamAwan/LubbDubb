@@ -122,7 +122,8 @@ function drivenSection(input: BriefingInput): string[] {
     ]),
     '',
     '**Each one reports under the check’s own id**, in the same shape and into the same report file as every ' +
-      `other row of this run — \`{ "selector": "<the check id above>", "status": "passed" | "failed" }\`. That ` +
+      `other row of this run — \`{ "selector": "<the check id above>", "status": "passed" | "failed" | "blocked" }\`, and a ` +
+      '`blocked` row carries a `note` saying why. That ' +
       'file is the only thing the harness reads: a step you carried out and wrote up in your reply alone ' +
       'reported nothing, and the row blocks rather than passing.',
     '',
@@ -327,7 +328,8 @@ function scriptsSection(input: BriefingInput): string[] {
     ]),
     '',
     '**Each one reports under the check’s own id**, in the same shape and into the same report file as the ' +
-      `suite’s rows — \`{ "selector": "<the check id above>", "status": "passed" | "failed" }\`. One report ` +
+      `suite’s rows — \`{ "selector": "<the check id above>", "status": "passed" | "failed" | "blocked" }\`, and a ` +
+      '`blocked` row carries a `note` saying why. One report ' +
       'file carries every row of this run, the suite’s and the scripts’, and it is the only thing the harness ' +
       'reads: a script that printed its result to the console and nothing else reported nothing, and the row ' +
       'blocks rather than passing.',
